@@ -1,4 +1,4 @@
-# ADR-001 · Un SaaS = núcleo + pack + capa visual
+# ADR-901 · Un SaaS = núcleo + pack + capa visual
 
 - **Fecha:** 25-nov-2026 · **Decidió:** el responsable (encargo inicial del proyecto) · **Estado:** vigente
 - **Detalle:** [ARQUITECTURA.md](../../../ARQUITECTURA.md) §1–§3

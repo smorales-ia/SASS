@@ -1,4 +1,4 @@
-# ADR-004 · Gateway de IA y lector local
+# ADR-904 · Gateway de IA y lector local
 
 - **Fecha:** 25-nov-2026 · **Decidió:** el responsable · **Estado:** vigente
 

@@ -1,4 +1,4 @@
-# ADR-005 · Adaptadores de persistencia, archivos e IA
+# ADR-905 · Adaptadores de persistencia, archivos e IA
 
 - **Fecha:** 25-nov-2026 · **Decidió:** el responsable · **Estado:** vigente
 
