@@ -14,12 +14,12 @@ Un núcleo común (`capabase_core`) + una capa de usuario por nicho (`capausuari
 3. **Tandas largas con la fábrica:** el trabajo grande entra como issue con la etiqueta `fabrica` (skill `fabrica`);
    piezas independientes por carpeta corren en paralelo.
 
-## Arquitectura en una línea (ADR-901)
+## Arquitectura en una línea (ADR-002)
 `capabase_core` hace todo el trabajo (leer → extraer → validar → revisión humana → plantilla fija o dinámica → entregar
 → cotejar); cada nicho aporta `lib/pack.ts` y su interfaz. Detalle: `ARQUITECTURA.md`.
 
 ## Reglas de oro
-- Plantilla fija: la IA solo lee; nunca redacta (ADR-902). Nada se aprueba ni envía sin una persona (ADR-903).
+- Plantilla fija: la IA solo lee; nunca redacta (ADR-009). Nada se aprueba ni envía sin una persona (ADR-010).
 - Lo que no está en los documentos queda vacío (`______`): nunca se inventa.
 - `idea_base/` tiene datos personales reales y está fuera de git; las pruebas usan `capausuario_nicho_juridico/muestras/`.
 - Montos con precisión decimal exacta (`sumDecimals`, `equalDecimals`), nunca aritmética de punto flotante.
@@ -29,7 +29,7 @@ Un núcleo común (`capabase_core`) + una capa de usuario por nicho (`capausuari
 `pnpm install` · `pnpm dev:generico` (3001) · `pnpm dev:juridico` (3002) · `pnpm test` · `pnpm typecheck` ·
 `pnpm build` · `pnpm brain:check` · `pnpm test:hooks` · nicho nuevo: `node scripts/nuevo-nicho.mjs <nombre> "<producto>" <puerto>`.
 
-## La fábrica en este proyecto (ADR-906)
+## La fábrica en este proyecto (ADR-025)
 - Copia de lo esencial según su manifiesto (`.fabrica/manifiesto.json`, versión en `.fabrica/VERSION`). No edites a mano
   esos archivos: se reemplazan al actualizar; un ajuste propio va en `factory.config.json`, en las 4 skills de proyecto
   (`reglas-proyecto`, `stack-app`, `plataforma-datos`, `plataforma-automatizacion`) o como `deriva` del manifiesto.
