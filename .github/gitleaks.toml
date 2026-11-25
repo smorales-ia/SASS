@@ -61,3 +61,12 @@ description = "Token de autenticación de Sentry"
 regex = '''\bsntry[su]_[A-Za-z0-9+/=_-]{40,}'''
 keywords = ["sntrys_", "sntryu_"]
 # plataforma sentry · fin
+
+# Regla propia del proyecto (fuera de las marcas del instalador): claves secretas con prefijo «sk_test_» o «sk_live_»
+# (Clerk y Stripe). El proyecto no usa Clerk, pero un SaaS cobrará con una pasarela de este formato, y la prueba de la
+# fábrica (scripts/fabrica/gitleaks.check.mjs, F8) exige que una clave así se detecte en el código de la app.
+[[rules]]
+id = "clerk-secret-key"
+description = "Clave secreta con prefijo sk_test_ / sk_live_ (Clerk, Stripe)"
+regex = '''\bsk_(?:test|live)_[A-Za-z0-9]{20,}'''
+keywords = ["sk_test_", "sk_live_"]
