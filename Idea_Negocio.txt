@@ -1,0 +1,41 @@
+Necesito que seas los expertos necesarios y juntos como equipo determinen la respuestas mas optima para: 
+
+Construir este proyecto, cuyo propósito será vender sass a cliente empresa,
+tanto para un nicho especifico como para toda empresa(nicho generico).
+
+Donde todo los sass tendrán la idea base: leer datos de documentos,
+con lo cual se puede generar otro documento.
+
+Se usara como ejemplo de idea base, lo que está en: "C:\proyectos\GitHub\SASS\idea_base" .
+
+
+Cada Sass, tendrá la misma pieza que se construirá una sola vez,
+y que se deberá ubicar en : "C:\proyectos\GitHub\SASS\capabase_core".
+
+y cada Sass, tendrá una parte visual, con un diseño y presentación, 
+que será construido para cada nicho especifico o genérico, 
+ejemplos de formas de donde debe quedar ubicados:
+
+ejemplo1: para nicho genérico: "C:\proyectos\GitHub\SASS\capausuario_nicho_generico".
+
+ejemplo2: para nicho jurídico: "C:\proyectos\GitHub\SASS\capausuario_nicho_juridico".
+
+Los dos ejemplos mencionados serán los primeros Sass, que se construirán, 
+y como dije antes, usando la parte capabase_core y su propia capa usuario.
+
+REGLA:
+
+1-Que se haga este proyecto todo casi solo, pues se debe pedir a mi,  lo estrictamente necesario. 
+y
+2-Se trabajará enviando tandas largas haciendo uso eficiente de la fabrica.
+
+
+
+===Metodología que retoma Idea Antigua:
+1-quiero continuar con este proyecto, descrito en esta carpeta, pero no se como retomarlo, guíame
+
+2-Necesito que seas los expertos necesarios y juntos como equipo determinen la respuestas mas optima para: que se haga este proyecto todo casi solo, pues se debe pedir a mi,  lo estrictamente necesario. Regla: Se trabajará enviando tandas largas haciendo uso eficiente de la fabrica.
+
+3-nota: se debe poder actualizar en forma automatica el cerebro de la fabrica. y recuerda que este proyecto usa la fabrica, pero mantiene un cerebro con el contexto del proyecto. haz uso eficiente de la fabrica manteniendo la autonomia o independecia como proyecto, que para ello se copia lo esencial de la fabrica(Investiga como debe hacerse segun la documentacion de la fabrica)
+
+

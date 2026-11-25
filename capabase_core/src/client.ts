@@ -1,0 +1,174 @@
+/**
+ * SDK de navegador para las capas de usuario. Tipado contra la API del núcleo.
+ *
+ *   import { api } from "@capabase/core/client";
+ *   const pack = await api.pack();
+ */
+import type {
+  CatalogItem,
+  CompareResult,
+  DocBlock,
+  FolderEntryInfo,
+  Job,
+  JobParams,
+  JobSummary,
+  Org,
+  OrgSettings,
+  OutputFormat,
+  PackInfo,
+  PublicUser,
+  Role,
+  Session,
+  Stats,
+} from "./client-types";
+
+export type * from "./client-types";
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public code?: string) {
+    super(message);
+  }
+}
+
+let BASE = "/api";
+export function setApiBase(base: string) {
+  BASE = base.replace(/\/$/, "");
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { credentials: "same-origin", ...init, headers: init.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  } catch {
+    throw new ApiError(0, "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.");
+  }
+  if (!res.ok) {
+    let msg = "Algo no salió bien. Inténtalo de nuevo.";
+    let code: string | undefined;
+    try {
+      const j = await res.json();
+      msg = j.error ?? msg;
+      code = j.code;
+    } catch {
+      /* respuesta sin JSON */
+    }
+    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+      window.dispatchEvent(new CustomEvent("capabase:unauthorized"));
+    }
+    throw new ApiError(res.status, msg, code);
+  }
+  return (await res.json()) as T;
+}
+
+const jsonBody = (b: unknown) => JSON.stringify(b ?? {});
+
+export interface JobListQuery {
+  q?: string;
+  status?: string;
+  template?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export const api = {
+  // sesión
+  health: () => request<{ ok: boolean; pack: string; ai: string }>("/health"),
+  pack: () => request<PackInfo>("/pack"),
+  login: (email: string, password: string) => request<Session>("/auth/login", { method: "POST", body: jsonBody({ email, password }) }),
+  register: (input: { orgName: string; name: string; email: string; password: string }) => request<Session>("/auth/register", { method: "POST", body: jsonBody(input) }),
+  logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
+  me: () => request<Session>("/auth/me"),
+  updateProfile: (input: { name?: string; password?: string; currentPassword?: string }) => request<PublicUser>("/auth/profile", { method: "PATCH", body: jsonBody(input) }),
+
+  // panel
+  stats: () => request<Stats>("/stats"),
+
+  // trabajos
+  listJobs: (q: JobListQuery = {}) => {
+    const p = new URLSearchParams();
+    Object.entries(q).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+    return request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${p}`);
+  },
+  createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
+  getJob: (id: string) => request<Job>(`/jobs/${id}`),
+  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
+  deleteJob: (id: string) => request<{ ok: true }>(`/jobs/${id}`, { method: "DELETE" }),
+
+  uploadFiles: (id: string, files: File[] | FileList) => {
+    const fd = new FormData();
+    Array.from(files).forEach((f) => fd.append("files", f));
+    return request<{ job: Job; rejected: Array<{ name: string; reason: string }> }>(`/jobs/${id}/files`, { method: "POST", body: fd });
+  },
+  /** Subida con progreso por archivo (XMLHttpRequest) */
+  uploadFileWithProgress: (id: string, file: File, onProgress: (pct: number) => void) =>
+    new Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const fd = new FormData();
+      fd.append("files", file);
+      xhr.open("POST", `${BASE}/jobs/${id}/files`);
+      xhr.withCredentials = true;
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
+      xhr.onload = () => {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+          else reject(new ApiError(xhr.status, data.error ?? "No pudimos subir el archivo"));
+        } catch {
+          reject(new ApiError(xhr.status, "No pudimos subir el archivo"));
+        }
+      };
+      xhr.onerror = () => reject(new ApiError(0, "Se cortó la conexión al subir el archivo"));
+      xhr.send(fd);
+    }),
+  removeFile: (id: string, fileId: string) => request<Job>(`/jobs/${id}/files/${fileId}`, { method: "DELETE" }),
+  fileUrl: (id: string, fileId: string, download = false) => `${BASE}/jobs/${id}/files/${fileId}${download ? "?download=1" : ""}`,
+  fileText: (id: string, fileId: string) => request<{ text: string; status: string }>(`/jobs/${id}/files/${fileId}/text`),
+
+  folderListing: (id: string) => request<{ folder: string | null; created?: boolean; entries: Array<FolderEntryInfo & { supported: boolean; alreadyAdded: boolean }> }>(`/jobs/${id}/folder`),
+  importFromFolder: (id: string, paths: string[]) => request<Job>(`/jobs/${id}/folder/import`, { method: "POST", body: jsonBody({ paths }) }),
+  browseFolder: (path = "") => request<{ path: string; entries: FolderEntryInfo[] }>(`/folder?path=${encodeURIComponent(path)}`),
+
+  process: (id: string) => request<Job>(`/jobs/${id}/process`, { method: "POST" }),
+  reviewFields: (id: string, changes: Record<string, { value?: string | null; confirmed?: boolean }>) => request<Job>(`/jobs/${id}/fields`, { method: "PATCH", body: jsonBody({ changes }) }),
+  approve: (id: string) => request<Job>(`/jobs/${id}/approve`, { method: "POST" }),
+  regenerate: (id: string, params?: JobParams) => request<Job>(`/jobs/${id}/regenerate`, { method: "POST", body: jsonBody({ params }) }),
+  cancel: (id: string) => request<Job>(`/jobs/${id}/cancel`, { method: "POST" }),
+  feedback: (id: string, rating: "up" | "down", comment?: string) => request<Job>(`/jobs/${id}/feedback`, { method: "POST", body: jsonBody({ rating, comment }) }),
+
+  outputUrl: (id: string, outputId: string, format: OutputFormat, download = true) => `${BASE}/jobs/${id}/outputs/${outputId}?format=${format}${download ? "&download=1" : ""}`,
+  outputBlocks: (id: string, outputId: string) => request<DocBlock[]>(`/jobs/${id}/outputs/${outputId}?format=blocks`),
+
+  compare: (id: string, file: File, configId?: string) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    if (configId) fd.append("configId", configId);
+    return request<CompareResult>(`/jobs/${id}/compare`, { method: "POST", body: fd });
+  },
+
+  // plantillas Word propias
+  listTemplates: () => request<Array<{ id: string; name: string; hidden: boolean; editable: boolean; custom: boolean }>>("/templates"),
+  templateDocxUrl: (templateId: string) => `${BASE}/templates/${templateId}/docx`,
+  uploadTemplateDocx: (templateId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<{ ok: true }>(`/templates/${templateId}/docx`, { method: "PUT", body: fd });
+  },
+  resetTemplateDocx: (templateId: string) => request<{ ok: true }>(`/templates/${templateId}/docx`, { method: "DELETE" }),
+
+  // mantenedores
+  listCatalog: (catalogId: string) => request<CatalogItem[]>(`/catalogs/${catalogId}`),
+  createCatalogItem: (catalogId: string, data: Record<string, string>) => request<CatalogItem>(`/catalogs/${catalogId}`, { method: "POST", body: jsonBody(data) }),
+  updateCatalogItem: (catalogId: string, itemId: string, data: Record<string, string>) => request<CatalogItem>(`/catalogs/${catalogId}/${itemId}`, { method: "PATCH", body: jsonBody(data) }),
+  deleteCatalogItem: (catalogId: string, itemId: string) => request<{ ok: true }>(`/catalogs/${catalogId}/${itemId}`, { method: "DELETE" }),
+
+  // equipo y ajustes
+  team: () => request<PublicUser[]>("/team"),
+  invite: (input: { email: string; name?: string; role: Role }) => request<{ user: PublicUser; temporaryPassword: string }>("/team", { method: "POST", body: jsonBody(input) }),
+  setRole: (userId: string, role: Role) => request<PublicUser>(`/team/${userId}`, { method: "PATCH", body: jsonBody({ role }) }),
+  removeMember: (userId: string) => request<{ ok: true }>(`/team/${userId}`, { method: "DELETE" }),
+  resetMemberPassword: (userId: string) => request<{ temporaryPassword: string }>(`/team/${userId}/reset-password`, { method: "POST" }),
+  settings: () => request<Org>("/settings"),
+  updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
+};

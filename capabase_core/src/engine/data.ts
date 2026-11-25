@@ -1,0 +1,110 @@
+import type { FieldDef, FieldValue, Issue, Job, OutputTemplate, Pack, RenderContext, TemplateData, ValidationRule } from "../types";
+import { cleanRut, formatDateLong, formatDateWords, formatNumber, isValidRut, numberToWords, numberToWordsFixed } from "../util/chile";
+import { nest } from "../util/misc";
+import { displayValue, isFieldActive } from "./values";
+
+export function templateFields(pack: Pack, template: OutputTemplate): FieldDef[] {
+  if (!template.fields?.length) return [];
+  const map = new Map(pack.fields.map((f) => [f.key, f]));
+  return template.fields.map((k) => {
+    const f = map.get(k);
+    if (!f) throw new Error(`La plantilla ${template.id} usa el campo desconocido "${k}"`);
+    return f;
+  });
+}
+
+export function currentValues(job: Job): Record<string, FieldValue> {
+  return Object.fromEntries(Object.entries(job.fields).map(([k, s]) => [k, s.value]));
+}
+
+/** "Unidades de Fomento" es femenino: los montos en UF se leen "doscientas" */
+function isFeminineUnit(f: FieldDef) {
+  return /^(uf|unidades)/i.test(f.unit ?? "");
+}
+
+/**
+ * Datos para rellenar una plantilla: cada campo en tres variantes
+ *   x          valor formateado es-CL ("1.650,00")  · booleanos como true/false reales
+ *   x_raw      valor canónico ("1650")
+ *   x_palabras monto en palabras ("mil seiscientas cincuenta")  (number/money/percent)
+ *   x_larga    fecha larga ("23 de enero de 2026") · x_palabras fecha en palabras
+ */
+export function buildTemplateData(job: Job, fields: FieldDef[], ctx: RenderContext): TemplateData {
+  const flat: Record<string, unknown> = {};
+  const values = currentValues(job);
+  for (const f of fields) {
+    const v = values[f.key] ?? null;
+    const active = isFieldActive(f, values);
+    const val = active ? v : null;
+    switch (f.type) {
+      case "boolean":
+        flat[f.key] = val === "true";
+        break;
+      case "number":
+      case "money":
+      case "percent":
+        flat[f.key] = val === null ? null : formatNumber(val, f.decimals);
+        flat[`${f.key}_raw`] = val;
+        flat[`${f.key}_palabras`] = val === null ? null : amountWords(val, f);
+        break;
+      case "date":
+        flat[f.key] = val === null ? null : /^\d{4}-\d{2}-\d{2}$/.test(val) ? formatDateLong(val) : val;
+        flat[`${f.key}_raw`] = val;
+        flat[`${f.key}_palabras`] = val && /^\d{4}-\d{2}-\d{2}$/.test(val) ? formatDateWords(val) : val;
+        break;
+      default:
+        flat[f.key] = val === null ? null : displayValue(f, val);
+        if (f.type === "enum" && val) flat[`${f.key}_es`] = { [slug(val)]: true };
+    }
+  }
+  const data = nest(flat);
+  data.catalogos = ctx.catalogs;
+  data.hoy = formatDateLong(ctx.now.toISOString().slice(0, 10));
+  data.hoy_palabras = formatDateWords(ctx.now.toISOString().slice(0, 10));
+  data.trabajo = { nombre: job.name, id: job.id };
+  return data;
+}
+
+/** En palabras: sin decimales si son cero ("dos mil cuatrocientas"); si no, con los decimales del campo ("ciento trece coma treinta") */
+function amountWords(val: string, f: FieldDef): string {
+  const o = { feminine: isFeminineUnit(f) };
+  const dec = val.split(".")[1];
+  if (!dec || /^0+$/.test(dec)) return numberToWords(val.split(".")[0], o);
+  return f.decimals && dec.length < f.decimals ? numberToWordsFixed(val, f.decimals, o) : numberToWords(val, o);
+}
+
+export function slug(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+/** Validaciones básicas + reglas del pack */
+export function validate(job: Job, fields: FieldDef[], rules: ValidationRule[], ctx: RenderContext): Issue[] {
+  const issues: Issue[] = [];
+  const values = currentValues(job);
+  for (const f of fields) {
+    if (!isFieldActive(f, values)) continue;
+    const v = values[f.key];
+    if (f.required && (v === null || v === undefined || v === "")) {
+      issues.push({ level: "error", field: f.key, code: "requerido", message: `Falta ${f.label.toLowerCase()}` });
+      continue;
+    }
+    if (!v) continue;
+    if (f.type === "rut" && !isValidRut(cleanRut(v))) issues.push({ level: "error", field: f.key, code: "rut", message: `${f.label}: el RUT ${v} no es válido (dígito verificador)` });
+    if (f.type === "enum" && f.options?.length && !f.options.includes(v)) issues.push({ level: "warning", field: f.key, code: "opcion", message: `${f.label}: "${v}" no es una opción conocida` });
+    if ((f.type === "money" || f.type === "number") && !/^-?\d+(\.\d+)?$/.test(v)) issues.push({ level: "error", field: f.key, code: "numero", message: `${f.label}: "${v}" no es un número` });
+  }
+  for (const r of rules) {
+    if (r.templates && !r.templates.includes(job.templateId)) continue;
+    try {
+      issues.push(...r.check(values, ctx));
+    } catch (e) {
+      issues.push({ level: "warning", code: r.id, message: `No se pudo verificar: ${r.description}` });
+    }
+  }
+  return issues;
+}

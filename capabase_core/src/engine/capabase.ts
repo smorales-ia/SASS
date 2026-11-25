@@ -1,0 +1,1281 @@
+/**
+ * Motor del núcleo. Una instancia por SaaS (por proceso).
+ * Orquesta: organizaciones y usuarios · trabajos · lectura · extracción ·
+ * validación · revisión humana · generación · entrega · cotejo · mantenedores.
+ */
+import path from "node:path";
+import { promises as fs } from "node:fs";
+import { randomBytes } from "node:crypto";
+import type {
+  AuditEvent,
+  CatalogItem,
+  CompareItem,
+  CompareResult,
+  DocBlock,
+  FieldDef,
+  FieldState,
+  FieldValue,
+  GeneratedOutput,
+  Job,
+  JobParams,
+  JobStatus,
+  JobStep,
+  JobSummary,
+  Org,
+  OrgSettings,
+  OutputFormat,
+  OutputTemplate,
+  Pack,
+  PackInfo,
+  PublicUser,
+  RenderContext,
+  Role,
+  Session,
+  Stats,
+  StoredFile,
+  User,
+} from "../types";
+import type { Store } from "../store/store";
+import { FileStore } from "../store/file-store";
+import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
+import { type LlmGateway, gatewayFromEnv, parseJsonLoose } from "../ai/gateway";
+import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
+import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
+import { isSupported, readDocument } from "../readers";
+import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
+import { blocksToPdf } from "../render/pdf";
+import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
+import { hashPassword, randomPassword, signToken, verifyPassword, verifyToken } from "../auth/auth";
+import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
+import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
+import { buildTemplateData, currentValues, templateFields, validate } from "./data";
+import { displayValue, isFieldActive, normalizeValue } from "./values";
+
+export interface CapabaseConfig {
+  pack: Pack;
+  /** Carpeta de datos (base de datos JSON y archivos). Por defecto ./.data */
+  dataDir?: string;
+  gateway?: LlmGateway;
+  store?: Store;
+  storage?: FileStorage;
+  /** Secreto para firmar sesiones; si falta se genera y guarda en dataDir */
+  secret?: string;
+  /** Crea una organización y un usuario de demostración al primer arranque */
+  demo?: { email: string; password: string; orgName: string; name: string } | false;
+  maxFileBytes?: number;
+  sessionDays?: number;
+}
+
+const DEFAULT_SETTINGS: OrgSettings = { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 };
+const BORRADOR_NOTICE = "Este es un borrador generado automáticamente. Revísalo antes de usarlo o compartirlo.";
+const STEPS: Array<Pick<JobStep, "id" | "label">> = [
+  { id: "leer", label: "Leyendo tus archivos" },
+  { id: "analizar", label: "Analizando el contenido" },
+  { id: "redactar", label: "Redactando el documento" },
+  { id: "formato", label: "Dando formato final" },
+];
+const ROLE_RANK: Record<Role, number> = { lector: 0, editor: 1, admin: 2 };
+
+export class Capabase {
+  readonly pack: Pack;
+  readonly gateway: LlmGateway;
+  readonly store: Store;
+  readonly storage: FileStorage;
+  readonly dataDir: string;
+  private secret = "";
+  private ready: Promise<void>;
+  private limit = createLimiter(2);
+  private cancelled = new Set<string>();
+  private loginAttempts = new Map<string, { count: number; until: number }>();
+  readonly maxFileBytes: number;
+  private sessionMs: number;
+
+  constructor(private cfg: CapabaseConfig) {
+    this.pack = cfg.pack;
+    this.dataDir = path.resolve(cfg.dataDir ?? path.join(process.cwd(), ".data"));
+    this.store = cfg.store ?? new FileStore(path.join(this.dataDir, "db"));
+    this.storage = cfg.storage ?? new LocalStorage(path.join(this.dataDir, "archivos"));
+    this.gateway = cfg.gateway ?? gatewayFromEnv();
+    this.maxFileBytes = cfg.maxFileBytes ?? 25 * 1024 * 1024;
+    this.sessionMs = (cfg.sessionDays ?? 14) * 86_400_000;
+    this.ready = this.init();
+  }
+
+  // ───────────────────────── colecciones ─────────────────────────
+  private get orgs() {
+    return this.store.collection<Org>("orgs");
+  }
+  private get users() {
+    return this.store.collection<User>("users");
+  }
+  private get jobs() {
+    return this.store.collection<Job>("jobs");
+  }
+  private get catalogItems() {
+    return this.store.collection<CatalogItem>("catalog_items");
+  }
+
+  async whenReady() {
+    await this.ready;
+  }
+
+  private async init() {
+    this.secret = this.cfg.secret ?? process.env.SESSION_SECRET ?? (await this.loadOrCreateSecret());
+    // Trabajos interrumpidos por un reinicio: quedan en error reintentable
+    for (const j of await this.jobs.find((j) => j.status === "extrayendo" || j.status === "generando")) {
+      await this.jobs.update(j.id, (x) => {
+        x.status = x.status === "extrayendo" ? "error_extraccion" : "error_generacion";
+        x.error = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
+        x.steps = x.steps.map((s) => (s.status === "en_curso" ? { ...s, status: "error" } : s));
+      });
+    }
+    const demo = this.cfg.demo;
+    if (demo && !(await this.users.findOne((u) => u.email === demo.email.toLowerCase()))) {
+      await this.createAccount({ orgName: demo.orgName, name: demo.name, email: demo.email, password: demo.password });
+    }
+    await this.purgeExpired().catch(() => undefined);
+  }
+
+  private async loadOrCreateSecret(): Promise<string> {
+    const file = path.join(this.dataDir, "secret.key");
+    try {
+      return (await fs.readFile(file, "utf8")).trim();
+    } catch {
+      const s = randomBytes(32).toString("base64url");
+      await fs.mkdir(this.dataDir, { recursive: true });
+      await fs.writeFile(file, s, { mode: 0o600 });
+      return s;
+    }
+  }
+
+  // ───────────────────────── pack ─────────────────────────
+  packInfo(): PackInfo {
+    const p = this.pack;
+    return {
+      id: p.id,
+      name: p.name,
+      branding: p.branding,
+      documentTypes: p.documentTypes,
+      fields: p.fields.map(({ aliases: _a, hint: _h, ...f }) => f),
+      catalogs: (p.catalogs ?? []).map(({ seed: _s, ...c }) => c),
+      templates: p.templates.map((t) => ({
+        id: t.id,
+        name: t.name,
+        description: t.description,
+        category: t.category,
+        icon: t.icon,
+        inputHint: t.inputHint,
+        outputHint: t.outputHint,
+        mode: t.mode,
+        review: t.review,
+        documentTypes: t.documentTypes,
+        fields: t.fields,
+        requires: t.requires,
+        sections: t.sections,
+        companions: t.companions,
+        hidden: t.hidden,
+      })),
+      compare: p.compare ?? [],
+      ai: { provider: this.gateway.provider, configured: this.gateway.configured },
+    };
+  }
+
+  template(id: string): OutputTemplate {
+    const t = this.pack.templates.find((x) => x.id === id);
+    if (!t) throw new HttpError(404, "La plantilla no existe");
+    return t;
+  }
+
+  // ───────────────────────── auth ─────────────────────────
+  private publicUser(u: User): PublicUser {
+    const { passwordHash: _p, ...rest } = u;
+    return rest;
+  }
+
+  async register(input: { orgName: string; name: string; email: string; password: string }): Promise<{ token: string; session: Session }> {
+    await this.ready;
+    return this.createAccount(input);
+  }
+
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ token: string; session: Session }> {
+    const email = input.email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
+    if ((input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
+    if (await this.users.findOne((u) => u.email === email)) throw new HttpError(409, "Ya existe una cuenta con ese correo");
+    const org: Org = { id: newId("org_"), name: input.orgName.trim() || "Mi organización", packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
+    await this.orgs.insert(org);
+    const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso() };
+    await this.users.insert(user);
+    await this.seedCatalogs(org.id);
+    return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
+  }
+
+  private tokenFor(u: User) {
+    return signToken({ uid: u.id, oid: u.orgId, exp: Date.now() + this.sessionMs }, this.secret);
+  }
+
+  async login(emailIn: string, password: string, ip = ""): Promise<{ token: string; session: Session }> {
+    await this.ready;
+    const email = (emailIn ?? "").trim().toLowerCase();
+    const key = `${email}|${ip}`;
+    const att = this.loginAttempts.get(key);
+    if (att && att.count >= 8 && att.until > Date.now()) throw new HttpError(429, "Demasiados intentos. Espera unos minutos y vuelve a intentar.");
+    const user = await this.users.findOne((u) => u.email === email);
+    const ok = user ? await verifyPassword(password ?? "", user.passwordHash) : false;
+    if (!user || !ok) {
+      const cur = att && att.until > Date.now() ? att : { count: 0, until: Date.now() + 15 * 60_000 };
+      this.loginAttempts.set(key, { count: cur.count + 1, until: cur.until });
+      throw new HttpError(401, "El correo o la contraseña no coinciden");
+    }
+    this.loginAttempts.delete(key);
+    await this.users.update(user.id, (u) => {
+      u.lastLoginAt = nowIso();
+    });
+    const org = (await this.orgs.get(user.orgId))!;
+    return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
+  }
+
+  async session(token: string | null | undefined): Promise<Session | null> {
+    await this.ready;
+    const p = verifyToken(token, this.secret);
+    if (!p) return null;
+    const user = await this.users.get(p.uid);
+    if (!user || user.orgId !== p.oid) return null;
+    const org = await this.orgs.get(user.orgId);
+    if (!org) return null;
+    return { user: this.publicUser(user), org };
+  }
+
+  requireRole(s: Session, role: Role) {
+    if (ROLE_RANK[s.user.role] < ROLE_RANK[role]) throw new HttpError(403, "Tu rol no permite esta acción");
+  }
+
+  async updateProfile(s: Session, input: { name?: string; password?: string; currentPassword?: string }) {
+    return this.users.update(s.user.id, (u) => {
+      if (input.name !== undefined) u.name = input.name.trim() || u.name;
+    }).then(async (u) => {
+      if (input.password) {
+        if (input.password.length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
+        if (!(await verifyPassword(input.currentPassword ?? "", u.passwordHash))) throw new HttpError(400, "La contraseña actual no coincide");
+        const hash = await hashPassword(input.password);
+        u = await this.users.update(u.id, (x) => {
+          x.passwordHash = hash;
+        });
+      }
+      return this.publicUser(u);
+    });
+  }
+
+  // ───────────────────────── equipo y ajustes ─────────────────────────
+  async team(s: Session): Promise<PublicUser[]> {
+    return (await this.users.find((u) => u.orgId === s.org.id)).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  async invite(s: Session, input: { email: string; name?: string; role: Role }): Promise<{ user: PublicUser; temporaryPassword: string }> {
+    this.requireRole(s, "admin");
+    const email = input.email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
+    if (await this.users.findOne((u) => u.email === email)) throw new HttpError(409, "Ya existe una cuenta con ese correo");
+    if (!["admin", "editor", "lector"].includes(input.role)) throw new HttpError(400, "Rol no válido");
+    const temporaryPassword = randomPassword();
+    const user: User = { id: newId("usr_"), orgId: s.org.id, email, name: input.name?.trim() || email.split("@")[0], role: input.role, passwordHash: await hashPassword(temporaryPassword), createdAt: nowIso() };
+    await this.users.insert(user);
+    return { user: this.publicUser(user), temporaryPassword };
+  }
+
+  async setRole(s: Session, userId: string, role: Role) {
+    this.requireRole(s, "admin");
+    if (userId === s.user.id) throw new HttpError(400, "No puedes cambiar tu propio rol");
+    const u = await this.users.get(userId);
+    if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
+    return this.publicUser(await this.users.update(userId, (x) => void (x.role = role)));
+  }
+
+  /** Un admin restablece el acceso de una persona de su organización: devuelve una contraseña temporal */
+  async resetMemberPassword(s: Session, userId: string): Promise<{ temporaryPassword: string }> {
+    this.requireRole(s, "admin");
+    const u = await this.users.get(userId);
+    if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
+    const temporaryPassword = randomPassword();
+    const hash = await hashPassword(temporaryPassword);
+    await this.users.update(userId, (x) => void (x.passwordHash = hash));
+    return { temporaryPassword };
+  }
+
+  async removeMember(s: Session, userId: string) {
+    this.requireRole(s, "admin");
+    if (userId === s.user.id) throw new HttpError(400, "No puedes quitarte a ti mismo");
+    const u = await this.users.get(userId);
+    if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
+    await this.users.remove(userId);
+  }
+
+  async updateSettings(s: Session, patch: Partial<OrgSettings> & { orgName?: string }) {
+    this.requireRole(s, "admin");
+    return this.orgs.update(s.org.id, (o) => {
+      if (patch.orgName) o.name = patch.orgName.trim();
+      const { orgName: _n, ...rest } = patch;
+      o.settings = { ...o.settings, ...rest };
+    });
+  }
+
+  // ───────────────────────── mantenedores ─────────────────────────
+  private catalogDef(id: string) {
+    const c = this.pack.catalogs?.find((x) => x.id === id);
+    if (!c) throw new HttpError(404, "El mantenedor no existe");
+    return c;
+  }
+
+  private async seedCatalogs(orgId: string) {
+    for (const c of this.pack.catalogs ?? []) {
+      for (const data of c.seed ?? []) {
+        await this.catalogItems.insert({ id: newId("cat_"), orgId, catalogId: c.id, data: { ...data }, version: 1, createdAt: nowIso(), updatedAt: nowIso() });
+      }
+    }
+  }
+
+  async listCatalog(s: Session, catalogId: string): Promise<CatalogItem[]> {
+    const def = this.catalogDef(catalogId);
+    const items = await this.catalogItems.find((i) => i.orgId === s.org.id && i.catalogId === catalogId);
+    return items.sort((a, b) => (a.data[def.titleField] ?? "").localeCompare(b.data[def.titleField] ?? "", "es"));
+  }
+
+  private cleanCatalogData(catalogId: string, data: Record<string, unknown>) {
+    const def = this.catalogDef(catalogId);
+    const out: Record<string, string> = {};
+    for (const f of def.fields) {
+      const v = data[f.key];
+      if (v === undefined || v === null || v === "") continue;
+      out[f.key] = String(normalizeValue(f, v) ?? String(v));
+    }
+    const missing = def.fields.filter((f) => f.required && !out[f.key]);
+    if (missing.length) throw new HttpError(400, `Falta completar: ${missing.map((m) => m.label).join(", ")}`);
+    return out;
+  }
+
+  async createCatalogItem(s: Session, catalogId: string, data: Record<string, unknown>) {
+    this.requireRole(s, "editor");
+    const item: CatalogItem = { id: newId("cat_"), orgId: s.org.id, catalogId, data: this.cleanCatalogData(catalogId, data), version: 1, createdAt: nowIso(), updatedAt: nowIso() };
+    return this.catalogItems.insert(item);
+  }
+
+  async updateCatalogItem(s: Session, catalogId: string, itemId: string, data: Record<string, unknown>) {
+    this.requireRole(s, "editor");
+    const cur = await this.catalogItems.get(itemId);
+    if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
+    const clean = this.cleanCatalogData(catalogId, { ...cur.data, ...data });
+    return this.catalogItems.update(itemId, (i) => {
+      i.data = clean;
+      i.version += 1;
+      i.updatedAt = nowIso();
+    });
+  }
+
+  async deleteCatalogItem(s: Session, catalogId: string, itemId: string) {
+    this.requireRole(s, "editor");
+    const cur = await this.catalogItems.get(itemId);
+    if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
+    await this.catalogItems.remove(itemId);
+  }
+
+  // ───────────────────────── trabajos: consulta ─────────────────────────
+  private summary(j: Job): JobSummary {
+    const t = this.pack.templates.find((x) => x.id === j.templateId);
+    return {
+      id: j.id,
+      name: j.name,
+      templateId: j.templateId,
+      templateName: t?.name ?? j.templateId,
+      status: j.status,
+      progress: j.progress,
+      filesCount: j.files.length,
+      outputsCount: j.outputs.length,
+      pendingConfirmations: Object.values(j.fields).filter((f) => f.requiresConfirmation && !f.confirmed).length,
+      createdAt: j.createdAt,
+      updatedAt: j.updatedAt,
+    };
+  }
+
+  async listJobs(s: Session, q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; page?: number; pageSize?: number } = {}) {
+    const search = q.search ? normalizeText(q.search) : "";
+    const statuses = q.status ? q.status.split(",") : null;
+    let list = await this.jobs.find((j) => j.orgId === s.org.id);
+    list = list.filter((j) => {
+      if (search && !normalizeText(j.name).includes(search)) return false;
+      if (statuses && !statuses.includes(j.status)) return false;
+      if (q.templateId && j.templateId !== q.templateId) return false;
+      if (q.from && j.createdAt < q.from) return false;
+      if (q.to && j.createdAt.slice(0, 10) > q.to) return false;
+      return true;
+    });
+    list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const pageSize = Math.min(100, Math.max(1, q.pageSize ?? 20));
+    const page = Math.max(1, q.page ?? 1);
+    return { items: list.slice((page - 1) * pageSize, page * pageSize).map((j) => this.summary(j)), total: list.length, page, pageSize };
+  }
+
+  async stats(s: Session): Promise<Stats> {
+    const list = await this.jobs.find((j) => j.orgId === s.org.id);
+    const month = new Date().toISOString().slice(0, 7);
+    return {
+      total: list.length,
+      generated: list.filter((j) => j.status === "generada").length,
+      inProgress: list.filter((j) => j.status === "extrayendo" || j.status === "generando").length,
+      pendingReview: list.filter((j) => j.status === "pendiente_revision").length,
+      thisMonth: list.filter((j) => j.status === "generada" && (j.finishedAt ?? j.updatedAt).startsWith(month)).length,
+      errors: list.filter((j) => j.status.startsWith("error")).length,
+    };
+  }
+
+  async getJob(s: Session, id: string): Promise<Job> {
+    const j = await this.jobs.get(id);
+    if (!j || j.orgId !== s.org.id) throw new HttpError(404, "No encontramos este documento");
+    return j;
+  }
+
+  private async patchJob(id: string, mutate: (j: Job) => void, audit?: Omit<AuditEvent, "at">) {
+    return this.jobs.update(id, (j) => {
+      mutate(j);
+      if (audit) j.audit.push({ at: nowIso(), ...audit });
+      j.updatedAt = nowIso();
+    });
+  }
+
+  // ───────────────────────── trabajos: creación y archivos ─────────────────────────
+  async createJob(s: Session, input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }): Promise<Job> {
+    this.requireRole(s, "editor");
+    const t = this.template(input.templateId);
+    const selections: Record<string, string> = {};
+    for (const req of t.requires ?? []) {
+      const itemId = input.selections?.[req.catalog];
+      if (!itemId) {
+        if (req.required !== false) throw new HttpError(400, `Elige ${req.label.toLowerCase()}`);
+        continue;
+      }
+      const item = await this.catalogItems.get(itemId);
+      if (!item || item.orgId !== s.org.id || item.catalogId !== req.catalog) throw new HttpError(400, `${req.label}: la opción elegida no existe`);
+      selections[req.catalog] = itemId;
+    }
+    const job: Job = {
+      id: newId("job_"),
+      orgId: s.org.id,
+      createdBy: s.user.id,
+      name: (input.name ?? "").trim() || `${t.name} — ${new Date().toLocaleDateString("es-CL")}`,
+      templateId: t.id,
+      status: "borrador",
+      params: { level: s.org.settings.defaultLevel, length: "estandar", language: "español", ...(input.params ?? {}) },
+      selections,
+      files: [],
+      fields: {},
+      issues: [],
+      outputs: [],
+      comparisons: [],
+      steps: STEPS.map((x) => ({ ...x, status: "pendiente" })),
+      progress: 0,
+      audit: [{ at: nowIso(), by: s.user.email, action: "creado", detail: t.name }],
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+    await this.jobs.insert(job);
+    // Carpeta de entrega: se crea desde ya con la estructura del nicho (nunca se duplica)
+    const folder = await this.deliveryFolder(job);
+    if (folder) await this.storage.ensureDir(folder);
+    return job;
+  }
+
+  async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    if (patch.templateId && patch.templateId !== j.templateId) {
+      this.template(patch.templateId);
+      if (j.outputs.length) throw new HttpError(409, "Este documento ya se generó; crea uno nuevo para usar otra plantilla");
+    }
+    return this.patchJob(j.id, (x) => {
+      if (patch.name !== undefined) x.name = patch.name.trim() || x.name;
+      if (patch.params) x.params = { ...x.params, ...patch.params };
+      if (patch.selections) x.selections = { ...x.selections, ...patch.selections };
+      if (patch.templateId) x.templateId = patch.templateId;
+    }, { by: s.user.email, action: "editado" });
+  }
+
+  async deleteJob(s: Session, id: string) {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    this.cancelled.add(j.id);
+    await this.storage.remove(this.jobDir(j));
+    await this.jobs.remove(j.id);
+  }
+
+  private jobDir(j: Pick<Job, "orgId" | "id">) {
+    return joinRel("orgs", j.orgId, "trabajos", j.id);
+  }
+  orgFolderRoot(orgId: string) {
+    return joinRel("orgs", orgId, "carpeta");
+  }
+
+  private async catalogSnapshots(job: Job): Promise<Record<string, Record<string, string> | undefined>> {
+    if (job.selectionSnapshots && Object.keys(job.selectionSnapshots).length) return job.selectionSnapshots;
+    const out: Record<string, Record<string, string> | undefined> = {};
+    for (const [cat, itemId] of Object.entries(job.selections)) out[cat] = (await this.catalogItems.get(itemId))?.data;
+    return out;
+  }
+
+  private async renderContext(job: Job): Promise<RenderContext> {
+    const t = this.template(job.templateId);
+    return { job, fields: templateFields(this.pack, t), catalogs: await this.catalogSnapshots(job), now: new Date() };
+  }
+
+  /** Carpeta de entrega del trabajo dentro de la carpeta de la organización */
+  async deliveryFolder(job: Job): Promise<string | null> {
+    const t = this.template(job.templateId);
+    if (!t.deliveryPath) return null;
+    const ctx = await this.renderContext(job);
+    const data = buildTemplateData(job, ctx.fields, ctx);
+    const rel = t.deliveryPath(data, ctx);
+    return joinRel(this.orgFolderRoot(job.orgId), rel);
+  }
+
+  async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer; mime?: string }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    if (j.status === "extrayendo" || j.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
+    const rejected: Array<{ name: string; reason: string }> = [];
+    const added: StoredFile[] = [];
+    const folder = await this.deliveryFolder(j);
+    for (const f of files) {
+      const name = safeFileName(f.name);
+      if (!isSupported(name)) {
+        rejected.push({ name, reason: "Este formato no está soportado. Usa PDF, Word, Excel, imágenes o texto." });
+        continue;
+      }
+      if (f.data.length > this.maxFileBytes) {
+        rejected.push({ name, reason: `Supera el máximo de ${Math.round(this.maxFileBytes / 1024 / 1024)} MB por archivo` });
+        continue;
+      }
+      const fileId = newId("fil_");
+      const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
+      await this.storage.put(rel, f.data);
+      if (folder) await this.storage.put(joinRel(folder, name), f.data).catch(() => undefined);
+      added.push({ id: fileId, name, size: f.data.length, mime: f.mime || mimeFromName(name), path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
+    }
+    const job = await this.patchJob(j.id, (x) => {
+      x.files.push(...added);
+      if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
+    }, added.length ? { by: s.user.email, action: "archivos agregados", detail: added.map((a) => a.name).join(", ") } : undefined);
+    return { job, rejected };
+  }
+
+  async removeFile(s: Session, id: string, fileId: string) {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const f = j.files.find((x) => x.id === fileId);
+    if (!f) throw new HttpError(404, "El archivo no existe");
+    if (f.via === "upload") await this.storage.remove(f.path).catch(() => undefined);
+    return this.patchJob(j.id, (x) => {
+      x.files = x.files.filter((y) => y.id !== fileId);
+      if (!x.files.length && x.status === "documentos_cargados") x.status = "borrador";
+    }, { by: s.user.email, action: "archivo quitado", detail: f.name });
+  }
+
+  async fileContent(s: Session, id: string, fileId: string) {
+    const j = await this.getJob(s, id);
+    const f = j.files.find((x) => x.id === fileId);
+    if (!f) throw new HttpError(404, "El archivo no existe");
+    return { file: f, data: await this.storage.get(f.path) };
+  }
+
+  async fileText(s: Session, id: string, fileId: string): Promise<{ text: string; status: StoredFile["readStatus"] }> {
+    const j = await this.getJob(s, id);
+    const f = j.files.find((x) => x.id === fileId);
+    if (!f) throw new HttpError(404, "El archivo no existe");
+    const cached = await this.readCached(j, f);
+    return { text: cached?.text ?? "", status: f.readStatus };
+  }
+
+  /** Lista los archivos que ya están en la carpeta de entrega (insumos "desde mi carpeta") */
+  async folderListing(s: Session, id: string) {
+    const j = await this.getJob(s, id);
+    const folder = await this.deliveryFolder(j);
+    if (!folder) return { folder: null, entries: [] };
+    const created = await this.storage.ensureDir(folder);
+    const entries = (await this.storage.list(folder)).filter((e) => e.kind === "file");
+    const root = this.orgFolderRoot(j.orgId);
+    return {
+      folder: folder.slice(root.length + 1),
+      created,
+      entries: entries.map((e) => ({ ...e, path: e.path.slice(root.length + 1), supported: isSupported(e.name), alreadyAdded: j.files.some((f) => f.name === e.name) })),
+    };
+  }
+
+  async browseFolder(s: Session, rel: string) {
+    const root = this.orgFolderRoot(s.org.id);
+    const full = joinRel(root, rel || "");
+    const entries = await this.storage.list(full);
+    return { path: rel || "", entries: entries.map((e) => ({ ...e, path: e.path.slice(root.length + 1) })) };
+  }
+
+  async importFromFolder(s: Session, id: string, paths: string[]) {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const root = this.orgFolderRoot(j.orgId);
+    const added: StoredFile[] = [];
+    for (const p of paths) {
+      const rel = joinRel(root, p);
+      const name = safeFileName(p.split("/").pop() ?? p);
+      if (j.files.some((f) => f.name === name)) continue;
+      if (!isSupported(name)) continue;
+      const data = await this.storage.get(rel);
+      const fileId = newId("fil_");
+      const dest = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
+      await this.storage.put(dest, data);
+      added.push({ id: fileId, name, size: data.length, mime: mimeFromName(name), path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() });
+    }
+    return this.patchJob(j.id, (x) => {
+      x.files.push(...added);
+      if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
+    }, added.length ? { by: s.user.email, action: "archivos tomados de la carpeta", detail: added.map((a) => a.name).join(", ") } : undefined);
+  }
+
+  // ───────────────────────── lectura ─────────────────────────
+  private textPath(j: Job, f: StoredFile) {
+    return joinRel(this.jobDir(j), "textos", `${f.id}.json`);
+  }
+
+  private async readCached(j: Job, f: StoredFile): Promise<{ text: string; tables?: string[][][]; needsVision?: boolean } | null> {
+    try {
+      return JSON.parse((await this.storage.get(this.textPath(j, f))).toString("utf8"));
+    } catch {
+      return null;
+    }
+  }
+
+  private classify(f: StoredFile, text: string): string | undefined {
+    const name = normalizeText(f.name);
+    const head = normalizeText(text.slice(0, 3000));
+    let best: { id: string; score: number } | undefined;
+    for (const t of this.pack.documentTypes) {
+      let score = 0;
+      for (const k of t.keywords ?? []) {
+        const nk = normalizeText(k);
+        if (name.includes(nk)) score += 3;
+        if (head.includes(nk)) score += 1;
+      }
+      if (score && (!best || score > best.score)) best = { id: t.id, score };
+    }
+    return best?.id;
+  }
+
+  private async readAll(job: Job): Promise<{ docs: SourceDoc[]; vision: VisionDoc[]; files: StoredFile[] }> {
+    const docs: SourceDoc[] = [];
+    const vision: VisionDoc[] = [];
+    const files: StoredFile[] = [];
+    for (const f of job.files) {
+      let cached = await this.readCached(job, f);
+      const nf = { ...f };
+      if (!cached) {
+        const data = await this.storage.get(f.path);
+        const r = await readDocument(data, f.name);
+        cached = { text: r.text, tables: r.tables, needsVision: r.needsVision };
+        nf.pages = r.pages;
+        nf.chars = r.text.length;
+        if (r.kind === "unsupported") {
+          nf.readStatus = "no_soportado";
+          nf.readError = r.error;
+        } else if (r.error) {
+          nf.readStatus = "ilegible";
+          nf.readError = r.error;
+        } else if (r.needsVision && !this.gateway.configured) {
+          nf.readStatus = "ilegible";
+          nf.readError = "El archivo parece escaneado o es una imagen. Para leerlo se necesita activar la lectura con IA.";
+        } else nf.readStatus = "leido";
+        if (!r.error) await this.storage.put(this.textPath(job, f), Buffer.from(JSON.stringify(cached)));
+      }
+      if (!nf.documentType) nf.documentType = this.classify(nf, cached.text);
+      const def = this.pack.documentTypes.find((t) => t.id === nf.documentType);
+      if (def?.extract === false) nf.readStatus = nf.readStatus === "leido" ? "no_se_lee" : nf.readStatus;
+      files.push(nf);
+      if (def?.extract === false || nf.readStatus === "no_soportado") continue;
+      if (cached.text.trim()) docs.push({ fileId: f.id, name: f.name, documentType: nf.documentType, text: cached.text, tables: cached.tables });
+      if (cached.needsVision && this.gateway.configured && f.size < 15 * 1024 * 1024) {
+        const data = await this.storage.get(f.path);
+        vision.push({ name: f.name, mime: f.mime, base64: data.toString("base64") });
+      }
+    }
+    return { docs, vision, files };
+  }
+
+  // ───────────────────────── proceso ─────────────────────────
+  /** Inicia lectura + extracción (y la generación si la plantilla no exige revisión). No bloquea. */
+  async process(s: Session, id: string): Promise<Job> {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    if (j.status === "extrayendo" || j.status === "generando") return j;
+    if (!j.files.length) throw new HttpError(400, "Agrega al menos un archivo");
+    this.cancelled.delete(j.id);
+    const job = await this.patchJob(j.id, (x) => {
+      x.status = "extrayendo";
+      x.error = undefined;
+      x.progress = 2;
+      x.startedAt = nowIso();
+      x.steps = STEPS.map((st) => ({ ...st, status: "pendiente" }));
+    }, { by: s.user.email, action: "proceso iniciado" });
+    void this.limit(() => this.runExtraction(job.id, s.user.email)).catch(() => undefined);
+    return job;
+  }
+
+  private async step(jobId: string, stepId: JobStep["id"], status: JobStep["status"], progress?: number) {
+    if (this.cancelled.has(jobId)) throw new CancelError();
+    await this.jobs.update(jobId, (x) => {
+      x.steps = x.steps.map((st) => (st.id === stepId ? { ...st, status } : st));
+      if (progress !== undefined) x.progress = progress;
+      x.updatedAt = nowIso();
+    });
+  }
+
+  private async runExtraction(jobId: string, by: string) {
+    try {
+      let job = (await this.jobs.get(jobId))!;
+      const t = this.template(job.templateId);
+      await this.step(jobId, "leer", "en_curso", 8);
+      const { docs, vision, files } = await this.readAll(job);
+      job = await this.jobs.update(jobId, (x) => {
+        x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
+      });
+      const readable = files.filter((f) => f.readStatus === "leido" || f.readStatus === "no_se_lee");
+      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError("No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.");
+      await this.step(jobId, "leer", "hecho", 25);
+
+      await this.step(jobId, "analizar", "en_curso", 30);
+      // Snapshot de mantenedores: la operación conserva la versión con que se hizo
+      const snapshots: Record<string, Record<string, string>> = {};
+      for (const [cat, itemId] of Object.entries(job.selections)) {
+        const item = await this.catalogItems.get(itemId);
+        if (item) snapshots[cat] = { ...item.data, __version: String(item.version) };
+      }
+      job = await this.jobs.update(jobId, (x) => void (x.selectionSnapshots = snapshots));
+      const fields = templateFields(this.pack, t);
+      const extracted: { fields: Record<string, FieldState>; classification?: Record<string, string> } = fields.length ? await this.extractFields(job, fields, docs, vision) : { fields: {} };
+      job = await this.jobs.update(jobId, (x) => {
+        x.fields = extracted.fields ?? {};
+        if (extracted.classification) {
+          x.files = x.files.map((f) => (extracted.classification![f.name] ? { ...f, documentType: extracted.classification![f.name] } : f));
+        }
+      });
+      const ctx = await this.renderContext(job);
+      const issues = validate(job, fields, this.pack.validations ?? [], ctx);
+      job = await this.jobs.update(jobId, (x) => void (x.issues = issues));
+      await this.step(jobId, "analizar", "hecho", 50);
+
+      const needsReview = t.review === "required" && fields.length > 0;
+      if (needsReview) {
+        await this.patchJob(jobId, (x) => {
+          x.status = "pendiente_revision";
+          x.progress = 50;
+        }, { by: "sistema", action: "datos leídos", detail: `${Object.keys(job.fields).length} datos, ${issues.length} avisos` });
+        return;
+      }
+      await this.patchJob(jobId, (x) => void (x.status = "generando"));
+      await this.runGeneration(jobId, by, false);
+    } catch (e) {
+      await this.failJob(jobId, "error_extraccion", e);
+    }
+  }
+
+  private async extractFields(job: Job, fields: FieldDef[], docs: SourceDoc[], vision: VisionDoc[]): Promise<{ fields: Record<string, FieldState>; classification?: Record<string, string> }> {
+    const result: Record<string, FieldState> = {};
+    let classification: Record<string, string> | undefined;
+    let aiValues: Record<string, { value: string | null; source?: string | null; quote?: string | null; confidence?: number; note?: string | null }> | null = null;
+    let aiNote: string | undefined;
+    const toExtract = fields.filter((f) => !f.fromCatalog);
+    if (this.gateway.configured && toExtract.length && (docs.length || vision.length)) {
+      try {
+        const raw = await this.gateway.chat(
+          extractionMessages({ fields: toExtract, docs, vision, documentTypes: this.pack.documentTypes, domainInstructions: this.pack.extractionInstructions }),
+          { json: true, level: job.params.level },
+        );
+        const parsed = parseJsonLoose<{ fields?: typeof aiValues; classification?: Record<string, string> }>(raw);
+        aiValues = parsed.fields ?? {};
+        classification = parsed.classification;
+      } catch (e) {
+        aiNote = "La lectura con IA falló; se usó el lector local. Revisa con más cuidado.";
+      }
+    }
+    const snapshots = job.selectionSnapshots ?? {};
+    const prev = job.fields;
+    for (const f of fields) {
+      let state: FieldState = { value: null, origin: "heuristic", confidence: 0, requiresConfirmation: false, confirmed: false, history: [] };
+      if (f.fromCatalog) {
+        const v = snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field];
+        if (v) state = { ...state, value: normalizeValue(f, v), origin: "catalog", confidence: 1, sourceName: `Mantenedor: ${this.catalogDef(f.fromCatalog.catalog).singular}` };
+      } else if (aiValues) {
+        const a = aiValues[f.key];
+        const v = a ? normalizeValue(f, a.value) : null;
+        const src = a?.source ? docs.find((d) => d.name === a.source) : undefined;
+        // Verificación anti-invención: la cita debe existir en el documento
+        let conf = Math.max(0, Math.min(1, Number(a?.confidence ?? 0.5)));
+        if (v && a?.quote && src && !normalizeText(src.text).includes(normalizeText(a.quote).slice(0, 40))) conf = Math.min(conf, 0.5);
+        state = { ...state, value: v, origin: "ai", confidence: v ? conf : 0, sourceFileId: src?.fileId, sourceName: src?.name ?? a?.source ?? undefined, quote: a?.quote ?? undefined, note: a?.note ?? undefined };
+      } else {
+        const found = findField(f, docs);
+        if (found) state = { ...state, value: found.value, origin: "heuristic", confidence: found.confidence, sourceFileId: found.fileId, sourceName: found.fileName, quote: found.quote };
+      }
+      if (state.value === null && f.defaultValue !== undefined) state = { ...state, value: f.defaultValue, origin: "default", confidence: 0.6 };
+      // Correcciones previas del usuario prevalecen
+      const p = prev[f.key];
+      if (p && p.origin === "user") state = { ...p };
+      if (aiNote && state.origin !== "user" && state.origin !== "catalog") state.note = state.note ?? aiNote;
+      result[f.key] = state;
+    }
+    const values = Object.fromEntries(Object.entries(result).map(([k, v]) => [k, v.value]));
+    for (const f of fields) {
+      const st = result[f.key];
+      const active = isFieldActive(f, values);
+      st.requiresConfirmation = active && (!!f.humanReview || (st.origin !== "user" && st.origin !== "catalog" && st.confidence < 0.7) || (!!f.required && !st.value));
+      const p = prev[f.key];
+      st.confirmed = st.origin === "user" ? !!p?.confirmed : !!(p?.confirmed && p.value === st.value);
+    }
+    return { fields: result, classification };
+  }
+
+  /** Correcciones y confirmaciones de la revisión humana (cada cambio queda versionado) */
+  async reviewFields(s: Session, id: string, changes: Record<string, { value?: string | null; confirmed?: boolean }>): Promise<Job> {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    if (!["pendiente_revision", "generada", "error_generacion", "aprobada"].includes(j.status)) throw new HttpError(409, "Este documento no está en revisión");
+    const t = this.template(j.templateId);
+    const defs = new Map(templateFields(this.pack, t).map((f) => [f.key, f]));
+    let job = await this.patchJob(j.id, (x) => {
+      for (const [key, ch] of Object.entries(changes)) {
+        const def = defs.get(key);
+        if (!def) continue;
+        const cur = x.fields[key] ?? { value: null, origin: "user", confidence: 1, requiresConfirmation: !!def.humanReview, confirmed: false, history: [] };
+        if (ch.value !== undefined) {
+          const nv = ch.value === null || ch.value === "" ? null : normalizeValue(def, ch.value) ?? ch.value;
+          if (nv !== cur.value) {
+            cur.history.push({ at: nowIso(), by: s.user.email, from: cur.value, to: nv });
+            cur.value = nv;
+            cur.origin = "user";
+            cur.confidence = 1;
+            cur.confirmed = true;
+            cur.confirmedBy = s.user.email;
+          }
+        }
+        if (ch.confirmed !== undefined) {
+          cur.confirmed = ch.confirmed;
+          cur.confirmedBy = ch.confirmed ? s.user.email : undefined;
+        }
+        x.fields[key] = cur;
+      }
+      if (x.status === "generada" || x.status === "error_generacion") x.status = "pendiente_revision";
+    }, { by: s.user.email, action: "revisión", detail: Object.keys(changes).join(", ") });
+    // Recalcular campos condicionales y validaciones
+    const values = currentValues(job);
+    const ctx = await this.renderContext(job);
+    const fields = templateFields(this.pack, t);
+    const issues = validate(job, fields, this.pack.validations ?? [], ctx);
+    job = await this.jobs.update(j.id, (x) => {
+      x.issues = issues;
+      for (const f of fields) {
+        const st = x.fields[f.key];
+        if (!st) continue;
+        const active = isFieldActive(f, values);
+        if (!active) st.requiresConfirmation = false;
+        else if (f.humanReview || (f.required && !st.value)) st.requiresConfirmation = true;
+      }
+    });
+    return job;
+  }
+
+  pendingApproval(job: Job): { unconfirmed: string[]; errors: string[] } {
+    const t = this.template(job.templateId);
+    const fields = templateFields(this.pack, t);
+    const values = currentValues(job);
+    const unconfirmed = fields.filter((f) => isFieldActive(f, values) && job.fields[f.key]?.requiresConfirmation && !job.fields[f.key]?.confirmed).map((f) => f.label);
+    const errors = job.issues.filter((i) => i.level === "error").map((i) => i.message);
+    return { unconfirmed, errors };
+  }
+
+  /** Aprobar y generar: exige todas las confirmaciones y ningún error */
+  async approve(s: Session, id: string): Promise<Job> {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    if (j.status === "generando" || j.status === "extrayendo") return j;
+    const t = this.template(j.templateId);
+    if (t.review === "required" && !["pendiente_revision", "error_generacion", "generada", "aprobada"].includes(j.status)) throw new HttpError(409, "Primero hay que leer y revisar los datos");
+    const pend = this.pendingApproval(j);
+    if (pend.unconfirmed.length || pend.errors.length) {
+      throw new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+    }
+    this.cancelled.delete(j.id);
+    const job = await this.patchJob(j.id, (x) => {
+      x.status = "generando";
+      x.error = undefined;
+      x.progress = Math.max(x.progress, 55);
+    }, { by: s.user.email, action: "aprobado", detail: "Datos aprobados para generar" });
+    void this.limit(() => this.runGeneration(job.id, s.user.email, true)).catch(() => undefined);
+    return job;
+  }
+
+  /** Nueva versión: con plantilla fija se vuelve a generar desde los datos; con dinámica, con nuevos parámetros */
+  async regenerate(s: Session, id: string, params?: JobParams): Promise<Job> {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const t = this.template(j.templateId);
+    if (params && t.mode === "fixed" && params.instructions) throw new HttpError(400, "Las plantillas fijas no aceptan instrucciones de redacción: corrige los datos y vuelve a generar");
+    if (params) await this.patchJob(j.id, (x) => void (x.params = { ...x.params, ...params }));
+    if (t.review === "required") return this.approve(s, id);
+    if (!j.fields || !Object.keys(j.fields).length || j.status === "borrador" || j.status === "documentos_cargados" || j.status === "error_extraccion") return this.process(s, id);
+    this.cancelled.delete(j.id);
+    const job = await this.patchJob(j.id, (x) => {
+      x.status = "generando";
+      x.error = undefined;
+      x.progress = 50;
+      x.steps = x.steps.map((st) => (st.id === "redactar" || st.id === "formato" ? { ...st, status: "pendiente" } : { ...st, status: "hecho" }));
+    }, { by: s.user.email, action: "nueva versión solicitada" });
+    void this.limit(() => this.runGeneration(job.id, s.user.email, true)).catch(() => undefined);
+    return job;
+  }
+
+  async cancel(s: Session, id: string): Promise<Job> {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    this.cancelled.add(j.id);
+    return this.patchJob(j.id, (x) => {
+      if (x.status === "extrayendo" || x.status === "generando") {
+        x.status = x.outputs.length ? "generada" : x.files.length ? "documentos_cargados" : "borrador";
+        x.steps = x.steps.map((st) => (st.status === "en_curso" ? { ...st, status: "pendiente" } : st));
+        x.progress = x.outputs.length ? 100 : 0;
+      }
+    }, { by: s.user.email, action: "cancelado" });
+  }
+
+  private async runGeneration(jobId: string, by: string, markRead: boolean) {
+    try {
+      let job = (await this.jobs.get(jobId))!;
+      if (markRead) {
+        job = await this.jobs.update(jobId, (x) => {
+          x.steps = x.steps.map((st) => (st.id === "leer" || st.id === "analizar" ? { ...st, status: "hecho" } : st));
+        });
+      }
+      const t = this.template(job.templateId);
+      await this.step(jobId, "redactar", "en_curso", 60);
+      const outputs: GeneratedOutput[] = [];
+      const main = await this.generateOne(job, t);
+      outputs.push(main);
+      await this.step(jobId, "redactar", "hecho", 80);
+      await this.step(jobId, "formato", "en_curso", 85);
+      for (const cid of t.companions ?? []) {
+        const ct = this.template(cid);
+        outputs.push(await this.generateOne(job, ct));
+      }
+      await this.step(jobId, "formato", "hecho", 100);
+      await this.patchJob(jobId, (x) => {
+        x.outputs.push(...outputs);
+        x.status = "generada";
+        x.progress = 100;
+        x.finishedAt = nowIso();
+      }, { by, action: "generado", detail: outputs.map((o) => `${o.name} (v${o.version})`).join(", ") });
+    } catch (e) {
+      await this.failJob(jobId, "error_generacion", e);
+    }
+  }
+
+  private async generateOne(job: Job, t: OutputTemplate): Promise<GeneratedOutput> {
+    const ctx: RenderContext = { job, fields: templateFields(this.pack, t), catalogs: await this.catalogSnapshots(job), now: new Date() };
+    // Una plantilla acompañante puede usar campos que la principal no declaró: usa todos los del trabajo
+    const allFields = this.pack.fields.filter((f) => job.fields[f.key] !== undefined || ctx.fields.includes(f));
+    let data = buildTemplateData(job, allFields, ctx);
+    if (t.prepare) data = t.prepare(data, ctx);
+    const version = job.outputs.filter((o) => o.templateId === t.id).length + 1;
+    const outId = newId("out_");
+    const baseName = safeFileName(t.fileName ? t.fileName(data, ctx) : `${t.name} — ${job.name}`);
+    let format: GeneratedOutput["format"];
+    let rel: string;
+    let hash: string;
+    let docxBuf: Buffer | null = null;
+    let pages = 1;
+
+    if (t.mode === "fixed") {
+      const override = joinRel(this.orgTemplatesDir(job.orgId), `${t.id}.docx`);
+      const hasOverride = await this.storage.exists(override);
+      if (hasOverride || t.docxPath) {
+        const tpl = hasOverride ? await this.storage.get(override) : await fs.readFile(t.docxPath!);
+        try {
+          docxBuf = await fillDocxTemplate(tpl, data);
+        } catch (e) {
+          throw new UserFacingError(`La plantilla Word tiene un error de etiquetas: ${(e as Error).message}`);
+        }
+      } else if (t.renderBlocks) {
+        docxBuf = await blocksToDocx(t.renderBlocks(data, ctx), { title: baseName, serif: true });
+      } else throw new UserFacingError("La plantilla fija no tiene archivo Word ni contenido definido");
+      const blocks = await docxToBlocks(docxBuf);
+      const text = blocksToText(blocks);
+      hash = sha256(text);
+      pages = Math.max(1, Math.ceil(text.split(/\s+/).length / 450));
+      format = "docx";
+      rel = joinRel(this.jobDir(job), "salidas", `${outId}.docx`);
+      await this.storage.put(rel, docxBuf);
+    } else {
+      const { docs, vision } = await this.readAll(job);
+      const extracted: Record<string, string> = {};
+      for (const f of allFields) {
+        const v = job.fields[f.key]?.value;
+        if (v) extracted[f.label] = displayValue(f, v);
+      }
+      let blocks: DocBlock[];
+      if (this.gateway.configured) {
+        const md = await this.gateway.chat(draftMessages({ template: t, docs, vision, params: job.params, extracted }), { level: job.params.level, temperature: 0.2, maxTokens: 12000 });
+        blocks = markdownToBlocks(md);
+      } else {
+        blocks = localDraft(t, docs, job.params, extracted);
+      }
+      blocks = [{ type: "notice", text: BORRADOR_NOTICE }, ...blocks];
+      const json = JSON.stringify(blocks);
+      hash = sha256(json);
+      pages = Math.max(1, Math.ceil(blocksToText(blocks).split(/\s+/).length / 450));
+      format = "blocks";
+      rel = joinRel(this.jobDir(job), "salidas", `${outId}.json`);
+      await this.storage.put(rel, Buffer.from(json));
+    }
+
+    let deliveredTo: string | undefined;
+    if (t.deliveryPath) {
+      const folder = joinRel(this.orgFolderRoot(job.orgId), t.deliveryPath(data, ctx));
+      const buf = docxBuf ?? (await blocksToDocx(JSON.parse((await this.storage.get(rel)).toString("utf8")), { title: baseName }));
+      let fname = `${baseName}.docx`;
+      if (version > 1 || (await this.storage.exists(joinRel(folder, fname)))) fname = `${baseName} (v${version}).docx`;
+      await this.storage.put(joinRel(folder, fname), buf);
+      deliveredTo = joinRel(folder, fname).slice(this.orgFolderRoot(job.orgId).length + 1);
+    }
+    return { id: outId, templateId: t.id, templateName: t.name, name: baseName, format, path: rel, version, mode: t.mode, pages, deliveredTo, createdAt: nowIso(), hash };
+  }
+
+  private async failJob(jobId: string, status: JobStatus, e: unknown) {
+    if (e instanceof CancelError) return;
+    const message = e instanceof UserFacingError ? e.message : status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
+    if (!(e instanceof UserFacingError)) console.error(`[capabase] ${status} en ${jobId}:`, e);
+    await this.patchJob(jobId, (x) => {
+      x.status = status;
+      x.error = message;
+      x.steps = x.steps.map((st) => (st.status === "en_curso" ? { ...st, status: "error" } : st));
+    }, { by: "sistema", action: status, detail: e instanceof Error ? e.message.slice(0, 300) : String(e) }).catch(() => undefined);
+  }
+
+  // ───────────────────────── salidas ─────────────────────────
+  async outputBlocks(job: Job, out: GeneratedOutput): Promise<DocBlock[]> {
+    const buf = await this.storage.get(out.path);
+    return out.format === "docx" ? docxToBlocks(buf) : (JSON.parse(buf.toString("utf8")) as DocBlock[]);
+  }
+
+  async renderOutput(s: Session, id: string, outputId: string, format: OutputFormat | "blocks"): Promise<{ data: Buffer | string | DocBlock[]; mime: string; fileName: string }> {
+    const j = await this.getJob(s, id);
+    const out = outputId === "latest" ? j.outputs.filter((o) => o.templateId === j.templateId).at(-1) : j.outputs.find((o) => o.id === outputId);
+    if (!out) throw new HttpError(404, "El documento generado no existe");
+    const serif = out.mode === "fixed";
+    if (format === "docx") {
+      const data = out.format === "docx" ? await this.storage.get(out.path) : await blocksToDocx(await this.outputBlocks(j, out), { title: out.name, serif });
+      return { data, mime: mimeFromName("x.docx"), fileName: `${out.name}.docx` };
+    }
+    const blocks = await this.outputBlocks(j, out);
+    if (format === "blocks") return { data: blocks, mime: "application/json", fileName: `${out.name}.json` };
+    if (format === "pdf") return { data: await blocksToPdf(blocks, { title: out.name, serif }), mime: "application/pdf", fileName: `${out.name}.pdf` };
+    if (format === "md") return { data: blocksToMarkdown(blocks), mime: "text/markdown; charset=utf-8", fileName: `${out.name}.md` };
+    return { data: blocksToHtml(blocks), mime: "text/html; charset=utf-8", fileName: `${out.name}.html` };
+  }
+
+  async feedback(s: Session, id: string, rating: "up" | "down", comment?: string) {
+    const j = await this.getJob(s, id);
+    return this.patchJob(j.id, (x) => void (x.feedback = { rating, comment, at: nowIso() }), { by: s.user.email, action: "valoración", detail: rating });
+  }
+
+  // ───────────────────────── cotejo ─────────────────────────
+  /** Coteja un documento externo (p. ej. borrador de notaría) contra los datos aprobados del trabajo */
+  async compare(s: Session, id: string, configId: string, file: { name: string; data: Buffer }): Promise<CompareResult> {
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const cfg = (this.pack.compare ?? []).find((c) => c.id === configId);
+    if (!cfg) throw new HttpError(404, "El tipo de cotejo no existe");
+    if (!Object.keys(j.fields).length) throw new HttpError(409, "Este trabajo todavía no tiene datos aprobados para cotejar");
+    const name = safeFileName(file.name);
+    if (!isSupported(name)) throw new HttpError(400, "Este formato no está soportado");
+    const r = await readDocument(file.data, name);
+    const doc: SourceDoc = { fileId: "cotejo", name, text: r.text, tables: r.tables };
+    const vision: VisionDoc[] = r.needsVision && this.gateway.configured ? [{ name, mime: mimeFromName(name), base64: file.data.toString("base64") }] : [];
+    if (!r.text.trim() && !vision.length) throw new HttpError(422, "No pudimos leer el documento a cotejar. Si está escaneado, se necesita activar la lectura con IA.");
+    const defs = new Map(this.pack.fields.map((f) => [f.key, f]));
+    const expected = cfg.fields
+      .map((k) => ({ def: defs.get(k)!, value: j.fields[k]?.value ?? null }))
+      .filter((x) => x.def && x.value)
+      .map((x) => ({ key: x.def.key, label: x.def.label, expected: displayValue(x.def, x.value), raw: x.value!, def: x.def }));
+
+    let aiFound: Record<string, { found: string | null; quote?: string | null }> | null = null;
+    if (this.gateway.configured) {
+      try {
+        aiFound = parseJsonLoose<{ items: typeof aiFound }>(await this.gateway.chat(compareMessages({ config: cfg, expected, doc, vision }), { json: true, level: "maxima" })).items ?? {};
+      } catch {
+        aiFound = null;
+      }
+    }
+    const ntext = normalizeText(r.text);
+    const items: CompareItem[] = expected.map((e) => {
+      let found: string | null = null;
+      let quote: string | undefined;
+      if (aiFound) {
+        found = aiFound[e.key]?.found ?? null;
+        quote = aiFound[e.key]?.quote ?? undefined;
+      } else {
+        const hit = variantsOf(e.def, e.raw).find((v) => v && ntext.includes(normalizeText(v)));
+        if (hit) {
+          const idx = ntext.indexOf(normalizeText(hit));
+          // para enums, se muestra la palabra completa del documento ("soltera")
+          found = e.def.type === "enum" ? (ntext.slice(idx).match(/^[a-z]+/)?.[0] ?? hit) : hit;
+          quote = r.text.replace(/\s+/g, " ").slice(Math.max(0, idx - 60), idx + hit.length + 60);
+        } else {
+          const f = findField(e.def, [doc]);
+          if (f) {
+            found = displayValue(e.def, f.value);
+            quote = f.quote;
+          }
+        }
+      }
+      const status: CompareItem["status"] = found === null ? "unreadable" : sameValue(e.def, e.raw, found) ? "match" : "mismatch";
+      return { key: e.key, label: e.label, expected: e.expected, found, quote, status };
+    });
+    const allMatch = items.length > 0 && items.every((i) => i.status === "match");
+    let reply = cfg.approvalText;
+    let replyMode: CompareResult["replyMode"] = "fixed";
+    if (!allMatch) {
+      const mism = items.filter((i) => i.status !== "match").map((i) => ({ label: i.label, expected: i.expected, found: i.found }));
+      if (this.gateway.configured) {
+        try {
+          reply = (await this.gateway.chat(observationsMessages({ config: cfg, mismatches: mism }), { temperature: 0.2 })).trim();
+          replyMode = "dynamic";
+        } catch {
+          reply = fixedObservations(mism);
+        }
+      } else reply = fixedObservations(mism);
+    }
+    const result: CompareResult = { id: newId("cmp_"), configId, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
+    await this.patchJob(j.id, (x) => void x.comparisons.push(result), { by: s.user.email, action: "cotejo", detail: `${cfg.name}: ${allMatch ? "todo calza" : `${items.filter((i) => i.status !== "match").length} diferencias`}` });
+    return result;
+  }
+
+  // ───────────────────────── plantillas Word propias de cada organización ─────────────────────────
+  orgTemplatesDir(orgId: string) {
+    return joinRel("orgs", orgId, "plantillas");
+  }
+
+  async listTemplates(s: Session) {
+    const out = [];
+    for (const t of this.pack.templates.filter((x) => x.mode === "fixed")) {
+      const custom = await this.storage.exists(joinRel(this.orgTemplatesDir(s.org.id), `${t.id}.docx`));
+      out.push({ id: t.id, name: t.name, hidden: !!t.hidden, editable: !!t.docxPath || custom, custom });
+    }
+    return out;
+  }
+
+  async templateDocx(s: Session, templateId: string): Promise<{ data: Buffer; fileName: string; custom: boolean }> {
+    const t = this.template(templateId);
+    const rel = joinRel(this.orgTemplatesDir(s.org.id), `${t.id}.docx`);
+    if (await this.storage.exists(rel)) return { data: await this.storage.get(rel), fileName: `${t.name}.docx`, custom: true };
+    if (!t.docxPath) throw new HttpError(404, "Esta plantilla no tiene versión Word editable");
+    return { data: await fs.readFile(t.docxPath), fileName: `${t.name}.docx`, custom: false };
+  }
+
+  /** Sube la plantilla Word propia (matriz) de la organización; se valida antes de aceptarla */
+  async setTemplateDocx(s: Session, templateId: string, data: Buffer) {
+    this.requireRole(s, "admin");
+    const t = this.template(templateId);
+    if (t.mode !== "fixed") throw new HttpError(400, "Solo las plantillas fijas usan archivo Word");
+    if (data.subarray(0, 2).toString() !== "PK") throw new HttpError(400, "El archivo debe ser un Word (.docx)");
+    try {
+      await fillDocxTemplate(data, {});
+    } catch (e) {
+      const err = e as { properties?: { errors?: Array<{ properties?: { explanation?: string } }> } };
+      const detail = err.properties?.errors?.map((x) => x.properties?.explanation).filter(Boolean).slice(0, 3).join(" · ");
+      throw new HttpError(400, `La plantilla tiene etiquetas mal escritas${detail ? ": " + detail : ""}`);
+    }
+    await this.storage.put(joinRel(this.orgTemplatesDir(s.org.id), `${t.id}.docx`), data);
+    return { ok: true };
+  }
+
+  async resetTemplateDocx(s: Session, templateId: string) {
+    this.requireRole(s, "admin");
+    this.template(templateId);
+    await this.storage.remove(joinRel(this.orgTemplatesDir(s.org.id), `${templateId}.docx`));
+    return { ok: true };
+  }
+
+  // ───────────────────────── retención ─────────────────────────
+  async purgeExpired() {
+    const orgs = await this.orgs.find();
+    for (const o of orgs) {
+      if (!o.settings.retentionDays) continue;
+      const limit = new Date(Date.now() - o.settings.retentionDays * 86_400_000).toISOString();
+      for (const j of await this.jobs.find((x) => x.orgId === o.id && x.updatedAt < limit && x.status !== "extrayendo" && x.status !== "generando")) {
+        await this.storage.remove(this.jobDir(j)).catch(() => undefined);
+        await this.jobs.remove(j.id);
+      }
+    }
+  }
+}
+
+class CancelError extends Error {}
+export class UserFacingError extends Error {}
+
+function variantsOf(def: FieldDef, raw: string): string[] {
+  switch (def.type) {
+    case "money":
+    case "number":
+    case "percent": {
+      const n = parseNumber(raw);
+      if (!n) return [raw];
+      const dec = (n.split(".")[1] ?? "").length;
+      return [formatNumber(n, def.decimals), formatNumber(n), formatNumber(n, Math.max(2, dec)), n.replace(".", ","), n];
+    }
+    case "rut":
+      return [formatRut(raw), cleanRut(raw).replace(/(.)$/, "-$1")];
+    case "enum":
+      // "Soltero(a)" aparece en prosa como "soltera" o "soltero": se busca la raíz
+      return [displayValue(def, raw), raw, enumStem(raw)].filter((x) => x.length >= 4);
+    default:
+      return [displayValue(def, raw), raw];
+  }
+}
+
+function enumStem(v: string): string {
+  const n = normalizeText(v).replace(/\((a|o|as|os)\)/g, "").trim();
+  return n.length > 5 ? n.slice(0, -1) : n;
+}
+
+function sameValue(def: FieldDef, expectedRaw: string, found: string): boolean {
+  switch (def.type) {
+    case "money":
+    case "number":
+    case "percent":
+      return equalDecimals(expectedRaw, parseNumber(found));
+    case "rut":
+      return cleanRut(expectedRaw) === cleanRut(found);
+    case "enum": {
+      const stem = enumStem(expectedRaw);
+      return normalizeText(found).includes(stem) || normalizeText(displayValue(def, expectedRaw)) === normalizeText(found);
+    }
+    default: {
+      const a = normalizeText(displayValue(def, expectedRaw));
+      const b = normalizeText(found);
+      return a === b || (a.length > 4 && (b.includes(a) || a.includes(b)));
+    }
+  }
+}
+
+function fixedObservations(mism: Array<{ label: string; expected: string; found: string | null }>) {
+  return [
+    "Junto con saludar, revisado el borrador, se formulan las siguientes observaciones:",
+    "",
+    ...mism.map((m, i) => `${i + 1}. ${m.label}: el borrador ${m.found === null ? "no permite leer este dato" : `indica "${m.found}"`}; debe decir "${m.expected}".`),
+    "",
+    "Una vez corregidas, quedo atento al nuevo borrador para otorgar el visto bueno.",
+    "",
+    "Saludos cordiales.",
+  ].join("\n");
+}

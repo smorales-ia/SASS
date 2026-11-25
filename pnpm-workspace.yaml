@@ -1,0 +1,3 @@
+packages:
+  - capabase_core
+  - capausuario_nicho_*

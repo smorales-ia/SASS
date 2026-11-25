@@ -1,0 +1,404 @@
+/**
+ * Pack del nicho jurídico: escrituras de compraventa con mutuo hipotecario
+ * endosable y subsidio habitacional (Chile).
+ *
+ * Reglas de oro del nicho:
+ *  - La escritura usa SIEMPRE plantilla fija: la IA solo lee datos, nunca redacta.
+ *  - Revisión humana obligatoria; deslindes, superficies, estado civil, fiador y
+ *    resolución del subsidio son siempre de confirmación explícita.
+ *  - Nada se entrega sin la aprobación del abogado. Lo que falta queda "______".
+ */
+import path from "node:path";
+import type { FieldDef, Pack, TemplateData } from "@capabase/core";
+import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
+
+const UF = { type: "money" as const, unit: "UF", decimals: 2 };
+
+export const ESTADOS_CIVILES = ["Soltero(a)", "Casado(a)", "Divorciado(a)", "Viudo(a)", "Conviviente civil"];
+export const REGIMENES = ["Sociedad conyugal", "Separación total de bienes", "Participación en los gananciales", "Patrimonio reservado (art. 150)"];
+
+const fields: FieldDef[] = [
+  // ── Operación ──
+  { key: "operacion.numero", label: "N° de operación", type: "text", group: "Operación", aliases: ["N° Operación", "Número de operación", "Nro.", "N° Orden"] },
+  { key: "notario.nombre", label: "Notario", type: "text", group: "Operación", aliases: ["Notario", "Nombre Notario"] },
+
+  // ── Comprador ──
+  { key: "comprador.nombre", label: "Nombre del comprador", type: "text", group: "Comprador", required: true, aliases: ["Nombre", "Nombre Cliente", "Nombre Deudor", "Deudor"], hint: "Nombre completo del deudor/comprador" },
+  { key: "comprador.rut", label: "RUT del comprador", type: "rut", group: "Comprador", required: true, aliases: ["RUT", "Rut Cliente", "RUT Deudor"] },
+  { key: "comprador.genero", label: "Tratamiento", type: "enum", options: ["Femenino", "Masculino"], group: "Comprador", required: true, hint: "Femenino si es 'doña', Masculino si es 'don'. Dedúcelo solo si el documento lo dice expresamente o por el estado civil escrito (casada/casado)." },
+  { key: "comprador.nacionalidad", label: "Nacionalidad", type: "text", group: "Comprador", required: true, aliases: ["Nacionalidad"], hint: "Gentilicio en minúsculas: chilena, chileno, venezolana…" },
+  { key: "comprador.estadoCivil", label: "Estado civil", type: "enum", options: ESTADOS_CIVILES, group: "Comprador", required: true, humanReview: true, aliases: ["Estado Civil"] },
+  { key: "comprador.regimen", label: "Régimen matrimonial", type: "enum", options: REGIMENES, group: "Comprador", required: true, humanReview: true, aliases: ["Régimen Matrimonial", "Régimen Conyugal", "Régimen"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
+  { key: "comprador.conyuge", label: "Nombre del cónyuge", type: "text", group: "Comprador", aliases: ["Cónyuge", "Nombre Cónyuge"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
+  { key: "comprador.conyugeRut", label: "RUT del cónyuge", type: "rut", group: "Comprador", aliases: ["RUT Cónyuge"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
+  { key: "comprador.profesion", label: "Profesión u oficio", type: "text", group: "Comprador", required: true, aliases: ["Profesión o Actividad", "Profesión", "Actividad"] },
+  { key: "comprador.domicilio", label: "Domicilio del comprador", type: "text", group: "Comprador", required: true, aliases: ["Domicilio", "Dirección Cliente"] },
+  { key: "comprador.comuna", label: "Comuna del comprador", type: "text", group: "Comprador", aliases: ["Comuna", "Comuna Cliente"] },
+
+  // ── Fiador solidario ──
+  { key: "fiador.tiene", label: "¿Hay fiador solidario?", type: "boolean", group: "Fiador solidario", humanReview: true, defaultValue: "false", aliases: ["Fiador Solidario"], hint: "true solo si el documento indica un fiador o codeudor solidario con nombre" },
+  { key: "fiador.nombre", label: "Nombre del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nombre Fiador", "Nombre Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.rut", label: "RUT del fiador", type: "rut", group: "Fiador solidario", required: true, aliases: ["RUT Fiador", "RUT Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.genero", label: "Tratamiento del fiador", type: "enum", options: ["Femenino", "Masculino"], group: "Fiador solidario", required: true, showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.nacionalidad", label: "Nacionalidad del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nacionalidad Fiador"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.estadoCivil", label: "Estado civil del fiador", type: "enum", options: ESTADOS_CIVILES, group: "Fiador solidario", required: true, humanReview: true, aliases: ["Estado Civil Fiador", "Estado Civil Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.profesion", label: "Profesión del fiador", type: "text", group: "Fiador solidario", aliases: ["Profesión Fiador"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.domicilio", label: "Domicilio del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Domicilio Fiador", "Domicilio Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
+
+  // ── Mandatario ──
+  { key: "mandatario.nombre", label: "Nombre del mandatario", type: "text", group: "Mandatario", aliases: ["Mandatario", "Nombre Mandatario"] },
+  { key: "mandatario.rut", label: "RUT del mandatario", type: "rut", group: "Mandatario", aliases: ["RUT Mandatario"] },
+  { key: "mandatario.domicilio", label: "Domicilio del mandatario", type: "text", group: "Mandatario", aliases: ["Domicilio Mandatario"] },
+
+  // ── Vendedor e inmueble ──
+  { key: "vendedor.nombre", label: "Vendedor (razón social)", type: "text", group: "Inmueble", required: true, aliases: ["Vendedor"] },
+  { key: "vendedor.rut", label: "RUT del vendedor", type: "rut", group: "Inmueble", required: true, aliases: ["RUT Vendedor", "RUT Vendedor del Inmueble"] },
+  { key: "inmueble.tipo", label: "Tipo de inmueble", type: "enum", options: ["Casa", "Departamento"], group: "Inmueble", required: true, aliases: ["Tipo de Vivienda", "Tipo de Inmueble"] },
+  { key: "inmueble.unidad", label: "Lote, sitio o departamento", type: "text", group: "Inmueble", required: true, aliases: ["Lote", "Sitio", "Número Inmueble", "Unidad"] },
+  { key: "inmueble.direccion", label: "Dirección del inmueble", type: "text", group: "Inmueble", required: true, aliases: ["Dirección", "Dirección Propiedad"] },
+  { key: "inmueble.comuna", label: "Comuna del inmueble", type: "text", group: "Inmueble", required: true, aliases: ["Comuna Propiedad", "Comuna del Inmueble"] },
+  { key: "inmueble.rol", label: "Rol de avalúo", type: "text", group: "Inmueble", required: true, aliases: ["Rol", "Rol de Avalúo", "Rol del CBR"] },
+  { key: "inmueble.estacionamiento", label: "Estacionamiento", type: "text", group: "Inmueble", aliases: ["Estacionamiento"] },
+  { key: "inmueble.bodega", label: "Bodega", type: "text", group: "Inmueble", aliases: ["Bodega"] },
+  { key: "inmueble.superficieTerreno", label: "Superficie del terreno", type: "number", unit: "m²", decimals: 2, group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: "superficieTerreno" }, hint: "Exigida por norma: siempre se cita" },
+  { key: "inmueble.superficieConstruida", label: "Superficie construida", type: "number", unit: "m²", decimals: 2, group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: "superficieConstruida" } },
+  { key: "inmueble.deslindes", label: "Deslindes", type: "longtext", group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: "deslindes" } },
+  { key: "inmueble.particularidades", label: "Situaciones particulares del inmueble", type: "longtext", group: "Inmueble", humanReview: true, hint: "Servidumbres, observaciones del título u otras particularidades. Vacío si no hay." },
+
+  // ── Precio y crédito ──
+  { key: "precio", label: "Precio de compraventa", ...UF, group: "Precio y crédito", required: true, aliases: ["Valor de compra", "Precio Compraventa", "Precio de Venta", "Precio"] },
+  { key: "ahorro", label: "Ahorro previo", ...UF, group: "Precio y crédito", required: true, aliases: ["Ahorro", "Monto Ahorro"] },
+  { key: "subsidio.total", label: "Subsidio total", ...UF, group: "Precio y crédito", required: true, aliases: ["Monto Subsidio", "Total Subsidio", "Subsidio DS19", "Subsidio"] },
+  { key: "subsidio.base", label: "Subsidio base", ...UF, group: "Precio y crédito", aliases: ["Subsidio sin bonos", "Monto Subsidio Base", "Subsidio Base"] },
+  { key: "subsidio.integracion", label: "Bono de integración social", ...UF, group: "Precio y crédito", aliases: ["Bono integración", "Monto Bono Integración", "Bono de Integración"] },
+  { key: "subsidio.captacion", label: "Bono de captación", ...UF, group: "Precio y crédito", aliases: ["Bono captación", "Monto Bono Captación", "Bono de Captación"] },
+  { key: "credito.monto", label: "Monto del mutuo", ...UF, group: "Precio y crédito", required: true, aliases: ["Préstamo", "Prestamo", "Monto Crédito", "Monto del Crédito"] },
+  { key: "credito.plazo", label: "Plazo", type: "number", unit: "meses", group: "Precio y crédito", required: true, aliases: ["Plazo", "Plazo del Crédito"] },
+  { key: "credito.tasa", label: "Tasa de interés anual", type: "percent", decimals: 2, group: "Precio y crédito", required: true, aliases: ["Tasa", "Tasa Anual", "Tasa de Interés"] },
+  { key: "credito.cae", label: "Carga anual equivalente (CAE)", type: "percent", decimals: 2, group: "Precio y crédito", aliases: ["CAE", "Carga Anual Equivalente"] },
+  { key: "credito.costoTotal", label: "Costo total del crédito", ...UF, group: "Precio y crédito", aliases: ["Costo Total del Crédito", "Costo Total"] },
+  { key: "credito.dividendo", label: "Dividendo mensual", type: "money", unit: "UF", group: "Precio y crédito", required: true, aliases: ["Dividendo 1 al", "Valor Dividendo n° 1", "Dividendo"], hint: "Con todos sus decimales" },
+  { key: "credito.ultimoDividendo", label: "Último dividendo", type: "money", unit: "UF", group: "Precio y crédito", aliases: ["Valor Último Dividendo", "Último Dividendo", "Dividendo final"] },
+  { key: "credito.primerVencimiento", label: "Primer vencimiento", type: "date", group: "Precio y crédito", aliases: ["Fecha Primer Vencimiento", "Fecha 1er Dividendo", "Primer Vencimiento"] },
+  { key: "credito.tablaDesarrollo", label: "Tabla de desarrollo (N° de protocolización)", type: "text", group: "Precio y crédito", aliases: ["Nº Protocolización tabla", "Nº Protocolización", "N° Protocolización", "No. Tabla Desarrollo", "Tabla de Desarrollo"] },
+  { key: "bancoAlzante", label: "Banco alzante", type: "text", group: "Precio y crédito", aliases: ["Banco Alzante"] },
+  { key: "seguros.incendioMonto", label: "Monto a asegurar (incendio)", ...UF, group: "Precio y crédito", aliases: ["Monto a Asegurar", "Seguro de Incendio"] },
+
+  // ── Resolución del subsidio: siempre de confirmación ──
+  { key: "resolucion.numero", label: "N° de resolución del subsidio", type: "text", group: "Resolución del subsidio", required: true, humanReview: true, aliases: ["No. Resolución del Subsidio", "N° Resolución", "Resolución Exenta", "Programa de Subsidio"] },
+  { key: "resolucion.fecha", label: "Fecha de la resolución", type: "date", group: "Resolución del subsidio", required: true, humanReview: true, aliases: ["Fecha Emisión Resolución Subsidio", "Fecha Resolución", "Fecha de la Resolución"] },
+  { key: "resolucion.region", label: "Región SERVIU", type: "text", group: "Resolución del subsidio", required: true, humanReview: true, aliases: ["Región Serviu", "Región SERVIU", "Región"] },
+
+  // ── Desde mantenedores ──
+  { key: "mutuaria.nombre", label: "Acreedor (mutuaria)", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "mutuarias", field: "nombre" } },
+  { key: "mutuaria.rut", label: "RUT del acreedor", type: "rut", group: "Partes institucionales", required: true, fromCatalog: { catalog: "mutuarias", field: "rut" } },
+  { key: "mutuaria.domicilio", label: "Domicilio del acreedor", type: "text", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "domicilio" } },
+  { key: "mutuaria.representante", label: "Representante del acreedor", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "mutuarias", field: "representante" } },
+  { key: "mutuaria.representanteRut", label: "RUT del representante del acreedor", type: "rut", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "representanteRut" } },
+  { key: "mutuaria.personeria", label: "Personería del representante del acreedor", type: "longtext", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "personeria" } },
+  { key: "proyecto.nombre", label: "Proyecto (conjunto habitacional)", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "proyectos", field: "nombre" } },
+  { key: "proyecto.conservador", label: "Conservador de Bienes Raíces", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "proyectos", field: "conservador" } },
+  { key: "proyecto.antecedentes", label: "Antecedentes del inmueble matriz (títulos y permisos)", type: "longtext", group: "Partes institucionales", required: true, fromCatalog: { catalog: "proyectos", field: "antecedentes" } },
+  { key: "proyecto.representanteVendedor", label: "Representante del vendedor", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "proyectos", field: "representanteVendedor" } },
+  { key: "proyecto.representanteVendedorRut", label: "RUT del representante del vendedor", type: "rut", group: "Partes institucionales", fromCatalog: { catalog: "proyectos", field: "representanteVendedorRut" } },
+  { key: "proyecto.personeriaVendedor", label: "Personería del representante del vendedor", type: "longtext", group: "Partes institucionales", fromCatalog: { catalog: "proyectos", field: "personeriaVendedor" } },
+];
+
+const ESCRITURA_FIELDS = fields.map((f) => f.key);
+
+// ───────────── Gramática legal para la plantilla fija ─────────────
+function estadoCivilTexto(estado: string | null | undefined, regimen: string | null | undefined, femenino: boolean): string {
+  const a = femenino ? "a" : "o";
+  switch (estado) {
+    case "Soltero(a)":
+      return `solter${a}`;
+    case "Divorciado(a)":
+      return `divorciad${a}`;
+    case "Viudo(a)":
+      return `viud${a}`;
+    case "Conviviente civil":
+      return "conviviente civil";
+    case "Casado(a)":
+      switch (regimen) {
+        case "Separación total de bienes":
+          return `casad${a} y separad${a} totalmente de bienes`;
+        case "Participación en los gananciales":
+          return `casad${a} bajo el régimen de participación en los gananciales`;
+        case "Patrimonio reservado (art. 150)":
+          return femenino ? "casada, actuando dentro de su patrimonio reservado conforme al artículo ciento cincuenta del Código Civil" : "casado";
+        case "Sociedad conyugal":
+          return `casad${a} y bajo el régimen de sociedad conyugal`;
+        default:
+          return `casad${a}`;
+      }
+    default:
+      return "______";
+  }
+}
+
+type Persona = Record<string, unknown>;
+
+function prepareEscritura(data: TemplateData): TemplateData {
+  const c = (data.comprador ?? {}) as Persona;
+  const f = (data.fiador ?? {}) as Persona;
+  const fem = c.genero === "Femenino";
+  c.don = fem ? "doña" : "don";
+  c.domiciliado = fem ? "domiciliada" : "domiciliado";
+  c.elComprador = fem ? "la compradora" : "el comprador";
+  c.estadoCivilTexto = estadoCivilTexto(c.estadoCivil as string, c.regimen as string, fem);
+  // Regla a confirmar con el abogado: con sociedad conyugal el cónyuge comparece para autorizar
+  c.compareceConyuge = c.estadoCivil === "Casado(a)" && c.regimen === "Sociedad conyugal" && !!c.conyuge;
+  if (f.tiene) {
+    const ff = f.genero === "Femenino";
+    f.don = ff ? "doña" : "don";
+    f.domiciliado = ff ? "domiciliada" : "domiciliado";
+    f.estadoCivilTexto = estadoCivilTexto(f.estadoCivil as string, null, ff);
+  }
+  const inm = (data.inmueble ?? {}) as Persona;
+  inm.esDepartamento = inm.tipo === "Departamento";
+  inm.esCasa = inm.tipo !== "Departamento";
+  inm.tieneEstacionamiento = !!inm.estacionamiento;
+  inm.tieneBodega = !!inm.bodega;
+  inm.tieneParticularidades = !!inm.particularidades;
+  data.tieneAlzamiento = !!data.bancoAlzante;
+  data.tieneMandatario = !!(data.mandatario as Persona | undefined)?.nombre;
+  const sub = (data.subsidio ?? {}) as Persona;
+  sub.tieneDesglose = !!(sub.base || sub.integracion || sub.captacion);
+
+  // Numeración continua de cláusulas: si una cláusula no aplica, no queda un hueco
+  const clauses = [
+    "antecedentes",
+    "objeto",
+    "compraventa",
+    "precio",
+    "subsidio",
+    "mutuo",
+    "condiciones",
+    "hipoteca",
+    "seguros",
+    ...(f.tiene ? ["fiador"] : []),
+    ...(data.tieneMandatario ? ["mandatario"] : []),
+    ...(data.tieneAlzamiento ? ["alzamiento"] : []),
+    "sernac",
+    "gastos",
+    "domicilio",
+  ];
+  data.n = Object.fromEntries(clauses.map((k, i) => [k, ordinal(i + 1)]));
+  return data;
+}
+
+function fileNameComprador(d: TemplateData) {
+  return ((d.comprador as Persona | undefined)?.nombre as string) || "comprador";
+}
+
+export const pack: Pack = {
+  id: "juridico",
+  name: "Escrituración",
+  branding: {
+    productName: "Escritura en un clic",
+    tagline: "Tus escrituras de compraventa, leídas, revisadas por ti y listas en minutos",
+    jobNoun: { singular: "operación", plural: "operaciones" },
+    locale: "es-CL",
+  },
+  extractionInstructions: [
+    "Documentos de operaciones de compraventa de vivienda con mutuo hipotecario endosable y subsidio habitacional en Chile.",
+    "La Orden de Escrituración (ODE) es el documento principal y prevalece ante diferencias; la hoja resumen confirma condiciones financieras.",
+    "Montos en Unidades de Fomento (UF) con todos sus decimales. Las tasas en planillas pueden venir como fracción (0,063 = 6,3%).",
+    "La nacionalidad 'OTRO' no es un gentilicio: déjala en null.",
+    "Nunca completes deslindes, superficies ni datos de la resolución del subsidio por suposición.",
+  ].join(" "),
+  documentTypes: [
+    { id: "ode", name: "Orden de escrituración (ODE)", keywords: ["ODE", "orden de escrituracion", "solicitud de escrituracion", "OrdenEscrituracion"], required: true },
+    { id: "hoja-resumen", name: "Hoja resumen del crédito", keywords: ["hoja resumen", "HojaResumen", "resumen de cotizacion"] },
+    { id: "resolucion-subsidio", name: "Resolución del subsidio", keywords: ["resolucion", "subsidio", "serviu"] },
+    { id: "certificado", name: "Certificado (estado civil, matrimonio, no deuda)", keywords: ["certificado", "matrimonio", "nacimiento", "deudores de pensiones"] },
+    { id: "anexo", name: "Anexo que se protocoliza", keywords: ["anexo"], extract: false },
+    { id: "cedula", name: "Cédula de identidad", keywords: ["cedula", "carnet"] },
+  ],
+  fields,
+  catalogs: [
+    {
+      id: "mutuarias",
+      name: "Mutuarias",
+      singular: "Mutuaria",
+      description: "Instituciones acreedoras: su representante y personería se insertan en cada escritura. Cada cambio queda versionado; las escrituras anteriores conservan el dato que tenían.",
+      titleField: "nombre",
+      fields: [
+        { key: "nombre", label: "Razón social", type: "text", required: true },
+        { key: "rut", label: "RUT", type: "rut", required: true },
+        { key: "domicilio", label: "Domicilio", type: "text" },
+        { key: "representante", label: "Representante", type: "text", required: true },
+        { key: "representanteRut", label: "RUT del representante", type: "rut" },
+        { key: "personeria", label: "Personería del representante", type: "longtext", hint: "Escritura pública donde consta la personería" },
+        { key: "correoVistoBueno", label: "Correo desde el que piden el visto bueno", type: "email" },
+      ],
+      seed: [
+        {
+          nombre: "Administradora de Mutuos Ejemplo S.A.",
+          rut: "76.543.210-3",
+          domicilio: "Avenida Ejemplo 1234, oficina 501, comuna de Las Condes, Santiago",
+          representante: "Representante de Ejemplo",
+          representanteRut: "11.111.111-1",
+          personeria: "La personería del representante consta en escritura pública de fecha ______, otorgada en la Notaría de ______.",
+        },
+      ],
+    },
+    {
+      id: "proyectos",
+      name: "Proyectos",
+      singular: "Proyecto",
+      description: "Conjuntos habitacionales: antecedentes del inmueble matriz, deslindes, superficies y representante del vendedor. Las superficies son obligatorias por norma.",
+      titleField: "nombre",
+      fields: [
+        { key: "nombre", label: "Nombre del conjunto habitacional", type: "text", required: true },
+        { key: "comuna", label: "Comuna", type: "text", required: true },
+        { key: "conservador", label: "Conservador de Bienes Raíces", type: "text", required: true },
+        { key: "antecedentes", label: "Antecedentes del inmueble matriz (títulos, loteo, permisos, recepción)", type: "longtext", required: true },
+        { key: "deslindes", label: "Deslindes tipo de la unidad", type: "longtext" },
+        { key: "superficieTerreno", label: "Superficie del terreno (m²)", type: "number", decimals: 2 },
+        { key: "superficieConstruida", label: "Superficie construida (m²)", type: "number", decimals: 2 },
+        { key: "representanteVendedor", label: "Representante del vendedor", type: "text", required: true },
+        { key: "representanteVendedorRut", label: "RUT del representante del vendedor", type: "rut" },
+        { key: "personeriaVendedor", label: "Personería del representante del vendedor", type: "longtext" },
+      ],
+      seed: [
+        {
+          nombre: "Condominio Los Aromos Etapa 1",
+          comuna: "Rancagua",
+          conservador: "Conservador de Bienes Raíces de Rancagua",
+          antecedentes:
+            "La sociedad vendedora es dueña del inmueble matriz de mayor extensión inscrito a fojas ______ número ______ del Registro de Propiedad del año ______ del Conservador de Bienes Raíces de Rancagua. Por resolución de la Dirección de Obras Municipales se aprobó el loteo y se otorgó el permiso de edificación y la recepción definitiva de las obras.",
+          deslindes: "NORTE: en ______ metros con ______; SUR: en ______ metros con ______; ORIENTE: en ______ metros con ______; PONIENTE: en ______ metros con ______.",
+          superficieTerreno: "113.3",
+          superficieConstruida: "67.02",
+          representanteVendedor: "Representante Vendedor de Ejemplo",
+          representanteVendedorRut: "22.222.222-2",
+          personeriaVendedor: "La personería del representante de la vendedora consta en escritura pública de fecha ______.",
+        },
+      ],
+    },
+  ],
+  templates: [
+    {
+      id: "escritura",
+      name: "Compraventa y mutuo hipotecario endosable",
+      description: "Escritura de compraventa con mutuo hipotecario endosable, subsidio habitacional, hipoteca, prohibiciones y alzamiento. Plantilla fija: la IA solo lee los datos.",
+      category: "Escrituras",
+      icon: "Scale",
+      inputHint: "ODE, hoja resumen, resolución del subsidio, certificados",
+      outputHint: "Escritura en Word lista para notaría",
+      mode: "fixed",
+      review: "required",
+      documentTypes: ["ode", "hoja-resumen", "resolucion-subsidio", "certificado", "anexo", "cedula"],
+      fields: ESCRITURA_FIELDS,
+      requires: [
+        { catalog: "mutuarias", label: "Mutuaria" },
+        { catalog: "proyectos", label: "Proyecto" },
+      ],
+      docxPath: path.join(process.cwd(), "plantillas", "escritura-compraventa-mutuo.docx"),
+      prepare: prepareEscritura,
+      fileName: (d) => `Compraventa ${fileNameComprador(d)}`,
+      deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? "Mutuaria", ctx.catalogs.proyectos?.nombre ?? "Proyecto", "Operaciones individuales", ctx.job.name].join("/"),
+      companions: ["informe-final"],
+    },
+    {
+      id: "informe-final",
+      name: "Borrador del informe final",
+      description: "Informe final de la operación con los datos ya conocidos; las inscripciones del Conservador quedan pendientes.",
+      category: "Informes",
+      icon: "FileCheck",
+      mode: "fixed",
+      review: "none",
+      hidden: true,
+      fileName: (d) => `Informe final (borrador) ${fileNameComprador(d)}`,
+      deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? "Mutuaria", ctx.catalogs.proyectos?.nombre ?? "Proyecto", "Operaciones individuales", ctx.job.name].join("/"),
+      renderBlocks: (d) => {
+        const c = (d.comprador ?? {}) as Persona;
+        const cr = (d.credito ?? {}) as Persona;
+        const inm = (d.inmueble ?? {}) as Persona;
+        const v = (x: unknown) => (x === null || x === undefined || x === "" ? "______" : String(x));
+        return [
+          { type: "heading", level: 1, text: "INFORME FINAL DE OPERACIÓN" },
+          { type: "notice", text: "Borrador: los datos de inscripción del Conservador de Bienes Raíces están pendientes." },
+          { type: "heading", level: 2, text: "I. Deudor" },
+          { type: "table", rows: [["Nombre", v(c.nombre)], ["RUT", v(c.rut)]] },
+          { type: "heading", level: 2, text: "II. Título de la operación" },
+          {
+            type: "table",
+            header: ["Monto del mutuo", "Tasa anual", "Plazo"],
+            rows: [[`${v(cr.monto)} UF`, `${v(cr.tasa)}%`, `${v(cr.plazo)} meses`]],
+          },
+          { type: "paragraph", runs: [{ text: `Escritura otorgada en la Notaría de ${v((d.notario as Persona | undefined)?.nombre)}, con fecha ______. Vendedora: ${v((d.vendedor as Persona | undefined)?.nombre)}.` }] },
+          { type: "heading", level: 2, text: "III. Inmueble" },
+          { type: "paragraph", runs: [{ text: `${v(inm.tipo)} ubicada en ${v(inm.direccion)}, ${v(inm.unidad)}, comuna de ${v(inm.comuna)}. Rol de avalúo ${v(inm.rol)}.` }] },
+          { type: "heading", level: 2, text: "IV. Inscripciones en el Conservador de Bienes Raíces" },
+          {
+            type: "table",
+            header: ["Inscripción", "Fojas", "Número", "Año"],
+            rows: [
+              ["Dominio", "______", "______", "______"],
+              ["Hipoteca", "______", "______", "______"],
+              ["Prohibición acreedor", "______", "______", "______"],
+              ["Prohibición SERVIU", "______", "______", "______"],
+            ],
+          },
+          { type: "heading", level: 2, text: "V. Observaciones" },
+          { type: "paragraph", runs: [{ text: "______" }] },
+          { type: "paragraph", runs: [{ text: `${v(d.hoy)}.` }], align: "right" },
+        ];
+      },
+    },
+  ],
+  validations: [
+    {
+      id: "suma-precio",
+      description: "Crédito + ahorro + subsidio = precio",
+      templates: ["escritura"],
+      check: (v) => {
+        if (!v["precio"] || !v["credito.monto"] || !v["ahorro"] || !v["subsidio.total"]) return [];
+        const suma = sumDecimals([v["credito.monto"], v["ahorro"], v["subsidio.total"]]);
+        return equalDecimals(suma, v["precio"])
+          ? []
+          : [{ level: "error", field: "precio", code: "suma-precio", message: `El crédito, el ahorro y el subsidio suman ${suma.replace(".", ",")} UF y el precio es ${v["precio"].replace(".", ",")} UF` }];
+      },
+    },
+    {
+      id: "desglose-subsidio",
+      description: "Subsidio base + bonos = subsidio total",
+      templates: ["escritura"],
+      check: (v) => {
+        const parts = [v["subsidio.base"], v["subsidio.integracion"], v["subsidio.captacion"]].filter(Boolean) as string[];
+        if (!parts.length || !v["subsidio.total"]) return [];
+        const suma = sumDecimals(parts);
+        return equalDecimals(suma, v["subsidio.total"]) ? [] : [{ level: "error", field: "subsidio.total", code: "desglose", message: `El desglose del subsidio suma ${suma.replace(".", ",")} UF y el total es ${v["subsidio.total"].replace(".", ",")} UF` }];
+      },
+    },
+    {
+      id: "rut-distintos",
+      description: "Comprador y vendedor distintos",
+      check: (v) => (v["comprador.rut"] && v["comprador.rut"] === v["vendedor.rut"] ? [{ level: "error", field: "vendedor.rut", message: "El RUT del vendedor es igual al del comprador" }] : []),
+    },
+    {
+      id: "rangos",
+      description: "Tasa y plazo razonables",
+      check: (v) => {
+        const out = [];
+        const tasa = Number(v["credito.tasa"]);
+        if (v["credito.tasa"] && (tasa <= 0 || tasa > 20)) out.push({ level: "warning" as const, field: "credito.tasa", message: `La tasa ${v["credito.tasa"]}% parece fuera de rango` });
+        const plazo = Number(v["credito.plazo"]);
+        if (v["credito.plazo"] && (plazo < 12 || plazo > 480)) out.push({ level: "warning" as const, field: "credito.plazo", message: `El plazo de ${plazo} meses parece fuera de rango` });
+        return out;
+      },
+    },
+  ],
+  compare: [
+    {
+      id: "visto-bueno",
+      name: "Visto bueno del borrador de notaría",
+      description: "Coteja el borrador que devuelve la notaría contra los datos aprobados de la operación.",
+      fields: ["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
+      approvalText: "Estimados:\n\nRevisado el borrador de escritura, se da visto bueno.\n\nSaludos cordiales.",
+      observationsPrompt: "Redacta la respuesta del abogado a la mutuaria, en la misma cadena de correo, indicando que no se puede dar visto bueno todavía y enumerando las observaciones para que la notaría las corrija.",
+    },
+  ],
+};

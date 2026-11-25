@@ -1,0 +1,26 @@
+import type { Metadata, Viewport } from "next";
+import { Providers } from "@/components/providers";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "Escritura en un clic", template: "%s · Escritura en un clic" },
+  description: "Escrituras de compraventa con mutuo hipotecario y subsidio habitacional: los datos se leen, tú los revisas y apruebas, y la escritura sale con tu plantilla fija.",
+  applicationName: "Escritura en un clic",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+  ],
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="es" suppressHydrationWarning>
+      <body className="min-h-svh">
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}

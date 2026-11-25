@@ -1,0 +1,53 @@
+# Escritura en un clic
+
+SaaS multiempresa para abogados escrituradores chilenos: escrituras de compraventa con mutuo hipotecario endosable y subsidio habitacional.
+
+El abogado crea la operación (mutuaria y proyecto), entrega los insumos desde la carpeta del comprador o subiéndolos, el sistema lee los datos, el abogado los revisa campo a campo con el documento al lado y aprueba. La escritura sale en Word con **plantilla fija** (la IA solo lee datos, nunca redacta) junto con el borrador del informe final, y queda en la carpeta del comprador. Después se coteja el borrador de la notaría para el visto bueno. **Nada se genera ni se envía sin la aprobación del abogado.**
+
+## Cómo correr
+
+Desde la raíz del monorepo (`SASS/`):
+
+```bash
+pnpm install
+pnpm --filter capausuario_nicho_juridico dev      # http://localhost:3002
+```
+
+Otros comandos de la app:
+
+```bash
+pnpm --filter capausuario_nicho_juridico typecheck
+pnpm --filter capausuario_nicho_juridico test     # flujo completo del motor con las muestras
+pnpm --filter capausuario_nicho_juridico build
+```
+
+## Usuario de prueba
+
+Al primer arranque se crea un estudio de demostración con una mutuaria y un proyecto de ejemplo:
+
+- Correo: `demo@escritura.local`
+- Contraseña: `demo12345`
+
+Los datos de ejecución (base de datos, archivos y la carpeta de cada estudio) quedan en `.data/`. Borra esa carpeta para empezar de cero.
+
+## Muestras
+
+`muestras/Operación de ejemplo/` trae documentos 100 % ficticios para probar el flujo: ODE (Excel), hoja resumen, resolución del subsidio y un anexo, más un borrador de notaría con una diferencia en el monto del mutuo para probar el visto bueno. Se regeneran con `pnpm --filter capausuario_nicho_juridico muestras`.
+
+## Plantillas
+
+`plantillas/escritura-compraventa-mutuo.docx` es la plantilla base de la escritura (etiquetas `{campo}` de docxtemplater; se reconstruye con `pnpm --filter capausuario_nicho_juridico plantilla`). Cada estudio puede subir su propia matriz en **Plantillas**; el servidor valida las etiquetas antes de aceptarla. La referencia de etiquetas está en esa misma pantalla. Un dato ausente sale como `______`.
+
+El dominio (campos, mantenedores, validaciones, plantillas y cotejo) vive en `lib/pack.ts`.
+
+## Variables de entorno
+
+Ver `.env.example`. Todas son opcionales en desarrollo.
+
+| Variable | Para qué sirve |
+| --- | --- |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (+ `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`) | Lectura con IA mediante un gateway compatible con OpenAI. Sin ellas se usa el lector local. |
+| `CAPABASE_DATA_DIR` | Carpeta de datos (por defecto `./.data`). |
+| `SESSION_SECRET` | Secreto para firmar sesiones; si falta se genera y guarda en la carpeta de datos. |
+| `CAPABASE_ALLOW_SIGNUP` | `false` cierra el registro público (solo por invitación). |
+| `DEMO_EMAIL`, `DEMO_PASSWORD`, `DEMO_DISABLED` | Usuario de demostración (solo desarrollo). |

@@ -1,0 +1,312 @@
+{
+  "_leeme": "Config de Fabrica SaaS documental, creada por scripts/fabrica/instalar.mjs nuevo. Lo propio del proyecto vive aquí y en las 4 skills de proyecto; la revisa node scripts/fabrica/config.mjs validar.",
+  "version": 1,
+  "proyecto": {
+    "nombre": "Fabrica SaaS documental",
+    "producto": "SaaS documentales: leer datos de documentos y generar otro documento (núcleo capabase_core + nichos genérico y jurídico)",
+    "idioma": "es",
+    "responsable": "smorales-ia",
+    "mencion_github": "smorales-ia",
+    "es_fabrica": false
+  },
+  "repo_fabrica": "smorales-ia/fabrica",
+  "repo": {
+    "github": "smorales-ia/SASS",
+    "rama_integracion": "dev",
+    "ramas_promocion": [
+      "qa",
+      "main"
+    ],
+    "rama_produccion": "main",
+    "ramas_protegidas": [
+      "main",
+      "master",
+      "qa",
+      "dev"
+    ],
+    "prefijos_tarea": [
+      "fabrica",
+      "claude"
+    ],
+    "ramas_bibliotecario": {
+      "registro": "fabrica/bitacora",
+      "reglas": "fabrica/aprendizajes"
+    }
+  },
+  "commits": {
+    "tipos": [
+      "feat",
+      "fix",
+      "refactor",
+      "docs",
+      "test",
+      "chore",
+      "perf",
+      "style"
+    ],
+    "scope_por_defecto": "fabrica-saas-documental"
+  },
+  "interfaces": [
+    {
+      "id": "APP",
+      "nombre": "App",
+      "scope": "fabrica-saas-documental",
+      "capitulo_spec": 1
+    }
+  ],
+  "plataformas": {
+    "datos": {
+      "nombre": "Supabase (Postgres) en producción; hoy JSON local del núcleo",
+      "hosts_api": [
+        "api.supabase.com"
+      ],
+      "base_produccion": "porDefinirProduccion",
+      "base_pruebas": "porDefinirPruebas"
+    },
+    "automatizacion": {
+      "nombre": "n8n (solo bordes: correo y carpetas)",
+      "hosts_api": [
+        "app.n8n.cloud"
+      ]
+    },
+    "app": {
+      "nombre": "Next.js",
+      "hosting": "Railway",
+      "autenticacion": "Propia de capabase_core (sesión firmada)"
+    },
+    "secretos": {
+      "nombre": "Doppler"
+    },
+    "errores": {
+      "nombre": "Sentry",
+      "ambientes": [
+        "qa",
+        "production"
+      ]
+    }
+  },
+  "etiquetas": {
+    "disparo": "fabrica",
+    "pausa": "fabrica-pausa",
+    "revision": "revision-responsable",
+    "en_integracion": "en-dev",
+    "riesgo": [
+      "riesgo:bajo",
+      "riesgo:medio",
+      "riesgo:alto"
+    ],
+    "origen_sentry": "origen:sentry",
+    "origen_bibliotecario": "origen:bibliotecario",
+    "origen_pedido": "origen:pedido",
+    "parte_diario": "parte-diario",
+    "actualizar_rama": "actualizar-rama",
+    "conflicto": "conflicto-dev",
+    "cuenta_pro": "fabrica-cuenta-pro"
+  },
+  "frenos": {
+    "tope_pr": 5,
+    "tope_revision": 10,
+    "max_vueltas": 3,
+    "max_retomas": 2,
+    "limite_lineas_riesgo": 400
+  },
+  "motores": {
+    "etiqueta_respaldo": "fabrica-motor-respaldo",
+    "workflow_respaldo": "fabrica-motor.yml",
+    "vigia": {
+      "issue_sin_rama_h": 2,
+      "relevo_sin_commit_h": 2,
+      "tarea_quieta_h": 5,
+      "mediciones_para_cambiar": 2,
+      "minimo_en_respaldo_h": 6,
+      "espera_maxima_h": 168
+    },
+    "respaldo": {
+      "modelo": "claude-opus-5-5",
+      "minutos_por_corrida": 50,
+      "corridas_por_dia": 12,
+      "usd_por_corrida": 30,
+      "version_cli": "2.1.302"
+    },
+    "red_respaldo": [
+      "api.anthropic.com:443",
+      "github.com:443",
+      "api.github.com:443",
+      "codeload.github.com:443",
+      "uploads.github.com:443",
+      "*.githubusercontent.com:443",
+      "*.actions.githubusercontent.com:443",
+      "registry.npmjs.org:443",
+      "nodejs.org:443",
+      "*.up.railway.app:443",
+      "api.doppler.com:443",
+      "cli.doppler.com:443",
+      "sentry.io:443",
+      "*.ingest.sentry.io:443"
+    ]
+  },
+  "riesgo": {
+    "reglas_proyecto": [
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/engine/**",
+        "motivo": "motor común: un cambio afecta a todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/auth/**",
+        "motivo": "sesiones y contraseñas de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/api/**",
+        "motivo": "API y permisos de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capausuario_nicho_juridico/plantillas/**",
+        "motivo": "plantilla fija de la escritura: texto legal que llega a notaría",
+        "excepto_tests": false
+      }
+    ]
+  },
+  "gate": {
+    "completo": [
+      "typecheck",
+      "lint",
+      "test",
+      "test:hooks",
+      "brain:check",
+      "spec:check",
+      "build"
+    ],
+    "liviano": [
+      "test:hooks",
+      "brain:check",
+      "spec:check"
+    ],
+    "entorno": [
+      {
+        "paso": "test",
+        "variable": "TZ",
+        "valor": "UTC"
+      }
+    ]
+  },
+  "rutas": {
+    "spec": "docs/_md/Fabrica_SaaS_documental_Especificacion_v*.md",
+    "spec_mapa": "docs/brain/spec-mapa.md",
+    "indice": "docs/brain/INDICE.md",
+    "reglas_proyecto": "docs/brain/reglas/",
+    "decisiones": "docs/brain/decisiones/",
+    "plantillas_produccion": [
+      "plantillas/produccion/**"
+    ],
+    "pantallas": [
+      "app/**",
+      "!app/api/**",
+      "components/**",
+      "public/**",
+      "hooks/**",
+      "**/*.tsx",
+      "**/*.jsx",
+      "**/*.css",
+      "**/use-*.js",
+      "**/use-*.ts",
+      "**/use-*.mjs",
+      "**/use-*.mts",
+      "**/use-*.cjs",
+      "**/use-*.cts"
+    ],
+    "alias_fuentes": [
+      {
+        "patron": "\\bAnexo v(\\d+(?:\\.\\d+)+)",
+        "raiz": "Fabrica_SaaS_documental_Anexo"
+      }
+    ]
+  },
+  "herramientas": [
+    {
+      "clave": "railway",
+      "nombre": "Railway",
+      "hosts_api": [
+        "backboard.railway.com",
+        "backboard.railway.app"
+      ],
+      "secretos": [
+        "RAILWAY_TOKEN"
+      ],
+      "riesgo": [
+        {
+          "nivel": "alto",
+          "patron": "railway.json",
+          "motivo": "configuración del despliegue: build, arranque y chequeo de salud",
+          "excepto_tests": false
+        },
+        {
+          "nivel": "alto",
+          "patron": "railway.toml",
+          "motivo": "configuración del despliegue: build, arranque y chequeo de salud",
+          "excepto_tests": false
+        },
+        {
+          "nivel": "alto",
+          "patron": "nixpacks.toml",
+          "motivo": "cómo se construye la imagen que corre en producción",
+          "excepto_tests": false
+        }
+      ]
+    },
+    {
+      "clave": "doppler",
+      "nombre": "Doppler",
+      "hosts_api": [
+        "api.doppler.com"
+      ],
+      "secretos": [
+        "DOPPLER_TOKEN"
+      ],
+      "riesgo": [
+        {
+          "nivel": "alto",
+          "patron": "doppler.yaml",
+          "motivo": "qué proyecto y qué config de secretos usa cada carpeta",
+          "excepto_tests": false
+        },
+        {
+          "nivel": "alto",
+          "patron": ".env*",
+          "motivo": "archivo de variables locales: nunca debe llegar al repo",
+          "excepto_tests": false
+        }
+      ]
+    },
+    {
+      "clave": "sentry",
+      "nombre": "Sentry",
+      "hosts_api": [
+        "sentry.io"
+      ],
+      "secretos": [
+        "SENTRY_AUTH_TOKEN"
+      ],
+      "riesgo": [
+        {
+          "nivel": "medio",
+          "patron": "sentry.*.config.ts",
+          "motivo": "qué se envía a Sentry: un cambio puede filtrar datos o secretos",
+          "excepto_tests": true
+        },
+        {
+          "nivel": "medio",
+          "patron": "instrumentation*.ts",
+          "motivo": "arranque de Sentry en el servidor y en el navegador",
+          "excepto_tests": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "fabrica-saas-documental",
+  "private": true,
+  "description": "Fábrica de SaaS documentales: un núcleo común (capabase_core) y una capa de usuario por nicho.",
+  "scripts": {
+    "dev:generico": "pnpm --filter capausuario_nicho_generico dev",
+    "dev:juridico": "pnpm --filter capausuario_nicho_juridico dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "test:hooks": "node --test \".claude/hooks/*.check.mjs\" \"scripts/fabrica/*.check.mjs\"",
+    "brain:check": "node scripts/brain/verificar-brain.mjs",
+    "spec:check": "node scripts/brain/spec-mapa.mjs --check && node scripts/brain/spec-mapa.mjs --refs",
+    "spec:mapa": "node scripts/brain/spec-mapa.mjs",
+    "lint": "pnpm -r lint"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20"
+  }
+}

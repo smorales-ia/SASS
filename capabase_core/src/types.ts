@@ -1,0 +1,474 @@
+/**
+ * Contrato del núcleo (capabase_core).
+ *
+ * Un SaaS = núcleo + "Pack" de nicho + interfaz visual.
+ * El Pack describe el dominio (qué documentos entran, qué datos se leen,
+ * qué documentos salen y con qué reglas); el núcleo hace todo el trabajo:
+ * leer, extraer, validar, pedir revisión humana, generar y entregar.
+ */
+
+// ───────────────────────── Campos y datos ─────────────────────────
+
+export type FieldType =
+  | "text"
+  | "longtext"
+  | "number"
+  | "money" // montos (UF, pesos): se guardan con todos sus decimales
+  | "percent"
+  | "date"
+  | "rut" // identificador tributario chileno (con dígito verificador)
+  | "email"
+  | "enum"
+  | "boolean";
+
+export interface FieldDef {
+  /** Clave con puntos para agrupar: "comprador.rut" → data.comprador.rut */
+  key: string;
+  label: string;
+  type: FieldType;
+  /** Grupo visual en la pantalla de revisión ("Comprador", "Crédito"...) */
+  group?: string;
+  required?: boolean;
+  /** Valores posibles para type = "enum" */
+  options?: string[];
+  /** Criterio humano: siempre exige confirmación explícita, aunque la lectura sea segura */
+  humanReview?: boolean;
+  /** Pista para el lector de IA */
+  hint?: string;
+  /** Rótulos con que el dato aparece en los documentos fuente (lector sin IA) */
+  aliases?: string[];
+  /** Decimales a mostrar para number/money/percent (se guardan todos) */
+  decimals?: number;
+  /** Unidad para mostrar ("UF", "meses", "%", "m²") */
+  unit?: string;
+  /** Precarga desde un mantenedor: valor del campo `field` del ítem elegido en `catalog` */
+  fromCatalog?: { catalog: string; field: string };
+  /** Valor por defecto si nada lo aporta */
+  defaultValue?: string;
+  /** Mostrar solo si se cumple: otra clave tiene ese valor ("true" para booleanos) */
+  showIf?: { key: string; equals: string | string[] };
+}
+
+/** Valores canónicos: siempre string (números con punto decimal, fechas ISO, booleanos "true"/"false"). */
+export type FieldValue = string | null;
+
+export type FieldOrigin = "ai" | "heuristic" | "catalog" | "user" | "default";
+
+export interface FieldChange {
+  at: string;
+  by: string;
+  from: FieldValue;
+  to: FieldValue;
+  note?: string;
+}
+
+export interface FieldState {
+  value: FieldValue;
+  origin: FieldOrigin;
+  /** 0..1 */
+  confidence: number;
+  sourceFileId?: string;
+  sourceName?: string;
+  /** Texto del documento de donde salió el dato */
+  quote?: string;
+  requiresConfirmation: boolean;
+  confirmed: boolean;
+  confirmedBy?: string;
+  /** Aviso del lector ("ilegible", "dos valores distintos"...) */
+  note?: string;
+  history: FieldChange[];
+}
+
+// ───────────────────────── Documentos de entrada ─────────────────────────
+
+export interface DocumentTypeDef {
+  id: string;
+  name: string;
+  description?: string;
+  /** Palabras que delatan el tipo (en el nombre del archivo o en el texto) */
+  keywords?: string[];
+  /** false = se adjunta pero no se lee (p. ej. anexos que solo se protocolizan) */
+  extract?: boolean;
+  required?: boolean;
+}
+
+// ───────────────────────── Mantenedores ─────────────────────────
+
+export interface CatalogDef {
+  id: string;
+  name: string; // plural, para el menú
+  singular: string;
+  description?: string;
+  /** Campo que se usa como título del ítem */
+  titleField: string;
+  fields: FieldDef[];
+  /** Ítems que se crean al iniciar una organización nueva (datos de ejemplo) */
+  seed?: Array<Record<string, string>>;
+}
+
+export interface CatalogItem {
+  id: string;
+  orgId: string;
+  catalogId: string;
+  data: Record<string, string>;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ───────────────────────── Plantillas de salida ─────────────────────────
+
+export type TemplateMode = "fixed" | "dynamic";
+export type ReviewPolicy = "required" | "optional" | "none";
+
+export interface TemplateRequirement {
+  catalog: string;
+  label: string;
+  required?: boolean;
+}
+
+/** Contexto que reciben los hooks de plantilla */
+export interface RenderContext {
+  job: Job;
+  fields: FieldDef[];
+  catalogs: Record<string, Record<string, string> | undefined>;
+  now: Date;
+}
+
+export interface OutputTemplate {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  /** Nombre de ícono lucide sugerido para la interfaz */
+  icon?: string;
+  /** "Informe, actas, planillas → Resumen de 1-2 páginas" */
+  inputHint?: string;
+  outputHint?: string;
+  /**
+   * fixed   = plantilla fija: mismo texto siempre, solo cambian los datos (nunca redacta la IA)
+   * dynamic = la IA redacta un borrador a partir de los documentos (siempre marcado como borrador)
+   */
+  mode: TemplateMode;
+  review: ReviewPolicy;
+  /** Tipos de documento que acepta (ids del pack). Vacío = cualquiera */
+  documentTypes?: string[];
+  /** Campos (claves del pack) que se leen y revisan para esta plantilla */
+  fields?: string[];
+  /** Mantenedores que hay que elegir al crear el trabajo */
+  requires?: TemplateRequirement[];
+
+  // — Plantilla fija —
+  /** Ruta absoluta a un .docx con etiquetas {campo} (docxtemplater) */
+  docxPath?: string;
+  /** Alternativa en código: devuelve bloques deterministas */
+  renderBlocks?: (data: TemplateData, ctx: RenderContext) => DocBlock[];
+  /** Agrega datos derivados antes de rellenar (frases según estado civil, montos en palabras...) */
+  prepare?: (data: TemplateData, ctx: RenderContext) => TemplateData;
+
+  // — Plantilla dinámica —
+  /** Instrucciones de redacción para la IA */
+  prompt?: string;
+  /** Secciones esperadas, en orden */
+  sections?: string[];
+
+  /** Nombre del archivo de salida, sin extensión */
+  fileName?: (data: TemplateData, ctx: RenderContext) => string;
+  /** Carpeta de entrega relativa a la carpeta de la organización ("Mutuaria/Proyecto/...") */
+  deliveryPath?: (data: TemplateData, ctx: RenderContext) => string;
+  /** Plantillas que se generan junto con esta al aprobar (p. ej. borrador del informe final) */
+  companions?: string[];
+  /** Oculta la plantilla de la galería (solo se genera como acompañante) */
+  hidden?: boolean;
+}
+
+export type TemplateData = Record<string, unknown>;
+
+// ───────────────────────── Validaciones ─────────────────────────
+
+export type IssueLevel = "error" | "warning" | "info";
+
+export interface Issue {
+  level: IssueLevel;
+  message: string;
+  field?: string;
+  code?: string;
+}
+
+export interface ValidationRule {
+  id: string;
+  description: string;
+  /** Si se indica, solo corre para estas plantillas */
+  templates?: string[];
+  check: (values: Record<string, FieldValue>, ctx: RenderContext) => Issue[];
+}
+
+// ───────────────────────── Cotejo ─────────────────────────
+
+export interface CompareConfig {
+  id: string;
+  name: string;
+  description?: string;
+  /** Campos del trabajo que se buscan en el documento a cotejar */
+  fields: string[];
+  /** Texto de respuesta cuando todo calza */
+  approvalText: string;
+  /** Instrucción para redactar observaciones cuando algo no calza */
+  observationsPrompt?: string;
+}
+
+export type CompareStatus = "match" | "mismatch" | "unreadable";
+
+export interface CompareItem {
+  key: string;
+  label: string;
+  expected: string;
+  found: string | null;
+  quote?: string;
+  status: CompareStatus;
+}
+
+export interface CompareResult {
+  id: string;
+  configId: string;
+  fileName: string;
+  createdAt: string;
+  items: CompareItem[];
+  allMatch: boolean;
+  /** Borrador de respuesta (siempre requiere confirmación humana) */
+  reply: string;
+  replyMode: "fixed" | "dynamic";
+}
+
+// ───────────────────────── Pack de nicho ─────────────────────────
+
+export interface PackBranding {
+  productName: string;
+  tagline?: string;
+  /** Nombre del "trabajo" en este nicho: "documento", "operación"... */
+  jobNoun: { singular: string; plural: string };
+  locale?: string;
+}
+
+export interface Pack {
+  id: string;
+  name: string;
+  branding: PackBranding;
+  documentTypes: DocumentTypeDef[];
+  fields: FieldDef[];
+  catalogs?: CatalogDef[];
+  templates: OutputTemplate[];
+  validations?: ValidationRule[];
+  compare?: CompareConfig[];
+  /** Instrucciones de dominio comunes para el lector de IA */
+  extractionInstructions?: string;
+}
+
+/** Versión serializable del pack (lo que recibe la interfaz) */
+export interface PackInfo {
+  id: string;
+  name: string;
+  branding: PackBranding;
+  documentTypes: DocumentTypeDef[];
+  fields: Omit<FieldDef, "aliases" | "hint">[];
+  catalogs: Omit<CatalogDef, "seed">[];
+  templates: Array<
+    Pick<
+      OutputTemplate,
+      | "id"
+      | "name"
+      | "description"
+      | "category"
+      | "icon"
+      | "inputHint"
+      | "outputHint"
+      | "mode"
+      | "review"
+      | "documentTypes"
+      | "fields"
+      | "requires"
+      | "sections"
+      | "companions"
+      | "hidden"
+    >
+  >;
+  compare: CompareConfig[];
+  ai: { provider: string; configured: boolean };
+}
+
+// ───────────────────────── Trabajos ─────────────────────────
+
+export type JobStatus =
+  | "borrador"
+  | "documentos_cargados"
+  | "extrayendo"
+  | "pendiente_revision"
+  | "aprobada"
+  | "generando"
+  | "generada"
+  | "cancelada"
+  | "error_extraccion"
+  | "error_generacion";
+
+export type ProcessingLevel = "rapido" | "equilibrado" | "maxima";
+export type OutputFormat = "docx" | "pdf" | "md" | "html";
+export type Length = "breve" | "estandar" | "detallado";
+
+export interface JobParams {
+  language?: string;
+  length?: Length;
+  level?: ProcessingLevel;
+  instructions?: string;
+}
+
+export interface StoredFile {
+  id: string;
+  name: string;
+  size: number;
+  mime: string;
+  /** Ruta relativa dentro del almacenamiento */
+  path: string;
+  documentType?: string;
+  /** "upload" = subido en la app; "folder" = tomado de la carpeta de la organización */
+  via: "upload" | "folder";
+  readStatus: "pendiente" | "leido" | "ilegible" | "no_soportado" | "no_se_lee";
+  readError?: string;
+  pages?: number;
+  chars?: number;
+  uploadedAt: string;
+}
+
+export interface GeneratedOutput {
+  id: string;
+  templateId: string;
+  templateName: string;
+  name: string;
+  /** Formato nativo guardado */
+  format: "docx" | "blocks";
+  path: string;
+  version: number;
+  mode: TemplateMode;
+  pages?: number;
+  deliveredTo?: string;
+  createdAt: string;
+  /** Huella del contenido (para verificar que la plantilla fija da siempre lo mismo) */
+  hash: string;
+}
+
+export interface JobStep {
+  id: "leer" | "analizar" | "redactar" | "formato";
+  label: string;
+  status: "pendiente" | "en_curso" | "hecho" | "error";
+}
+
+export interface AuditEvent {
+  at: string;
+  by: string;
+  action: string;
+  detail?: string;
+}
+
+export interface Job {
+  id: string;
+  orgId: string;
+  createdBy: string;
+  name: string;
+  templateId: string;
+  status: JobStatus;
+  params: JobParams;
+  /** Ítems de mantenedor elegidos: { proyectos: "<itemId>" } */
+  selections: Record<string, string>;
+  /** Versión del ítem de mantenedor usada (las escrituras anteriores conservan la suya) */
+  selectionSnapshots?: Record<string, Record<string, string>>;
+  files: StoredFile[];
+  fields: Record<string, FieldState>;
+  issues: Issue[];
+  outputs: GeneratedOutput[];
+  comparisons: CompareResult[];
+  steps: JobStep[];
+  progress: number;
+  error?: string;
+  feedback?: { rating: "up" | "down"; comment?: string; at: string };
+  audit: AuditEvent[];
+  startedAt?: string;
+  finishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Versión liviana para listados */
+export interface JobSummary {
+  id: string;
+  name: string;
+  templateId: string;
+  templateName: string;
+  status: JobStatus;
+  progress: number;
+  filesCount: number;
+  outputsCount: number;
+  pendingConfirmations: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ───────────────────────── Organizaciones y usuarios ─────────────────────────
+
+export type Role = "admin" | "editor" | "lector";
+
+export interface Org {
+  id: string;
+  name: string;
+  packId: string;
+  settings: OrgSettings;
+  createdAt: string;
+}
+
+export interface OrgSettings {
+  language: string;
+  defaultFormat: OutputFormat;
+  defaultLevel: ProcessingLevel;
+  notifyByEmail: boolean;
+  /** Días de retención de documentos; 0 = indefinido */
+  retentionDays: number;
+}
+
+export interface User {
+  id: string;
+  orgId: string;
+  email: string;
+  name: string;
+  role: Role;
+  passwordHash: string;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export type PublicUser = Omit<User, "passwordHash">;
+
+export interface Session {
+  user: PublicUser;
+  org: Org;
+}
+
+// ───────────────────────── Documento renderizable ─────────────────────────
+
+export type InlineRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean };
+
+export type DocBlock =
+  | { type: "heading"; level: 1 | 2 | 3; text: string }
+  | { type: "paragraph"; runs: InlineRun[]; align?: "left" | "center" | "right" | "justify" }
+  | { type: "list"; ordered?: boolean; items: string[] }
+  | { type: "table"; header?: string[]; rows: string[][] }
+  | { type: "notice"; text: string }
+  | { type: "pagebreak" };
+
+// ───────────────────────── Estadísticas ─────────────────────────
+
+export interface Stats {
+  total: number;
+  generated: number;
+  inProgress: number;
+  pendingReview: number;
+  thisMonth: number;
+  errors: number;
+}

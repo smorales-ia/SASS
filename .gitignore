@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+# Datos de ejecución local (expedientes, archivos subidos, base de datos)
+.data/
+data/
+# Ajustes locales de Claude Code de cada persona
+.claude/settings.local.json
+# Material del cliente con datos personales reales y medios pesados: nunca al repositorio
+idea_base/

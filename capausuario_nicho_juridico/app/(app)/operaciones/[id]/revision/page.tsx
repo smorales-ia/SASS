@@ -1,0 +1,387 @@
+"use client";
+
+import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { isFieldActive } from "@capabase/core";
+import { api, type Job } from "@capabase/core/client";
+import { AlertCircle, AlertTriangle, ArrowDown, CheckCircle2, FileText, Gavel, Loader2, PanelRightOpen, ScanText, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { OperationHeader } from "@/components/app/operation-header";
+import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
+import { useTrail } from "@/components/app/trail";
+import { FieldRow } from "@/components/review/field-row";
+import { SourceViewer } from "@/components/review/source-viewer";
+import { useSession } from "@/components/session-provider";
+import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
+import { errorMessage } from "@/lib/format";
+import { useJob } from "@/lib/use-job";
+import { useMediaQuery } from "@/lib/use-media-query";
+import { cn } from "@/lib/utils";
+
+const EDITABLE: Job["status"][] = ["pendiente_revision", "aprobada", "generada", "error_generacion"];
+
+export default function RevisionPage() {
+  const { id, job, error, loading, reload, setData } = useJob();
+  useTrail([{ label: "Operaciones", href: "/operaciones" }, { label: job?.name ?? "Operación", href: `/operaciones/${id}` }, { label: "Revisión de datos" }]);
+
+  if (error && !job) return <ErrorState title="No pudimos abrir esta operación" error={error} onRetry={() => void reload()} />;
+  if (loading && !job) return <LoadingState label="Preparando los datos para tu revisión…" />;
+  if (!job) return null;
+
+  const hasFields = Object.keys(job.fields).length > 0;
+  if (!EDITABLE.includes(job.status) || !hasFields) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-6">
+        <OperationHeader job={job} current="revision" />
+        {job.status === "extrayendo" ? (
+          <EmptyState
+            icon={ScanText}
+            title="Estamos leyendo los datos"
+            description="En cuanto termine la lectura podrás revisarlos aquí."
+            action={
+              <Button asChild variant="outline">
+                <Link href={`/operaciones/${id}/insumos`}>Ver el avance</Link>
+              </Button>
+            }
+          />
+        ) : job.status === "generando" ? (
+          <EmptyState
+            icon={Loader2}
+            title="Generando la escritura"
+            description="Aprobaste los datos y la escritura se está armando con tu plantilla fija."
+            action={
+              <Button asChild variant="outline">
+                <Link href={`/operaciones/${id}`}>Ver el avance</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={FileText}
+            title="Primero hay que leer los datos"
+            description="Entrega los insumos y usa Leer los datos. Después revisarás cada dato aquí, con el documento al lado."
+            action={
+              <Button asChild variant="brand">
+                <Link href={`/operaciones/${id}/insumos`}>Ir a los insumos</Link>
+              </Button>
+            }
+          />
+        )}
+      </div>
+    );
+  }
+  return <Review job={job} setJob={setData} />;
+}
+
+function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
+  const router = useRouter();
+  const { pack, canEdit } = useSession();
+  const isDesktop = useMediaQuery("(min-width: 1280px)");
+  const template = pack.templates.find((t) => t.id === job.templateId);
+  const fields = useMemo<PackField[]>(() => {
+    const keys = template?.fields;
+    return keys?.length ? (keys.map((k) => pack.fields.find((f) => f.key === k)).filter(Boolean) as PackField[]) : pack.fields;
+  }, [pack.fields, template]);
+
+  const [editing, setEditing] = useState<Record<string, string>>({});
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [viewerFile, setViewerFile] = useState<string | undefined>(job.files.find((f) => f.readStatus === "leido")?.id ?? job.files[0]?.id);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [onlyPending, setOnlyPending] = useState(false);
+  const [saving, setSaving] = useState(0);
+  const [approving, setApproving] = useState(false);
+  const [approveError, setApproveError] = useState<string | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const values = currentValues(job);
+  const activeFields = fields.filter((f) => isFieldActive(f, values));
+  const pendingKeys = activeFields.filter((f) => job.fields[f.key]?.requiresConfirmation && !job.fields[f.key]?.confirmed).map((f) => f.key);
+  const errorIssues = job.issues.filter((i) => i.level === "error");
+  const warningIssues = job.issues.filter((i) => i.level !== "error");
+  const readOnly = !canEdit;
+
+  const groupMap = new Map<string, PackField[]>();
+  for (const f of activeFields) {
+    const g = f.group ?? "Otros datos";
+    if (!groupMap.has(g)) groupMap.set(g, []);
+    groupMap.get(g)!.push(f);
+  }
+  const groups = [...groupMap.entries()];
+
+  /** Encola los guardados para que las respuestas lleguen en orden */
+  const save = useCallback(
+    (changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) => {
+      setSaving((n) => n + 1);
+      setApproveError(null);
+      queue.current = queue.current
+        .then(async () => {
+          const j = await api.reviewFields(job.id, changes);
+          setJob(j);
+        })
+        .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
+        .finally(() => {
+          after?.();
+          setSaving((n) => n - 1);
+        });
+    },
+    [job.id, setJob],
+  );
+
+  const draftOf = (f: PackField) => editing[f.key] ?? toEditable(f, job.fields[f.key]?.value);
+  const clearDraft = (key: string) =>
+    setEditing((e) => {
+      const n = { ...e };
+      delete n[key];
+      return n;
+    });
+
+  function commit(f: PackField) {
+    const draft = editing[f.key];
+    if (draft === undefined) return;
+    if (draft === toEditable(f, job.fields[f.key]?.value)) return clearDraft(f.key);
+    save({ [f.key]: { value: toSubmit(f, draft) } }, () => clearDraft(f.key));
+  }
+
+  function pick(f: PackField, value: string) {
+    if (value === (job.fields[f.key]?.value ?? "")) return;
+    setEditing((e) => ({ ...e, [f.key]: value }));
+    save({ [f.key]: { value } }, () => clearDraft(f.key));
+  }
+
+  function focusField(key: string) {
+    const row = document.getElementById(`row-${key}`);
+    if (!row) {
+      if (onlyPending) setOnlyPending(false);
+      window.setTimeout(() => focusField(key), 50);
+      return;
+    }
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    const input = document.getElementById(`field-${key}`) as HTMLElement | null;
+    window.setTimeout(() => input?.focus({ preventScroll: true }), 250);
+    setActiveKey(key);
+  }
+
+  function showSource(key: string) {
+    const st = job.fields[key];
+    setActiveKey(key);
+    if (st?.sourceFileId) setViewerFile(st.sourceFileId);
+    if (!isDesktop) setSheetOpen(true);
+  }
+
+  function onFocusField(key: string) {
+    setActiveKey(key);
+    const st = job.fields[key];
+    if (st?.sourceFileId) setViewerFile(st.sourceFileId);
+  }
+
+  async function approve() {
+    setApproving(true);
+    setApproveError(null);
+    try {
+      await queue.current;
+      await api.approve(job.id);
+      toast.success("Datos aprobados. Generando la escritura con tu plantilla fija.");
+      router.push(`/operaciones/${job.id}`);
+    } catch (e) {
+      setApproveError(errorMessage(e));
+      setApproving(false);
+    }
+  }
+
+  const activeState = activeKey ? job.fields[activeKey] : undefined;
+  const activeLabel = activeKey ? fields.find((f) => f.key === activeKey)?.label : undefined;
+  const viewer = (
+    <SourceViewer
+      job={job}
+      fileId={viewerFile}
+      onFileChange={setViewerFile}
+      quote={activeState?.sourceFileId === viewerFile ? activeState?.quote : undefined}
+      fieldLabel={activeLabel}
+      className="h-full"
+    />
+  );
+  const latest = job.outputs.filter((o) => o.templateId === job.templateId).at(-1);
+  const blocked = pendingKeys.length > 0 || errorIssues.length > 0;
+
+  return (
+    <div className="mx-auto max-w-[1400px] space-y-5">
+      <OperationHeader
+        job={job}
+        current="revision"
+        actions={
+          !isDesktop ? (
+            <Button variant="outline" onClick={() => setSheetOpen(true)}>
+              <PanelRightOpen aria-hidden /> Ver documentos
+            </Button>
+          ) : null
+        }
+      />
+
+      {job.status === "generada" && latest ? (
+        <Alert className="border-ink/20">
+          <ShieldCheck aria-hidden />
+          <AlertTitle>Esta operación ya tiene escritura (versión {latest.version})</AlertTitle>
+          <AlertDescription>
+            Si corriges un dato, la operación vuelve a revisión y tendrás que aprobar de nuevo para generar una versión nueva. La versión anterior se conserva.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {job.status === "error_generacion" ? (
+        <Alert variant="destructive" className="border-danger/30 bg-danger-soft">
+          <AlertCircle aria-hidden />
+          <AlertTitle>No pudimos generar la escritura</AlertTitle>
+          <AlertDescription>{job.error ?? "Tus datos están a salvo. Revisa y vuelve a aprobar."}</AlertDescription>
+        </Alert>
+      ) : null}
+      {job.outputs.length > 0 && job.status === "pendiente_revision" ? (
+        <Alert className="border-warning/40 bg-warning-soft">
+          <AlertTriangle className="text-warning" aria-hidden />
+          <AlertTitle>Corregiste datos después de generar</AlertTitle>
+          <AlertDescription>Cuando termines, aprueba de nuevo para generar una nueva versión de la escritura.</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {job.issues.length ? (
+        <section aria-label="Avisos de la revisión" className="space-y-2 rounded-xl border bg-card p-3">
+          <p className="text-sm font-medium">
+            Avisos de los cruces de datos
+            <span className="ml-2 text-xs font-normal text-muted-foreground">Haz clic en un aviso para ir al dato.</span>
+          </p>
+          <ul className="space-y-1.5">
+            {[...errorIssues, ...warningIssues].map((i, n) => (
+              <li key={n}>
+                <button
+                  type="button"
+                  disabled={!i.field}
+                  onClick={() => i.field && focusField(i.field)}
+                  className={cn(
+                    "flex w-full items-start gap-2 rounded-md px-2.5 py-1.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
+                    i.level === "error" ? "bg-danger-soft text-danger hover:bg-danger-soft/70" : "bg-warning-soft text-warning hover:bg-warning-soft/70",
+                  )}
+                >
+                  {i.level === "error" ? <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
+                  <span>
+                    <span className="sr-only">{i.level === "error" ? "Error: " : "Advertencia: "}</span>
+                    {i.message}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
+        <div className="min-w-0 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
+            <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+              <Gavel className="mr-1.5 inline size-3.5 align-[-2px] text-gold" aria-hidden />
+              Los datos con <span className="font-medium text-gold-ink">Criterio profesional</span> siempre exigen tu confirmación.
+            </p>
+            <div className="flex items-center gap-2">
+              <Switch id="only-pending" checked={onlyPending} onCheckedChange={setOnlyPending} />
+              <Label htmlFor="only-pending" className="text-xs">
+                Solo lo pendiente
+              </Label>
+            </div>
+          </div>
+
+          {groups.map(([group, list]) => {
+            const shown = onlyPending ? list.filter((f) => pendingKeys.includes(f.key) || job.issues.some((i) => i.field === f.key && i.level === "error")) : list;
+            if (!shown.length) return null;
+            const groupPending = list.filter((f) => pendingKeys.includes(f.key)).length;
+            return (
+              <section key={group} aria-labelledby={`grp-${group}`} className="space-y-2.5">
+                <div className="flex items-baseline justify-between gap-2 border-b pb-1.5">
+                  <h2 id={`grp-${group}`} className="text-lg font-semibold">
+                    {group}
+                  </h2>
+                  {groupPending ? (
+                    <span className="text-xs font-medium text-warning">{groupPending} por confirmar</span>
+                  ) : (
+                    <span className="flex items-center gap-1 text-xs text-success">
+                      <CheckCircle2 className="size-3.5" aria-hidden /> Al día
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-2.5">
+                  {shown.map((f) => (
+                    <FieldRow
+                      key={f.key}
+                      field={f}
+                      state={job.fields[f.key]}
+                      draft={draftOf(f)}
+                      issues={job.issues.filter((i) => i.field === f.key)}
+                      readOnly={readOnly}
+                      active={activeKey === f.key}
+                      onDraft={(v) => setEditing((e) => ({ ...e, [f.key]: v }))}
+                      onCommit={() => commit(f)}
+                      onPick={(v) => pick(f, v)}
+                      onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
+                      onFocus={() => onFocusField(f.key)}
+                      onShowSource={() => showSource(f.key)}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+          {onlyPending && !pendingKeys.length && !errorIssues.length ? (
+            <EmptyState icon={CheckCircle2} title="No queda nada pendiente" description="Todos los datos están confirmados y no hay errores. Ya puedes aprobar." />
+          ) : null}
+        </div>
+
+        {isDesktop ? <aside className="sticky top-20 h-[calc(100svh-7rem)] self-start">{viewer}</aside> : null}
+      </div>
+
+      {!isDesktop ? (
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
+            <SheetHeader className="border-b">
+              <SheetTitle>Documentos de la operación</SheetTitle>
+              <SheetDescription>Compara cada dato con su documento fuente.</SheetDescription>
+            </SheetHeader>
+            <div className="min-h-0 min-w-0 flex-1 overflow-hidden p-3">{viewer}</div>
+          </SheetContent>
+        </Sheet>
+      ) : null}
+
+      <div className="sticky bottom-0 z-30 -mx-4 -mb-6 border-t bg-background/95 backdrop-blur sm:-mx-6 lg:-mx-8">
+        <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-medium" aria-live="polite">
+              <span className={pendingKeys.length ? "text-warning" : "text-success"}>
+                {pendingKeys.length} {pendingKeys.length === 1 ? "dato por confirmar" : "datos por confirmar"}
+              </span>
+              <span className="text-muted-foreground"> · </span>
+              <span className={errorIssues.length ? "text-danger" : "text-success"}>
+                {errorIssues.length} {errorIssues.length === 1 ? "error" : "errores"}
+              </span>
+              <span className="ml-2 text-xs font-normal text-muted-foreground" role="status">
+                {saving > 0 ? "Guardando…" : "Cambios guardados"}
+              </span>
+            </p>
+            {approveError ? <p className="text-xs text-danger">{approveError}</p> : <p className="hidden text-xs text-muted-foreground sm:block">Nada se genera sin tu aprobación. La escritura usa tu plantilla fija.</p>}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            {pendingKeys.length ? (
+              <Button variant="outline" onClick={() => focusField(pendingKeys[0])}>
+                <ArrowDown aria-hidden /> Siguiente pendiente
+              </Button>
+            ) : null}
+            <Button variant="brand" size="lg" className="h-10" disabled={blocked || approving || saving > 0 || readOnly} onClick={() => void approve()}>
+              {approving ? <Loader2 className="animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />}
+              {approving ? "Aprobando…" : "Aprobar y generar escritura"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
