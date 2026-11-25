@@ -6,7 +6,7 @@ import { Capabase, type CapabaseConfig } from "./engine/capabase";
 import { createHandlers } from "./api/handler";
 
 export { Capabase, UserFacingError, type CapabaseConfig } from "./engine/capabase";
-export { createHandlers, SESSION_COOKIE } from "./api/handler";
+export { createHandlers } from "./api/handler";
 export { FileStore, MemoryStore } from "./store/file-store";
 export type { Store, Collection } from "./store/store";
 export { LocalStorage, folderPath, joinRel, type FileStorage, type FolderEntry } from "./storage/storage";

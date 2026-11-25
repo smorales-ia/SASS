@@ -9,8 +9,7 @@
 import type { Capabase } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
 import { HttpError } from "../util/misc";
-
-export const SESSION_COOKIE = "cb_session";
+import { sessionCookieName } from "../index";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -29,9 +28,9 @@ function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
-function sessionCookie(token: string, maxAgeSec: number) {
+function sessionCookie(name: string, token: string, maxAgeSec: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+  return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
 }
 
 async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
@@ -48,6 +47,7 @@ function contentDisposition(fileName: string, inline: boolean) {
 }
 
 export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PATCH: Handler; PUT: Handler; DELETE: Handler } {
+  const COOKIE = sessionCookieName(app.pack.id);
   const handle: Handler = async (req, ctx) => {
     try {
       await app.whenReady();
@@ -66,20 +66,20 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
         if (segs[1] === "login" && method === "POST") {
           const b = await body<{ email: string; password: string }>(req);
           const { token, session } = await app.login(b.email, b.password, ip);
-          return json(session, 200, { "Set-Cookie": sessionCookie(token, 14 * 86400) });
+          return json(session, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
         }
         if (segs[1] === "register" && method === "POST") {
           if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
           const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);
           const { token, session } = await app.register(b);
-          return json(session, 201, { "Set-Cookie": sessionCookie(token, 14 * 86400) });
+          return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
         }
-        if (segs[1] === "logout" && method === "POST") return json({ ok: true }, 200, { "Set-Cookie": sessionCookie("", 0) });
+        if (segs[1] === "logout" && method === "POST") return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
       }
 
       // ── con sesión ──
       const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-      const s: Session | null = await app.session(bearer || readCookie(req, SESSION_COOKIE));
+      const s: Session | null = await app.session(bearer || readCookie(req, COOKIE));
       if (!s) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
 
       // Protección CSRF básica para cookies: las mutaciones deben venir del mismo origen
