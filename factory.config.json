@@ -64,7 +64,7 @@
       "base_pruebas": "porDefinirPruebas"
     },
     "automatizacion": {
-      "nombre": "n8n",
+      "nombre": "Automatizacion por definir",
       "hosts_api": [
         "app.n8n.cloud"
       ]

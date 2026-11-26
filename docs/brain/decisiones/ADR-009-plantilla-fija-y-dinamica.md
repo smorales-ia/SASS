@@ -1,4 +1,4 @@
-# ADR-002 · Plantilla fija y plantilla dinámica
+# ADR-009 · Plantilla fija y plantilla dinámica
 
 - **Fecha:** 25-nov-2026 · **Decidió:** el responsable · **Estado:** vigente
 - **Origen:** caso del primer cliente jurídico (la escritura nunca se redacta con IA)

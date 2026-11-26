@@ -1,6 +1,6 @@
 # Índice del brain de Fabrica SaaS documental
 
-Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/` y se actualiza solo (ADR-006).
+Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/` y se actualiza solo (ADR-025).
 
 | Tema | Dónde |
 |---|---|
