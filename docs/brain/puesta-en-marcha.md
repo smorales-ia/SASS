@@ -31,7 +31,9 @@ Identificadores propios de esta instalación (no son secretos; no viajan con la 
 | Repo | `smorales-ia/SASS` privado, ramas `main` y `dev` | — |
 | App de Claude en GitHub | con acceso a SASS (además de if-ejecutiva y fabrica) | instalación `169454361` |
 | Ruleset (paso 6) | activo en `dev`, `qa`, `main`: borrado, force push, PR (0 aprobaciones), checks `gate` y `secretos` | `ramas-protegidas` · `28103955` |
-| Environment `fabrica` (paso 5) | solo `main` puede usarlo; **faltan** `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` | — |
-| Rutina «Fábrica · SASS» (paso 3) | creada, Opus 5.5 fijo, sin conectores; **falta** «Add API trigger → Generate token» | `trig_01SD9Rpu1SNPQsLXnJEcuEzJ` |
+| Environment `fabrica` (paso 5) | solo `main` puede usarlo; secretos `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` cargados (26-nov-2026) | — |
+| Rutina «Fábrica · SASS» (paso 3) | creada, Opus 5.5 fijo, sin conectores; disparo por API activo con token | `trig_01SD9Rpu1SNPQsLXnJEcuEzJ` |
+| Etiqueta `fabrica` | creada: ponerla en un issue dispara la rutina «Fábrica». **No crear** `fabrica-pausa`, `fabrica-cuenta-pro` ni `fabrica-motor-respaldo`: su sola existencia pausa la fábrica o cambia de cuenta o de motor | — |
+| Libro mayor | **no existe** (a propósito): con él, el cerebro de la fábrica falla en un proyecto consumidor; sin él, el barrido del Reanudador falla sin efecto. Arreglo pedido a la fábrica en `.fabrica/sesiones/2026-11-26-instalacion-fabrica-en-sass.json` | — |
 | Rutina «Reanudador · SASS» (paso 4) | creada, `52 * * * *` UTC, Opus 5.5 fijo, sin conectores | `trig_01EBsGXnQZ1jeGQbnQKuwTdt` |
 | Ambiente de nube (paso 2) | «fabrica-sass»: repo SASS, red Limitada con los 8 dominios del paso 2 (+ administradores de paquetes), script de arranque de `.fabrica/brain/rutinas.md` y `BASH_DEFAULT_TIMEOUT_MS=600000`. Las dos rutinas lo usan. No se reutiliza «fabrica» (es de if-ejecutiva y trae sus tokens). **Faltan** los tokens del paso 2: van en «Secretos de red», nunca en «Variables de entorno» (que son visibles) | `env_01GkRpVUYn9LyfFQjPj9VnLN` |
