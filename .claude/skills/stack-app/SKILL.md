@@ -22,8 +22,8 @@ dominios, qué rama despliega cada ambiente) va en la config y en la skill del p
 - Los dominios `*.up.railway.app` son provisorios; producción usa un dominio propio verificado.
 
 ### Build y arranque
-- La configuración del despliegue (`railway.json` o `railway.toml`, y `nixpacks.toml` si existe) vive en el repo y es
-  riesgo alto: cambia lo que corre en producción.
+- La configuración del despliegue (en este proyecto, un `railway.json` por app: `capausuario_nicho_generico/railway.json`
+  y `capausuario_nicho_juridico/railway.json`) vive en el repo y es riesgo alto: cambia lo que corre en producción.
 - Un chequeo de salud (`/api/health` o el que el proyecto defina) sin sesión, sin datos y con respuesta fija.
 - Las dependencias se instalan con el lockfile congelado; el build no lee secretos que no necesita.
 

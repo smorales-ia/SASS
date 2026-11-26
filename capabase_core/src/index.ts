@@ -6,6 +6,12 @@ export type * from "./types";
 export * from "./util/chile";
 export { normalizeText } from "./util/text";
 export { displayValue, isFieldActive, normalizeValue, shiftDecimal } from "./engine/values";
+/**
+ * Nombre de la cookie de sesión de un SaaS. Es distinto por pack para que dos SaaS en el mismo dominio
+ * (localhost en desarrollo no distingue puertos) no se cierren la sesión entre sí.
+ */
+export const sessionCookieName = (packId: string) => `cb_session_${packId.replace(/[^a-z0-9_]/gi, "_")}`;
+
 export const STATUS_LABELS: Record<import("./types").JobStatus, string> = {
   borrador: "Borrador",
   documentos_cargados: "Archivos cargados",

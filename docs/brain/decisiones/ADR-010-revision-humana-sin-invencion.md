@@ -1,4 +1,4 @@
-# ADR-003 · Revisión humana y nada inventado
+# ADR-010 · Revisión humana y nada inventado
 
 - **Fecha:** 25-nov-2026 · **Decidió:** el responsable · **Estado:** vigente
 

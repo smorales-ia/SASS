@@ -56,7 +56,7 @@
   ],
   "plataformas": {
     "datos": {
-      "nombre": "Supabase (Postgres) en producción; hoy JSON local del núcleo",
+      "nombre": "Supabase",
       "hosts_api": [
         "api.supabase.com"
       ],
@@ -64,7 +64,7 @@
       "base_pruebas": "porDefinirPruebas"
     },
     "automatizacion": {
-      "nombre": "n8n (solo bordes: correo y carpetas)",
+      "nombre": "Automatizacion por definir",
       "hosts_api": [
         "app.n8n.cloud"
       ]
@@ -72,7 +72,7 @@
     "app": {
       "nombre": "Next.js",
       "hosting": "Railway",
-      "autenticacion": "Propia de capabase_core (sesión firmada)"
+      "autenticacion": "Propia"
     },
     "secretos": {
       "nombre": "Doppler"

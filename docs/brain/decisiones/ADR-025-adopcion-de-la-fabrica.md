@@ -1,4 +1,4 @@
-# ADR-006 · Adopción de la fábrica: copia de lo esencial y cerebro propio
+# ADR-025 · Adopción de la fábrica: copia de lo esencial y cerebro propio
 
 - **Fecha:** 25-nov-2026 · **Decidió:** el responsable («el proyecto usa la fábrica pero mantiene un cerebro con su
   contexto; se copia lo esencial de la fábrica») · **Estado:** vigente
