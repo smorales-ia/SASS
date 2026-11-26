@@ -1,8 +1,13 @@
 # Reglas de comandos del proyecto
 
-- **RO-01 · Gestor de paquetes:** solo pnpm desde la raíz del monorepo; nunca `npm install` dentro de una app. Una
+Numeración: las reglas RO del proyecto usan números que la fábrica clasifica como de alcance «proyecto» y que no son
+reglas FA (ver `.fabrica/brain/reglas.md` y `scripts/fabrica/sembrar-registro.mjs`): un número de FA haría que el
+cerebro de la fábrica la tome como promovida, y uno sin clasificar en el tema `comandos` se sembraría como «factory».
+Los siguientes libres de ese tipo: 99, 106, 110, 118.
+
+- **RO-26 · Gestor de paquetes:** solo pnpm desde la raíz del monorepo; nunca `npm install` dentro de una app. Una
   dependencia nueva de una app se agrega con `pnpm --filter <app> add <paquete>`.
-- **RO-02 · Gate local:** antes de abrir un PR, `pnpm typecheck`, `pnpm test`, `pnpm brain:check` y `pnpm build`.
-- **RO-03 · Datos de ejecución:** `.data/` de cada app se puede borrar para empezar limpio; nunca se sube.
-- **RO-04 · Material del cliente:** `idea_base/` tiene datos personales reales y está fuera de git; las pruebas usan
+- **RO-36 · Gate local:** antes de abrir un PR, `pnpm typecheck`, `pnpm test`, `pnpm brain:check` y `pnpm build`.
+- **RO-45 · Datos de ejecución:** `.data/` de cada app se puede borrar para empezar limpio; nunca se sube.
+- **RO-86 · Material del cliente:** `idea_base/` tiene datos personales reales y está fuera de git; las pruebas usan
   solo `capausuario_nicho_juridico/muestras/` (ficticias, se regeneran con `pnpm --filter capausuario_nicho_juridico muestras`).

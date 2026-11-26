@@ -19,7 +19,7 @@ Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta s
 - Nada se aprueba, entrega ni envía sin confirmación humana; datos ausentes salen `______` (ADR-010).
 - Montos: texto canónico con punto decimal y todas sus cifras; sumas con `sumDecimals`/`equalDecimals`, nunca `Number`.
 - La interfaz no nombra modelos ni proveedores de IA.
-- `idea_base/` tiene datos personales reales: no se lee para fixtures ni se copia al código; usar `muestras/` (RO-04).
+- `idea_base/` tiene datos personales reales: no se lee para fixtures ni se copia al código; usar `muestras/` (RO-86).
 - Textos visibles en español sobrio sin signos de exclamación; código en inglés.
 
 ## Qué mira cada agente
