@@ -7,7 +7,10 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import { randomBytes } from "node:crypto";
 import type {
+  AuditEntry,
   AuditEvent,
+  AuditPage,
+  AuditQuery,
   CatalogItem,
   CompareItem,
   CompareResult,
@@ -22,6 +25,7 @@ import type {
   JobStep,
   JobSummary,
   Org,
+  OrgAuditEvent,
   OrgSettings,
   OutputFormat,
   OutputTemplate,
@@ -75,6 +79,17 @@ const STEPS: Array<Pick<JobStep, "id" | "label">> = [
   { id: "formato", label: "Dando formato final" },
 ];
 const ROLE_RANK: Record<Role, number> = { lector: 0, editor: 1, admin: 2 };
+/** Días que se conserva la bitácora de la organización (los eventos de un trabajo viven y mueren con él) */
+export const ORG_AUDIT_RETENTION_DAYS = 365;
+/** Tiempo máximo que la baja espera a que terminen los procesos en curso antes de borrar los archivos */
+const DELETE_WAIT_MS = 20_000;
+const SETTING_LABELS: Record<string, string> = {
+  language: "idioma",
+  defaultFormat: "formato por defecto",
+  defaultLevel: "nivel por defecto",
+  notifyByEmail: "avisos por correo",
+  retentionDays: "días de retención",
+};
 
 export class Capabase {
   readonly pack: Pack;
@@ -87,6 +102,8 @@ export class Capabase {
   private limit = createLimiter(2);
   private cancelled = new Set<string>();
   private loginAttempts = new Map<string, { count: number; until: number }>();
+  /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
+  private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
   private sessionMs: number;
 
@@ -113,6 +130,32 @@ export class Capabase {
   }
   private get catalogItems() {
     return this.store.collection<CatalogItem>("catalog_items");
+  }
+  private get orgAudit() {
+    return this.store.collection<OrgAuditEvent>("org_audit");
+  }
+
+  /** Registra un evento en la bitácora de la organización. Nunca recibe contraseñas ni tokens. */
+  private async logOrg(orgId: string, by: string, action: string, detail?: string) {
+    const ev: OrgAuditEvent = { id: newId("aud_"), orgId, at: nowIso(), by, action };
+    if (detail) ev.detail = detail.slice(0, 500);
+    await this.orgAudit.insert(ev);
+  }
+
+  /**
+   * Lanza un proceso en segundo plano con el limitador y lo deja registrado por trabajo. Si al terminar la
+   * organización ya fue dada de baja, borra lo que el proceso alcanzó a escribir (no quedan archivos huérfanos).
+   */
+  private launch(job: Pick<Job, "id" | "orgId">, fn: () => Promise<void>) {
+    const p = this.limit(fn)
+      .catch(() => undefined)
+      .then(async () => {
+        if (!(await this.orgs.get(job.orgId))) await this.storage.remove(joinRel("orgs", job.orgId)).catch(() => undefined);
+      });
+    this.running.set(job.id, p);
+    void p.finally(() => {
+      if (this.running.get(job.id) === p) this.running.delete(job.id);
+    });
   }
 
   async whenReady() {
@@ -207,6 +250,7 @@ export class Capabase {
     const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso() };
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
+    await this.logOrg(org.id, email, "organización creada", org.name);
     return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
   }
 
@@ -225,6 +269,7 @@ export class Capabase {
     if (!user || !ok) {
       const cur = att && att.until > Date.now() ? att : { count: 0, until: Date.now() + 15 * 60_000 };
       this.loginAttempts.set(key, { count: cur.count + 1, until: cur.until });
+      if (user) await this.logOrg(user.orgId, email, "inicio de sesión fallido").catch(() => undefined);
       throw new HttpError(401, "El correo o la contraseña no coinciden");
     }
     this.loginAttempts.delete(key);
@@ -232,6 +277,7 @@ export class Capabase {
       u.lastLoginAt = nowIso();
     });
     const org = (await this.orgs.get(user.orgId))!;
+    await this.logOrg(org.id, email, "inicio de sesión");
     return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
   }
 
@@ -261,6 +307,7 @@ export class Capabase {
         u = await this.users.update(u.id, (x) => {
           x.passwordHash = hash;
         });
+        await this.logOrg(u.orgId, u.email, "contraseña cambiada");
       }
       return this.publicUser(u);
     });
@@ -280,15 +327,19 @@ export class Capabase {
     const temporaryPassword = randomPassword();
     const user: User = { id: newId("usr_"), orgId: s.org.id, email, name: input.name?.trim() || email.split("@")[0], role: input.role, passwordHash: await hashPassword(temporaryPassword), createdAt: nowIso() };
     await this.users.insert(user);
+    await this.logOrg(s.org.id, s.user.email, "persona invitada", `${email} (${input.role})`);
     return { user: this.publicUser(user), temporaryPassword };
   }
 
   async setRole(s: Session, userId: string, role: Role) {
     this.requireRole(s, "admin");
     if (userId === s.user.id) throw new HttpError(400, "No puedes cambiar tu propio rol");
+    if (!["admin", "editor", "lector"].includes(role)) throw new HttpError(400, "Rol no válido");
     const u = await this.users.get(userId);
     if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
-    return this.publicUser(await this.users.update(userId, (x) => void (x.role = role)));
+    const updated = await this.users.update(userId, (x) => void (x.role = role));
+    await this.logOrg(s.org.id, s.user.email, "rol cambiado", `${u.email}: ${u.role} → ${role}`);
+    return this.publicUser(updated);
   }
 
   /** Un admin restablece el acceso de una persona de su organización: devuelve una contraseña temporal */
@@ -299,6 +350,7 @@ export class Capabase {
     const temporaryPassword = randomPassword();
     const hash = await hashPassword(temporaryPassword);
     await this.users.update(userId, (x) => void (x.passwordHash = hash));
+    await this.logOrg(s.org.id, s.user.email, "acceso restablecido", u.email);
     return { temporaryPassword };
   }
 
@@ -308,15 +360,26 @@ export class Capabase {
     const u = await this.users.get(userId);
     if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
     await this.users.remove(userId);
+    await this.logOrg(s.org.id, s.user.email, "persona quitada", u.email);
   }
 
   async updateSettings(s: Session, patch: Partial<OrgSettings> & { orgName?: string }) {
     this.requireRole(s, "admin");
-    return this.orgs.update(s.org.id, (o) => {
+    const before = await this.orgs.get(s.org.id);
+    const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();
       const { orgName: _n, ...rest } = patch;
       o.settings = { ...o.settings, ...rest };
     });
+    const changes: string[] = [];
+    if (before && before.name !== org.name) changes.push(`nombre: ${before.name} → ${org.name}`);
+    for (const k of Object.keys(org.settings) as Array<keyof OrgSettings>) {
+      const a = before?.settings[k];
+      const b = org.settings[k];
+      if (a !== b) changes.push(`${SETTING_LABELS[k] ?? k}: ${a ?? "—"} → ${b}`);
+    }
+    if (changes.length) await this.logOrg(s.org.id, s.user.email, "ajustes cambiados", changes.join("; "));
+    return org;
   }
 
   // ───────────────────────── mantenedores ─────────────────────────
@@ -356,7 +419,9 @@ export class Capabase {
   async createCatalogItem(s: Session, catalogId: string, data: Record<string, unknown>) {
     this.requireRole(s, "editor");
     const item: CatalogItem = { id: newId("cat_"), orgId: s.org.id, catalogId, data: this.cleanCatalogData(catalogId, data), version: 1, createdAt: nowIso(), updatedAt: nowIso() };
-    return this.catalogItems.insert(item);
+    const saved = await this.catalogItems.insert(item);
+    await this.logOrg(s.org.id, s.user.email, "mantenedor: alta", this.catalogLabel(catalogId, saved));
+    return saved;
   }
 
   async updateCatalogItem(s: Session, catalogId: string, itemId: string, data: Record<string, unknown>) {
@@ -364,11 +429,15 @@ export class Capabase {
     const cur = await this.catalogItems.get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
     const clean = this.cleanCatalogData(catalogId, { ...cur.data, ...data });
-    return this.catalogItems.update(itemId, (i) => {
+    const saved = await this.catalogItems.update(itemId, (i) => {
       i.data = clean;
       i.version += 1;
       i.updatedAt = nowIso();
     });
+    const def = this.catalogDef(catalogId);
+    const changed = def.fields.filter((f) => (cur.data[f.key] ?? "") !== (clean[f.key] ?? "")).map((f) => f.label);
+    await this.logOrg(s.org.id, s.user.email, "mantenedor: edición", `${this.catalogLabel(catalogId, saved)} (v${saved.version}${changed.length ? `; campos: ${changed.join(", ")}` : ""})`);
+    return saved;
   }
 
   async deleteCatalogItem(s: Session, catalogId: string, itemId: string) {
@@ -376,6 +445,12 @@ export class Capabase {
     const cur = await this.catalogItems.get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
     await this.catalogItems.remove(itemId);
+    await this.logOrg(s.org.id, s.user.email, "mantenedor: baja", this.catalogLabel(catalogId, cur));
+  }
+
+  private catalogLabel(catalogId: string, item: CatalogItem) {
+    const def = this.catalogDef(catalogId);
+    return `${def.singular}: ${item.data[def.titleField] ?? item.id}`;
   }
 
   // ───────────────────────── trabajos: consulta ─────────────────────────
@@ -719,7 +794,7 @@ export class Capabase {
       x.startedAt = nowIso();
       x.steps = STEPS.map((st) => ({ ...st, status: "pendiente" }));
     }, { by: s.user.email, action: "proceso iniciado" });
-    void this.limit(() => this.runExtraction(job.id, s.user.email)).catch(() => undefined);
+    this.launch(job, () => this.runExtraction(job.id, s.user.email));
     return job;
   }
 
@@ -912,7 +987,7 @@ export class Capabase {
       x.error = undefined;
       x.progress = Math.max(x.progress, 55);
     }, { by: s.user.email, action: "aprobado", detail: "Datos aprobados para generar" });
-    void this.limit(() => this.runGeneration(job.id, s.user.email, true)).catch(() => undefined);
+    this.launch(job, () => this.runGeneration(job.id, s.user.email, true));
     return job;
   }
 
@@ -932,7 +1007,7 @@ export class Capabase {
       x.progress = 50;
       x.steps = x.steps.map((st) => (st.id === "redactar" || st.id === "formato" ? { ...st, status: "pendiente" } : { ...st, status: "hecho" }));
     }, { by: s.user.email, action: "nueva versión solicitada" });
-    void this.limit(() => this.runGeneration(job.id, s.user.email, true)).catch(() => undefined);
+    this.launch(job, () => this.runGeneration(job.id, s.user.email, true));
     return job;
   }
 
@@ -1196,18 +1271,123 @@ export class Capabase {
       throw new HttpError(400, `La plantilla tiene etiquetas mal escritas${detail ? ": " + detail : ""}`);
     }
     await this.storage.put(joinRel(this.orgTemplatesDir(s.org.id), `${t.id}.docx`), data);
+    await this.logOrg(s.org.id, s.user.email, "plantilla Word subida", t.name);
     return { ok: true };
   }
 
   async resetTemplateDocx(s: Session, templateId: string) {
     this.requireRole(s, "admin");
-    this.template(templateId);
+    const t = this.template(templateId);
     await this.storage.remove(joinRel(this.orgTemplatesDir(s.org.id), `${templateId}.docx`));
+    await this.logOrg(s.org.id, s.user.email, "plantilla Word restaurada", t.name);
+    return { ok: true };
+  }
+
+  // ───────────────────────── privacidad (Ley 21.719) ─────────────────────────
+  /** Bitácora unificada de la organización: sus eventos y los de sus trabajos, del más reciente al más antiguo */
+  async audit(s: Session, q: AuditQuery = {}): Promise<AuditPage> {
+    this.requireRole(s, "admin");
+    const inRange = (at: string) => {
+      if (q.from && (q.from.length === 10 ? at.slice(0, 10) < q.from : at < q.from)) return false;
+      if (q.to && (q.to.length === 10 ? at.slice(0, 10) > q.to : at > q.to)) return false;
+      return true;
+    };
+    const all: AuditEntry[] = [];
+    for (const e of await this.orgAudit.find((x) => x.orgId === s.org.id)) {
+      if (!inRange(e.at)) continue;
+      all.push({ at: e.at, by: e.by, action: e.action, ...(e.detail ? { detail: e.detail } : {}), source: "organizacion" });
+    }
+    for (const j of await this.jobs.find((x) => x.orgId === s.org.id)) {
+      for (const e of j.audit) {
+        if (!inRange(e.at)) continue;
+        all.push({ ...e, source: "trabajo", jobId: j.id, jobName: j.name });
+      }
+    }
+    // Orden estable: ante el mismo instante, primero el que se registró después
+    const items = all.map((e, i) => ({ e, i })).sort((a, b) => b.e.at.localeCompare(a.e.at) || b.i - a.i).map((x) => x.e);
+    const limit = Math.min(500, Math.max(1, Math.floor(Number(q.limit) || 100)));
+    const page = Math.max(1, Math.floor(Number(q.page) || 1));
+    return { items: items.slice((page - 1) * limit, page * limit), total: items.length, page, limit };
+  }
+
+  /** Exporta todos los datos de la organización en un .zip (datos en JSON y archivos originales) */
+  async exportOrg(s: Session): Promise<{ data: Buffer; fileName: string }> {
+    this.requireRole(s, "admin");
+    const org = await this.orgs.get(s.org.id);
+    if (!org) throw new HttpError(404, "La organización no existe");
+    const at = nowIso();
+    await this.logOrg(org.id, s.user.email, "datos exportados");
+
+    const PizZip = (await import("pizzip")).default;
+    const zip = new PizZip();
+    const put = (name: string, value: unknown) => zip.file(name, JSON.stringify(value, null, 2));
+
+    put("organizacion.json", { organizacion: org, producto: { id: this.pack.id, nombre: this.pack.name }, exportadoEn: at, exportadoPor: s.user.email });
+    const personas = (await this.users.find((u) => u.orgId === org.id)).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    put("personas.json", personas);
+    const items = await this.catalogItems.find((i) => i.orgId === org.id);
+    const catalogIds = [...new Set([...(this.pack.catalogs ?? []).map((c) => c.id), ...items.map((i) => i.catalogId)])];
+    put(
+      "mantenedores.json",
+      catalogIds.map((id) => ({
+        id,
+        nombre: this.pack.catalogs?.find((c) => c.id === id)?.name ?? id,
+        items: items.filter((i) => i.catalogId === id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      })),
+    );
+    put("trabajos.json", (await this.jobs.find((j) => j.orgId === org.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+    put("bitacora.json", (await this.orgAudit.find((e) => e.orgId === org.id)).sort((a, b) => a.at.localeCompare(b.at)));
+
+    const root = joinRel("orgs", org.id);
+    const files: string[] = [];
+    const walk = async (dir: string) => {
+      for (const e of await this.storage.list(dir)) {
+        if (e.kind === "folder") await walk(e.path);
+        else files.push(e.path);
+      }
+    };
+    await walk(root);
+    for (const f of files) {
+      const data = await this.storage.get(f).catch(() => null);
+      if (data) zip.file(joinRel("archivos", f.slice(root.length + 1)), data, { binary: true });
+    }
+    zip.file("LEEME.txt", leeme(org, s.user.email, at, files.length, this.pack.name));
+    const data = zip.generate({ type: "nodebuffer", compression: "DEFLATE" }) as Buffer;
+    return { data, fileName: `${safeFileName(`datos ${org.name}`)} ${at.slice(0, 10)}.zip` };
+  }
+
+  /**
+   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas, la organización
+   * y todos sus archivos. Exige escribir el nombre exacto de la organización como confirmación.
+   */
+  async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
+    this.requireRole(s, "admin");
+    const org = await this.orgs.get(s.org.id);
+    if (!org) throw new HttpError(404, "La organización no existe");
+    if ((confirmacion ?? "").trim() !== org.name) {
+      throw new HttpError(400, `Para dar de baja la organización escribe su nombre exacto: ${org.name}`, "confirmacion_incorrecta");
+    }
+    const jobs = await this.jobs.find((j) => j.orgId === org.id);
+    for (const j of jobs) this.cancelled.add(j.id);
+    // Primero se cierra el acceso (sin persona ni organización, ningún token vale)
+    for (const u of await this.users.find((x) => x.orgId === org.id)) await this.users.remove(u.id);
+    await this.orgs.remove(org.id);
+    for (const j of jobs) await this.jobs.remove(j.id);
+    for (const i of await this.catalogItems.find((x) => x.orgId === org.id)) await this.catalogItems.remove(i.id);
+    for (const e of await this.orgAudit.find((x) => x.orgId === org.id)) await this.orgAudit.remove(e.id);
+    // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
+    const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);
+    if (pending.length) await Promise.race([Promise.allSettled(pending), new Promise((r) => setTimeout(r, DELETE_WAIT_MS))]);
+    await this.storage.remove(joinRel("orgs", org.id));
+    // Constancia técnica sin datos personales (solo el identificador interno)
+    console.info(`[capabase] organización ${org.id} dada de baja (${jobs.length} trabajos)`);
     return { ok: true };
   }
 
   // ───────────────────────── retención ─────────────────────────
   async purgeExpired() {
+    const auditLimit = new Date(Date.now() - ORG_AUDIT_RETENTION_DAYS * 86_400_000).toISOString();
+    for (const e of await this.orgAudit.find((x) => x.at < auditLimit)) await this.orgAudit.remove(e.id);
     const orgs = await this.orgs.find();
     for (const o of orgs) {
       if (!o.settings.retentionDays) continue;
@@ -1222,6 +1402,37 @@ export class Capabase {
 
 class CancelError extends Error {}
 export class UserFacingError extends Error {}
+
+function leeme(org: Org, by: string, at: string, filesCount: number, product: string): string {
+  const retention = org.settings.retentionDays ? `${org.settings.retentionDays} días desde la última modificación de cada trabajo` : "indefinida (sin purga automática)";
+  return [
+    `EXPORTACIÓN DE DATOS — ${org.name}`,
+    "",
+    `Producto: ${product}`,
+    `Fecha de exportación: ${at}`,
+    `Exportado por: ${by}`,
+    `Retención configurada de los trabajos: ${retention}`,
+    "",
+    "Contenido del archivo:",
+    "",
+    "- organizacion.json: datos de la organización y sus ajustes.",
+    "- personas.json: personas con acceso (nombre, correo, rol, fechas de alta y último ingreso).",
+    "  No incluye contraseñas: el sistema solo guarda una huella irreversible de cada una y no se exporta.",
+    "- mantenedores.json: registros de cada mantenedor (por ejemplo proyectos o bancos), con su versión.",
+    "- trabajos.json: cada trabajo completo: archivos cargados, datos leídos con su origen y cita,",
+    "  correcciones de la revisión humana con su historial, documentos generados, cotejos y la bitácora del trabajo.",
+    "- bitacora.json: bitácora de la organización (ingresos, equipo, ajustes, mantenedores, plantillas, exportaciones).",
+    `- archivos/: los ${filesCount} archivos guardados de la organización, con la misma estructura de carpetas:`,
+    "    archivos/trabajos/<id>/fuentes/   archivos originales cargados en cada trabajo",
+    "    archivos/trabajos/<id>/textos/    texto leído de cada archivo (copia de trabajo)",
+    "    archivos/trabajos/<id>/salidas/   documentos generados (Word o borradores en formato de bloques)",
+    "    archivos/carpeta/                 carpeta de entrega de la organización",
+    "    archivos/plantillas/              plantillas Word propias de la organización",
+    "",
+    "Los archivos JSON usan codificación UTF-8 y fechas en formato ISO 8601 (hora UTC).",
+    "Los montos se guardan como texto con su precisión decimal exacta.",
+  ].join("\r\n");
+}
 
 function variantsOf(def: FieldDef, raw: string): string[] {
   switch (def.type) {

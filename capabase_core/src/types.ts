@@ -368,6 +368,40 @@ export interface AuditEvent {
   detail?: string;
 }
 
+/**
+ * Evento de la bitácora de la organización (lo que no pertenece a un trabajo: accesos, equipo,
+ * ajustes, mantenedores, plantillas, exportaciones). Nunca guarda contraseñas ni tokens.
+ */
+export interface OrgAuditEvent extends AuditEvent {
+  id: string;
+  orgId: string;
+}
+
+/** Entrada de la bitácora unificada: eventos de la organización y de sus trabajos */
+export interface AuditEntry extends AuditEvent {
+  source: "organizacion" | "trabajo";
+  jobId?: string;
+  jobName?: string;
+}
+
+export interface AuditQuery {
+  /** Fecha (AAAA-MM-DD) o instante ISO desde el que se incluyen eventos */
+  from?: string;
+  /** Fecha (AAAA-MM-DD, día incluido) o instante ISO hasta el que se incluyen eventos */
+  to?: string;
+  /** Eventos por página (1 a 500; por defecto 100) */
+  limit?: number;
+  /** Página, desde 1 */
+  page?: number;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface Job {
   id: string;
   orgId: string;
