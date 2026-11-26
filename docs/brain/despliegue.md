@@ -24,6 +24,7 @@ Nombres solamente; los valores van en Doppler (o en el panel de Railway), nunca 
 | `DEMO_DISABLED` | sí (`true`) | No crear el usuario de demostración en producción |
 | `CAPABASE_ALLOW_SIGNUP` | según venta | `false` = solo por invitación (B2B); `true` = registro abierto |
 | `DATABASE_URL` · `DATABASE_SSL` | recomendada | Postgres (Supabase). Sin ella los datos van a archivos JSON en `CAPABASE_DATA_DIR` |
+| `DATABASE_SSL_CA` | sí con Postgres | Certificado público de la CA del servidor (Supabase: Project Settings → Database → SSL). Sin él la conexión va cifrada pero sin verificar quién responde |
 | `CAPABASE_DATA_DIR` | sí sin Postgres | Carpeta de un **volumen** de Railway (p. ej. `/data`): ahí quedan archivos subidos, salidas y la carpeta de la organización. Sin volumen se pierden en cada despliegue |
 | `LLM_BASE_URL` · `LLM_API_KEY` · `LLM_MODEL` (+ `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`) | para usar IA | Gateway compatible con OpenAI (OpenRouter por defecto). Sin clave funciona el lector local |
 
