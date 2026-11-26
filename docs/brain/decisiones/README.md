@@ -7,7 +7,7 @@ Una decisión por archivo: `ADR-nnn-<slug>.md`. Las decisiones de la fábrica vi
 ADR propio con ese mismo número se leería como su fuente (el cerebro de la fábrica exigiría una línea «→ DF-nnn» y el
 gate fallaría). Por eso las decisiones del proyecto usan solo números **que no son DF** (ver `.fabrica/brain/decisiones/`)
 y los más bajos posibles: el verificador del brain avisa por cada número faltante y un rango alto (900+) infla su
-salida JSON hasta romper una prueba de la fábrica. Los siguientes libres, en orden: 030, 034, 045, 048, 050.
+salida JSON hasta romper una prueba de la fábrica. Los siguientes libres, en orden: 034, 045, 048, 050.
 
 | ADR | Decisión | Fecha |
 |---|---|---|
@@ -18,3 +18,4 @@ salida JSON hasta romper una prueba de la fábrica. Los siguientes libres, en or
 | [017](ADR-017-adaptadores-de-persistencia.md) | Persistencia, archivos e IA detrás de interfaces intercambiables | 25-nov-2026 |
 | [025](ADR-025-adopcion-de-la-fabrica.md) | El proyecto usa la fábrica copiando lo esencial y mantiene su propio cerebro | 25-nov-2026 |
 | [029](ADR-029-postgres-store.md) | Persistencia en Postgres/Supabase con una tabla jsonb, elegida por `DATABASE_URL` | 26-nov-2026 |
+| [030](ADR-030-almacenamiento-s3.md) | Archivos en un bucket compatible con S3 (Supabase Storage, R2, AWS S3, MinIO), sin SDK, elegido por `STORAGE_S3_BUCKET` | 26-nov-2026 |
