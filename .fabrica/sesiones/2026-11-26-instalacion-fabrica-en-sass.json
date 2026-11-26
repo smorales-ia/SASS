@@ -9,20 +9,32 @@
   "fecha": "2026-11-26T16:20:00Z",
   "paso": "cierre",
   "pr": "https://github.com/smorales-ia/SASS/pull/1",
-  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
   "items": [
     {
       "id": "sesion-01",
       "tipo": "leccion",
-      "resumen": "En un proyecto consumidor, frenos.mjs barrido exige .fabrica/aprendizajes/registro.json en origin/dev, pero instalar.mjs nuevo no lo crea; y si el proyecto lo crea, cerebro.mjs comprobar falla (movida-de-proyecto) porque las filas del README del cerebro son reglas del origen que ese libro mayor no tiene.",
-      "sintoma": "Primera corrida del Reanudador: «no pude leer .fabrica/aprendizajes/registro.json en origin/dev». Con un registro vacío: cerebro ok=false, «la regla 1 es del proyecto: su fila va con «no»».",
+      "resumen": "En un proyecto consumidor, frenos.mjs barrido y el workflow fabrica-parte (parte diario) exigen .fabrica/aprendizajes/registro.json en origin/dev, pero instalar.mjs nuevo no lo crea; y si el proyecto lo crea, cerebro.mjs comprobar falla (movida-de-proyecto) porque las filas del README del cerebro son reglas del origen que ese libro mayor no tiene.",
+      "sintoma": "Primera corrida del Reanudador: «no pude leer .fabrica/aprendizajes/registro.json en origin/dev». Con un registro vacío: cerebro ok=false, «la regla 1 es del proyecto: su fila va con «no»». El parte diario (fabrica-parte.yml, schedule) publica su issue pero termina en rojo: «no pude leer el libro mayor de dev».",
       "causa_raiz": "El barrido supone el libro mayor del origen; el cerebro solo omite esas comprobaciones cuando NO hay libro mayor (caso «copia de la fábrica en otro proyecto»).",
       "solucion": "SASS queda sin libro mayor (el cerebro pasa) y el barrido falla en cada corrida sin efecto, porque aún no hay capturas que destilar.",
       "prevencion": "En la fábrica: que frenos.mjs barrido diga «sin libro mayor: copia de la fábrica, no hay barrido» y salga 0 en un proyecto consumidor (es_fabrica false), o que instalar.mjs nuevo siembre un libro mayor que cerebro.mjs acepte.",
       "firma": "fabrica/consumidor-sin-libro-mayor",
       "alcance": "factory",
       "fuga": false,
-      "evidencia": [{ "comando": "node scripts/fabrica/frenos.mjs barrido", "extracto": "ERROR: no pude leer .fabrica/aprendizajes/registro.json en origin/dev" }],
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/frenos.mjs barrido",
+          "extracto": "ERROR: no pude leer .fabrica/aprendizajes/registro.json en origin/dev"
+        },
+        {
+          "comando": "fabrica-parte.yml (schedule 2026-11-26 20:05 UTC)",
+          "extracto": "no pude leer el libro mayor de dev: ENOENT … registro.json"
+        }
+      ],
       "destino_sugerido": "issue_fabrica",
       "destino_ruta": "scripts/fabrica/frenos.mjs",
       "verificable_con_codigo": true,
@@ -40,7 +52,12 @@
       "firma": "fabrica/numeracion-consumidor",
       "alcance": "factory",
       "fuga": false,
-      "evidencia": [{ "comando": "pnpm test:hooks", "extracto": "INT-1 · C8 · las dos revisiones de citas dejan pasar las mismas excepciones" }],
+      "evidencia": [
+        {
+          "comando": "pnpm test:hooks",
+          "extracto": "INT-1 · C8 · las dos revisiones de citas dejan pasar las mismas excepciones"
+        }
+      ],
       "destino_sugerido": "issue_fabrica",
       "destino_ruta": "scripts/fabrica/cerebro.mjs",
       "verificable_con_codigo": true,
@@ -58,7 +75,12 @@
       "firma": "fabrica/esqueleto-nuevo-incompleto",
       "alcance": "factory",
       "fuga": false,
-      "evidencia": [{ "comando": "gh run view --log-failed", "extracto": "The specified node version file at: .nvmrc does not exist" }],
+      "evidencia": [
+        {
+          "comando": "gh run view --log-failed",
+          "extracto": "The specified node version file at: .nvmrc does not exist"
+        }
+      ],
       "destino_sugerido": "issue_fabrica",
       "destino_ruta": "scripts/fabrica/instalar.mjs",
       "verificable_con_codigo": true,
@@ -76,7 +98,12 @@
       "firma": "fabrica/nombres-plataforma",
       "alcance": "factory",
       "fuga": false,
-      "evidencia": [{ "comando": "node scripts/fabrica/config.mjs validar", "extracto": "OK · factory.config.json válido (pero el guardia lo rechazaba)" }],
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/config.mjs validar",
+          "extracto": "OK · factory.config.json válido (pero el guardia lo rechazaba)"
+        }
+      ],
       "destino_sugerido": "issue_fabrica",
       "destino_ruta": "scripts/fabrica/config.mjs",
       "verificable_con_codigo": true,
