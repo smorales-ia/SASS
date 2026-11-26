@@ -3,16 +3,30 @@ import { PostgresStore } from "./postgres-store";
 
 type Env = Record<string, string | undefined>;
 
+export type PostgresSsl = false | { rejectUnauthorized: boolean; ca?: string };
+
+let avisoSinVerificar = false;
+
 /**
  * Decide el SSL de la conexión. `DATABASE_SSL=true|false` manda; si falta, se usa SSL salvo que el host sea local.
- * Con SSL se cifra sin verificar el certificado (`rejectUnauthorized: false`): Supabase firma con su propia CA, que
- * Node no trae. No pongas `sslmode` en la URL: node-postgres lo antepone a esta configuración.
+ * Con `DATABASE_SSL_CA` (el certificado PEM de la CA del servidor: el contenido, o con `\n` escapados) la conexión se
+ * cifra **y se verifica**: es lo que debe usarse en producción (Supabase publica su CA en Project Settings → Database).
+ * Sin ella se cifra sin verificar el certificado (`rejectUnauthorized: false`) y se avisa una vez en el log, porque
+ * así no se detecta a un intermediario que se haga pasar por la base.
+ * No pongas `sslmode` en la URL: node-postgres lo antepone a esta configuración.
  */
-export function postgresSslFromEnv(env: Env = process.env): false | { rejectUnauthorized: false } {
+export function postgresSslFromEnv(env: Env = process.env): PostgresSsl {
   const flag = env.DATABASE_SSL?.trim().toLowerCase();
-  if (flag === "true" || flag === "1") return { rejectUnauthorized: false };
   if (flag === "false" || flag === "0") return false;
-  return isLocalUrl(env.DATABASE_URL ?? "") ? false : { rejectUnauthorized: false };
+  const usar = flag === "true" || flag === "1" || !isLocalUrl(env.DATABASE_URL ?? "");
+  if (!usar) return false;
+  const ca = env.DATABASE_SSL_CA?.trim().replace(/\\n/g, "\n");
+  if (ca) return { rejectUnauthorized: true, ca };
+  if (!avisoSinVerificar) {
+    avisoSinVerificar = true;
+    console.warn("[capabase] Postgres con SSL sin verificar el certificado: define DATABASE_SSL_CA en producción.");
+  }
+  return { rejectUnauthorized: false };
 }
 
 function isLocalUrl(url: string): boolean {

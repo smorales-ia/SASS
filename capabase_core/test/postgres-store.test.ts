@@ -149,6 +149,14 @@ describe("selección de Postgres por entorno", () => {
     expect(postgresSslFromEnv({ DATABASE_URL: "postgres://u:p@127.0.0.1/x" })).toBe(false);
     expect(postgresSslFromEnv({ DATABASE_URL: "postgres://u:p@localhost/x", DATABASE_SSL: "true" })).toEqual({ rejectUnauthorized: false });
     expect(postgresSslFromEnv({ DATABASE_URL: "postgres://u:p@remoto.example.com/x", DATABASE_SSL: "false" })).toBe(false);
+    // con la CA del servidor se verifica el certificado (los \n escapados de una variable de entorno se restauran)
+    const ca = "-----BEGIN CERTIFICATE-----\\nMIIBfake\\n-----END CERTIFICATE-----";
+    expect(postgresSslFromEnv({ DATABASE_URL: "postgres://u:p@db.example.supabase.co/postgres", DATABASE_SSL_CA: ca })).toEqual({
+      rejectUnauthorized: true,
+      ca: "-----BEGIN CERTIFICATE-----\nMIIBfake\n-----END CERTIFICATE-----",
+    });
+    // DATABASE_SSL=false manda aunque haya CA
+    expect(postgresSslFromEnv({ DATABASE_URL: "postgres://u:p@remoto.example.com/x", DATABASE_SSL: "false", DATABASE_SSL_CA: ca })).toBe(false);
   });
 
   it("sin DATABASE_URL no hay store Postgres; con ella, un pool que no conecta hasta la primera consulta", async () => {

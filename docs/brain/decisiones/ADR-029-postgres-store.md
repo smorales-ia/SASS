@@ -8,7 +8,8 @@ colecciones en una sola tabla `capabase_entities (collection, id, data jsonb, cr
 `(collection, id)`, índice por colección y RLS activado sin políticas. El esquema se crea solo, de forma perezosa e
 idempotente, antes de la primera operación. `update` corre en una transacción con `SELECT ... FOR UPDATE`. `defineCapabase`
 lo usa cuando `DATABASE_URL` está definida y no se pasa un `store` explícito (`DATABASE_SSL=true|false`, por defecto SSL
-salvo en localhost); sin `DATABASE_URL` todo sigue en JSON en disco.
+salvo en localhost); sin `DATABASE_URL` todo sigue en JSON en disco. En producción se define `DATABASE_SSL_CA` (la CA
+pública del servidor) para que el certificado se verifique; sin ella la conexión va cifrada sin verificar y el log avisa.
 
 **Consecuencias.** Pasar a Supabase es definir dos variables, sin migraciones ni cambios en el motor ni en los packs.
 `find`/`findOne` cargan la colección completa y filtran en JavaScript: sirve para el volumen actual; cuando crezca se
