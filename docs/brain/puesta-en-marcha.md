@@ -21,3 +21,17 @@ Cada paso dice su botón exacto. Aquí no va ningún valor secreto: solo nombres
    - Deployment branches and tags: solo `main`. Secretos: `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN`.
 6. Ruleset de las ramas · Botón: «Settings → Rules → Rulesets → New branch ruleset».
    - Target branches: `dev`, `qa`, `main`. Reglas: «Restrict deletions», «Require a pull request before merging», «Require status checks to pass» (`gate` y `secretos`) y «Block force pushes».
+
+## Estado de esta instalación (26-nov-2026)
+
+Identificadores propios de esta instalación (no son secretos; no viajan con la fábrica, `.fabrica/brain/rutinas.md` §Receta manual).
+
+| Pieza | Estado | Identificador |
+|---|---|---|
+| Repo | `smorales-ia/SASS` privado, ramas `main` y `dev` | — |
+| App de Claude en GitHub | con acceso a SASS (además de if-ejecutiva y fabrica) | instalación `169454361` |
+| Ruleset (paso 6) | activo en `dev`, `qa`, `main`: borrado, force push, PR (0 aprobaciones), checks `gate` y `secretos` | `ramas-protegidas` · `28103955` |
+| Environment `fabrica` (paso 5) | solo `main` puede usarlo; **faltan** `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` | — |
+| Rutina «Fábrica · SASS» (paso 3) | creada, Opus 5.5 fijo, sin conectores; **falta** «Add API trigger → Generate token» | `trig_01SD9Rpu1SNPQsLXnJEcuEzJ` |
+| Rutina «Reanudador · SASS» (paso 4) | creada, `52 * * * *` UTC, Opus 5.5 fijo, sin conectores | `trig_01EBsGXnQZ1jeGQbnQKuwTdt` |
+| Ambiente de nube (paso 2) | **provisorio:** las dos rutinas usan «Default» (`env_01Jpm1QvZzToFwPnk6axNdmu`), sin secretos. No se reutiliza «fabrica» porque es de if-ejecutiva y trae sus tokens. Falta crear «fabrica-sass» (red Limitada, script de arranque y `BASH_DEFAULT_TIMEOUT_MS=600000`) y apuntar las rutinas a él | — |
