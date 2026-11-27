@@ -39,7 +39,9 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
 `auth/login|register|logout|me|profile` · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `folder` · `team` · `settings` · `health`.
 
 ## Variables de entorno
-`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`.
+`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
+`STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
+`STORAGE_S3_FORCE_PATH_STYLE`.
 
 ## Persistencia en Postgres (Supabase)
 - `defineCapabase` elige el store así: el `store` explícito manda; si no hay y `DATABASE_URL` está definida, usa
@@ -56,9 +58,40 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
 - `update` es atómico: transacción con `SELECT ... FOR UPDATE`, así dos cambios simultáneos al mismo trabajo no se pisan.
 - Volumen: `find`/`findOne` reciben un predicado de JavaScript y cargan la colección completa; alcanza para miles de filas
   por colección. Cuando no alcance, el punto de cambio es `PostgresCollection.loadAll` (filtro declarativo traducido a SQL).
-- Los archivos subidos siguen en `LocalStorage` (`.data/archivos`) y el secreto de sesión, si falta `SESSION_SECRET`, en
-  `.data`: con Postgres en un hosting efímero, fija `SESSION_SECRET` y un volumen persistente para los archivos.
+- Sin `STORAGE_S3_BUCKET` los archivos subidos siguen en `LocalStorage` (`.data/archivos`) y el secreto de sesión, si
+  falta `SESSION_SECRET`, en `.data`: con Postgres en un hosting efímero, fija `SESSION_SECRET` y guarda los archivos en
+  S3 (sección siguiente) o en un volumen persistente.
 - Uso directo: `new PostgresStore(pool)` con un `pg.Pool`, o con `PGlite` (Postgres embebido, lo usan las pruebas).
+
+## Archivos en S3 / Supabase Storage
+- `defineCapabase` elige el almacenamiento así: el `storage` explícito manda; si no hay y `STORAGE_S3_BUCKET` está
+  definida, usa `S3Storage`; si tampoco, disco local (`LocalStorage` en `.data/archivos`). Ver ADR-030.
+- Sirve cualquier servicio compatible con S3: Supabase Storage, Cloudflare R2, AWS S3 o MinIO. Sin dependencias nuevas:
+  `fetch` de Node y firma AWS Signature V4 propia.
+- Variables:
+  - `STORAGE_S3_BUCKET`: nombre del bucket (créalo **privado**; la app sirve los archivos, nunca el bucket directo).
+  - `STORAGE_S3_ENDPOINT`: URL del servicio. Supabase: `https://<ref>.storage.supabase.co/storage/v1/s3`; R2:
+    `https://<cuenta>.r2.cloudflarestorage.com`; MinIO: `http://localhost:9000`. Si falta, AWS S3 de la región.
+  - `STORAGE_S3_REGION`: por defecto `us-east-1`. En Supabase, la región del proyecto que muestra la consola; en R2, `auto`.
+  - `STORAGE_S3_ACCESS_KEY_ID` y `STORAGE_S3_SECRET_ACCESS_KEY`: credenciales de acceso. Solo en el servidor.
+  - `STORAGE_S3_PREFIX` (opcional): carpeta dentro del bucket, p. ej. `produccion`, para compartir un bucket entre
+    ambientes o apps.
+  - `STORAGE_S3_FORCE_PATH_STYLE` (opcional): `true` por defecto (`endpoint/bucket/clave`), lo exigen Supabase y MinIO;
+    `false` para `bucket.endpoint/clave` (AWS con dominio por bucket).
+- Cómo obtenerlas en Supabase: **Storage → Buckets → New bucket** (privado) y luego **Storage → S3 Connection**
+  (Project Settings → Storage): ahí están el endpoint y la región; en **S3 Access Keys → New access key** se generan el
+  *Access key ID* y el *Secret access key* (el secreto se muestra una sola vez). Estas claves saltan las políticas de
+  RLS del bucket: trátalas como la clave de servicio.
+- Con bucket definido y sin credenciales, la app falla al arrancar (mejor eso que guardar archivos en un disco efímero).
+- S3 no tiene carpetas: una carpeta es un prefijo de clave. `ensureDir` deja un marcador `<carpeta>/.keep` para que una
+  carpeta vacía (la de entrega de un trabajo recién creado) exista; `list` oculta los nombres que empiezan con «.».
+  `remove` lista todo lo que cuelga del prefijo (con paginación) y lo borra objeto por objeto, de a 8 en paralelo.
+- Errores de red o 5xx: un reintento corto; después, `S3StorageError` con la operación, el estado HTTP y el código de S3
+  (p. ej. `SignatureDoesNotMatch`, `NoSuchBucket`), sin credenciales ni nombres de archivo. Un archivo inexistente responde
+  404 «El archivo ya no está disponible», igual que en disco.
+- Con S3 (y Postgres) ya no hace falta un volumen para los archivos; solo para el secreto de sesión si no fijas
+  `SESSION_SECRET` (fíjalo y la app queda sin estado en disco).
+- Uso directo: `new S3Storage({ endpoint, region, bucket, accessKeyId, secretAccessKey, prefix?, forcePathStyle? })`.
 
 ## Pruebas
 `pnpm test` (vitest).
