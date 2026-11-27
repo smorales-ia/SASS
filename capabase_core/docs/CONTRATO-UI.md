@@ -1,0 +1,111 @@
+# Contrato para las capas de usuario (UI)
+
+Todo lo que una interfaz necesita para conectarse a `capabase_core`, sea la de un nicho existente o una nueva.
+La UI **no** implementa lógica de negocio: muestra el estado que devuelve la API y llama a sus acciones.
+
+## 1. Qué conserva una UI nueva al reemplazar la actual
+
+En `capausuario_nicho_<nombre>/` la UI puede reemplazar todo `app/` (salvo la API) y `components/`. Se conservan:
+
+| Archivo | Para qué | Se edita |
+|---|---|---|
+| `lib/pack.ts` | Dominio del nicho: campos, tipos de documento, plantillas, mantenedores, validaciones, cotejos | sí, es el negocio |
+| `lib/capabase.ts` | Crea el motor con el pack (uno por proceso) | no |
+| `app/api/[...path]/route.ts` | Monta **toda** la API REST bajo `/api` | no |
+| `middleware.ts` | Redirige a `/` sin la cookie de sesión del nicho (`sessionCookieName("<pack.id>")`) | solo las rutas protegidas |
+| `next.config.ts` | `transpilePackages: ["@capabase/core"]` y `serverExternalPackages` de las librerías de documentos | no |
+| `railway.json`, `.env.example` | Despliegue y variables | no |
+
+Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` estándar y JSON.
+
+## 2. Cómo llamar a la API
+
+- **SDK tipado (recomendado):** `import { api, ApiError } from "@capabase/core/client"`. Cada función devuelve el JSON
+  tipado o lanza `ApiError { status, message, code? }` con un mensaje en español listo para mostrar.
+- **Tipos y utilidades puras:** `import { STATUS_LABELS, displayValue, isFieldActive, formatNumber, formatRut, formatDateLong, sessionCookieName } from "@capabase/core"`
+  (sirven en el navegador). Tipos: `Job`, `JobSummary`, `JobStatus`, `FieldState`, `FieldDef`, `Issue`, `PackInfo`,
+  `DocBlock`, `CompareResult`, `CatalogItem`, `Stats`, `Session`, `Org`, `PublicUser` (ver `src/types.ts`).
+- **Sesión:** cookie `HttpOnly` `cb_session_<pack.id>` (14 días) que pone `login`/`register` y borra `logout`. El
+  navegador la envía sola (`credentials: "same-origin"`). Para integraciones de servidor: `Authorization: Bearer <token>`.
+- **401:** el SDK emite en `window` el evento `capabase:unauthorized`; la UI vuelve al ingreso.
+- **CSRF:** las mutaciones con cookie deben venir del mismo origen (cabecera `Origin`), que el navegador pone sola.
+- **Errores:** siempre `{ "error": "<mensaje en español>", "code"?: "<código>" }` con su status HTTP (400 datos,
+  401 sesión, 403 rol u origen, 404 no existe, 409 estado incompatible, 422 no se pudo leer, 429 demasiados intentos).
+
+## 3. Endpoints (prefijo `/api`)
+
+| Método y ruta | SDK | Rol mínimo | Devuelve |
+|---|---|---|---|
+| `GET health` | `api.health()` | público | `{ ok, pack, ai }` |
+| `GET pack` | `api.pack()` | público | `PackInfo`: plantillas, campos, tipos de documento, mantenedores, cotejos, `ai.configured` |
+| `POST auth/login` `{email,password}` | `api.login` | público | `Session` + cookie |
+| `POST auth/register` `{orgName,name,email,password}` | `api.register` | público (si `CAPABASE_ALLOW_SIGNUP` ≠ `false`) | `Session` + cookie |
+| `POST auth/logout` | `api.logout` | — | `{ok}` |
+| `GET auth/me` | `api.me` | lector | `Session` |
+| `PATCH auth/profile` `{name?,password?,currentPassword?}` | `api.updateProfile` | lector | `PublicUser` |
+| `GET stats` | `api.stats` | lector | `Stats` (total, generated, inProgress, pendingReview, thisMonth, errors) |
+| `GET jobs?q&status&template&from&to&page&pageSize` | `api.listJobs` | lector | `{ items: JobSummary[], total, page, pageSize }` |
+| `POST jobs` `{templateId,name?,selections?,params?}` | `api.createJob` | editor | `Job` |
+| `GET jobs/:id` · `PATCH` · `DELETE` | `getJob` · `updateJob` · `deleteJob` | lector · editor · editor | `Job` |
+| `POST jobs/:id/files` (multipart `files`, ≤25 MB c/u) | `uploadFiles` · `uploadFileWithProgress` | editor | `{ job, rejected[] }` |
+| `GET jobs/:id/files/:fileId[?download=1]` · `DELETE` | `fileUrl` · `removeFile` | lector · editor | archivo · `Job` |
+| `GET jobs/:id/files/:fileId/text` | `fileText` | lector | `{ text, status }` (para el visor de revisión) |
+| `GET jobs/:id/folder` · `POST jobs/:id/folder/import {paths}` | `folderListing` · `importFromFolder` | lector · editor | archivos de la carpeta de entrega · `Job` |
+| `POST jobs/:id/process` | `process` | editor | `Job` (estado `extrayendo`) |
+| `PATCH jobs/:id/fields {changes:{clave:{value?,confirmed?}}}` | `reviewFields` | editor | `Job` (recalcula avisos) |
+| `POST jobs/:id/approve` | `approve` | editor | `Job` (estado `generando`) o 409 `revision_incompleta` |
+| `POST jobs/:id/regenerate {params?}` | `regenerate` | editor | `Job` |
+| `POST jobs/:id/cancel` | `cancel` | editor | `Job` |
+| `POST jobs/:id/feedback {rating:"up"\|"down",comment?}` | `feedback` | lector | `Job` |
+| `POST jobs/:id/compare` (multipart `file`, `configId`) | `compare` | editor | `CompareResult` |
+| `GET jobs/:id/outputs/:outputId?format=docx\|pdf\|md\|html\|blocks[&download=1]` | `outputUrl` · `outputBlocks` | lector | archivo o `DocBlock[]` (`outputId` puede ser `latest`) |
+| `GET catalogs/:catalogId` · `POST` · `PATCH :itemId` · `DELETE :itemId` | `listCatalog` · `createCatalogItem` · `updateCatalogItem` · `deleteCatalogItem` | lector · editor | `CatalogItem[]` / `CatalogItem` |
+| `GET templates` · `GET/PUT/DELETE templates/:id/docx` | `listTemplates` · `templateDocxUrl` · `uploadTemplateDocx` · `resetTemplateDocx` | lector · admin para subir/restaurar | plantillas Word propias de la organización |
+| `GET folder?path=` | `browseFolder` | lector | árbol de la carpeta de la organización |
+| `GET team` · `POST team` · `PATCH team/:id {role}` · `DELETE team/:id` · `POST team/:id/reset-password` | `team` · `invite` · `setRole` · `removeMember` · `resetMemberPassword` | lector · admin | miembros; `invite` y `reset-password` devuelven `temporaryPassword` **una sola vez** |
+| `GET settings` · `PATCH settings` | `settings` · `updateSettings` | lector · admin | `Org` (language, defaultFormat, defaultLevel, notifyByEmail, retentionDays, orgName) |
+
+Roles: `lector` < `editor` < `admin`. La UI puede ocultar acciones según `session.user.role`, pero la API las valida igual.
+
+## 4. Flujo de un trabajo y qué mostrar
+
+```
+borrador → documentos_cargados → extrayendo → pendiente_revision → generando → generada
+                                     └→ error_extraccion            error_generacion ←┘      cancelada
+```
+
+1. **Crear:** `createJob({ templateId, name, selections })`. `selections` solo si la plantilla trae `requires`
+   (mantenedores a elegir; `PackInfo.templates[].requires`).
+2. **Insumos:** subir (`uploadFileWithProgress` da progreso por archivo) o tomar de la carpeta (`folderListing` +
+   `importFromFolder`). `rejected[]` trae el motivo en español por archivo.
+3. **Procesar:** `process(id)` y consultar `getJob(id)` cada 1–2 s mientras el estado sea `extrayendo` o `generando`.
+   `job.steps` (4 pasos con `pendiente|en_curso|hecho|error`) y `job.progress` (0–100) alimentan la barra; `job.error`
+   trae el motivo en lenguaje humano.
+4. **Revisión** (plantillas `review: "required"` → estado `pendiente_revision`): por cada campo de `PackInfo.fields`
+   activo (`isFieldActive(field, valores)`) mostrar `job.fields[clave]`:
+   `value` · `origin` (ai, heuristic, catalog, user, default) · `confidence` · `sourceName` + `quote` (de dónde salió) ·
+   `requiresConfirmation` / `confirmed` · `note` · `history`. Los `humanReview` siempre piden confirmación explícita.
+   Guardar con `reviewFields`; avisos en `job.issues` (`error` bloquea, `warning` informa).
+   `approve` responde 409 con el detalle si falta confirmar algo o hay errores.
+5. **Resultado:** `job.outputs` (la plantilla principal y sus acompañantes). Vista previa con `outputBlocks` (render de
+   `DocBlock`: heading, paragraph con runs bold/italic, list, table, notice, pagebreak); descarga con `outputUrl`.
+   `deliveredTo` = ruta donde quedó en la carpeta de la organización. Las plantillas `mode: "dynamic"` traen un aviso
+   de borrador que la UI debe mantener visible.
+6. **Cotejo** (si el pack trae `compare`): subir el documento externo; mostrar `items[]` (expected, found, status
+   `match|mismatch|unreadable`) y `reply` editable (`replyMode: "dynamic"` = borrador sugerido). El núcleo **nunca envía**
+   nada: la UI ofrece copiar o abrir el correo.
+
+Reglas que la UI no puede romper: nunca ofrecer «redactar con IA» en una plantilla `mode: "fixed"`; no nombrar modelos
+ni proveedores de IA (los niveles son Rápido, Equilibrado y Máxima precisión); textos en español sin signos de
+exclamación; todo resultado se presenta como borrador que requiere revisión humana.
+
+## 5. Mantenedores y formularios dinámicos
+
+`PackInfo.catalogs[]` describe cada mantenedor (`fields` con `type`, `required`, `options`, `decimals`). La UI puede
+generar los formularios a partir de esas definiciones. `CatalogItem.version` sube con cada cambio; los trabajos
+ya procesados conservan la versión con que se hicieron.
+
+## 6. Usuario de prueba y datos
+
+En desarrollo el motor crea un usuario demo (`DEMO_EMAIL`/`DEMO_PASSWORD`, ver `.env.example` de cada app; se apaga con
+`DEMO_DISABLED=true`). Los datos van a `.data/` de cada app (archivos) o a Postgres si hay `DATABASE_URL`.
