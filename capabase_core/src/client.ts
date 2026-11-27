@@ -5,6 +5,8 @@
  *   const pack = await api.pack();
  */
 import type {
+  AuditPage,
+  AuditQuery,
   CatalogItem,
   CompareResult,
   DocBlock,
@@ -171,4 +173,16 @@ export const api = {
   resetMemberPassword: (userId: string) => request<{ temporaryPassword: string }>(`/team/${userId}/reset-password`, { method: "POST" }),
   settings: () => request<Org>("/settings"),
   updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
+
+  // privacidad (solo admin)
+  /** URL de descarga del .zip con todos los datos de la organización */
+  exportOrgUrl: () => `${BASE}/org/export`,
+  /** Baja completa de la organización; `confirmacion` debe ser su nombre exacto. Cierra la sesión. */
+  deleteOrg: (confirmacion: string) => request<{ ok: true }>("/org", { method: "DELETE", body: jsonBody({ confirmacion }) }),
+  /** Bitácora unificada (organización y trabajos), del evento más reciente al más antiguo */
+  audit: (q: AuditQuery = {}) => {
+    const p = new URLSearchParams();
+    Object.entries(q).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+    return request<AuditPage>(`/audit?${p}`);
+  },
 };

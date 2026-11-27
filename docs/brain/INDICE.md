@@ -14,3 +14,4 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Despliegue en Railway: servicios, variables, volumen y lo que hace el responsable | [despliegue.md](despliegue.md) |
 | Nicho jurídico: dominio, plantilla, muestras | [lib/pack.ts](../../capausuario_nicho_juridico/lib/pack.ts) · spec del cliente en `idea_base/spec/` (local, fuera de git) |
 | Nicho genérico: pantallas | `idea_base/prototipo/PROMPT_V0_SAAS_DOCUMENTAL.txt` (local, fuera de git) |
+| Privacidad (Ley 21.719): datos, retención, exportar, baja, bitácora | [capabase_core/docs/PRIVACIDAD.md](../../capabase_core/docs/PRIVACIDAD.md) |
