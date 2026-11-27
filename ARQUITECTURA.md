@@ -81,7 +81,7 @@ borrador → documentos_cargados → extrayendo → pendiente_revision → gener
 | Tema | Qué se necesita | Dónde se enchufa |
 |---|---|---|
 | IA en producción | `LLM_API_KEY` y `LLM_MODEL` (OpenRouter u otro compatible) | `.env` de cada app |
-| Base de datos administrada | Credenciales Postgres/Supabase | nuevo adaptador `Store` |
+| Base de datos administrada | `DATABASE_URL` de Postgres/Supabase (adaptador listo: `PostgresStore`, ADR-029) | `.env` de cada app |
 | OneDrive / Google Drive del cliente | App registrada en Microsoft Graph / Google | nuevo adaptador `FileStorage` |
 | Correo (visto bueno automático, avisos) | Cuenta de Google Workspace / SMTP | borde con n8n o adaptador de correo |
 | Despliegue | Cuenta en Railway u otro hosting Node | `pnpm build` + `pnpm start` por app |
