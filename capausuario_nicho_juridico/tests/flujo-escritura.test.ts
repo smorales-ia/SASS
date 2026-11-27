@@ -31,7 +31,8 @@ describe("escritura de compraventa — flujo completo", () => {
     const [proyecto] = await app.listCatalog(s, "proyectos");
 
     let job: Job = await app.createJob(s, { templateId: "escritura", name: "Camila Rojas Muñoz", selections: { mutuarias: mutuaria.id, proyectos: proyecto.id } });
-    const files = (await fs.readdir(MUESTRAS)).filter((f) => !f.startsWith("Borrador"));
+    // el borrador de notaría se coteja después y las inscripciones del Conservador son del cierre (informe final)
+    const files = (await fs.readdir(MUESTRAS)).filter((f) => !f.startsWith("Borrador") && !f.startsWith("Inscripciones"));
     ({ job } = await app.addFiles(s, job.id, await Promise.all(files.map(async (f) => ({ name: f, data: await fs.readFile(path.join(MUESTRAS, f)) })))));
     expect(job.files).toHaveLength(4);
 
