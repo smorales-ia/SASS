@@ -4,8 +4,8 @@ import { HttpError, safeSegment } from "../util/misc";
 
 /**
  * Almacenamiento de archivos intercambiable. Rutas siempre relativas y con "/".
- * Implementación local hoy; OneDrive (Microsoft Graph), Google Drive o S3
- * se agregan implementando esta misma interfaz.
+ * Implementaciones: `LocalStorage` (disco) y `S3Storage` (bucket compatible con S3, ADR-030); OneDrive (Microsoft
+ * Graph) o Google Drive se agregan implementando esta misma interfaz.
  */
 export interface FolderEntry {
   name: string;

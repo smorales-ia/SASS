@@ -153,4 +153,48 @@ await pdf("Borrador notaría con diferencia - Rojas Muñoz.pdf", (d) => {
   line(d, "Plazo: 360 meses. Tasa: 6,30 por ciento anual. Dividendo: 10,025664 Unidades de Fomento. Resolución Exenta número 3155.");
 });
 
+// Certificado del Conservador para el cierre del informe final: inscripciones inventadas, mismos datos de la operación.
+// Formato «Rótulo: valor» con rótulos compuestos, porque un mismo certificado trae las cuatro inscripciones.
+export const INSCRIPCIONES_CBR = {
+  fechaEscritura: "12-11-2026",
+  dominio: { fojas: "4521", numero: "3890", anio: "2026" },
+  hipoteca: { fojas: "2210", numero: "1755", anio: "2026" },
+  prohibicionAcreedor: { fojas: "1980", numero: "1602", anio: "2026" },
+  prohibicionServiu: { fojas: "1981", numero: "1603", anio: "2026" },
+};
+
+await pdf("Inscripciones CBR ejemplo - Rojas Muñoz.pdf", (d) => {
+  const i = INSCRIPCIONES_CBR;
+  line(d, "CONSERVADOR DE BIENES RAÍCES DE RANCAGUA (EJEMPLO FICTICIO)", { bold: true, size: 12 });
+  line(d, "CERTIFICADO DE INSCRIPCIONES");
+  d.moveDown();
+  line(d, `Deudor: ${MUESTRA.comprador.nombre}`);
+  line(d, `RUT Deudor: ${MUESTRA.comprador.rut}`);
+  line(d, "Acreedor hipotecario: ADMINISTRADORA DE MUTUOS EJEMPLO S.A.");
+  line(d, "Rol de Avalúo: 670-55");
+  line(d, "Monto de la hipoteca: 1.650,00 UF");
+  line(d, `Fecha de la escritura: ${i.fechaEscritura}`);
+  line(d, "Notario: NOTARIO DE EJEMPLO");
+  d.moveDown();
+  line(d, "I. REGISTRO DE PROPIEDAD", { bold: true });
+  line(d, `Fojas inscripción de dominio: ${i.dominio.fojas}`);
+  line(d, `Número inscripción de dominio: ${i.dominio.numero}`);
+  line(d, `Año inscripción de dominio: ${i.dominio.anio}`);
+  d.moveDown();
+  line(d, "II. REGISTRO DE HIPOTECAS Y GRAVÁMENES", { bold: true });
+  line(d, `Fojas inscripción de hipoteca: ${i.hipoteca.fojas}`);
+  line(d, `Número inscripción de hipoteca: ${i.hipoteca.numero}`);
+  line(d, `Año inscripción de hipoteca: ${i.hipoteca.anio}`);
+  d.moveDown();
+  line(d, "III. REGISTRO DE INTERDICCIONES Y PROHIBICIONES DE ENAJENAR", { bold: true });
+  line(d, `Fojas prohibición acreedor: ${i.prohibicionAcreedor.fojas}`);
+  line(d, `Número prohibición acreedor: ${i.prohibicionAcreedor.numero}`);
+  line(d, `Año prohibición acreedor: ${i.prohibicionAcreedor.anio}`);
+  line(d, `Fojas prohibición SERVIU: ${i.prohibicionServiu.fojas}`);
+  line(d, `Número prohibición SERVIU: ${i.prohibicionServiu.numero}`);
+  line(d, `Año prohibición SERVIU: ${i.prohibicionServiu.anio}`);
+  d.moveDown();
+  line(d, "Documento generado solo para pruebas. No corresponde a ninguna persona, inmueble ni inscripción real.", { size: 8 });
+});
+
 console.log("Muestras creadas en", DIR.pathname);

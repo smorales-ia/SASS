@@ -48,7 +48,7 @@ Monorepo **pnpm** (`pnpm-workspace.yaml`). Las apps consumen el núcleo como có
 | D6 | **Lector local sin IA** (rótulo → valor en texto y planillas) cuando no hay clave | El sistema funciona desde el día uno, sin cuentas externas, y sirve de respaldo si la IA falla. |
 | D7 | **Precisión decimal exacta** (montos como texto canónico, sumas con BigInt), números en palabras con convención notarial | "821,25 vs 821,52 basta para reparar una escritura". |
 | D8 | **Mantenedores versionados con instantánea por operación** | Cambiar el representante de una institución no altera escrituras ya hechas (criterio 8.2-g). |
-| D9 | **Carpeta de entrega con estructura del nicho** (jurídico: mutuaria → proyecto → operaciones individuales → comprador) y lectura de insumos desde esa carpeta | El profesional no cambia su forma de ordenar. Hoy almacenamiento local; OneDrive/Drive/S3 se enchufan implementando `FileStorage`. |
+| D9 | **Carpeta de entrega con estructura del nicho** (jurídico: mutuaria → proyecto → operaciones individuales → comprador) y lectura de insumos desde esa carpeta | El profesional no cambia su forma de ordenar. Almacenamiento local o compatible con S3 (`S3Storage`, ADR-030); OneDrive/Drive se enchufan implementando `FileStorage`. |
 | D10 | **Plantilla Word propia por organización** (subir su matriz, validada antes de aceptarla) | Cada estudio tiene sus matrices: el SaaS se vende a muchos sin programar. |
 | D11 | **Persistencia detrás de interfaces** (`Store`, `FileStorage`, `LlmGateway`) | Hoy JSON en disco (cero infraestructura); mañana Postgres/Supabase sin tocar el motor. |
 | D12 | **Multiempresa con roles** (admin / editor / lector), sesiones firmadas HMAC, contraseñas scrypt, límite de intentos, protección CSRF por origen | Venta B2B segura desde el MVP. |
@@ -81,7 +81,8 @@ borrador → documentos_cargados → extrayendo → pendiente_revision → gener
 | Tema | Qué se necesita | Dónde se enchufa |
 |---|---|---|
 | IA en producción | `LLM_API_KEY` y `LLM_MODEL` (OpenRouter u otro compatible) | `.env` de cada app |
-| Base de datos administrada | Credenciales Postgres/Supabase | nuevo adaptador `Store` |
+| Base de datos administrada | `DATABASE_URL` de Postgres/Supabase (adaptador listo: `PostgresStore`, ADR-029) | `.env` de cada app |
+| Archivos en la nube | `STORAGE_S3_BUCKET` y credenciales S3 (Supabase Storage, R2, AWS S3, MinIO; adaptador listo: `S3Storage`, ADR-030) | `.env` de cada app |
 | OneDrive / Google Drive del cliente | App registrada en Microsoft Graph / Google | nuevo adaptador `FileStorage` |
 | Correo (visto bueno automático, avisos) | Cuenta de Google Workspace / SMTP | borde con n8n o adaptador de correo |
 | Despliegue | Cuenta en Railway u otro hosting Node | `pnpm build` + `pnpm start` por app |

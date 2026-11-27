@@ -9,7 +9,7 @@
  *  - Nada se entrega sin la aprobación del abogado. Lo que falta queda "______".
  */
 import path from "node:path";
-import type { FieldDef, Pack, TemplateData } from "@capabase/core";
+import type { DocBlock, FieldDef, Issue, Pack, TemplateData } from "@capabase/core";
 import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
 
 const UF = { type: "money" as const, unit: "UF", decimals: 2 };
@@ -106,6 +106,64 @@ const fields: FieldDef[] = [
 
 const ESCRITURA_FIELDS = fields.map((f) => f.key);
 
+// ───────────── Informe final (cierre con el Conservador) ─────────────
+// Un certificado del Conservador trae las cuatro inscripciones juntas: por eso cada dato se busca con
+// rótulos compuestos («Fojas inscripción de dominio»); un rótulo suelto («Fojas») calzaría con las cuatro.
+export const INSCRIPCIONES = [
+  { id: "dominio", nombre: "Dominio", texto: "de dominio", rotulos: ["inscripción de dominio", "dominio"] },
+  { id: "hipoteca", nombre: "Hipoteca", texto: "de hipoteca", rotulos: ["inscripción de hipoteca", "hipoteca"] },
+  { id: "prohibicionAcreedor", nombre: "Prohibición acreedor", texto: "de prohibición a favor del acreedor", rotulos: ["prohibición acreedor", "prohibición del acreedor", "prohibición a favor del acreedor"] },
+  { id: "prohibicionServiu", nombre: "Prohibición SERVIU", texto: "de prohibición a favor del SERVIU", rotulos: ["prohibición SERVIU", "prohibición del SERVIU", "prohibición a favor del SERVIU"] },
+] as const;
+
+const PARTES_INSCRIPCION = [
+  { id: "fojas", label: "Fojas", rotulo: "Fojas" },
+  { id: "numero", label: "Número", rotulo: "Número" },
+  { id: "anio", label: "Año", rotulo: "Año" },
+] as const;
+
+const cbrKey = (inscripcion: string, parte: string) => `cbr.${inscripcion}.${parte}`;
+
+const informeFields: FieldDef[] = [
+  { key: "informe.fechaOtorgamiento", label: "Fecha de otorgamiento de la escritura", type: "date", group: "Informe final", required: true, humanReview: true, aliases: ["Fecha de la escritura", "Fecha escritura", "Fecha de otorgamiento", "Fecha otorgamiento", "Fecha de la escritura pública"] },
+  // Las inscripciones nunca se completan por suposición: siempre de confirmación explícita
+  ...INSCRIPCIONES.flatMap((ins) =>
+    PARTES_INSCRIPCION.map(
+      (p): FieldDef => ({
+        key: cbrKey(ins.id, p.id),
+        label: `${p.label} de la inscripción ${ins.texto}`,
+        type: "text",
+        group: "Inscripciones del Conservador",
+        humanReview: true,
+        hint: p.id === "anio" ? "Año de la inscripción, con 4 dígitos" : `${p.label} de la inscripción ${ins.texto}, tal como lo indica el Conservador`,
+        aliases: ins.rotulos.flatMap((r) => [`${p.rotulo} ${r}`, `${p.rotulo} de ${r}`, `${p.rotulo} ${r.replace(/^inscripción /, "")}`, `${r} - ${p.rotulo}`, `${r} ${p.rotulo}`]).filter((a, i, all) => all.indexOf(a) === i),
+      }),
+    ),
+  ),
+  { key: "informe.observaciones", label: "Observaciones del informe", type: "longtext", group: "Informe final", humanReview: true, defaultValue: "La garantía se constituyó conforme a Derecho." },
+  { key: "informe.lugar", label: "Lugar de emisión del informe", type: "text", group: "Informe final", hint: "Ciudad donde firma el abogado" },
+  { key: "abogado.nombre", label: "Abogado que firma el informe", type: "text", group: "Informe final", required: true },
+];
+
+const INFORME_CIERRE_FIELDS = [
+  "operacion.numero",
+  "comprador.nombre",
+  "comprador.rut",
+  "credito.monto",
+  "credito.tasa",
+  "credito.plazo",
+  "notario.nombre",
+  "vendedor.nombre",
+  "inmueble.tipo",
+  "inmueble.unidad",
+  "inmueble.direccion",
+  "inmueble.comuna",
+  "inmueble.rol",
+  "mutuaria.nombre",
+  "proyecto.conservador",
+  ...informeFields.map((f) => f.key),
+];
+
 // ───────────── Gramática legal para la plantilla fija ─────────────
 function estadoCivilTexto(estado: string | null | undefined, regimen: string | null | undefined, femenino: boolean): string {
   const a = femenino ? "a" : "o";
@@ -191,6 +249,53 @@ function fileNameComprador(d: TemplateData) {
   return ((d.comprador as Persona | undefined)?.nombre as string) || "comprador";
 }
 
+const blank = (x: unknown) => (x === null || x === undefined || x === "" ? "______" : String(x));
+
+/**
+ * Informe final de la operación, determinista (plantilla fija: la IA nunca redacta).
+ * borrador = acompañante de la escritura: las inscripciones aún no existen y quedan "______".
+ */
+function informeFinalBlocks(d: TemplateData, borrador: boolean): DocBlock[] {
+  const v = blank;
+  const c = (d.comprador ?? {}) as Persona;
+  const cr = (d.credito ?? {}) as Persona;
+  const inm = (d.inmueble ?? {}) as Persona;
+  const inf = (d.informe ?? {}) as Persona;
+  const cbr = (d.cbr ?? {}) as Record<string, Persona | undefined>;
+  const conservador = ((d.proyecto as Persona | undefined)?.conservador as string) || "Conservador de Bienes Raíces";
+  const acreedor = (d.mutuaria as Persona | undefined)?.nombre;
+  const numero = (d.operacion as Persona | undefined)?.numero;
+  return [
+    { type: "heading", level: 1, text: "INFORME FINAL DE OPERACIÓN" },
+    ...(borrador ? [{ type: "notice" as const, text: "Borrador: los datos de inscripción del Conservador de Bienes Raíces están pendientes." }] : []),
+    ...(acreedor || numero ? [{ type: "paragraph" as const, runs: [{ text: `Acreedor: ${v(acreedor)}. Operación N° ${v(numero)}.` }] }] : []),
+    { type: "heading", level: 2, text: "I. Deudor" },
+    { type: "table", rows: [["Nombre", v(c.nombre)], ["RUT", v(c.rut)]] },
+    { type: "heading", level: 2, text: "II. Título de la operación" },
+    {
+      type: "table",
+      header: ["Monto del mutuo", "Tasa anual", "Plazo"],
+      rows: [[`${v(cr.monto)} UF`, `${v(cr.tasa)}%`, `${v(cr.plazo)} meses`]],
+    },
+    { type: "paragraph", runs: [{ text: `Escritura otorgada en la Notaría de ${v((d.notario as Persona | undefined)?.nombre)}, con fecha ${v(inf.fechaOtorgamiento)}. Vendedora: ${v((d.vendedor as Persona | undefined)?.nombre)}.` }] },
+    { type: "heading", level: 2, text: "III. Inmueble" },
+    { type: "paragraph", runs: [{ text: `${v(inm.tipo)} ${inm.tipo === "Departamento" ? "ubicado" : "ubicada"} en ${v(inm.direccion)}, ${v(inm.unidad)}, comuna de ${v(inm.comuna)}. Rol de avalúo ${v(inm.rol)}.` }] },
+    { type: "heading", level: 2, text: "IV. Inscripciones en el Conservador de Bienes Raíces" },
+    {
+      type: "table",
+      header: ["Inscripción", "Fojas", "Número", "Año"],
+      rows: INSCRIPCIONES.map((ins) => [ins.nombre, v(cbr[ins.id]?.fojas), v(cbr[ins.id]?.numero), v(cbr[ins.id]?.anio)]),
+    },
+    { type: "paragraph", runs: [{ text: `El dominio se inscribe en el Registro de Propiedad; la hipoteca, en el Registro de Hipotecas y Gravámenes, y las prohibiciones, en el Registro de Interdicciones y Prohibiciones de Enajenar, todos del ${conservador}.` }] },
+    { type: "heading", level: 2, text: "V. Observaciones" },
+    { type: "paragraph", runs: [{ text: v(inf.observaciones) }] },
+    { type: "paragraph", runs: [{ text: `${v(inf.lugar)}, ${v(d.hoy)}.` }], align: "right" },
+    { type: "paragraph", runs: [{ text: "______________________________" }], align: "center" },
+    { type: "paragraph", runs: [{ text: v((d.abogado as Persona | undefined)?.nombre), bold: true }], align: "center" },
+    { type: "paragraph", runs: [{ text: "Abogado" }], align: "center" },
+  ];
+}
+
 export const pack: Pack = {
   id: "juridico",
   name: "Escrituración",
@@ -214,8 +319,14 @@ export const pack: Pack = {
     { id: "certificado", name: "Certificado (estado civil, matrimonio, no deuda)", keywords: ["certificado", "matrimonio", "nacimiento", "deudores de pensiones"] },
     { id: "anexo", name: "Anexo que se protocoliza", keywords: ["anexo"], extract: false },
     { id: "cedula", name: "Cédula de identidad", keywords: ["cedula", "carnet"] },
+    {
+      id: "inscripcion-cbr",
+      name: "Certificado o copia de inscripción del Conservador",
+      description: "Inscripciones de dominio, hipoteca y prohibiciones con sus fojas, número y año",
+      keywords: ["inscripcion", "inscripciones", "conservador de bienes raices", "CBR", "fojas", "registro de propiedad", "registro de hipotecas", "copia de inscripcion"],
+    },
   ],
-  fields,
+  fields: [...fields, ...informeFields],
   catalogs: [
     {
       id: "mutuarias",
@@ -312,41 +423,27 @@ export const pack: Pack = {
       hidden: true,
       fileName: (d) => `Informe final (borrador) ${fileNameComprador(d)}`,
       deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? "Mutuaria", ctx.catalogs.proyectos?.nombre ?? "Proyecto", "Operaciones individuales", ctx.job.name].join("/"),
-      renderBlocks: (d) => {
-        const c = (d.comprador ?? {}) as Persona;
-        const cr = (d.credito ?? {}) as Persona;
-        const inm = (d.inmueble ?? {}) as Persona;
-        const v = (x: unknown) => (x === null || x === undefined || x === "" ? "______" : String(x));
-        return [
-          { type: "heading", level: 1, text: "INFORME FINAL DE OPERACIÓN" },
-          { type: "notice", text: "Borrador: los datos de inscripción del Conservador de Bienes Raíces están pendientes." },
-          { type: "heading", level: 2, text: "I. Deudor" },
-          { type: "table", rows: [["Nombre", v(c.nombre)], ["RUT", v(c.rut)]] },
-          { type: "heading", level: 2, text: "II. Título de la operación" },
-          {
-            type: "table",
-            header: ["Monto del mutuo", "Tasa anual", "Plazo"],
-            rows: [[`${v(cr.monto)} UF`, `${v(cr.tasa)}%`, `${v(cr.plazo)} meses`]],
-          },
-          { type: "paragraph", runs: [{ text: `Escritura otorgada en la Notaría de ${v((d.notario as Persona | undefined)?.nombre)}, con fecha ______. Vendedora: ${v((d.vendedor as Persona | undefined)?.nombre)}.` }] },
-          { type: "heading", level: 2, text: "III. Inmueble" },
-          { type: "paragraph", runs: [{ text: `${v(inm.tipo)} ubicada en ${v(inm.direccion)}, ${v(inm.unidad)}, comuna de ${v(inm.comuna)}. Rol de avalúo ${v(inm.rol)}.` }] },
-          { type: "heading", level: 2, text: "IV. Inscripciones en el Conservador de Bienes Raíces" },
-          {
-            type: "table",
-            header: ["Inscripción", "Fojas", "Número", "Año"],
-            rows: [
-              ["Dominio", "______", "______", "______"],
-              ["Hipoteca", "______", "______", "______"],
-              ["Prohibición acreedor", "______", "______", "______"],
-              ["Prohibición SERVIU", "______", "______", "______"],
-            ],
-          },
-          { type: "heading", level: 2, text: "V. Observaciones" },
-          { type: "paragraph", runs: [{ text: "______" }] },
-          { type: "paragraph", runs: [{ text: `${v(d.hoy)}.` }], align: "right" },
-        ];
-      },
+      renderBlocks: (d) => informeFinalBlocks(d, true),
+    },
+    {
+      id: "informe-final-cierre",
+      name: "Informe final de la operación",
+      description: "Informe final completo con las inscripciones del Conservador de Bienes Raíces (dominio, hipoteca y prohibiciones). Se crea para la misma operación con la ODE u hoja resumen y el certificado del Conservador. Plantilla fija: la IA solo lee los datos.",
+      category: "Informes",
+      icon: "FileCheck",
+      inputHint: "ODE u hoja resumen y certificado o copia de inscripción del Conservador",
+      outputHint: "Informe final en Word listo para firmar",
+      mode: "fixed",
+      review: "required",
+      documentTypes: ["ode", "hoja-resumen", "inscripcion-cbr", "certificado"],
+      fields: INFORME_CIERRE_FIELDS,
+      requires: [
+        { catalog: "mutuarias", label: "Mutuaria" },
+        { catalog: "proyectos", label: "Proyecto" },
+      ],
+      renderBlocks: (d) => informeFinalBlocks(d, false),
+      fileName: (d) => `Informe final ${fileNameComprador(d)}`,
+      deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? "Mutuaria", ctx.catalogs.proyectos?.nombre ?? "Proyecto", "Operaciones individuales", ctx.job.name].join("/"),
     },
   ],
   validations: [
@@ -390,6 +487,30 @@ export const pack: Pack = {
         return out;
       },
     },
+    {
+      id: "inscripciones-cbr",
+      description: "Las cuatro inscripciones del Conservador, con fojas, número y año de 4 dígitos",
+      templates: ["informe-final-cierre"],
+      check: (v) => {
+        const out: Issue[] = [];
+        for (const ins of INSCRIPCIONES) {
+          const faltan = PARTES_INSCRIPCION.filter((p) => !v[cbrKey(ins.id, p.id)]?.trim());
+          if (faltan.length) {
+            out.push({
+              level: "error",
+              field: cbrKey(ins.id, faltan[0].id),
+              code: "inscripcion-faltante",
+              message: `Falta la inscripción ${ins.texto} del Conservador (${faltan.map((p) => p.label.toLowerCase()).join(", ")}). Complétala desde el certificado del Conservador: no puede quedar en blanco`,
+            });
+          }
+          const anio = v[cbrKey(ins.id, "anio")]?.trim();
+          if (anio && !/^\d{4}$/.test(anio)) {
+            out.push({ level: "error", field: cbrKey(ins.id, "anio"), code: "inscripcion-anio", message: `Inscripción ${ins.texto}: el año "${anio}" no es válido; debe ser un número de 4 dígitos` });
+          }
+        }
+        return out;
+      },
+    },
   ],
   compare: [
     {
@@ -399,6 +520,14 @@ export const pack: Pack = {
       fields: ["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
       approvalText: "Estimados:\n\nRevisado el borrador de escritura, se da visto bueno.\n\nSaludos cordiales.",
       observationsPrompt: "Redacta la respuesta del abogado a la mutuaria, en la misma cadena de correo, indicando que no se puede dar visto bueno todavía y enumerando las observaciones para que la notaría las corrija.",
+    },
+    {
+      id: "inscripciones-cbr",
+      name: "Cotejo del certificado del Conservador",
+      description: "Coteja el certificado o copia de inscripción del Conservador contra los datos aprobados de la escritura: comprador, RUT, rol del inmueble y monto de la hipoteca.",
+      fields: ["comprador.nombre", "comprador.rut", "inmueble.rol", "credito.monto"],
+      approvalText: "Revisado el certificado del Conservador de Bienes Raíces, el deudor, su RUT, el rol del inmueble y el monto de la hipoteca coinciden con la escritura.",
+      observationsPrompt: "Redacta una nota breve del abogado que enumere las diferencias entre el certificado del Conservador y los datos de la escritura, para pedir su corrección antes de cerrar el informe final.",
     },
   ],
 };

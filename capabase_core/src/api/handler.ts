@@ -103,6 +103,22 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
           if (b && method === "PATCH") return json(await app.setRole(s, b, (await body<{ role: Role }>(req)).role));
           if (b && method === "DELETE") return (await app.removeMember(s, b), json({ ok: true }));
           break;
+        case "org":
+          if (b === "export" && method === "GET") {
+            const ex = await app.exportOrg(s);
+            return new Response(new Uint8Array(ex.data), { headers: { "Content-Type": "application/zip", "Content-Disposition": contentDisposition(ex.fileName, false), "Cache-Control": "private, no-store" } });
+          }
+          if (!b && method === "DELETE") {
+            await app.deleteOrg(s, String((await body<{ confirmacion?: string }>(req)).confirmacion ?? ""));
+            return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
+          }
+          break;
+        case "audit":
+          if (!b && method === "GET") {
+            const q = url.searchParams;
+            return json(await app.audit(s, { from: q.get("from") ?? undefined, to: q.get("to") ?? undefined, limit: Number(q.get("limit") ?? 100), page: Number(q.get("page") ?? 1) }));
+          }
+          break;
         case "settings":
           if (method === "GET") return json(s.org);
           if (method === "PATCH") return json(await app.updateSettings(s, await body(req)));

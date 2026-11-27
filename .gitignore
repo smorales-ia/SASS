@@ -9,7 +9,8 @@ dist/
 # Datos de ejecución local (expedientes, archivos subidos, base de datos)
 .data/
 data/
-# Ajustes locales de Claude Code de cada persona
+# Ajustes locales de Claude Code de cada persona y copias de trabajo temporales de los agentes
 .claude/settings.local.json
+.claude/worktrees/
 # Material del cliente con datos personales reales y medios pesados: nunca al repositorio
 idea_base/

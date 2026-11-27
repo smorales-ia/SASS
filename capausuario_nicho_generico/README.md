@@ -30,6 +30,7 @@ En desarrollo la portada muestra estos datos con un botón para completarlos. Ta
 | Variable | Para qué sirve |
 | --- | --- |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE` | Redacción asistida (opcional). Sin ellas funciona el lector local, que arma el borrador con frases de los propios documentos. |
+| `DATABASE_URL`, `DATABASE_SSL` | Base de datos Postgres/Supabase (opcional). Sin ella se usa JSON en disco. La tabla se crea sola; `DATABASE_SSL` por defecto `true` salvo en localhost. |
 | `CAPABASE_DATA_DIR` | Carpeta de la base de datos y los archivos. Por defecto `./.data` (ignorada por git). |
 | `SESSION_SECRET` | Secreto para firmar sesiones. Si falta, se genera y guarda en la carpeta de datos. |
 | `CAPABASE_ALLOW_SIGNUP` | `false` cierra el registro público (solo por invitación). |

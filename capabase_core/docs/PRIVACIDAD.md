@@ -1,0 +1,132 @@
+# Privacidad y tratamiento de datos en el núcleo
+
+Qué datos guarda `capabase_core`, dónde, por cuánto tiempo, cómo se exportan y cómo se borran. Sirve de base técnica
+para el anexo de encargo de tratamiento que se firma con cada cliente (Ley 21.719 de protección de datos personales).
+Rige para todos los SaaS de la fábrica, porque todos usan el mismo núcleo; si un nicho agrega algo propio, lo anota en
+su propio anexo.
+
+## 1. Roles
+
+- **Responsable del tratamiento:** la organización cliente. Decide qué documentos sube, quién tiene acceso y cuánto
+  tiempo se conservan.
+- **Encargado del tratamiento:** quien opera el SaaS. Trata los datos solo para leer los documentos y generar el
+  documento que el cliente pide; no los usa para otro fin.
+- **Subencargados posibles:** el hosting donde corre el servicio y, solo si la lectura con IA está activada, el
+  proveedor de IA configurado en el servidor (recibe el texto o la imagen de los documentos de cada trabajo para
+  leerlos o redactar; no recibe la base de datos ni las contraseñas). Sin IA activada, todo se procesa en el servidor
+  con el lector local y ningún documento sale de él.
+
+## 2. Qué datos se guardan
+
+Cada organización es un espacio separado: todo registro lleva su `orgId` y el núcleo nunca entrega datos de una
+organización a una persona de otra.
+
+| Dato | Contenido | Dónde |
+|---|---|---|
+| Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta | colección `orgs` |
+| Personas | nombre, correo, rol, fecha de alta, último ingreso y la **huella** de la contraseña (scrypt con sal) | colección `users` |
+| Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
+| Trabajos | nombre, plantilla, archivos cargados (metadatos), datos leídos con su origen, cita y confianza, correcciones de la revisión humana con su historial, avisos de validación, documentos generados, cotejos, valoración y la bitácora del trabajo | colección `jobs` |
+| Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
+| Archivos originales | cada archivo cargado en un trabajo | `orgs/<orgId>/trabajos/<id>/fuentes/` |
+| Texto leído | copia del texto extraído de cada archivo, para no volver a leerlo | `orgs/<orgId>/trabajos/<id>/textos/` |
+| Documentos generados | Word o borrador en formato de bloques | `orgs/<orgId>/trabajos/<id>/salidas/` |
+| Carpeta de entrega | copia de los insumos y de los documentos generados, ordenada como la carpeta del cliente | `orgs/<orgId>/carpeta/` |
+| Plantillas Word propias | matrices que sube un admin | `orgs/<orgId>/plantillas/` |
+
+Las colecciones viven en el `Store` configurado (archivos JSON en `.data/db/` en el adaptador por defecto) y los
+archivos en el `FileStorage` configurado (`.data/archivos/` en el adaptador local). Ambos se pueden reemplazar por
+una base de datos o un almacenamiento administrado sin cambiar estas reglas (ADR-017).
+
+Datos que guarda el servidor y no son de una organización: el secreto que firma las sesiones (`.data/secret.key`,
+salvo que venga en `SESSION_SECRET`) y, solo en memoria y por 15 minutos, el conteo de intentos fallidos de ingreso
+por correo y dirección IP para frenar ataques de fuerza bruta.
+
+## 3. Qué NO se guarda
+
+- **Contraseñas en claro:** solo se guarda su huella irreversible. Las contraseñas temporales de una invitación o de
+  un restablecimiento se muestran una sola vez al admin y no quedan en ningún registro.
+- **Tokens de sesión:** se firman con el secreto del servidor y viajan en una cookie `HttpOnly` (`SameSite=Lax`,
+  `Secure` en producción) que vence a los 14 días. El servidor no guarda una lista de tokens: un token vale mientras
+  su persona y su organización existan y no haya vencido.
+- **Contraseñas, huellas ni tokens en la bitácora ni en la exportación.**
+- **Datos inventados:** lo que no está en los documentos queda vacío (ADR-010).
+
+## 4. Cuánto tiempo se conservan
+
+| Dato | Plazo |
+|---|---|
+| Trabajos, con sus archivos originales, texto leído y documentos generados | los días de retención que fija el admin en **Ajustes** (30, 90 por defecto, o indefinido), contados desde la última modificación de cada trabajo; la purga corre al iniciar el servicio (`purgeExpired`) |
+| Bitácora de la organización | 365 días (`ORG_AUDIT_RETENTION_DAYS`) |
+| Bitácora de un trabajo | lo mismo que el trabajo |
+| Personas, mantenedores, ajustes y plantillas Word | mientras la organización exista o hasta que un admin los quite |
+| Carpeta de entrega | mientras la organización exista: es la carpeta del cliente y la retención de trabajos no la toca |
+| Todo lo de la organización | se borra completo con la baja (§7) |
+
+Borrar un trabajo elimina su registro y sus archivos (`fuentes`, `textos`, `salidas`), pero no las copias que ya se
+dejaron en la carpeta de entrega.
+
+## 5. Bitácora
+
+Un admin la consulta en `GET /api/audit?from&to&limit&page` (SDK: `api.audit(q)`). Une los eventos de la
+organización y los de cada trabajo (con el nombre del trabajo), del más reciente al más antiguo y paginados (hasta 500
+por página). `from` y `to` aceptan una fecha `AAAA-MM-DD` (día incluido) o un instante ISO.
+
+Cada evento guarda `{ id, orgId, at, by, action, detail }`: cuándo, quién (correo de la persona o `sistema`), qué y un
+detalle breve sin datos sensibles.
+
+- **De la organización:** organización creada, inicio de sesión, inicio de sesión fallido (cuando el correo existe),
+  contraseña cambiada, persona invitada (correo y rol), rol cambiado (de y a), acceso restablecido, persona quitada,
+  ajustes cambiados (valor anterior y nuevo), alta, edición (campos cambiados) y baja de mantenedores, plantilla Word
+  subida o restaurada, y datos exportados.
+- **De un trabajo:** creación, archivos agregados o quitados, proceso iniciado, datos leídos, revisión (qué campos),
+  aprobación, generación, cancelación, cotejo, valoración y errores. El historial de cada dato corregido (valor
+  anterior, nuevo, quién y cuándo) queda en el propio trabajo.
+
+El correo de una persona que se retira del equipo sigue en los eventos que protagonizó, porque la bitácora existe
+para responder quién hizo qué; se borra con los plazos del §4 o con la baja.
+
+## 6. Exportación (portabilidad y acceso)
+
+Un admin descarga todo con `GET /api/org/export` (SDK: `api.exportOrgUrl()`). La descarga es un `.zip` llamado
+`datos <organización> <fecha>.zip` con:
+
+- `organizacion.json`: la organización y sus ajustes, con fecha y autor de la exportación.
+- `personas.json`: las personas, **sin** huella de contraseña.
+- `mantenedores.json`: los registros de cada mantenedor.
+- `trabajos.json`: los trabajos completos (datos, historial, documentos generados, cotejos y bitácora de cada uno).
+- `bitacora.json`: la bitácora de la organización.
+- `archivos/`: todos los archivos de la organización con su estructura (`trabajos/`, `carpeta/`, `plantillas/`).
+- `LEEME.txt`: la explicación del contenido, en español.
+
+Los JSON van en UTF-8, con fechas ISO 8601 en hora UTC y montos como texto con su precisión exacta. Cada exportación
+queda en la bitácora con quién la pidió y cuándo. Un editor o un lector no puede exportar.
+
+## 7. Baja de la organización (supresión)
+
+Un admin da de baja la organización con `DELETE /api/org` y el cuerpo `{ "confirmacion": "<nombre exacto>" }`
+(SDK: `api.deleteOrg(confirmacion)`). Si el nombre no coincide exactamente, responde 400 y no borra nada.
+
+Con la confirmación correcta, el núcleo:
+
+1. Cancela los trabajos en curso.
+2. Borra las personas y la organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede
+   volver a entrar.
+3. Borra los trabajos, los mantenedores y la bitácora de la organización.
+4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
+5. Borra la cookie de sesión de quien hizo la baja.
+
+No queda ningún dato personal de la organización en el servicio. El servidor solo escribe en su registro técnico una
+línea con el identificador interno de la organización y el número de trabajos borrados, sin nombres ni correos, como
+constancia de que la baja se ejecutó. Se recomienda exportar antes de dar de baja.
+
+## 8. Límites que el anexo debe mencionar
+
+- **Respaldos:** la baja y la purga borran los datos del servicio en línea, no las copias de respaldo que haga el
+  hosting o el operador. El anexo debe fijar el plazo en que esos respaldos vencen.
+- **Proveedor de IA:** si está activada, el anexo debe nombrar al proveedor y sus condiciones de retención.
+- **Exportación en memoria:** el `.zip` se arma completo en el servidor; una organización con muchos gigabytes de
+  archivos puede necesitar una exportación asistida.
+- **Proceso de más de 20 segundos durante la baja:** si un proceso con IA no se detiene a tiempo, el núcleo borra
+  igual los archivos; cuando ese proceso termina, comprueba que la organización ya no existe y borra lo que alcanzó a
+  escribir. Solo un reinicio del servidor justo en ese intervalo podría dejar archivos sueltos en `orgs/<orgId>`.
