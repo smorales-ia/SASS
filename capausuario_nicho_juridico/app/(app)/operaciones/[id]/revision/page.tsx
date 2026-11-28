@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { OperationHeader } from "@/components/app/operation-header";
+import { BottomBar } from "@/components/app/bottom-bar";
+import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { FieldRow } from "@/components/review/field-row";
@@ -34,10 +35,11 @@ export default function RevisionPage() {
   if (loading && !job) return <LoadingState label="Preparando los datos para tu revisión…" />;
   if (!job) return null;
 
+  const noun = outputNoun(job);
   const hasFields = Object.keys(job.fields).length > 0;
   if (!EDITABLE.includes(job.status) || !hasFields) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
+      <div className="space-y-8">
         <OperationHeader job={job} current="revision" />
         {job.status === "extrayendo" ? (
           <EmptyState
@@ -53,8 +55,8 @@ export default function RevisionPage() {
         ) : job.status === "generando" ? (
           <EmptyState
             icon={Loader2}
-            title="Generando la escritura"
-            description="Aprobaste los datos y la escritura se está armando con tu plantilla fija."
+            title={`Generando ${noun.article} ${noun.singular}`}
+            description="Aprobaste los datos y el documento se está armando con tu plantilla fija."
             action={
               <Button asChild variant="outline">
                 <Link href={`/operaciones/${id}`}>Ver el avance</Link>
@@ -84,6 +86,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const { pack, canEdit } = useSession();
   const isDesktop = useMediaQuery("(min-width: 1280px)");
   const template = pack.templates.find((t) => t.id === job.templateId);
+  const noun = outputNoun(job);
   const fields = useMemo<PackField[]>(() => {
     const keys = template?.fields;
     return keys?.length ? (keys.map((k) => pack.fields.find((f) => f.key === k)).filter(Boolean) as PackField[]) : pack.fields;
@@ -186,7 +189,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     try {
       await queue.current;
       await api.approve(job.id);
-      toast.success("Datos aprobados. Generando la escritura con tu plantilla fija.");
+      toast.success(`Datos aprobados. Generando ${noun.article} ${noun.singular} con tu plantilla fija.`);
       router.push(`/operaciones/${job.id}`);
     } catch (e) {
       setApproveError(errorMessage(e));
@@ -210,134 +213,134 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const blocked = pendingKeys.length > 0 || errorIssues.length > 0;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div>
       <OperationHeader
         job={job}
         current="revision"
         actions={
           !isDesktop ? (
             <Button variant="outline" onClick={() => setSheetOpen(true)}>
-              <PanelRightOpen aria-hidden /> Ver documentos
+              <PanelRightOpen data-icon="inline-start" aria-hidden /> Ver documentos
             </Button>
           ) : null
         }
       />
 
-      {job.status === "generada" && latest ? (
-        <Alert className="border-ink/20">
-          <ShieldCheck aria-hidden />
-          <AlertTitle>Esta operación ya tiene escritura (versión {latest.version})</AlertTitle>
-          <AlertDescription>
-            Si corriges un dato, la operación vuelve a revisión y tendrás que aprobar de nuevo para generar una versión nueva. La versión anterior se conserva.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {job.status === "error_generacion" ? (
-        <Alert variant="destructive" className="border-danger/30 bg-danger-soft">
-          <AlertCircle aria-hidden />
-          <AlertTitle>No pudimos generar la escritura</AlertTitle>
-          <AlertDescription>{job.error ?? "Tus datos están a salvo. Revisa y vuelve a aprobar."}</AlertDescription>
-        </Alert>
-      ) : null}
-      {job.outputs.length > 0 && job.status === "pendiente_revision" ? (
-        <Alert className="border-warning/40 bg-warning-soft">
-          <AlertTriangle className="text-warning" aria-hidden />
-          <AlertTitle>Corregiste datos después de generar</AlertTitle>
-          <AlertDescription>Cuando termines, aprueba de nuevo para generar una nueva versión de la escritura.</AlertDescription>
-        </Alert>
-      ) : null}
+      <div className="mt-8 space-y-5">
+        {job.status === "generada" && latest ? (
+          <Alert className="border-border bg-card">
+            <ShieldCheck className="text-link" aria-hidden />
+            <AlertTitle>Esta operación ya tiene {noun.singular} (versión {latest.version})</AlertTitle>
+            <AlertDescription>Si corriges un dato, la operación vuelve a revisión y tendrás que aprobar de nuevo para generar una versión nueva. La versión anterior se conserva.</AlertDescription>
+          </Alert>
+        ) : null}
+        {job.status === "error_generacion" ? (
+          <Alert variant="destructive" className="border-danger/30 bg-danger-soft">
+            <AlertCircle aria-hidden />
+            <AlertTitle>No pudimos generar {noun.article} {noun.singular}. Tus datos están a salvo</AlertTitle>
+            <AlertDescription>{job.error ?? "Revisa y vuelve a aprobar."}</AlertDescription>
+          </Alert>
+        ) : null}
+        {job.outputs.length > 0 && job.status === "pendiente_revision" ? (
+          <Alert className="border-warning/40 bg-warning-soft">
+            <AlertTriangle className="text-warning" aria-hidden />
+            <AlertTitle>Corregiste datos después de generar</AlertTitle>
+            <AlertDescription>Cuando termines, aprueba de nuevo para generar una nueva versión.</AlertDescription>
+          </Alert>
+        ) : null}
 
-      {job.issues.length ? (
-        <section aria-label="Avisos de la revisión" className="space-y-2 rounded-xl border bg-card p-3">
-          <p className="text-sm font-medium">
-            Avisos de los cruces de datos
-            <span className="ml-2 text-xs font-normal text-muted-foreground">Haz clic en un aviso para ir al dato.</span>
-          </p>
-          <ul className="space-y-1.5">
-            {[...errorIssues, ...warningIssues].map((i, n) => (
-              <li key={n}>
-                <button
-                  type="button"
-                  disabled={!i.field}
-                  onClick={() => i.field && focusField(i.field)}
-                  className={cn(
-                    "flex w-full items-start gap-2 rounded-md px-2.5 py-1.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
-                    i.level === "error" ? "bg-danger-soft text-danger hover:bg-danger-soft/70" : "bg-warning-soft text-warning hover:bg-warning-soft/70",
-                  )}
-                >
-                  {i.level === "error" ? <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
-                  <span>
-                    <span className="sr-only">{i.level === "error" ? "Error: " : "Advertencia: "}</span>
-                    {i.message}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
-        <div className="min-w-0 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
-            <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-              <Gavel className="mr-1.5 inline size-3.5 align-[-2px] text-gold" aria-hidden />
-              Los datos con <span className="font-medium text-gold-ink">Criterio profesional</span> siempre exigen tu confirmación.
+        {job.issues.length ? (
+          <section aria-label="Avisos de la revisión" className="space-y-2 rounded-xl border border-border bg-card p-4">
+            <p className="text-sm font-semibold text-primary">
+              Avisos de los cruces de datos
+              <span className="ml-2 text-xs font-normal text-muted-foreground">Haz clic en un aviso para ir al dato.</span>
             </p>
-            <div className="flex items-center gap-2">
-              <Switch id="only-pending" checked={onlyPending} onCheckedChange={setOnlyPending} />
-              <Label htmlFor="only-pending" className="text-xs">
-                Solo lo pendiente
-              </Label>
+            <ul className="space-y-1.5">
+              {[...errorIssues, ...warningIssues].map((i, n) => (
+                <li key={n}>
+                  <button
+                    type="button"
+                    disabled={!i.field}
+                    onClick={() => i.field && focusField(i.field)}
+                    className={cn(
+                      "flex w-full items-start gap-2 rounded-md px-2.5 py-1.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
+                      i.level === "error" ? "bg-danger-soft text-danger hover:bg-danger-soft/70" : "bg-warning-soft text-warning hover:bg-warning-soft/70",
+                    )}
+                  >
+                    {i.level === "error" ? <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
+                    <span>
+                      <span className="sr-only">{i.level === "error" ? "Error: " : "Advertencia: "}</span>
+                      {i.message}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
+          <div className="min-w-0 space-y-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2">
+              <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                <Gavel className="mr-1.5 inline size-3.5 align-[-2px] text-gold-ink" aria-hidden />
+                Los datos con <span className="font-semibold text-gold-ink">Criterio profesional</span> siempre exigen tu confirmación.
+              </p>
+              <div className="flex items-center gap-2">
+                <Switch id="only-pending" checked={onlyPending} onCheckedChange={setOnlyPending} />
+                <Label htmlFor="only-pending" className="text-xs">
+                  Solo lo pendiente
+                </Label>
+              </div>
             </div>
+
+            {groups.map(([group, list]) => {
+              const shown = onlyPending ? list.filter((f) => pendingKeys.includes(f.key) || job.issues.some((i) => i.field === f.key && i.level === "error")) : list;
+              if (!shown.length) return null;
+              const groupPending = list.filter((f) => pendingKeys.includes(f.key)).length;
+              return (
+                <section key={group} aria-labelledby={`grp-${group}`} className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2 border-b border-border pb-2">
+                    <h2 id={`grp-${group}`} className="text-lg font-bold text-primary">
+                      {group}
+                    </h2>
+                    {groupPending ? (
+                      <span className="text-xs font-semibold text-warning">{groupPending} por confirmar</span>
+                    ) : (
+                      <span className="flex items-center gap-1 text-xs font-medium text-success">
+                        <CheckCircle2 className="size-3.5" aria-hidden /> Al día
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-3">
+                    {shown.map((f) => (
+                      <FieldRow
+                        key={f.key}
+                        field={f}
+                        state={job.fields[f.key]}
+                        draft={draftOf(f)}
+                        issues={job.issues.filter((i) => i.field === f.key)}
+                        readOnly={readOnly}
+                        active={activeKey === f.key}
+                        onDraft={(v) => setEditing((e) => ({ ...e, [f.key]: v }))}
+                        onCommit={() => commit(f)}
+                        onPick={(v) => pick(f, v)}
+                        onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
+                        onFocus={() => onFocusField(f.key)}
+                        onShowSource={() => showSource(f.key)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+            {onlyPending && !pendingKeys.length && !errorIssues.length ? (
+              <EmptyState icon={CheckCircle2} title="No queda nada pendiente" description="Todos los datos están confirmados y no hay errores. Ya puedes aprobar." />
+            ) : null}
           </div>
 
-          {groups.map(([group, list]) => {
-            const shown = onlyPending ? list.filter((f) => pendingKeys.includes(f.key) || job.issues.some((i) => i.field === f.key && i.level === "error")) : list;
-            if (!shown.length) return null;
-            const groupPending = list.filter((f) => pendingKeys.includes(f.key)).length;
-            return (
-              <section key={group} aria-labelledby={`grp-${group}`} className="space-y-2.5">
-                <div className="flex items-baseline justify-between gap-2 border-b pb-1.5">
-                  <h2 id={`grp-${group}`} className="text-lg font-semibold">
-                    {group}
-                  </h2>
-                  {groupPending ? (
-                    <span className="text-xs font-medium text-warning">{groupPending} por confirmar</span>
-                  ) : (
-                    <span className="flex items-center gap-1 text-xs text-success">
-                      <CheckCircle2 className="size-3.5" aria-hidden /> Al día
-                    </span>
-                  )}
-                </div>
-                <div className="space-y-2.5">
-                  {shown.map((f) => (
-                    <FieldRow
-                      key={f.key}
-                      field={f}
-                      state={job.fields[f.key]}
-                      draft={draftOf(f)}
-                      issues={job.issues.filter((i) => i.field === f.key)}
-                      readOnly={readOnly}
-                      active={activeKey === f.key}
-                      onDraft={(v) => setEditing((e) => ({ ...e, [f.key]: v }))}
-                      onCommit={() => commit(f)}
-                      onPick={(v) => pick(f, v)}
-                      onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
-                      onFocus={() => onFocusField(f.key)}
-                      onShowSource={() => showSource(f.key)}
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-          {onlyPending && !pendingKeys.length && !errorIssues.length ? (
-            <EmptyState icon={CheckCircle2} title="No queda nada pendiente" description="Todos los datos están confirmados y no hay errores. Ya puedes aprobar." />
-          ) : null}
+          {isDesktop ? <aside className="sticky top-24 h-[calc(100svh-9rem)] self-start">{viewer}</aside> : null}
         </div>
-
-        {isDesktop ? <aside className="sticky top-20 h-[calc(100svh-7rem)] self-start">{viewer}</aside> : null}
       </div>
 
       {!isDesktop ? (
@@ -352,36 +355,34 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
         </Sheet>
       ) : null}
 
-      <div className="sticky bottom-0 z-30 -mx-4 -mb-6 border-t bg-background/95 backdrop-blur sm:-mx-6 lg:-mx-8">
-        <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-medium" aria-live="polite">
-              <span className={pendingKeys.length ? "text-warning" : "text-success"}>
-                {pendingKeys.length} {pendingKeys.length === 1 ? "dato por confirmar" : "datos por confirmar"}
-              </span>
-              <span className="text-muted-foreground"> · </span>
-              <span className={errorIssues.length ? "text-danger" : "text-success"}>
-                {errorIssues.length} {errorIssues.length === 1 ? "error" : "errores"}
-              </span>
-              <span className="ml-2 text-xs font-normal text-muted-foreground" role="status">
-                {saving > 0 ? "Guardando…" : "Cambios guardados"}
-              </span>
-            </p>
-            {approveError ? <p className="text-xs text-danger">{approveError}</p> : <p className="hidden text-xs text-muted-foreground sm:block">Nada se genera sin tu aprobación. La escritura usa tu plantilla fija.</p>}
-          </div>
-          <div className="flex shrink-0 gap-2">
-            {pendingKeys.length ? (
-              <Button variant="outline" onClick={() => focusField(pendingKeys[0])}>
-                <ArrowDown aria-hidden /> Siguiente pendiente
-              </Button>
-            ) : null}
-            <Button variant="brand" size="lg" className="h-10" disabled={blocked || approving || saving > 0 || readOnly} onClick={() => void approve()}>
-              {approving ? <Loader2 className="animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />}
-              {approving ? "Aprobando…" : "Aprobar y generar escritura"}
-            </Button>
-          </div>
+      <BottomBar>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-semibold text-primary" aria-live="polite">
+            <span className={pendingKeys.length ? "text-warning" : "text-success"}>
+              {pendingKeys.length} {pendingKeys.length === 1 ? "dato por confirmar" : "datos por confirmar"}
+            </span>
+            <span className="text-muted-foreground"> · </span>
+            <span className={errorIssues.length ? "text-danger" : "text-success"}>
+              {errorIssues.length} {errorIssues.length === 1 ? "error" : "errores"}
+            </span>
+            <span className="ml-2 text-xs font-normal text-muted-foreground" role="status">
+              {saving > 0 ? "Guardando…" : "Cambios guardados"}
+            </span>
+          </p>
+          {approveError ? <p className="text-xs text-danger">{approveError}</p> : <p className="hidden text-xs text-muted-foreground sm:block">Nada se genera sin tu aprobación. El documento sale de tu plantilla fija.</p>}
         </div>
-      </div>
+        <div className="flex shrink-0 gap-2">
+          {pendingKeys.length ? (
+            <Button variant="outline" onClick={() => focusField(pendingKeys[0])}>
+              <ArrowDown data-icon="inline-start" aria-hidden /> Siguiente pendiente
+            </Button>
+          ) : null}
+          <Button variant="brand" className="h-11 min-w-40" disabled={blocked || approving || saving > 0 || readOnly} onClick={() => void approve()}>
+            {approving ? <Loader2 className="animate-spin" aria-hidden /> : <ShieldCheck data-icon="inline-start" aria-hidden />}
+            {approving ? "Aprobando…" : `Aprobar y generar ${noun.singular}`}
+          </Button>
+        </div>
+      </BottomBar>
     </div>
   );
 }

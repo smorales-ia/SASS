@@ -20,19 +20,19 @@ import {
 import { BrandMark } from "@/components/app/brand";
 import { useSession } from "@/components/session-provider";
 
-const WORK = [
+export const WORK_LINKS = [
   { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/operaciones/nueva", label: "Nueva operación", icon: Plus },
   { href: "/operaciones", label: "Operaciones", icon: ListChecks },
   { href: "/carpeta", label: "Mi carpeta", icon: FolderTree },
 ];
-const STUDIO = [
+export const STUDIO_LINKS = [
   { href: "/mantenedores", label: "Mantenedores", icon: BookOpenCheck },
   { href: "/plantillas", label: "Plantillas", icon: FileStack },
   { href: "/configuracion", label: "Configuración", icon: Settings },
 ];
 
-function isActive(pathname: string, href: string) {
+export function isActive(pathname: string, href: string) {
   if (href === "/operaciones") return pathname === "/operaciones" || (pathname.startsWith("/operaciones/") && !pathname.startsWith("/operaciones/nueva"));
   return pathname === href || pathname.startsWith(href + "/");
 }
@@ -42,10 +42,10 @@ export function AppSidebar() {
   const { session } = useSession();
   const { setOpenMobile } = useSidebar();
 
-  const renderItems = (items: typeof WORK) =>
+  const renderItems = (items: typeof WORK_LINKS) =>
     items.map((item) => (
       <SidebarMenuItem key={item.href}>
-        <SidebarMenuButton asChild isActive={isActive(pathname, item.href)} tooltip={item.label}>
+        <SidebarMenuButton asChild isActive={isActive(pathname, item.href)} tooltip={item.label} className="h-10 font-medium data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-primary">
           <Link href={item.href} onClick={() => setOpenMobile(false)}>
             <item.icon aria-hidden />
             <span>{item.label}</span>
@@ -55,41 +55,46 @@ export function AppSidebar() {
     ));
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+      <SidebarHeader className="px-3 pt-4 pb-3">
         <Link
           href="/inicio"
-          className="flex items-center gap-2 rounded-md px-1 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="flex items-center gap-3 rounded-md px-1 py-1 text-sidebar-primary outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
           onClick={() => setOpenMobile(false)}
         >
           <BrandMark />
           <span className="flex min-w-0 flex-col leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="font-heading text-[0.95rem] font-semibold text-sidebar-primary">Escritura en un clic</span>
-            <span className="truncate text-xs text-sidebar-foreground/70">{session.org.name}</span>
+            <span className="text-sm font-bold tracking-tight">Escritura en un clic</span>
+            <span className="truncate text-xs font-normal text-sidebar-foreground/70">{session.org.name}</span>
           </span>
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-sidebar-foreground/60">Trabajo</SidebarGroupLabel>
+        <SidebarGroup className="px-3">
+          <SidebarGroupLabel className="px-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">Espacio de trabajo</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>{renderItems(WORK)}</SidebarMenu>
+            <SidebarMenu className="gap-1">{renderItems(WORK_LINKS)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-sidebar-foreground/60">Estudio</SidebarGroupLabel>
+        <SidebarGroup className="px-3">
+          <SidebarGroupLabel className="px-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">Estudio</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>{renderItems(STUDIO)}</SidebarMenu>
+            <SidebarMenu className="gap-1">{renderItems(STUDIO_LINKS)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="p-4 group-data-[collapsible=icon]:p-2">
         <div
-          className="flex items-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-2 text-xs text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:px-0"
+          className="rounded-lg border border-sidebar-border bg-muted p-3 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0"
           title="Nada sale sin tu aprobación"
         >
-          <ShieldCheck className="size-4 shrink-0 text-gold" aria-hidden />
-          <span className="group-data-[collapsible=icon]:sr-only">Nada sale sin tu aprobación</span>
+          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary group-data-[collapsible=icon]:mb-0">
+            <ShieldCheck className="size-4 shrink-0" aria-hidden />
+            <span className="group-data-[collapsible=icon]:sr-only">Espacio privado</span>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground group-data-[collapsible=icon]:sr-only">
+            Tus documentos son tuyos. La escritura sale de tu plantilla fija y nada se genera ni se envía sin tu aprobación.
+          </p>
         </div>
       </SidebarFooter>
       <SidebarRail />
