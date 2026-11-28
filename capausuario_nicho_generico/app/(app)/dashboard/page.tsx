@@ -3,20 +3,17 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarCheckIcon, FileCheck2Icon, FilePlus2Icon, LoaderIcon, type LucideIcon } from "lucide-react";
+import { CalendarCheckIcon, FileCheck2Icon, FilePlus2Icon, LightbulbIcon, LoaderIcon, LockIcon, PencilLineIcon, type LucideIcon } from "lucide-react";
 import { api, type JobSummary, type PackInfo, type Stats } from "@capabase/core/client";
-import { EmptyState } from "@/components/app/empty-state";
 import { ErrorState } from "@/components/app/error-state";
-import { JobActions } from "@/components/app/job-actions";
+import { JobRow } from "@/components/app/job-row";
 import { LoadingNote, PageHeader } from "@/components/app/page-header";
 import { useSession } from "@/components/app/session-provider";
-import { StatusBadge } from "@/components/app/status-badge";
-import { TemplateIcon } from "@/components/app/template-icon";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { relativeTime } from "@/lib/format";
-import { jobHref, statusGroup } from "@/lib/jobs";
+import { statusGroup } from "@/lib/jobs";
 import { usePack } from "@/lib/use-pack";
 
 export default function DashboardPage() {
@@ -30,7 +27,7 @@ export default function DashboardPage() {
 type Data = { stats: Stats; jobs: JobSummary[] };
 
 function Dashboard() {
-  const { user, canEdit } = useSession();
+  const { user, org, canEdit } = useSession();
   const { pack } = usePack();
   const router = useRouter();
   const pathname = usePathname();
@@ -75,114 +72,127 @@ function Dashboard() {
   const forcedError = demo === "error";
   const forcedEmpty = demo === "vacio";
   const firstName = user.name.split(/\s+/)[0];
+  const jobNoun = pack?.branding.jobNoun ?? { singular: "documento", plural: "documentos" };
 
   const newButton = canEdit && (
-    <Button asChild variant="accent" className="h-10 px-4 text-base">
-      <Link href="/nuevo">
-        <FilePlus2Icon aria-hidden />
-        Nuevo documento
+    <Button asChild size="lg">
+      <Link href="/plantillas">
+        <FilePlus2Icon data-icon="inline-start" aria-hidden />
+        Nuevo {jobNoun.singular}
       </Link>
     </Button>
   );
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 p-4 md:p-8">
-      <PageHeader title={`Hola, ${firstName}`} description="Aquí tienes un resumen de tus documentos." actions={newButton} />
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:px-6 md:py-10">
+      <PageHeader
+        title={`Hola, ${firstName}`}
+        description={
+          <span className="flex items-center gap-1.5">
+            <LockIcon className="size-3.5 text-success" aria-hidden />
+            Espacio privado de {org.name}
+          </span>
+        }
+        actions={newButton}
+      />
 
       {forcedError || (error && !loading) ? (
-        <ErrorState
-          title="No pudimos cargar tus documentos"
-          description={forcedError ? "Revisa tu conexión e inténtalo de nuevo." : (error ?? undefined)}
-          onRetry={retry}
-          preserved
-        />
+        <ErrorState title={`No pudimos cargar tus ${jobNoun.plural}`} description={forcedError ? "Revisa tu conexión e inténtalo de nuevo." : (error ?? undefined)} onRetry={retry} preserved />
       ) : loading || !data ? (
         <DashboardSkeleton />
       ) : (
         <>
-          <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-3">
-            <StatCard icon={FileCheck2Icon} label="Generados" value={forcedEmpty ? 0 : data.stats.generated} />
-            <StatCard icon={LoaderIcon} label="En proceso" value={forcedEmpty ? 0 : data.stats.inProgress} />
-            <StatCard icon={CalendarCheckIcon} label="Este mes" value={forcedEmpty ? 0 : data.stats.thisMonth} />
-          </section>
+          <Card>
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-3" aria-label="Resumen">
+                <StatTile icon={FileCheck2Icon} label="Generados" value={forcedEmpty ? 0 : data.stats.generated} />
+                <StatTile icon={LoaderIcon} label="En proceso" value={forcedEmpty ? 0 : data.stats.inProgress} />
+                <StatTile icon={CalendarCheckIcon} label="Este mes" value={forcedEmpty ? 0 : data.stats.thisMonth} />
+              </dl>
+              {!forcedEmpty && data.stats.pendingReview > 0 && (
+                <p className="mt-4 flex items-center gap-1.5 border-t border-border pt-3 text-sm text-warning-foreground">
+                  <PencilLineIcon className="size-4 text-warning" aria-hidden />
+                  {data.stats.pendingReview === 1 ? "Hay 1 documento esperando tu revisión." : `Hay ${data.stats.pendingReview} documentos esperando tu revisión.`}
+                </p>
+              )}
+            </CardContent>
+          </Card>
 
-          <section aria-labelledby="recientes" className="flex flex-col gap-4">
+          <section aria-labelledby="recientes" className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h2 id="recientes" className="text-lg text-foreground">
-                Documentos recientes
+              <h2 id="recientes" className="font-heading text-lg font-semibold tracking-tight text-foreground">
+                Recientes
               </h2>
               {!forcedEmpty && data.jobs.length > 0 && (
-                <Link href="/historial" className="text-sm font-medium text-link underline-offset-4 hover:underline">
-                  Ver historial
+                <Link href="/historial" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+                  Ver todo el historial
                 </Link>
               )}
             </div>
             {forcedEmpty || data.jobs.length === 0 ? (
-              <EmptyState
-                icon={FilePlus2Icon}
-                title="Aún no has generado documentos"
-                description="Sube uno o varios archivos, elige qué documento quieres obtener y lo preparamos por ti."
-                action={
-                  canEdit && (
-                    <Button asChild variant="accent" className="h-10 px-4">
-                      <Link href="/nuevo">Crear mi primer documento</Link>
+              <Empty className="rounded-xl border border-dashed border-border bg-card/60 py-12">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <FilePlus2Icon />
+                  </EmptyMedia>
+                  <EmptyTitle>Aún no has generado {jobNoun.plural}</EmptyTitle>
+                  <EmptyDescription>Elige una plantilla, sube uno o varios archivos y prepararemos un borrador para que lo revises.</EmptyDescription>
+                </EmptyHeader>
+                {canEdit && (
+                  <EmptyContent>
+                    <Button asChild>
+                      <Link href="/plantillas">Elegir una plantilla</Link>
                     </Button>
-                  )
-                }
-              />
+                  </EmptyContent>
+                )}
+              </Empty>
             ) : (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="flex flex-col gap-3">
                 {data.jobs.map((job) => (
                   <li key={job.id}>
-                    <JobCard job={job} pack={pack} onDeleted={() => void load()} />
+                    <JobRow job={job} icon={iconFor(pack, job.templateId)} onDeleted={() => void load()} />
                   </li>
                 ))}
               </ul>
             )}
           </section>
+
+          <Card className="border-primary/20 bg-accent/40 shadow-none ring-0">
+            <CardHeader>
+              <div className="flex items-start gap-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10" aria-hidden>
+                  <LightbulbIcon className="size-4 text-primary" />
+                </span>
+                <div>
+                  <CardTitle className="text-sm font-semibold">Sugerencia</CardTitle>
+                  <p className="mt-1 text-sm text-muted-foreground text-pretty">
+                    Cuanto más completos sean los archivos que subes, mejor saldrá el borrador. Lo que no aparece en ellos queda en blanco para que lo completes tú.
+                  </p>
+                </div>
+              </div>
+            </CardHeader>
+          </Card>
         </>
       )}
     </div>
   );
 }
 
-function StatCard({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
+function iconFor(pack: PackInfo | null, templateId: string) {
+  return pack?.templates.find((t) => t.id === templateId)?.icon;
+}
+
+function StatTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
   return (
-    <Card className="flex-row items-center gap-4 px-5 py-5">
-      <span className="flex size-11 items-center justify-center rounded-lg bg-muted text-primary dark:text-foreground" aria-hidden>
+    <div className="flex items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground" aria-hidden>
         <Icon className="size-5" />
       </span>
       <div>
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="text-2xl font-extrabold text-foreground">{value}</p>
+        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dd className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">{value}</dd>
       </div>
-    </Card>
-  );
-}
-
-function JobCard({ job, pack, onDeleted }: { job: JobSummary; pack: PackInfo | null; onDeleted: () => void }) {
-  const icon = pack?.templates.find((t) => t.id === job.templateId)?.icon;
-  return (
-    <Card className="relative h-full gap-3 p-4 transition-shadow focus-within:ring-2 focus-within:ring-ring hover:shadow-md">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-primary dark:text-foreground">
-          <TemplateIcon name={icon} className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <Link href={jobHref(job)} className="line-clamp-2 font-semibold text-foreground outline-none after:absolute after:inset-0 after:content-[''] hover:text-link">
-            {job.name}
-          </Link>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{job.templateName}</p>
-        </div>
-        <div className="relative z-10 -mt-1 -mr-1">
-          <JobActions job={job} onDeleted={onDeleted} />
-        </div>
-      </div>
-      <div className="mt-auto flex items-center justify-between gap-2">
-        <StatusBadge status={job.status} />
-        <span className="text-xs text-muted-foreground">{relativeTime(job.updatedAt)}</span>
-      </div>
-    </Card>
+    </div>
   );
 }
 
@@ -190,14 +200,10 @@ function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
       <LoadingNote>Cargando tus documentos…</LoadingNote>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <Skeleton className="h-24 rounded-xl" />
+      <div className="flex flex-col gap-3">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-[86px] rounded-xl" />
-        ))}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-[120px] rounded-xl" />
+          <Skeleton key={i} className="h-24 rounded-xl" />
         ))}
       </div>
     </div>

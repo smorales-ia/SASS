@@ -92,7 +92,7 @@ export const pack: Pack = {
       description: "Extrae requisitos, obligaciones o tareas y los convierte en una lista para marcar.",
       category: "Informes",
       icon: "ListChecks",
-      inputHint: "Bases, contratos, procedimientos",
+      inputHint: "Bases, acuerdos, procedimientos",
       outputHint: "Checklist accionable",
       mode: "dynamic",
       review: "optional",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CircleAlertIcon, CircleCheckIcon, CloudUploadIcon, ReplaceIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, LockIcon, ReplaceIcon, TriangleAlertIcon, UploadCloudIcon, XIcon } from "lucide-react";
 import { FileKindIcon, formatLabel } from "@/components/app/file-kind-icon";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -35,10 +35,10 @@ export function StepFiles({ entries, onAdd, onRemove, onReplace }: StepFilesProp
   const [dragging, setDragging] = useState(false);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl text-foreground md:text-3xl">Sube tus archivos</h1>
-        <p className="mt-1 text-sm text-muted-foreground md:text-base">Agrega uno o varios documentos. Con ellos prepararemos el documento nuevo.</p>
+        <h2 className="font-heading text-lg font-semibold">Sube tus archivos</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Agrega uno o varios documentos. Con ellos prepararemos el borrador.</p>
       </div>
 
       <button
@@ -56,16 +56,16 @@ export function StepFiles({ entries, onAdd, onRemove, onReplace }: StepFilesProp
           if (files.length) onAdd(files);
         }}
         className={cn(
-          "flex w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-card px-6 py-12 text-center transition-colors outline-none hover:border-primary/60 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 md:py-16",
-          dragging ? "border-accent bg-muted" : "border-input",
+          "flex w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-card px-6 py-12 text-center transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 md:py-14",
+          dragging ? "border-primary bg-accent/50" : "border-input",
         )}
         aria-describedby="dropzone-hint"
       >
-        <span className="flex size-14 items-center justify-center rounded-full bg-muted text-primary dark:text-foreground" aria-hidden>
-          <CloudUploadIcon className="size-7" />
+        <span className="flex size-12 items-center justify-center rounded-full bg-primary/10" aria-hidden>
+          <UploadCloudIcon className="size-6 text-primary" />
         </span>
-        <span className="text-base font-semibold text-foreground">Arrastra tus archivos aquí o haz clic para buscarlos</span>
-        <span id="dropzone-hint" className="text-sm text-muted-foreground">
+        <span className="text-sm font-medium text-foreground">Arrastra tus archivos aquí o haz clic para seleccionarlos</span>
+        <span id="dropzone-hint" className="text-xs text-muted-foreground">
           PDF, Word, Excel, imágenes y texto · hasta 25 MB por archivo
         </span>
       </button>
@@ -85,10 +85,10 @@ export function StepFiles({ entries, onAdd, onRemove, onReplace }: StepFilesProp
       />
 
       {entries.length > 0 && (
-        <section aria-labelledby="files-title" className="flex flex-col gap-3">
-          <h2 id="files-title" className="text-base text-foreground">
+        <section aria-labelledby="files-title" className="flex flex-col gap-2">
+          <h3 id="files-title" className="text-sm font-medium text-foreground">
             Archivos ({entries.length})
-          </h2>
+          </h3>
           <ul className="flex flex-col gap-2">
             {entries.map((entry) => (
               <FileRow key={entry.key} entry={entry} onRemove={() => onRemove(entry)} onReplace={(f) => onReplace(entry, f)} />
@@ -96,6 +96,11 @@ export function StepFiles({ entries, onAdd, onRemove, onReplace }: StepFilesProp
           </ul>
         </section>
       )}
+
+      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+        <LockIcon className="size-3.5 shrink-0 text-success" aria-hidden />
+        Los archivos quedan en el espacio privado de tu organización. No se usan para entrenar modelos.
+      </p>
     </div>
   );
 }
@@ -109,13 +114,13 @@ function FileRow({ entry, onRemove, onReplace }: { entry: FileEntry; onRemove: (
   return (
     <li
       className={cn(
-        "flex items-center gap-3 rounded-lg border bg-card p-3",
-        warning && "border-gold bg-gold/10",
+        "flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5",
+        warning && "border-warning/40 bg-warning-surface",
         failed && "border-destructive/40 bg-destructive/5",
       )}
     >
-      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-primary dark:text-foreground", warning && "bg-gold/25", failed && "bg-destructive/10 text-destructive")}>
-        <FileKindIcon name={entry.name} className="size-5" />
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary", warning && "bg-warning/15 text-warning", failed && "bg-destructive/10 text-destructive")} aria-hidden>
+        <FileKindIcon name={entry.name} className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{entry.name}</p>
@@ -128,15 +133,9 @@ function FileRow({ entry, onRemove, onReplace }: { entry: FileEntry; onRemove: (
             <span className="w-24 text-right text-xs text-muted-foreground tabular-nums">Subiendo {entry.progress}%</span>
           </div>
         )}
-        {entry.state === "done" && (
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-foreground">
-            <CircleCheckIcon className="size-3.5 text-primary dark:text-foreground" aria-hidden />
-            Listo
-          </p>
-        )}
         {warning && (
-          <p className="mt-0.5 flex items-start gap-1 text-xs font-medium text-foreground" role="status">
-            <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-accent" aria-hidden />
+          <p className="mt-0.5 flex items-start gap-1 text-xs font-medium text-warning-foreground" role="status">
+            <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
             {entry.message}
           </p>
         )}
@@ -147,12 +146,13 @@ function FileRow({ entry, onRemove, onReplace }: { entry: FileEntry; onRemove: (
           </p>
         )}
       </div>
+      {entry.state === "done" && <CheckIcon className="size-4 shrink-0 text-success" aria-label="Listo" />}
       {!uploading && (
         <div className="flex shrink-0 items-center gap-1">
-          <Button variant="ghost" size="icon" onClick={() => replaceRef.current?.click()} aria-label={`Reemplazar ${entry.name}`} title="Reemplazar">
+          <Button variant="ghost" size="icon-sm" onClick={() => replaceRef.current?.click()} aria-label={`Reemplazar ${entry.name}`} title="Reemplazar">
             <ReplaceIcon aria-hidden />
           </Button>
-          <Button variant="ghost" size="icon" onClick={onRemove} aria-label={`Quitar ${entry.name}`} title="Quitar">
+          <Button variant="ghost" size="icon-sm" onClick={onRemove} aria-label={`Quitar ${entry.name}`} title="Quitar">
             <XIcon aria-hidden />
           </Button>
           <input
