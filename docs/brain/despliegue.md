@@ -25,17 +25,18 @@ Nombres solamente; los valores van en Doppler (o en el panel de Railway), nunca 
 | `CAPABASE_ALLOW_SIGNUP` | según venta | `false` = solo por invitación (B2B); `true` = registro abierto |
 | `DATABASE_URL` · `DATABASE_SSL` | recomendada | Postgres (Supabase). Sin ella los datos van a archivos JSON en `CAPABASE_DATA_DIR` |
 | `DATABASE_SSL_CA` | sí con Postgres | Certificado público de la CA del servidor (Supabase: Project Settings → Database → SSL). Sin él la conexión va cifrada pero sin verificar quién responde |
-| `CAPABASE_DATA_DIR` | sí sin Postgres | Carpeta de un **volumen** de Railway (p. ej. `/data`): ahí quedan archivos subidos, salidas y la carpeta de la organización. Sin volumen se pierden en cada despliegue |
+| `STORAGE_S3_BUCKET` · `STORAGE_S3_ENDPOINT` · `STORAGE_S3_REGION` · `STORAGE_S3_ACCESS_KEY_ID` · `STORAGE_S3_SECRET_ACCESS_KEY` (+ `STORAGE_S3_PREFIX`, `STORAGE_S3_FORCE_PATH_STYLE`) | recomendada | Archivos (subidos, generados y carpeta de la organización) en un bucket compatible con S3 (Supabase Storage, R2, MinIO). Bucket **privado**. Detalle de cada variable en `capabase_core/README.md` |
+| `CAPABASE_DATA_DIR` | sí sin Postgres o sin S3 | Carpeta de un **volumen** de Railway (p. ej. `/data`): ahí quedan la base JSON (sin Postgres) y los archivos (sin S3). Sin volumen se pierden en cada despliegue |
 | `LLM_BASE_URL` · `LLM_API_KEY` · `LLM_MODEL` (+ `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`) | para usar IA | Gateway compatible con OpenAI (OpenRouter por defecto). Sin clave funciona el lector local |
 
-Los archivos (subidos, generados y la carpeta de la organización) siempre van al almacenamiento de archivos
-(`FileStorage`, hoy disco local): con Postgres igual hace falta el volumen hasta que exista un adaptador de
-almacenamiento externo (S3/Supabase Storage/OneDrive).
+Con `DATABASE_URL` y `STORAGE_S3_BUCKET` definidas el servicio no guarda nada en disco y no necesita volumen (fija
+`SESSION_SECRET`). Con solo una de las dos, el volumen sigue haciendo falta para la otra mitad.
 
 ## Lo que solo puede hacer el responsable
 
 1. Crear el proyecto en Railway (es de pago según uso) y conectarlo al repo con la app de Railway en GitHub.
-2. Pegar los valores secretos: `SESSION_SECRET`, `LLM_API_KEY` y `DATABASE_URL` (en Doppler o en Railway).
+2. Pegar los valores secretos: `SESSION_SECRET`, `LLM_API_KEY`, `DATABASE_URL` (+ `DATABASE_SSL_CA`) y las
+   credenciales del bucket `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` (en Doppler o en Railway).
 3. Elegir los dominios propios de producción (los `*.up.railway.app` son provisorios).
 
 Todo lo demás (servicios, variables no secretas, volumen, chequeo de salud) lo puede dejar listo una sesión con la
