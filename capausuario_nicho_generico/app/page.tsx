@@ -47,7 +47,7 @@ export default function LandingPage() {
             </ul>
           </section>
 
-          <section aria-label="Acceso" className="lg:pt-2">
+          <section aria-label="Acceso" className="order-first lg:order-none lg:pt-2">
             <AccessCard showDemoHint={process.env.NODE_ENV === "development"} />
           </section>
         </div>

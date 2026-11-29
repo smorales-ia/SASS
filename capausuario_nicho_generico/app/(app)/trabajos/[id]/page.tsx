@@ -89,7 +89,7 @@ function Result() {
 
   if (!job) {
     return (
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:px-6 lg:grid-cols-5">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-8 md:px-6 lg:grid-cols-5">
         <div className="flex flex-col gap-3 lg:col-span-3">
           <LoadingNote>Abriendo tu documento…</LoadingNote>
           <Skeleton className="h-[60vh] rounded-xl" />
@@ -139,12 +139,12 @@ function Result() {
         Se redactó solo con lo que aparece en tus archivos; lo que faltaba quedó en blanco. Revísalo antes de usarlo o compartirlo: la decisión final es de la persona que lo revisa.
       </WarningAlert>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-3">
           <PreviewColumn job={job} output={output} orgName={org.name} />
         </div>
 
-        <aside className="flex flex-col gap-4 lg:col-span-2" aria-label="Acciones del documento">
+        <aside className="flex min-w-0 flex-col gap-4 lg:col-span-2" aria-label="Acciones del documento">
           <Card>
             <CardContent className="flex flex-col gap-4">
               <div className="flex items-start gap-3">
