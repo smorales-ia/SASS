@@ -3,33 +3,27 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, LoaderIcon, LockKeyholeIcon, SparklesIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, LoaderIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Job } from "@capabase/core/client";
-import { EmptyState } from "@/components/app/empty-state";
 import { ErrorState } from "@/components/app/error-state";
-import { LoadingNote } from "@/components/app/page-header";
+import { LoadingNote, PageHeader } from "@/components/app/page-header";
 import type { ParamsValue } from "@/components/app/params-fields";
 import { useSession } from "@/components/app/session-provider";
+import { StepDelivery } from "@/components/app/wizard/step-delivery";
 import { StepFiles, type FileEntry } from "@/components/app/wizard/step-files";
-import { StepParams } from "@/components/app/wizard/step-params";
+import { StepProcessing } from "@/components/app/wizard/step-processing";
 import { StepTemplate } from "@/components/app/wizard/step-template";
-import { Stepper } from "@/components/app/wizard/stepper";
+import { WizardStepper } from "@/components/app/wizard/wizard-stepper";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  ACCEPTED_EXTENSIONS,
-  DEFAULT_PARAMS,
-  DEFAULT_TEMPLATE_ID,
-  extensionOf,
-  isDownloadFormat,
-  languageName,
-  MAX_FILE_BYTES,
-  statusGroup,
-} from "@/lib/jobs";
+import { ACCEPTED_EXTENSIONS, DEFAULT_PARAMS, DEFAULT_TEMPLATE_ID, extensionOf, isDownloadFormat, languageName, MAX_FILE_BYTES, statusGroup } from "@/lib/jobs";
 import { usePack } from "@/lib/use-pack";
 
-type Step = 1 | 2 | 3;
+const STEPS = ["Plantilla", "Archivos", "Procesamiento", "Entrega"] as const;
+type Step = 1 | 2 | 3 | 4;
 
 export default function NewDocumentPage() {
   return (
@@ -67,43 +61,62 @@ function validate(file: File): Pick<FileEntry, "state" | "message"> | null {
   return null;
 }
 
+function toStep(raw: string | null, fallback: Step): Step {
+  const n = Number(raw);
+  return n === 1 || n === 2 || n === 3 || n === 4 ? n : fallback;
+}
+
 function Wizard() {
   const router = useRouter();
   const sp = useSearchParams();
   const { org, canEdit } = useSession();
   const { pack, error: packError, reload: reloadPack } = usePack();
 
-  const rawStep = Number(sp.get("paso") ?? 1);
-  const step: Step = rawStep === 2 ? 2 : rawStep === 3 ? 3 : 1;
   const urlId = sp.get("id");
+  const urlTemplate = sp.get("plantilla");
+  const step = toStep(sp.get("paso"), urlTemplate ? 2 : 1);
 
   const [job, setJob] = useState<Job | null>(null);
   const jobRef = useRef<Job | null>(null);
   const [loadingJob, setLoadingJob] = useState(!!urlId);
   const [jobError, setJobError] = useState<string | null>(null);
   const [entries, setEntries] = useState<FileEntry[]>([]);
+  const [templateId, setTemplateIdState] = useState<string | null>(urlTemplate);
+  const templateRef = useRef<string | null>(urlTemplate);
   const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [params, setParams] = useState<ParamsValue>({ ...DEFAULT_PARAMS, language: languageName(org.settings.language), level: org.settings.defaultLevel });
   const [format, setFormat] = useState<string>(isDownloadFormat(org.settings.defaultFormat) ? org.settings.defaultFormat : "docx");
+  const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState<null | "generate" | "save">(null);
   const creating = useRef<Promise<Job> | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const initializedFor = useRef<string | null>(null);
 
-  const applyJob = useCallback((j: Job) => {
-    jobRef.current = j;
-    setJob(j);
-    if (initializedFor.current !== j.id) {
-      initializedFor.current = j.id;
-      setName(j.name);
-      setParams(paramsFromJob(j));
-    }
+  const setTemplateId = useCallback((id: string | null) => {
+    templateRef.current = id;
+    setTemplateIdState(id);
   }, []);
 
+  const applyJob = useCallback(
+    (j: Job) => {
+      jobRef.current = j;
+      setJob(j);
+      setTemplateId(j.templateId);
+      if (initializedFor.current !== j.id) {
+        initializedFor.current = j.id;
+        setName(j.name);
+        setParams(paramsFromJob(j));
+      }
+    },
+    [setTemplateId],
+  );
+
   const go = useCallback(
-    (n: Step, id = jobRef.current?.id, replace = false) => {
-      const href = `/nuevo?paso=${n}${id ? `&id=${id}` : ""}`;
+    (n: Step, replace = false) => {
+      const id = jobRef.current?.id;
+      const tpl = templateRef.current;
+      const href = `/nuevo?paso=${n}${id ? `&id=${id}` : tpl ? `&plantilla=${encodeURIComponent(tpl)}` : ""}`;
       if (replace) router.replace(href, { scroll: false });
       else router.push(href);
     },
@@ -145,26 +158,29 @@ function Wizard() {
       setJob(null);
       setEntries([]);
       setName("");
+      setConfirmed(false);
+      setTemplateId(urlTemplate);
       setParams({ ...DEFAULT_PARAMS, language: languageName(org.settings.language), level: org.settings.defaultLevel });
     }
     prevUrlId.current = urlId;
-  }, [urlId, org.settings.language, org.settings.defaultLevel]);
+  }, [urlId, urlTemplate, org.settings.language, org.settings.defaultLevel, setTemplateId]);
 
-  // Sin archivos no se puede avanzar: los pasos 2 y 3 vuelven al 1
+  // Sin plantilla no se pasa del paso 1; sin archivos, del paso 2
   const doneFiles = entries.filter((e) => e.state === "done");
   const uploading = entries.some((e) => e.state === "uploading");
   useEffect(() => {
     if (loadingJob || jobError) return;
-    if (step > 1 && (!urlId || (job && job.files.length === 0))) go(1, urlId ?? undefined, true);
-  }, [step, urlId, job, loadingJob, jobError, go]);
+    if (step > 1 && !templateId) go(1, true);
+    else if (step > 2 && (!urlId || (job && job.files.length === 0))) go(2, true);
+  }, [step, templateId, urlId, job, loadingJob, jobError, go]);
 
   const ensureJob = useCallback((): Promise<Job> => {
     if (jobRef.current) return Promise.resolve(jobRef.current);
     creating.current ??= api
-      .createJob({ templateId: DEFAULT_TEMPLATE_ID, params: { language: languageName(org.settings.language), level: org.settings.defaultLevel } })
+      .createJob({ templateId: templateRef.current ?? DEFAULT_TEMPLATE_ID, params: { language: languageName(org.settings.language), level: org.settings.defaultLevel } })
       .then((j) => {
         applyJob(j);
-        go(1, j.id, true);
+        go(2, true);
         return j;
       })
       .catch((e) => {
@@ -233,18 +249,28 @@ function Wizard() {
     if (!problem) upload(entry.key, file);
   };
 
-  const selectTemplate = async (templateId: string) => {
+  const selectTemplate = async (id: string) => {
+    if (pendingTemplate) return;
     const current = jobRef.current;
-    if (!current || current.templateId === templateId || pendingTemplate) return;
+    if (!current) {
+      setTemplateId(id);
+      go(2);
+      return;
+    }
+    if (current.templateId === id) {
+      go(2);
+      return;
+    }
     const oldName = pack?.templates.find((t) => t.id === current.templateId)?.name;
-    const newName = pack?.templates.find((t) => t.id === templateId)?.name;
-    const patch: { templateId: string; name?: string } = { templateId };
+    const newName = pack?.templates.find((t) => t.id === id)?.name;
+    const patch: { templateId: string; name?: string } = { templateId: id };
     if (oldName && newName && current.name.startsWith(`${oldName} — `)) patch.name = `${newName} — ${current.name.slice(oldName.length + 3)}`;
-    setPendingTemplate(templateId);
+    setPendingTemplate(id);
     try {
       const j = await api.updateJob(current.id, patch);
       applyJob(j);
       setName(j.name);
+      go(2);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -258,7 +284,7 @@ function Wizard() {
       setBusy("save");
       try {
         await queue.current;
-        if (step === 3) await api.updateJob(current.id, { name, params: { ...params } });
+        if (step >= 3) await api.updateJob(current.id, { name, params: { ...params } });
         toast.success("Guardamos tu borrador. Puedes retomarlo desde el inicio.");
       } catch (e) {
         toast.error((e as Error).message);
@@ -285,24 +311,28 @@ function Wizard() {
 
   if (!canEdit) {
     return (
-      <div className="mx-auto max-w-3xl p-4 md:p-8">
-        <EmptyState
-          icon={EyeIcon}
-          title="Tu rol permite ver documentos, pero no crearlos"
-          description="Pide a la persona administradora de tu organización que te asigne el rol Editor."
-          action={
+      <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
+        <Empty className="rounded-xl border border-dashed border-border bg-card/60 py-12">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <EyeIcon />
+            </EmptyMedia>
+            <EmptyTitle>Tu rol permite ver documentos, pero no crearlos</EmptyTitle>
+            <EmptyDescription>Pide a la persona administradora de tu organización que te asigne el rol Editor.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <Button asChild>
               <Link href="/historial">Ver el historial</Link>
             </Button>
-          }
-        />
+          </EmptyContent>
+        </Empty>
       </div>
     );
   }
 
   if (jobError || packError) {
     return (
-      <div className="mx-auto max-w-3xl p-4 md:p-8">
+      <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
         <ErrorState
           title={jobError ? "No pudimos abrir este borrador" : "No pudimos cargar las plantillas"}
           description={jobError ?? packError ?? undefined}
@@ -319,75 +349,77 @@ function Wizard() {
   }
 
   const templates = pack?.templates ?? [];
-  const template = templates.find((t) => t.id === job?.templateId);
-  const maxReachable = doneFiles.length && !uploading ? 3 : 1;
-  const canContinue = step === 1 ? doneFiles.length > 0 && !uploading : step === 2 ? !!job?.templateId && !pendingTemplate : !busy;
-  const continueHint = step === 1 && !canContinue ? (uploading ? "Espera a que terminen de subir tus archivos." : "Sube al menos un archivo para continuar.") : null;
+  const template = templates.find((t) => t.id === templateId);
+  const filesReady = doneFiles.length > 0 && !uploading;
+  const maxReachable = !templateId ? 1 : !filesReady ? 2 : 4;
+  const canContinue = step === 1 ? !!templateId && !pendingTemplate : step === 2 ? filesReady : step === 3 ? true : confirmed && !busy && !!job;
+  const continueHint =
+    step === 1 && !templateId ? "Elige una plantilla para continuar." : step === 2 && !filesReady ? (uploading ? "Espera a que terminen de subir tus archivos." : "Sube al menos un archivo para continuar.") : step === 4 && !confirmed ? "Confirma que revisarás el borrador." : null;
+  const loadingContent = loadingJob || !pack;
 
   return (
-    <div className="flex min-h-[calc(100svh-3.5rem)] flex-col">
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-8">
-        <Stepper current={step} maxReachable={maxReachable} onSelect={(n) => go(n)} />
-        {loadingJob || (step === 2 && !pack) ? (
-          <div className="flex flex-col gap-4">
-            <LoadingNote>{loadingJob ? "Recuperando tu borrador…" : "Cargando las plantillas…"}</LoadingNote>
-            <Skeleton className="h-10 w-2/3" />
-            <Skeleton className="h-48 w-full rounded-xl" />
-          </div>
-        ) : step === 1 ? (
-          <StepFiles entries={entries} onAdd={addFiles} onRemove={(e) => void removeEntry(e)} onReplace={(e, f) => void replaceEntry(e, f)} />
-        ) : step === 2 ? (
-          <StepTemplate templates={templates} selectedId={job?.templateId} pendingId={pendingTemplate} onSelect={(id) => void selectTemplate(id)} />
-        ) : (
-          <>
-            <StepParams
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 md:px-6">
+      <PageHeader eyebrow={template ? template.name : "Nuevo documento"} title={step === 1 ? "Crear un documento" : (name || "Crear un documento")} />
+
+      <WizardStepper steps={STEPS} current={step} maxReachable={maxReachable} onSelect={(n) => go(n as Step)} />
+
+      <Card>
+        <CardContent className="py-2">
+          {loadingContent ? (
+            <div className="flex flex-col gap-4">
+              <LoadingNote>{loadingJob ? "Recuperando tu borrador…" : "Cargando las plantillas…"}</LoadingNote>
+              <Skeleton className="h-8 w-2/3" />
+              <Skeleton className="h-48 w-full rounded-xl" />
+            </div>
+          ) : step === 1 ? (
+            <StepTemplate templates={templates} selectedId={templateId ?? undefined} pendingId={pendingTemplate} onSelect={(id) => void selectTemplate(id)} />
+          ) : step === 2 ? (
+            <StepFiles entries={entries} onAdd={addFiles} onRemove={(e) => void removeEntry(e)} onReplace={(e, f) => void replaceEntry(e, f)} />
+          ) : step === 3 ? (
+            <StepProcessing params={params} onParamsChange={setParams} />
+          ) : (
+            <StepDelivery
               name={name}
               onNameChange={setName}
-              files={job?.files ?? []}
-              template={template}
-              params={params}
-              onParamsChange={setParams}
               format={format}
               onFormatChange={setFormat}
-              onEditFiles={() => go(1)}
-              onEditTemplate={() => go(2)}
+              confirmed={confirmed}
+              onConfirmedChange={setConfirmed}
+              template={template}
+              filesCount={job?.files.length ?? doneFiles.length}
+              params={params}
             />
-            <p className="flex items-start gap-2 text-sm text-muted-foreground">
-              <LockKeyholeIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Tus archivos se procesan en un espacio privado y cifrado, y no se usan para entrenar modelos. El resultado es un borrador que debes revisar antes de usarlo.
-            </p>
-          </>
-        )}
-      </div>
+          )}
+        </CardContent>
+      </Card>
 
-      <div className="sticky bottom-0 z-10 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 py-3 md:px-8">
-          <Button variant="outline" size="lg" onClick={() => (step === 1 ? router.push("/dashboard") : go((step - 1) as Step))} disabled={!!busy}>
-            <ArrowLeftIcon aria-hidden />
-            Atrás
-          </Button>
-          <button
-            type="button"
-            onClick={() => void saveDraft()}
-            disabled={!!busy}
-            className="text-sm font-medium text-link underline-offset-4 hover:underline focus-visible:underline disabled:opacity-50"
-          >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="outline" size="lg" onClick={() => (step === 1 ? router.push("/dashboard") : go((step - 1) as Step))} disabled={!!busy}>
+          <ArrowLeftIcon data-icon="inline-start" aria-hidden />
+          Atrás
+        </Button>
+        {job && (
+          <button type="button" onClick={() => void saveDraft()} disabled={!!busy} className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:underline disabled:opacity-50">
             {busy === "save" ? "Guardando…" : "Guardar y salir"}
           </button>
-          <div className="ml-auto flex items-center gap-3">
-            {continueHint && <span className="hidden text-xs text-muted-foreground sm:inline">{continueHint}</span>}
-            {step < 3 ? (
-              <Button size="lg" variant="accent" onClick={() => go((step + 1) as Step)} disabled={!canContinue || loadingJob}>
-                Continuar
-                <ArrowRightIcon aria-hidden />
-              </Button>
-            ) : (
-              <Button size="lg" variant="accent" className="h-10 px-4 text-base" onClick={() => void generate()} disabled={!canContinue || !job}>
-                {busy === "generate" ? <LoaderIcon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-                {busy === "generate" ? "Iniciando…" : "Generar documento"}
-              </Button>
-            )}
-          </div>
+        )}
+        <div className="ml-auto flex items-center gap-3">
+          {continueHint && (
+            <span className="hidden text-xs text-muted-foreground sm:inline" aria-live="polite">
+              {continueHint}
+            </span>
+          )}
+          {step < 4 ? (
+            <Button size="lg" onClick={() => go((step + 1) as Step)} disabled={!canContinue || loadingContent}>
+              Siguiente
+              <ArrowRightIcon data-icon="inline-end" aria-hidden />
+            </Button>
+          ) : (
+            <Button size="lg" className="h-10 px-4 text-base" onClick={() => void generate()} disabled={!canContinue}>
+              {busy === "generate" ? <LoaderIcon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
+              {busy === "generate" ? "Iniciando…" : "Generar documento"}
+            </Button>
+          )}
         </div>
       </div>
     </div>

@@ -23,14 +23,13 @@ const ALIGN = { left: "text-left", center: "text-center", right: "text-right", j
 /** Renderiza los bloques del documento generado como una hoja con tipografía serif */
 export function DocPreview({ blocks, hideNotice }: { blocks: DocBlock[]; hideNotice?: string }) {
   return (
-    <div className="font-serif text-[15px] leading-relaxed text-paper-foreground">
+    <div className="font-serif text-[15px] leading-relaxed text-foreground/90">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "heading": {
-            const cls = b.level === 1 ? "mt-2 mb-4 text-2xl font-bold" : b.level === 2 ? "mt-6 mb-2 text-lg font-bold" : "mt-4 mb-2 text-base font-bold";
-            if (b.level === 1) return <h2 key={i} className={cls}>{b.text}</h2>;
-            if (b.level === 2) return <h3 key={i} className={cls}>{b.text}</h3>;
-            return <h4 key={i} className={cls}>{b.text}</h4>;
+            if (b.level === 1) return <h2 key={i} className="mt-2 mb-4 text-2xl font-semibold text-foreground">{b.text}</h2>;
+            if (b.level === 2) return <h3 key={i} className="mt-6 mb-2 font-sans text-xs font-semibold tracking-wide text-primary uppercase">{b.text}</h3>;
+            return <h4 key={i} className="mt-4 mb-2 text-base font-semibold text-foreground">{b.text}</h4>;
           }
           case "paragraph":
             return (
@@ -58,7 +57,7 @@ export function DocPreview({ blocks, hideNotice }: { blocks: DocBlock[]; hideNot
                     <thead>
                       <tr>
                         {b.header.map((h, j) => (
-                          <th key={j} scope="col" className="border border-[#0B2447]/25 bg-[#E8F0FF] px-2 py-1.5 text-left font-bold">
+                          <th key={j} scope="col" className="border border-primary/25 bg-accent px-2 py-1.5 text-left font-semibold text-accent-foreground">
                             {h}
                           </th>
                         ))}
@@ -69,7 +68,7 @@ export function DocPreview({ blocks, hideNotice }: { blocks: DocBlock[]; hideNot
                     {b.rows.map((row, j) => (
                       <tr key={j}>
                         {row.map((c, k) => (
-                          <td key={k} className="border border-[#0B2447]/25 px-2 py-1.5 align-top">
+                          <td key={k} className="border border-primary/25 px-2 py-1.5 align-top">
                             {c}
                           </td>
                         ))}
@@ -82,15 +81,13 @@ export function DocPreview({ blocks, hideNotice }: { blocks: DocBlock[]; hideNot
           case "notice":
             if (hideNotice && b.text === hideNotice) return null;
             return (
-              <div key={i} className="mb-4 flex items-start gap-2 rounded-md border border-[#E88C30]/50 bg-[#FFF3EC] px-3 py-2 font-sans text-sm">
-                <InfoIcon className="mt-0.5 size-4 shrink-0 text-[#E88C30]" aria-hidden />
+              <div key={i} className="mb-4 flex items-start gap-2 rounded-md border border-warning/30 bg-warning-surface px-3 py-2 font-sans text-sm text-warning-foreground">
+                <InfoIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                 <span>{b.text}</span>
               </div>
             );
           case "pagebreak":
-            return (
-              <div key={i} className="-mx-6 my-8 border-t-8 border-[#E8F0FF] md:-mx-12" role="separator" aria-label="Salto de página" />
-            );
+            return <div key={i} className="-mx-6 my-8 border-t-8 border-muted md:-mx-12" role="separator" aria-label="Salto de página" />;
           default:
             return null;
         }

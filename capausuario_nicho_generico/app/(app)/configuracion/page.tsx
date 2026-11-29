@@ -26,8 +26,8 @@ function Settings() {
   const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : "perfil";
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 md:p-8">
-      <PageHeader title="Configuración" description="Tu perfil, tu equipo y las preferencias de tu organización." />
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 md:px-6 md:py-10">
+      <PageHeader title="Configuración" description="Tu perfil, las personas de tu organización y las preferencias de los documentos." />
       <Tabs value={tab} onValueChange={(v) => router.replace(`${pathname}?tab=${v}`, { scroll: false })}>
         <TabsList className="h-10 w-full bg-card ring-1 ring-border sm:w-fit">
           <TabsTrigger value="perfil" className="px-4">

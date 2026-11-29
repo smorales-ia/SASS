@@ -227,7 +227,7 @@ function MemberIdentity({ member, isMe }: { member: PublicUser; isMe: boolean })
   return (
     <div className="flex min-w-0 items-center gap-3">
       <Avatar className="size-9">
-        <AvatarFallback className="bg-muted text-xs font-semibold text-primary dark:text-foreground">{initials(member.name)}</AvatarFallback>
+        <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials(member.name)}</AvatarFallback>
       </Avatar>
       <div className="min-w-0">
         <p className="flex items-center gap-2 truncate font-medium text-foreground">

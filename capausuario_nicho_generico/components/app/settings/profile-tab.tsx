@@ -116,7 +116,7 @@ export function ProfileTab() {
             <LogOutIcon aria-hidden />
             {leaving ? "Cerrando sesión…" : "Cerrar sesión"}
           </Button>
-          <Button type="submit" variant="accent" disabled={busy || !name.trim() || !!passwordError}>
+          <Button type="submit" disabled={busy || !name.trim() || !!passwordError}>
             {busy ? <LoaderIcon className="animate-spin" aria-hidden /> : <SaveIcon aria-hidden />}
             {busy ? "Guardando…" : "Guardar"}
           </Button>
