@@ -32,6 +32,9 @@ const STEPS = [
 
 const ICONS: Record<string, typeof Scale> = { Scale, FileCheck: FileCheck2 };
 
+/** La descripción del pack cierra con una nota técnica; la interfaz ya lo dice con sus propias palabras */
+const plainDescription = (d: string) => d.replace(/\s*Plantilla fija: la IA solo lee los datos\.?$/, "");
+
 export default function NuevaOperacionPage() {
   useTrail([{ label: "Operaciones", href: "/operaciones" }, { label: "Nueva operación" }]);
   const router = useRouter();
@@ -181,7 +184,7 @@ export default function NuevaOperacionPage() {
                       <p className="flex items-center gap-2 text-sm font-semibold">
                         <ShieldCheck className="size-4 text-gold" aria-hidden /> {template.name}
                       </p>
-                      <p className="mt-2 text-sm leading-6 text-ink-foreground/80">{template.description}</p>
+                      <p className="mt-2 text-sm leading-6 text-ink-foreground/80">{plainDescription(template.description)}</p>
                       {template.inputHint ? (
                         <p className="mt-3 text-xs text-ink-foreground/70">
                           <span className="font-semibold text-ink-foreground">Entra:</span> {template.inputHint}
@@ -234,7 +237,7 @@ function TemplateCard({ template, active, onSelect }: { template: Template; acti
       aria-checked={active}
       onClick={onSelect}
       className={cn(
-        "rounded-lg border bg-card p-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "w-full min-w-0 rounded-lg border bg-card p-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active ? "border-brand ring-2 ring-brand/30" : "border-border hover:border-primary/30",
       )}
     >
@@ -249,12 +252,12 @@ function TemplateCard({ template, active, onSelect }: { template: Template; acti
         ) : null}
       </div>
       <span className="block font-bold text-primary">{template.name}</span>
-      <span className="mt-1 block min-h-10 text-sm leading-5 text-muted-foreground">{template.description.replace(/\s*Plantilla fija: la IA solo lee los datos\.?$/, "")}</span>
+      <span className="mt-1 block min-h-10 text-sm leading-5 text-muted-foreground">{plainDescription(template.description)}</span>
       {template.inputHint || template.outputHint ? (
-        <span className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-          <span className="truncate">{template.inputHint}</span>
+        <span className="mt-4 flex min-w-0 items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">{template.inputHint}</span>
           <ArrowRight className="size-3 shrink-0 text-link" aria-hidden />
-          <span className="truncate font-medium text-primary">{template.outputHint}</span>
+          <span className="min-w-0 truncate font-medium text-primary">{template.outputHint}</span>
         </span>
       ) : null}
     </button>
