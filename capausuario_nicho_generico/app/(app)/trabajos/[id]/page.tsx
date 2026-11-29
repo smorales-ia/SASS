@@ -4,15 +4,18 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
+  CheckCircle2Icon,
   ChevronDownIcon,
   DownloadIcon,
   ExternalLinkIcon,
   FileWarningIcon,
-  InfoIcon,
+  HistoryIcon,
   LoaderIcon,
+  LockIcon,
   MailIcon,
   PencilIcon,
   RefreshCwIcon,
+  RotateCcwIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "lucide-react";
@@ -24,19 +27,20 @@ import { FileKindIcon } from "@/components/app/file-kind-icon";
 import { LoadingNote } from "@/components/app/page-header";
 import { ParamsFields, type ParamsValue } from "@/components/app/params-fields";
 import { useSession } from "@/components/app/session-provider";
+import { WarningAlert } from "@/components/app/warning-alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { dateTime, duration, fileSize } from "@/lib/format";
+import { dateTime, duration, fileSize, plural } from "@/lib/format";
 import { DEFAULT_PARAMS, FORMAT_OPTIONS, isDownloadFormat, LEVEL_LABELS, statusGroup } from "@/lib/jobs";
-import { cn } from "@/lib/utils";
 
 export default function ResultPage() {
   return (
@@ -62,7 +66,7 @@ function Result() {
       const j = await api.getJob(id);
       const group = statusGroup(j.status);
       if (group === "procesando") return router.replace(`/trabajos/${j.id}/proceso`);
-      if (group === "borrador") return router.replace(`/nuevo?paso=3&id=${j.id}`);
+      if (group === "borrador") return router.replace(`/nuevo?paso=4&id=${j.id}`);
       setJob(j);
       const outs = j.outputs.filter((o) => o.templateId === j.templateId);
       setOutputId((cur) => (cur && outs.some((o) => o.id === cur) ? cur : (outs.at(-1)?.id ?? null)));
@@ -77,7 +81,7 @@ function Result() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-3xl p-4 md:p-8">
+      <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
         <ErrorState title="No pudimos abrir este documento" description={error} onRetry={() => void load()} preserved />
       </div>
     );
@@ -85,12 +89,12 @@ function Result() {
 
   if (!job) {
     return (
-      <div className="mx-auto grid max-w-7xl gap-6 p-4 md:p-8 lg:grid-cols-[3fr_2fr]">
-        <div className="flex flex-col gap-3">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-8 md:px-6 lg:grid-cols-5">
+        <div className="flex flex-col gap-3 lg:col-span-3">
           <LoadingNote>Abriendo tu documento…</LoadingNote>
           <Skeleton className="h-[60vh] rounded-xl" />
         </div>
-        <Skeleton className="h-80 rounded-xl" />
+        <Skeleton className="h-80 rounded-xl lg:col-span-2" />
       </div>
     );
   }
@@ -101,62 +105,131 @@ function Result() {
 
   if ((failed && !showPrevious) || !output) {
     return (
-      <div className="mx-auto max-w-3xl p-4 md:p-8">
+      <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
         <FailedVariant job={job} canEdit={canEdit} onShowPrevious={output ? () => setShowPrevious(true) : undefined} onRetried={() => router.push(`/trabajos/${job.id}/proceso`)} />
       </div>
     );
   }
 
   const defaultFormat = isDownloadFormat(formatParam) ? formatParam : isDownloadFormat(org.settings.defaultFormat) ? org.settings.defaultFormat : "docx";
+  const retention = org.settings.retentionDays;
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 p-4 md:p-8 lg:grid-cols-[3fr_2fr]">
-      <PreviewColumn job={job} output={output} />
-      <aside className="flex flex-col gap-4" aria-label="Acciones del documento">
-        <div>
-          <p className="text-sm text-muted-foreground">Documento generado</p>
-          <h1 className="mt-1 text-2xl break-words text-foreground">{job.name}</h1>
-          {failed && (
-            <p className="mt-2 flex items-start gap-1.5 text-sm text-destructive">
-              <FileWarningIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              La última generación no se completó. Estás viendo la versión anterior.
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:px-6">
+      <div className="flex flex-col gap-3 border-b border-border pb-5">
+        <div className="flex items-start gap-3">
+          <CheckCircle2Icon className="mt-1 size-6 shrink-0 text-success" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">{failed ? "Versión anterior" : "Borrador generado · Listo para tu revisión"}</p>
+            <h1 className="font-heading text-xl font-semibold tracking-tight break-words md:text-2xl">{job.name}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {output.templateName} · Versión {output.version} · {dateTime(output.createdAt)}
             </p>
-          )}
-        </div>
-
-        {outputs.length > 1 && (
-          <div className="grid gap-1.5">
-            <Label htmlFor="version">Versión</Label>
-            <Select value={output.id} onValueChange={setOutputId}>
-              <SelectTrigger id="version" className="w-full bg-card">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[...outputs].reverse().map((o) => (
-                  <SelectItem key={o.id} value={o.id}>
-                    Versión {o.version} · {dateTime(o.createdAt)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
+        </div>
+        {failed && (
+          <p className="flex items-start gap-1.5 text-sm text-destructive">
+            <FileWarningIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+            La última generación no se completó. Estás viendo la versión anterior.
+          </p>
         )}
+      </div>
 
-        <DownloadButton jobId={job.id} outputId={output.id} defaultFormat={defaultFormat} />
-        <div className="grid grid-cols-2 gap-2">
-          <EmailButton job={job} outputId={output.id} format={defaultFormat} />
-          {canEdit && <RegenerateButton job={job} />}
+      <WarningAlert title="Este es un borrador">
+        Se redactó solo con lo que aparece en tus archivos; lo que faltaba quedó en blanco. Revísalo antes de usarlo o compartirlo: la decisión final es de la persona que lo revisa.
+      </WarningAlert>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div className="min-w-0 lg:col-span-3">
+          <PreviewColumn job={job} output={output} orgName={org.name} />
         </div>
 
-        <DataCard job={job} output={output} />
-        <FeedbackCard job={job} onChange={setJob} />
-        <SourcesCard job={job} />
-      </aside>
+        <aside className="flex min-w-0 flex-col gap-4 lg:col-span-2" aria-label="Acciones del documento">
+          <Card>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-[10px] font-bold text-primary uppercase" aria-hidden>
+                  {defaultFormat}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{output.name}</p>
+                  <p className="text-xs text-muted-foreground">{plural(output.pages ?? 1, "página", "páginas")}</p>
+                </div>
+              </div>
+
+              {outputs.length > 1 && (
+                <Field>
+                  <FieldLabel htmlFor="version">Versión</FieldLabel>
+                  <Select value={output.id} onValueChange={setOutputId}>
+                    <SelectTrigger id="version" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[...outputs].reverse().map((o) => (
+                        <SelectItem key={o.id} value={o.id}>
+                          Versión {o.version} · {dateTime(o.createdAt)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
+
+              <DownloadButton jobId={job.id} outputId={output.id} defaultFormat={defaultFormat} />
+
+              <div className="flex flex-col gap-2">
+                <EmailButton job={job} outputId={output.id} format={defaultFormat} />
+                {canEdit && <RegenerateButton job={job} />}
+                <Button asChild variant="outline" className="w-full justify-start">
+                  <Link href="/historial">
+                    <HistoryIcon data-icon="inline-start" aria-hidden />
+                    Ver en el historial
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-muted/40 shadow-none ring-0">
+            <CardContent>
+              <dl className="flex flex-col gap-2.5 text-sm">
+                <StatRow label="Procesado en" value={duration(job.startedAt && job.finishedAt ? new Date(job.finishedAt).getTime() - new Date(job.startedAt).getTime() : NaN)} />
+                <StatRow label="Archivos fuente" value={String(job.files.length)} />
+                <StatRow label="Páginas" value={String(output.pages ?? 1)} />
+                <StatRow label="Nivel" value={job.params.level ? LEVEL_LABELS[job.params.level] : "Equilibrado"} />
+                <Separator className="my-1" />
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <LockIcon className="size-3.5 text-success" aria-hidden />
+                  Espacio privado de {org.name}
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
+
+          <FeedbackRow job={job} onChange={setJob} />
+          <SourcesCard job={job} />
+
+          {canEdit && (
+            <Button asChild variant="secondary" className="w-full">
+              <Link href="/plantillas">
+                <RotateCcwIcon data-icon="inline-start" aria-hidden />
+                Crear otro documento
+              </Link>
+            </Button>
+          )}
+        </aside>
+      </div>
+
+      <p className="text-xs text-muted-foreground text-balance">
+        {retention > 0
+          ? `Este documento y sus archivos se conservan ${retention} días según las preferencias de tu organización. Descárgalo si necesitas guardarlo más tiempo.`
+          : "Este documento y sus archivos se conservan hasta que alguien de tu organización los elimine."}
+      </p>
     </div>
   );
 }
 
-function PreviewColumn({ job, output }: { job: Job; output: GeneratedOutput }) {
+function PreviewColumn({ job, output, orgName }: { job: Job; output: GeneratedOutput; orgName: string }) {
   const [blocks, setBlocks] = useState<DocBlock[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -188,35 +261,34 @@ function PreviewColumn({ job, output }: { job: Job; output: GeneratedOutput }) {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-label="Vista previa del documento">
-      <div className="flex items-start gap-2 rounded-lg border border-accent/50 bg-card px-3 py-2 text-sm text-foreground" role="note">
-        <InfoIcon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-        {DRAFT_NOTICE}
+    <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm" aria-label="Vista previa del documento">
+      <div className="bg-primary px-6 py-5 text-primary-foreground">
+        <p className="text-xs font-semibold tracking-wide uppercase opacity-80">{orgName}</p>
+        <h2 className="mt-2 font-serif text-lg leading-snug font-semibold">{job.name}</h2>
+        <p className="mt-1 text-sm opacity-85">
+          {output.templateName} · {dateTime(output.createdAt)}
+        </p>
       </div>
-      <div className="overflow-hidden rounded-xl bg-muted ring-1 ring-border dark:bg-card">
-        <div className="flex items-center justify-between border-b bg-card px-4 py-2 text-xs text-muted-foreground">
-          <span className="truncate">{output.name}</span>
-          <span className="shrink-0 tabular-nums" aria-live="polite">
-            Página {page} de {pages}
-          </span>
-        </div>
-        <div ref={scrollRef} onScroll={onScroll} className="max-h-[70vh] overflow-y-auto p-3 md:p-6 lg:max-h-[calc(100svh-14rem)]" tabIndex={0} aria-label="Contenido del documento">
-          <article className="mx-auto min-h-[60vh] max-w-[720px] rounded-sm bg-paper px-6 py-8 shadow-md md:px-12 md:py-12">
-            {error ? (
-              <ErrorState title="No pudimos mostrar la vista previa" description={error} onRetry={() => void load()} className="border-0 font-sans" />
-            ) : blocks ? (
-              <DocPreview blocks={blocks} hideNotice={DRAFT_NOTICE} />
-            ) : (
-              <div className="flex flex-col gap-3 font-sans">
-                <LoadingNote>Preparando la vista previa…</LoadingNote>
-                <Skeleton className="h-6 w-1/2 bg-[#E8F0FF]" />
-                <Skeleton className="h-4 w-full bg-[#E8F0FF]" />
-                <Skeleton className="h-4 w-5/6 bg-[#E8F0FF]" />
-                <Skeleton className="h-4 w-4/6 bg-[#E8F0FF]" />
-              </div>
-            )}
-          </article>
-        </div>
+      <div className="flex items-center justify-between border-b border-border px-4 py-2 text-xs text-muted-foreground">
+        <span className="truncate">{output.name}</span>
+        <span className="shrink-0 tabular-nums" aria-live="polite">
+          Página {page} de {pages}
+        </span>
+      </div>
+      <div ref={scrollRef} onScroll={onScroll} className="max-h-[70vh] overflow-y-auto px-6 py-6 lg:max-h-[calc(100svh-18rem)]" tabIndex={0} aria-label="Contenido del documento">
+        {error ? (
+          <ErrorState title="No pudimos mostrar la vista previa" description={error} onRetry={() => void load()} className="border-0" />
+        ) : blocks ? (
+          <DocPreview blocks={blocks} hideNotice={DRAFT_NOTICE} />
+        ) : (
+          <div className="flex flex-col gap-3">
+            <LoadingNote>Preparando la vista previa…</LoadingNote>
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-4/6" />
+          </div>
+        )}
       </div>
     </section>
   );
@@ -226,16 +298,16 @@ function DownloadButton({ jobId, outputId, defaultFormat }: { jobId: string; out
   const def = FORMAT_OPTIONS.find((f) => f.value === defaultFormat)!;
   return (
     <div className="flex">
-      <Button asChild variant="accent" className="h-11 flex-1 rounded-r-none text-base">
+      <Button asChild size="lg" className="h-10 flex-1 rounded-r-none">
         <a href={api.outputUrl(jobId, outputId, defaultFormat)} download>
-          <DownloadIcon aria-hidden />
-          Descargar
-          <span className="font-normal opacity-90">· {def.short}</span>
+          <DownloadIcon data-icon="inline-start" aria-hidden />
+          Descargar borrador
+          <span className="font-normal opacity-80">· {def.short}</span>
         </a>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="accent" className="h-11 rounded-l-none border-l border-white/30 px-3" aria-label="Elegir formato de descarga">
+          <Button size="lg" className="h-10 rounded-l-none border-l border-primary-foreground/30 px-3" aria-label="Elegir formato de descarga">
             <ChevronDownIcon aria-hidden />
           </Button>
         </DropdownMenuTrigger>
@@ -274,8 +346,8 @@ function EmailButton({ job, outputId, format }: { job: Job; outputId: string; fo
 
   return (
     <>
-      <Button variant="outline" size="lg" onClick={() => setOpen(true)}>
-        <MailIcon aria-hidden />
+      <Button variant="outline" className="w-full justify-start" onClick={() => setOpen(true)}>
+        <MailIcon data-icon="inline-start" aria-hidden />
         Enviar por correo
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -283,17 +355,15 @@ function EmailButton({ job, outputId, format }: { job: Job; outputId: string; fo
           <form onSubmit={send} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Enviar por correo</DialogTitle>
-              <DialogDescription>
-                Abriremos tu programa de correo con el asunto y el mensaje listos. Descarga el archivo y adjúntalo antes de enviar.
-              </DialogDescription>
+              <DialogDescription>Abriremos tu programa de correo con el asunto y el mensaje listos. Descarga el archivo y adjúntalo antes de enviar.</DialogDescription>
             </DialogHeader>
-            <div className="grid gap-1.5">
-              <Label htmlFor="mail-to">Correo de destino</Label>
+            <Field>
+              <FieldLabel htmlFor="mail-to">Correo de destino</FieldLabel>
               <Input id="mail-to" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nombre@organizacion.com" required autoComplete="email" />
-            </div>
+            </Field>
             <Button asChild variant="outline" className="justify-start">
               <a href={api.outputUrl(job.id, outputId, format)} download>
-                <DownloadIcon aria-hidden />
+                <DownloadIcon data-icon="inline-start" aria-hidden />
                 Descargar el archivo para adjuntarlo (.{ext})
               </a>
             </Button>
@@ -302,7 +372,7 @@ function EmailButton({ job, outputId, format }: { job: Job; outputId: string; fo
                 Cancelar
               </Button>
               <Button type="submit" disabled={!valid}>
-                <MailIcon aria-hidden />
+                <MailIcon data-icon="inline-start" aria-hidden />
                 Abrir mi correo
               </Button>
             </DialogFooter>
@@ -340,14 +410,14 @@ function RegenerateButton({ job }: { job: Job }) {
     <>
       <Button
         variant="outline"
-        size="lg"
+        className="w-full justify-start"
         onClick={() => {
           setParams(initial());
           setOpen(true);
         }}
       >
-        <RefreshCwIcon aria-hidden />
-        Regenerar
+        <RefreshCwIcon data-icon="inline-start" aria-hidden />
+        Regenerar con otros ajustes
       </Button>
       <Sheet open={open} onOpenChange={(o) => !busy && setOpen(o)}>
         <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
@@ -359,54 +429,27 @@ function RegenerateButton({ job }: { job: Job }) {
             <ParamsFields value={params} onChange={setParams} idPrefix="regen" compact />
           </div>
           <SheetFooter className="border-t">
-            <Button variant="accent" size="lg" className="h-10" onClick={() => void submit()} disabled={busy}>
+            <Button size="lg" className="h-10" onClick={() => void submit()} disabled={busy}>
               {busy ? <LoaderIcon className="animate-spin" aria-hidden /> : <RefreshCwIcon aria-hidden />}
-              Generar nueva versión
+              {busy ? "Generando la nueva versión…" : "Generar nueva versión"}
             </Button>
           </SheetFooter>
-          {busy && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-navy/85 text-white" role="status" aria-live="assertive">
-              <LoaderIcon className="size-8 animate-spin" aria-hidden />
-              <p className="font-semibold">Generando una nueva versión</p>
-              <p className="text-sm text-white/80">Te llevaremos al avance en un momento.</p>
-            </div>
-          )}
         </SheetContent>
       </Sheet>
     </>
   );
 }
 
-function DataCard({ job, output }: { job: Job; output: GeneratedOutput }) {
-  const ms = job.startedAt && job.finishedAt ? new Date(job.finishedAt).getTime() - new Date(job.startedAt).getTime() : NaN;
-  const rows: Array<[string, string]> = [
-    ["Archivos fuente", String(job.files.length)],
-    ["Páginas", String(output.pages ?? 1)],
-    ["Tiempo", duration(ms)],
-    ["Nivel", job.params.level ? LEVEL_LABELS[job.params.level] : "Equilibrado"],
-    ["Plantilla", output.templateName],
-    ["Versión", `${output.version} · ${dateTime(output.createdAt)}`],
-  ];
+function StatRow({ label, value }: { label: string; value: string }) {
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle className="font-semibold">Datos del documento</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          {rows.map(([k, v]) => (
-            <div key={k} className={cn("min-w-0", k === "Versión" || k === "Plantilla" ? "col-span-2 sm:col-span-1" : undefined)}>
-              <dt className="text-xs text-muted-foreground">{k}</dt>
-              <dd className="truncate font-medium text-foreground">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{value}</dd>
+    </div>
   );
 }
 
-function FeedbackCard({ job, onChange }: { job: Job; onChange: (j: Job) => void }) {
+function FeedbackRow({ job, onChange }: { job: Job; onChange: (j: Job) => void }) {
   const [busy, setBusy] = useState(false);
   const rating = job.feedback?.rating;
   const rate = async (r: "up" | "down") => {
@@ -421,28 +464,26 @@ function FeedbackCard({ job, onChange }: { job: Job; onChange: (j: Job) => void 
     }
   };
   return (
-    <Card size="sm">
-      <CardContent className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-foreground">¿Te sirvió este documento?</p>
-        <div className="flex gap-1" role="group" aria-label="Valorar el documento">
-          <Button variant={rating === "up" ? "default" : "outline"} size="icon" aria-label="Me sirvió" aria-pressed={rating === "up"} disabled={busy} onClick={() => void rate("up")}>
-            <ThumbsUpIcon aria-hidden />
-          </Button>
-          <Button variant={rating === "down" ? "default" : "outline"} size="icon" aria-label="No me sirvió" aria-pressed={rating === "down"} disabled={busy} onClick={() => void rate("down")}>
-            <ThumbsDownIcon aria-hidden />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2.5">
+      <span className="text-sm text-muted-foreground">¿El borrador te resultó útil?</span>
+      <div className="flex items-center gap-1" role="group" aria-label="Valorar el documento">
+        <Button variant={rating === "up" ? "default" : "ghost"} size="icon-sm" aria-label="Útil" aria-pressed={rating === "up"} disabled={busy} onClick={() => void rate("up")}>
+          <ThumbsUpIcon aria-hidden />
+        </Button>
+        <Button variant={rating === "down" ? "default" : "ghost"} size="icon-sm" aria-label="No útil" aria-pressed={rating === "down"} disabled={busy} onClick={() => void rate("down")}>
+          <ThumbsDownIcon aria-hidden />
+        </Button>
+      </div>
+    </div>
   );
 }
 
 function SourcesCard({ job }: { job: Job }) {
   return (
-    <Collapsible className="rounded-xl bg-card ring-1 ring-foreground/10">
-      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 rounded-xl px-3 py-3 text-left text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Collapsible className="rounded-xl border border-border bg-card">
+      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
         Ver archivos fuente ({job.files.length})
-        <ChevronDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+        <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="flex flex-col gap-1 px-3 pb-3">
@@ -455,7 +496,7 @@ function SourcesCard({ job }: { job: Job }) {
                 className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <FileKindIcon name={f.name} className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-link">{f.name}</span>
+                <span className="min-w-0 flex-1 truncate text-primary">{f.name}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">{fileSize(f.size)}</span>
                 <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="sr-only">(se abre en una pestaña nueva)</span>
@@ -483,7 +524,7 @@ function FailedVariant({ job, canEdit, onShowPrevious, onRetried }: { job: Job; 
   };
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl break-words text-foreground">{job.name}</h1>
+      <h1 className="font-heading text-2xl font-semibold tracking-tight break-words text-foreground">{job.name}</h1>
       <ErrorState
         title="No pudimos generar este documento"
         description={job.error ?? "El proceso se detuvo antes de terminar."}

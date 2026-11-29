@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { api, type Job, type JobStep } from "@capabase/core/client";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { ErrorState } from "@/components/app/error-state";
-import { LoadingNote } from "@/components/app/page-header";
+import { LoadingNote, PageHeader } from "@/components/app/page-header";
 import { useSession } from "@/components/app/session-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,7 +52,7 @@ function Process() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const formato = useSearchParams().get("formato");
-  const { canEdit } = useSession();
+  const { org, canEdit } = useSession();
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -72,7 +72,7 @@ function Process() {
         router.replace(resultHref);
       } else if (statusGroup(j.status) === "borrador") {
         leaving.current = true;
-        router.replace(`/nuevo?paso=3&id=${j.id}`);
+        router.replace(`/nuevo?paso=4&id=${j.id}`);
       }
     } catch (e) {
       setError((e as Error).message);
@@ -122,7 +122,7 @@ function Process() {
 
   if (error && !job) {
     return (
-      <div className="mx-auto max-w-3xl p-4 md:p-8">
+      <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
         <ErrorState title="No pudimos consultar el avance" description={error} onRetry={() => void poll()} preserved />
       </div>
     );
@@ -130,7 +130,7 @@ function Process() {
 
   if (!job) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-8">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8 md:px-6">
         <LoadingNote>Consultando el avance de tu documento…</LoadingNote>
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-64 w-full rounded-xl" />
@@ -141,38 +141,65 @@ function Process() {
   const failed = group === "error";
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 md:p-8">
-      <div>
-        <p className="text-sm text-muted-foreground">{failed ? "No se completó" : "Preparando tu documento"}</p>
-        <h1 className="mt-1 text-2xl break-words text-foreground md:text-3xl">{job.name}</h1>
-      </div>
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 md:px-6">
+      <PageHeader eyebrow={failed ? "No se completó" : "Preparando tu documento"} title={job.name} />
 
       <Card>
         <CardContent className="flex flex-col gap-6 py-2">
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-foreground">{failed ? "Proceso detenido" : "Avance"}</span>
-              <span className="font-bold text-foreground tabular-nums" aria-hidden>
+              <span className="font-medium text-foreground">{failed ? "Proceso detenido" : "Procesando…"}</span>
+              <span className="text-muted-foreground tabular-nums" aria-hidden>
                 {job.progress}%
               </span>
             </div>
-            <Progress value={job.progress} aria-label={`Avance: ${job.progress}%`} className={cn("h-2.5", failed && "[&>*]:bg-destructive")} />
-            {!failed && (
-              <p className="text-sm text-muted-foreground" aria-live="polite">
-                {remaining}
-              </p>
-            )}
+            <Progress value={job.progress} aria-label={`Avance: ${job.progress}%`} className={cn("h-1.5", failed && "[&>*]:bg-destructive")} />
           </div>
 
-          <ol className="flex flex-col" aria-label="Pasos del proceso">
-            {job.steps.map((s, i) => (
-              <TimelineStep key={s.id} step={s} last={i === job.steps.length - 1} />
+          <ol className="flex flex-col gap-3" aria-label="Pasos del proceso">
+            {job.steps.map((s) => (
+              <StepRow key={s.id} step={s} />
             ))}
           </ol>
+
+          {!failed && (
+            <div className="rounded-lg bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground">
+              <p className="font-medium text-foreground" aria-live="polite">
+                {remaining}
+              </p>
+              <p className="mt-0.5">
+                Puedes volver al inicio mientras trabajamos.
+                {org.settings.notifyByEmail ? " Te avisaremos por correo cuando el borrador esté listo." : " El documento aparecerá en el inicio cuando el borrador esté listo."}
+              </p>
+            </div>
+          )}
+
+          {!failed && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline">
+                  <Link href="/dashboard">
+                    <HouseIcon data-icon="inline-start" aria-hidden />
+                    Volver al inicio
+                  </Link>
+                </Button>
+                {canEdit && (
+                  <Button variant="ghost" onClick={() => setCancelOpen(true)}>
+                    <XIcon data-icon="inline-start" aria-hidden />
+                    Cancelar
+                  </Button>
+                )}
+              </div>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="size-2 animate-pulse rounded-full bg-success" aria-hidden />
+                Procesando en el espacio privado de {org.name}
+              </span>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {failed ? (
+      {failed && (
         <div role="alert" className="flex flex-col gap-4 rounded-xl border border-destructive/30 bg-card p-5">
           <div className="flex items-start gap-3">
             <TriangleAlertIcon className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />
@@ -201,28 +228,6 @@ function Process() {
             </Button>
           </div>
         </div>
-      ) : (
-        <>
-          <Card className="bg-muted dark:bg-card">
-            <CardContent className="py-1">
-              <p className="text-sm text-foreground">Puedes volver al inicio mientras trabajamos. Te avisaremos cuando esté listo.</p>
-            </CardContent>
-          </Card>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="lg">
-              <Link href="/dashboard">
-                <HouseIcon aria-hidden />
-                Volver al inicio
-              </Link>
-            </Button>
-            {canEdit && (
-              <Button variant="outline" size="lg" onClick={() => setCancelOpen(true)}>
-                <XIcon aria-hidden />
-                Cancelar
-              </Button>
-            )}
-          </div>
-        </>
       )}
 
       <ConfirmDialog
@@ -240,46 +245,29 @@ function Process() {
   );
 }
 
-function TimelineStep({ step, last }: { step: JobStep; last: boolean }) {
+function StepRow({ step }: { step: JobStep }) {
   const STATUS_TEXT: Record<JobStep["status"], string> = { hecho: "hecho", en_curso: "en curso", pendiente: "pendiente", error: "con error" };
+  const done = step.status === "hecho";
+  const inProgress = step.status === "en_curso";
+  const failed = step.status === "error";
   return (
-    <li className="relative flex gap-3 pb-5 last:pb-0" aria-current={step.status === "en_curso" ? "step" : undefined}>
-      {!last && <span className={cn("absolute top-8 left-[15px] h-[calc(100%-2rem)] w-0.5", step.status === "hecho" ? "bg-primary" : "bg-border")} aria-hidden />}
-      <span
-        className={cn(
-          "relative flex size-8 shrink-0 items-center justify-center rounded-full border-2",
-          step.status === "hecho" && "border-primary bg-primary text-primary-foreground",
-          step.status === "en_curso" && "border-accent bg-card text-accent",
-          step.status === "pendiente" && "border-border bg-card text-muted-foreground",
-          step.status === "error" && "border-destructive bg-destructive text-white",
-        )}
-        aria-hidden
-      >
-        {step.status === "hecho" ? (
-          <CheckIcon className="size-4" />
-        ) : step.status === "en_curso" ? (
-          <LoaderIcon className="size-4 animate-spin" />
-        ) : step.status === "error" ? (
-          <XIcon className="size-4" />
+    <li className="flex items-start gap-3" aria-current={inProgress ? "step" : undefined}>
+      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center" aria-hidden>
+        {done ? (
+          <CheckIcon className="size-4 text-success" />
+        ) : inProgress ? (
+          <LoaderIcon className="size-4 animate-spin text-primary" />
+        ) : failed ? (
+          <XIcon className="size-4 text-destructive" />
         ) : (
-          <CircleIcon className="size-2.5 fill-current" />
+          <CircleIcon className="size-3.5 text-muted-foreground/40" />
         )}
       </span>
-      <div className="pt-1">
-        <p
-          className={cn(
-            "text-sm",
-            step.status === "en_curso" && "font-semibold text-foreground",
-            step.status === "hecho" && "text-foreground",
-            step.status === "pendiente" && "text-muted-foreground",
-            step.status === "error" && "font-semibold text-destructive",
-          )}
-        >
-          {step.label}
-          {step.status === "en_curso" && <span className="animate-pulse">…</span>}
-        </p>
-        <p className="sr-only">Estado: {STATUS_TEXT[step.status]}</p>
-      </div>
+      <span className={cn("text-sm", done && "text-muted-foreground", inProgress && "font-medium text-foreground", failed && "font-medium text-destructive", step.status === "pendiente" && "text-muted-foreground/60")}>
+        {step.label}
+        {inProgress && <span className="animate-pulse">…</span>}
+      </span>
+      <span className="sr-only">Estado: {STATUS_TEXT[step.status]}</span>
     </li>
   );
 }

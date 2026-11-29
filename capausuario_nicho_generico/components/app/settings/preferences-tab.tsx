@@ -9,7 +9,7 @@ import { LoadingNote } from "@/components/app/page-header";
 import { useSession } from "@/components/app/session-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -86,8 +86,8 @@ export function PreferencesTab() {
             </p>
           )}
           <div className="grid gap-6 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="pr-lang">Idioma de los documentos</Label>
+            <Field>
+              <FieldLabel htmlFor="pr-lang">Idioma de los documentos</FieldLabel>
               <Select value={settings.language} onValueChange={(v) => set("language", v)} disabled={disabled}>
                 <SelectTrigger id="pr-lang" className="w-full">
                   <SelectValue />
@@ -100,9 +100,9 @@ export function PreferencesTab() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="pr-format">Formato de descarga predeterminado</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="pr-format">Formato de descarga predeterminado</FieldLabel>
               <Select value={settings.defaultFormat} onValueChange={(v) => set("defaultFormat", v as OrgSettings["defaultFormat"])} disabled={disabled}>
                 <SelectTrigger id="pr-format" className="w-full">
                   <SelectValue />
@@ -115,9 +115,9 @@ export function PreferencesTab() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="pr-level">Nivel de procesamiento predeterminado</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="pr-level">Nivel de procesamiento predeterminado</FieldLabel>
               <Select value={settings.defaultLevel} onValueChange={(v) => set("defaultLevel", v as ProcessingLevel)} disabled={disabled}>
                 <SelectTrigger id="pr-level" className="w-full">
                   <SelectValue />
@@ -130,11 +130,11 @@ export function PreferencesTab() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="flex items-center justify-between gap-4 rounded-lg border p-3 sm:self-end">
+            </Field>
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3 sm:self-end">
               <div>
-                <Label htmlFor="pr-notify">Avisarme por correo</Label>
-                <p className="text-xs text-muted-foreground">Cuando un documento esté listo.</p>
+                <FieldLabel htmlFor="pr-notify">Avisarme por correo</FieldLabel>
+                <FieldDescription className="text-xs">Cuando un documento esté listo.</FieldDescription>
               </div>
               <Switch id="pr-notify" checked={settings.notifyByEmail} onCheckedChange={(v) => set("notifyByEmail", v)} disabled={disabled} />
             </div>
@@ -142,23 +142,19 @@ export function PreferencesTab() {
         </CardContent>
       </Card>
 
-      <Card className="bg-navy text-white ring-0 dark:ring-1 dark:ring-white/15">
+      <Card className="border-primary/20 bg-accent/40 shadow-none ring-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-semibold">
-            <ShieldCheckIcon className="size-5 text-accent" aria-hidden />
+            <ShieldCheckIcon className="size-5 text-primary" aria-hidden />
             Privacidad
           </CardTitle>
-          <CardDescription className="text-white/80">
-            Tus documentos son tuyos. Se guardan en un espacio privado y cifrado de tu organización, y no los usamos para entrenar modelos.
-          </CardDescription>
+          <CardDescription>Tus documentos son tuyos. Se guardan en un espacio privado y cifrado de tu organización, y no los usamos para entrenar modelos.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid max-w-xs gap-1.5">
-            <Label htmlFor="pr-retention" className="text-white">
-              Conservar documentos durante
-            </Label>
+          <Field className="max-w-xs">
+            <FieldLabel htmlFor="pr-retention">Conservar documentos durante</FieldLabel>
             <Select value={retention} onValueChange={(v) => set("retentionDays", Number(v))} disabled={disabled}>
-              <SelectTrigger id="pr-retention" className="w-full bg-white text-[#1F2937] dark:bg-white dark:text-[#1F2937] dark:hover:bg-white">
+              <SelectTrigger id="pr-retention" className="w-full bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -169,14 +165,14 @@ export function PreferencesTab() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-white/80">Pasado ese plazo, los documentos y sus archivos se eliminan. Indefinido los conserva hasta que los elimines.</p>
-          </div>
+            <FieldDescription className="text-xs">Pasado ese plazo, los documentos y sus archivos se eliminan. Indefinido los conserva hasta que los elimines.</FieldDescription>
+          </Field>
         </CardContent>
       </Card>
 
       {isAdmin && (
         <div className="flex justify-end">
-          <Button type="submit" variant="accent" size="lg" disabled={busy}>
+          <Button type="submit" size="lg" disabled={busy}>
             {busy ? <LoaderIcon className="animate-spin" aria-hidden /> : <SaveIcon aria-hidden />}
             {busy ? "Guardando…" : "Guardar preferencias"}
           </Button>

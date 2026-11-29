@@ -17,9 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,20 +39,21 @@ export default function MantenedoresPage() {
   const catalogs = pack.catalogs;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
+        eyebrow="Estudio"
         title="Mantenedores"
         description="Los datos fijos que alimentan cada escritura y que no vienen en los insumos de la operación."
       />
-      <Alert>
-        <Info aria-hidden />
+      <Alert className="border-border bg-card">
+        <Info className="text-link" aria-hidden />
         <AlertDescription>
           Cada cambio crea una nueva versión del ítem. Las escrituras anteriores conservan los datos con que se hicieron; las siguientes usan la versión vigente.
         </AlertDescription>
       </Alert>
       {catalogs.length ? (
         <Tabs defaultValue={catalogs[0].id}>
-          <TabsList>
+          <TabsList className="h-auto">
             {catalogs.map((c) => (
               <TabsTrigger key={c.id} value={c.id}>
                 {c.name}
@@ -93,10 +92,13 @@ function CatalogPanel({ def }: { def: CatalogDef }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <p className="max-w-2xl text-sm text-muted-foreground">{def.description}</p>
+        <div className="max-w-2xl">
+          <h2 className="font-bold text-primary">{def.name}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{def.description}</p>
+        </div>
         {canEdit ? (
-          <Button variant="brand" onClick={() => setEditing("new")}>
-            <Plus aria-hidden /> Agregar {def.singular.toLowerCase()}
+          <Button variant="brand" className="shrink-0" onClick={() => setEditing("new")}>
+            <Plus data-icon="inline-start" aria-hidden /> Agregar {def.singular.toLowerCase()}
           </Button>
         ) : null}
       </div>
@@ -113,7 +115,7 @@ function CatalogPanel({ def }: { def: CatalogDef }) {
           action={canEdit ? <Button variant="brand" onClick={() => setEditing("new")}>Agregar {def.singular.toLowerCase()}</Button> : null}
         />
       ) : (
-        <Card className="py-0">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -131,14 +133,14 @@ function CatalogPanel({ def }: { def: CatalogDef }) {
             <TableBody>
               {items.data.map((it) => (
                 <TableRow key={it.id}>
-                  <TableCell className="max-w-[16rem] pl-4 font-medium whitespace-normal">{it.data[def.titleField]}</TableCell>
+                  <TableCell className="max-w-[16rem] pl-4 font-semibold whitespace-normal text-primary">{it.data[def.titleField]}</TableCell>
                   {columns.map((c) => (
                     <TableCell key={c.key} className="hidden md:table-cell">
                       {c.type === "rut" ? formatRut(it.data[c.key]) : it.data[c.key] || <span className="text-muted-foreground">Sin dato</span>}
                     </TableCell>
                   ))}
                   <TableCell>
-                    <Badge variant="outline">v{it.version}</Badge>
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-primary">v{it.version}</span>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{formatDateTime(it.updatedAt)}</TableCell>
                   <TableCell className="pr-4">
@@ -175,7 +177,7 @@ function CatalogPanel({ def }: { def: CatalogDef }) {
               ))}
             </TableBody>
           </Table>
-        </Card>
+        </div>
       )}
 
       <ItemDialog

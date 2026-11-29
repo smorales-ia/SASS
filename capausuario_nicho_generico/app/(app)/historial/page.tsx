@@ -5,22 +5,17 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeftIcon, ChevronRightIcon, FilePlus2Icon, FilterXIcon, HistoryIcon, SearchIcon } from "lucide-react";
 import { api, type JobSummary } from "@capabase/core/client";
-import { EmptyState } from "@/components/app/empty-state";
 import { ErrorState } from "@/components/app/error-state";
-import { JobActions } from "@/components/app/job-actions";
+import { JobRow } from "@/components/app/job-row";
 import { LoadingNote, PageHeader } from "@/components/app/page-header";
 import { useSession } from "@/components/app/session-provider";
-import { StatusBadge } from "@/components/app/status-badge";
-import { TemplateIcon } from "@/components/app/template-icon";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { dateTime, relativeTime } from "@/lib/format";
-import { jobHref, STATUS_GROUPS, type StatusGroup } from "@/lib/jobs";
+import { STATUS_GROUPS, type StatusGroup } from "@/lib/jobs";
 import { usePack } from "@/lib/use-pack";
 
 const PAGE_SIZE = 10;
@@ -111,6 +106,7 @@ function History() {
   const forcedEmpty = demo === "vacio";
   const templates = (pack?.templates ?? []).filter((t) => !t.hidden);
   const templateIcon = (id: string) => pack?.templates.find((t) => t.id === id)?.icon;
+  const jobNoun = pack?.branding.jobNoun ?? { singular: "documento", plural: "documentos" };
 
   let content: React.ReactNode;
   if (forcedError || (error && !loading)) {
@@ -126,109 +122,60 @@ function History() {
       />
     );
   } else if (loading && !data) {
-    content = <TableSkeleton />;
+    content = <ListSkeleton />;
   } else if (forcedEmpty || (data && data.total === 0 && !filtered)) {
     content = (
-      <EmptyState
-        icon={HistoryIcon}
-        title="Tu historial está vacío"
-        description="Aquí aparecerán todos los documentos que generes."
-        action={
-          canEdit && (
-            <Button asChild variant="accent" className="h-10 px-4">
-              <Link href="/nuevo">
-                <FilePlus2Icon aria-hidden />
-                Nuevo documento
+      <Empty className="rounded-xl border border-dashed border-border bg-card/60 py-12">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <HistoryIcon />
+          </EmptyMedia>
+          <EmptyTitle>Tu historial está vacío</EmptyTitle>
+          <EmptyDescription>Aquí aparecerán todos los {jobNoun.plural} de tu organización.</EmptyDescription>
+        </EmptyHeader>
+        {canEdit && (
+          <EmptyContent>
+            <Button asChild>
+              <Link href="/plantillas">
+                <FilePlus2Icon data-icon="inline-start" aria-hidden />
+                Nuevo {jobNoun.singular}
               </Link>
             </Button>
-          )
-        }
-      />
+          </EmptyContent>
+        )}
+      </Empty>
     );
   } else if (data && data.total === 0) {
     content = (
-      <EmptyState
-        icon={FilterXIcon}
-        title="No hay resultados con estos filtros"
-        description="Prueba con otros filtros o límpialos para ver todo tu historial."
-        action={
+      <Empty className="rounded-xl border border-dashed border-border bg-card/60 py-12">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FilterXIcon />
+          </EmptyMedia>
+          <EmptyTitle>Sin resultados</EmptyTitle>
+          <EmptyDescription>No encontramos {jobNoun.plural} que coincidan con tu búsqueda. Ajusta los filtros o límpialos para ver todo.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
           <Button variant="outline" onClick={clear}>
-            Limpiar
+            Limpiar filtros
           </Button>
-        }
-      />
+        </EmptyContent>
+      </Empty>
     );
   } else if (data) {
     content = (
       <div className="flex flex-col gap-4" aria-busy={loading}>
-        {/* Escritorio: tabla */}
-        <Card className="hidden py-0 md:flex">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-4">Nombre</TableHead>
-                <TableHead>Plantilla</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead>Fecha</TableHead>
-                <TableHead className="w-12 pr-4 text-right">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((job) => (
-                <TableRow key={job.id}>
-                  <TableCell className="max-w-72 pl-4">
-                    <Link href={jobHref(job)} className="flex items-center gap-2 font-medium text-foreground hover:text-link focus-visible:underline focus-visible:outline-none">
-                      <TemplateIcon name={templateIcon(job.templateId)} className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate">{job.name}</span>
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{job.templateName}</TableCell>
-                  <TableCell>
-                    <StatusBadge status={job.status} />
-                  </TableCell>
-                  <TableCell className="text-muted-foreground" title={dateTime(job.createdAt)}>
-                    {relativeTime(job.createdAt)}
-                  </TableCell>
-                  <TableCell className="pr-4 text-right">
-                    <JobActions job={job} onDeleted={onDeleted} showRegenerate />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-
-        {/* Móvil: tarjetas apiladas */}
-        <ul className="flex flex-col gap-3 md:hidden">
+        <ul className="flex flex-col gap-3">
           {data.items.map((job) => (
             <li key={job.id}>
-              <Card className="relative gap-2 p-4">
-                <div className="flex items-start gap-2">
-                  <TemplateIcon name={templateIcon(job.templateId)} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0 flex-1">
-                    <Link href={jobHref(job)} className="line-clamp-2 font-semibold text-foreground after:absolute after:inset-0 after:content-['']">
-                      {job.name}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">{job.templateName}</p>
-                  </div>
-                  <div className="relative z-10 -mt-1 -mr-1">
-                    <JobActions job={job} onDeleted={onDeleted} showRegenerate />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <StatusBadge status={job.status} />
-                  <span className="text-xs text-muted-foreground">{relativeTime(job.createdAt)}</span>
-                </div>
-              </Card>
+              <JobRow job={job} icon={templateIcon(job.templateId)} onDeleted={onDeleted} showRegenerate />
             </li>
           ))}
         </ul>
 
         <nav className="flex items-center justify-between gap-2" aria-label="Paginación">
           <p className="text-sm text-muted-foreground">
-            {data.total === 1 ? "1 documento" : `${data.total} documentos`} · Página {page} de {totalPages}
+            {data.total === 1 ? `1 ${jobNoun.singular}` : `${data.total} ${jobNoun.plural}`} · Página {page} de {totalPages}
           </p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setPage(page - 1)} disabled={page <= 1 || loading} aria-label="Página anterior">
@@ -246,86 +193,89 @@ function History() {
   }
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-8">
-      <PageHeader title="Historial" description="Todos los documentos de tu organización." />
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:px-6 md:py-10">
+      <PageHeader
+        title="Historial"
+        description={`Todos los ${jobNoun.plural} de tu organización.`}
+        actions={
+          canEdit && (
+            <Button asChild size="lg">
+              <Link href="/plantillas">
+                <FilePlus2Icon data-icon="inline-start" aria-hidden />
+                Nuevo {jobNoun.singular}
+              </Link>
+            </Button>
+          )
+        }
+      />
 
-      <Card className="gap-3 p-4">
-        <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
-          <div className="grid gap-1.5">
-            <Label htmlFor="h-search">Buscar por nombre</Label>
-            <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input id="h-search" type="search" value={filters.q} onChange={(e) => update({ q: e.target.value })} placeholder="Nombre del documento" className="pl-9" />
-            </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input type="search" value={filters.q} onChange={(e) => update({ q: e.target.value })} placeholder="Buscar por nombre" aria-label="Buscar por nombre" className="h-9 bg-card pl-9" />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="h-type">Tipo</Label>
-            <Select value={filters.template} onValueChange={(v) => update({ template: v })}>
-              <SelectTrigger id="h-type" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>Todos los tipos</SelectItem>
-                {templates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="h-status">Estado</Label>
-            <Select value={filters.status} onValueChange={(v) => update({ status: v as Filters["status"] })}>
-              <SelectTrigger id="h-status" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>Todos los estados</SelectItem>
-                {(Object.keys(STATUS_GROUPS) as StatusGroup[]).map((g) => (
-                  <SelectItem key={g} value={g}>
-                    {STATUS_GROUPS[g].label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Select value={filters.template} onValueChange={(v) => update({ template: v })}>
+            <SelectTrigger className="h-9 bg-card sm:w-56" aria-label="Filtrar por plantilla">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Todas las plantillas</SelectItem>
+              {templates.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filters.status} onValueChange={(v) => update({ status: v as Filters["status"] })}>
+            <SelectTrigger className="h-9 bg-card sm:w-48" aria-label="Filtrar por estado">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Todos los estados</SelectItem>
+              {(Object.keys(STATUS_GROUPS) as StatusGroup[]).map((g) => (
+                <SelectItem key={g} value={g}>
+                  {STATUS_GROUPS[g].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid gap-1.5">
-            <Label htmlFor="h-from">Desde</Label>
-            <Input id="h-from" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} className="w-40" />
+            <Label htmlFor="h-from" className="text-xs text-muted-foreground">
+              Desde
+            </Label>
+            <Input id="h-from" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} className="h-9 w-40 bg-card" />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="h-to">Hasta</Label>
-            <Input id="h-to" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} className="w-40" />
+            <Label htmlFor="h-to" className="text-xs text-muted-foreground">
+              Hasta
+            </Label>
+            <Input id="h-to" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} className="h-9 w-40 bg-card" />
           </div>
-          <Button variant="ghost" onClick={clear} disabled={!filtered} className="ml-auto">
-            <FilterXIcon aria-hidden />
-            Limpiar filtros
-          </Button>
+          {filtered && (
+            <Button variant="ghost" onClick={clear} className="ml-auto">
+              <FilterXIcon data-icon="inline-start" aria-hidden />
+              Limpiar filtros
+            </Button>
+          )}
         </div>
-      </Card>
+      </div>
 
       {content}
     </div>
   );
 }
 
-function TableSkeleton() {
+function ListSkeleton() {
   return (
     <div className="flex flex-col gap-3">
       <LoadingNote>Cargando tu historial…</LoadingNote>
-      <Card className="gap-0 py-0">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className="flex items-center gap-4 border-b px-4 py-3 last:border-0">
-            <Skeleton className="h-4 flex-[2]" />
-            <Skeleton className="hidden h-4 flex-1 md:block" />
-            <Skeleton className="h-5 w-16 rounded-full" />
-            <Skeleton className="hidden h-4 w-20 md:block" />
-          </div>
-        ))}
-      </Card>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Skeleton key={i} className="h-24 rounded-xl" />
+      ))}
     </div>
   );
 }

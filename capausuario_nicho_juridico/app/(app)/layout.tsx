@@ -10,11 +10,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       <TrailProvider>
-        <SidebarProvider>
+        <SidebarProvider defaultOpen>
           <AppSidebar />
           <SidebarInset className="min-w-0 bg-background">
             <AppHeader />
-            <main id="contenido" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <main id="contenido" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
               {children}
             </main>
           </SidebarInset>

@@ -17,7 +17,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/app/page-header";
@@ -52,14 +51,15 @@ export default function PlantillasPage() {
   const templates = useResource(() => api.listTemplates());
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
+        eyebrow="Estudio"
         title="Plantillas"
         description="La escritura sale siempre de una plantilla fija: el mismo texto, solo cambian los datos que apruebas. Puedes usar tu propia matriz en Word."
       />
-      <Alert>
-        <ShieldCheck aria-hidden />
-        <AlertTitle>La IA nunca redacta la escritura</AlertTitle>
+      <Alert className="border-border bg-card">
+        <ShieldCheck className="text-link" aria-hidden />
+        <AlertTitle>El sistema nunca redacta la escritura</AlertTitle>
         <AlertDescription>Con los mismos datos aprobados, la escritura generada es idéntica cada vez.</AlertDescription>
       </Alert>
 
@@ -132,22 +132,14 @@ function TemplateCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold">
+        <CardTitle className="flex flex-wrap items-center gap-2 text-base font-bold text-primary">
           {t.name}
           {t.custom ? (
-            <Badge variant="outline" className="border-gold/50 bg-gold-soft font-sans text-gold-ink">
-              Tu plantilla
-            </Badge>
+            <span className="rounded-md bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-ink">Tu plantilla</span>
           ) : (
-            <Badge variant="outline" className="font-sans">
-              Plantilla base
-            </Badge>
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-primary">Plantilla base</span>
           )}
-          {t.hidden ? (
-            <Badge variant="outline" className="font-sans text-muted-foreground">
-              Se genera junto con la escritura
-            </Badge>
-          ) : null}
+          {t.hidden ? <span className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">Se genera junto con la escritura</span> : null}
         </CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
@@ -174,7 +166,7 @@ function TemplateCard({
         ) : null}
         {isAdmin ? (
           <>
-            <Button size="sm" onClick={() => inputRef.current?.click()} disabled={uploading}>
+            <Button size="sm" variant="brand" onClick={() => inputRef.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
               {uploading ? "Validando la plantilla…" : "Subir mi matriz (.docx)"}
             </Button>
@@ -253,7 +245,7 @@ function TagReference() {
   return (
     <Card className="h-fit">
       <CardHeader>
-        <CardTitle className="font-heading text-lg font-semibold">Referencia de etiquetas</CardTitle>
+        <CardTitle className="text-base font-bold text-primary">Referencia de etiquetas</CardTitle>
         <CardDescription>
           Escribe las etiquetas entre llaves en tu Word, tal cual aparecen aquí. Un dato ausente sale como “______” para completarlo a mano; nunca se inventa. Haz clic en una etiqueta para copiarla.
         </CardDescription>

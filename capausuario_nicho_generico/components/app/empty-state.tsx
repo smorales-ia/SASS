@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
@@ -12,13 +13,15 @@ interface EmptyStateProps {
 /** Estado vacío: ícono suave, título, subtítulo y una acción */
 export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card px-6 py-12 text-center", className)}>
-      <div className="flex size-14 items-center justify-center rounded-full bg-muted text-primary dark:text-foreground" aria-hidden>
-        <Icon className="size-7" />
-      </div>
-      <h2 className="text-lg font-bold text-foreground">{title}</h2>
-      {description && <p className="max-w-md text-sm text-muted-foreground">{description}</p>}
-      {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
-    </div>
+    <Empty className={cn("rounded-xl border border-dashed border-border bg-card/60 py-12", className)}>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon />
+        </EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
+      </EmptyHeader>
+      {action && <EmptyContent className="flex-row flex-wrap justify-center">{action}</EmptyContent>}
+    </Empty>
   );
 }
