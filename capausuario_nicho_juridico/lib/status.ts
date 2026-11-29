@@ -9,8 +9,8 @@ export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
   extrayendo: "Leyendo datos",
   pendiente_revision: "Por revisar",
   aprobada: "Aprobada",
-  generando: "Generando escritura",
-  generada: "Escritura lista",
+  generando: "Generando",
+  generada: "Lista",
   cancelada: "Cancelada",
   error_extraccion: "Error al leer",
   error_generacion: "Error al generar",
@@ -37,13 +37,19 @@ export const STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: "borrador,documentos_cargados", label: "Esperando insumos" },
   { value: "extrayendo,generando", label: "En proceso" },
   { value: "pendiente_revision,aprobada", label: "Por revisar" },
-  { value: "generada", label: "Escritura lista" },
+  { value: "generada", label: "Listas" },
   { value: "error_extraccion,error_generacion", label: "Con error" },
-  { value: "cancelada", label: "Cancelada" },
+  { value: "cancelada", label: "Canceladas" },
 ];
 
+/** Documento que produce cada plantilla, para los rótulos ("Ver escritura", "Ver informe") */
+export function outputLabel(templateId: string | undefined): string {
+  return templateId === "informe-final-cierre" ? "informe" : "escritura";
+}
+
 /** Acción principal que corresponde al estado de la operación */
-export function primaryAction(id: string, status: JobStatus): { label: string; href: string } {
+export function primaryAction(id: string, status: JobStatus, templateId?: string): { label: string; href: string } {
+  const doc = outputLabel(templateId);
   switch (status) {
     case "borrador":
     case "documentos_cargados":
@@ -61,7 +67,7 @@ export function primaryAction(id: string, status: JobStatus): { label: string; h
     case "generando":
       return { label: "Ver avance", href: `/operaciones/${id}` };
     case "generada":
-      return { label: "Ver escritura", href: `/operaciones/${id}` };
+      return { label: `Ver ${doc}`, href: `/operaciones/${id}` };
     default:
       return { label: "Abrir", href: `/operaciones/${id}` };
   }

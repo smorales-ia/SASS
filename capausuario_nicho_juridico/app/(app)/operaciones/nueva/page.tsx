@@ -3,33 +3,50 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, type CatalogItem } from "@capabase/core/client";
-import { ArrowRight, BookOpenCheck, FolderTree, Loader2 } from "lucide-react";
+import { api, type CatalogItem, type PackInfo } from "@capabase/core/client";
+import { ArrowLeft, ArrowRight, BookOpenCheck, Check, FileCheck2, FolderTree, Loader2, Scale, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BottomBar } from "@/components/app/bottom-bar";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
+import { Stepper } from "@/components/app/stepper";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { errorMessage } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
+import { cn } from "@/lib/utils";
 
-const TEMPLATE_ID = "escritura";
+type Template = PackInfo["templates"][number];
+
+const STEPS = [
+  { id: "operacion", label: "Operación" },
+  { id: "insumos", label: "Insumos" },
+  { id: "revision", label: "Lectura y revisión" },
+];
+
+const ICONS: Record<string, typeof Scale> = { Scale, FileCheck: FileCheck2 };
+
+/** La descripción del pack cierra con una nota técnica; la interfaz ya lo dice con sus propias palabras */
+const plainDescription = (d: string) => d.replace(/\s*Plantilla fija: la IA solo lee los datos\.?$/, "");
 
 export default function NuevaOperacionPage() {
   useTrail([{ label: "Operaciones", href: "/operaciones" }, { label: "Nueva operación" }]);
   const router = useRouter();
   const { pack, canEdit } = useSession();
-  const template = pack.templates.find((t) => t.id === TEMPLATE_ID);
+  const templates = pack.templates.filter((t) => !t.hidden);
+  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const template = templates.find((t) => t.id === templateId);
   const requires = template?.requires ?? [];
+  const requiredCatalogs = [...new Set(templates.flatMap((t) => (t.requires ?? []).map((r) => r.catalog)))];
 
   const catalogs = useResource(async () => {
-    const entries = await Promise.all(requires.map(async (r) => [r.catalog, await api.listCatalog(r.catalog)] as const));
+    const entries = await Promise.all(requiredCatalogs.map(async (c) => [c, await api.listCatalog(c)] as const));
     return Object.fromEntries(entries) as Record<string, CatalogItem[]>;
   });
 
@@ -47,15 +64,16 @@ export default function NuevaOperacionPage() {
     const item = catalogs.data?.[catalogId]?.find((i) => i.id === selections[catalogId]);
     return item ? titleOf(catalogId, item) : null;
   };
-  const ready = name.trim().length > 1 && requires.every((r) => selections[r.catalog]);
+  const ready = !!template && name.trim().length > 1 && requires.every((r) => selections[r.catalog]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    if (!ready) return;
+    if (!ready || !template) return;
     setCreating(true);
     setError(null);
     try {
-      const job = await api.createJob({ templateId: TEMPLATE_ID, name: name.trim(), selections });
+      const picked = Object.fromEntries(requires.map((r) => [r.catalog, selections[r.catalog]]));
+      const job = await api.createJob({ templateId: template.id, name: name.trim(), selections: picked });
       toast.success("Operación creada. Ahora entrega los insumos.");
       router.push(`/operaciones/${job.id}/insumos`);
     } catch (err) {
@@ -65,11 +83,9 @@ export default function NuevaOperacionPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        title="Nueva operación"
-        description="Indica quién compra y elige la mutuaria y el proyecto. Con eso se arma la carpeta del comprador y se cargan los datos fijos del proyecto."
-      />
+    <div>
+      <PageHeader eyebrow="Nueva operación" title="Crea tu operación" description="Sigue los pasos: primero la operación, después los insumos y al final la lectura y tu revisión dato por dato." />
+      <Stepper steps={STEPS} current="operacion" className="mt-7 mb-8" />
 
       {!canEdit ? (
         <Alert>
@@ -79,95 +95,171 @@ export default function NuevaOperacionPage() {
         <ErrorState title="No pudimos cargar las mutuarias y los proyectos" error={catalogs.error} onRetry={() => void catalogs.reload()} />
       ) : catalogs.loading && !catalogs.data ? (
         <LoadingState label="Cargando mutuarias y proyectos…" />
-      ) : missing.length ? (
-        <EmptyState
-          icon={BookOpenCheck}
-          title={`Primero agrega ${missing.map((m) => (m.catalog === "mutuarias" ? "una mutuaria" : m.catalog === "proyectos" ? "un proyecto" : m.label.toLowerCase())).join(" y ")}`}
-          description="La escritura toma de los mantenedores al representante del acreedor, los antecedentes del inmueble matriz, los deslindes y las superficies. Sin ellos no se puede crear la operación."
-          action={
-            <Button asChild variant="brand">
-              <Link href="/mantenedores">Ir a Mantenedores</Link>
-            </Button>
-          }
-        />
       ) : (
-        <form onSubmit={create}>
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg font-semibold">Datos de la operación</CardTitle>
-              <CardDescription>Todo esto se puede corregir más adelante en la revisión de datos.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="op-name">Nombre del comprador</Label>
-                <Input
-                  id="op-name"
-                  required
-                  autoFocus
-                  placeholder="Nombre y apellidos, como se usa en la carpeta"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  aria-describedby="op-name-hint"
-                  className="h-10"
-                />
-                <p id="op-name-hint" className="text-xs text-muted-foreground">
-                  Identifica la operación y da nombre a la carpeta del comprador.
-                </p>
-              </div>
-              <div className="grid gap-5 sm:grid-cols-2">
-                {requires.map((r) => (
-                  <div key={r.catalog} className="space-y-1.5">
-                    <Label htmlFor={`sel-${r.catalog}`}>{r.label}</Label>
-                    <Select value={selections[r.catalog] ?? ""} onValueChange={(v) => setSelections((s) => ({ ...s, [r.catalog]: v }))}>
-                      <SelectTrigger id={`sel-${r.catalog}`} className="h-10 w-full data-[size=default]:h-10">
-                        <SelectValue placeholder={`Elige ${r.label.toLowerCase()}`} />
-                      </SelectTrigger>
-                      <SelectContent position="popper">
-                        {(catalogs.data?.[r.catalog] ?? []).map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {titleOf(r.catalog, item)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+        <form onSubmit={create} id="nueva-operacion" className="space-y-8">
+          <section aria-labelledby="h-plantilla">
+            <div className="mb-4">
+              <h2 id="h-plantilla" className="text-xl font-bold text-primary">
+                ¿Qué documento necesitas?
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">Cada plantilla es fija: el sistema solo lee los datos de los insumos y tú los apruebas antes de generar.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Plantilla">
+              {templates.map((t) => (
+                <TemplateCard key={t.id} template={t} active={t.id === templateId} onSelect={() => setTemplateId(t.id)} />
+              ))}
+            </div>
+          </section>
+
+          {missing.length ? (
+            <EmptyState
+              icon={BookOpenCheck}
+              title={`Primero agrega ${missing.map((m) => (m.catalog === "mutuarias" ? "una mutuaria" : m.catalog === "proyectos" ? "un proyecto" : m.label.toLowerCase())).join(" y ")}`}
+              description="La escritura toma de los mantenedores al representante del acreedor, los antecedentes del inmueble matriz, los deslindes y las superficies. Sin ellos no se puede crear la operación."
+              action={
+                <Button asChild variant="brand">
+                  <Link href="/mantenedores">Ir a Mantenedores</Link>
+                </Button>
+              }
+            />
+          ) : (
+            <section aria-labelledby="h-datos" className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+              <Card className="py-0">
+                <CardContent className="flex flex-col gap-5 p-5">
+                  <div>
+                    <h2 id="h-datos" className="font-bold text-primary">
+                      Datos de la operación
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Todo esto se puede corregir más adelante en la revisión de datos.</p>
                   </div>
-                ))}
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="op-name">Nombre del comprador</Label>
+                    <Input id="op-name" required autoFocus placeholder="Nombre y apellidos, como se usa en la carpeta" value={name} onChange={(e) => setName(e.target.value)} aria-describedby="op-name-hint" className="h-10" />
+                    <p id="op-name-hint" className="text-xs text-muted-foreground">
+                      Identifica la operación y da nombre a la carpeta del comprador.
+                    </p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {requires.map((r) => (
+                      <div key={r.catalog} className="flex flex-col gap-2">
+                        <Label htmlFor={`sel-${r.catalog}`}>{r.label}</Label>
+                        <Select value={selections[r.catalog] ?? ""} onValueChange={(v) => setSelections((s) => ({ ...s, [r.catalog]: v }))}>
+                          <SelectTrigger id={`sel-${r.catalog}`} className="h-10 w-full data-[size=default]:h-10">
+                            <SelectValue placeholder={`Elige ${r.label.toLowerCase()}`} />
+                          </SelectTrigger>
+                          <SelectContent position="popper">
+                            {(catalogs.data?.[r.catalog] ?? []).map((item) => (
+                              <SelectItem key={item.id} value={item.id}>
+                                {titleOf(r.catalog, item)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ))}
+                  </div>
+                  {error ? (
+                    <Alert variant="destructive">
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  ) : null}
+                </CardContent>
+              </Card>
+
+              <div className="flex flex-col gap-4">
+                <Card className="py-0">
+                  <CardContent className="p-5">
+                    <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      <FolderTree className="size-4" aria-hidden /> Carpeta del comprador
+                    </p>
+                    <p className="mt-2 text-sm font-medium break-words text-primary">
+                      {[selectedTitle("mutuarias") ?? "Mutuaria", selectedTitle("proyectos") ?? "Proyecto", "Operaciones individuales", name.trim() || "Comprador"].join(" / ")}
+                    </p>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">Si no existe se crea con esta estructura; nunca se duplican las carpetas de la mutuaria ni del proyecto. Los insumos y los documentos generados quedan ahí.</p>
+                  </CardContent>
+                </Card>
+                {template ? (
+                  <Card className="border-0 bg-ink py-0 text-ink-foreground ring-0">
+                    <CardContent className="p-5">
+                      <p className="flex items-center gap-2 text-sm font-semibold">
+                        <ShieldCheck className="size-4 text-gold" aria-hidden /> {template.name}
+                      </p>
+                      <p className="mt-2 text-sm leading-6 text-ink-foreground/80">{plainDescription(template.description)}</p>
+                      {template.inputHint ? (
+                        <p className="mt-3 text-xs text-ink-foreground/70">
+                          <span className="font-semibold text-ink-foreground">Entra:</span> {template.inputHint}
+                        </p>
+                      ) : null}
+                      {template.outputHint ? (
+                        <p className="mt-1 text-xs text-ink-foreground/70">
+                          <span className="font-semibold text-ink-foreground">Sale:</span> {template.outputHint}
+                        </p>
+                      ) : null}
+                    </CardContent>
+                  </Card>
+                ) : null}
               </div>
-              <div className="flex gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
-                <FolderTree className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-medium">Carpeta del comprador</p>
-                  <p className="break-words text-muted-foreground">
-                    {[selectedTitle("mutuarias") ?? "Mutuaria", selectedTitle("proyectos") ?? "Proyecto", "Operaciones individuales", name.trim() || "Comprador"].join(" / ")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">Si no existe se crea con esta estructura; nunca se duplican las carpetas de la mutuaria ni del proyecto.</p>
-                </div>
-              </div>
-              {error ? (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              ) : null}
-            </CardContent>
-            <CardFooter className="flex justify-end gap-2 border-t py-3">
-              <Button asChild variant="ghost">
-                <Link href="/inicio">Cancelar</Link>
-              </Button>
-              <Button type="submit" variant="brand" disabled={!ready || creating}>
-                {creating ? (
-                  <>
-                    <Loader2 className="animate-spin" aria-hidden /> Creando la operación…
-                  </>
-                ) : (
-                  <>
-                    Crear y entregar insumos <ArrowRight aria-hidden />
-                  </>
-                )}
-              </Button>
-            </CardFooter>
-          </Card>
+            </section>
+          )}
         </form>
       )}
+
+      {canEdit ? (
+        <BottomBar note="Todavía no se genera nada: primero entregas los insumos y revisas los datos.">
+          <Button asChild variant="ghost" className="self-start">
+            <Link href="/inicio">
+              <ArrowLeft data-icon="inline-start" aria-hidden /> Salir
+            </Link>
+          </Button>
+          <Button type="submit" form="nueva-operacion" variant="brand" className="h-11 min-w-40" disabled={!ready || creating || !!missing.length}>
+            {creating ? (
+              <>
+                <Loader2 className="animate-spin" aria-hidden /> Creando la operación…
+              </>
+            ) : (
+              <>
+                Crear y entregar insumos <ArrowRight data-icon="inline-end" aria-hidden />
+              </>
+            )}
+          </Button>
+        </BottomBar>
+      ) : null}
     </div>
+  );
+}
+
+function TemplateCard({ template, active, onSelect }: { template: Template; active: boolean; onSelect: () => void }) {
+  const Icon = ICONS[template.icon ?? ""] ?? Scale;
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onSelect}
+      className={cn(
+        "w-full min-w-0 rounded-lg border bg-card p-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "border-brand ring-2 ring-brand/30" : "border-border hover:border-primary/30",
+      )}
+    >
+      <div className="mb-3 flex items-start justify-between">
+        <span className="grid size-10 place-items-center rounded-md bg-muted text-primary">
+          <Icon className="size-5" aria-hidden />
+        </span>
+        {active ? (
+          <span className="grid size-6 place-items-center rounded-full bg-brand text-brand-foreground" aria-hidden>
+            <Check className="size-4" />
+          </span>
+        ) : null}
+      </div>
+      <span className="block font-bold text-primary">{template.name}</span>
+      <span className="mt-1 block min-h-10 text-sm leading-5 text-muted-foreground">{plainDescription(template.description)}</span>
+      {template.inputHint || template.outputHint ? (
+        <span className="mt-4 flex min-w-0 items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">{template.inputHint}</span>
+          <ArrowRight className="size-3 shrink-0 text-link" aria-hidden />
+          <span className="min-w-0 truncate font-medium text-primary">{template.outputHint}</span>
+        </span>
+      ) : null}
+    </button>
   );
 }

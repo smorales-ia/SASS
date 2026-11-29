@@ -9,16 +9,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: light)", color: "#fff3ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b2447" },
   ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <body className="min-h-svh">
+      <body className="min-h-svh antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>
