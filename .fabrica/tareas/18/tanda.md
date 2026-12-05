@@ -2,8 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 5/8 «planes, límites y estado»
-- **Bloques:** 8 · listos 4 · parciales 0 · bloqueados 0 · por hacer 4
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 6/8 «operadores y acceso»
+- **Bloques:** 8 · listos 5 · parciales 0 · bloqueados 0 · por hacer 3
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -12,8 +12,8 @@
 | 2 | sesiones | RF-04, RF-05 | no | cerrada | listo | 1 | — |
 | 3 | avisos y correo | RF-25, RF-26, RF-27, RF-29, RF-30 | no | cerrada | listo | 1 | — |
 | 4 | verificación, recuperación e invitaciones | RF-06, RF-07, RF-08, RF-09 | no | cerrada | listo | 2 | — |
-| 5 | planes, límites y estado | RF-10, RF-11, RF-12, RF-13 | no | aprobacion | — | 1 | — |
-| 6 | operadores y acceso | RF-14 | no | spec | — | 0 | — |
+| 5 | planes, límites y estado | RF-10, RF-11, RF-12, RF-13 | no | cerrada | listo | 1 | — |
+| 6 | operadores y acceso | RF-14 | no | pruebas | — | 0 | — |
 | 7 | consola y soporte | RF-15, RF-16, RF-17 | no | spec | — | 0 | — |
 | 8 | integración | INT-1 | no | spec | — | 0 | — |
 
