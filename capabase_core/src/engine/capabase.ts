@@ -75,7 +75,7 @@ import { CobrosPlataforma } from "../plataforma/cobros";
 import { AccionesConsola } from "../plataforma/acciones";
 import { Consola } from "../plataforma/consola";
 import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
-import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
+import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { displayValue, isFieldActive, normalizeValue } from "./values";
@@ -746,7 +746,7 @@ export class Capabase {
         continue;
       }
       if (f.data.length > this.maxFileBytes) {
-        rejected.push({ name, reason: `Supera el máximo de ${Math.round(this.maxFileBytes / 1024 / 1024)} MB por archivo` });
+        rejected.push({ name, reason: textoTope(this.maxFileBytes) });
         continue;
       }
       const fileId = newId("fil_");

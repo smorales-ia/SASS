@@ -275,6 +275,33 @@ describe("RF-16 · catálogo, cobros, avisos y bitácora de plataforma", () => {
     expect((await cobrosDe(w, w.A.oid)).find((c) => c.id === cobro.id)!.factura).toEqual(factura);
   });
 
+  it("una factura con content-length sobre el tope se corta sin leer el cuerpo", async () => {
+    const w = await mundo();
+    const cobro = await pagoDeA(w);
+    const platAntes = await bitPlat(w);
+    const max = w.app.maxFileBytes;
+    const pedir = (largo: number) => {
+      const req = new Request(`http://localhost/api/plataforma/payments/${cobro.id}/invoice`, {
+        method: "PUT",
+        headers: { "x-forwarded-for": IP, cookie: w.olga.cookie, "content-length": String(largo) },
+        body: formFactura(BYTES_PDF, "F-100"),
+      });
+      const leer = vi.spyOn(req, "formData");
+      return { leer, res: w.h.PUT(req, { params: Promise.resolve({ path: ["plataforma", "payments", cobro.id, "invoice"] }) }) };
+    };
+    const grande = pedir(max + 64 * 1024 + 1);
+    const res = await grande.res;
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe(`Supera el máximo de ${Math.round(max / 1024 / 1024)} MB por archivo`);
+    expect(grande.leer).not.toHaveBeenCalled();
+    expect((await cobrosDe(w, w.A.oid)).find((c) => c.id === cobro.id)!.factura).toBeUndefined();
+    expect(await bitPlat(w)).toEqual(platAntes);
+    // un archivo en el tope con su sobre multipart pasa el corte y la ruta lo lee
+    const justo = pedir(max + 1024);
+    expect((await justo.res).status).toBe(200);
+    expect(justo.leer).toHaveBeenCalledTimes(1);
+  });
+
   it("C20 · avisos de todas las empresas sin cuerpo", async () => {
     const w = await mundo();
     for (const oid of [w.A.oid, w.B.oid]) for (const a of await avisosDe(w, oid)) await w.store.paraEmpresa(oid).collection<Ent>("avisos").remove(a.id);

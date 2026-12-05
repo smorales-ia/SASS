@@ -8,7 +8,7 @@
 import type { Store } from "../store/store";
 import { type FileStorage, joinRel } from "../storage/storage";
 import type { Cobro, Org } from "../types";
-import { HttpError, newId } from "../util/misc";
+import { HttpError, newId, textoTope } from "../util/misc";
 import { cobroPorId, cobrosDeTodas } from "../datos/cobros-plataforma";
 import { type BitacoraPlataforma, exigirMotivo } from "./bitacora";
 import type { OperadorPublico } from "./operadores";
@@ -46,7 +46,7 @@ export class CobrosPlataforma {
   /** Una factura de más de `maxFileBytes` → 400 con el texto del motor; la ruta lo mira con el tamaño antes de leer el archivo */
   exigirTamanoFactura(bytes: number): void {
     const max = this.o.maxFileBytes;
-    if (bytes > max) throw new HttpError(400, `Supera el máximo de ${Math.round(max / 1024 / 1024)} MB por archivo`);
+    if (bytes > max) throw new HttpError(400, textoTope(max));
   }
 
   private col(orgId: string) {

@@ -8,7 +8,7 @@
  */
 import type { Capabase } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
-import { HttpError } from "../util/misc";
+import { HttpError, textoTope } from "../util/misc";
 import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
 import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
@@ -58,6 +58,18 @@ export function ipCliente(req: Request): string {
     .map((v) => v.trim())
     .filter(Boolean);
   return valores[valores.length - 1] ?? "";
+}
+
+/** Margen para el sobre multipart: separadores, cabeceras de cada parte y campos de texto como el folio */
+const MARGEN_MULTIPART = 64 * 1024;
+
+/**
+ * Corte previo de una ruta de un solo archivo: si `content-length` viene y supera el tope de un archivo más el sobre,
+ * responde el error de tamaño sin leer el cuerpo en memoria. Sin la cabecera, la ruta mira el tamaño del archivo después.
+ */
+function exigirLargo(req: Request, maxBytes: number): void {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > maxBytes + MARGEN_MULTIPART) throw new HttpError(400, textoTope(maxBytes));
 }
 
 /** Cuerpo JSON de la petición; uno ilegible o que no es un objeto (p. ej. `null`) cuenta como vacío y la ruta responde su 400 */
@@ -134,6 +146,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
+    exigirLargo(req, app.maxFileBytes);
     const form = await req.formData();
     const f = form.get("file");
     if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el archivo Word");
@@ -243,6 +256,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return json(await app.feedback(s, p.id, fb.rating === "down" ? "down" : "up", fb.comment));
     },
     "POST jobs/:id/compare": async ({ req, s, p }) => {
+      exigirLargo(req, app.maxFileBytes);
       const form = await req.formData();
       const f = form.get("file");
       if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el documento a cotejar");
@@ -308,6 +322,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "PATCH plataforma/payments/:id": async ({ req, op, p }) => json(await app.cobrosPlataforma.anular(op, p.id, await body(req))),
     "PUT plataforma/payments/:id/invoice": async ({ req, op, p }) => {
+      exigirLargo(req, app.maxFileBytes);
       const form = await req.formData().catch(() => null);
       const f = form?.get("file");
       // el tope se mira con el tamaño, antes de leer el archivo
