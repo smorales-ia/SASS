@@ -1,0 +1,3 @@
+{ "revisor": "ux", "veredicto": "aprobado", "hallazgos": [
+  { "severidad": "baja", "archivo": "capabase_core/src/plataforma/operadores.ts", "linea": 57, "detalle": "M_CREDENCIALES ('El correo o la contraseña no coinciden') es el único mensaje del módulo sin punto final ni indicación de qué sigue; el resto cierra con una acción.", "sugerencia": "El correo o la contraseña no coinciden. Revisa los datos y vuelve a intentar." }
+] }

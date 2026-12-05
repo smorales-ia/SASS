@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T17:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§4 Archivos a tocar", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Registros de la colección intentos sin limpieza si la persona no vuelve a entrar con éxito",
+      "sintoma": "La colección crece con cada combinación correo e IP que falla y no se recupera.",
+      "causa_raiz": "El borrado solo ocurre en el ingreso correcto; el diseño no trae retención.",
+      "solucion": "Limpiar registros con ventana y bloqueo vencidos al comprobar o en un barrido.",
+      "firma": "api/intentos-sin-retencion",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/auth/intentos.ts", "linea": 45 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

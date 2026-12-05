@@ -475,13 +475,223 @@ export interface User {
   passwordHash: string;
   createdAt: string;
   lastLoginAt?: string;
+  /** Eventos que la persona apagó (`false`) o volvió a encender por correo (RF-27); sin la clave, lo recibe */
+  preferenciasAvisos?: Record<string, boolean>;
+  /**
+   * Si la persona confirmó su correo (RF-06). Una cuenta nueva nace con `false`; quien acepta una invitación, con
+   * `true`. Sin el campo (personas que ya existían): verificada (`capabase_core/src/cuentas/verificacion.ts`).
+   */
+  correoVerificado?: boolean;
 }
 
-export type PublicUser = Omit<User, "passwordHash">;
+/** Sin la huella de la contraseña ni las preferencias de avisos (cada persona ve las suyas en su propio endpoint) */
+export type PublicUser = Omit<User, "passwordHash" | "preferenciasAvisos">;
+
+/** Una invitación pendiente (RF-08): `enviada` y `vence` en ISO 8601 (UTC) */
+export interface Invitacion {
+  id: string;
+  email: string;
+  rol: Role;
+  enviada: string;
+  vence: string;
+}
+
+/** `GET team`: las personas de la empresa y sus invitaciones pendientes (no aceptadas, no anuladas, no vencidas) */
+export interface Equipo {
+  miembros: PublicUser[];
+  invitaciones: Invitacion[];
+}
+
+/** `GET auth/invitation/:token`: lo que ve la persona invitada antes de aceptar */
+export interface DatosInvitacion {
+  empresa: string;
+  invitador: string;
+  rol: Role;
+  email: string;
+}
 
 export interface Session {
   user: PublicUser;
   org: Org;
+  /** Solo en una sesión de soporte (RF-17): el nombre del operador y cuándo termina; la persona es un lector de la empresa */
+  soporte?: { operador: string; hasta: string };
+}
+
+/** Marca de una sesión de soporte en su registro (RF-17): quién entró, por qué y hasta cuándo (= `expira`) */
+export interface SoporteSesion {
+  operadorId: string;
+  /** Nombre del operador, para la marca de `GET auth/me` y la franja */
+  operador: string;
+  motivo: string;
+  hasta: string;
+}
+
+/**
+ * Registro de una sesión de usuario en el servidor (colección `sesiones`, `capabase_core/src/auth/sesiones.ts`).
+ * Nunca guarda el token: el token firmado lleva su `id` como `sid`. Fechas ISO 8601 en UTC.
+ */
+export interface RegistroSesion {
+  id: string;
+  uid: string;
+  oid: string;
+  creada: string;
+  /** creada + la duración de la sesión (14 días por defecto); no se extiende con el uso */
+  expira: string;
+  /** se escribe como mucho una vez cada 5 minutos */
+  ultimoUso: string;
+  /** IP del cliente: `x-real-ip` o, si no viene, el último valor de `x-forwarded-for` (`ipCliente` de la API) */
+  ip: string;
+  /** dispositivo resumido del `User-Agent` (navegador y sistema), no el texto completo */
+  agente: string;
+  /** cuándo se cerró la sesión; `null` mientras siga abierta */
+  revocada: string | null;
+  /** Solo en una sesión de soporte (RF-17): sin persona de `users` como dueña, 30 minutos que no se renuevan */
+  soporte?: SoporteSesion;
+}
+
+/** Una sesión vigente en `GET auth/sessions` */
+export interface SesionActiva {
+  id: string;
+  dispositivo: string;
+  ip: string;
+  ultimoUso: string;
+  /** true: es la sesión con la que se hizo la consulta */
+  actual: boolean;
+}
+
+// ───────────────────────── Planes, suscripción y cuenta (RF-10, RF-11) ─────────────────────────
+
+/** Un plan del catálogo global `planes` (RF-10). Nombres, precios y límites son datos, no constantes (RN-07) */
+export interface Plan {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Monto mensual en CLP como texto canónico sin decimales; `""` = sin precio (la pantalla muestra «A convenir») */
+  precioMensual: string;
+  limites: { trabajosMes: number; miembros: number };
+  visible: boolean;
+  orden: number;
+}
+
+export type EstadoCuenta = "prueba" | "activa" | "pago_pendiente" | "suspendida";
+export type MotivoSuspension = "fin_prueba" | "impago" | "operador" | "cancelacion";
+
+/** La suscripción de una empresa (RF-11): una por empresa. Fechas ISO 8601 en UTC */
+export interface Suscripcion {
+  id: string;
+  orgId: string;
+  planId: string;
+  estado: EstadoCuenta;
+  pruebaHasta: string;
+  periodoInicio: string;
+  periodoFin: string;
+  /** Solo con `estado` suspendida */
+  suspendidaPor?: MotivoSuspension;
+}
+
+/** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */
+export interface Franja {
+  tipo: "prueba" | "pago_pendiente" | "suspendida" | "correo_sin_verificar" | "soporte";
+  texto: string;
+  accion?: { etiqueta: string; href: string };
+}
+
+/** `GET account`: el estado de la cuenta de la empresa de la sesión */
+export interface Cuenta {
+  estado: EstadoCuenta;
+  /** Solo con `estado` suspendida */
+  motivoSuspension?: MotivoSuspension;
+  /** El plan de la suscripción; `null` si ya no está en el catálogo */
+  plan: Plan | null;
+  periodoInicio: string;
+  periodoFin: string;
+  /** Solo en prueba; nunca menor que 0 */
+  pruebaDiasRestantes?: number;
+  uso: { trabajosMes: number; miembros: number };
+  /** Los del plan; `null` sin plan */
+  limites: Plan["limites"] | null;
+  franjas: Franja[];
+}
+
+// ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────
+
+/** Un cobro de una empresa (colección por empresa `cobros`). `monto`: CLP en texto canónico sin decimales (RN-05) */
+export interface Cobro {
+  id: string;
+  orgId: string;
+  monto: string;
+  moneda: "CLP";
+  estado: "pendiente" | "pagado" | "rechazado" | "anulado";
+  /** `manual` = registrado a mano desde la consola */
+  proveedor: string;
+  /** `AAAA-MM-DD` (o un instante ISO, si lo trae el proveedor) */
+  fecha: string;
+  /** `AAAA-MM` */
+  periodo?: string;
+  medio?: string;
+  /** Id del operador que lo registró */
+  registradoPor?: string;
+  factura?: { folio: string; archivo: string };
+}
+
+/** Un registro de la bitácora de plataforma (RN-04): ids, nunca correos ni nombres de personas de una empresa */
+export interface EntradaBitacoraPlataforma {
+  id: string;
+  operadorId: string;
+  accion: string;
+  orgId?: string;
+  motivo: string;
+  detalle: string;
+  fecha: string;
+}
+
+/** `GET plataforma/summary`: montos como texto canónico (RN-05) */
+export interface ResumenPlataforma {
+  porEstado: Record<EstadoCuenta, number>;
+  altas30: number;
+  ingresoMensual: string;
+  cobrosMes: string;
+}
+
+/** Un ítem de `GET plataforma/orgs` */
+export interface EmpresaResumen {
+  id: string;
+  nombre: string;
+  plan: string;
+  estado: EstadoCuenta;
+  trabajosMes: number;
+  limiteTrabajos: number | null;
+  miembros: number;
+  ultimoIngreso?: string;
+  alta: string;
+}
+
+/** Perfil de facturación de una empresa (lo escribe RF-19; la consola solo lo lee) */
+export type PerfilFacturacion = Record<string, string>;
+
+/** Un aviso como lo ve el operador: el registro del envío, nunca su asunto ni su cuerpo */
+export interface AvisoConsola {
+  id: string;
+  fecha: string;
+  evento: string;
+  canal: "app" | "correo";
+  estado: string;
+  intentos: number;
+  error?: string;
+}
+
+/** `GET plataforma/orgs/:id` */
+export interface DetalleEmpresa {
+  empresa: { id: string; nombre: string; alta: string };
+  suscripcion: Suscripcion;
+  plan: Plan | null;
+  perfilFacturacion: PerfilFacturacion | null;
+  uso: { trabajosMes: number; miembros: number };
+  limites: Plan["limites"] | null;
+  miembros: Array<{ id: string; nombre: string; email: string; rol: Role; ultimoIngreso?: string }>;
+  cobros: Cobro[];
+  avisos: AvisoConsola[];
+  bitacora: AuditEvent[];
 }
 
 // ───────────────────────── Documento renderizable ─────────────────────────

@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "a636ab190e12d172d8d7326e3002eecb91230242",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 282/282 pasan (20 archivos); capausuario_nicho_juridico 3/3 (2 archivos). TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 905 pasan, 0 fallan, 26 omitidas (de 931)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (159): tamaño de agentes y citas de ADR en la excepción del núcleo, no bloquean" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: nicho_generico y nicho_juridico compilados (Done), sin errores" }
+  ],
+  "fecha": "2026-12-05T18:48:45Z"
+}

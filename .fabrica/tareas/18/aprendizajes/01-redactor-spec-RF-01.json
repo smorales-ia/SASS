@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T14:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (primera y segunda ronda)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 lista blanca, C9, C10", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "users por paraEmpresa", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3 SÍ Cobros, línea 112", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-01, §1.2 RF-01", "util": "si" },
+      { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 122-136 y usos de jobs, catalogItems, orgAudit", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "User.orgId", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La Spec trae restos del borrador de requisitos entre «# 1. App» y §1.1 (líneas 14-19: «— fin del texto para la Spec —», «— inicio del texto para la Spec —»).",
+      "firma": "spec/restos-de-borrador-en-la-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 14 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep -n 'texto para la Spec' docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md no devuelve nada",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec RF-01 lista «archivos, salidas, plantillas» como colecciones con orgId; en el código no lo son y el responsable aceptó cubrirlas por sus rutas (RF-03 · P1). La Spec debería decirlo para no releerse como pedido de migrar.",
+      "firma": "spec/nombres-de-coleccion-vs-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-03"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 46, "extracto": "Las colecciones con `orgId` (trabajos, archivos, salidas, mantenedores, plantillas, bitácora, suscripciones, cobros, avisos)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 129, "extracto": "return this.store.collection<Job>(\"jobs\");" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'collection<' capabase_core/src lista las colecciones reales",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec RF-01 exige que cobros se use solo por paraEmpresa(orgId), pero la Respuesta RF-16 · P1 pide listar en la consola los cobros de una empresa ya dada de baja (sin fila en orgs): esa lectura entre empresas no cabe en paraEmpresa y tendrá que vivir en datos/. La Spec no dice que datos/ puede tener lectores de plataforma entre empresas.",
+      "firma": "spec/lectura-entre-empresas-fuera-de-paraempresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-03", "RF-16"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 46 },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "`GET plataforma/payments` sigue listando esos cobros con `empresa` vacío" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Al reescribir una spec de tanda por una segunda ronda de respuestas que no la nombra, conviene igual releer las respuestas de las hermanas: una (RF-16 · P1) cambió qué lectura entre empresas necesita la RF base, y otra spec hermana (RF-12) usaba la colección global users por paraEmpresa, lo que el NO de RF-01 parecía prohibir.",
+      "firma": "factory/respuestas-de-hermanas-tocan-la-base",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48 },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "linea": 128, "extracto": "store.paraEmpresa(<id de A>).collection(\"users\").insert" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

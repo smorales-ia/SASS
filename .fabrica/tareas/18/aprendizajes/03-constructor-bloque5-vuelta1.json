@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T19:20:00Z",
+  "paso": "construccion-bloque-5",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Contrato que fijan las pruebas · Avisos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos, casos-*.ts, fotoA", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "insert de MemoryStore y FileStore", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un registro único por empresa sin carrera: id derivado de la empresa (`sus_<orgId>`) más una promesa en curso por empresa. En FileStore y PostgresStore el segundo insert choca con «Duplicado» y se relee; MemoryStore sobrescribe, pero la promesa en curso evita la doble escritura en un proceso.",
+      "solucion": "`Suscripciones.deEmpresa` y `crearPrueba` en capabase_core/src/plataforma/suscripciones.ts; la siembra de `planes` usa el mismo patrón (ids fijos y «Duplicado» tolerado).",
+      "firma": "store/unico-por-clave-id-derivado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-11", "RF-10"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/suscripcion.test.ts test/planes.test.ts", "extracto": "C12 · una empresa sin suscripción recibe una sola ✓ · C4 · dos arranques a la vez siembran una sola vez (PostgresStore) ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-11 C12 y RF-10 C4",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La lista blanca de RF-03 (aislamiento C10) exige que `.collection(\"<colección por empresa>\")` vaya en la misma expresión que `paraEmpresa(`: guardar `paraEmpresa(orgId)` en una variable y abrir la colección después la rompe. Cada apertura va encadenada en una línea.",
+      "solucion": "`this.store.paraEmpresa(orgId).collection<Suscripcion>(\"suscripciones\")` en un método privado `col(orgId)`; `jobs` en limites.ts igual.",
+      "firma": "nucleo/coleccion-por-empresa-encadenada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-03"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run aislamiento", "extracto": "C10 · ninguna colección por empresa se abre fuera de datos ✓ (FileStore y PostgresStore)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los criterios de grep que miden «un solo lugar» (literales entre comillas, textos fijos) se cumplen nombrando la colección o el texto con comillas solo en su módulo: en comentarios y tipos de otros archivos se usan comillas invertidas o constantes importadas (la franja suspendida importa `CUENTA_SUSPENDIDA`).",
+      "solucion": "RF-10 C12, RF-11 C14, RF-12 C9/C16 y RF-13 C8/C10 medidos con su comando antes de cerrar.",
+      "firma": "nucleo/grep-un-solo-lugar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10", "RF-11", "RF-12", "RF-13"],
+      "evidencia": [
+        { "comando": "grep -rlE \"[\\\"']suscripciones[\\\"']\" capabase_core/src", "extracto": "capabase_core/src/plataforma/suscripciones.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Un criterio medido con `git grep` (RF-12 C9) no ve los archivos nuevos que aún no están en el índice: antes del commit del director imprime menos de lo que verá el auditor. El constructor lo mide con `grep -r` sobre la misma ruta y lo anota.",
+      "firma": "spec/git-grep-y-archivos-sin-indice",
+      "alcance": "plataforma:git",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "comando": "grep -rl -e limite_trabajos -e limite_miembros -e \"Tu plan permite\" -e \"Llegaste al límite\" capabase_core/src", "extracto": "capabase_core/src/plataforma/limites.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

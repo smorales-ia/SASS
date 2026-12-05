@@ -8,8 +8,13 @@
  */
 import type { Capabase } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
-import { HttpError } from "../util/misc";
+import { HttpError, textoTope } from "../util/misc";
 import { sessionCookieName } from "../index";
+import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
+import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
+import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../plataforma/operadores";
+import type { AccionEmpresa } from "../plataforma/acciones";
+import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -28,14 +33,50 @@ function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
-function sessionCookie(name: string, token: string, maxAgeSec: number) {
+/** Cookie de sesión: `Lax` la de usuario; `Strict` la del operador (RF-14) */
+function sessionCookie(name: string, token: string, maxAgeSec: number, sameSite: "Lax" | "Strict" = "Lax") {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+  return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAgeSec}${secure}`;
 }
 
+/** Protección CSRF básica para cookies: una mutación con cabecera `origin` debe venir del mismo origen */
+function exigirMismoOrigen(req: Request, url: URL) {
+  const origin = req.headers.get("origin");
+  if (origin && new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? url.host)) throw new HttpError(403, "Origen no permitido");
+}
+
+/**
+ * IP del cliente para el límite de intentos, la lista de IP de operadores y el registro de sesión. Primero `x-real-ip`,
+ * que el borde de Railway fija con la IP que abrió la conexión; si no viene, el último valor no vacío de
+ * `x-forwarded-for`, el que agregó el último proxy. Lo que el cliente escribe al principio de esa cabecera no cuenta.
+ */
+export function ipCliente(req: Request): string {
+  const real = req.headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const valores = (req.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  return valores[valores.length - 1] ?? "";
+}
+
+/** Margen para el sobre multipart: separadores, cabeceras de cada parte y campos de texto como el folio */
+const MARGEN_MULTIPART = 64 * 1024;
+
+/**
+ * Corte previo de una ruta de un solo archivo: si `content-length` viene y supera el tope de un archivo más el sobre,
+ * responde el error de tamaño sin leer el cuerpo en memoria. Sin la cabecera, la ruta mira el tamaño del archivo después.
+ */
+function exigirLargo(req: Request, maxBytes: number): void {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > maxBytes + MARGEN_MULTIPART) throw new HttpError(400, textoTope(maxBytes));
+}
+
+/** Cuerpo JSON de la petición; uno ilegible o que no es un objeto (p. ej. `null`) cuenta como vacío y la ruta responde su 400 */
 async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
   try {
-    return (await req.json()) as T;
+    const b: unknown = await req.json();
+    return (b !== null && typeof b === "object" ? b : {}) as T;
   } catch {
     return {} as T;
   }
@@ -46,8 +87,270 @@ function contentDisposition(fileName: string, inline: boolean) {
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
+/** Lo que recibe la acción de una ruta: la petición, su URL, los segmentos variables del patrón (`:id` → `p.id`) y la IP */
+interface Peticion {
+  req: Request;
+  url: URL;
+  p: Record<string, string>;
+  ip: string;
+}
+/** Lo que recibe la acción de una ruta con sesión: además, la sesión y el id de su registro (`sid`) */
+type ConSesion = Peticion & { s: Session; sid: string };
+/** Lo que recibe la acción de una ruta con sesión de operador: además, el operador */
+type ConOperador = Peticion & { op: OperadorPublico };
+type Accion<X> = (x: X) => Response | Promise<Response>;
+
+/** Token de la petición: `Authorization: Bearer` o la cookie de sesión */
+function tokenDe(req: Request, cookie: string): string | null {
+  return req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || readCookie(req, cookie);
+}
+
 export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PATCH: Handler; PUT: Handler; DELETE: Handler } {
   const COOKIE = sessionCookieName(app.pack.id);
+
+  // ── públicas (las de `RUTAS` con `sesion: false`) ──
+  const publicas: Record<string, Accion<Peticion>> = {
+    "GET health": () => json({ ok: true, pack: app.pack.id, ai: app.gateway.provider }),
+    "GET pack": () => json(app.packInfo()),
+    "POST auth/login": async ({ req, ip }) => {
+      const b = await body<{ email: string; password: string }>(req);
+      const { token, session } = await app.login(b.email, b.password, ip, req.headers.get("user-agent") ?? "");
+      return json(session, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
+    "POST auth/register": async ({ req, ip }) => {
+      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
+      const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);
+      const { token, session } = await app.register(b, { ip, agente: req.headers.get("user-agent") ?? "" });
+      return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
+    // Salir no exige sesión: revoca la del token que trae, si vale, y borra la cookie
+    "POST auth/logout": async ({ req }) => {
+      await app.sesiones.revocarToken(tokenDe(req, COOKIE));
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
+    },
+    // Enlaces de un solo uso del correo (RF-06…RF-09): sin sesión, el enlace puede abrirse en otro navegador
+    "POST auth/verify": async ({ req }) => (await app.verificacion.verificar((await body<{ token?: unknown }>(req)).token), json({ ok: true })),
+    "POST auth/forgot": async ({ req }) => json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req)).email)),
+    "POST auth/reset": async ({ req }) => {
+      const b = await body<{ token?: unknown; password?: unknown }>(req);
+      await app.recuperacion.restablecer(b.token, b.password);
+      return json({ ok: true });
+    },
+    "GET auth/invitation/:token": async ({ p }) => json(await app.invitation(p.token)),
+    "POST auth/invitation/:token/accept": async ({ req, p, ip }) => {
+      const { token, session } = await app.acceptInvitation(p.token, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
+      return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
+    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados
+    "GET plans": async () => json({ items: await planesVisibles(app.store) }),
+  };
+
+  const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
+    exigirLargo(req, app.maxFileBytes);
+    const form = await req.formData();
+    const f = form.get("file");
+    if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el archivo Word");
+    return json(await app.setTemplateDocx(s, p.id, Buffer.from(await f.arrayBuffer())));
+  };
+  const editarItem: Accion<ConSesion> = async ({ req, s, p }) => json(await app.updateCatalogItem(s, p.catalogo, p.id, await body(req)));
+
+  // ── con sesión de empresa (las de `RUTAS` con `sesion: true`) ──
+  const conSesion: Record<string, Accion<ConSesion>> = {
+    "GET auth/me": ({ s }) => json(s),
+    "GET account": async ({ s }) => json(await app.account(s)),
+    "POST auth/verify/resend": async ({ s }) => (await app.verificacion.reenviar(s), json({ ok: true })),
+    "PATCH auth/profile": async ({ req, s, sid }) => json(await app.updateProfile(s, await body(req), sid)),
+    "POST auth/password": async ({ req, s, sid }) => {
+      const b = await body<{ current?: unknown; next?: unknown }>(req);
+      await app.changePassword(s, { current: String(b.current ?? ""), next: String(b.next ?? "") }, sid);
+      return json({ ok: true });
+    },
+    "GET auth/sessions": async ({ s, sid }) => json(await app.sesiones.listar(s, sid)),
+    "DELETE auth/sessions/:id": async ({ s, p }) => (await app.sesiones.revocar(s, p.id), json({ ok: true })),
+    "POST auth/sessions/close-others": async ({ s, sid }) => (await app.sesiones.revocarOtras(s.user.id, sid), json({ ok: true })),
+    "GET notifications": async ({ s }) => json(await app.avisos.listar(s.org.id, s.user.id)),
+    "POST notifications/:id/read": async ({ s, p }) => (await app.avisos.marcarLeido(s.org.id, s.user.id, p.id), json({ ok: true })),
+    "POST notifications/read-all": async ({ s }) => (await app.avisos.marcarTodosLeidos(s.org.id, s.user.id), json({ ok: true })),
+    "GET notifications/preferences": async ({ s }) => json(await app.avisos.preferencias.listar(s.user.id)),
+    "PUT notifications/preferences": async ({ req, s }) => json(await app.avisos.preferencias.guardar(s.user.id, await body(req))),
+    "GET stats": async ({ s }) => json(await app.stats(s)),
+    "GET team": async ({ s }) => json(await app.team(s)),
+    "POST team": async ({ req, s }) => json(await app.invite(s, await body(req)), 201),
+    "POST team/:id/reset-link": async ({ s, p }) => json(await app.sendResetLink(s, p.id)),
+    "POST team/invitations/:id/resend": async ({ s, p }) => json(await app.resendInvitation(s, p.id)),
+    "DELETE team/invitations/:id": async ({ s, p }) => json(await app.cancelInvitation(s, p.id)),
+    "PATCH team/:id": async ({ req, s, p }) => json(await app.setRole(s, p.id, (await body<{ role: Role }>(req)).role)),
+    "DELETE team/:id": async ({ s, p }) => (await app.removeMember(s, p.id), json({ ok: true })),
+    "GET org/export": async ({ s }) => {
+      const ex = await app.exportOrg(s);
+      return new Response(new Uint8Array(ex.data), { headers: { "Content-Type": "application/zip", "Content-Disposition": contentDisposition(ex.fileName, false), "Cache-Control": "private, no-store" } });
+    },
+    "DELETE org": async ({ req, s }) => {
+      await app.deleteOrg(s, String((await body<{ confirmacion?: string }>(req)).confirmacion ?? ""));
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
+    },
+    "GET audit": async ({ url, s }) => {
+      const q = url.searchParams;
+      return json(await app.audit(s, { from: q.get("from") ?? undefined, to: q.get("to") ?? undefined, limit: Number(q.get("limit") ?? 100), page: Number(q.get("page") ?? 1) }));
+    },
+    "GET settings": ({ s }) => json(s.org),
+    "PATCH settings": async ({ req, s }) => json(await app.updateSettings(s, await body(req))),
+    "GET templates": async ({ s }) => json(await app.listTemplates(s)),
+    "GET templates/:id/docx": async ({ s, p }) => {
+      const t = await app.templateDocx(s, p.id);
+      return new Response(new Uint8Array(t.data), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Content-Disposition": contentDisposition(t.fileName, false), "X-Template-Custom": String(t.custom) } });
+    },
+    "PUT templates/:id/docx": subirPlantilla,
+    "POST templates/:id/docx": subirPlantilla,
+    "DELETE templates/:id/docx": async ({ s, p }) => json(await app.resetTemplateDocx(s, p.id)),
+    "GET folder": async ({ url, s }) => json(await app.browseFolder(s, url.searchParams.get("path") ?? "")),
+    "GET catalogs/:catalogo": async ({ s, p }) => json(await app.listCatalog(s, p.catalogo)),
+    "POST catalogs/:catalogo": async ({ req, s, p }) => json(await app.createCatalogItem(s, p.catalogo, await body(req)), 201),
+    "PATCH catalogs/:catalogo/:id": editarItem,
+    "PUT catalogs/:catalogo/:id": editarItem,
+    "DELETE catalogs/:catalogo/:id": async ({ s, p }) => (await app.deleteCatalogItem(s, p.catalogo, p.id), json({ ok: true })),
+    "GET jobs": async ({ url, s }) => {
+      const q = url.searchParams;
+      return json(
+        await app.listJobs(s, {
+          search: q.get("q") ?? undefined,
+          status: q.get("status") ?? undefined,
+          templateId: q.get("template") ?? undefined,
+          from: q.get("from") ?? undefined,
+          to: q.get("to") ?? undefined,
+          page: Number(q.get("page") ?? 1),
+          pageSize: Number(q.get("pageSize") ?? 20),
+        }),
+      );
+    },
+    "POST jobs": async ({ req, s }) => json(await app.createJob(s, await body(req)), 201),
+    "GET jobs/:id": async ({ s, p }) => json(await app.getJob(s, p.id)),
+    "PATCH jobs/:id": async ({ req, s, p }) => json(await app.updateJob(s, p.id, await body(req))),
+    "DELETE jobs/:id": async ({ s, p }) => (await app.deleteJob(s, p.id), json({ ok: true })),
+    "POST jobs/:id/files": async ({ req, s, p }) => {
+      const form = await req.formData();
+      const files = await Promise.all(
+        form
+          .getAll("files")
+          .filter((f): f is File => typeof f !== "string")
+          .map(async (f) => ({ name: f.name, mime: f.type, data: Buffer.from(await f.arrayBuffer()) })),
+      );
+      if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
+      return json(await app.addFiles(s, p.id, files));
+    },
+    "GET jobs/:id/files/:archivo/text": async ({ s, p }) => json(await app.fileText(s, p.id, p.archivo)),
+    "GET jobs/:id/files/:archivo": async ({ url, s, p }) => {
+      const { file, data } = await app.fileContent(s, p.id, p.archivo);
+      return new Response(new Uint8Array(data), { headers: { "Content-Type": file.mime, "Content-Disposition": contentDisposition(file.name, url.searchParams.get("download") !== "1"), "Cache-Control": "private, no-store" } });
+    },
+    "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
+    "GET jobs/:id/folder": async ({ s, p }) => json(await app.folderListing(s, p.id)),
+    "POST jobs/:id/folder/import": async ({ req, s, p }) => json(await app.importFromFolder(s, p.id, (await body<{ paths: string[] }>(req)).paths ?? [])),
+    "POST jobs/:id/process": async ({ s, p }) => json(await app.process(s, p.id)),
+    "PATCH jobs/:id/fields": async ({ req, s, p }) => json(await app.reviewFields(s, p.id, (await body<{ changes: Record<string, { value?: string | null; confirmed?: boolean }> }>(req)).changes ?? {})),
+    "POST jobs/:id/approve": async ({ s, p }) => json(await app.approve(s, p.id)),
+    "POST jobs/:id/regenerate": async ({ req, s, p }) => json(await app.regenerate(s, p.id, (await body<{ params?: Record<string, string> }>(req)).params)),
+    "POST jobs/:id/cancel": async ({ s, p }) => json(await app.cancel(s, p.id)),
+    "POST jobs/:id/feedback": async ({ req, s, p }) => {
+      const fb = await body<{ rating: "up" | "down"; comment?: string }>(req);
+      return json(await app.feedback(s, p.id, fb.rating === "down" ? "down" : "up", fb.comment));
+    },
+    "POST jobs/:id/compare": async ({ req, s, p }) => {
+      exigirLargo(req, app.maxFileBytes);
+      const form = await req.formData();
+      const f = form.get("file");
+      if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el documento a cotejar");
+      const configId = String(form.get("configId") ?? app.pack.compare?.[0]?.id ?? "");
+      return json(await app.compare(s, p.id, configId, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }));
+    },
+    "GET jobs/:id/outputs/:salida": async ({ url, s, p }) => {
+      const fmt = (url.searchParams.get("format") ?? "docx") as OutputFormat | "blocks";
+      if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");
+      const out = await app.renderOutput(s, p.id, p.salida, fmt);
+      if (fmt === "blocks") return json(out.data);
+      const inline = url.searchParams.get("download") !== "1";
+      const payload = typeof out.data === "string" ? out.data : new Uint8Array(out.data as Buffer);
+      return new Response(payload, { headers: { "Content-Type": out.mime, "Content-Disposition": contentDisposition(out.fileName, inline), "Cache-Control": "private, no-store" } });
+    },
+  };
+
+  // ── del operador de la plataforma (las de `RUTAS` con `operador: true`; la lógica vive en `plataforma/operadores.ts`) ──
+  const COOKIE_OP = operadorCookieName(app.pack.id);
+  const operadorSinSesion: Record<string, Accion<Peticion>> = {
+    "GET plataforma/auth/setup/:token": async ({ p }) => json(await app.operadores.datosAlta(p.token)),
+    "POST plataforma/auth/setup/:token": async ({ req, p }) => json(await app.operadores.completarAlta(p.token, await body(req))),
+    "POST plataforma/auth/login": async ({ req, ip }) => {
+      const b = await body<{ email?: unknown; password?: unknown }>(req);
+      return json(await app.operadores.primerPaso(b.email, b.password, ip));
+    },
+    "POST plataforma/auth/totp": async ({ req, ip }) => {
+      const b = await body<{ challenge?: unknown; code?: unknown }>(req);
+      const token = await app.operadores.segundoPaso(b.challenge, b.code, ip);
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, token, SESION_OPERADOR_S, "Strict") });
+    },
+    "POST plataforma/auth/logout": () => json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, "", 0, "Strict") }),
+  };
+  // Acción sobre una empresa (RF-16): la lógica, el motivo y las bitácoras viven en `plataforma/acciones.ts`
+  const accionEmpresa =
+    (accion: AccionEmpresa, status = 200): Accion<ConOperador> =>
+    async ({ req, op, p }) =>
+      json(await app.accionesConsola.sobreEmpresa(op, p.id, accion, await body(req)), status);
+  const conOperador: Record<string, Accion<ConOperador>> = {
+    "GET plataforma/operators": async () => json({ items: await app.operadores.listar() }),
+    "POST plataforma/operators": async ({ req, op }) => json(await app.operadores.invitar((await body<{ email?: unknown }>(req)).email, op), 201),
+    "DELETE plataforma/operators/:id": async ({ op, p }) => (await app.operadores.desactivar(op, p.id), json({ ok: true })),
+    // consola: empresas (RF-15, solo lectura)
+    "GET plataforma/summary": async () => json(await app.consola.resumen()),
+    "GET plataforma/orgs": async ({ url }) => {
+      const q = url.searchParams;
+      return json({ items: await app.consola.empresas({ q: q.get("q") ?? undefined, estado: q.get("estado") ?? undefined, plan: q.get("plan") ?? undefined }) });
+    },
+    "GET plataforma/orgs/:id": async ({ p }) => json(await app.consola.detalle(p.id)),
+    // consola: acciones (RF-16)
+    "POST plataforma/orgs/:id/suspend": accionEmpresa("suspend"),
+    "POST plataforma/orgs/:id/reactivate": accionEmpresa("reactivate"),
+    "POST plataforma/orgs/:id/change-plan": accionEmpresa("change-plan"),
+    "POST plataforma/orgs/:id/extend-trial": accionEmpresa("extend-trial"),
+    "POST plataforma/orgs/:id/payments": accionEmpresa("payments", 201),
+    "POST plataforma/orgs/:id/sync": accionEmpresa("sync"),
+    "GET plataforma/plans": async () => json({ items: await todosLosPlanes(app.store) }),
+    "POST plataforma/plans": async ({ req, op }) => json(await app.accionesConsola.crearPlan(op, await body(req)), 201),
+    "PATCH plataforma/plans/:id": async ({ req, op, p }) => json(await app.accionesConsola.editarPlan(op, p.id, await body(req))),
+    "GET plataforma/payments": async ({ url }) => {
+      const q = url.searchParams;
+      return json({ items: await app.cobrosPlataforma.listar({ estado: q.get("estado") ?? undefined, periodo: q.get("periodo") ?? undefined }) });
+    },
+    "PATCH plataforma/payments/:id": async ({ req, op, p }) => json(await app.cobrosPlataforma.anular(op, p.id, await body(req))),
+    "PUT plataforma/payments/:id/invoice": async ({ req, op, p }) => {
+      exigirLargo(req, app.maxFileBytes);
+      const form = await req.formData().catch(() => null);
+      const f = form?.get("file");
+      // el tope se mira con el tamaño, antes de leer el archivo
+      if (f && typeof f !== "string") app.cobrosPlataforma.exigirTamanoFactura(f.size);
+      const data = f && typeof f !== "string" ? Buffer.from(await f.arrayBuffer()) : null;
+      return json(await app.cobrosPlataforma.guardarFactura(op, p.id, form?.get("folio"), data));
+    },
+    "GET plataforma/notifications": async ({ url }) => json({ items: await app.avisos.deTodas({ estado: url.searchParams.get("estado") ?? undefined }) }),
+    "POST plataforma/notifications/:id/retry": async ({ op, p }) => json(await app.accionesConsola.reintentarAviso(op, p.id)),
+    "GET plataforma/audit": async () => json({ items: await app.bitacoraPlataforma.listar() }),
+    // entrar como soporte (RF-17): la sesión llega como la cookie de usuario de la app, 30 minutos
+    "POST plataforma/orgs/:id/impersonate": async ({ req, op, p, ip }) => {
+      const { token } = await app.entrarComoSoporte(op, p.id, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, token, SOPORTE_COOKIE_S) });
+    },
+  };
+
+  const accionesDe = (r: Ruta): Record<string, unknown> => (r.operador ? (r.sesion ? conOperador : operadorSinSesion) : r.sesion ? conSesion : publicas);
+  // La tabla y las acciones van juntas: cada ruta de `RUTAS` tiene su acción y no hay acciones fuera de la tabla
+  const descuadre = [
+    ...RUTAS.filter((r) => !(claveRuta(r) in accionesDe(r))).map((r) => `sin acción: ${claveRuta(r)}`),
+    ...[publicas, conSesion, operadorSinSesion, conOperador]
+      .flatMap((m) => Object.keys(m))
+      .filter((k) => !RUTAS.some((r) => claveRuta(r) === k))
+      .map((k) => `fuera de RUTAS: ${k}`),
+  ];
+  if (descuadre.length) throw new Error(`[capabase] la tabla de rutas y el enrutador no calzan: ${descuadre.join(", ")}`);
+
   const handle: Handler = async (req, ctx) => {
     try {
       await app.whenReady();
@@ -57,173 +360,38 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (!segs) segs = url.pathname.replace(/^\/?api\/?/, "").split("/").filter(Boolean);
       segs = segs.map(decodeURIComponent);
       const method = req.method.toUpperCase();
-      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+      const ip = ipCliente(req);
+      const ruta = resolverRuta(method, segs);
+      const pet: Peticion = { req, url, p: ruta?.params ?? {}, ip };
+
+      // ── del operador: fuera de las IP permitidas no existe; después, su propia sesión (nunca la de una empresa) ──
+      if (segs[0] === "plataforma") {
+        app.operadores.exigirIp(ip);
+        if (ruta && !ruta.ruta.sesion) return await operadorSinSesion[claveRuta(ruta.ruta)](pet);
+        const op = await app.operadores.sesion(readCookie(req, COOKIE_OP));
+        if (method !== "GET") exigirMismoOrigen(req, url);
+        if (!ruta) throw new HttpError(404, "Ruta no encontrada");
+        return await conOperador[claveRuta(ruta.ruta)]({ ...pet, op });
+      }
 
       // ── públicas ──
-      if (segs[0] === "health") return json({ ok: true, pack: app.pack.id, ai: app.gateway.provider });
-      if (segs[0] === "pack" && method === "GET") return json(app.packInfo());
-      if (segs[0] === "auth") {
-        if (segs[1] === "login" && method === "POST") {
-          const b = await body<{ email: string; password: string }>(req);
-          const { token, session } = await app.login(b.email, b.password, ip);
-          return json(session, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
-        }
-        if (segs[1] === "register" && method === "POST") {
-          if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
-          const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);
-          const { token, session } = await app.register(b);
-          return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
-        }
-        if (segs[1] === "logout" && method === "POST") return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
-      }
+      if (ruta && !ruta.ruta.sesion) return await publicas[claveRuta(ruta.ruta)](pet);
 
       // ── con sesión ──
       const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-      const s: Session | null = await app.session(bearer || readCookie(req, COOKIE));
-      if (!s) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+      const sesion = await app.sessionWithId(tokenDe(req, COOKIE));
+      if (!sesion) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+      const { session: s, sid } = sesion;
+
+      // Sesión de soporte (RF-17): solo lectura. Única regla: toda ruta que no es GET responde 403 antes de leer el
+      // cuerpo o buscar el registro, también las que un lector sí puede hacer
+      if (s.soporte && method !== "GET") throw new HttpError(403, "Tu rol no permite esta acción");
 
       // Protección CSRF básica para cookies: las mutaciones deben venir del mismo origen
-      if (method !== "GET" && !bearer) {
-        const origin = req.headers.get("origin");
-        if (origin && new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? url.host)) throw new HttpError(403, "Origen no permitido");
-      }
+      if (method !== "GET" && !bearer) exigirMismoOrigen(req, url);
 
-      const [a, b, c, d] = segs;
-      switch (a) {
-        case "auth":
-          if (b === "me" && method === "GET") return json(s);
-          if (b === "profile" && method === "PATCH") return json(await app.updateProfile(s, await body(req)));
-          break;
-        case "stats":
-          return json(await app.stats(s));
-        case "team":
-          if (!b && method === "GET") return json(await app.team(s));
-          if (!b && method === "POST") return json(await app.invite(s, await body(req)), 201);
-          if (b && c === "reset-password" && method === "POST") return json(await app.resetMemberPassword(s, b));
-          if (b && method === "PATCH") return json(await app.setRole(s, b, (await body<{ role: Role }>(req)).role));
-          if (b && method === "DELETE") return (await app.removeMember(s, b), json({ ok: true }));
-          break;
-        case "org":
-          if (b === "export" && method === "GET") {
-            const ex = await app.exportOrg(s);
-            return new Response(new Uint8Array(ex.data), { headers: { "Content-Type": "application/zip", "Content-Disposition": contentDisposition(ex.fileName, false), "Cache-Control": "private, no-store" } });
-          }
-          if (!b && method === "DELETE") {
-            await app.deleteOrg(s, String((await body<{ confirmacion?: string }>(req)).confirmacion ?? ""));
-            return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
-          }
-          break;
-        case "audit":
-          if (!b && method === "GET") {
-            const q = url.searchParams;
-            return json(await app.audit(s, { from: q.get("from") ?? undefined, to: q.get("to") ?? undefined, limit: Number(q.get("limit") ?? 100), page: Number(q.get("page") ?? 1) }));
-          }
-          break;
-        case "settings":
-          if (method === "GET") return json(s.org);
-          if (method === "PATCH") return json(await app.updateSettings(s, await body(req)));
-          break;
-        case "templates":
-          if (!b && method === "GET") return json(await app.listTemplates(s));
-          if (b && c === "docx" && method === "GET") {
-            const t = await app.templateDocx(s, b);
-            return new Response(new Uint8Array(t.data), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Content-Disposition": contentDisposition(t.fileName, false), "X-Template-Custom": String(t.custom) } });
-          }
-          if (b && c === "docx" && (method === "PUT" || method === "POST")) {
-            const form = await req.formData();
-            const f = form.get("file");
-            if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el archivo Word");
-            return json(await app.setTemplateDocx(s, b, Buffer.from(await f.arrayBuffer())));
-          }
-          if (b && c === "docx" && method === "DELETE") return json(await app.resetTemplateDocx(s, b));
-          break;
-        case "folder":
-          if (method === "GET") return json(await app.browseFolder(s, url.searchParams.get("path") ?? ""));
-          break;
-        case "catalogs":
-          if (b && !c && method === "GET") return json(await app.listCatalog(s, b));
-          if (b && !c && method === "POST") return json(await app.createCatalogItem(s, b, await body(req)), 201);
-          if (b && c && (method === "PATCH" || method === "PUT")) return json(await app.updateCatalogItem(s, b, c, await body(req)));
-          if (b && c && method === "DELETE") return (await app.deleteCatalogItem(s, b, c), json({ ok: true }));
-          break;
-        case "jobs": {
-          if (!b) {
-            if (method === "GET") {
-              const q = url.searchParams;
-              return json(
-                await app.listJobs(s, {
-                  search: q.get("q") ?? undefined,
-                  status: q.get("status") ?? undefined,
-                  templateId: q.get("template") ?? undefined,
-                  from: q.get("from") ?? undefined,
-                  to: q.get("to") ?? undefined,
-                  page: Number(q.get("page") ?? 1),
-                  pageSize: Number(q.get("pageSize") ?? 20),
-                }),
-              );
-            }
-            if (method === "POST") return json(await app.createJob(s, await body(req)), 201);
-            break;
-          }
-          const id = b;
-          if (!c) {
-            if (method === "GET") return json(await app.getJob(s, id));
-            if (method === "PATCH") return json(await app.updateJob(s, id, await body(req)));
-            if (method === "DELETE") return (await app.deleteJob(s, id), json({ ok: true }));
-            break;
-          }
-          if (c === "files") {
-            if (!d && method === "POST") {
-              const form = await req.formData();
-              const files = await Promise.all(
-                form
-                  .getAll("files")
-                  .filter((f): f is File => typeof f !== "string")
-                  .map(async (f) => ({ name: f.name, mime: f.type, data: Buffer.from(await f.arrayBuffer()) })),
-              );
-              if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
-              return json(await app.addFiles(s, id, files));
-            }
-            if (d && segs[4] === "text" && method === "GET") return json(await app.fileText(s, id, d));
-            if (d && method === "GET") {
-              const { file, data } = await app.fileContent(s, id, d);
-              return new Response(new Uint8Array(data), { headers: { "Content-Type": file.mime, "Content-Disposition": contentDisposition(file.name, url.searchParams.get("download") !== "1"), "Cache-Control": "private, no-store" } });
-            }
-            if (d && method === "DELETE") return json(await app.removeFile(s, id, d));
-          }
-          if (c === "folder") {
-            if (!d && method === "GET") return json(await app.folderListing(s, id));
-            if (d === "import" && method === "POST") return json(await app.importFromFolder(s, id, (await body<{ paths: string[] }>(req)).paths ?? []));
-          }
-          if (c === "process" && method === "POST") return json(await app.process(s, id));
-          if (c === "fields" && method === "PATCH") return json(await app.reviewFields(s, id, (await body<{ changes: Record<string, { value?: string | null; confirmed?: boolean }> }>(req)).changes ?? {}));
-          if (c === "approve" && method === "POST") return json(await app.approve(s, id));
-          if (c === "regenerate" && method === "POST") return json(await app.regenerate(s, id, (await body<{ params?: Record<string, string> }>(req)).params));
-          if (c === "cancel" && method === "POST") return json(await app.cancel(s, id));
-          if (c === "feedback" && method === "POST") {
-            const fb = await body<{ rating: "up" | "down"; comment?: string }>(req);
-            return json(await app.feedback(s, id, fb.rating === "down" ? "down" : "up", fb.comment));
-          }
-          if (c === "compare" && method === "POST") {
-            const form = await req.formData();
-            const f = form.get("file");
-            if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el documento a cotejar");
-            const configId = String(form.get("configId") ?? app.pack.compare?.[0]?.id ?? "");
-            return json(await app.compare(s, id, configId, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }));
-          }
-          if (c === "outputs" && d && method === "GET") {
-            const fmt = (url.searchParams.get("format") ?? "docx") as OutputFormat | "blocks";
-            if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");
-            const out = await app.renderOutput(s, id, d, fmt);
-            if (fmt === "blocks") return json(out.data);
-            const inline = url.searchParams.get("download") !== "1";
-            const payload = typeof out.data === "string" ? out.data : new Uint8Array(out.data as Buffer);
-            return new Response(payload, { headers: { "Content-Type": out.mime, "Content-Disposition": contentDisposition(out.fileName, inline), "Cache-Control": "private, no-store" } });
-          }
-          break;
-        }
-      }
-      throw new HttpError(404, "Ruta no encontrada");
+      if (!ruta) throw new HttpError(404, "Ruta no encontrada");
+      return await conSesion[claveRuta(ruta.ruta)]({ ...pet, s, sid });
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
       console.error("[capabase] error inesperado:", e);

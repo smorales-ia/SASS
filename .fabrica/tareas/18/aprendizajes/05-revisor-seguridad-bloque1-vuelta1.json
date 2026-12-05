@@ -1,0 +1,145 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T15:25:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-01 §3-§6 · RF-02 §3-§6 · RF-03 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Railway · Sentry", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · plataformas", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué archivo de docs/brain/reglas/ fija las reglas de la capa de servidor (sesión, roles, validación del body) que el prompt del revisor pide leer cuando el diff la toca?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md (vía contexto.md)"],
+        "respuesta_hallada_en": "No existe: docs/brain/reglas/ solo trae comandos.md. Las reglas de la capa de servidor se dedujeron del código (handler.ts, requireRole en capabase.ts) y de la skill reglas-proyecto."
+      },
+      {
+        "pregunta": "¿Qué base de datos usa el proyecto y qué cuida el revisor de seguridad en ella (ids fijos, ambientes)?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md"],
+        "respuesta_hallada_en": "La skill plataforma-datos está vacía («aún no tiene plataforma»); factory.config.json dice Supabase con bases porDefinir, y el código (postgres-store.ts, README) describe Postgres/Supabase con PGlite en pruebas."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "MemoryStore.insert sobrescribe un id existente: la barrera paraEmpresa no es idéntica en los tres stores (FileStore y Postgres sí rechazan el duplicado)",
+      "sintoma": "paraEmpresa(B).collection('jobs').insert({ id: <id de A> }) reemplaza el registro de A en MemoryStore; en FileStore y PostgresStore lanza 'Duplicado'.",
+      "causa_raiz": "MemoryStore nació para pruebas sin la comprobación de duplicado y la colección filtrada delega el insert sin comprobar el id.",
+      "solucion": "Que MemoryStore.insert lance 'Duplicado' si m.has(item.id), o que para-empresa.ts compruebe raw.get(item.id) antes de insertar; caso en C2.",
+      "prevencion": "Cuando una barrera de seguridad se construye encima de la interfaz Store, la prueba de la barrera debe incluir el caso 'id ajeno ya existente' en cada implementación.",
+      "firma": "api/aislamiento-insert-duplicado-memorystore",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-01", "RF-01"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 143, "extracto": "insert: async (item) => { m.set(item.id, structuredClone(item)); return structuredClone(item); }" },
+        { "ruta": "capabase_core/src/datos/para-empresa.ts", "linea": 42, "extracto": "return raw.insert({ ...item, orgId });" },
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 67, "extracto": "if (m.has(item.id)) throw new Error(`Duplicado: ${item.id}`);" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/para-empresa.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en C2 por implementación: insertar por paraEmpresa('org_b') un ítem con el id de job_a1 y comprobar que la promesa se rechaza y store.collection('jobs').get('job_a1') sigue con orgId 'org_a'.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un enrutador por tabla con chequeo de descuadre al arrancar vuelve verificable la cobertura de sesión: cada ruta tiene fila, acción y caso de aislamiento, y una pública nueva sin lista falla",
+      "sintoma": "Antes, 44 comparaciones method === repartidas en un switch: una ruta sin sesión o sin caso no se detectaba.",
+      "solucion": "RUTAS (rutas.ts) + mapas publicas/conSesion indexados por '<METODO> <patron>' + Error al crear los handlers si no calzan (handler.ts:191-195) + C1/C4/C5 de aislamiento.test.ts.",
+      "prevencion": "Para revisar seguridad de una API con tabla de rutas basta leer la tabla, el punto único de sesión y el chequeo de descuadre; el resto son acciones sin lógica de acceso.",
+      "firma": "api/enrutador-por-tabla-descuadre",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 191, "extracto": "const descuadre = [ ...RUTAS.filter((r) => !(claveRuta(r) in (r.sesion ? conSesion : publicas)))…" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 211, "extracto": "if (ruta && !ruta.ruta.sesion) return await publicas[claveRuta(ruta.ruta)](pet);" },
+        { "comando": "grep -c \"method ===\" capabase_core/src/api/handler.ts", "extracto": "0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c \"method ===\" capabase_core/src/api/handler.ts → 0; vitest aislamiento C1, C4 y C5 en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un 'create index if not exists' perezoso en ensureSchema es una migración implícita que corre en producción al primer arranque tras desplegar y bloquea escrituras mientras se construye",
+      "sintoma": "El esquema se completa solo en la primera operación del store; en prd eso ocurre al arrancar el servicio recién desplegado, sin paso de despliegue visible.",
+      "solucion": "Aceptado por la spec (volumen bajo); dejarlo en Pendientes del PR para que el responsable despliegue en una ventana tranquila. Con más volumen: 'create index concurrently' fuera de transacción o un paso de migración explícito.",
+      "prevencion": "Al revisar un cambio de esquema en un store perezoso, preguntar dónde y cuándo corre el DDL en cada ambiente, no solo si es idempotente.",
+      "firma": "entorno/ddl-perezoso-en-produccion",
+      "alcance": "plataforma:postgres",
+      "reglas_relacionadas": ["RF-02"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 77, "extracto": "await q(`create index if not exists ${T}_org_idx on ${T} (collection, (data->>'orgId'))`);" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 147, "extracto": "await this.store.ensureSchema();" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "select indexname from pg_indexes where tablename = 'capabase_entities' en qa tras el primer arranque: trae capabase_entities_org_idx y capabase_entities_email_idx.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "GET health (pública) devuelve el nombre del proveedor de IA; preexistente en dev, fuera del alcance del bloque 1",
+      "sintoma": "Cualquier cliente sin sesión lee ai: app.gateway.provider en /api/health.",
+      "solucion": "Tarea aparte: devolver solo configured: boolean o quitar el campo.",
+      "firma": "api/health-expone-proveedor-ia",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 64, "extracto": "\"GET health\": () => json({ ok: true, pack: app.pack.id, ai: app.gateway.provider })," }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'ai: app.gateway.provider' capabase_core/src/api/handler.ts → sin salida tras el cambio.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-86 y FA-147 cumplidos: los tres tests nuevos usan solo datos inventados (@ejemplo.cl, @example.com, 'Empresa Prueba A/B'), carpetas temporales y PGlite en memoria; sin .data/, idea_base/ ni adjuntos",
+      "firma": "tests/datos-inventados-aislamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RO-45"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -oE '[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}' | sort -u", "extracto": "admin-a@ejemplo.cl admin-b@ejemplo.cl ana@example.com beto@example.com carla@example.com dani@example.com editor-a@ejemplo.cl editor-b@ejemplo.cl eva@example.com nadie@example.com nuevo-b@ejemplo.cl" },
+        { "comando": "grep -rnE 'adjuntos|idea_base|\\.data/' capabase_core/test/para-empresa.test.ts capabase_core/test/store-filtro.test.ts capabase_core/test/aislamiento.test.ts capabase_core/src/datos capabase_core/src/api/rutas.ts", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los dos comandos de la evidencia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

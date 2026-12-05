@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T17:00:00Z",
+  "paso": "pruebas-bloque-2",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "descubrimiento de casos-*.ts", "util": "si" },
+      { "ruta": "capabase_core/test/api.test.ts", "seccion": "molde de llamadas por createHandlers", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec deja sin fijar el nombre del campo de revocación; el test lo descubre revocando por la API y comparando el registro.",
+      "sintoma": "C5 y C15 deben marcar o exigir un campo de revocación cuyo nombre elige el constructor (S1).",
+      "causa_raiz": "Un criterio que lee un campo interno sin nombrarlo no se puede escribir de forma directa.",
+      "solucion": "Helper que revoca una sesión por DELETE auth/sessions/:id y toma como parche los campos que cambiaron salvo ultimoUso.",
+      "prevencion": "La spec debería fijar el nombre del campo cuando un criterio lo escribe o lo lee.",
+      "firma": "tests/campo-interno-sin-nombre-en-la-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/sesiones.test.ts", "extracto": "Tests  19 failed (19)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una importación estática de un módulo aún inexistente rompe typecheck y todo el archivo; se usa import() dinámico con ruta en variable.",
+      "sintoma": "tsc: TS2307 Cannot find module './aislamiento/casos-sesiones'.",
+      "causa_raiz": "casos-sesiones.ts lo crea el constructor (no es *.test.ts) y typecheck revisa mis tipos.",
+      "solucion": "const ruta = './aislamiento/casos-sesiones'; await import(/* @vite-ignore */ ruta) dentro del caso C20.",
+      "prevencion": "Importar dinámicamente lo que la spec manda crear al constructor y que el candado no deja al probador.",
+      "firma": "tests/import-dinamico-de-modulo-por-crear",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "test/sesiones.test.ts(355,31): error TS2307: Cannot find module './aislamiento/casos-sesiones'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

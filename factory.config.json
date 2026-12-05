@@ -337,6 +337,17 @@
           "excepto_tests": true
         }
       ]
+    },
+    {
+      "clave": "correo",
+      "nombre": "Correo",
+      "hosts_api": [
+        "api.brevo.com"
+      ],
+      "secretos": [
+        "BREVO_API_KEY",
+        "CORREO_WEBHOOK_SECRETO"
+      ]
     }
   ]
 }

@@ -1,0 +1,139 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T15:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas, dos rondas (líneas 18-49)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 (líneas 91-122)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "htmlCorreo con producto, botonCorreo, §3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "canales, destinatarios, apagable (C2-C4)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "C21-C22 reintento manual, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C4-C6 (citas a RF-25)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "grep de C15 y C22", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §7", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Si un reintento de un correo con enlace sin token debe llevar el mismo botón que el primer envío",
+        "donde_busco": ["Spec §1.7 RF-25 y RF-26", "issue.md §Respuestas INT-1 · P6 y RF-26 · P1"],
+        "respuesta_hallada_en": "Inferido de RF-26 · P1 (reintentar llama a htmlCorreo con el producto) e INT-1 · P6 (todo correo con enlace lleva botón); queda como S10 y C24"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec §1.7 RF-25 no dice que los correos con token no se reintentan, que la baja borra los avisos ni que todo correo lleva el producto; lo decidió el responsable en el issue.",
+      "sintoma": "RF-25 dice «reintentos de correo fallido hasta 5 veces» sin excepción; RF-09 dice que del token se guarda solo su SHA-256; la baja no figura; los textos de botón no están en la tabla de RF-30.",
+      "causa_raiz": "Dos RF de la Spec que chocan (RF-25 y RF-09), una colección nueva sin regla de baja y textos de interfaz que solo viven en el issue.",
+      "solucion": "Agregar a RF-25 de la Spec: los correos con token no se guardan con su enlace ni se reintentan; la baja borra los avisos; emitir y reintentar arman el HTML con el producto y el botón de botonCorreo.",
+      "firma": "spec/avisos-token-y-baja-fuera-de-la-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-09", "RF-26"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "Reintentos de correo fallido en la tarea horaria hasta 5 veces (1, 2, 4, 8 y 16 h)" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 28, "extracto": "INT-1 · P7: los correos que llevan un token ... no se reintentan" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "RF-25 · P2: dar de baja la empresa borra también sus avisos" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 41, "extracto": "RF-26 · P1: Quien llama lo pasa siempre con pack.branding.productName: emitir y reintentar de RF-25" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C16, C17, C18, C19 y C24 de 01-spec-RF-25.md",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija cuánto se guardan los avisos ni los nombra en la exportación; la respuesta del issue solo cubre la baja.",
+      "firma": "spec/avisos-retencion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "RF-25 sin plazo de retención de avisos" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 55, "extracto": "§4 Cuánto tiempo se conservan: sin avisos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una respuesta de segunda ronda movió el dueño de los textos del botón de avisos.ts a botonCorreo de correo.ts; la spec anterior (S11) los dejaba en avisos.ts y hubo que invertirlo con un grep (C25).",
+      "sintoma": "01-spec-RF-25.md S11 decía «los textos del botón viven en avisos.ts»; 01-spec-RF-26.md C15 ya exportaba botonCorreo con esos textos.",
+      "causa_raiz": "Dos specs hermanas del mismo bloque decidieron por separado dónde vive el mismo texto.",
+      "solucion": "C25 mide que avisos.ts no escribe los textos y usa botonCorreo y htmlCorreo; C22 suma botonCorreo al grep de capabase.ts.",
+      "prevencion": "Cuando dos specs del mismo bloque nombran el mismo texto o función, una sola es dueña y la otra la cita en su NO con → #N RF-xx.",
+      "firma": "spec/dueno-unico-de-un-texto-en-el-bloque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-26"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 41, "extracto": "Los textos del botón viven en botonCorreo de avisos/correo.ts (RF-26 es la dueña); la reescritura de RF-25 lo adopta." },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "linea": 68, "extracto": "botonCorreo(evento, enlace, producto) exportada desde el mismo archivo" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C25 de 01-spec-RF-25.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una reescritura con respuestas, conservar la numeración C1..Cn y agregar al final evita romper las citas de INT-1 y de otras specs del bloque.",
+      "sintoma": "01-spec-INT-1.md C4, C6 y otros citan RF-25 C5, C6, C7, C16, C17, C18, C19, C20 y C22 por número.",
+      "causa_raiz": "Las specs de una tanda se citan entre sí por número de criterio.",
+      "solucion": "C1..C23 se conservan; lo nuevo entra como C24 y C25.",
+      "firma": "spec/tanda-conservar-numeracion-al-reescribir",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 212, "extracto": "une RF-06 C8, C11 · RF-25 C5, C6, C7, C18" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_contradictoria",
+      "resumen": "spec-factory pide tests co-ubicados y la skill reglas-proyecto pide la prueba del núcleo en capabase_core/test/; gana la del proyecto.",
+      "firma": "spec/tests-nucleo-carpeta-test",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "extracto": "revisor-codigo: que el cambio del núcleo tenga prueba en capabase_core/test/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor-spec no tiene Bash ni Edit: los greps de «Verifica» se miden con la herramienta Grep y cada ajuste obliga a reescribir el archivo entero con Write.",
+      "sintoma": "spec-factory pide «si es un grep o un comando, córrelo antes de escribirlo»; la sesión solo tiene Read, Grep, Glob y Write.",
+      "causa_raiz": "Las herramientas del agente no cubren lo que la skill pide medir ni la edición parcial.",
+      "solucion": "Medir con Grep (mismo regex) y anotar en el criterio la salida de hoy; escribir el borrador completo y revisarlo antes del Write.",
+      "prevencion": "Que la skill spec-factory diga «córrelo o mídelo con Grep» o que el agente tenga Edit.",
+      "firma": "factory/redactor-sin-bash-ni-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Verifica dice cómo se comprueba. Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

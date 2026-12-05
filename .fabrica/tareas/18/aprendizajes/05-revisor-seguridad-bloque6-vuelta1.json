@@ -1,0 +1,187 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T20:05:00.000Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carpeta de una tarea, FA-135, FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-14 §2 Respuestas, §3, §5 C4-C30, §6 (S2, S6, S10, S11)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Desvíos (secreto derivado del token, challenge por huella, reuso del registro desactivado) y FA-128 (IP del proxy)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "estado de los bloques", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "cabecera (sin adjuntos ni llave)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/bloques/5/05-rev-seguridad.json", "seccion": "formato y hallazgo 3 (variables sin README) para ver si se repite", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler (nunca imprimir un secreto; nombre de la variable en la ficha) y §Railway (proxy, dominios)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 (único RO que nombra datos o servidor)", "util": "parcial" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "createToken guarda solo el hash; readToken/consumeToken por hash; revokeTokens", "util": "si" },
+      { "ruta": "capabase_core/src/auth/auth.ts", "seccion": "signToken/verifyToken: payload sin nonce, solo firma y exp", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "correoFromEnv cae en consola sin la variable; htmlCorreo escapa", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto (plataforma/** alto), plataformas.app.hosting = Railway", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo deja el proxy de Railway la cabecera x-forwarded-for: la reemplaza con la IP del cliente o agrega la suya al final? Decide si una lista de IP permitidas basada en el primer valor es forjable.",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "docs/brain/INDICE.md", "capabase_core/README.md", "capa_estructura_sass/01-diseno-construccion.md"],
+        "respuesta_hallada_en": "En ninguno; la ficha Railway de stack-app no lo dice. Quedó como hallazgo media para que el responsable lo confirme en el despliegue."
+      },
+      {
+        "pregunta": "Cuando una skill de proyecto choca con la spec pero el responsable ya decidió lo contrario en el issue (§Respuestas), ¿qué manda para el revisor: la skill («gana la skill y lo reportas») o la respuesta del responsable?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "No está escrito. Apliqué: la respuesta del responsable manda (es el dueño de la skill), se reporta como hallazgo baja con lo que queda por asegurar."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una sesión firmada sin estado (solo uid y exp) que vale «mientras el registro esté activo» revive si el registro se reactiva con el mismo id: desactivar y re-alta no invalida cookies previas.",
+      "sintoma": "`completarAlta` reusa el `id` del operador desactivado (`update(previo.id, …)`) y `sesion()` solo exige firma, `exp` y `activo`; una cookie de 8 h emitida antes de desactivar vuelve a servir tras el nuevo alta.",
+      "causa_raiz": "La spec fijó «desactivar corta al tiro» (C23) y «no se borra el registro», y el constructor eligió reusar el registro para la reinvitación (S6); nadie midió la sesión después del segundo alta.",
+      "solucion": "Hallazgo media: sumar al payload de la sesión un valor que cambie con cada alta (`altaEn` o `sesionVersion`) y compararlo en `sesion()`, o insertar un registro nuevo al re-alta. Test propuesto en el informe.",
+      "prevencion": "Regla para specs con sesión firmada sin revocación en el servidor: todo cambio de credencial (alta, reset de contraseña, reactivación) invalida las sesiones anteriores, y un Cn lo mide después del cambio, no solo después de la desactivación.",
+      "firma": "api/sesion-firmada-invalida-al-cambiar-credencial",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-04"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 204, "extracto": "if (previo) await this.col.update(previo.id, (x) => void Object.assign(x, datos));" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 268, "extracto": "return signToken({ uid: op.id, oid: PLATAFORMA, exp: Date.now() + SESION_OPERADOR_S * 1000 }, this.llave(\"sesion\"));" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 275, "extracto": "if (!op?.activo) throw new HttpError(401, M_SESION);" },
+        { "ruta": ".fabrica/tareas/18/03-construccion.md", "linea": 59, "extracto": "Volver a invitar a un desactivado: `invitar` da 409 solo si hay un operador activo con ese correo; el alta de un desactivado reusa su registro" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: Op entra (cookie A), otro operador lo desactiva, lo reinvita y Op completa el alta; `GET plataforma/operators` con la cookie A responde 401.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una lista de IP permitidas que lee el primer valor de x-forwarded-for depende de que el proxy reemplace la cabecera; si la agrega, el cliente la forja. La ficha Railway no dice cuál hace.",
+      "sintoma": "`handler.ts` toma `x-forwarded-for.split(\",\")[0]` y el bloque lo convierte en control de acceso (`exigirIp`) y en clave del límite de intentos del operador.",
+      "causa_raiz": "La spec tomó la IP «como ya hacía el handler» (antes solo alimentaba el límite de RF-05 y la bitácora) y la ficha de la plataforma no documenta el comportamiento del proxy.",
+      "solucion": "Hallazgo media para que el responsable lo confirme en el despliegue; propuesto un `ipDe(req)` que lea desde la derecha según `CAPABASE_PROXIES`.",
+      "prevencion": "La ficha de cada hosting (sección Railway de `stack-app`) debe decir cómo deja `x-forwarded-for` y cuál es el valor de confianza; una spec que use la IP como permiso lo cita.",
+      "firma": "api/ip-de-confianza-segun-el-proxy",
+      "alcance": "plataforma:railway",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-14", "RF-05"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 286, "extracto": "const ip = req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"\";" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 292, "extracto": "app.operadores.exigirIp(ip);" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 67, "extracto": "return lista.length === 0 || lista.includes((ip ?? \"\").trim());" },
+        { "ruta": ".fabrica/tareas/18/03-construccion.md", "linea": 65, "extracto": "`CAPABASE_OPERADOR_IPS` solo protege si el proxy del hosting reescribe esa cabecera; conviene confirmarlo en el despliegue." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: con `CAPABASE_OPERADOR_IPS=203.0.113.7` y `x-forwarded-for: 203.0.113.7, 192.0.2.1` (cliente forjado + proxy), `GET plataforma/operators` responde 404 si el código toma el valor de confianza desde la derecha.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill stack-app dice «nunca se imprime un secreto»; la spec, por respuesta del responsable, imprime el enlace de alta con consola. La referencia no dice qué manda si el responsable ya decidió.",
+      "sintoma": "`operadores.ts:147` imprime el enlace con el token en `console.info` y `:295` lo devuelve en el 201 con `consola`; la spec §6 declara el choque y cita `issue.md:35` y `:47`.",
+      "causa_raiz": "La regla «si chocan, gana la skill y lo reportas» supone que la spec se desvió sola; aquí la desviación la firmó el responsable en §Respuestas, que está por encima de la skill.",
+      "solucion": "Lo reporté como hallazgo baja (decisión del responsable, riesgo acotado a `consola`, 24 h, un uso) con lo que queda por asegurar: `CORREO_PROVEEDOR` en qa/prd, o imprimir solo fuera de producción.",
+      "prevencion": "Que la referencia (o la plantilla de spec §6) diga: una respuesta del responsable en el issue manda sobre la skill; el revisor la reporta como baja con el riesgo residual, no como cambios.",
+      "firma": "factory/respuesta-del-responsable-sobre-la-skill",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-14", "RF-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 147, "extracto": "console.info(`[capabase] enlace de alta del primer operador (vence en 24 horas): ${enviado}`);" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 295, "extracto": "return this.o.correo.proveedor === \"consola\" ? { ok: true, email, enlace } : { ok: true, email };" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 393, "extracto": "el enlace de alta lleva el token en claro en dos sitios pedidos a propósito … Choca con la skill `stack-app` §Doppler … gana la Spec y la respuesta en estos dos casos" },
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 45, "extracto": "return correoConsola();" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Tercera vez en la tanda (bloques 4, 5 y 6): variables de entorno nuevas llegan al código sin su nombre en el README porque la spec deja el README en §8; CORREO_PROVEEDOR (bloque 3) tampoco está.",
+      "sintoma": "Grep de `CAPABASE_OPERADOR_EMAIL`, `CAPABASE_OPERADOR_IPS` y `CORREO_PROVEEDOR` sobre `capabase_core/README.md` sin coincidencias.",
+      "causa_raiz": "El redactor-spec acota §4 para no ampliar el carril y el README cae en §8; el constructor no puede tocarlo (CE1) y el pendiente se acumula hasta INT-1.",
+      "solucion": "Hallazgo baja para los «Pendientes» del PR; propuesto un criterio de grep en INT-1.",
+      "prevencion": "INT-1 (o la spec de cierre de toda tanda) trae un Cn: todo `process.env.CAPABASE_*` y `CORREO_*` de `capabase_core/src` aparece en la lista de variables del README.",
+      "firma": "secretos/variable-nueva-con-nombre-documentado",
+      "alcance": "plataforma:doppler",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-14", "RF-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 63, "extracto": "const lista = (env.CAPABASE_OPERADOR_IPS ?? \"\")" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 137, "extracto": "const email = normalizar(process.env.CAPABASE_OPERADOR_EMAIL);" },
+        { "comando": "Grep 'CAPABASE_OPERADOR_EMAIL|CAPABASE_OPERADOR_IPS|CORREO_PROVEEDOR' capabase_core/README.md", "extracto": "No matches found" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check: todo `process.env.X` de `capabase_core/src` (salvo NODE_ENV) aparece en la lista de variables del README.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Bien cerrado: llaves derivadas por uso (sesión, challenge, alta), así un token de usuario no abre la consola ni al revés; token solo como hash; TOTP cifrado; logs sin token; 404 por IP primero.",
+      "firma": "api/credenciales-separadas-por-uso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-09"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 117, "extracto": "return createHmac(\"sha256\", this.o.secreto()).update(`capabase:operador:${uso}`).digest(\"base64url\");" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 87, "extracto": "function motivoSinEnlace(e: unknown, enlace: string, token: string): string {" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 294, "extracto": "const op = await app.operadores.sesion(readCookie(req, COOKIE_OP));" },
+        { "ruta": "capabase_core/test/operadores.test.ts", "linea": 465, "extracto": "const respuestas = [ await llamar(m.h, \"GET\", \"auth/me\", { cookie: `${nombreUsuario}=${valOp}` }), …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-14 C17 (cruce usuario/operador), C7 y C29 (log sin token), C19 (404 por IP sin tocar `intentos`) de capabase_core/test/operadores.test.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-06",
+      "tipo": "leccion",
+      "resumen": "El candado del revisor bloquea un `grep -rl … capabase_core/src` porque lee la carpeta como argumento de un comando que «borra o mueve»; C26/C27 se miden con la herramienta Grep, no con Bash.",
+      "sintoma": "«Bloqueado por el candado de revisor-seguridad: capabase_core/src es una carpeta: revisor-seguridad no borra ni mueve carpetas» sobre un comando que solo tenía `git diff | grep` y tres `grep -rl`.",
+      "causa_raiz": "El candado trata todo argumento con forma de carpeta como posible destino de escritura, sin distinguir `grep -r` de `rm`/`mv`.",
+      "solucion": "Repetí los greps con la herramienta Grep (path = la carpeta) y el barrido de secretos solo con `git diff` por tubería.",
+      "prevencion": "En el prompt de los revisores: los criterios de grep (C26, C27) se miden con la herramienta Grep; Bash queda para `git diff` y `git log`.",
+      "firma": "factory/candado-grep-carpeta-usar-herramienta-grep",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rlE \"collection(<[^>]*>)?\\([\\\"']operadores[\\\"']\" capabase_core/src", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de revisor-seguridad (.claude/hooks/candado.mjs): «capabase_core/src» es una carpeta: revisor-seguridad no borra ni mueve carpetas." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

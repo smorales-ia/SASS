@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T18:00:00Z",
+  "paso": "pruebas-bloque-3",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/sesiones.test.ts", "seccion": "molde de llamadas por createHandlers", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento/casos-sesiones.ts", "seccion": "forma de los casos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec deja libre cómo se arma el módulo de avisos (S9); las pruebas fijan `new Avisos({ store, correo, catalogo, producto })` y lo declaran en 02-pruebas.md.",
+      "sintoma": "Cinco archivos de prueba necesitan construir el módulo, pero ningún criterio nombra clase ni firma.",
+      "causa_raiz": "La spec delega al constructor una forma que las pruebas deben conocer de antemano.",
+      "solucion": "Fijar el contrato en las pruebas y anotarlo en 02-pruebas.md.",
+      "prevencion": "Que la spec fije el nombre y la firma de lo que sus criterios construyen directamente.",
+      "firma": "tests/contrato-de-armado-sin-nombre-en-la-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/avisos-registro.test.ts", "extracto": "Cannot find module '../src/avisos/avisos'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Los archivos `casos-*.ts` de la matriz no son `.test.ts`: el probador no puede crearlos y se importan de forma dinámica.",
+      "sintoma": "RF-25 C20/C21 y RF-27 C12 dependen de `casos-notificaciones.ts` y `casos-preferencias.ts`.",
+      "causa_raiz": "El candado del probador solo deja `.test.ts`; la spec manda crear esos archivos en §4.",
+      "solucion": "import() dinámico con la ruta en una variable en C20; C21 y C12 quedan como comandos del constructor.",
+      "prevencion": "Recordar al redactor que un archivo de apoyo de tests que no es `.test.ts` lo escribe el constructor.",
+      "firma": "tests/archivo-de-apoyo-fuera-del-candado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "test/avisos-registro.test.ts(14,24): error TS2307: Cannot find module '../src/avisos/avisos'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

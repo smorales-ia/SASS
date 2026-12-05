@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "a05171864612f667eb4ece33ce8fe375929b0a4e",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico con tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en capausuario_nicho_generico y capausuario_nicho_juridico sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 205/205 (16 archivos); capausuario_nicho_juridico 3/3 (2 archivos); con TZ=UTC de gate.entorno" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "931 pruebas: 905 pasan, 0 fallan, 26 omitidas (skipped), 0 canceladas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos de tamaño y de excepción del núcleo de la llave, no cuentan para el gate" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día; 113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build de capausuario_nicho_generico y capausuario_nicho_juridico: Done" }
+  ],
+  "fecha": "2026-12-05T17:54:00Z"
+}

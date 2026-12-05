@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T14:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (primera y segunda ronda)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.3 RF-04, §1.7 y tabla Textos de avisos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "§3 NO línea 99, S6, C5, C8", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3, S4, S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "NO línea 109, C14, grep de botones", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§3 NO líneas 97–98, §4 línea 118, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "§4 recuperacion.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "citas a RF-30 C1, C2, C8, C11–C13", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "updateProfile 299-314", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "formatDateLong", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿En qué paso del trabajo se emite trabajo_listo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7", "capa_estructura_sass/01-diseno-construccion.md §10"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La tabla «Textos de avisos» de Spec §1.7 no trae alta_operador ni los textos de los botones: los fijó el responsable en el issue #18 (RF-14, INT-1 · P6, RF-26 · P1) y deben subir a la Spec.",
+      "firma": "spec/avisos-textos-fuera-de-la-tabla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-14", "RF-26"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 104, "extracto": "| Evento | A quién | Asunto | Cuerpo |" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 21, "extracto": "Correo `alta_operador`: asunto «Tu acceso a la consola de {producto}»" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 41, "extracto": "Los textos del botón viven en `botonCorreo` de `avisos/correo.ts` (RF-26 es la dueña)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ninguna RF dice cuándo se emite trabajo_listo; su texto existe pero nadie lo emite.",
+      "firma": "spec/avisos-trabajo-listo-sin-disparador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 119, "extracto": "`trabajo_listo` | quien creó el trabajo (si la empresa tiene `notifyByEmail`)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Al rehacer una spec de tanda, una nota de coordinación sobre una hermana quedó vieja: RF-29 ya no crea su propio textoAviso (su NO lo descarta) y la spec anterior lo seguía afirmando.",
+      "firma": "factory/respec-tanda-notas-de-hermanas-viejas",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "linea": 99, "extracto": "una segunda función `textoAviso` (ya la crea RF-30)" }
+      ],
+      "solucion": "Se volvió a leer cada spec hermana citada en §2 y §6 y se corrigió la nota de coordinación con su línea.",
+      "prevencion": "skill spec-factory §Respuestas: al reescribir, cada afirmación sobre una spec hermana se vuelve a medir en su versión actual (Grep del nombre que se afirma), no se copia de la spec anterior.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Conservar la numeración C1..C13 al reescribir evitó romper las citas de 01-spec-INT-1.md (RF-30 C1, C2, C8, C11, C12, C13).",
+      "firma": "factory/respec-conserva-numeracion-citada",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 353, "extracto": "RF-15 C18 · RF-16 C25 · RF-25 C22 · RF-30 C13)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

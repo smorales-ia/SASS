@@ -15,6 +15,11 @@ su propio anexo.
   proveedor de IA configurado en el servidor (recibe el texto o la imagen de los documentos de cada trabajo para
   leerlos o redactar; no recibe la base de datos ni las contraseñas). Sin IA activada, todo se procesa en el servidor
   con el lector local y ningún documento sale de él.
+- **Tratamiento propio del operador:** los cobros de cada organización (lo que pagó, cuándo, por qué medio y su
+  factura) y la bitácora de plataforma (las acciones de los operadores de la consola) no son datos que el operador trate
+  por encargo del cliente: los guarda por cuenta propia, por obligación legal (respaldo tributario de lo cobrado) y por
+  seguridad (quién de la plataforma hizo qué sobre cada organización). Por eso tienen su propio plazo (§4) y siguen
+  tras la baja (§7). Ninguno guarda correos ni nombres de las personas de la organización.
 
 ## 2. Qué datos se guardan
 
@@ -24,10 +29,16 @@ organización a una persona de otra.
 | Dato | Contenido | Dónde |
 |---|---|---|
 | Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta | colección `orgs` |
-| Personas | nombre, correo, rol, fecha de alta, último ingreso y la **huella** de la contraseña (scrypt con sal) | colección `users` |
+| Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo y la **huella** de la contraseña (scrypt con sal) | colección `users` |
 | Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
 | Trabajos | nombre, plantilla, archivos cargados (metadatos), datos leídos con su origen, cita y confianza, correcciones de la revisión humana con su historial, avisos de validación, documentos generados, cotejos, valoración y la bitácora del trabajo | colección `jobs` |
 | Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
+| Sesiones | un registro por cada ingreso o registro: persona, organización, fechas de inicio, vencimiento, último uso (actualizado como mucho cada 5 minutos) y cierre, dirección IP y dispositivo resumido (navegador y sistema, no el texto completo del navegador); **sin** el token | colección `sesiones` |
+| Avisos | un registro por aviso y canal (en la aplicación o por correo): persona destinataria, evento, estado (leído, enviado, pendiente o fallido), intentos de envío, asunto y texto del aviso (con los nombres de personas, de la organización o el monto que el texto lleve), fechas y el último error de envío. Los correos con un enlace de un solo uso (confirmar el correo, crear una contraseña nueva, invitación) se guardan **sin** el enlace, y el de una invitación sin el correo de la persona invitada | colección `avisos` |
+| Suscripción | una por organización: plan, estado de la cuenta (en prueba, activa, con pago pendiente o suspendida), fin de la prueba, inicio y fin del período en curso y, si está suspendida, el motivo (fin de la prueba, impago, decisión de un operador o cancelación); **sin** datos de personas | colección `suscripciones` |
+| Cobros | un registro por cobro de la organización: monto en pesos como texto exacto, estado (pagado, pendiente, rechazado o anulado), proveedor, fecha, período, medio de pago, el id del operador que lo registró y el folio de su factura | colección `cobros` |
+| Facturas | el PDF de la factura de un cobro que sube un operador | `plataforma/facturas/<id del cobro>.pdf` |
+| Bitácora de plataforma | un registro por acción de un operador de la consola: id del operador, acción, id de la organización (si la hay), motivo escrito por el operador, detalle con ids (de la organización, el cobro, el aviso, el plan o el operador) y fecha; **sin** correos ni nombres de personas de la organización ni enlaces | colección `bitacora_plataforma` |
 | Archivos originales | cada archivo cargado en un trabajo | `orgs/<orgId>/trabajos/<id>/fuentes/` |
 | Texto leído | copia del texto extraído de cada archivo, para no volver a leerlo | `orgs/<orgId>/trabajos/<id>/textos/` |
 | Documentos generados | Word o borrador en formato de bloques | `orgs/<orgId>/trabajos/<id>/salidas/` |
@@ -39,16 +50,22 @@ archivos en el `FileStorage` configurado (`.data/archivos/` en el adaptador loca
 una base de datos o un almacenamiento administrado sin cambiar estas reglas (ADR-017).
 
 Datos que guarda el servidor y no son de una organización: el secreto que firma las sesiones (`.data/secret.key`,
-salvo que venga en `SESSION_SECRET`) y, solo en memoria y por 15 minutos, el conteo de intentos fallidos de ingreso
-por correo y dirección IP para frenar ataques de fuerza bruta.
+salvo que venga en `SESSION_SECRET`) y el conteo de intentos fallidos de ingreso, en la colección `intentos`, para
+frenar ataques de fuerza bruta: cada registro se identifica con la huella SHA-256 del correo y la dirección IP (no
+guarda ni el correo ni la IP en claro) y lleva solo el número de fallos y sus fechas. 8 fallos en 15 minutos bloquean
+esa combinación por 15 minutos; un ingreso correcto borra su registro. El conteo es el mismo para todos los servidores
+que usan la misma base.
 
 ## 3. Qué NO se guarda
 
-- **Contraseñas en claro:** solo se guarda su huella irreversible. Las contraseñas temporales de una invitación o de
-  un restablecimiento se muestran una sola vez al admin y no quedan en ningún registro.
+- **Contraseñas en claro:** solo se guarda su huella irreversible. Invitar a una persona y restablecer el acceso de un
+  miembro no crean contraseñas: envían enlaces de un solo uso que solo recibe la persona por correo, y de cada enlace
+  se guarda solo su SHA-256.
 - **Tokens de sesión:** se firman con el secreto del servidor y viajan en una cookie `HttpOnly` (`SameSite=Lax`,
-  `Secure` en producción) que vence a los 14 días. El servidor no guarda una lista de tokens: un token vale mientras
-  su persona y su organización existan y no haya vencido.
+  `Secure` en producción) que vence a los 14 días. El servidor guarda un registro por sesión en la colección
+  `sesiones`, sin el token, y un token vale mientras su sesión exista y no esté revocada ni vencida (y su persona siga
+  en la organización). Una sesión se revoca al salir, al cerrarla desde la lista de sesiones, al cambiar la contraseña
+  (se cierran las demás) o al quitar a la persona del equipo.
 - **Contraseñas, huellas ni tokens en la bitácora ni en la exportación.**
 - **Datos inventados:** lo que no está en los documentos queda vacío (ADR-010).
 
@@ -61,7 +78,9 @@ por correo y dirección IP para frenar ataques de fuerza bruta.
 | Bitácora de un trabajo | lo mismo que el trabajo |
 | Personas, mantenedores, ajustes y plantillas Word | mientras la organización exista o hasta que un admin los quite |
 | Carpeta de entrega | mientras la organización exista: es la carpeta del cliente y la retención de trabajos no la toca |
-| Todo lo de la organización | se borra completo con la baja (§7) |
+| Cobros y sus facturas | mientras dure la obligación tributaria de guardar los respaldos, hasta 6 años; un cobro no se borra por la aplicación, se anula |
+| Bitácora de plataforma | por ahora no se borra: su plazo lo fijará la tarea de limpieza |
+| Todo lo demás de la organización | se borra completo con la baja (§7) |
 
 Borrar un trabajo elimina su registro y sus archivos (`fuentes`, `textos`, `salidas`), pero no las copias que ya se
 dejaron en la carpeta de entrega.
@@ -110,13 +129,20 @@ Un admin da de baja la organización con `DELETE /api/org` y el cuerpo `{ "confi
 Con la confirmación correcta, el núcleo:
 
 1. Cancela los trabajos en curso.
-2. Borra las personas y la organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede
-   volver a entrar.
-3. Borra los trabajos, los mantenedores y la bitácora de la organización.
+2. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
+   organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede volver a entrar.
+3. Borra los trabajos, los mantenedores, la bitácora y los avisos de la organización (todos los registros de la
+   colección `avisos`, de la aplicación y de correo), y su suscripción (el registro de la colección `suscripciones`).
 4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
 5. Borra la cookie de sesión de quien hizo la baja.
 
-No queda ningún dato personal de la organización en el servicio. El servidor solo escribe en su registro técnico una
+Lo que queda tras la baja, y por qué: los cobros de la organización (con el PDF de sus facturas) y los registros de la
+bitácora de plataforma que la nombran se conservan tal cual, con el id de la organización como único vínculo. Son
+tratamiento propio del operador (§1): los cobros, por la obligación tributaria de guardar los respaldos (hasta 6 años,
+§4), y la bitácora de plataforma, para responder qué hizo cada operador. Ninguno lleva correos ni nombres de las
+personas de la organización, y la consola los muestra sin el nombre de la organización, que ya no existe.
+
+Fuera de eso, no queda ningún dato personal de la organización en el servicio. El servidor solo escribe en su registro técnico una
 línea con el identificador interno de la organización y el número de trabajos borrados, sin nombres ni correos, como
 constancia de que la baja se ejecutó. Se recomienda exportar antes de dar de baja.
 

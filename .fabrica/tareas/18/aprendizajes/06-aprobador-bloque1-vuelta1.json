@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T17:05:00Z",
+  "paso": "aprobacion-bloque-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-01 §3-§5 · RF-02 §3-§5 · RF-03 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Desviación avisada: casos-base.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-codigo.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 1 listo en la vuelta 1: gate verde en cf13dd9, dos revisores aprobado con solo bajas, criterios por grep y vitest medidos de nuevo.",
+      "firma": "factory/aprobacion-medida-en-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run para-empresa store-filtro aislamiento", "extracto": "Test Files 3 passed (3) · Tests 59 passed (59)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 18", "extracto": "Criterios estándar: CUMPLE" },
+        { "comando": "grep -c \"method ===\" capabase_core/src/api/handler.ts", "extracto": "0" },
+        { "comando": "wc -l < capabase_core/src/engine/capabase.ts (rama y origin/dev)", "extracto": "1492 y 1492" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Una spec de tanda que pide un helper de test fuera de *.test.ts (casos-base.ts) choca con el candado del probador; los casos quedaron dentro del test bloqueado.",
+      "sintoma": "RF-03 §3 y §4 piden crear capabase_core/test/aislamiento/casos-base.ts; el candado de probador-rojo lo negó y los 43 casos viven en aislamiento.test.ts.",
+      "causa_raiz": "El redactor-spec no conoce que el probador solo escribe *.test.ts y el constructor no edita los tests de la etapa 2.",
+      "solucion": "Se aceptó: los Cn se cumplen y la matriz descubre casos-*.ts para los bloques siguientes. Queda como aviso para el bloque 4 (RF-08 quita POST team/:id/reset-password y su caso: tendrá que editar aislamiento.test.ts, igual que PUBLICAS_PERMITIDAS).",
+      "prevencion": "La skill spec-factory podría decir que un helper de prueba nuevo se nombra *.test.ts o se deja al constructor fuera del candado.",
+      "firma": "factory/spec-pide-helper-de-test-fuera-del-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/02-pruebas.md", "extracto": "El candado del probador solo deja escribir *.test.ts: Write lo negó" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 451, "extracto": "capabase_core/test/aislamiento/casos-base.ts | crear" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/api/handler.ts:294 — el tope de la factura se mira con f.size después de req.formData(), que ya parseó el multipart en memoria (baja)",
+      "razon": "baja: queda como deuda; es el mismo patrón de las rutas anteriores a la tanda con formData() (handler.ts:120, 201, 229), el actor es un operador con TOTP e IP permitida, y el arreglo (mirar content-length antes de formData) toca las cuatro rutas, fuera del alcance SÍ del bloque; va para INT-1 u otra tarea"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/plataforma/acciones.ts:48 — un cuerpo literal `null` da 500 genérico en vez del 400 de motivo (baja)",
+      "razon": "baja: arrastre de la vuelta 1, ya descartada como deuda; no filtra nada y el arreglo natural es body() de handler.ts, compartido por rutas anteriores a la tanda"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "soporte.ts:27, acciones.ts:25, planes.ts:108 — día en Santiago repetido, enlaceApp frente a tokenLink, doble validación en editarPlan (bajas)",
+      "razon": "baja: arrastre de la vuelta 1, ya descartadas como deuda; util/chile.ts y auth/tokens.ts no están en §4 del bloque (FA-128)"
+    },
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capabase_core/src/api/handler.ts — la sesión de soporte recibe «Tu rol no permite esta acción» al mutar (baja)",
+      "razon": "baja: es el literal que fija RF-17 · C6; cambiarlo es decisión de producto del responsable"
+    }
+  ]
+}

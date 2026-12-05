@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T14:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera y segunda ronda", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/estado.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-05.md", "seccion": "spec anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§2, §3, §4, C24", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3 y §4 (PRIVACIDAD.md)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "uso de auth/intentos.ts, S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "C10 lista blanca", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.3 RF-05 (línea 55)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "loginAttempts y login (104, 255-284)", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Respuesta RF-05 · P1 (segunda ronda) aplicada: PRIVACIDAD.md §3, la fila de sesiones y §7 son de RF-04; RF-05 cambia solo el párrafo de intentos de §2. Sale la P1, se corrige S6 y el NO cita a RF-04 con su C24.",
+      "sintoma": "issue.md:39 «RF-05 toca solo el párrafo de intentos de §2; INT-1 no toca PRIVACIDAD.md. La reescritura de RF-05 corrige su S6».",
+      "causa_raiz": "La spec anterior dejaba como pregunta quién corregía PRIVACIDAD.md §3 cuando RF-04 pasa las sesiones al servidor.",
+      "solucion": "01-spec-RF-05.md: C12 con «Respuesta: RF-05 · P1», línea del NO «→ #18 RF-04 · Spec §1.3» comprobada en 01-spec-RF-04.md §3 SÍ y §4, S6 reescrito y §7 sin preguntas.",
+      "prevencion": "Cuando dos RF del mismo bloque editan el mismo documento, la spec reparte las secciones por RF y el criterio de cada una mide solo su parte.",
+      "firma": "spec/reparto-documento-mismo-bloque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04", "RF-05"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 39, "extracto": "RF-05 toca solo el párrafo de `intentos` de §2" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "linea": 106, "extracto": "PRIVACIDAD.md | modificar | §2 fila de `sesiones`, §3 «Tokens de sesión», §7" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 42, "extracto": "solo en memoria y por 15 minutos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git grep -n \"solo en memoria y por 15 minutos\" -- capabase_core/docs/PRIVACIDAD.md sin salida tras el bloque 2",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Una respuesta que afirma lo que hará otra spec en su reescritura (RF-16 suma PRIVACIDAD.md) no es todavía un hecho del disco: el supuesto lo dice en futuro y con su cita, no como medido.",
+      "sintoma": "issue.md:39 dice que RF-16 «sí nombra PRIVACIDAD.md en su §4», pero Grep de «PRIVACIDAD» en 01-spec-RF-16.md no da coincidencias al reescribir RF-05 (la de RF-16 se rehace en la misma vuelta).",
+      "causa_raiz": "En una vuelta de respuestas todas las specs de la tanda se rehacen en paralelo; una respuesta describe el estado final, no el actual.",
+      "solucion": "S6 separa lo medido (RF-04 y RF-25, con su C24 y C23) de lo que RF-16 sumará según la Respuesta RF-16 · P1 (issue.md:48).",
+      "prevencion": "En la vuelta de respuestas de una tanda, todo dato sobre una spec hermana se mide con Grep y, si aún no está, se cita la respuesta que lo promete.",
+      "firma": "spec/respuesta-sobre-hermana-futura",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "RF-16 suma `capabase_core/docs/PRIVACIDAD.md` a su §4" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

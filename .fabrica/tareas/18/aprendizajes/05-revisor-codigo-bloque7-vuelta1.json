@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T21:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-15 a RF-17", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b7-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Subida de factura sin tope de tamaño, a diferencia del resto de subidas del motor",
+      "sintoma": "PUT plataforma/payments/:id/invoice carga el PDF entero sin comparar con maxFileBytes.",
+      "causa_raiz": "La spec no fija el máximo de la factura y el constructor no copió el tope que ya usan las otras subidas.",
+      "solucion": "Aplicar maxFileBytes en guardarFactura con el mismo mensaje que el resto.",
+      "firma": "api/subida-sin-tope",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 294 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 748 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-b7-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cálculo de día en Santiago y lectura de CAPABASE_APP_URL repetidos en módulos nuevos",
+      "sintoma": "soporte.ts y acciones.ts reimplementan lo que ya existe en contrasena.ts y tokens.ts.",
+      "causa_raiz": "Los helpers existentes son privados o están en archivos fuera de la tabla de la spec.",
+      "solucion": "Exportar un helper común en util/chile.ts y en auth/tokens.ts en una tarea que pueda tocarlos.",
+      "firma": "util/helper-duplicado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/soporte.ts", "linea": 27 },
+        { "ruta": "capabase_core/src/plataforma/acciones.ts", "linea": 25 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

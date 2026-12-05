@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T14:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (primera y segunda ronda)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "versión anterior completa", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.3 (líneas 50-60)", "util": "si" },
+      { "ruta": "capabase_core/src/store/store.ts", "seccion": "Collection (update, remove)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "Grep de RF-09 y tokens.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "Grep de RF-09 y tokens.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "Grep de RF-09 y tokens.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Base del enlace sin CAPABASE_APP_URL",
+        "donde_busco": ["Spec §1.3 RF-09", "capa_estructura_sass/01-diseno-construccion.md §15", "specs hermanas de la tanda"],
+        "respuesta_hallada_en": "ninguna: queda en Fuera de la Spec"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las reglas de anulación (un token vigente por tipo y correo; la invitación, además por empresa), el 410 de un token inexistente y el conteo por hora que incluye anulados y fallidos viven solo en el issue, sin línea en Spec §1.3 RF-07 ni RF-09.",
+      "sintoma": "Las specs de RF-07, RF-08 y RF-09 las aplican citando issue.md §Respuestas, no la Spec.",
+      "causa_raiz": "Las Respuestas del issue resuelven huecos de la Spec que nadie sube a docs/_md.",
+      "solucion": "Sumar a Spec §1.3 RF-09: «pedir un enlace nuevo anula los anteriores del mismo tipo y correo; la invitación, solo los de la misma empresa» y «un token inexistente o de otro tipo responde el mismo 410»; y a RF-07: «el máximo cuenta los enlaces creados en la hora, sea cual sea su resultado».",
+      "firma": "spec/rf09-anulacion-y-410-inexistente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09", "RF-07", "RF-08"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 59, "extracto": "un token vencido o usado responde 410 con un mensaje que ofrece pedir otro" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 31, "extracto": "RF-09 · P5: pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 44, "extracto": "Para invitacion, crear un token anula solo los vigentes con el mismo correo y la misma empresa (oid)" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 43, "extracto": "cuenta los tokens recuperacion creados para ese correo normalizado en la hora móvil previa, sea cual sea el resultado" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C7, C8, C14, C18 y C19 de 01-spec-RF-09.md.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ni la Spec ni el diseño dicen con qué base se arma un enlace sin CAPABASE_APP_URL (desarrollo).",
+      "firma": "spec/app-url-sin-valor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 592, "extracto": "CAPABASE_APP_URL | sí, en producción" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda, la spec de un módulo común debe leer las Respuestas dirigidas a las RF que lo usan, no solo las suyas: una respuesta a RF-07 (contar tokens por hora, incluidos los anulados) exigió una función nueva en el módulo de RF-09.",
+      "sintoma": "La Respuesta RF-07 · P1 pide contar tokens anulados y usados, pero RF-09 C13 impide abrir la colección fuera de auth/tokens.ts y listTokens solo devuelve vigentes; sin countTokens en RF-09, RF-07 rompía C13 o quedaba sin cómo contar.",
+      "causa_raiz": "La reescritura por Respuestas se hace por RF y en paralelo; la respuesta nombra a la RF que consume, no al módulo que la sostiene.",
+      "solucion": "La spec de RF-09 suma countTokens (C19) y un supuesto (S14) para que el constructor del bloque deje una sola función si RF-07 nombra otra.",
+      "firma": "spec/modulo-comun-lee-respuestas-de-hermanas",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 43, "extracto": "RF-07 · P1: sí cuenta. El máximo de 3 por correo por hora cuenta los tokens recuperacion creados" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C13 y C19 de 01-spec-RF-09.md.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "El texto fijo del mapa de la Spec (líneas 41-42) da a RF-09 otro sentido (acceso del tasador); la fila 59 de la Spec es tokens de un solo uso.",
+      "firma": "spec/mapa-texto-fijo-ids-viejos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09"],
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "linea": 42, "extracto": "RF-09 de la Spec = acceso autenticado del tasador (§2.1)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/spec-mapa.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

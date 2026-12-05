@@ -1,0 +1,22 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "C19",
+      "hallazgo": "capabase_core/test/integracion-consola.test.ts:331 — la spec INT-1 C19 dice `by` = «Operador Prueba» y el test mide `toContain`, porque la bitácora escribe «Operador Prueba (operador de la plataforma)»",
+      "razon": "El «=» de INT-1 C19 es un desliz de redacción: la forma del autor la fija el bloque 7, que está cerrado. 01-spec-RF-17.md:215 (C8) y su S6 (:330-331) dicen que `by` contiene el nombre y que la forma exacta la decide capabase_core/src/plataforma/bitacora.ts:62. INT-1 C13 también dice «contiene», y su Alcance NO prohíbe agregar comportamiento. El test está bien y el código no tiene que cambiar."
+    },
+    {
+      "origen": "C12",
+      "hallazgo": "capabase_core/test/integracion-consola.test.ts:143 — «el token de POST /api/auth/login» se toma del valor de la cookie de sesión, porque el login no lo devuelve en el cuerpo",
+      "razon": "Es la misma credencial: el valor de la cookie es el token que el servidor acepta como Bearer. Devolverlo en el cuerpo sería comportamiento nuevo en auth/** (bloque 2), fuera de §4 y del Alcance SÍ. El test hace las 44 llamadas (n === 44) y todas responden 401 con M5."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/test/integracion-cuentas.test.ts:477 (y :538, integracion-consola.test.ts:336) — esperas fijas de 50 ms para comprobar que un correo no salió",
+      "razon": "Es una baja y queda como deuda. Los tests son del candado de la etapa 2 y la suite pasó 433/433 en el gate."
+    }
+  ]
+}

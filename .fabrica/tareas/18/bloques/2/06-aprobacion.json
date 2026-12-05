@@ -1,0 +1,25 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "bloque": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/api/handler.ts:225 — la IP del límite de intentos es el primer valor de x-forwarded-for, que el cliente controla; cambiándolo en cada petición se evita el bloqueo de 15 minutos",
+      "razon": "Ya existía en dev: origin/dev:capabase_core/src/api/handler.ts:60 tiene la misma línea (split(\",\")[0]) y la clave correo|ip del Map en memoria. Además, la spec la fija: RF-04 §3 SÍ «ip (primer valor de x-forwarded-for)» y RF-05 C5 «la clave es correo + IP». RF-05 solo pasa el conteo a la base, sin empeorarlo. Cambiar de dónde sale la IP o sumar un límite solo por correo queda fuera del alcance SÍ de este bloque. Va a «Pendientes» del PR como mejora aparte: tomar la IP del salto que agrega el proxy del hosting y probarlo con dos valores en la cabecera."
+    }
+  ],
+  "deuda_baja": [
+    "rev-seguridad · capabase_core/src/api/handler.ts:85 — POST auth/logout con cookie sin comprobación de origen; lo cubre SameSite=Lax y la spec S3 lo acepta",
+    "rev-seguridad · capabase_core/src/auth/sesiones.ts:109 — revocarToken compara uid pero no oid (validar y revocar comparan los dos)",
+    "rev-seguridad + rev-codigo · capabase_core/src/auth/intentos.ts:45/65 — los registros de intentos solo se borran con un ingreso correcto; la limpieza le toca a RF-28 (tanda B). Al PR: vigilar el tamaño de la colección",
+    "rev-codigo · capabase_core/src/auth/intentos.ts:56 — la carrera de dos servidores se detecta por el texto «Duplicado» y no por un código",
+    "rev-codigo · capabase_core/src/auth/sesiones.ts:100 — revocarTodas es un alias de revocarOtras sin sidActual"
+  ],
+  "notas": [
+    "Desvío declarado (03 §Desvíos): capabase.ts pasa de 1492 a 1508 líneas. updateProfile se apoya en changePassword y createAccount devuelve { user, org }. Lo acepto: la spec §4 pide que «el cambio de contraseña de POST auth/password» delegue igual que updateProfile, y separarlo evita duplicar los literales. C12–C14 están en verde con los mismos mensajes y la misma bitácora",
+    "casos-base.ts no existe: el bloque 1 dejó sus casos dentro de aislamiento.test.ts (aprobación del bloque 1). casos-sesiones.ts sigue la interfaz ModuloCasos y la matriz lo descubre; C21 está en verde",
+    "Al PR (spec §6): al desplegar, todos los tokens sin sid dejan de valer (cada persona vuelve a entrar una vez) y se pierde el conteo de intentos que estaba en memoria"
+  ]
+}

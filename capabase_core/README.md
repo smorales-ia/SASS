@@ -41,7 +41,14 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
 ## Variables de entorno
 `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
-`STORAGE_S3_FORCE_PATH_STYLE`.
+`STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
+`CORREO_WEBHOOK_SECRETO`.
+
+Correo (`src/avisos/correo.ts`): `CORREO_PROVEEDOR` elige `consola` (por omisión: no envía y deja una línea en el log),
+`brevo` (con `BREVO_API_KEY` y `CORREO_REMITENTE`) o `webhook` (con `CORREO_WEBHOOK_URL` y `CORREO_WEBHOOK_SECRETO`, que
+firma cada envío). `BREVO_API_KEY` y `CORREO_WEBHOOK_SECRETO` son secretos: solo en el servidor. En producción
+`CORREO_PROVEEDOR` no debe ser `consola`: con ese proveedor no sale ningún correo y el enlace de alta de un operador
+queda en el log y en la respuesta.
 
 ## Persistencia en Postgres (Supabase)
 - `defineCapabase` elige el store así: el `store` explícito manda; si no hay y `DATABASE_URL` está definida, usa
@@ -52,12 +59,14 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
   úsala en producción. Sin ella se cifra sin verificar el certificado y el log avisa una vez. En Supabase sirve la
   cadena del pooler (puerto 6543, modo transacción): el adaptador no usa sentencias preparadas con nombre.
 - Esquema: una tabla `capabase_entities (collection, id, data jsonb, created_at, updated_at)` con clave
-  `(collection, id)` y un índice por colección, con RLS activado y sin políticas (la API de datos de Supabase no la ve;
-  la conexión del servidor, dueña de la tabla, sí). Se crea sola antes de la primera operación (`ensureSchema()`,
-  idempotente; también se puede llamar al desplegar).
+  `(collection, id)`, un índice por colección y dos índices de expresión, `(collection, (data->>'orgId'))` y
+  `(collection, (data->>'email'))`, con RLS activado y sin políticas (la API de datos de Supabase no la ve; la conexión
+  del servidor, dueña de la tabla, sí). Se crea sola antes de la primera operación (`ensureSchema()`, idempotente;
+  también se puede llamar al desplegar); en una base con el esquema anterior agrega los índices que faltan.
 - `update` es atómico: transacción con `SELECT ... FOR UPDATE`, así dos cambios simultáneos al mismo trabajo no se pisan.
-- Volumen: `find`/`findOne` reciben un predicado de JavaScript y cargan la colección completa; alcanza para miles de filas
-  por colección. Cuando no alcance, el punto de cambio es `PostgresCollection.loadAll` (filtro declarativo traducido a SQL).
+- Volumen: `find(filtro?, pred?)` y `findOne(filtro, pred?)` aceptan un filtro de igualdad (`{ orgId }`, `{ email }`, …)
+  que Postgres resuelve en el `where` (`data->>campo = valor`, con el nombre del campo como parámetro) y el archivo JSON
+  en memoria, con el mismo resultado; el predicado de JavaScript, si lo hay, se aplica sobre lo que dejó el filtro.
 - Sin `STORAGE_S3_BUCKET` los archivos subidos siguen en `LocalStorage` (`.data/archivos`) y el secreto de sesión, si
   falta `SESSION_SECRET`, en `.data`: con Postgres en un hosting efímero, fija `SESSION_SECRET` y guarda los archivos en
   S3 (sección siguiente) o en un volumen persistente.

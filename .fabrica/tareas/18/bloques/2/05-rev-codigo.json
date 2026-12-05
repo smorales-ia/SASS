@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/intentos.ts",
+      "linea": 45,
+      "detalle": "Los registros de la colección `intentos` solo se borran con un ingreso correcto. Un correo o IP que falla y nunca vuelve a entrar deja su registro para siempre (crece sin tope con intentos contra correos inexistentes). Antes el Map en memoria se perdía al reiniciar.",
+      "sugerencia": "Anotarlo como deuda para el bloque que toque la retención (limpieza de registros con `desde` y `bloqueadoHasta` vencidos) o borrar el registro vencido dentro de `comprobar` cuando su ventana ya pasó."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/intentos.ts",
+      "linea": 56,
+      "detalle": "La carrera de dos servidores se detecta con `/Duplicado/.test(message)`: depende del texto del mensaje de los Store; si ese texto cambia, el segundo servidor lanza en vez de sumar.",
+      "sugerencia": "Cuando los Store tengan un código de error estable (HttpError 409 o similar), comparar por código y no por mensaje."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/sesiones.ts",
+      "linea": 71,
+      "detalle": "`revocarTodas(uid)` es solo un alias de `revocarOtras(uid)` sin `sidActual`; dos nombres para lo mismo.",
+      "sugerencia": "Mantener solo `revocarOtras` con `sidActual` opcional, o dejar el alias documentado. No bloquea."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1,
+      "detalle": "El archivo crece de 1492 a 1508 líneas y `updateProfile` se reestructuró en `changePassword` (el desvío ya está declarado en 03-construccion.md). Los literales y la bitácora se conservan y los tests pasan; es más que cableado puro pero evita duplicar la lógica de la contraseña.",
+      "sugerencia": "El aprobador puede aceptar el desvío; no requiere cambio."
+    }
+  ]
+}

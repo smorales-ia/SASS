@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T20:58:00.000Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, FA-111, FA-135, FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-15 §3 y §6; RF-16 §3, C2, C20-C26, §6; RF-17 §3, C1-C6, C14, C15, §6 S1-S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Archivos y Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "seccion": "sha probado", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "seccion": "Bloques de la tanda, Riesgo previsible", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/bloques/6/05-rev-seguridad.json", "seccion": "formato y seguimientos que arrastrar", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "update: transacción con FOR UPDATE; el mutador que lanza no escribe", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "audit y exportOrg exigen admin; maxFileBytes solo en addFiles", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Un tope de tamaño para archivos que sube un operador autenticado (no un usuario) cuenta como riesgo de seguridad (media) o como mejora (baja) en la escala de la fábrica?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "No está escrito. Apliqué: el actor es el rol más confiable (TOTP + IP) y el daño es de recursos, no de datos; baja con sugerencia concreta que reutiliza el tope que ya existe."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La subida del PDF de la factura no tiene tope de tamaño aunque el núcleo ya tiene uno (maxFileBytes) para los archivos de un trabajo.",
+      "sintoma": "`PUT plataforma/payments/:id/invoice` hace `Buffer.from(await f.arrayBuffer())` y `guardarFactura` solo mira los 5 bytes de `%PDF-`.",
+      "causa_raiz": "El tope vive dentro de `addFiles` en el motor, no en un ayudante reutilizable; una ruta nueva de archivos no lo encuentra.",
+      "solucion": "Comprobar `data.length > app.maxFileBytes` antes de `storage.put` y responder 400; un caso de prueba con `maxFileBytes + 1` bytes.",
+      "prevencion": "Al revisar una ruta nueva que recibe `formData`, buscar `maxFileBytes` en el diff: si no aparece, falta el tope.",
+      "firma": "api/subida-sin-tope-reutilizar-maxfilebytes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-16"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 296, "extracto": "const data = f && typeof f !== \"string\" ? Buffer.from(await f.arrayBuffer()) : null;" },
+        { "ruta": "capabase_core/src/plataforma/cobros.ts", "linea": 105, "extracto": "if (!data || data.subarray(0, 5).toString(\"latin1\") !== \"%PDF-\") throw new HttpError(400, \"La factura debe ser un PDF\");" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 748, "extracto": "if (f.data.length > this.maxFileBytes) {" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n maxFileBytes capabase_core/src/plataforma/cobros.ts capabase_core/src/api/handler.ts → hoy sin coincidencias.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Una sesión de solo lectura por método (todo lo que no es GET → 403) no basta por sí sola: hay que leer las GET que entregan todo (exportar, bitácora) y confirmar que exigen rol.",
+      "sintoma": "La regla de RF-17 está en un solo lugar del handler y C6 la mide sobre toda `RUTAS`, pero `GET org/export` y `GET audit` devolverían la empresa entera a un lector si no exigieran admin.",
+      "causa_raiz": "El rol efectivo lector se declara en la vista de la sesión; la protección real de cada GET depende de que el motor llame `requireRole`.",
+      "solucion": "Se verificó por lectura: `exportOrg` (capabase.ts:1448) y `audit` (capabase.ts:1422) exigen admin; `team` no, y la spec C4 lo acepta.",
+      "prevencion": "Al revisar cualquier sesión degradada (soporte, invitado, token de lectura), listar las GET con `requireRole` del motor y comparar con las que entregan datos agregados; lo que falte es hallazgo alta.",
+      "firma": "api/sesion-solo-lectura-get-con-rol",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-17", "RN-01"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 354, "extracto": "if (s.soporte && method !== \"GET\") throw new HttpError(403, \"Tu rol no permite esta acción\");" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1448, "extracto": "this.requireRole(s, \"admin\");" },
+        { "ruta": "capabase_core/src/plataforma/soporte.ts", "linea": 74, "extracto": "role: \"lector\"," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un caso en soporte.test.ts: con la cookie de soporte, `GET org/export` y `GET audit` → 403 (hoy no hay Cn que lo mida; C6 solo cubre mutaciones).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El ayudante body() del handler devuelve lo que JSON.parse entregue; un cuerpo literal null llega como null y el primer acceso a una propiedad da un 500 genérico en vez del 400.",
+      "sintoma": "`exigirMotivo(input.motivo)` en acciones.ts:48 y cobros.ts:84 con `input === null`; soporte.ts:50 lo evita con `input?.motivo`, así que las tres RF del bloque responden distinto al mismo cuerpo.",
+      "causa_raiz": "`body()` solo atrapa el error de parseo, no el tipo del resultado.",
+      "solucion": "Normalizar en `body()`: si lo leído no es un objeto plano, devolver `{}`.",
+      "prevencion": "Al revisar módulos nuevos que reciben `input: Record<string, unknown>`, probar mentalmente `null`, `[]` y un primitivo: si el módulo accede a `input.x` sin `?.`, el ayudante común debe garantizar el objeto.",
+      "firma": "api/body-null-no-es-objeto",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 50, "extracto": "return (await req.json()) as T;" },
+        { "ruta": "capabase_core/src/plataforma/acciones.ts", "linea": 48, "extracto": "const motivo = exigirMotivo(input.motivo);" },
+        { "ruta": "capabase_core/src/plataforma/soporte.ts", "linea": 50, "extracto": "const motivo = exigirMotivo(input?.motivo);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Llamar `POST plataforma/orgs/<id>/suspend` con cuerpo `null` y la cookie de operador: hoy 500 genérico; con el arreglo, 400 con el texto del motivo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -12,13 +12,17 @@ import type {
   AuditPage,
   AuditQuery,
   CatalogItem,
+  Cuenta,
   CompareItem,
   CompareResult,
+  DatosInvitacion,
   DocBlock,
+  Equipo,
   FieldDef,
   FieldState,
   FieldValue,
   GeneratedOutput,
+  Invitacion,
   Job,
   JobParams,
   JobStatus,
@@ -49,8 +53,29 @@ import { isSupported, readDocument } from "../readers";
 import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
-import { hashPassword, randomPassword, signToken, verifyPassword, verifyToken } from "../auth/auth";
-import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
+import { hashPassword, verifyPassword } from "../auth/auth";
+import { Sesiones } from "../auth/sesiones";
+import { Intentos } from "../auth/intentos";
+import { deleteOrgTokens } from "../auth/tokens";
+import { Verificacion, conCorreoVerificado, exigirCorreoVerificado } from "../cuentas/verificacion";
+import { Recuperacion } from "../cuentas/recuperacion";
+import { Invitaciones } from "../cuentas/invitaciones";
+import { type Correo, correoFromEnv } from "../avisos/correo";
+import { Avisos } from "../avisos/avisos";
+import { catalogoAvisos } from "../avisos/catalogo";
+import { avisarContrasenaCambiada } from "../avisos/contrasena";
+import { sembrarPlanes } from "../plataforma/planes";
+import { Suscripciones } from "../plataforma/suscripciones";
+import { cuentaDe } from "../plataforma/cuenta";
+import { exigirCupoMiembros, exigirCupoTrabajos } from "../plataforma/limites";
+import { exigirCuentaActiva } from "../plataforma/solo-lectura";
+import { type OperadorPublico, Operadores } from "../plataforma/operadores";
+import { BitacoraPlataforma } from "../plataforma/bitacora";
+import { CobrosPlataforma } from "../plataforma/cobros";
+import { AccionesConsola } from "../plataforma/acciones";
+import { Consola } from "../plataforma/consola";
+import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
+import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { displayValue, isFieldActive, normalizeValue } from "./values";
@@ -68,6 +93,8 @@ export interface CapabaseConfig {
   demo?: { email: string; password: string; orgName: string; name: string } | false;
   maxFileBytes?: number;
   sessionDays?: number;
+  /** Adaptador de correo; si falta, el de las variables `CORREO_*` (`consola` sin ellas) */
+  correo?: Correo;
 }
 
 const DEFAULT_SETTINGS: OrgSettings = { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 };
@@ -101,7 +128,32 @@ export class Capabase {
   private ready: Promise<void>;
   private limit = createLimiter(2);
   private cancelled = new Set<string>();
-  private loginAttempts = new Map<string, { count: number; until: number }>();
+  /** Sesiones de usuario en el servidor (`auth/sesiones.ts`) */
+  readonly sesiones: Sesiones;
+  /** Límite de intentos de ingreso (`auth/intentos.ts`) */
+  private intentos: Intentos;
+  /** Correo saliente (`avisos/correo.ts`) */
+  readonly correo: Correo;
+  /** Avisos de la app y por correo (`avisos/avisos.ts`) */
+  readonly avisos: Avisos;
+  /** Verificación de correo (`cuentas/verificacion.ts`) */
+  readonly verificacion: Verificacion;
+  /** Recuperar la contraseña (`cuentas/recuperacion.ts`) */
+  readonly recuperacion: Recuperacion;
+  /** Invitaciones por enlace y restablecer el acceso de un miembro (`cuentas/invitaciones.ts`) */
+  private invitaciones: Invitaciones;
+  /** Suscripción de cada empresa (`plataforma/suscripciones.ts`) */
+  private suscripciones: Suscripciones;
+  /** Operadores de la plataforma (`plataforma/operadores.ts`) */
+  readonly operadores: Operadores;
+  /** Bitácora de las acciones de los operadores (`plataforma/bitacora.ts`) */
+  readonly bitacoraPlataforma: BitacoraPlataforma;
+  /** Cobros desde la consola (`plataforma/cobros.ts`) */
+  readonly cobrosPlataforma: CobrosPlataforma;
+  /** Lecturas de la consola: resumen, empresas y detalle (`plataforma/consola.ts`) */
+  readonly consola: Consola;
+  /** Acciones de la consola (`plataforma/acciones.ts`) */
+  readonly accionesConsola: AccionesConsola;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -115,31 +167,44 @@ export class Capabase {
     this.gateway = cfg.gateway ?? gatewayFromEnv();
     this.maxFileBytes = cfg.maxFileBytes ?? 25 * 1024 * 1024;
     this.sessionMs = (cfg.sessionDays ?? 14) * 86_400_000;
+    this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs);
+    this.intentos = new Intentos(this.store);
+    this.correo = cfg.correo ?? correoFromEnv(process.env);
+    this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName });
+    this.verificacion = new Verificacion(this.store, this.avisos);
+    this.recuperacion = new Recuperacion({ store: this.store, avisos: this.avisos, sesiones: this.sesiones });
+    this.invitaciones = new Invitaciones({ store: this.store, avisos: this.avisos, sesiones: this.sesiones, bitacora: (...a) => this.logOrg(...a), publico: (u) => this.publicUser(u) });
+    this.suscripciones = new Suscripciones(this.store);
+    this.bitacoraPlataforma = new BitacoraPlataforma({ store: this.store, operadores: () => this.operadores.listar() });
+    this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
+    this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
+    this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
+    this.accionesConsola = new AccionesConsola({ store: this.store, suscripciones: this.suscripciones, bitacora: this.bitacoraPlataforma, avisos: this.avisos, cobros: this.cobrosPlataforma });
     this.ready = this.init();
   }
 
-  // ───────────────────────── colecciones ─────────────────────────
+  // ───────────── colecciones (las de una empresa, solo por `paraEmpresa`: lo ajeno es inexistente) ─────────────
   private get orgs() {
     return this.store.collection<Org>("orgs");
   }
   private get users() {
     return this.store.collection<User>("users");
   }
-  private get jobs() {
-    return this.store.collection<Job>("jobs");
+  private jobs(orgId: string) {
+    return this.store.paraEmpresa(orgId).collection<Job>("jobs");
   }
-  private get catalogItems() {
-    return this.store.collection<CatalogItem>("catalog_items");
+  private catalogItems(orgId: string) {
+    return this.store.paraEmpresa(orgId).collection<CatalogItem>("catalog_items");
   }
-  private get orgAudit() {
-    return this.store.collection<OrgAuditEvent>("org_audit");
+  private orgAudit(orgId: string) {
+    return this.store.paraEmpresa(orgId).collection<OrgAuditEvent>("org_audit");
   }
 
   /** Registra un evento en la bitácora de la organización. Nunca recibe contraseñas ni tokens. */
   private async logOrg(orgId: string, by: string, action: string, detail?: string) {
     const ev: OrgAuditEvent = { id: newId("aud_"), orgId, at: nowIso(), by, action };
     if (detail) ev.detail = detail.slice(0, 500);
-    await this.orgAudit.insert(ev);
+    await this.orgAudit(orgId).insert(ev);
   }
 
   /**
@@ -164,16 +229,18 @@ export class Capabase {
 
   private async init() {
     this.secret = this.cfg.secret ?? process.env.SESSION_SECRET ?? (await this.loadOrCreateSecret());
+    await sembrarPlanes(this.store);
+    await this.operadores.arrancar();
     // Trabajos interrumpidos por un reinicio: quedan en error reintentable
-    for (const j of await this.jobs.find((j) => j.status === "extrayendo" || j.status === "generando")) {
-      await this.jobs.update(j.id, (x) => {
+    for (const o of await this.orgs.find()) for (const j of await this.jobs(o.id).find((j) => j.status === "extrayendo" || j.status === "generando")) {
+      await this.jobs(o.id).update(j.id, (x) => {
         x.status = x.status === "extrayendo" ? "error_extraccion" : "error_generacion";
         x.error = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
         x.steps = x.steps.map((s) => (s.status === "en_curso" ? { ...s, status: "error" } : s));
       });
     }
     const demo = this.cfg.demo;
-    if (demo && !(await this.users.findOne((u) => u.email === demo.email.toLowerCase()))) {
+    if (demo && !(await this.users.findOne({ email: demo.email.toLowerCase() }))) {
       await this.createAccount({ orgName: demo.orgName, name: demo.name, email: demo.email, password: demo.password });
     }
     await this.purgeExpired().catch(() => undefined);
@@ -231,107 +298,158 @@ export class Capabase {
 
   // ───────────────────────── auth ─────────────────────────
   private publicUser(u: User): PublicUser {
-    const { passwordHash: _p, ...rest } = u;
-    return rest;
+    const { passwordHash: _p, preferenciasAvisos: _a, ...rest } = u;
+    return conCorreoVerificado(rest);
   }
 
-  async register(input: { orgName: string; name: string; email: string; password: string }): Promise<{ token: string; session: Session }> {
+  /**
+   * Crea la cuenta y su primera sesión, y envía el enlace para confirmar el correo (RF-06). `origen`: IP y `User-Agent`
+   * de quien se registra (registro de sesión)
+   */
+  async register(input: { orgName: string; name: string; email: string; password: string }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    return this.createAccount(input);
+    const { user, org } = await this.createAccount(input);
+    await this.verificacion.enviar(user);
+    return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org } };
   }
 
-  private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ token: string; session: Session }> {
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ user: User; org: Org }> {
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if ((input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
-    if (await this.users.findOne((u) => u.email === email)) throw new HttpError(409, "Ya existe una cuenta con ese correo");
+    if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
     const org: Org = { id: newId("org_"), name: input.orgName.trim() || "Mi organización", packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
     await this.orgs.insert(org);
-    const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso() };
+    await this.suscripciones.crearPrueba(org.id);
+    const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso(), correoVerificado: false };
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
     await this.logOrg(org.id, email, "organización creada", org.name);
-    return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
+    return { user, org };
   }
 
-  private tokenFor(u: User) {
-    return signToken({ uid: u.id, oid: u.orgId, exp: Date.now() + this.sessionMs }, this.secret);
-  }
-
-  async login(emailIn: string, password: string, ip = ""): Promise<{ token: string; session: Session }> {
+  /** `agente`: el `User-Agent` de quien entra (el registro de sesión guarda solo su resumen) */
+  async login(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session }> {
     await this.ready;
     const email = (emailIn ?? "").trim().toLowerCase();
-    const key = `${email}|${ip}`;
-    const att = this.loginAttempts.get(key);
-    if (att && att.count >= 8 && att.until > Date.now()) throw new HttpError(429, "Demasiados intentos. Espera unos minutos y vuelve a intentar.");
-    const user = await this.users.findOne((u) => u.email === email);
+    await this.intentos.comprobar(email, ip);
+    const user = await this.users.findOne({ email });
     const ok = user ? await verifyPassword(password ?? "", user.passwordHash) : false;
     if (!user || !ok) {
-      const cur = att && att.until > Date.now() ? att : { count: 0, until: Date.now() + 15 * 60_000 };
-      this.loginAttempts.set(key, { count: cur.count + 1, until: cur.until });
+      await this.intentos.fallo(email, ip);
       if (user) await this.logOrg(user.orgId, email, "inicio de sesión fallido").catch(() => undefined);
       throw new HttpError(401, "El correo o la contraseña no coinciden");
     }
-    this.loginAttempts.delete(key);
+    await this.intentos.limpiar(email, ip);
     await this.users.update(user.id, (u) => {
       u.lastLoginAt = nowIso();
     });
     const org = (await this.orgs.get(user.orgId))!;
     await this.logOrg(org.id, email, "inicio de sesión");
-    return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
+    return { token: await this.sesiones.crear(user, { ip, agente }), session: { user: this.publicUser(user), org } };
   }
 
   async session(token: string | null | undefined): Promise<Session | null> {
+    return (await this.sessionWithId(token))?.session ?? null;
+  }
+
+  /** La sesión de un token y el id de su registro (`sid`); la validación del token vive en `auth/sesiones.ts` */
+  async sessionWithId(token: string | null | undefined): Promise<{ session: Session; sid: string } | null> {
     await this.ready;
-    const p = verifyToken(token, this.secret);
+    const p = await this.sesiones.validar(token);
     if (!p) return null;
+    if (p.soporte) {
+      // sesión de soporte (`plataforma/soporte.ts`): sin persona de la empresa; vale mientras la empresa exista
+      const org = await this.orgs.get(p.oid);
+      return org ? { session: sesionDeSoporte(org, { ...p, soporte: p.soporte }), sid: p.sid } : null;
+    }
     const user = await this.users.get(p.uid);
     if (!user || user.orgId !== p.oid) return null;
     const org = await this.orgs.get(user.orgId);
     if (!org) return null;
-    return { user: this.publicUser(user), org };
+    return { session: { user: this.publicUser(user), org }, sid: p.sid };
+  }
+
+  /** `POST plataforma/orgs/:id/impersonate` (`plataforma/soporte.ts`): la sesión de soporte de un operador en una empresa */
+  async entrarComoSoporte(op: OperadorPublico, orgId: string, input: { motivo?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string }> {
+    return entrarComoSoporte({ store: this.store, sesiones: this.sesiones, bitacora: this.bitacoraPlataforma, avisos: this.avisos }, op, orgId, input, origen);
   }
 
   requireRole(s: Session, role: Role) {
     if (ROLE_RANK[s.user.role] < ROLE_RANK[role]) throw new HttpError(403, "Tu rol no permite esta acción");
   }
 
-  async updateProfile(s: Session, input: { name?: string; password?: string; currentPassword?: string }) {
-    return this.users.update(s.user.id, (u) => {
-      if (input.name !== undefined) u.name = input.name.trim() || u.name;
-    }).then(async (u) => {
-      if (input.password) {
-        if (input.password.length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
-        if (!(await verifyPassword(input.currentPassword ?? "", u.passwordHash))) throw new HttpError(400, "La contraseña actual no coincide");
-        const hash = await hashPassword(input.password);
-        u = await this.users.update(u.id, (x) => {
-          x.passwordHash = hash;
-        });
-        await this.logOrg(u.orgId, u.email, "contraseña cambiada");
-      }
-      return this.publicUser(u);
+  /** `sid`: la sesión desde la que se cambia la contraseña (sigue abierta; las demás se cierran) */
+  async updateProfile(s: Session, input: { name?: string; password?: string; currentPassword?: string }, sid?: string) {
+    const u = await this.users.update(s.user.id, (x) => {
+      if (input.name !== undefined) x.name = input.name.trim() || x.name;
     });
+    if (!input.password) return this.publicUser(u);
+    return this.changePassword(s, { current: input.currentPassword ?? "", next: input.password }, sid);
+  }
+
+  /** Cambia la contraseña de quien tiene la sesión y cierra sus demás sesiones (`POST auth/password` y el perfil) */
+  async changePassword(s: Session, input: { current: string; next: string }, sid?: string): Promise<PublicUser> {
+    if ((input.next ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
+    const u = await this.users.get(s.user.id);
+    if (!u || !(await verifyPassword(input.current ?? "", u.passwordHash))) throw new HttpError(400, "La contraseña actual no coincide");
+    const hash = await hashPassword(input.next);
+    const updated = await this.users.update(u.id, (x) => {
+      x.passwordHash = hash;
+    });
+    await this.logOrg(u.orgId, u.email, "contraseña cambiada");
+    await this.sesiones.revocarOtras(u.id, sid);
+    await avisarContrasenaCambiada(this.avisos, u);
+    return this.publicUser(updated);
+  }
+
+  // ───────────────────────── cuenta y plan ─────────────────────────
+  /** `GET account` (`plataforma/cuenta.ts`): estado, plan, uso, límites y franjas de la cuenta de la empresa */
+  async account(s: Session): Promise<Cuenta> {
+    return cuentaDe({ store: this.store, suscripciones: this.suscripciones }, s);
   }
 
   // ───────────────────────── equipo y ajustes ─────────────────────────
-  async team(s: Session): Promise<PublicUser[]> {
-    return (await this.users.find((u) => u.orgId === s.org.id)).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  /** Las personas de la empresa y sus invitaciones pendientes */
+  async team(s: Session): Promise<Equipo> {
+    const miembros = (await this.users.find({ orgId: s.org.id })).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return { miembros, invitaciones: await this.invitaciones.pendientes(s.org.id) };
   }
 
-  async invite(s: Session, input: { email: string; name?: string; role: Role }): Promise<{ user: PublicUser; temporaryPassword: string }> {
+  /** Invita por enlace (`cuentas/invitaciones.ts`): solo un admin con el correo confirmado */
+  async invite(s: Session, input: { email: string; name?: string; role: Role }): Promise<Invitacion> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
-    const email = input.email.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
-    if (await this.users.findOne((u) => u.email === email)) throw new HttpError(409, "Ya existe una cuenta con ese correo");
-    if (!["admin", "editor", "lector"].includes(input.role)) throw new HttpError(400, "Rol no válido");
-    const temporaryPassword = randomPassword();
-    const user: User = { id: newId("usr_"), orgId: s.org.id, email, name: input.name?.trim() || email.split("@")[0], role: input.role, passwordHash: await hashPassword(temporaryPassword), createdAt: nowIso() };
-    await this.users.insert(user);
-    await this.logOrg(s.org.id, s.user.email, "persona invitada", `${email} (${input.role})`);
-    return { user: this.publicUser(user), temporaryPassword };
+    exigirCorreoVerificado(s);
+    await exigirCupoMiembros({ store: this.store, suscripciones: this.suscripciones }, s.org.id);
+    return this.invitaciones.invitar(s, input);
+  }
+
+  async resendInvitation(s: Session, id: string): Promise<{ ok: true }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "admin");
+    return this.invitaciones.reenviar(s, id);
+  }
+
+  async cancelInvitation(s: Session, id: string): Promise<{ ok: true }> {
+    this.requireRole(s, "admin");
+    return this.invitaciones.anular(s, id);
+  }
+
+  /** `GET auth/invitation/:token` (sin sesión) */
+  async invitation(token: string): Promise<DatosInvitacion> {
+    await this.ready;
+    return this.invitaciones.datos(token);
+  }
+
+  /** `POST auth/invitation/:token/accept` (sin sesión): crea a la persona y abre su sesión */
+  async acceptInvitation(token: string, input: { name?: unknown; password?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+    await this.ready;
+    return this.invitaciones.aceptar(token, input, origen);
   }
 
   async setRole(s: Session, userId: string, role: Role) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     if (userId === s.user.id) throw new HttpError(400, "No puedes cambiar tu propio rol");
     if (!["admin", "editor", "lector"].includes(role)) throw new HttpError(400, "Rol no válido");
@@ -342,16 +460,11 @@ export class Capabase {
     return this.publicUser(updated);
   }
 
-  /** Un admin restablece el acceso de una persona de su organización: devuelve una contraseña temporal */
-  async resetMemberPassword(s: Session, userId: string): Promise<{ temporaryPassword: string }> {
+  /** Un admin restablece el acceso de una persona de su organización: le envía un enlace para crear una contraseña nueva */
+  async sendResetLink(s: Session, userId: string): Promise<{ ok: true }> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
-    const u = await this.users.get(userId);
-    if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
-    const temporaryPassword = randomPassword();
-    const hash = await hashPassword(temporaryPassword);
-    await this.users.update(userId, (x) => void (x.passwordHash = hash));
-    await this.logOrg(s.org.id, s.user.email, "acceso restablecido", u.email);
-    return { temporaryPassword };
+    return this.invitaciones.enlaceRestablecer(s, userId);
   }
 
   async removeMember(s: Session, userId: string) {
@@ -360,6 +473,7 @@ export class Capabase {
     const u = await this.users.get(userId);
     if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
     await this.users.remove(userId);
+    await this.sesiones.revocarTodas(userId);
     await this.logOrg(s.org.id, s.user.email, "persona quitada", u.email);
   }
 
@@ -392,14 +506,14 @@ export class Capabase {
   private async seedCatalogs(orgId: string) {
     for (const c of this.pack.catalogs ?? []) {
       for (const data of c.seed ?? []) {
-        await this.catalogItems.insert({ id: newId("cat_"), orgId, catalogId: c.id, data: { ...data }, version: 1, createdAt: nowIso(), updatedAt: nowIso() });
+        await this.catalogItems(orgId).insert({ id: newId("cat_"), orgId, catalogId: c.id, data: { ...data }, version: 1, createdAt: nowIso(), updatedAt: nowIso() });
       }
     }
   }
 
   async listCatalog(s: Session, catalogId: string): Promise<CatalogItem[]> {
     const def = this.catalogDef(catalogId);
-    const items = await this.catalogItems.find((i) => i.orgId === s.org.id && i.catalogId === catalogId);
+    const items = await this.catalogItems(s.org.id).find({ catalogId });
     return items.sort((a, b) => (a.data[def.titleField] ?? "").localeCompare(b.data[def.titleField] ?? "", "es"));
   }
 
@@ -417,19 +531,21 @@ export class Capabase {
   }
 
   async createCatalogItem(s: Session, catalogId: string, data: Record<string, unknown>) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const item: CatalogItem = { id: newId("cat_"), orgId: s.org.id, catalogId, data: this.cleanCatalogData(catalogId, data), version: 1, createdAt: nowIso(), updatedAt: nowIso() };
-    const saved = await this.catalogItems.insert(item);
+    const saved = await this.catalogItems(s.org.id).insert(item);
     await this.logOrg(s.org.id, s.user.email, "mantenedor: alta", this.catalogLabel(catalogId, saved));
     return saved;
   }
 
   async updateCatalogItem(s: Session, catalogId: string, itemId: string, data: Record<string, unknown>) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
-    const cur = await this.catalogItems.get(itemId);
+    const cur = await this.catalogItems(s.org.id).get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
     const clean = this.cleanCatalogData(catalogId, { ...cur.data, ...data });
-    const saved = await this.catalogItems.update(itemId, (i) => {
+    const saved = await this.catalogItems(s.org.id).update(itemId, (i) => {
       i.data = clean;
       i.version += 1;
       i.updatedAt = nowIso();
@@ -441,10 +557,11 @@ export class Capabase {
   }
 
   async deleteCatalogItem(s: Session, catalogId: string, itemId: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
-    const cur = await this.catalogItems.get(itemId);
+    const cur = await this.catalogItems(s.org.id).get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
-    await this.catalogItems.remove(itemId);
+    await this.catalogItems(s.org.id).remove(itemId);
     await this.logOrg(s.org.id, s.user.email, "mantenedor: baja", this.catalogLabel(catalogId, cur));
   }
 
@@ -474,7 +591,7 @@ export class Capabase {
   async listJobs(s: Session, q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; page?: number; pageSize?: number } = {}) {
     const search = q.search ? normalizeText(q.search) : "";
     const statuses = q.status ? q.status.split(",") : null;
-    let list = await this.jobs.find((j) => j.orgId === s.org.id);
+    let list = await this.jobs(s.org.id).find();
     list = list.filter((j) => {
       if (search && !normalizeText(j.name).includes(search)) return false;
       if (statuses && !statuses.includes(j.status)) return false;
@@ -490,7 +607,7 @@ export class Capabase {
   }
 
   async stats(s: Session): Promise<Stats> {
-    const list = await this.jobs.find((j) => j.orgId === s.org.id);
+    const list = await this.jobs(s.org.id).find();
     const month = new Date().toISOString().slice(0, 7);
     return {
       total: list.length,
@@ -503,13 +620,13 @@ export class Capabase {
   }
 
   async getJob(s: Session, id: string): Promise<Job> {
-    const j = await this.jobs.get(id);
+    const j = await this.jobs(s.org.id).get(id);
     if (!j || j.orgId !== s.org.id) throw new HttpError(404, "No encontramos este documento");
     return j;
   }
 
-  private async patchJob(id: string, mutate: (j: Job) => void, audit?: Omit<AuditEvent, "at">) {
-    return this.jobs.update(id, (j) => {
+  private async patchJob(ref: JobRef, mutate: (j: Job) => void, audit?: Omit<AuditEvent, "at">) {
+    return this.jobs(ref.orgId).update(ref.id, (j) => {
       mutate(j);
       if (audit) j.audit.push({ at: nowIso(), ...audit });
       j.updatedAt = nowIso();
@@ -518,7 +635,9 @@ export class Capabase {
 
   // ───────────────────────── trabajos: creación y archivos ─────────────────────────
   async createJob(s: Session, input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
+    await exigirCupoTrabajos({ store: this.store, suscripciones: this.suscripciones }, s.org.id);
     const t = this.template(input.templateId);
     const selections: Record<string, string> = {};
     for (const req of t.requires ?? []) {
@@ -527,7 +646,7 @@ export class Capabase {
         if (req.required !== false) throw new HttpError(400, `Elige ${req.label.toLowerCase()}`);
         continue;
       }
-      const item = await this.catalogItems.get(itemId);
+      const item = await this.catalogItems(s.org.id).get(itemId);
       if (!item || item.orgId !== s.org.id || item.catalogId !== req.catalog) throw new HttpError(400, `${req.label}: la opción elegida no existe`);
       selections[req.catalog] = itemId;
     }
@@ -551,7 +670,7 @@ export class Capabase {
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
-    await this.jobs.insert(job);
+    await this.jobs(s.org.id).insert(job);
     // Carpeta de entrega: se crea desde ya con la estructura del nicho (nunca se duplica)
     const folder = await this.deliveryFolder(job);
     if (folder) await this.storage.ensureDir(folder);
@@ -559,13 +678,14 @@ export class Capabase {
   }
 
   async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (patch.templateId && patch.templateId !== j.templateId) {
       this.template(patch.templateId);
       if (j.outputs.length) throw new HttpError(409, "Este documento ya se generó; crea uno nuevo para usar otra plantilla");
     }
-    return this.patchJob(j.id, (x) => {
+    return this.patchJob(j, (x) => {
       if (patch.name !== undefined) x.name = patch.name.trim() || x.name;
       if (patch.params) x.params = { ...x.params, ...patch.params };
       if (patch.selections) x.selections = { ...x.selections, ...patch.selections };
@@ -574,11 +694,12 @@ export class Capabase {
   }
 
   async deleteJob(s: Session, id: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
     await this.storage.remove(this.jobDir(j));
-    await this.jobs.remove(j.id);
+    await this.jobs(j.orgId).remove(j.id);
   }
 
   private jobDir(j: Pick<Job, "orgId" | "id">) {
@@ -591,7 +712,7 @@ export class Capabase {
   private async catalogSnapshots(job: Job): Promise<Record<string, Record<string, string> | undefined>> {
     if (job.selectionSnapshots && Object.keys(job.selectionSnapshots).length) return job.selectionSnapshots;
     const out: Record<string, Record<string, string> | undefined> = {};
-    for (const [cat, itemId] of Object.entries(job.selections)) out[cat] = (await this.catalogItems.get(itemId))?.data;
+    for (const [cat, itemId] of Object.entries(job.selections)) out[cat] = (await this.catalogItems(job.orgId).get(itemId))?.data;
     return out;
   }
 
@@ -611,6 +732,7 @@ export class Capabase {
   }
 
   async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer; mime?: string }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
@@ -624,7 +746,7 @@ export class Capabase {
         continue;
       }
       if (f.data.length > this.maxFileBytes) {
-        rejected.push({ name, reason: `Supera el máximo de ${Math.round(this.maxFileBytes / 1024 / 1024)} MB por archivo` });
+        rejected.push({ name, reason: textoTope(this.maxFileBytes) });
         continue;
       }
       const fileId = newId("fil_");
@@ -633,7 +755,7 @@ export class Capabase {
       if (folder) await this.storage.put(joinRel(folder, name), f.data).catch(() => undefined);
       added.push({ id: fileId, name, size: f.data.length, mime: f.mime || mimeFromName(name), path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
     }
-    const job = await this.patchJob(j.id, (x) => {
+    const job = await this.patchJob(j, (x) => {
       x.files.push(...added);
       if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
     }, added.length ? { by: s.user.email, action: "archivos agregados", detail: added.map((a) => a.name).join(", ") } : undefined);
@@ -641,12 +763,13 @@ export class Capabase {
   }
 
   async removeFile(s: Session, id: string, fileId: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const f = j.files.find((x) => x.id === fileId);
     if (!f) throw new HttpError(404, "El archivo no existe");
     if (f.via === "upload") await this.storage.remove(f.path).catch(() => undefined);
-    return this.patchJob(j.id, (x) => {
+    return this.patchJob(j, (x) => {
       x.files = x.files.filter((y) => y.id !== fileId);
       if (!x.files.length && x.status === "documentos_cargados") x.status = "borrador";
     }, { by: s.user.email, action: "archivo quitado", detail: f.name });
@@ -690,6 +813,7 @@ export class Capabase {
   }
 
   async importFromFolder(s: Session, id: string, paths: string[]) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const root = this.orgFolderRoot(j.orgId);
@@ -705,7 +829,7 @@ export class Capabase {
       await this.storage.put(dest, data);
       added.push({ id: fileId, name, size: data.length, mime: mimeFromName(name), path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() });
     }
-    return this.patchJob(j.id, (x) => {
+    return this.patchJob(j, (x) => {
       x.files.push(...added);
       if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
     }, added.length ? { by: s.user.email, action: "archivos tomados de la carpeta", detail: added.map((a) => a.name).join(", ") } : undefined);
@@ -782,55 +906,56 @@ export class Capabase {
   // ───────────────────────── proceso ─────────────────────────
   /** Inicia lectura + extracción (y la generación si la plantilla no exige revisión). No bloquea. */
   async process(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") return j;
     if (!j.files.length) throw new HttpError(400, "Agrega al menos un archivo");
     this.cancelled.delete(j.id);
-    const job = await this.patchJob(j.id, (x) => {
+    const job = await this.patchJob(j, (x) => {
       x.status = "extrayendo";
       x.error = undefined;
       x.progress = 2;
       x.startedAt = nowIso();
       x.steps = STEPS.map((st) => ({ ...st, status: "pendiente" }));
     }, { by: s.user.email, action: "proceso iniciado" });
-    this.launch(job, () => this.runExtraction(job.id, s.user.email));
+    this.launch(job, () => this.runExtraction(job, s.user.email));
     return job;
   }
 
-  private async step(jobId: string, stepId: JobStep["id"], status: JobStep["status"], progress?: number) {
-    if (this.cancelled.has(jobId)) throw new CancelError();
-    await this.jobs.update(jobId, (x) => {
+  private async step(ref: JobRef, stepId: JobStep["id"], status: JobStep["status"], progress?: number) {
+    if (this.cancelled.has(ref.id)) throw new CancelError();
+    await this.jobs(ref.orgId).update(ref.id, (x) => {
       x.steps = x.steps.map((st) => (st.id === stepId ? { ...st, status } : st));
       if (progress !== undefined) x.progress = progress;
       x.updatedAt = nowIso();
     });
   }
 
-  private async runExtraction(jobId: string, by: string) {
+  private async runExtraction(ref: JobRef, by: string) {
     try {
-      let job = (await this.jobs.get(jobId))!;
+      let job = (await this.jobs(ref.orgId).get(ref.id))!;
       const t = this.template(job.templateId);
-      await this.step(jobId, "leer", "en_curso", 8);
+      await this.step(ref, "leer", "en_curso", 8);
       const { docs, vision, files } = await this.readAll(job);
-      job = await this.jobs.update(jobId, (x) => {
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => {
         x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
       });
       const readable = files.filter((f) => f.readStatus === "leido" || f.readStatus === "no_se_lee");
       if (!docs.length && !vision.length && !readable.length) throw new UserFacingError("No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.");
-      await this.step(jobId, "leer", "hecho", 25);
+      await this.step(ref, "leer", "hecho", 25);
 
-      await this.step(jobId, "analizar", "en_curso", 30);
+      await this.step(ref, "analizar", "en_curso", 30);
       // Snapshot de mantenedores: la operación conserva la versión con que se hizo
       const snapshots: Record<string, Record<string, string>> = {};
       for (const [cat, itemId] of Object.entries(job.selections)) {
-        const item = await this.catalogItems.get(itemId);
+        const item = await this.catalogItems(ref.orgId).get(itemId);
         if (item) snapshots[cat] = { ...item.data, __version: String(item.version) };
       }
-      job = await this.jobs.update(jobId, (x) => void (x.selectionSnapshots = snapshots));
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.selectionSnapshots = snapshots));
       const fields = templateFields(this.pack, t);
       const extracted: { fields: Record<string, FieldState>; classification?: Record<string, string> } = fields.length ? await this.extractFields(job, fields, docs, vision) : { fields: {} };
-      job = await this.jobs.update(jobId, (x) => {
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => {
         x.fields = extracted.fields ?? {};
         if (extracted.classification) {
           x.files = x.files.map((f) => (extracted.classification![f.name] ? { ...f, documentType: extracted.classification![f.name] } : f));
@@ -838,21 +963,21 @@ export class Capabase {
       });
       const ctx = await this.renderContext(job);
       const issues = validate(job, fields, this.pack.validations ?? [], ctx);
-      job = await this.jobs.update(jobId, (x) => void (x.issues = issues));
-      await this.step(jobId, "analizar", "hecho", 50);
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.issues = issues));
+      await this.step(ref, "analizar", "hecho", 50);
 
       const needsReview = t.review === "required" && fields.length > 0;
       if (needsReview) {
-        await this.patchJob(jobId, (x) => {
+        await this.patchJob(ref, (x) => {
           x.status = "pendiente_revision";
           x.progress = 50;
         }, { by: "sistema", action: "datos leídos", detail: `${Object.keys(job.fields).length} datos, ${issues.length} avisos` });
         return;
       }
-      await this.patchJob(jobId, (x) => void (x.status = "generando"));
-      await this.runGeneration(jobId, by, false);
+      await this.patchJob(ref, (x) => void (x.status = "generando"));
+      await this.runGeneration(ref, by, false);
     } catch (e) {
-      await this.failJob(jobId, "error_extraccion", e);
+      await this.failJob(ref, "error_extraccion", e);
     }
   }
 
@@ -914,12 +1039,13 @@ export class Capabase {
 
   /** Correcciones y confirmaciones de la revisión humana (cada cambio queda versionado) */
   async reviewFields(s: Session, id: string, changes: Record<string, { value?: string | null; confirmed?: boolean }>): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (!["pendiente_revision", "generada", "error_generacion", "aprobada"].includes(j.status)) throw new HttpError(409, "Este documento no está en revisión");
     const t = this.template(j.templateId);
     const defs = new Map(templateFields(this.pack, t).map((f) => [f.key, f]));
-    let job = await this.patchJob(j.id, (x) => {
+    let job = await this.patchJob(j, (x) => {
       for (const [key, ch] of Object.entries(changes)) {
         const def = defs.get(key);
         if (!def) continue;
@@ -948,7 +1074,7 @@ export class Capabase {
     const ctx = await this.renderContext(job);
     const fields = templateFields(this.pack, t);
     const issues = validate(job, fields, this.pack.validations ?? [], ctx);
-    job = await this.jobs.update(j.id, (x) => {
+    job = await this.jobs(j.orgId).update(j.id, (x) => {
       x.issues = issues;
       for (const f of fields) {
         const st = x.fields[f.key];
@@ -972,6 +1098,7 @@ export class Capabase {
 
   /** Aprobar y generar: exige todas las confirmaciones y ningún error */
   async approve(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "generando" || j.status === "extrayendo") return j;
@@ -982,40 +1109,42 @@ export class Capabase {
       throw new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
     }
     this.cancelled.delete(j.id);
-    const job = await this.patchJob(j.id, (x) => {
+    const job = await this.patchJob(j, (x) => {
       x.status = "generando";
       x.error = undefined;
       x.progress = Math.max(x.progress, 55);
     }, { by: s.user.email, action: "aprobado", detail: "Datos aprobados para generar" });
-    this.launch(job, () => this.runGeneration(job.id, s.user.email, true));
+    this.launch(job, () => this.runGeneration(job, s.user.email, true));
     return job;
   }
 
   /** Nueva versión: con plantilla fija se vuelve a generar desde los datos; con dinámica, con nuevos parámetros */
   async regenerate(s: Session, id: string, params?: JobParams): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const t = this.template(j.templateId);
     if (params && t.mode === "fixed" && params.instructions) throw new HttpError(400, "Las plantillas fijas no aceptan instrucciones de redacción: corrige los datos y vuelve a generar");
-    if (params) await this.patchJob(j.id, (x) => void (x.params = { ...x.params, ...params }));
+    if (params) await this.patchJob(j, (x) => void (x.params = { ...x.params, ...params }));
     if (t.review === "required") return this.approve(s, id);
     if (!j.fields || !Object.keys(j.fields).length || j.status === "borrador" || j.status === "documentos_cargados" || j.status === "error_extraccion") return this.process(s, id);
     this.cancelled.delete(j.id);
-    const job = await this.patchJob(j.id, (x) => {
+    const job = await this.patchJob(j, (x) => {
       x.status = "generando";
       x.error = undefined;
       x.progress = 50;
       x.steps = x.steps.map((st) => (st.id === "redactar" || st.id === "formato" ? { ...st, status: "pendiente" } : { ...st, status: "hecho" }));
     }, { by: s.user.email, action: "nueva versión solicitada" });
-    this.launch(job, () => this.runGeneration(job.id, s.user.email, true));
+    this.launch(job, () => this.runGeneration(job, s.user.email, true));
     return job;
   }
 
   async cancel(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
-    return this.patchJob(j.id, (x) => {
+    return this.patchJob(j, (x) => {
       if (x.status === "extrayendo" || x.status === "generando") {
         x.status = x.outputs.length ? "generada" : x.files.length ? "documentos_cargados" : "borrador";
         x.steps = x.steps.map((st) => (st.status === "en_curso" ? { ...st, status: "pendiente" } : st));
@@ -1024,34 +1153,34 @@ export class Capabase {
     }, { by: s.user.email, action: "cancelado" });
   }
 
-  private async runGeneration(jobId: string, by: string, markRead: boolean) {
+  private async runGeneration(ref: JobRef, by: string, markRead: boolean) {
     try {
-      let job = (await this.jobs.get(jobId))!;
+      let job = (await this.jobs(ref.orgId).get(ref.id))!;
       if (markRead) {
-        job = await this.jobs.update(jobId, (x) => {
+        job = await this.jobs(ref.orgId).update(ref.id, (x) => {
           x.steps = x.steps.map((st) => (st.id === "leer" || st.id === "analizar" ? { ...st, status: "hecho" } : st));
         });
       }
       const t = this.template(job.templateId);
-      await this.step(jobId, "redactar", "en_curso", 60);
+      await this.step(ref, "redactar", "en_curso", 60);
       const outputs: GeneratedOutput[] = [];
       const main = await this.generateOne(job, t);
       outputs.push(main);
-      await this.step(jobId, "redactar", "hecho", 80);
-      await this.step(jobId, "formato", "en_curso", 85);
+      await this.step(ref, "redactar", "hecho", 80);
+      await this.step(ref, "formato", "en_curso", 85);
       for (const cid of t.companions ?? []) {
         const ct = this.template(cid);
         outputs.push(await this.generateOne(job, ct));
       }
-      await this.step(jobId, "formato", "hecho", 100);
-      await this.patchJob(jobId, (x) => {
+      await this.step(ref, "formato", "hecho", 100);
+      await this.patchJob(ref, (x) => {
         x.outputs.push(...outputs);
         x.status = "generada";
         x.progress = 100;
         x.finishedAt = nowIso();
       }, { by, action: "generado", detail: outputs.map((o) => `${o.name} (v${o.version})`).join(", ") });
     } catch (e) {
-      await this.failJob(jobId, "error_generacion", e);
+      await this.failJob(ref, "error_generacion", e);
     }
   }
 
@@ -1125,11 +1254,11 @@ export class Capabase {
     return { id: outId, templateId: t.id, templateName: t.name, name: baseName, format, path: rel, version, mode: t.mode, pages, deliveredTo, createdAt: nowIso(), hash };
   }
 
-  private async failJob(jobId: string, status: JobStatus, e: unknown) {
+  private async failJob(ref: JobRef, status: JobStatus, e: unknown) {
     if (e instanceof CancelError) return;
     const message = e instanceof UserFacingError ? e.message : status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
-    if (!(e instanceof UserFacingError)) console.error(`[capabase] ${status} en ${jobId}:`, e);
-    await this.patchJob(jobId, (x) => {
+    if (!(e instanceof UserFacingError)) console.error(`[capabase] ${status} en ${ref.id}:`, e);
+    await this.patchJob(ref, (x) => {
       x.status = status;
       x.error = message;
       x.steps = x.steps.map((st) => (st.status === "en_curso" ? { ...st, status: "error" } : st));
@@ -1159,13 +1288,15 @@ export class Capabase {
   }
 
   async feedback(s: Session, id: string, rating: "up" | "down", comment?: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     const j = await this.getJob(s, id);
-    return this.patchJob(j.id, (x) => void (x.feedback = { rating, comment, at: nowIso() }), { by: s.user.email, action: "valoración", detail: rating });
+    return this.patchJob(j, (x) => void (x.feedback = { rating, comment, at: nowIso() }), { by: s.user.email, action: "valoración", detail: rating });
   }
 
   // ───────────────────────── cotejo ─────────────────────────
   /** Coteja un documento externo (p. ej. borrador de notaría) contra los datos aprobados del trabajo */
   async compare(s: Session, id: string, configId: string, file: { name: string; data: Buffer }): Promise<CompareResult> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const cfg = (this.pack.compare ?? []).find((c) => c.id === configId);
@@ -1231,7 +1362,7 @@ export class Capabase {
       } else reply = fixedObservations(mism);
     }
     const result: CompareResult = { id: newId("cmp_"), configId, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
-    await this.patchJob(j.id, (x) => void x.comparisons.push(result), { by: s.user.email, action: "cotejo", detail: `${cfg.name}: ${allMatch ? "todo calza" : `${items.filter((i) => i.status !== "match").length} diferencias`}` });
+    await this.patchJob(j, (x) => void x.comparisons.push(result), { by: s.user.email, action: "cotejo", detail: `${cfg.name}: ${allMatch ? "todo calza" : `${items.filter((i) => i.status !== "match").length} diferencias`}` });
     return result;
   }
 
@@ -1259,6 +1390,7 @@ export class Capabase {
 
   /** Sube la plantilla Word propia (matriz) de la organización; se valida antes de aceptarla */
   async setTemplateDocx(s: Session, templateId: string, data: Buffer) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     const t = this.template(templateId);
     if (t.mode !== "fixed") throw new HttpError(400, "Solo las plantillas fijas usan archivo Word");
@@ -1276,6 +1408,7 @@ export class Capabase {
   }
 
   async resetTemplateDocx(s: Session, templateId: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     const t = this.template(templateId);
     await this.storage.remove(joinRel(this.orgTemplatesDir(s.org.id), `${templateId}.docx`));
@@ -1293,11 +1426,11 @@ export class Capabase {
       return true;
     };
     const all: AuditEntry[] = [];
-    for (const e of await this.orgAudit.find((x) => x.orgId === s.org.id)) {
+    for (const e of await this.orgAudit(s.org.id).find()) {
       if (!inRange(e.at)) continue;
       all.push({ at: e.at, by: e.by, action: e.action, ...(e.detail ? { detail: e.detail } : {}), source: "organizacion" });
     }
-    for (const j of await this.jobs.find((x) => x.orgId === s.org.id)) {
+    for (const j of await this.jobs(s.org.id).find()) {
       for (const e of j.audit) {
         if (!inRange(e.at)) continue;
         all.push({ ...e, source: "trabajo", jobId: j.id, jobName: j.name });
@@ -1323,9 +1456,9 @@ export class Capabase {
     const put = (name: string, value: unknown) => zip.file(name, JSON.stringify(value, null, 2));
 
     put("organizacion.json", { organizacion: org, producto: { id: this.pack.id, nombre: this.pack.name }, exportadoEn: at, exportadoPor: s.user.email });
-    const personas = (await this.users.find((u) => u.orgId === org.id)).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const personas = (await this.users.find({ orgId: org.id })).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     put("personas.json", personas);
-    const items = await this.catalogItems.find((i) => i.orgId === org.id);
+    const items = await this.catalogItems(org.id).find();
     const catalogIds = [...new Set([...(this.pack.catalogs ?? []).map((c) => c.id), ...items.map((i) => i.catalogId)])];
     put(
       "mantenedores.json",
@@ -1335,8 +1468,8 @@ export class Capabase {
         items: items.filter((i) => i.catalogId === id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
       })),
     );
-    put("trabajos.json", (await this.jobs.find((j) => j.orgId === org.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
-    put("bitacora.json", (await this.orgAudit.find((e) => e.orgId === org.id)).sort((a, b) => a.at.localeCompare(b.at)));
+    put("trabajos.json", (await this.jobs(org.id).find()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+    put("bitacora.json", (await this.orgAudit(org.id).find()).sort((a, b) => a.at.localeCompare(b.at)));
 
     const root = joinRel("orgs", org.id);
     const files: string[] = [];
@@ -1357,8 +1490,9 @@ export class Capabase {
   }
 
   /**
-   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas, la organización
-   * y todos sus archivos. Exige escribir el nombre exacto de la organización como confirmación.
+   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
+   * solo uso e invitaciones, su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
+   * como confirmación.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
     this.requireRole(s, "admin");
@@ -1367,14 +1501,19 @@ export class Capabase {
     if ((confirmacion ?? "").trim() !== org.name) {
       throw new HttpError(400, `Para dar de baja la organización escribe su nombre exacto: ${org.name}`, "confirmacion_incorrecta");
     }
-    const jobs = await this.jobs.find((j) => j.orgId === org.id);
+    const jobs = await this.jobs(org.id).find();
     for (const j of jobs) this.cancelled.add(j.id);
     // Primero se cierra el acceso (sin persona ni organización, ningún token vale)
-    for (const u of await this.users.find((x) => x.orgId === org.id)) await this.users.remove(u.id);
+    const personas = await this.users.find({ orgId: org.id });
+    await deleteOrgTokens(this.store, org.id, personas.map((u) => u.id));
+    for (const u of personas) await this.users.remove(u.id);
+    await this.sesiones.borrarDeEmpresa(org.id);
     await this.orgs.remove(org.id);
-    for (const j of jobs) await this.jobs.remove(j.id);
-    for (const i of await this.catalogItems.find((x) => x.orgId === org.id)) await this.catalogItems.remove(i.id);
-    for (const e of await this.orgAudit.find((x) => x.orgId === org.id)) await this.orgAudit.remove(e.id);
+    for (const j of jobs) await this.jobs(org.id).remove(j.id);
+    for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
+    for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
+    await this.avisos.borrarDeEmpresa(org.id);
+    await this.suscripciones.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);
     if (pending.length) await Promise.race([Promise.allSettled(pending), new Promise((r) => setTimeout(r, DELETE_WAIT_MS))]);
@@ -1387,19 +1526,19 @@ export class Capabase {
   // ───────────────────────── retención ─────────────────────────
   async purgeExpired() {
     const auditLimit = new Date(Date.now() - ORG_AUDIT_RETENTION_DAYS * 86_400_000).toISOString();
-    for (const e of await this.orgAudit.find((x) => x.at < auditLimit)) await this.orgAudit.remove(e.id);
-    const orgs = await this.orgs.find();
-    for (const o of orgs) {
+    for (const o of await this.orgs.find()) {
+      for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit)) await this.orgAudit(o.id).remove(e.id);
       if (!o.settings.retentionDays) continue;
       const limit = new Date(Date.now() - o.settings.retentionDays * 86_400_000).toISOString();
-      for (const j of await this.jobs.find((x) => x.orgId === o.id && x.updatedAt < limit && x.status !== "extrayendo" && x.status !== "generando")) {
+      for (const j of await this.jobs(o.id).find((x) => x.updatedAt < limit && x.status !== "extrayendo" && x.status !== "generando")) {
         await this.storage.remove(this.jobDir(j)).catch(() => undefined);
-        await this.jobs.remove(j.id);
+        await this.jobs(o.id).remove(j.id);
       }
     }
   }
 }
 
+type JobRef = Pick<Job, "id" | "orgId">;
 class CancelError extends Error {}
 export class UserFacingError extends Error {}
 

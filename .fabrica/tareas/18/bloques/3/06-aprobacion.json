@@ -1,0 +1,14 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "bloque": "3/8 · avisos y correo (RF-25, RF-26, RF-27, RF-29, RF-30)",
+  "pendientes": [],
+  "descartes": [],
+  "notas": [
+    "Gate ok en a051718 (commit de código del bloque); HEAD 0d2efd0 solo agrega .fabrica: el gate probó el código final.",
+    "Revisores del carril sin-ui: seguridad y código, ambos aprobado; 5 hallazgos, todos baja: quedan como deuda, sin descarte.",
+    "Los 5 tests del candado no cambiaron entre 64f6816 y a051718; el constructor solo agregó casos-notificaciones.ts y casos-preferencias.ts (spec §4).",
+    "Medido en disco: vitest de los 5 archivos del bloque + aislamiento 89/89; RF-25 C15/C22/C23/C25, RF-26 C17, RF-27 C15, RF-29 C12, RF-30 C12/C13 dan la salida esperada; alcance.mjs verificar 18 CUMPLE.",
+    "Para el bloque 4 (RF-08): la baja de rev-seguridad avisos.ts:171 pide validar la forma del correo del invitado antes de emitir 'invitacion'."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T20:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-14 alcance y archivos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b6v2-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una correccion de seguridad de la vuelta 2 se probo solo con un test temporal borrado",
+      "sintoma": "versionAlta ata la sesion del operador al alta vigente, pero ningun test del repo lo mide.",
+      "causa_raiz": "El constructor no puede escribir tests del candado y el pendiente del aprobador no abre una mini etapa 2.",
+      "solucion": "Que el aprobador pida al probador-rojo un caso con commit test(...) cuando un pendiente de seguridad cambia comportamiento.",
+      "firma": "pruebas/pendiente-sin-test-permanente",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/03-construccion.md", "linea": 30 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

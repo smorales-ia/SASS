@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckIcon, CopyIcon, KeyRoundIcon, LoaderIcon, Trash2Icon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { KeyRoundIcon, LoaderIcon, Trash2Icon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api, type PublicUser, type Role } from "@capabase/core/client";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
@@ -34,14 +34,13 @@ export function TeamTab() {
   const [members, setMembers] = useState<PublicUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [credentials, setCredentials] = useState<{ email: string; password: string; reset?: boolean } | null>(null);
   const [toReset, setToReset] = useState<PublicUser | null>(null);
   const [toRemove, setToRemove] = useState<PublicUser | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      setMembers(await api.team());
+      setMembers((await api.team()).miembros);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -76,8 +75,8 @@ export function TeamTab() {
   const resetAccess = async () => {
     if (!toReset) return;
     try {
-      const { temporaryPassword } = await api.resetMemberPassword(toReset.id);
-      setCredentials({ email: toReset.email, password: temporaryPassword, reset: true });
+      await api.sendResetLink(toReset.id);
+      toast.success(`Enviamos el enlace para crear una contraseña nueva a ${toReset.email}.`);
     } catch (e) {
       toast.error((e as Error).message);
       throw e;
@@ -191,20 +190,12 @@ export function TeamTab() {
       </CardHeader>
       <CardContent>{body}</CardContent>
 
-      <InviteDialog
-        open={inviteOpen}
-        onOpenChange={setInviteOpen}
-        onInvited={(member, password) => {
-          setMembers((list) => [...(list ?? []), member]);
-          setCredentials({ email: member.email, password });
-        }}
-      />
-      <CredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />
+      <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} onInvited={() => toast.success("Invitación enviada")} />
       <ConfirmDialog
         open={!!toReset}
         onOpenChange={(o) => !o && setToReset(null)}
         title="¿Restablecer el acceso de esta persona?"
-        description={toReset ? `Crearemos una contraseña temporal nueva para ${toReset.name} (${toReset.email}). La actual dejará de funcionar.` : ""}
+        description={toReset ? `Enviaremos a ${toReset.name} (${toReset.email}) un enlace para crear una contraseña nueva.` : ""}
         confirmLabel="Restablecer"
         busyLabel="Restableciendo…"
         onConfirm={resetAccess}
@@ -258,7 +249,7 @@ function RoleControl({ member, editable, onChange }: { member: PublicUser; edita
   );
 }
 
-function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpenChange: (o: boolean) => void; onInvited: (m: PublicUser, password: string) => void }) {
+function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpenChange: (o: boolean) => void; onInvited: () => void }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role>("editor");
@@ -277,10 +268,10 @@ function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpen
     setBusy(true);
     setError(null);
     try {
-      const res = await api.invite({ email: email.trim(), name: name.trim() || undefined, role });
+      await api.invite({ email: email.trim(), name: name.trim() || undefined, role });
       onOpenChange(false);
       reset();
-      onInvited(res.user, res.temporaryPassword);
+      onInvited();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -301,7 +292,7 @@ function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpen
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Invitar a alguien</DialogTitle>
-            <DialogDescription>Crearemos su acceso con una contraseña temporal que podrá cambiar desde su perfil.</DialogDescription>
+            <DialogDescription>Le enviaremos un enlace para aceptar la invitación. Vence en 7 días.</DialogDescription>
           </DialogHeader>
           {error && (
             <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">
@@ -341,42 +332,6 @@ function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpen
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function CredentialsDialog({ credentials, onClose }: { credentials: { email: string; password: string; reset?: boolean } | null; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    if (!credentials) return;
-    try {
-      await navigator.clipboard.writeText(credentials.password);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("No pudimos copiar. Selecciona la contraseña y cópiala a mano.");
-    }
-  };
-  return (
-    <Dialog open={!!credentials} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{credentials?.reset ? "Acceso restablecido" : "Invitación creada"}</DialogTitle>
-          <DialogDescription>
-            Entrega esta contraseña temporal a {credentials?.email} por un canal seguro. Solo se muestra esta vez.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex items-center gap-2">
-          <Input readOnly value={credentials?.password ?? ""} className="font-mono" aria-label="Contraseña temporal" onFocus={(e) => e.currentTarget.select()} />
-          <Button type="button" variant="outline" onClick={() => void copy()} aria-label="Copiar contraseña temporal">
-            {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-            {copied ? "Copiada" : "Copiar"}
-          </Button>
-        </div>
-        <DialogFooter>
-          <Button onClick={onClose}>Listo</Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

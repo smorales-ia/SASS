@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T20:45:00Z",
+  "paso": "construccion-bloque-7",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-15, RF-16, RF-17 §3–§5", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "supuestos del test", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de escribir comentarios se leyeron los criterios de grep del bloque (FA-48, FA-02): `grep -rl \"bitacora_plataforma\" capabase_core/src` debe imprimir un solo archivo, así que el nombre de la colección no puede aparecer ni en un comentario de types.ts u otros módulos; se escribió «bitácora de plataforma» fuera de plataforma/bitacora.ts.",
+      "solucion": "Correr los grep de C17/C18/C28 de las tres specs antes de cerrar; en comentarios fuera del módulo dueño, nombrar la colección en palabras.",
+      "firma": "grep-de-coleccion/comentarios-cuentan",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-02", "FA-48"],
+      "evidencia": [
+        { "comando": "grep -rl \"bitacora_plataforma\" capabase_core/src", "extracto": "capabase_core/src/plataforma/bitacora.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Se reutilizó lo que existe antes de crear (FA-125): la función única de envío de avisos (`enviarRegistro`) con una bandera para el reintento manual en vez de una segunda función de envío; `santiagoMonth` y `sumDecimals` de util/chile; `trabajosDelMes`/`miembrosDe` de RF-12; y el lector de cobros entre empresas en datos/ para RF-15 y RF-16 a la vez.",
+      "solucion": "Un reintento manual que falla queda `fallido` (no vuelve a la cola horaria) con el mismo armado de HTML y botón.",
+      "firma": "consola/reusar-envio-unico-de-avisos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/consola-catalogo.test.ts", "extracto": "C21 · reintentar un aviso fallido ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Lo que pedía tocar un archivo fuera de §4 (exportar el día/hora de Santiago desde util/chile.ts) se dejó como nota en el informe y no como cambio (FA-128); soporte.ts lleva su cálculo local.",
+      "firma": "alcance/helper-compartido-fuera-de-tabla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "grep -n diaEnSantiago capabase_core/src/avisos/contrasena.ts", "extracto": "10:function diaEnSantiago(t: Date): string {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

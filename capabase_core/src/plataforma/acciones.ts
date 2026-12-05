@@ -1,0 +1,122 @@
+/**
+ * Acciones de la consola del operador (Spec RF-16 · RN-04): las 6 acciones sobre una empresa (suspender, reactivar,
+ * cambiar plan, extender la prueba, registrar un pago manual y sincronizar), siempre con motivo y con su registro en la
+ * bitácora de plataforma y en la de la empresa; y las acciones de la plataforma que dejan registro sin motivo: crear y
+ * editar un plan y reintentar un aviso. El orden es siempre el mismo: motivo (400) → empresa (404) → datos de la acción
+ * (400) → regla del estado (409) → cambio → bitácoras → avisos. Nada se escribe si algo falla antes del cambio.
+ */
+import type { Store } from "../store/store";
+import type { Avisos } from "../avisos/avisos";
+import type { Cobro, Org, Plan, Suscripcion } from "../types";
+import { HttpError } from "../util/misc";
+import { type BitacoraPlataforma, exigirMotivo } from "./bitacora";
+import type { CobrosPlataforma } from "./cobros";
+import type { OperadorPublico } from "./operadores";
+import { crearPlan, editarPlan, planPorId } from "./planes";
+import type { Suscripciones } from "./suscripciones";
+
+export type AccionEmpresa = "suspend" | "reactivate" | "change-plan" | "extend-trial" | "payments" | "sync";
+export const ACCIONES_EMPRESA: readonly AccionEmpresa[] = ["suspend", "reactivate", "change-plan", "extend-trial", "payments", "sync"];
+
+/** Pantalla del plan en la app: el `{enlace}` del aviso de cuenta suspendida */
+const PANTALLA_PLAN = "/configuracion/plan";
+
+/** `CAPABASE_APP_URL` (sin la barra final) más una ruta de la app */
+const enlaceApp = (ruta: string) => `${(process.env.CAPABASE_APP_URL ?? "").trim().replace(/\/+$/, "")}${ruta}`;
+
+type Operador = Pick<OperadorPublico, "id" | "nombre">;
+
+export interface OpcionesAcciones {
+  store: Store;
+  suscripciones: Suscripciones;
+  bitacora: BitacoraPlataforma;
+  avisos: Pick<Avisos, "emitir" | "reintentarFallido">;
+  cobros: CobrosPlataforma;
+}
+
+export class AccionesConsola {
+  constructor(private o: OpcionesAcciones) {}
+
+  private async empresa(orgId: string): Promise<Org> {
+    const org = await this.o.store.collection<Org>("orgs").get(orgId);
+    if (!org) throw new HttpError(404, "La organización no existe");
+    return org;
+  }
+
+  /** Una de las 6 acciones sobre una empresa. Devuelve la suscripción tras el cambio, o el cobro creado (`payments`) */
+  async sobreEmpresa(op: Operador, orgId: string, accion: AccionEmpresa, input: Record<string, unknown>): Promise<Suscripcion | Cobro> {
+    const motivo = exigirMotivo(input.motivo);
+    const org = await this.empresa(orgId);
+    const s = this.o.suscripciones;
+    // `accion` (el nombre de la ruta) en la bitácora de plataforma; `enEmpresa`, el texto que ve el admin en `GET audit`
+    const bitacoras = async (enEmpresa: string, detalle = "", detalleEmpresa?: string) => {
+      const fila = await this.o.bitacora.anotar(op, { accion, orgId, motivo, detalle });
+      await this.o.bitacora.anotarEnEmpresa(orgId, op, enEmpresa, motivo, detalleEmpresa);
+      return fila;
+    };
+
+    switch (accion) {
+      case "suspend": {
+        const sus = await s.suspender(orgId, "operador");
+        const fila = await bitacoras("cuenta suspendida");
+        // el período del aviso es el registro de la acción: suspender otra vez más adelante vuelve a avisar
+        await this.o.avisos.emitir("cuenta_suspendida", { orgId, periodo: fila.id, empresa: org.name, motivo, enlace: enlaceApp(PANTALLA_PLAN) });
+        return sus;
+      }
+      case "reactivate": {
+        const sus = await s.reactivar(orgId);
+        const fila = await bitacoras("cuenta reactivada");
+        await this.o.avisos.emitir("cuenta_reactivada", { orgId, periodo: fila.id, empresa: org.name });
+        return sus;
+      }
+      case "change-plan": {
+        const planId = typeof input.planId === "string" ? input.planId : "";
+        const plan = planId ? await planPorId(this.o.store, planId) : undefined;
+        if (!plan) throw new HttpError(400, "El plan no existe");
+        const antes = (await s.deEmpresa(orgId)).planId;
+        const sus = await s.cambiarPlan(orgId, plan.id);
+        await bitacoras("plan cambiado", `plan ${antes} → ${plan.id}`, `${antes} → ${plan.id}`);
+        return sus;
+      }
+      case "extend-trial": {
+        const dias = input.dias;
+        if (typeof dias !== "number" || !Number.isInteger(dias) || dias < 1) throw new HttpError(400, "Los días son un número entero de 1 o más");
+        const sus = await s.extenderPrueba(orgId, dias);
+        await bitacoras("prueba extendida", `${dias} días`, `${dias} días`);
+        return sus;
+      }
+      case "payments": {
+        const cobro = await this.o.cobros.registrarPago(op, orgId, input);
+        await bitacoras("pago registrado", `cobro ${cobro.id}`, `${cobro.monto} CLP, período ${cobro.periodo}`);
+        return cobro;
+      }
+      case "sync": {
+        // Con cobro manual (tanda A) no hay proveedor que consultar: queda el registro y nada cambia (RN-09)
+        const sus = await s.deEmpresa(orgId);
+        await bitacoras("sincronización de cobro", "cobro manual: sin cambios", "cobro manual: sin cambios");
+        return sus;
+      }
+    }
+  }
+
+  /** `POST plataforma/plans`, con su registro en la bitácora de plataforma (sin empresa) */
+  async crearPlan(op: Operador, input: unknown): Promise<Plan> {
+    const plan = await crearPlan(this.o.store, input);
+    await this.o.bitacora.anotar(op, { accion: "crear-plan", detalle: `plan ${plan.id}` });
+    return plan;
+  }
+
+  /** `PATCH plataforma/plans/:id`, con su registro en la bitácora de plataforma (sin empresa) */
+  async editarPlan(op: Operador, id: string, input: unknown): Promise<Plan> {
+    const plan = await editarPlan(this.o.store, id, input);
+    await this.o.bitacora.anotar(op, { accion: "editar-plan", detalle: `plan ${plan.id}` });
+    return plan;
+  }
+
+  /** `POST plataforma/notifications/:id/retry`, con su registro en la bitácora de plataforma (con la empresa) */
+  async reintentarAviso(op: Operador, id: string): Promise<{ ok: true; estado: string }> {
+    const r = await this.o.avisos.reintentarFallido(id);
+    await this.o.bitacora.anotar(op, { accion: "reintentar-aviso", orgId: r.orgId, detalle: `aviso ${id}` });
+    return { ok: true, estado: r.estado };
+  }
+}

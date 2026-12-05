@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/verificacion.ts",
+      "linea": 17,
+      "detalle": "El texto del límite («Demasiados intentos. Espera unos minutos y vuelve a intentar.») queda con dos fuentes: este literal y MENSAJE_BLOQUEO en auth/intentos.ts:13 (FA-05). El constructor lo declaró como desvío: intentos.ts no está en la tabla §4 y tocarlo rompería CE1.",
+      "sugerencia": "En el primer bloque que toque auth/intentos.ts, exportar la constante y que verificacion.ts la importe; mientras tanto el literal se mantiene con su comentario."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/invitaciones.ts",
+      "linea": 22,
+      "detalle": "CORREO_VALIDO y YA_EXISTE repiten la regex y el mensaje que engine/capabase.ts:286 y :288 (createAccount) siguen teniendo en línea.",
+      "sugerencia": "Exportar ambas constantes desde un solo módulo (por ejemplo cuentas/invitaciones.ts) y que createAccount las importe."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/verificacion.ts",
+      "linea": 71,
+      "detalle": "El tope de 60 s de reenviar lee con countTokens y luego crea el token en dos pasos: dos reenvíos simultáneos pueden pasar ambos. El efecto es un correo de más y un solo enlace vigente (createToken anula el anterior), sin riesgo de datos.",
+      "sugerencia": "Aceptable así; si se endurece, hacer la comprobación y la creación atómicas en tokens.ts."
+    }
+  ]
+}

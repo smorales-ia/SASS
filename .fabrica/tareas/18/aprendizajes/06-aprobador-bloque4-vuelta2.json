@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T19:05:00Z",
+  "paso": "aprobacion-bloque-4",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Cn sin test de vitest", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "C21 · C31", "util": "si" },
+      { "ruta": "capabase_core/test/store-filtro.test.ts", "seccion": "línea 202", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 4 listo en vuelta 2: el pendiente [probador-rojo] de la vuelta 1 cerró el gate rojo con una línea, sin gastar trabajo del constructor.",
+      "sintoma": "Vuelta 1 con gate rojo solo por store-filtro.test.ts:202 (prueba de un bloque anterior bajo candado).",
+      "solucion": "El probador-rojo cambió la línea a equipo.miembros (commit a4615de); gate verde en a636ab1 (282/282), 4 revisores aprobados solo con bajas; los Cn por grep (RF-06 C15/C16, RF-08 C21/C22/C23/C31, RF-09 C13) medidos de nuevo por el aprobador.",
+      "firma": "factory/pendiente-probador-rojo-cierra-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/04-gate.json", "extracto": "\"ok\": true, \"sha\": \"a636ab190e12d172d8d7326e3002eecb91230242\"" },
+        { "ruta": "capabase_core/test/store-filtro.test.ts", "linea": 202, "extracto": "expect(equipo.miembros.map((u) => u.email)).toEqual([\"ana@example.com\"]);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Seis bajas de seguridad quedan como deuda para los Pendientes del PR: tope de envíos del admin, token en el path, tiempo de forgot, carrera en aceptar, PRIVACIDAD §2/§7 y CAPABASE_APP_URL.",
+      "solucion": "No frenan el bloque (todas baja y fuera de lo que la spec pide); la de PRIVACIDAD.md §2/§7 y la de CAPABASE_APP_URL conviene recogerlas en INT-1 o en la lista de Pendientes del PR para el responsable.",
+      "firma": "spec/deuda-seguridad-bloque-cuentas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "extracto": "capabase_core/docs/PRIVACIDAD.md:31 — falta la fila de la colección tokens; capabase_core/src/auth/tokens.ts:190 — CAPABASE_APP_URL sin documentar" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
