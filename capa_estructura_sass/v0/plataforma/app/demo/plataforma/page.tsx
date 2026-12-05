@@ -1,0 +1,12 @@
+import type { Metadata } from "next"
+import { DemoResumen } from "./_demo/demos"
+import { leerParametros, type SearchParams } from "./_demo/parametros"
+
+export const metadata: Metadata = { title: "Resumen · Plataforma" }
+
+export default async function Page({ searchParams }: { searchParams: SearchParams }) {
+  const { estado, fallo, uno } = await leerParametros(searchParams)
+  void estado
+  void uno
+  return <DemoResumen estado={estado} fallo={fallo} />
+}
