@@ -2,7 +2,7 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -473,10 +473,16 @@
       "resultado": "PASA",
       "fecha": "2026-12-05T22:02:52.905Z",
       "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/19",
+      "fecha": "2026-12-05T22:04:35.351Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-01",
       "RF-02",

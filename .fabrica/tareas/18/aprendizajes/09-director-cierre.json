@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc",
+  "fecha": "2026-12-05T22:30:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 130,
+    "relanzados": [
+      { "agente": "probador-rojo", "motivo": "bloque 8/8: se cortó por el límite de 5 h de la cuenta (HTTP 429) tras crear los dos tests; se retomó con SendMessage cuando se repuso el cupo, con «Reintento: ya creaste <archivos>; termina desde ahí»" },
+      { "agente": "aprobador", "motivo": "bloque 7/8 vuelta 2: lo lancé en el mismo mensaje que un avanzar de revisión que salió RECHAZADO (05-rev-ui.json idéntico al de la vuelta 1); lo detuve antes de que escribiera y lo relancé tras sacar el informe del índice (git rm --cached, #250/#417)" }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-cierre-01",
+      "tipo": "leccion",
+      "resumen": "Un revisor sin hallazgos escribe en la vuelta 2 el mismo JSON que en la vuelta 1; avanzar lo rechaza como de una pasada anterior. Sale con git rm --cached del informe en un commit y avanzar después.",
+      "firma": "revision/informe-identico-entre-vueltas",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 18 revision \"aprobado 4 · cambios 0 · bloqueante 0\"", "extracto": "05-rev-ui.json es de una pasada anterior: el agente no lo actualizó en esta etapa" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-cierre-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, probador-gate nombra su captura 04-probador-gate-vuelta<K>.json sin el bloque y pisa la de otro bloque con la misma vuelta; el director la guardó como -bloque8- y restauró la vieja desde git.",
+      "firma": "tanda/captura-gate-sin-bloque",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "git status --short", "extracto": "aprendizajes/04-probador-gate-vuelta1.json sobrescrito en el bloque 8 (era del bloque 1)" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-cierre-03",
+      "tipo": "leccion",
+      "resumen": "El bloque de integración nace en verde (no agrega comportamiento); estado.mjs acepta igual «pruebas rojo» y el constructor cierra sin tocar código.",
+      "firma": "tanda/integracion-nace-en-verde",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 18 pruebas rojo", "extracto": "OK · tarea 18 · pruebas = rojo → etapa: construccion · bloque 8/8 «integración»" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
