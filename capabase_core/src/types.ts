@@ -475,9 +475,12 @@ export interface User {
   passwordHash: string;
   createdAt: string;
   lastLoginAt?: string;
+  /** Eventos que la persona apagó (`false`) o volvió a encender por correo (RF-27); sin la clave, lo recibe */
+  preferenciasAvisos?: Record<string, boolean>;
 }
 
-export type PublicUser = Omit<User, "passwordHash">;
+/** Sin la huella de la contraseña ni las preferencias de avisos (cada persona ve las suyas en su propio endpoint) */
+export type PublicUser = Omit<User, "passwordHash" | "preferenciasAvisos">;
 
 export interface Session {
   user: PublicUser;

@@ -1,0 +1,280 @@
+/**
+ * Registro de avisos (Spec RF-25): `emitir(evento, datos)` deja un aviso por destinatario y canal (app, correo) en la
+ * colección `avisos`, sin duplicar (clave evento + empresa + persona + período), y hace el primer envío de cada correo.
+ * `reintentar(ahora)` (la tarea horaria de RF-28) reenvía los correos pendientes con esperas de 1, 2, 4, 8 y 16 h;
+ * después quedan `fallido`. Los correos con token (verificar correo, recuperar contraseña, invitación) no guardan el
+ * enlace y no se reintentan (respuesta INT-1 · P7). A quién va, por dónde y con qué texto lo dice el catálogo
+ * (RF-29); las preferencias de cada persona, RF-27. La colección solo se abre por `paraEmpresa`.
+ */
+import type { Store } from "../store/store";
+import type { Org, User } from "../types";
+import { HttpError, nowIso, sha256 } from "../util/misc";
+import type { CanalAviso, CatalogoAvisos, EntradaCatalogo } from "./catalogo";
+import { type Correo, botonCorreo, htmlCorreo } from "./correo";
+import { Preferencias, recibeCorreo } from "./preferencias";
+import { armarTexto } from "./textos";
+
+export type EstadoAviso = "pendiente" | "enviado" | "fallido" | "leido";
+
+/** Un registro de la colección `avisos` (diseño §3). Fechas ISO 8601 en UTC */
+export interface Aviso {
+  id: string;
+  orgId: string;
+  /** La persona destinataria; un invitado sin cuenta no tiene */
+  uid?: string;
+  evento: string;
+  canal: CanalAviso;
+  /** app: `enviado` hasta que se lee (`leido`) · correo: `pendiente`, `enviado` o `fallido` */
+  estado: EstadoAviso;
+  /** Envíos de correo intentados (el primero incluido) */
+  intentos: number;
+  asunto: string;
+  /** El texto del aviso; en un correo con token, con `{enlace}` en lugar del enlace */
+  cuerpo: string;
+  /** Huella de evento + empresa + persona + período: la misma emisión no se repite */
+  clave: string;
+  creado: string;
+  enviado?: string;
+  error?: string;
+  /** Correo pendiente: desde cuándo se puede volver a intentar */
+  proximoIntento?: string;
+  /** Correo sin token con botón: el enlace, para que el reintento lleve el mismo botón */
+  enlace?: string;
+}
+
+/** Lo que ve la persona en `GET notifications` */
+export type AvisoApp = Pick<Aviso, "id" | "evento" | "estado" | "asunto" | "cuerpo" | "creado">;
+
+/**
+ * Datos de una emisión: `orgId` y `periodo` (lo pone quien emite; un evento sin período natural pasa uno propio de
+ * cada ocurrencia) siempre; `uid` (destinatario `usuario`) o `email` (`invitado`); `enlace` y el resto son las
+ * variables del texto. `producto` no se toma de aquí: es el del módulo.
+ */
+export type DatosAviso = Record<string, unknown>;
+
+export interface OpcionesAvisos {
+  store: Store;
+  correo: Correo;
+  catalogo: CatalogoAvisos;
+  /** `{producto}` de todo texto y del HTML del correo (`pack.branding.productName`) */
+  producto: string;
+}
+
+const AVISOS = "avisos";
+/** Eventos cuyo enlace lleva un token de un solo uso (RF-09): no se guarda ni se reintenta */
+const CON_TOKEN = new Set(["verificar_correo", "recuperar_contrasena", "invitacion"]);
+/** El primer envío más 5 reintentos */
+const MAX_INTENTOS = 6;
+const HORA_MS = 3_600_000;
+/** Mismo 404 que da un registro inexistente: un aviso ajeno no se distingue de uno que no existe */
+const NO_EXISTE = "No encontramos lo que buscas";
+
+interface Destinatario {
+  uid?: string;
+  email: string;
+  preferencias?: Record<string, boolean>;
+}
+
+export class Avisos {
+  readonly preferencias: Preferencias;
+  private store: Store;
+  private correo: Correo;
+  private catalogo: CatalogoAvisos;
+  private producto: string;
+
+  constructor(o: OpcionesAvisos) {
+    this.store = o.store;
+    this.correo = o.correo;
+    this.catalogo = o.catalogo;
+    this.producto = o.producto;
+    this.preferencias = new Preferencias(o.store, o.catalogo);
+  }
+
+  private col(orgId: string) {
+    return this.store.paraEmpresa(orgId).collection<Aviso>(AVISOS);
+  }
+
+  private get users() {
+    return this.store.collection<User>("users");
+  }
+
+  /**
+   * Crea los avisos de un evento y envía sus correos. Un evento fuera del catálogo o una persona de otra empresa
+   * rechazan sin crear nada; un correo que falla no rechaza (queda `pendiente`, o `fallido` si lleva token).
+   */
+  async emitir(evento: string, datos: DatosAviso): Promise<void> {
+    if (!Object.hasOwn(this.catalogo, evento)) throw new Error(`El evento de aviso «${evento}» no está en el catálogo`);
+    const entrada = this.catalogo[evento];
+    const orgId = String(datos.orgId ?? "");
+    const periodo = String(datos.periodo ?? "");
+    if (!orgId || !periodo) throw new Error("Un aviso necesita la empresa (orgId) y su período (periodo)");
+    const destinatarios = await this.destinatarios(entrada, datos, orgId);
+
+    const vars = { ...datos, producto: this.producto };
+    const texto = armarTexto(entrada, vars);
+    const conToken = CON_TOKEN.has(evento);
+    const enlace = typeof datos.enlace === "string" && datos.enlace ? datos.enlace : undefined;
+    // lo que se guarda: en un correo con token, el texto con `{enlace}` en lugar del enlace
+    const guardado = conToken ? armarTexto(entrada, { ...vars, enlace: "{enlace}" }) : texto;
+
+    for (const d of destinatarios) {
+      const clave = sha256(`${evento}|${orgId}|${d.uid ?? `correo:${d.email.toLowerCase()}`}|${periodo}`);
+      for (const canal of entrada.canales) {
+        if (canal === "app" && !d.uid) continue;
+        if (canal === "correo" && !recibeCorreo(this.catalogo, evento, d.preferencias)) continue;
+        const creado = nowIso();
+        const reg: Aviso = {
+          id: `av_${sha256(`${clave}|${canal}`).slice(0, 32)}`,
+          orgId,
+          ...(d.uid ? { uid: d.uid } : {}),
+          evento,
+          canal,
+          estado: canal === "app" ? "enviado" : "pendiente",
+          intentos: 0,
+          asunto: guardado.asunto,
+          cuerpo: guardado.cuerpo,
+          clave,
+          creado,
+          ...(canal === "correo" ? { proximoIntento: creado } : {}),
+          ...(canal === "correo" && enlace && !conToken ? { enlace } : {}),
+        };
+        if (!(await this.crear(reg))) continue; // ya estaba: la misma clave no se repite ni se reenvía
+        if (canal === "correo") await this.enviarRegistro(reg, d.email, new Date(), { texto: texto.cuerpo, enlace });
+      }
+    }
+  }
+
+  /** Inserta el registro; `false` si ya existía (también si otra emisión igual lo insertó al mismo tiempo) */
+  private async crear(reg: Aviso): Promise<boolean> {
+    const col = this.col(reg.orgId);
+    if (await col.get(reg.id)) return false;
+    try {
+      await col.insert(reg);
+      return true;
+    } catch (e) {
+      if (/Duplicado/.test(String((e as Error)?.message))) return false;
+      throw e;
+    }
+  }
+
+  private async destinatarios(entrada: EntradaCatalogo, datos: DatosAviso, orgId: string): Promise<Destinatario[]> {
+    const deUsuario = (u: User): Destinatario => ({ uid: u.id, email: u.email, preferencias: u.preferenciasAvisos });
+    switch (entrada.destinatarios) {
+      case "admins":
+        return (await this.users.find({ orgId, role: "admin" })).map(deUsuario);
+      case "usuario": {
+        const u = datos.uid ? await this.users.get(String(datos.uid)) : undefined;
+        if (!u || u.orgId !== orgId) throw new Error("La persona del aviso no es de esa empresa");
+        return [deUsuario(u)];
+      }
+      case "invitado": {
+        const email = String(datos.email ?? "").trim();
+        if (!email) throw new Error("El aviso a un invitado necesita su correo");
+        return [{ email }];
+      }
+      // los operadores de la plataforma llegan con RF-14
+      case "operadores":
+        return [];
+    }
+  }
+
+  /**
+   * Envía el correo de un registro y anota el resultado: única función que arma el HTML (con el botón del evento y el
+   * producto) y envía; la usan `emitir` y `reintentar`. `texto` y `enlace` del primer envío pueden no estar guardados
+   * (correo con token); en un reintento salen del registro.
+   */
+  private async enviarRegistro(reg: Aviso, para: string, ahora: Date, primer?: { texto: string; enlace?: string }): Promise<void> {
+    const texto = primer?.texto ?? reg.cuerpo;
+    const enlace = primer ? primer.enlace : reg.enlace;
+    const html = htmlCorreo(reg.asunto, texto, botonCorreo(reg.evento, enlace, this.producto), this.producto);
+    let error: string | undefined;
+    try {
+      await this.correo.enviar({ para, asunto: reg.asunto, texto, html });
+    } catch (e) {
+      error = (e instanceof Error && e.message ? e.message : "El envío falló").slice(0, 300);
+    }
+    await this.col(reg.orgId).update(reg.id, (x) => {
+      x.intentos += 1;
+      if (!error) {
+        x.estado = "enviado";
+        x.enviado = ahora.toISOString();
+        delete x.error;
+        delete x.proximoIntento;
+      } else if (CON_TOKEN.has(x.evento) || x.intentos >= MAX_INTENTOS) {
+        x.estado = "fallido";
+        x.error = error;
+        delete x.proximoIntento;
+      } else {
+        x.estado = "pendiente";
+        x.error = error;
+        x.proximoIntento = new Date(ahora.getTime() + 2 ** (x.intentos - 1) * HORA_MS).toISOString();
+      }
+    });
+  }
+
+  /** Deja un correo `fallido` sin enviarlo */
+  private async descartar(reg: Aviso, error: string): Promise<void> {
+    await this.col(reg.orgId).update(reg.id, (x) => {
+      x.estado = "fallido";
+      x.error = error;
+      delete x.proximoIntento;
+    });
+  }
+
+  /**
+   * Reenvía los correos `pendiente` de toda empresa cuya espera venció en `ahora`. Devuelve cuántos intentó.
+   * La llama la tarea horaria (RF-28).
+   */
+  async reintentar(ahora: Date = new Date()): Promise<{ intentados: number }> {
+    let intentados = 0;
+    for (const org of await this.store.collection<Org>("orgs").find()) {
+      for (const r of await this.col(org.id).find({ canal: "correo", estado: "pendiente" })) {
+        if (r.proximoIntento && Date.parse(r.proximoIntento) > ahora.getTime()) continue;
+        // un correo con token que no alcanzó su primer envío no tiene el enlace: no se puede reenviar
+        if (CON_TOKEN.has(r.evento)) {
+          await this.descartar(r, "El enlace de un solo uso no se guarda: no se reintenta");
+          continue;
+        }
+        const u = r.uid ? await this.users.get(r.uid) : undefined;
+        if (!u || u.orgId !== org.id) {
+          await this.descartar(r, "La persona ya no está en la empresa");
+          continue;
+        }
+        await this.enviarRegistro(r, u.email, ahora);
+        intentados++;
+      }
+    }
+    return { intentados };
+  }
+
+  // ───────────────────────── canal app ─────────────────────────
+
+  /** `GET notifications`: los avisos de la app de la persona, del más nuevo al más viejo, y cuántos no leyó */
+  async listar(orgId: string, uid: string): Promise<{ items: AvisoApp[]; unread: number }> {
+    const regs = (await this.col(orgId).find({ uid, canal: "app" })).sort((a, b) => b.creado.localeCompare(a.creado));
+    return {
+      items: regs.map(({ id, evento, estado, asunto, cuerpo, creado }) => ({ id, evento, estado, asunto, cuerpo, creado })),
+      unread: regs.filter((r) => r.estado !== "leido").length,
+    };
+  }
+
+  /** Marca leído un aviso de la app de la persona; uno de otra persona o de otra empresa responde 404 */
+  async marcarLeido(orgId: string, uid: string, id: string): Promise<void> {
+    await this.col(orgId).update(id, (x) => {
+      if (x.uid !== uid || x.canal !== "app") throw new HttpError(404, NO_EXISTE);
+      x.estado = "leido";
+    });
+  }
+
+  async marcarTodosLeidos(orgId: string, uid: string): Promise<void> {
+    for (const r of await this.col(orgId).find({ uid, canal: "app" })) {
+      if (r.estado !== "leido") await this.marcarLeido(orgId, uid, r.id);
+    }
+  }
+
+  /** La baja de la empresa borra todos sus avisos (respuesta RF-25 · P2) */
+  async borrarDeEmpresa(orgId: string): Promise<void> {
+    const col = this.col(orgId);
+    for (const r of await col.find()) await col.remove(r.id);
+  }
+}

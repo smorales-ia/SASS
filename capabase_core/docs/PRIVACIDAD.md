@@ -24,11 +24,12 @@ organización a una persona de otra.
 | Dato | Contenido | Dónde |
 |---|---|---|
 | Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta | colección `orgs` |
-| Personas | nombre, correo, rol, fecha de alta, último ingreso y la **huella** de la contraseña (scrypt con sal) | colección `users` |
+| Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo y la **huella** de la contraseña (scrypt con sal) | colección `users` |
 | Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
 | Trabajos | nombre, plantilla, archivos cargados (metadatos), datos leídos con su origen, cita y confianza, correcciones de la revisión humana con su historial, avisos de validación, documentos generados, cotejos, valoración y la bitácora del trabajo | colección `jobs` |
 | Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
 | Sesiones | un registro por cada ingreso o registro: persona, organización, fechas de inicio, vencimiento, último uso (actualizado como mucho cada 5 minutos) y cierre, dirección IP y dispositivo resumido (navegador y sistema, no el texto completo del navegador); **sin** el token | colección `sesiones` |
+| Avisos | un registro por aviso y canal (en la aplicación o por correo): persona destinataria, evento, estado (leído, enviado, pendiente o fallido), intentos de envío, asunto y texto del aviso (con los nombres de personas, de la organización o el monto que el texto lleve), fechas y el último error de envío. Los correos con un enlace de un solo uso (confirmar el correo, crear una contraseña nueva, invitación) se guardan **sin** el enlace, y el de una invitación sin el correo de la persona invitada | colección `avisos` |
 | Archivos originales | cada archivo cargado en un trabajo | `orgs/<orgId>/trabajos/<id>/fuentes/` |
 | Texto leído | copia del texto extraído de cada archivo, para no volver a leerlo | `orgs/<orgId>/trabajos/<id>/textos/` |
 | Documentos generados | Word o borrador en formato de bloques | `orgs/<orgId>/trabajos/<id>/salidas/` |
@@ -118,7 +119,8 @@ Con la confirmación correcta, el núcleo:
 1. Cancela los trabajos en curso.
 2. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
    organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede volver a entrar.
-3. Borra los trabajos, los mantenedores y la bitácora de la organización.
+3. Borra los trabajos, los mantenedores, la bitácora y los avisos de la organización (todos los registros de la
+   colección `avisos`, de la aplicación y de correo).
 4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
 5. Borra la cookie de sesión de quien hizo la baja.
 

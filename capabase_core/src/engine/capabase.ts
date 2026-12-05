@@ -52,6 +52,10 @@ import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "
 import { hashPassword, randomPassword, verifyPassword } from "../auth/auth";
 import { Sesiones } from "../auth/sesiones";
 import { Intentos } from "../auth/intentos";
+import { type Correo, correoFromEnv } from "../avisos/correo";
+import { Avisos } from "../avisos/avisos";
+import { catalogoAvisos } from "../avisos/catalogo";
+import { avisarContrasenaCambiada } from "../avisos/contrasena";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -70,6 +74,8 @@ export interface CapabaseConfig {
   demo?: { email: string; password: string; orgName: string; name: string } | false;
   maxFileBytes?: number;
   sessionDays?: number;
+  /** Adaptador de correo; si falta, el de las variables `CORREO_*` (`consola` sin ellas) */
+  correo?: Correo;
 }
 
 const DEFAULT_SETTINGS: OrgSettings = { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 };
@@ -107,6 +113,10 @@ export class Capabase {
   readonly sesiones: Sesiones;
   /** Límite de intentos de ingreso (`auth/intentos.ts`) */
   private intentos: Intentos;
+  /** Correo saliente (`avisos/correo.ts`) */
+  readonly correo: Correo;
+  /** Avisos de la app y por correo (`avisos/avisos.ts`) */
+  readonly avisos: Avisos;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -122,6 +132,8 @@ export class Capabase {
     this.sessionMs = (cfg.sessionDays ?? 14) * 86_400_000;
     this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs);
     this.intentos = new Intentos(this.store);
+    this.correo = cfg.correo ?? correoFromEnv(process.env);
+    this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName });
     this.ready = this.init();
   }
 
@@ -238,7 +250,7 @@ export class Capabase {
 
   // ───────────────────────── auth ─────────────────────────
   private publicUser(u: User): PublicUser {
-    const { passwordHash: _p, ...rest } = u;
+    const { passwordHash: _p, preferenciasAvisos: _a, ...rest } = u;
     return rest;
   }
 
@@ -324,6 +336,7 @@ export class Capabase {
     });
     await this.logOrg(u.orgId, u.email, "contraseña cambiada");
     await this.sesiones.revocarOtras(u.id, sid);
+    await avisarContrasenaCambiada(this.avisos, u);
     return this.publicUser(updated);
   }
 
@@ -1391,6 +1404,7 @@ export class Capabase {
     for (const j of jobs) await this.jobs(org.id).remove(j.id);
     for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
+    await this.avisos.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);
     if (pending.length) await Promise.race([Promise.allSettled(pending), new Promise((r) => setTimeout(r, DELETE_WAIT_MS))]);
