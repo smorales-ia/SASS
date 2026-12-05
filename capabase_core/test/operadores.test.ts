@@ -644,6 +644,34 @@ describe("RF-14 · invitar, listar y desactivar", () => {
     expect((await llamar(m.h, "DELETE", "plataforma/operators/opr_no_existe", { cookie: cookieOp })).status).toBe(404);
   });
 
+  it("una sesión emitida antes de desactivar y volver a dar de alta no vale; la del alta nueva sí", async () => {
+    const m = await nuevo();
+    await crearOperador(m, "op@example.com");
+    const idOtro = await crearOperador(m, "otro@example.com", "Otro Operador");
+    const cookieOp = await entrarComoOp(m, "op@example.com");
+    const vieja = await entrarComoOp(m, "otro@example.com");
+    expect((await llamar(m.h, "GET", "plataforma/operators", { cookie: vieja })).status).toBe(200);
+    expect((await llamar(m.h, "DELETE", `plataforma/operators/${idOtro}`, { cookie: cookieOp })).status).toBe(200);
+
+    // vuelve a ser invitado y completa el alta: reusa su registro y sube su versión de alta
+    expect((await llamar(m.h, "POST", "plataforma/operators", { cookie: cookieOp, body: { email: "otro@example.com" } })).status).toBe(201);
+    const invitaciones = llamadasA(m, "otro@example.com");
+    await altaConToken(m, "otro@example.com", tokenDeTexto(invitaciones[invitaciones.length - 1].texto), "Otro Operador");
+    const regs = (await coleccion(m, "operadores")).filter((o) => o.email === "otro@example.com");
+    expect(regs).toHaveLength(1);
+    expect(regs[0]).toMatchObject({ id: idOtro, activo: true, versionAlta: 2 });
+
+    const r = await llamar(m.h, "GET", "plataforma/operators", { cookie: vieja });
+    expect(r.status).toBe(401);
+    expect((await jsonDe(r)).error).toBe(M5);
+    // el alta gastó el paso TOTP actual: la entrada nueva va con el de dos minutos después
+    enT(Date.now() + 2 * MIN);
+    const nueva = await entrarComoOp(m, "otro@example.com");
+    expect(nueva).not.toBe(vieja);
+    expect((await llamar(m.h, "GET", "plataforma/operators", { cookie: nueva })).status).toBe(200);
+    expect((await llamar(m.h, "GET", "plataforma/operators", { cookie: vieja })).status).toBe(401);
+  });
+
   it("C24 · rutas del operador exigen su sesión", async () => {
     const m = await nuevo();
     await crearOperador(m, "op@example.com");
