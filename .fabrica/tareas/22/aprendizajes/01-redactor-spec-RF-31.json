@@ -1,0 +1,128 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T23:59:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-19.md", "seccion": "forma de una spec hermana de la tanda", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.4 RF-13, §1.7, §1.8 RF-31…RF-33, §1.9 RF-35 y RF-37", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3, §11, §14", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/bienvenida/lib/tipos-estructura.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/bienvenida/lib/mock.ts", "seccion": "pasos de bienvenida", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createAccount, requireRole, team, updateSettings, stats, reviewFields, runGeneration", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "seccion": "invitar, pendientes", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/solo-lectura.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "casos, armarMundo, fotoDeA, C4-C10", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué significa «nombre de la empresa definido» si el registro siempre pone «Mi organización» cuando falta?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.8 RF-31", "capa_estructura_sass/01-diseno-construccion.md §11", "capabase_core/src/engine/capabase.ts:321"],
+        "respuesta_hallada_en": "no está; la spec supone distinto de «Mi organización» (S1)"
+      },
+      {
+        "pregunta": "¿Qué roles leen GET onboarding y cuáles pueden omitir u ocultar?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.8 RF-31, §1.9 RF-35 y RF-37"],
+        "respuesta_hallada_en": "no está en RF-31; la spec supone lectura para todos y escritura solo admin (S5)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-31 calcula el paso empresa con «nombre definido», pero el registro nunca deja el nombre vacío (pone «Mi organización»): la spec cuenta ese nombre como no definido.",
+      "firma": "spec/rf-31-nombre-empresa-definido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 127 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 321, "extracto": "input.orgName.trim() || \"Mi organización\"" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/bienvenida.test.ts › C2",
+      "reglas_relacionadas": ["RF-31"],
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Trabajo generado» no está definido: GET stats usa status generada, pero un trabajo vuelve a pendiente_revision al corregir datos sin perder outputs; la spec usa outputs y RF-33 debe usar la misma regla.",
+      "firma": "spec/rf-31-trabajo-generado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 127 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 129 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 614, "extracto": "generated: list.filter((j) => j.status === \"generada\").length" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1070 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/bienvenida.test.ts › C5",
+      "reglas_relacionadas": ["RF-31", "RF-33"],
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-31 no nombra roles para GET onboarding, skip y hide; la spec supone lectura para todos y escritura solo admin (RF-35, RF-37).",
+      "firma": "spec/rf-31-roles-bienvenida",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 127 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 138 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/bienvenida.test.ts › C10",
+      "reglas_relacionadas": ["RF-31", "RF-37"],
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La v0 de bienvenida marca primer_trabajo como omitible; la Spec RF-31 dice solo equipo. La spec sigue la Spec y la pantalla de RF-37 deberá ajustarse.",
+      "firma": "spec/rf-31-v0-primer-trabajo-omitible",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/bienvenida/lib/mock.ts", "linea": 215 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 127 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/bienvenida.test.ts › C8",
+      "reglas_relacionadas": ["RF-31", "RF-37"],
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Un módulo nuevo que necesita invitaciones no abre la colección tokens: auth/tokens.ts es el único que la abre (countTokens cuenta en cualquier estado).",
+      "firma": "codigo/tokens-solo-por-auth-tokens",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 2 },
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 166 }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/bienvenida.test.ts › C15",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T23:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-23 y RN-01…RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.4, §1.6, §1.7 (RF-30)", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§7.2, §9.1, §9.2, §9.7, §12", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Suscripcion, Cuenta, Cobro", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué texto va en {motivo} de pago_fallido cuando la mora la abre un período manual vencido (no hay rechazo del proveedor)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 y §1.7", "capa_estructura_sass/01-diseno-construccion.md §9.2 y §9.7"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-23 no dice si la suspensión por impago del día 10 emite cuenta_suspendida ni qué texto va en su {motivo}.",
+      "firma": "spec/morosidad-aviso-suspension",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "al día CAPABASE_DIAS_GRACIA (10 por omisión) sin pago pasa a suspendida (impago)" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 116, "extracto": "cuenta_suspendida | admins | Tu cuenta quedó suspendida | … quedó suspendida ({motivo}) …" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "pago_fallido lleva {motivo}; con cobro manual (período vencido) no hay motivo de rechazo y saldría ______.",
+      "firma": "spec/morosidad-motivo-manual",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-30", "ADR-010"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 115, "extracto": "No pudimos cobrar el plan {plan} de {empresa}: {motivo}." },
+        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 18, "extracto": "export const SIN_DATO = \"______\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-23: la tarea cobros sincroniza «cada suscripción activa»; no dice si incluye pago_pendiente (pago perdido en la gracia).",
+      "firma": "spec/morosidad-sincronizar-pendientes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-18"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "La tarea diaria cobros corre sincronizar de cada suscripción activa." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-23 no fija el estado tras suscripcion_cancelada en mora; la spec supone que la mora sigue hasta suspendida (impago).",
+      "firma": "spec/morosidad-cancelacion-proveedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-18"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "se aplica suscripcion_cancelada y el admin debe volver a contratar" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda, la spec de un bloque posterior depende de nombres de archivo que fija la spec de un bloque anterior aún no escrita.",
+      "firma": "factory/tanda-dependencia-entre-bloques",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/tanda.md", "linea": 21, "extracto": "| RF-18 | 1 | falta | — |" }
+      ],
+      "solucion": "Supuesto S1 y pregunta P3 en la spec de RF-23; la fila de §4 se corrige si RF-18 elige otro archivo.",
+      "prevencion": "Escribir primero las specs del bloque base o leerlas antes de fijar rutas que ellas crean.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

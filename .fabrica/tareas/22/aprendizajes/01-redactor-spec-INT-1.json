@@ -1,0 +1,124 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T02:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-19.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-20.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-22.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-32.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "forma de la spec de integración", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.4–§1.8", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 355-399, 324-332", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "líneas 340-354", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El paso equipo de la bienvenida puede volver a «sin hacer» cuando la tarea limpieza borra la invitación anulada o vencida?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-28, §1.8 RF-31", ".fabrica/tareas/22/01-spec-RF-31.md S3", ".fabrica/tareas/22/01-spec-RF-28.md §3 SÍ limpieza"]
+      },
+      {
+        "pregunta": "¿Qué plan nombra pago_recibido cuando el pago hace entrar el plan próximo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-18, RF-24 y tabla RF-30", ".fabrica/tareas/22/01-spec-RF-24.md S2"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-28 limpieza borra invitaciones vencidas o anuladas y RF-31 las cuenta para el paso equipo: el paso puede deshacerse a los 7 días y la Spec no dice si eso se acepta.",
+      "firma": "spec/bienvenida-equipo-vs-limpieza",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "RF-31"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 98, "extracto": "limpieza (diaria: tokens vencidos, intentos viejos, sesiones vencidas hace más de 30 días)" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 127, "extracto": "al menos una persona invitada u omitido" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Cuando un pago confirmado hace entrar el plan próximo (RF-24), RF-18 y RF-30 no fijan si pago_recibido nombra el plan nuevo o el anterior.",
+      "firma": "spec/pago-recibido-plan-proximo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-24", "RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 89, "extracto": "POST account/change-plan { planId } rige desde el próximo período, sin prorrateo" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 114, "extracto": "Recibimos el pago de {monto} por el plan {plan} de {empresa}, período {periodo}. Gracias." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Dos specs hermanas de la tanda se contradicen en un detalle técnico: RF-24 C4 espera 1 sola llamada a Mercado Pago y supone el id de la preaprobación guardado, pero RF-21 no lo guarda y lo busca con GET /preapproval/search antes del PUT.",
+      "firma": "factory/tanda-specs-hermanas-se-contradicen",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "linea": 132, "extracto": "`fetch` simulado recibe exactamente 1 llamada: método `PUT`" },
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "linea": 112, "extracto": "Guardar el id de la suscripción de Mercado Pago en `suscripciones` o cambiar `Suscripcion` en `types.ts`: el adaptador lo ubica por `external_reference`." }
+      ],
+      "solucion": "La spec INT-1 cuenta solo los PUT (S3) y deja la contradicción como P2 sin bloquear.",
+      "prevencion": "Que el redactor de una RF de la tanda lea las specs hermanas ya escritas de bloques anteriores y cite lo que dejan (no lo que supone el diseño), o que el estado marque una spec escrita antes que la de su bloque previo.",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "RF-19 quita perfilFacturacion de la sesión y RF-21 lo necesita para payer_email; RF-21 lo prueba llamando a iniciar con un objeto armado a mano, así que el cruce solo lo mide la integración por la ruta real.",
+      "firma": "spec/tanda-dato-quitado-de-sesion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-19.md", "linea": 55, "extracto": "La sesión que el núcleo entrega (...) no trae `perfilFacturacion` en `org`" },
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "linea": 60, "extracto": "`payer_email` = correo de facturación (RF-19)" }
+      ],
+      "solucion": "INT-1 C1 mide payer_email por POST account/subscribe y deja una fila condicional en cobro/contratar.ts.",
+      "prevencion": "En una spec de integración, buscar cada dato que un bloque quita o restringe y si otro bloque lo lee de la misma fuente.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "RF-28 (cuerpo de la tarea prueba que suspende) y RF-33 (la misma tarea con suspensión y aviso) se solapan; si los dos cuerpos corren, el segundo ya no ve la cuenta en prueba y prueba_terminada no sale. Solo una prueba de punta a punta por POST plataforma/tareas lo detecta.",
+      "firma": "spec/tanda-cuerpo-de-tarea-duplicado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "linea": 111, "extracto": "`capabase_core/src/tareas/prueba.ts` | crear | Cuerpo de `prueba`: fin de la prueba → `suspendida (fin_prueba)`" },
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "linea": 93, "extracto": "tarea `prueba` (aviso 3 días antes y cierre de la prueba con `prueba_terminada`)" }
+      ],
+      "solucion": "INT-1 C12 y C13 exigen en la misma corrida detalle { suspendidas } y exactamente 2 prueba_terminada.",
+      "prevencion": "Cuando dos specs de una tanda escriben el mismo estado, la spec de integración pide el efecto de ambas en una sola llamada.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

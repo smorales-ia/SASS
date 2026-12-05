@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T23:59:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.3 RF-06/RF-08, §1.4, §1.6, §1.7, §1.9 RF-39, §1.10", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§7.2, §9.1, §9.3, §9.8", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "seccion": "tabla de llamadas", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/plan-actual.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-20.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué rol puede cambiar, cancelar y reanudar el plan?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-24 y §1.9 RF-39"]
+      },
+      {
+        "pregunta": "¿Qué método de ProveedorCobro hace el cierre de Mercado Pago (status canceled) al llegar a periodoFin?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-18 y RF-24", "capa_estructura_sass/01-diseno-construccion.md §9.1"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-24 no dice qué rol puede cambiar, cancelar y reanudar el plan; la spec supone solo admins.",
+      "firma": "spec/cambios-plan-rol",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-19", "RF-39"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 89, "extracto": "POST account/change-plan { planId } rige desde el próximo período" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-24 no fija en qué estados se puede cambiar o cancelar ni los textos de esos rechazos; la spec usa el v0 de Plan y textos técnicos.",
+      "firma": "spec/cambios-plan-estados-y-textos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-39", "RN-06"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/plan-actual.tsx", "linea": 62, "extracto": "const enCurso = estado === \"activa\" || estado === \"pago_pendiente\"" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con Mercado Pago, cambiar a un plan sin precio choca con RN-07 (solo cobro manual); la Spec no dice qué hacer.",
+      "firma": "spec/cambios-plan-sin-precio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RN-07", "RF-18"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 38, "extracto": "Un plan sin precio se muestra «A convenir» y se contrata solo con cobro manual." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "GET account (RF-11) no lista cancelarAlFinal ni el plan próximo, que la pantalla Plan del v0 necesita para «Reanudar plan».",
+      "firma": "spec/cuenta-cancelacion-pendiente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-11", "RF-24", "RF-39"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 66, "extracto": "GET account entrega estado, plan, período, días de prueba restantes, uso, límites y las franjas" },
+        { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/plan-actual.tsx", "linea": 63, "extracto": "const terminaEl = cuenta.cancelarAlFinal && cuenta.periodoFin ? …" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-18 fija seis métodos de ProveedorCobro y ninguno cubre el cierre de RF-24 (Mercado Pago status canceled al fin del período); la spec agrega uno opcional.",
+      "firma": "spec/proveedor-cobro-cierre-cancelacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-24"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 83, "extracto": "Interfaz ProveedorCobro (iniciar, cambiarPlan, cancelar, reanudar, procesarNotificacion, sincronizar)" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 89, "extracto": "al llegar a periodoFin la tarea pone status: \"canceled\"" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Dos specs del mismo bloque de una tanda pueden fijar reglas que chocan sobre la misma tarea (RF-23 manda a mora el período manual vencido; RF-24 lo cierra por cancelación).",
+      "firma": "factory/tanda-choque-entre-specs-del-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "linea": 144, "extracto": "C12 · Dado tres empresas con cobro manual: A activa con periodoFin … entra en mora" }
+      ],
+      "solucion": "La spec de RF-24 lo nombra en Riesgos y fija el orden (cierre de cancelaciones antes de la mora) con su propio criterio C15.",
+      "prevencion": "Antes de escribir la spec de una RF de un bloque, leer las specs ya escritas del mismo bloque y buscar reglas sobre los mismos estados.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

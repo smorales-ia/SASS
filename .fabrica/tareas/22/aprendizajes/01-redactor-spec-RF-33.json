@@ -1,0 +1,135 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T23:59:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-28, RF-31…RF-33, §1.7, §1.8", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN), §1.4–§1.8", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§11, §12", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/catalogo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "botonCorreo, htmlCorreo", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cuenta.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "register, createAccount", "util": "si" },
+      { "ruta": "capabase_core/test/verificacion.test.ts", "seccion": "C1 y reenvío", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C4", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-32.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Al cerrar la prueba se emite cuenta_suspendida además de prueba_terminada?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 y §1.8", "capa_estructura_sass/01-diseno-construccion.md §12"]
+      },
+      {
+        "pregunta": "¿Qué es «trabajo generado» (outputs no vacío o status generada) para el recordatorio del día 3 y el paso primer_trabajo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.8", "capabase_core/src/types.ts JobStatus"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-33 no dice si el cierre de la prueba (suspendida fin_prueba) emite cuenta_suspendida además de prueba_terminada.",
+      "firma": "spec/bienvenida-cierre-prueba-aviso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RF-30", "RF-11"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 113, "extracto": "prueba_terminada | admins | Tu prueba terminó | … Tu cuenta quedó en solo lectura" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 116, "extracto": "cuenta_suspendida | admins | Tu cuenta quedó suspendida" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-33 y RF-31 dicen «trabajo generado» sin definirlo; un trabajo generada vuelve a pendiente_revision al editarlo y conserva outputs.",
+      "firma": "spec/bienvenida-trabajo-generado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31", "RF-33"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 129, "extracto": "bienvenida_recordatorio (día 3 sin trabajo generado)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1070, "extracto": "if (x.status === \"generada\" || x.status === \"error_generacion\") x.status = \"pendiente_revision\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "bienvenida_recordatorio va a «admins» con {nombre}, pero emitir arma un solo texto por emisión: con varios admins todos leen el mismo nombre.",
+      "firma": "spec/bienvenida-recordatorio-nombre-admins",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-25"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 111, "extracto": "bienvenida_recordatorio | admins (día 3 sin trabajo generado) | … | Hola {nombre}." },
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 125, "extracto": "const texto = armarTexto(entrada, vars);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El asunto fijo «Tu prueba termina en {dias} días» sale «1 días» si el aviso previo se emite con 1 día restante.",
+      "firma": "spec/bienvenida-plural-dias",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RN-06"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 112, "extracto": "prueba_por_terminar | admins (3 días antes) | Tu prueba termina en {dias} días" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Un aviso nuevo al registrar rompe pruebas de otras RF que cuentan los correos tras auth/register; la spec debe listarlas en §4 o el constructor choca con el candado.",
+      "firma": "factory/spec-aviso-nuevo-rompe-conteos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 121, "extracto": "expect(estado.llamadas).toHaveLength(1);" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 309, "extracto": "expect(cs).toHaveLength(4);" }
+      ],
+      "solucion": "Grep de las aserciones que cuentan correos tras auth/register y fila «modificar» por archivo en §4, con un criterio que exige no borrar casos.",
+      "prevencion": "Antes de agregar un efecto a un flujo existente, buscar las pruebas que cuentan ese efecto y nombrarlas en §4.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "En una tanda, RF-33 (bloque 5) debe enchufarse en el archivo de tareas que crea RF-28 (bloque 4) y cuya spec aún no existe.",
+      "firma": "factory/tanda-dependencia-entre-bloques",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/tanda.md", "linea": 28, "extracto": "| RF-28 | 4 | falta | — |" }
+      ],
+      "solucion": "Supuesto S1 y pregunta P1: la fila de §4 se corrige si RF-28 elige otro archivo.",
+      "prevencion": "Escribir las specs en el orden de los bloques o leer la del bloque anterior antes de fijar rutas que ella crea.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
