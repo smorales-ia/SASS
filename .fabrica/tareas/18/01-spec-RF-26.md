@@ -85,7 +85,7 @@ CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas).
 
 **Del cambio** (datos inventados: destinatario `persona.prueba@ejemplo.test`, remitente `avisos@ejemplo.test`, clave de
 Brevo `clave-falsa-de-prueba`, secreto del webhook `firma-falsa-de-prueba`, URL del webhook
-`https://webhook.ejemplo.test/correo`, enlace `https://app.ejemplo.test/verificar?token=TOKENFALSO123`; «el mensaje de
+`https://webhook.ejemplo.test/correo`, enlace `https://app.ejemplo.test/verificar?token=zzfalso`; «el mensaje de
 prueba» = `{ para: "persona.prueba@ejemplo.test", asunto: "Confirma tu correo", texto: "Usa este enlace: <enlace>",
 html: "<p>Usa este enlace: <enlace></p>" }`; `fetch` es un doble puesto en `globalThis.fetch` que guarda sus llamadas;
 nunca hay red):
@@ -105,7 +105,7 @@ nunca hay red):
 - **C4** · Dado el adaptador `consola` y espías en `console.log`, `console.info`, `console.warn` y `console.error` ·
   Cuando se llama `await correo.enviar(<el mensaje de prueba>)` · Entonces la promesa se cumple, el doble de `fetch` no
   se llamó, la suma de llamadas de los cuatro espías es exactamente 1 y el texto de esa llamada (sus argumentos unidos)
-  no contiene `persona.prueba@ejemplo.test`, ni `TOKENFALSO123`, ni `https://app.ejemplo.test/verificar`
+  no contiene `persona.prueba@ejemplo.test`, ni `zzfalso`, ni `https://app.ejemplo.test/verificar`
   · **Verifica:** `capabase_core/test/correo.test.ts` › «C4 · consola no envía y deja una línea sin datos sensibles»
 - **C5** · Dado el adaptador `brevo` del primer entorno de C2 y el doble de `fetch` que responde 201 · Cuando se llama
   `await correo.enviar(<el mensaje de prueba>)` · Entonces la promesa se cumple y el doble recibió una sola llamada:
@@ -138,7 +138,7 @@ nunca hay red):
   ni `firma-falsa-de-prueba`
   · **Verifica:** `capabase_core/test/correo.test.ts` › «C10 · imprimir el adaptador no muestra la clave ni el secreto»
 - **C11** · Dado `{ producto: "Producto Prueba", parrafos: ["Hola Persona Prueba.", "Vence en 24 horas."], enlace:
-  "https://app.ejemplo.test/verificar?token=TOKENFALSO123", textoBoton: "Abrir enlace" }` · Cuando se llama
+  "https://app.ejemplo.test/verificar?token=zzfalso", textoBoton: "Abrir enlace" }` · Cuando se llama
   `htmlCorreo(...)` · Entonces el resultado contiene `Producto Prueba`, contiene `<p>Hola Persona Prueba.</p>` y
   `<p>Vence en 24 horas.</p>`, tiene exactamente un `<a ` cuyo `href` es el enlace dado (con `&` escrito `&amp;` si lo
   hubiera) y cuyo texto es `Abrir enlace`

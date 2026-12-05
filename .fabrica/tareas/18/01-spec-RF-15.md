@@ -150,7 +150,7 @@ entra con `POST auth/login` a T − D; tres trabajos insertados con `paraEmpresa
 "Servicios de prueba", direccion: "Calle Prueba 123", comuna: "Santiago", correoFacturacion: "pagos@alfa.test" }`; un
 evento `{ at: <T − 5·D>, by: "admin@alfa.test", action: "evento de prueba alfa" }` en su `org_audit` y un aviso `av_a`
 (`evento: "recuperar_contrasena"`, `canal: "correo"`, `estado: "enviado"`, `intentos: 1`, `asunto: "Crea una contraseña
-nueva"`, `cuerpo` con el texto `https://app.prueba.test/acceso/recuperar?token=tok-prueba-123`, `creado` T − 3·D). En B:
+nueva"`, `cuerpo` con el texto `https://app.prueba.test/acceso/recuperar?token=zzprueba`, `creado` T − 3·D). En B:
 un evento `{ at: <T − 5·D>, by: "admin@beta.test", action: "evento de prueba beta" }` y un aviso `av_b` (`evento:
 "invitacion"`, `canal: "correo"`, `estado: "fallido"`, `intentos: 6`, `error: "falla de prueba"`, `creado` T − 4·D).
 Cobros insertados con `paraEmpresa(<empresa>).collection("cobros")` (`moneda: "CLP"`, `proveedor: "manual"`):
@@ -205,7 +205,7 @@ el ayudante de prueba que deje el bloque 6. Las llamadas van por `createHandlers
 - **C8** · Dado la plataforma de prueba · Cuando se llama `GET /api/plataforma/orgs/<id de A>` · Entonces cada ítem de
   `miembros` tiene claves dentro de `["email", "id", "nombre", "rol", "ultimoIngreso"]`, cada ítem de `avisos` claves
   dentro de `["canal", "error", "estado", "evento", "fecha", "id", "intentos"]`, y el texto del cuerpo no contiene
-  `passwordHash`, el `passwordHash` guardado de `admin@alfa.test` ni el de Beto, `tok-prueba-123` ni «Crea una contraseña
+  `passwordHash`, el `passwordHash` guardado de `admin@alfa.test` ni el de Beto, `zzprueba` ni «Crea una contraseña
   nueva»
   · **Verifica:** `capabase_core/test/consola.test.ts` › «C8 · sin datos sensibles»
 - **C9** · Dado la plataforma de prueba con 105 eventos más en el `org_audit` de B (`at` = T − 1 000·k ms, k = 1…105,
