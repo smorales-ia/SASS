@@ -1,0 +1,122 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T20:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo · §Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · herramientas", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/bloques/", "seccion": "03-construccion, 05-rev-*, 06-aprobacion de los 8 bloques", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "capabase_core/src/store/** crea índices en producción al primer uso y cambia la lectura de todas las colecciones, y ninguna regla de riesgo lo marca",
+      "sintoma": "postgres-store.ts agrega dos create index if not exists sin concurrently (líneas 77-78) que corren solos tras desplegar; el script lo dejó fuera de sus motivos",
+      "causa_raiz": "riesgo.reglas_proyecto cubre engine, auth, api, datos, cuentas, plataforma, cobro y tareas, pero no store, que es la capa que escribe la base",
+      "solucion": "Juicio alto en 07-riesgo.json; esta tanda ya era alto por otras rutas",
+      "prevencion": "Sumar capabase_core/src/store/** como alto en riesgo.reglas_proyecto",
+      "firma": "factory/riesgo-store-sin-regla",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 77, "extracto": "create index if not exists ${T}_org_idx on ${T} (collection, (data->>'orgId'))" },
+        { "ruta": "factory.config.json", "extracto": "riesgo.reglas_proyecto sin patrón para capabase_core/src/store/**" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Regla en riesgo.reglas_proyecto: { nivel: alto, patron: capabase_core/src/store/**, motivo: «escritura y esquema de la base de todos los SaaS», excepto_tests: true }",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "capabase_core/src/avisos/** envía correo real con secretos nuevos y ninguna regla de riesgo lo marca",
+      "sintoma": "correo.ts lee BREVO_API_KEY y CORREO_WEBHOOK_SECRETO y hace POST a Brevo o a un webhook; el gate solo lo prueba con fetch simulado",
+      "causa_raiz": "avisos/** es un módulo nuevo de esta tanda; el proveedor de correo no tiene ficha en herramientas ni regla en riesgo.reglas_proyecto",
+      "solucion": "Juicio alto en 07-riesgo.json",
+      "prevencion": "Sumar capabase_core/src/avisos/** como alto y declarar los dos secretos en una ficha de herramienta (o en la config del proyecto) con su valor solo en Doppler",
+      "firma": "factory/riesgo-avisos-sin-regla",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 37, "extracto": "const clave = env.BREVO_API_KEY?.trim();" },
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 42, "extracto": "const secreto = env.CORREO_WEBHOOK_SECRETO?.trim();" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Regla en riesgo.reglas_proyecto: { nivel: alto, patron: capabase_core/src/avisos/**, motivo: «correo real hacia afuera: un envío no se deshace», excepto_tests: true }",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un env.X con KEY, SECRET o SECRETO en el nombre que no está en herramientas[].secretos debería subir el riesgo",
+      "sintoma": "Dos secretos nuevos entraron por una tanda sin que el script ni la config los listaran",
+      "causa_raiz": "riesgo.mjs mira rutas, no los nombres de variables que lee el código agregado",
+      "solucion": "Lo marca el juicio en esta tarea",
+      "prevencion": "riesgo.mjs suma alto si una línea agregada lee process.env/env.<NOMBRE> con KEY|SECRET|SECRETO|TOKEN y ese nombre no figura en herramientas[].secretos de factory.config.json",
+      "firma": "factory/riesgo-secreto-no-declarado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "grep -n \"BREVO_API_KEY\\|CORREO_WEBHOOK_SECRETO\" capabase_core/src/avisos/correo.ts", "extracto": "37: const clave = env.BREVO_API_KEY?.trim(); 42: const secreto = env.CORREO_WEBHOOK_SECRETO?.trim();" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.mjs: regex /\\benv\\.([A-Z0-9_]*(KEY|SECRET|SECRETO|TOKEN)[A-Z0-9_]*)/ sobre las líneas agregadas fuera de tests; si el nombre no está en herramientas[].secretos → alto «secreto nuevo sin declarar»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La consola de la plataforma y el límite de ingresos dependen del primer valor de x-forwarded-for, que el gate no puede verificar contra el proxy de Railway",
+      "sintoma": "La media se descartó como preexistente en los bloques 2 y 6, pero ahora además decide el 404 de plataforma/… con CAPABASE_OPERADOR_IPS",
+      "causa_raiz": "Comportamiento del proxy del hosting (agrega o reemplaza la cabecera) fuera del alcance de las pruebas",
+      "solucion": "Juicio alto; el responsable confirma en Railway cómo llega la cabecera",
+      "prevencion": "Un helper único de IP del cliente, documentado con el comportamiento verificado del hosting",
+      "firma": "api/ip-cliente-x-forwarded-for",
+      "alcance": "plataforma:railway",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 331, "extracto": "const ip = req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"\";" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de split(\",\")[0] sobre x-forwarded-for en las líneas agregadas → sube a alto con motivo «IP del cliente que el proxy puede no sobrescribir»",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-riesgo-05",
+      "tipo": "hallazgo_revisor",
+      "resumen": "versionAlta de operadores es lógica de sesión nueva sin un test en el repo: su única prueba fue un test temporal que se borró",
+      "sintoma": "rev-codigo y rev-seguridad del bloque 6 (vuelta 2) lo anotan como baja; grep de versionAlta en capabase_core/test no da resultados",
+      "causa_raiz": "El arreglo de la vuelta 2 no tenía un Cn y el candado no deja al constructor sumar tests",
+      "solucion": "Juicio medio (sin efecto: la tanda ya es alto)",
+      "prevencion": "Cuando un arreglo de la vuelta 2+ agrega lógica de seguridad sin Cn, el aprobador pide al probador-rojo un test antes de cerrar el bloque",
+      "firma": "tests/arreglo-vuelta-sin-test",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 276, "extracto": "alta: op.versionAlta ?? 0" },
+        { "comando": "grep -rn versionAlta capabase_core/test", "extracto": "(sin resultados)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

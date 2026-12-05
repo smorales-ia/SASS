@@ -2,9 +2,9 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 1,
-  "riesgo": null,
+  "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -461,6 +461,12 @@
       "resultado": "tanda: bloques terminados, empieza la integración",
       "fecha": "2026-12-05T21:44:57.593Z",
       "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-05T21:47:24.550Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
     }
   ],
   "tanda": {
@@ -738,7 +744,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "a3bb14506713ee641d715bcc41c34fcd783d7413",
         "archivos": [
           "capabase_core/src/api/rutas.ts",
           "capabase_core/test/integracion-consola.test.ts",
