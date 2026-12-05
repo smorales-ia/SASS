@@ -59,6 +59,12 @@
       "resultado": "ok",
       "fecha": "2026-12-05T12:31:00.990Z",
       "sesion": "cse_019NUuk7k67L8np8LEDJrRSe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-05T14:05:57.069Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
     }
   ],
   "tanda": {
@@ -217,7 +223,11 @@
         "commit": null,
         "archivos": []
       }
-    ]
+    ],
+    "respec": {
+      "huella": "efe19b0a415994f0",
+      "desde": "2026-12-05T14:05:57.069Z"
+    }
   },
   "desbloqueos": [
     {

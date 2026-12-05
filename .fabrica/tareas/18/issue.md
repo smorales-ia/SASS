@@ -6,7 +6,7 @@
 
 - **Etiquetas:** fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-05T10:10:24Z
+- **Recibido:** 2026-12-05T14:05:57Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -33,4 +33,22 @@ Notas (opcional): Diseño completo en capa_estructura_sass/01-diseno-construccio
 - RF-27 · P3: `GET team` no devuelve `preferenciasAvisos` de nadie; cada persona ve las suyas en su propio endpoint.
 - RF-25 · P2: dar de baja la empresa borra también sus `avisos`, `sesiones`, `tokens`, suscripción e invitaciones. (Responde también RF-04 P1, RF-08 P8 y RF-11 P5 en lo que toca a la baja.)
 - Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec.
+
+
+Segunda ronda (05-12, preguntas del PR #19 tras reescribir las specs). Las P# de abajo son las de las specs reescritas; donde una respuesta anterior dice «Responde también RF-07 P1, RF-08 P1, RF-16 P1…», se refería a las preguntas de la versión anterior.
+- RF-05 · P1: lo corrige RF-04 en su bloque, como ya trae `01-spec-RF-04.md` (§4 nombra `capabase_core/docs/PRIVACIDAD.md`: tabla de §2, §3 «Tokens de sesión» y §7; C24 lo mide). En §3 la frase «El servidor no guarda una lista de tokens» se reemplaza por: el servidor guarda un registro por sesión en `sesiones`, sin el token, y un token vale mientras su sesión exista y no esté revocada ni vencida. RF-05 toca solo el párrafo de `intentos` de §2; INT-1 no toca `PRIVACIDAD.md`. La reescritura de RF-05 corrige su S6 (RF-04, RF-25 y RF-16 sí nombran `PRIVACIDAD.md` en su §4).
+- RF-08 · PRIVACIDAD: RF-08 suma `capabase_core/docs/PRIVACIDAD.md` a su §4 y quita de §3 lo de las contraseñas temporales de invitación y restablecimiento que «se muestran una sola vez al admin»: ahora son enlaces de un solo uso que solo recibe la persona por correo y de los que se guarda solo el SHA-256.
+- RF-26 · P1: se confirma `htmlCorreo(asunto, cuerpo, boton?, producto?)`: conserva los tres parámetros de INT-1 · P6 y suma un 4.º opcional, `producto`, que sale escapado en todo HTML. Quien llama lo pasa siempre con `pack.branding.productName`: `emitir` y `reintentar` de RF-25 (incluido el reintento desde la consola de RF-16) y el correo `alta_operador` de RF-14. Así `pago_recibido` y `soporte_ingreso` llevan el nombre del producto (RF-26 C11). Los textos del botón viven en `botonCorreo` de `avisos/correo.ts` (RF-26 es la dueña); la reescritura de RF-25 lo adopta.
+- RF-27 · P1: regla única en `catalogo.ts`. `apagable: true` solo en `bienvenida`, `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`, `cuota_100` y `trabajo_listo`. `apagable: false` en `verificar_correo`, `recuperar_contrasena`, `contrasena_cambiada`, `invitacion`, `pago_recibido`, `pago_fallido`, `prueba_terminada`, `cuenta_suspendida`, `cuenta_reactivada`, `soporte_ingreso` y `operador_pago_manual`. `pago_recibido` es de cobro y no se apaga. `operador_pago_manual` va a los operadores de la plataforma, no a personas de una empresa: no entra en `GET notifications/preferences`, y su `false` solo deja constancia de que siempre sale. Completa INT-1 · P9. (Responde también RF-29 · P1.)
+- RF-07 · P1: sí cuenta. El máximo de 3 por correo por hora cuenta los tokens `recuperacion` creados para ese correo normalizado en la hora móvil previa, sea cual sea el resultado del envío (enviado, `fallido` o anulado después). No cuentan los pedidos que el propio límite rechaza ni los de correos sin cuenta, porque no crean token.
+- RF-08 · P1: solo dentro de la misma empresa. Para `invitacion`, crear un token anula solo los vigentes con el mismo correo y la misma empresa (`oid`). Una invitación de otra empresa nunca anula ni cambia la de A: su enlace sigue valiendo y A la sigue viendo en `GET team`. Si la persona acepta una, aceptar la otra responde 409 «Ya existe una cuenta con ese correo» (RN-08). Los demás tipos (`verificacion`, `recuperacion`, `alta_operador`) siguen anulando por tipo y correo. Precisa RF-09 · P5; la reescritura de RF-09 corrige su S11, y RF-08 suma un criterio: B invita el mismo correo y el enlace de A sigue respondiendo 200 y sigue en el `GET team` de A.
+- RF-14 · P1: se confirma S1. Las 3 rutas de `plataforma/operators` (`GET`, `POST` y `DELETE :id`) se construyen en RF-14 (bloque 6). `01-spec-RF-16.md` las da por hechas: no las construye y solo les suma la fila de `bitacora_plataforma` al invitar y al desactivar.
+- RF-14 · P2: error. `POST plataforma/operators` espera el envío; si `Correo.enviar` lanza, anula el token recién creado, no deja nada en `avisos`, escribe una línea en `console.error` sin el token ni el enlace y responde 502 «No pudimos enviar el correo de acceso. Vuelve a intentar en unos minutos.». Invitar de nuevo crea un enlace nuevo. Con envío correcto sigue 201. La reescritura de RF-14 corrige su S11.
+- RF-14 · P3: con el proveedor `consola`, `POST plataforma/operators` responde 201 con el campo `enlace` (el enlace de alta) en el cuerpo, para que el operador que invita lo entregue por otro medio. Con `brevo` o `webhook` el cuerpo nunca lo trae. La línea de log de `consola` sigue sin token ni enlace, y del enlace se guarda solo su SHA-256. (Responde también la P7 anterior de RF-16.)
+- RF-16 · P1 (baja de la empresa): `DELETE org` no borra los `cobros` de la empresa ni las filas de `bitacora_plataforma` que la nombran; se conservan tal cual, con el `orgId` como único vínculo. `GET plataforma/payments` sigue listando esos cobros con `empresa` vacío. El `detalle` de la bitácora de plataforma lleva ids, nunca correos ni nombres de personas de la empresa. RF-16 suma `capabase_core/docs/PRIVACIDAD.md` a su §4: los cobros y la bitácora de plataforma son tratamiento propio del operador por obligación legal y seguridad; los cobros se conservan mientras dure la obligación tributaria de guardar respaldos (hasta 6 años); §7 dice qué queda tras la baja y por qué. RF-16 suma un criterio: dar de baja una empresa con un cobro y una fila de bitácora, y comprobar que siguen ahí. En esta tanda nada los borra: el plazo y la tarea de borrado son de RF-28 (tanda B).
+- Todas las demás preguntas abiertas de esta segunda ronda: se acepta el supuesto (S) que trae cada spec.
+
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_
 ```
