@@ -2,10 +2,14 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "spec",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "spec",
+    "motivo": "spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica",
+    "fecha": "2026-12-05T08:31:23.454Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -24,6 +28,12 @@
       "etapa": "spec",
       "resultado": "retomada",
       "fecha": "2026-12-05T07:52:48.794Z",
+      "sesion": "cse_019NUuk8DpyHePiUfYts28Z5"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica",
+      "fecha": "2026-12-05T08:31:23.454Z",
       "sesion": "cse_019NUuk8DpyHePiUfYts28Z5"
     }
   ],

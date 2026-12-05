@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T15:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.5, §1.7 (líneas 26–122)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas §1.1–§1.9", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "BLOQUEADO, C21, P6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3, C1–C14", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-17.md", "seccion": "§3, C1–C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "§3–§7", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué texto lleva el botón del correo de cada evento y quién llama a htmlCorreo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-26 y tabla de RF-30", ".fabrica/tareas/18/01-spec-RF-25.md", ".fabrica/tareas/18/01-spec-RF-26.md", ".fabrica/tareas/18/01-spec-RF-30.md"],
+        "respuesta_hallada_en": "ninguna: RF-26 lo deja a RF-29/RF-30 y RF-30 a RF-26"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §1.7 RF-26 pide un botón con el enlace en cada correo, pero la tabla de RF-30 no trae su texto y ninguna spec de la tanda conecta htmlCorreo con emitir.",
+      "firma": "spec/correo-boton-sin-texto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-26", "RF-30", "RN-06"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 96, "extracto": "HTML mínimo: nombre del producto, párrafos y un botón con el enlace" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "linea": 51, "extracto": "El HTML del correo, su botón con el enlace y el escape de caracteres (→ #18 RF-26" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: el htmlContent del correo verificar_correo trae un solo <a> con el enlace y el texto que fije la Spec.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-09 (solo el SHA-256 del token) choca con el reintento de RF-25: un correo de seguridad que falla se reintenta sin un enlace que sirva.",
+      "firma": "spec/token-en-aviso-y-reintento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09", "RF-25"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 59, "extracto": "se guarda solo su SHA-256" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "Reintentos de correo fallido en la tarea horaria hasta 5 veces" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: un verificar_correo fallido y reintentado lleva un enlace cuyo token consume POST auth/verify, o la Spec dice que estos eventos no se reintentan.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "Specs de bloques distintos de la misma tanda se contradicen: RF-03 C1 «exactamente» 5 rutas públicas, RF-14 C21 contra RF-16 C1 en la marca de plataforma/operators, RF-30 C11 contra RF-06 C15 y RF-11, y tres git diff que exigen tests sin cambio que RF-06/RF-08 cambian.",
+      "firma": "factory/tanda-specs-paralelas-se-contradicen",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-03", "RF-14", "RF-16", "RF-30", "RF-06", "RF-11"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 91, "extracto": "las de `sesion: false` son exactamente `GET health`, `GET pack`, `POST auth/login`, `POST auth/register` y `POST auth/logout`" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 222, "extracto": "trae, con `sesion: false`, ... `GET plataforma/operators`, `POST plataforma/operators` y `DELETE plataforma/operators/:id`" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 160, "extracto": "cada par aparece exactamente una vez, ninguno con `sesion: false`" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "linea": 134, "extracto": "grep -rln -e \"Cerramos tus demás sesiones\" -e \"Confirma tu correo\" -e \"No pudimos cobrar tu plan\" capabase_core/src" }
+      ],
+      "solucion": "INT-1 las lista en §7 (P1, P3, P4, P5, P8) para que el director reescriba esas specs antes de construir cada bloque.",
+      "prevencion": "En la fase «solo specs» de una tanda, antes de pasar a construcción, una pasada que cruce los criterios de forma «exactamente», «solo en un archivo» y «sin cambios en el diff» contra el §4 de las demás specs.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una RF que agrega rutas con sesión en una tanda con matriz de aislamiento debe traer su casos-*.ts en §4; RF-04 y RF-25 no lo traen y dejan rojo el gate de sus bloques.",
+      "firma": "factory/tanda-matriz-casos-sin-duenio",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-03", "RF-04", "RF-25"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "linea": 179, "extracto": "Esta spec crea `casos-avisos.ts` para sus dos rutas; los casos de RF-25 son de RF-25." },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "linea": 172, "extracto": "el caso de `GET/DELETE auth/sessions…` va donde la spec de RF-03 fije su lista de casos" }
+      ],
+      "solucion": "INT-1 §4 deja casos-sesiones.ts y casos-notificaciones.ts como respaldo y §7 P2 pide agregarlos al §4 de RF-04 y RF-25.",
+      "prevencion": "skill spec-factory §Tanda: si la base de la tanda exige un archivo por bloque (casos de una matriz), cada spec que agrega una ruta lo lista en §4.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Script que cruza las rutas con sesión nombradas en cada 01-spec-<RF>.md con los casos-*.ts de su §4.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

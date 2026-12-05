@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T14:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN-05, RN-07), §1.4 (RF-10…RF-13), §1.5 (RF-16), RF-42", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.1–§1.5, RF-10…RF-13", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §7.1, §14", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "línea 70 (interface Plan)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3, §4, C1, C4", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "§6, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "94–192 (init, colecciones)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "49–83, 227–231", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "166–175 (insert)", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "62–68 (insert)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué descripción y qué orden llevan los planes sembrados?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-10", "capa_estructura_sass/01-diseno-construccion.md §7.1"]
+      },
+      {
+        "pregunta": "¿Qué forma tiene la respuesta de GET plans (lista o { items })?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-10", "capa_estructura_sass/01-diseno-construccion.md §14"],
+        "respuesta_hallada_en": "convención del código: capabase_core/src/client.ts:94 ({ items }) y 01-spec-RF-25.md S5"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-10 fija nombres y límites de la semilla de planes, pero no su descripción ni su orden; la spec siembra descripción vacía y orden creciente.",
+      "firma": "spec/semilla-planes-descripcion-orden",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10", "RN-07"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 65, "extracto": "se siembra con: inicial «Inicial» (30 trabajos/mes, 3 miembros), profesional … y empresa … los tres con precio vacío y visibles" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/planes.test.ts › C1: descripcion y orden de los tres planes sembrados.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice cómo se ordenan dos planes visibles con el mismo «orden» en GET plans.",
+      "firma": "spec/planes-empate-orden",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 65, "extracto": "GET plans (pública) entrega los visibles ordenados" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: dos planes visibles con igual orden y GET plans devuelve el orden que se decida (p. ej. por id).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "El diseño de apoyo dice «Contactar» para un plan sin precio (§7.1) y la Spec dice «A convenir» (RN-07, RF-42); manda la Spec.",
+      "firma": "spec/plan-sin-precio-texto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-07", "RF-42"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 202, "extracto": "muestra «Contactar» y se activa con cobro manual" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 38, "extracto": "Un plan sin precio se muestra «A convenir»" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "capa_estructura_sass/01-diseno-construccion.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El criterio «exactamente» de RF-03 C1 vuelve a chocar con una ruta pública nueva (GET plans); se dejó como P1, igual que en RF-07.",
+      "firma": "factory/tanda-criterio-exactamente-en-bloque-base",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-03", "RF-10"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 91, "extracto": "las de sesion: false son exactamente GET health, GET pack, POST auth/login, POST auth/register y POST auth/logout" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "linea": 200, "extracto": "P1 · El C1 de 01-spec-RF-03.md … choca con toda ruta pública nueva" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Sembrar datos al arrancar con ids fijos choca con insert, que rechaza duplicados: dos réplicas a la vez dejan whenReady rechazado. Se pidió tolerarlo (C4).",
+      "firma": "api/siembra-al-arrancar-duplicado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 173, "extracto": "if (rows.length === 0) throw new Error(`Duplicado: ${item.id}`);" },
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 65, "extracto": "if (m.has(item.id)) throw new Error(`Duplicado: ${item.id}`);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/planes.test.ts › C4 (dos Capabase sobre el mismo store vacío, MemoryStore y PGlite).",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

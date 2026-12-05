@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T13:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.2–§1.7 (RF-30 y su tabla)", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§1, §2, §10", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§3 NO, §7 P2", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "updateProfile, invite", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "fechas", "util": "si" },
+      { "ruta": "capabase_core/test/api.test.ts", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-010-revision-humana-sin-invencion.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿A qué pantalla lleva el {enlace} de cada aviso («los enlaces llevan a la pantalla indicada»)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7", "capa_estructura_sass/01-diseno-construccion.md §6, §10"]
+      },
+      {
+        "pregunta": "¿En qué paso del trabajo se emite trabajo_listo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7", "capa_estructura_sass/01-diseno-construccion.md §10"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-30 dice que los enlaces llevan a «la pantalla indicada», pero la tabla «Textos de avisos» no tiene columna de pantalla.",
+      "firma": "spec/avisos-enlace-sin-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 100, "extracto": "asunto · cuerpo; los enlaces llevan a la pantalla indicada" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 104, "extracto": "| Evento | A quién | Asunto | Cuerpo |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ninguna RF dice cuándo se emite trabajo_listo, ni soporte_ingreso / cuenta_suspendida / cuenta_reactivada por acción del operador (RF-16 y RF-17 no nombran avisos).",
+      "firma": "spec/avisos-eventos-sin-disparador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-16", "RF-17"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 119, "extracto": "trabajo_listo | quien creó el trabajo (si la empresa tiene notifyByEmail)" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 77, "extracto": "RF-17 … queda en la bitácora de plataforma y en la de la empresa" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija el formato de {fecha} en los textos de aviso; la spec supone formatDateLong en America/Santiago.",
+      "firma": "spec/avisos-formato-fecha",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 110, "extracto": "La contraseña de tu cuenta en {producto} cambió el {fecha}." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: textoAviso('contrasena_cambiada') con reloj fijo da la fecha en el formato que fije la Spec.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, dos specs se dejaron un mismo comportamiento una a la otra (RF-25 manda emitir contrasena_cambiada a RF-04; RF-04 lo manda al bloque 3): lo tomó la spec de RF-30.",
+      "firma": "factory/tanda-alcance-circular-entre-bloques",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["DF-063"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "linea": 54, "extracto": "Emitir los avisos reales de … contraseña cambiada …: lo hace la RF que dispara cada evento (RF-04 …)" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "linea": 49, "extracto": "Emitir el aviso contrasena_cambiada …: el módulo avisos nace en el bloque 3 (ver P2)" }
+      ],
+      "solucion": "La spec de RF-30 (bloque 3, después de RF-04) toma la emisión en su SÍ con C8–C10.",
+      "prevencion": "skill spec-factory §4: en una tanda, una línea del NO hacia un bloque anterior es inválida; lo que un bloque temprano no puede construir se manda a un bloque posterior nombrado, que lo verifica con Grep.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T13:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.3 (RF-04…RF-09), §1.7 (RF-25…RF-30)", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §5, §6", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "líneas 105–125 (pantallas de acceso)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3, §4, C1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "auth (238–314)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "1–105", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Restablecer la contraseña abre sesión?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.3 RF-07"],
+        "respuesta_hallada_en": "capa_estructura_sass/04-prompts-v0.md línea 118 (botón «Entrar» al terminar)"
+      },
+      {
+        "pregunta": "¿Qué ruta lleva el enlace de recuperación?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.3 RF-09"],
+        "respuesta_hallada_en": "capa_estructura_sass/01-diseno-construccion.md §6 (…/acceso/restablecer?t=…)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Un correo de recuperación fallido no se puede reintentar con el mismo enlace si solo se guarda el SHA-256 del token: la Spec no dice si el reintento emite un token nuevo o si el evento no se reintenta.",
+      "firma": "spec/reintento-correo-con-token",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-07", "RF-09", "RF-25"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 59, "extracto": "RF-09: se guarda solo su SHA-256" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "RF-25: Reintentos de correo fallido en la tarea horaria hasta 5 veces" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: correo de recuperación que falla y avisos.reintentar; ningún archivo del store contiene el token en claro y el correo reintentado trae un enlace válido (o el aviso queda fallido sin reintento).",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice si pedir un enlace de recuperación nuevo invalida los anteriores aún vigentes.",
+      "firma": "spec/recuperacion-enlaces-anteriores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-07", "RF-09"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 57, "extracto": "RF-07: envía un enlace de 1 h solo si existe (máximo 3 por correo por hora)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: dos POST auth/forgot y POST auth/reset con el primer token: 200 o 410 según se decida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio de un bloque base que fija una lista «exactamente» (rutas públicas de RUTAS en RF-03 C1) queda en rojo cuando un bloque posterior agrega entradas, y ese test ya no se puede tocar.",
+      "firma": "factory/tanda-criterio-exactamente-en-bloque-base",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-03", "RF-07"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 91, "extracto": "las de sesion: false son exactamente GET health, GET pack, POST auth/login, POST auth/register y POST auth/logout" },
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 105, "extracto": "los de bloques anteriores están en bloques/<k>/ y no se tocan, igual que sus tests" }
+      ],
+      "solucion": "P1 en la spec de RF-07: reescribir RF-03 C1 a «incluye» antes de construir el bloque 1, o ajustarlo en INT-1.",
+      "prevencion": "skill spec-factory §Tanda: un criterio de un bloque que otros bloques amplían se escribe como inclusión, no como igualdad exacta.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

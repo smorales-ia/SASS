@@ -1,0 +1,123 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T08:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-01, §1.2 RF-01…RF-03 (líneas 28-48)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-01…RF-03 y §1.2", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3 y §4", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "seccion": "líneas 7-8", "util": "parcial" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "colecciones (122-136) y métodos con comprobación de empresa", "util": "si" },
+      { "ruta": "capabase_core/test/api.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/postgres-store.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "stats, folder, settings", "util": "si" },
+      { "ruta": ".fabrica/plantillas/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo agrega casos a una prueba de un bloque cerrado un bloque posterior de la misma tanda, si los tests de bloques anteriores no se tocan",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda", ".claude/skills/spec-factory/SKILL.md §Tanda"],
+        "respuesta_hallada_en": "Ninguna regla lo dice: la spec RF-03 lo resuelve con un archivo de casos por bloque (capabase_core/test/aislamiento/casos-*.ts)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La Spec trae en §1 restos de instrucciones de edición («— inicio del texto para la Spec —» y la nota de reemplazo) antes de §1.1.",
+      "sintoma": "Las líneas 14-19 de la Spec no son requisitos: son la nota del documento de requisitos que se pegó con el texto.",
+      "causa_raiz": "Al copiar capa_estructura_sass/03-requisitos-para-la-spec.md a la Spec se arrastró su cabecera de instrucciones.",
+      "solucion": "Quitar las líneas 14-19 de la Spec en una tarea de documentación y regenerar el mapa (pnpm spec:mapa).",
+      "prevencion": "Al pegar un bloque en la Spec, copiar solo lo que está entre las marcas de inicio y fin.",
+      "firma": "spec/restos-de-instrucciones-en-la-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 14, "extracto": "» y «— fin del texto para > la Spec —» va debajo de `# 1. App` en la Spec, reemplazando la frase «Aún sin requisitos.»." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 19, "extracto": "— inicio del texto para la Spec —" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep «texto para la Spec» en docs/_md/ debe dar 0 coincidencias.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-01 nombra plantillas, archivos y salidas como colecciones con orgId; en el código no son colecciones del store.",
+      "sintoma": "Archivos y salidas viven dentro de jobs (files, outputs) y las plantillas propias en el almacenamiento de archivos; las únicas colecciones por empresa son jobs, catalog_items y org_audit.",
+      "causa_raiz": "La Spec describe el modelo con nombres de negocio, no con las colecciones reales del store.",
+      "solucion": "La spec RF-03 lo cubre por rutas (P1, no bloquea); RF-01 decide si se vuelven colecciones.",
+      "firma": "spec/colecciones-por-empresa-vs-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-03", "RN-01"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 46, "extracto": "Las colecciones con `orgId` (trabajos, archivos, salidas, mantenedores, plantillas, bitácora, suscripciones, cobros, avisos)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 128, "extracto": "this.store.collection<Job>(\"jobs\") · catalog_items · org_audit (líneas 128-136)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda, una prueba que debe crecer con los bloques siguientes necesita un archivo de extensión por bloque.",
+      "sintoma": "RF-03 exige que un endpoint sin caso haga fallar la matriz, pero los bloques 2-7 agregan endpoints y no pueden tocar los tests del bloque 1.",
+      "causa_raiz": "La regla «los tests de bloques anteriores no se tocan» (referencia §Tanda) choca con una prueba de completitud que vive en el primer bloque.",
+      "solucion": "La matriz junta casos de capabase_core/test/aislamiento/casos-*.ts; cada bloque agrega su archivo.",
+      "prevencion": "La skill spec-factory §Tanda podría decir: una prueba de completitud de un bloque base se diseña con un punto de extensión por bloque.",
+      "firma": "spec/tanda-prueba-que-crece-por-bloque",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 104, "extracto": "los de bloques anteriores están en `bloques/<k>/` y no se tocan, igual que sus tests." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 48, "extracto": "la lista de endpoints sale del enrutador, de modo que un endpoint sin caso hace fallar la prueba" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El enrutador del núcleo es un switch: «la lista de endpoints sale del enrutador» exige una tabla de rutas exportada.",
+      "sintoma": "handler.ts decide 48 rutas con 44 comparaciones `method ===` y no expone ninguna lista enumerable.",
+      "causa_raiz": "Premisa medida (FA-48): no hay de dónde sacar la lista de endpoints para la matriz.",
+      "solucion": "La spec pide RUTAS en capabase_core/src/api/rutas.ts y que handler.ts resuelva contra ella (C1-C3).",
+      "firma": "api/enrutador-sin-tabla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "comando": "Grep -c «method ===» capabase_core/src/api/handler.ts", "extracto": "44" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c \"method ===\" capabase_core/src/api/handler.ts → 0 tras el bloque 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk8DpyHePiUfYts28Z5",
+  "fecha": "2026-12-05T09:30:00Z",
+  "paso": "spec",
+  "operacion": {
+    "minutos": 100,
+    "relanzados": [
+      { "agente": "redactor-spec", "motivo": "RF-01: avanzar rechazó C9 por FA-137 (git show sin exclusión de .fabrica); se relanzó con «Reintento: <mensaje RECHAZADO>». La reescritura volvió a ser rechazada: el validador tomó la mención «git diff» dentro de un paréntesis como un comando sin exclusión." }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "El validador de criterios ciegos (FA-137) trata cualquier texto entre backticks que empiece con «git diff» como comando, aunque sea una mención en prosa dentro de un paréntesis; un criterio correcto se rechaza y la tanda entera se bloquea por el tope de 2 fallos técnicos.",
+      "firma": "spec/fa137-mencion-en-prosa",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 18 spec ok", "extracto": "01-spec-RF-01.md · C9: «git diff» — «git diff» mostraría también los informes de .fabrica/tareas/" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Con 22 specs escritas en paralelo de a 6, los redactores no ven las specs hermanas aún no escritas: aparecen listas cerradas («exactamente 5 rutas públicas»), greps de texto que otra RF rompe y archivos de casos de matriz sin dueño. INT-1 detectó 9 choques (P1–P9) que conviene resolver antes de construir.",
+      "firma": "tanda/specs-paralelas-se-contradicen",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041"],
+      "fuga": false,
+      "evidencia": [{ "comando": "lectura de 01-spec-INT-1.md §7", "extracto": "P1 RF-03 C1 exactamente 5 rutas públicas; P3 RF-14 C21 vs RF-16 C1" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

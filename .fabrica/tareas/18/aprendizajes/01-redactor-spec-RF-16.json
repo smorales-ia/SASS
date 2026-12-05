@@ -1,0 +1,122 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T13:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN-01…RN-09), §1.5 (RF-14…RF-17), §1.6 (RF-18, RF-20, RF-22), §1.7 (RF-25…RF-30)", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §7, §8, §14, §16", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "tipos líneas 66–86, consola líneas 250–279", "util": "si" },
+      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "colecciones, logOrg, audit, mensajes de error", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "subida de docx con formData, manejo de HttpError", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-10.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se marca en RUTAS una ruta con sesión de operador?",
+        "donde_busco": [".fabrica/tareas/18/01-spec-RF-03.md §5", ".fabrica/tareas/18/ (spec de RF-14)"],
+        "respuesta_hallada_en": "ninguna: la spec de RF-14 (bloque 6) aún no existe y RF-03 C1 define `sesion` como booleano"
+      },
+      {
+        "pregunta": "¿Qué cambia reactivar, cambiar plan y extender la prueba desde la consola (estado de llegada, desde cuándo rige)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4–§1.6", "capa_estructura_sass/01-diseno-construccion.md §7.2, §8.3"],
+        "respuesta_hallada_en": "solo en parte: el texto de cuenta_reactivada (RF-30) implica `activa`; lo demás va como supuestos S3–S6"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-16 nombra reactivate, change-plan y extend-trial sin decir el estado de llegada, desde cuándo rige el plan ni si extender reabre una prueba vencida.",
+      "firma": "spec/consola-acciones-efecto-sin-definir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-16", "RF-11", "RF-24"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 76, "extracto": "`POST plataforma/orgs/:id/{suspend, reactivate, change-plan, extend-trial, payments, sync}`, todas con `motivo` obligatorio (RN-04)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Tests de consola: reactivar una suspendida por fin_prueba, cambiar plan a mitad de período y extender una prueba vencida, con el estado y fechas que fije la Spec.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-04 exige motivo en «toda acción de un operador sobre una empresa», pero RF-16 solo lo pide en las 6 acciones de orgs/:id; no queda claro si factura, anular cobro y reintentar aviso lo exigen.",
+      "firma": "spec/rn04-alcance-del-motivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-16"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 35, "extracto": "Toda acción de un operador sobre una empresa exige motivo y queda en la bitácora de plataforma y en la bitácora de esa empresa." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: PUT invoice y POST retry sin motivo, con el status que fije la Spec.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La tabla de RF-30 no dice qué va en {motivo} de cuenta_suspendida cuando suspende un operador, ni RF-16 dice que suspender o reactivar emitan aviso.",
+      "firma": "spec/aviso-suspension-por-operador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-16", "RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 116, "extracto": "| `cuenta_suspendida` | admins | Tu cuenta quedó suspendida | La cuenta de {empresa} en {producto} quedó suspendida ({motivo})." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: suspend con motivo → registro cuenta_suspendida con el cuerpo literal que fije la Spec.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "RF-14 («un operador puede invitar y desactivar a otros») y RF-16 (rutas GET/POST/DELETE plataforma/operators) cubren lo mismo; en una tanda las dos specs pueden construirlo dos veces o dejárselo una a la otra.",
+      "firma": "spec/operadores-invitar-dos-rf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-16"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "Un operador puede invitar y desactivar a otros." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 76, "extracto": "`GET/POST plataforma/operators`, `DELETE plataforma/operators/:id`" }
+      ],
+      "solucion": "La spec de RF-16 toma las rutas y deja a RF-14 el alta; lo anota en §6 para quien escriba la de RF-14.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda, la spec de una RF que depende de otra RF de un bloque anterior sin spec escrita (RF-16 sobre la sesión de operador de RF-14) tiene que suponer la interfaz y nombrar el choque con specs ya escritas (RF-03 C1/C4/C5).",
+      "firma": "factory/tanda-spec-antes-que-su-dependencia",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["DF-041", "DF-063"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/tanda.md", "linea": 41, "extracto": "| RF-14 | 6 | falta | — |" }
+      ],
+      "solucion": "S1 y P1 de la spec de RF-16: la sesión de operador la fija RF-14; los criterios solo miden el 401 sin efectos.",
+      "prevencion": "skill fabrica §Tanda: en la fase specs, lanzar las RF en el orden de los bloques, o que el redactor lea la spec de la RF base del bloque anterior antes de escribir.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

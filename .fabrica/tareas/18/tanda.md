@@ -2,8 +2,9 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** specs · **Etapa:** spec
+- **Fase:** specs · **Etapa:** bloqueada
 - **Bloques:** 8 · listos 0 · parciales 0 · bloqueados 0 · por hacer 8
+- **BLOQUEADA** en «spec»: spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -20,29 +21,129 @@
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |
 |---|---|---|---|
-| RF-01 | 1 | falta | — |
-| RF-02 | 1 | falta | — |
-| RF-03 | 1 | falta | — |
-| RF-04 | 2 | falta | — |
-| RF-05 | 2 | falta | — |
-| RF-25 | 3 | falta | — |
-| RF-26 | 3 | falta | — |
-| RF-27 | 3 | falta | — |
-| RF-29 | 3 | falta | — |
-| RF-30 | 3 | falta | — |
-| RF-06 | 4 | falta | — |
-| RF-07 | 4 | falta | — |
-| RF-08 | 4 | falta | — |
-| RF-09 | 4 | falta | — |
-| RF-10 | 5 | falta | — |
-| RF-11 | 5 | falta | — |
-| RF-12 | 5 | falta | — |
-| RF-13 | 5 | falta | — |
-| RF-14 | 6 | falta | — |
-| RF-15 | 7 | falta | — |
-| RF-16 | 7 | falta | — |
-| RF-17 | 7 | falta | — |
-| INT-1 | 8 | falta | — |
+| RF-01 | 1 | lista | — |
+| RF-02 | 1 | lista | — |
+| RF-03 | 1 | lista | — |
+| RF-04 | 2 | lista | — |
+| RF-05 | 2 | lista | — |
+| RF-25 | 3 | lista | — |
+| RF-26 | 3 | lista | — |
+| RF-27 | 3 | lista | — |
+| RF-29 | 3 | lista | — |
+| RF-30 | 3 | lista | — |
+| RF-06 | 4 | lista | — |
+| RF-07 | 4 | lista | — |
+| RF-08 | 4 | lista | — |
+| RF-09 | 4 | lista | — |
+| RF-10 | 5 | lista | — |
+| RF-11 | 5 | lista | — |
+| RF-12 | 5 | lista | — |
+| RF-13 | 5 | lista | — |
+| RF-14 | 6 | BLOQUEADA | decisión de producto — ¿Qué asunto y cuerpo lleva el correo con el enlace de alta de operador (RF-14 lo pide y la tabla de RF-30 no lo trae), qué mensaje responde un código TOTP errado y qué responde una IP fuera de CAPABASE_OPERADOR_IPS? |
+| RF-15 | 7 | lista | — |
+| RF-16 | 7 | lista | — |
+| RF-17 | 7 | lista | — |
+| INT-1 | 8 | lista | — |
 
 ## Preguntas para smorales-ia
-Ninguna: las specs no dejaron preguntas abiertas.
+- **RF-01** · P1 · ¿El mensaje del 404 de RF-01 es el literal «no existe» o «como si no existiera» con el mensaje actual de cada endpoint? · **Bloquea:** no · **Se resuelve con:** Spec §1.1 RN-01 y diseño §4.2 (ver S1: se conservan los mensajes actuales).
+- **RF-03** · P1 · RF-01 nombra «plantillas, archivos, salidas» como colecciones con `orgId`; en el código no son colecciones del store (S1). ¿Basta con que la matriz las cubra por sus rutas? · **Bloquea:** no · **Se resuelve con:** RF-03 (a) mide por endpoints y RN-01 por lo que ve la sesión; RF-01 decide si se vuelven colecciones (mismo bloque).
+- **RF-04** · P1 · Dar de baja la empresa (`DELETE org`) borra usuarios pero los registros de `sesiones` (IP, dispositivo) quedarían hasta la limpieza: ¿se borran en la baja? · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-28 (`limpieza` borra sesiones vencidas hace más de 30 días, tanda B); si se quiere antes, una línea en la Spec.
+- **RF-04** · P2 · ¿Quién conecta el aviso `contrasena_cambiada` a `POST auth/password` y `PATCH auth/profile`? `avisos` nace en el bloque 3, después de este · **Bloquea:** no · **Se resuelve con:** spec de RF-30 (bloque 3) o INT-1 de esta tanda; Spec §1.7 tabla «Textos de avisos».
+- **RF-04** · P3 · Si la matriz de aislamiento de RF-03 (bloque 1) falla con un endpoint sin caso, el caso de `GET/DELETE auth/sessions…` va donde la spec de RF-03 fije su lista de casos (este bloque no toca tests de bloques anteriores) · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-03.md` e INT-1 de esta tanda; Spec §1.2 RF-03 (a).
+- **RF-05** · P1 · Si la spec de RF-03 (bloque 1, aún sin escribir) hace que la prueba de uso de colecciones cubra también las globales con una lista cerrada (diseño §3, último párrafo), ¿`src/auth/intentos.ts` entra en esa lista desde ese bloque? · **Bloquea:** no · **Se resuelve con:** la spec de RF-03 de esta tanda y Spec RF-03 (b)
+- **RF-25** · P1 · ¿El cuerpo de un correo de seguridad (verificación, recuperación, invitación), que lleva el enlace con el token, se guarda en `avisos` para poder reintentarlo, aunque RF-09 diga que del token «se guarda solo su SHA-256»? Si la respuesta es no, esos eventos no se reintentan (se pide otro enlace) y se agrega un criterio · **Bloquea:** no (para RF-25; conviene resolverla antes del bloque 4, RF-06…RF-09) · **Se resuelve con:** Spec §1.3 RF-09 y §1.7 RF-25.
+- **RF-25** · P2 · ¿Dar de baja la empresa borra también sus `avisos`, y los avisos viejos se purgan con la retención de la empresa? La Spec §1.7 no dice cuánto se guardan · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-25 y la baja actual (`capabase_core/src/engine/capabase.ts`, `deleteOrg`).
+- **RF-25** · P3 · ¿`GET notifications` pagina o limita la cantidad? RF-25 no lo dice; esta spec lista todos, del más nuevo al más viejo · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-25 y la pantalla de la tanda C (Spec §1.9).
+- **RF-26** · P1 · ¿Qué texto lleva el botón del correo de cada evento? RF-26 pide «un botón con el enlace» y la tabla de RF-30 solo trae asunto y cuerpo · **Bloquea:** no (para RF-26 la etiqueta es un parámetro de `htmlCorreo`; la decide la spec de RF-29/RF-30 o `<responsable>`) · **Se resuelve con:** Spec §1.7 RF-26 y tabla «Textos de avisos (RF-30)».
+- **RF-26** · P2 · Con `CORREO_PROVEEDOR=brevo` y sin `BREVO_API_KEY`, ¿cae en `consola` (S2) o el servidor no arranca, como `STORAGE_S3_BUCKET` sin credenciales en `storage-env.ts`? Esta spec sigue RN-09 · **Bloquea:** no · **Se resuelve con:** Spec §1.1 RN-09 y §1.6 RF-18.
+- **RF-27** · P1 · ¿Cuáles de `prueba_por_terminar`, `prueba_terminada`, `cuenta_suspendida`, `cuenta_reactivada`, `cuota_80` y `cuota_100` son «de cobro» y no se pueden apagar? RF-27 no da la lista de cobro como sí da la de seguridad · **Bloquea:** no (S1: se pueden apagar hasta que se responda; cambia un valor por evento) · **Se resuelve con:** Spec §1.7 RF-27 y la tabla de RF-30, §1.6 RF-18 y RF-23.
+- **RF-27** · P2 · ¿Un `PUT` con un evento desconocido o que no se puede apagar debe responder 400 con un mensaje, en vez de ignorarse (C4, C5)? La Spec no trae un mensaje para eso · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-27.
+- **RF-27** · P3 · `GET team` y `GET auth/me` devuelven el registro de `users` sin `passwordHash` (`publicUser` en `capabase_core/src/engine/capabase.ts` línea 233): con este cambio también llevarían `preferenciasAvisos`, y un compañero vería las preferencias de otro. ¿Se quita ese campo de `GET team`? · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-27 («cada persona elige») y §1.3 RF-08 (`GET team`).
+- **RF-27** · P4 · ¿Un editor o lector debe ver en la lista los eventos que solo van a admins (`pago_fallido`, `cuota_80`…)? S3 dice que sí · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-27 y la tabla de RF-30 (columna «A quién»).
+- **RF-29** · P1 · ¿`cuenta_suspendida` y `cuenta_reactivada` cuentan como «de cobro» y no se apagan (S3), aunque también se emiten por fin de prueba o por un operador? · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-27 y §1.6 RF-23.
+- **RF-29** · P2 · ¿`prueba_por_terminar`, `prueba_terminada`, `cuota_80` y `cuota_100` se pueden apagar? Esta spec dice que sí (RF-27 no los nombra entre los de seguridad ni de cobro) · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-27.
+- **RF-29** · P3 · ¿`soporte_ingreso` (un operador entró a la cuenta) se puede apagar? RF-27 enumera cuatro eventos de seguridad y no lo incluye; esta spec dice que sí, y el ingreso igual queda en la bitácora de la empresa (RF-17) · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-27 y §1.5 RF-17.
+- **RF-29** · P4 · `trabajo_listo` va a «quien creó el trabajo (si la empresa tiene `notifyByEmail`)»: ¿la condición apaga solo el correo o también el aviso de la app? Ninguna RF de este issue emite `trabajo_listo`; esta spec le da `app` y `correo` y deja la condición a quien lo emita · **Bloquea:** no · **Se resuelve con:** Spec §1.7 tabla «Textos de avisos».
+- **RF-29** · P5 · Los canales por evento (S1, S2) salen de leer RF-25 «por destinatario y canal (app, correo)»; la Spec no trae una columna de canales en la tabla de RF-30. ¿Se confirma que `verificar_correo` y `recuperar_contrasena` van solo por correo? · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-29 y RF-30.
+- **RF-30** · P1 · RF-30 dice «los enlaces llevan a la pantalla indicada», pero la tabla «Textos de avisos» no tiene columna de pantalla: ¿a qué ruta lleva el `{enlace}` de cada evento? Esta spec no arma enlaces; los pasa quien emite · **Bloquea:** no (para RF-30; sí para las RF que emiten con enlace) · **Se resuelve con:** Spec §1.7 RF-30 y diseño §6 (línea 177: `…/acceso/verificar?t=…`, `…/acceso/restablecer?t=…`).
+- **RF-30** · P2 · ¿En qué paso se emite `trabajo_listo` (al entrar a `pendiente_revision` la primera vez, o también al volver a ese estado tras editar) y solo con plantillas `review: "required"`? Ninguna RF lo dice y ningún bloque de la tanda lo toma · **Bloquea:** no (para RF-30) · **Se resuelve con:** Spec §1.7 tabla, fila `trabajo_listo` (una línea más en la Spec).
+- **RF-30** · P3 · RF-16 (`suspend`, `reactivate`) y RF-17 (`impersonate`) no dicen que emitan `cuenta_suspendida`, `cuenta_reactivada` ni `soporte_ingreso`, pero la tabla de RF-30 los dirige a los admins: la spec de RF-16 y RF-17 (bloque 7) debe tomarlos en su SÍ · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-16, RF-17 y §1.7 tabla.
+- **RF-30** · P4 · Formato de `{fecha}` en los textos (S1: «4 de diciembre de 2026») · **Bloquea:** no · **Se resuelve con:** Spec §1.7 tabla (no lo fija).
+- **RF-06** · P1 · ¿Las personas que ya existen al desplegar quedan sin verificar (S2: no pueden invitar hasta confirmar con un enlace nuevo) o se consideran verificadas? · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-06 (una línea sobre cuentas existentes).
+- **RF-06** · P2 · ¿Qué responde `POST auth/verify/resend` antes de los 60 s? Esta spec usa 429 con «Demasiados intentos. Espera unos minutos y vuelve a intentar.» (S3) · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-06.
+- **RF-06** · P3 · `01-spec-RF-03.md` C1 exige que las rutas `sesion: false` de `RUTAS` sean «exactamente» las 5 de hoy; RF-06 agrega `POST auth/verify` pública (y RF-07 y RF-08 agregan otras), así que esa prueba del bloque 1, que no se toca después (referencia §Tanda), fallará en este bloque · **Bloquea:** no (para escribir la spec; sí para el gate del bloque 4 si no se resuelve) · **Se resuelve con:** `01-spec-RF-03.md` C1 (que acepte las rutas públicas que agregan los bloques) o INT-1; Spec §1.2 RF-03 (a) solo pide la lista de rutas con sesión.
+- **RF-06** · P4 · `01-spec-RF-30.md` C11 espera que `grep -rln -e "Confirma tu correo" … capabase_core/src` imprima solo `capabase_core/src/avisos/textos.ts`; el 403 literal de RF-06 («Confirma tu correo para continuar») vive en `capabase_core/src/cuentas/verificacion.ts` (C15) y también coincide · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-30.md` C11 (un patrón que no tome el 403, p. ej. el cuerpo completo de `verificar_correo`); Spec §1.3 RF-06.
+- **RF-06** · P5 · Las pruebas de bloques anteriores que crean un segundo miembro con `POST team` desde un admin recién registrado (la matriz de `01-spec-RF-03.md` C6 y C8, si así siembra) recibirán 403 desde este bloque · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-03.md` (sembrar con inserción directa, como `01-spec-RF-04.md` S8) o INT-1.
+- **RF-06** · P6 · La cuenta de demostración (`cfg.demo`, `capausuario_nicho_*/lib/capabase.ts`) nace sin verificar y no puede invitar en desarrollo; esta spec no la cambia · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-06.
+- **RF-06** · P7 · ¿Reenviar una invitación (`POST team/invitations/:id/resend`, RF-08) también exige correo verificado? Esta spec pone el 403 solo al crear la invitación (`POST team`) · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-06 y RF-08.
+- **RF-06** · P8 · ¿Qué responde `resend` si la persona ya está verificada? La Spec no lo dice; ningún criterio lo fija · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-06.
+- **RF-07** · P1 · El C1 de `01-spec-RF-03.md` («las de `sesion: false` son exactamente» 5 rutas) choca con toda ruta pública nueva del bloque 4 (`auth/forgot`, `auth/reset`, `auth/verify`, `auth/invitation/...`): ¿se reescribe ese C1 a «incluye» antes de construir el bloque 1, o lo ajusta INT-1? · **Bloquea:** no (es técnico; si no se corrige, el gate del bloque 4 queda en rojo) · **Se resuelve con:** `01-spec-RF-03.md` §5 C1 y Spec §1.2 RF-03 (a), que solo exige casos para los endpoints con sesión.
+- **RF-07** · P2 · Si el correo de recuperación falla, RF-25 lo reintenta, pero sin el token en claro guardado (RF-09, C5) el reintento no puede rearmar el mismo enlace: ¿el reintento de este evento emite un token nuevo, o el evento no se reintenta y la persona pide otro enlace? · **Bloquea:** no (C1..C13 no lo fijan) · **Se resuelve con:** Spec §1.3 RF-09 y §1.7 RF-25 (mismo punto que la P1 de `01-spec-RF-25.md`).
+- **RF-07** · P3 · ¿Pedir un enlace nuevo invalida los anteriores aún vigentes? La Spec no lo dice; esta spec no lo fija · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-07 y RF-09.
+- **RF-07** · P4 · El texto literal del 410 («un mensaje que ofrece pedir otro») lo fija la spec de RF-09; C9–C11 solo exigen que sea el mismo en todos los casos · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-09 y `04-prompts-v0.md` línea 113 («Este enlace venció o ya se usó»).
+- **RF-08** · P1 · `01-spec-RF-03.md` (bloque 1, aún sin construir) fija listas exactas: C1 «las de `sesion: false` son exactamente» 5 y «las 43 rutas con sesión» incluye `POST team/:id/reset-password`; `casos-base.ts` tendrá su caso. RF-08 «reemplaza» esa ruta y agrega 2 públicas (RF-06 y RF-07 agregan más), así que RF-03 C1 y C4 fallan en el bloque 4 sin tocar tests del bloque 1, que la referencia de la fábrica §Tanda deja quietos. Esta spec los toca en lo mínimo (§4). Conviene que la spec de RF-03 cambie C1 a «contiene» antes de construir el bloque 1 · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-08 («reemplaza a `reset-password`») · `01-spec-RF-03.md` §3 y C1.
+- **RF-08** · P2 · `core.test.ts` y `privacidad.test.ts` entran con la contraseña temporal y deben cambiar (C24); eso choca con `01-spec-RF-03.md` C12 y `01-spec-RF-04.md` C19, que piden esos archivos sin cambios en todo el diff de la rama · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-08 («ya no devuelve contraseña temporal») y el bloque de integración INT-1.
+- **RF-08** · P3 · El cuerpo del correo `invitacion` lleva el token y RF-25 guarda `cuerpo` para reintentar; esta spec aplica RF-09 al pie de la letra (C3: el token no se guarda), así que un correo de invitación fallido no se reintenta con el enlace: el admin lo reenvía (C13). Si `smorales-ia` prefiere guardar el enlace, C3 cambia · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-09 y §1.7 RF-25; `01-spec-RF-25.md` P1.
+- **RF-08** · P4 · Tras reenviar, ¿el enlace anterior deja de valer? C13 no lo fija; con «se guarda solo su SHA-256» lo natural es un solo token vigente por invitación · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-08 y RF-09.
+- **RF-08** · P5 · ¿Un editor o lector ve las invitaciones pendientes (correos ajenos) en `GET team`? (S8) · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-08 y §1.9 RF-38.
+- **RF-08** · P6 · Textos provisorios de S11 para las pantallas actuales · **Bloquea:** no · **Se resuelve con:** Spec §1.9 RF-38 y `capa_estructura_sass/04-prompts-v0.md` línea 171 («Enviar enlace para restablecer contraseña»).
+- **RF-08** · P7 · Invitar un correo que ya tiene una invitación pendiente (en esta empresa o en otra): ¿se crea otra, se reenvía la misma o responde 409? La Spec no lo dice; ningún criterio lo fija · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-08 y RN-08.
+- **RF-08** · P8 · `DELETE org` no conoce `tokens`: las invitaciones pendientes de una empresa dada de baja (con correos) quedarían hasta la limpieza · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-28 (`limpieza` borra tokens vencidos, tanda B).
+- **RF-09** · P1 · ¿El texto del 410 de verificación, recuperación y alta de operador es «Este enlace venció o ya se usó. Pide un enlace nuevo.»? RF-09 pide «un mensaje que ofrece pedir otro» sin el literal; esta spec lo arma con los textos de `v0/acceso` (S1) · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-09 y `capa_estructura_sass/04-prompts-v0.md` líneas 113, 117 y 121–122; si `smorales-ia` quiere otro, una línea en la Spec con el literal.
+- **RF-09** · P2 · Un token que no existe o de otro tipo: ¿responde 410 con el mismo mensaje (no distingue «nunca existió» de «ya se usó») o 404? Esta spec solo exige que se rechace sin efectos (C7, C8) · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-09 (solo nombra «vencido o usado») y diseño §16 línea 618 («Enlaces filtrados»).
+- **RF-09** · P3 · Sin `CAPABASE_APP_URL` (desarrollo), ¿con qué base se arma el enlace? El diseño la pide «sí, en producción» y la Spec no dice qué pasa sin ella · **Bloquea:** no · **Se resuelve con:** diseño §15 línea 592 y Spec §1.1 RN-09 (el sistema funciona sin proveedor de correo).
+- **RF-09** · P4 · El token en claro dentro del cuerpo de un correo guardado en `avisos` para reintentarlo choca con «se guarda solo su SHA-256». Es la P1 de `01-spec-RF-25.md`, no se repite aquí · **Bloquea:** no (para RF-09) · **Se resuelve con:** Spec §1.3 RF-09 y §1.7 RF-25.
+- **RF-09** · P5 · Pedir un enlace nuevo (reenviar verificación, invitación o recuperación), ¿anula los tokens anteriores del mismo correo y tipo? · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-06, RF-07 y RF-08 (no lo dicen); sin respuesta, los anteriores siguen valiendo hasta vencer.
+- **RF-10** · P1 · El C1 de `01-spec-RF-03.md` («las de `sesion: false` son exactamente» 5 rutas) choca con `GET plans` y con toda ruta pública nueva de la tanda (`auth/forgot`, `auth/reset`, `auth/verify`, `auth/invitation/...`, `plataforma/auth/...`): ¿se reescribe ese C1 a «incluye» antes de construir el bloque 1, o lo ajusta INT-1? · **Bloquea:** no (es técnico; si no se corrige, el gate del bloque 5 queda en rojo) · **Se resuelve con:** `01-spec-RF-03.md` §5 C1 y Spec §1.2 RF-03 (a), que solo exige casos para los endpoints con sesión (mismo punto que la P1 de `01-spec-RF-07.md`).
+- **RF-10** · P2 · ¿Los planes sembrados llevan una descripción de partida? RF-10 no la da; esta spec siembra `""` (S2) · **Bloquea:** no (el operador la edita en la consola, RF-16) · **Se resuelve con:** Spec §1.4 RF-10 y diseño §7.1, §18.
+- **RF-10** · P3 · ¿Con dos planes visibles de igual `orden`, cuál va primero? · **Bloquea:** no (ningún Cn lo fija; la semilla no tiene empates) · **Se resuelve con:** Spec §1.4 RF-10.
+- **RF-11** · P1 · Las empresas que ya existen al desplegar no tienen suscripción: ¿su prueba de 14 días cuenta desde el despliegue (lo que hace esta spec, S3), desde su alta (quedarían en `prueba` con 0 días) o pasan directo a `activa`? · **Bloquea:** no · **Se resuelve con:** una línea en Spec §1.4 RF-11.
+- **RF-11** · P2 · La franja `cuota` ≥ 80 % (Spec §1.9 RF-40, diseño §7.2 «salvo cuota ≥ 80 %») no tiene texto en la Spec ni en el diseño: ¿qué dice? (el asunto del aviso `cuota_80` es «Usaste el {porcentaje} % de tu plan este mes») · **Bloquea:** no (queda fuera de esta RF) · **Se resuelve con:** Spec §1.4 RF-11 o §1.9 RF-40.
+- **RF-11** · P3 · Texto de la franja `prueba` con 1 día («Te quedan 1 días») y con 0 días, y cómo se redondean los días restantes entre dos fechas (hacia arriba o hacia abajo; los criterios solo miden días enteros) · **Bloquea:** no · **Se resuelve con:** Spec §1.4 RF-11 o diseño §7.2.
+- **RF-11** · P4 · Orden de las franjas cuando hay varias (por ejemplo `prueba` y `correo_sin_verificar` en una cuenta nueva sin verificar) · **Bloquea:** no · **Se resuelve con:** Spec §1.9 RF-40 (`v0/avisos`).
+- **RF-11** · P5 · ¿`GET org/export` incluye la suscripción y `DELETE org` la borra? Las consolas (RF-15) y el cobro (§1.6) la leen después · **Bloquea:** no · **Se resuelve con:** Spec §1.4 RF-11 o la de privacidad.
+- **RF-11** · P6 · `CAPABASE_PLAN_PRUEBA` con un id que no existe en `planes` o `CAPABASE_DIAS_PRUEBA` que no es un entero positivo: ¿se usa el valor por omisión, se avisa en el log o no arranca? · **Bloquea:** no · **Se resuelve con:** Spec §1.4 RF-11 o diseño §15.
+- **RF-12** · P1 · ¿Un trabajo creado este mes y después borrado sigue contando para `trabajosMes`? RF-12 dice «trabajos creados en el mes»; contar los registros de `jobs` (S1) lo descuenta al borrar · **Bloquea:** no (ningún Cn lo fija) · **Se resuelve con:** Spec §1.4 RF-12 y diseño §7.3.
+- **RF-12** · P2 · ¿Una invitación vencida (más de 7 días, RF-08) cuenta como pendiente para `miembros`? · **Bloquea:** no (ningún Cn lo fija; lo decide la definición de «pendiente» de RF-08) · **Se resuelve con:** Spec §1.3 RF-08 y la spec de RF-08 de esta tanda.
+- **RF-12** · P3 · ¿Dos creaciones simultáneas con un solo cupo libre deben dejar pasar solo una? · **Bloquea:** no (la Spec no pide atomicidad; ningún Cn lo fija) · **Se resuelve con:** Spec §1.4 RF-12.
+- **RF-12** · P4 · ¿`{n}` va con separador de miles («1.000», como escribe RF-10 el plan Empresa) o sin él («1000»)? · **Bloquea:** no (los Cn usan límites menores que 1.000) · **Se resuelve con:** Spec §1.4 RF-10, RF-12 y §1.1 RN-06.
+- **RF-12** · P5 · ¿Qué límites aplican a una empresa creada antes de esta tanda, sin suscripción? · **Bloquea:** no (es de RF-11, que crea las suscripciones; ningún Cn de aquí lo fija) · **Se resuelve con:** Spec §1.4 RF-11 y su spec de esta tanda.
+- **RF-13** · P1 · ¿Anular una invitación pendiente (`DELETE team/invitations/:id`) cuenta como «quitar miembros» y sigue disponible con la cuenta suspendida (S2), o se bloquea como las demás mutaciones de equipo? · **Bloquea:** no (S2 sale de la definición de miembros de RF-12) · **Se resuelve con:** Spec §1.4 RF-13.
+- **RF-13** · P2 · Un lector de una empresa suspendida que intenta crear un trabajo: ¿403 «Tu rol no permite esta acción» o 402 `cuenta_suspendida`? · **Bloquea:** no (ningún Cn lo fija) · **Se resuelve con:** Spec §1.4 RF-13.
+- **RF-13** · P3 · Una empresa suspendida y además sobre su límite de trabajos: ¿402 `cuenta_suspendida` o 402 `limite_trabajos`? · **Bloquea:** no (ningún Cn lo fija) · **Se resuelve con:** Spec §1.4 RF-12 y RF-13.
+- **RF-13** · P4 · El diseño §16 dice que «borrar» sigue funcionando en cuentas suspendidas (Ley 21.719); RF-13 bloquea «toda mutación de trabajos», incluido `DELETE jobs/:id`. Manda la Spec: se bloquea, y dar de baja la empresa completa sigue (C5). ¿Se quiere permitir borrar un trabajo suelto? · **Bloquea:** no · **Se resuelve con:** Spec §1.4 RF-13 y §1.1 RN-02.
+- **RF-14** · BLOQUEADA: decisión de producto — ¿Qué asunto y cuerpo lleva el correo con el enlace de alta de operador (RF-14 lo pide y la tabla de RF-30 no lo trae), qué mensaje responde un código TOTP errado y qué responde una IP fuera de CAPABASE_OPERADOR_IPS? · **Bloquea:** sí
+- **RF-14** · P1 · La spec de RF-16 (bloque 7, aún sin escribir) ¿acepta que `GET/POST plataforma/operators` y `DELETE plataforma/operators/:id` queden construidos en el bloque 6? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14 («puede invitar y desactivar») y RF-16 (los lista).
+- **RF-14** · P2 · El enlace de alta en el log trae el token en claro (RF-14) y RF-26 pide que `consola` no lo muestre · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14 y §1.7 RF-26; esta spec sigue a RF-14 solo en el arranque.
+- **RF-14** · P3 · ¿La sesión de operador debe ser revocable en el servidor (salir la anula aunque alguien copió la cookie)? RF-14 solo dice «sesión de 8 h» · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14 y diseño §5 línea 158.
+- **RF-14** · P4 · Plazo del `challenge` entre los dos pasos (S3: 5 minutos) · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14.
+- **RF-14** · P5 · Cambiar `SESSION_SECRET` deja sin segundo factor a todos los operadores: ¿hay un camino para volver a inscribirlo? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14 (no lo dice); hoy, otro operador lo desactiva y lo invita de nuevo (C19, C17).
+- **RF-14** · P6 · `01-spec-RF-03.md` C1 exige que las rutas `sesion: false` de `RUTAS` sean exactamente las 5 de hoy; RF-14 agrega 8 (como RF-06, RF-07, RF-08 y RF-10 en sus P) · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-03.md` y la spec INT-1 de esta tanda.
+- **RF-15** · P1 · ¿El ingreso mensual recurrente cuenta solo las empresas en `activa` (esta spec) o también las de `pago_pendiente`, que siguen con acceso durante la gracia? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-15 y diseño §8.3.
+- **RF-15** · P2 · ¿«Cobros del mes» es la suma de lo pagado en el mes de Santiago (esta spec), la cantidad de cobros, o incluye los pendientes? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-15.
+- **RF-15** · P3 · ¿El correo de cada miembro es un dato sensible para la consola? Esta spec lo muestra (S6) · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-15.
+- **RF-15** · P4 · ¿La bitácora del detalle incluye los eventos de los trabajos (como `GET audit`) y cuántos muestra? Esta spec: solo los de la empresa, los 100 más recientes (S8) · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-15.
+- **RF-15** · P5 · ¿Con qué marca entran las rutas de operador en `RUTAS` y qué casos llevan en la matriz de RF-03, cuyo C1, C5 y C6 no las contemplan? · **Bloquea:** no (lo fija la spec de RF-14, bloque 6, o INT-1; es técnico) · **Se resuelve con:** `01-spec-RF-03.md` §5 y la spec de RF-14.
+- **RF-15** · P6 · ¿En qué orden va la lista de empresas? Esta spec: por alta, la más nueva primero (S5) · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-15.
+- **RF-16** · P1 · ¿Cómo se marcan en `RUTAS` las rutas con sesión de operador sin romper el C1, C4 y C5 de `01-spec-RF-03.md`? · **Bloquea:** no (técnico; lo fija RF-14 en el bloque 6, o INT-1) · **Se resuelve con:** `01-spec-RF-03.md` §5 y Spec §1.2 RF-03 (a), que pide la matriz solo para la sesión de las empresas.
+- **RF-16** · P2 · ¿Qué dice `{motivo}` en el aviso `cuenta_suspendida` cuando suspende un operador: su motivo escrito (S5) o un texto fijo («decisión de la plataforma»)? · **Bloquea:** no · **Se resuelve con:** Spec §1.7 tabla RF-30.
+- **RF-16** · P3 · Al reactivar una cuenta suspendida por `fin_prueba` o `impago`, ¿se abre un período nuevo o se deja el que tenía (S3)? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-16 o §1.6 RF-23.
+- **RF-16** · P4 · El cambio de plan desde la consola, ¿rige desde ya (S4) o desde el próximo período, como RF-24? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-16.
+- **RF-16** · P5 · ¿Extender la prueba de una cuenta `suspendida` por `fin_prueba` la vuelve a `prueba`? Esta spec responde 409 (S6) · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-16.
+- **RF-16** · P6 · ¿RN-04 («toda acción de un operador sobre una empresa») alcanza a registrar una factura y a reintentar un aviso de una empresa (motivo obligatorio y fila en la bitácora de la empresa)? Esta spec no lo exige (S7) · **Bloquea:** no · **Se resuelve con:** Spec §1.1 RN-04 y §1.5 RF-16.
+- **RF-16** · P7 · Con el correo en modo `consola`, ¿cómo recibe el operador invitado su enlace de alta (RF-14 lo escribe una vez en el log solo para el primero)? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14 y §1.7 RF-26.
+- **RF-17** · P1 · ¿Qué mensaje da el 400 por motivo vacío? La Spec no lo fija (RN-04 solo dice «exige motivo») y RF-16 necesita el mismo · **Bloquea:** no (C13 solo exige un `error` no vacío) · **Se resuelve con:** Spec §1.1 RN-04 o §1.5 RF-16.
+- **RF-17** · P2 · ¿Con qué texto aparece el ingreso en la bitácora de la empresa y qué `accion` lleva en la de plataforma (S5)? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-17 o diseño §8.4.
+- **RF-17** · P3 · ¿El rechazo de una mutación en sesión de soporte usa «Tu rol no permite esta acción» (S3) u otro texto propio («Sesión de soporte: solo lectura»)? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-17.
+- **RF-17** · P4 · ¿Puede el admin de la empresa, o el operador, cerrar una sesión de soporte antes de los 30 minutos, y aparece en `GET auth/sessions` del admin? · **Bloquea:** no · **Se resuelve con:** Spec §1.3 RF-04 y §1.5 RF-17.
+- **RF-17** · P5 · ¿Desactivar al operador (RF-14) cierra sus sesiones de soporte vigentes? · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14 y RF-17.
+- **INT-1** · P1 · `01-spec-RF-03.md` C1 exige que las rutas `sesion: false` sean «exactamente» las 5 de hoy; RF-06, RF-07, RF-08, RF-10 y RF-14 agregan rutas públicas, y solo `01-spec-RF-08.md` §4 parcha esa prueba (en el bloque 4). `GET plans` (bloque 5) la vuelve a romper · **Bloquea:** no · **Se resuelve con:** reescribir RF-03 C1 a «contiene» antes del bloque 1 (Spec §1.2 RF-03 a solo pide casos para las rutas con sesión).
+- **INT-1** · P2 · Rutas con sesión sin archivo de casos de la matriz en su §4: las 4 de RF-04 (bloque 2) y las 3 de `notifications` de RF-25 (bloque 3; `01-spec-RF-27.md` §6 dice que esos casos «son de RF-25», y RF-25 no los tiene). RF-03 C4 queda en rojo en el gate de esos bloques · **Bloquea:** no · **Se resuelve con:** agregar `casos-sesiones.ts` al §4 de RF-04 y `casos-notificaciones.ts` al de RF-25 antes de construirlos; si no, los crea INT-1 (§4).
+- **INT-1** · P3 · Choque directo: `01-spec-RF-14.md` C21 pone `GET/POST plataforma/operators` y `DELETE plataforma/operators/:id` con `sesion: false`; `01-spec-RF-16.md` C1 exige las mismas rutas con «ninguno con `sesion: false`» · **Bloquea:** no · **Se resuelve con:** la reescritura de RF-14 cuando llegue su respuesta (una marca de operador distinta de `sesion`, o `sesion: false` en RF-16 C1).
+- **INT-1** · P4 · `01-spec-RF-30.md` C11 pide que «Confirma tu correo» y «No pudimos cobrar tu plan» solo estén en `capabase_core/src/avisos/textos.ts`; RF-06 C15 pone «Confirma tu correo para continuar» en `cuentas/verificacion.ts` y RF-11 pone las franjas «Confirma tu correo» y «No pudimos cobrar tu plan» en `plataforma/cuenta.ts` · **Bloquea:** no · **Se resuelve con:** reescribir el patrón de RF-30 C11 (p. ej. solo «Cerramos tus demás sesiones») antes del bloque 3.
+- **INT-1** · P5 · `01-spec-RF-03.md` C12, `01-spec-RF-04.md` C19 y `01-spec-RF-15.md` C19 piden `core.test.ts` y `privacidad.test.ts` sin cambios en el diff de la rama; `01-spec-RF-06.md` y `01-spec-RF-08.md` los cambian a propósito (RF-08 P2) · **Bloquea:** no · **Se resuelve con:** quitar esos dos archivos de esos tres `git diff` (o medir solo «en verde»).
+- **INT-1** · P6 · Nadie arma el HTML de cada correo: RF-26 crea `htmlCorreo` y deja el texto del botón a RF-29/RF-30 (su P1); RF-30 deja el HTML y el botón a RF-26; RF-25 llama `Correo.enviar` sin decir con qué `html`. Spec §1.7 RF-26 pide «un botón con el enlace» y la tabla de RF-30 no trae su texto · **Bloquea:** no (C4 no mide el botón) · **Se resuelve con:** una línea en Spec §1.7 (texto del botón por evento) y la spec de RF-25 o RF-26 (quién llama a `htmlCorreo`).
+- **INT-1** · P7 · C5 (ningún token guardado) y C6 (reintento) juntos: un correo de seguridad que falla se reintenta con el cuerpo guardado, que ya no lleva el enlace con token (`01-spec-RF-25.md` P1, `01-spec-RF-07.md` P2, `01-spec-RF-08.md` P3) · **Bloquea:** no (C6 no mide el enlace del reintento) · **Se resuelve con:** Spec §1.3 RF-09 y §1.7 RF-25.
+- **INT-1** · P8 · `01-spec-RF-01.md` C9 mide que `capabase.ts` no crezca contra `origin/dev`, pero los bloques 3–7 le agregan cableado (`app.avisos`, `app.correo`, siembra de planes, `account`, soporte…) y el auditor lo mide sobre la tanda entera · **Bloquea:** no · **Se resuelve con:** reescribir RF-01 C9 para medir solo el bloque 1, o aceptar que el cableado lo crezca.
+- **INT-1** · P9 · `cuenta_suspendida` y `cuenta_reactivada`: `01-spec-RF-29.md` C4 los deja sin apagar y `01-spec-RF-27.md` S1 dice que se pueden apagar mientras su P1 no se responda; C7 hace que las preferencias sigan al catálogo · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-27 (qué eventos son «de cobro»).

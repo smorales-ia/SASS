@@ -1,0 +1,117 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T15:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN-02, RN-06), §1.2–§1.5, §1.7", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3, §4, §7.1–§7.3, §16", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 (RUTAS), §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3 SÍ y NO, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-10.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "seccion": "S6", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "161–374, 1160–1244, 1360–1385", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "76–80 (HttpError)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Anular una invitación pendiente cuenta como «quitar miembros» con la cuenta suspendida?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-12 y RF-13", "capa_estructura_sass/01-diseno-construccion.md §7.2"],
+        "respuesta_hallada_en": "inferido de RF-12 («miembros» = personas + invitaciones pendientes); queda como P1 no bloqueante"
+      },
+      {
+        "pregunta": "¿Qué gana con la cuenta suspendida: el 403 de rol, el 402 de límite o el 402 de suspensión?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-12 y RF-13"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-13 exceptúa «quitar miembros» sin decir si anular una invitación pendiente entra; la spec la deja disponible porque RF-12 cuenta las invitaciones como miembros.",
+      "firma": "spec/solo-lectura-anular-invitacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RF-12", "RF-08"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 68, "extracto": "toda mutación de trabajos, mantenedores, plantillas y equipo (salvo quitar miembros) responde 402 cuenta_suspendida" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 67, "extracto": "Invitar por sobre miembros (personas + invitaciones pendientes)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/solo-lectura.test.ts › C4: DELETE team/invitations/:id con la cuenta suspendida responde 200.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija el orden entre el 402 cuenta_suspendida, el 403 de rol y el 402 limite_trabajos cuando se cumplen a la vez.",
+      "firma": "spec/solo-lectura-orden-de-errores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RF-12"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 68, "extracto": "Con la cuenta suspendida, toda mutación … responde 402 cuenta_suspendida" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: lector de empresa suspendida hace POST jobs y recibe el código que se decida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "El diseño §16 dice que «borrar» sigue en cuentas suspendidas; RF-13 bloquea toda mutación de trabajos, incluido borrar uno. Manda la Spec; solo DELETE org sigue.",
+      "firma": "spec/solo-lectura-borrar-trabajo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RN-02"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 624, "extracto": "Exportar y borrar siguen funcionando también en cuentas suspendidas" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 68, "extracto": "toda mutación de trabajos, mantenedores, plantillas y equipo (salvo quitar miembros) responde 402" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "capa_estructura_sass/01-diseno-construccion.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "RF-11 (franja) y RF-13 (402) usan el mismo texto literal; la spec exige que aparezca una sola vez en el código para medir «un solo lugar» con grep.",
+      "firma": "spec/literal-compartido-entre-rf-del-bloque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-11", "RF-13"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "linea": 54, "extracto": "suspendida → texto «Tu cuenta está suspendida: puedes ver y exportar tus datos. …»" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"Tu cuenta está suspendida: puedes ver y exportar tus datos\" capabase_core/src | wc -l → 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor-spec no tiene Edit: corregir una línea obliga a reescribir el archivo con Write; revisar §4 contra la numeración de los Cn antes del primer Write.",
+      "firma": "factory/redactor-spec-sin-edit",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "linea": 106, "extracto": "| `capabase_core/test/solo-lectura.test.ts` | crear | pruebas de C1…C7 |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/redactor-spec.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
