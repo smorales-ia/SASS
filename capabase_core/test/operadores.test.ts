@@ -532,6 +532,26 @@ describe("RF-14 · entrada en dos pasos", () => {
     vi.stubEnv("CAPABASE_OPERADOR_IPS", "");
     expect((await llamar(m.h, "GET", "plataforma/operators", { ip: fuera, cookie })).status).toBe(200);
   });
+
+  it("la IP permitida sale de x-real-ip o del último valor de x-forwarded-for, nunca del primero", async () => {
+    const m = await nuevo();
+    await crearOperador(m, "op@example.com");
+    const cookie = await entrarComoOp(m, "op@example.com");
+    vi.stubEnv("CAPABASE_OPERADOR_IPS", "203.0.113.7");
+    const operadores = (headers: Record<string, string>) => llamar(m.h, "GET", "plataforma/operators", { cookie, headers });
+    // la IP permitida escrita por el cliente al principio de x-forwarded-for no abre la consola
+    const inventadas = [
+      await operadores({ "x-forwarded-for": "203.0.113.7, 192.0.2.1" }),
+      await operadores({ "x-forwarded-for": "203.0.113.7", "x-real-ip": "192.0.2.1" }),
+    ];
+    for (const r of inventadas) {
+      expect(r.status).toBe(404);
+      expect(await r.text()).toBe(M4);
+    }
+    // la x-real-ip permitida pasa el corte, aunque x-forwarded-for traiga otra
+    expect((await operadores({ "x-forwarded-for": "192.0.2.1", "x-real-ip": "203.0.113.7" })).status).toBe(200);
+    expect((await operadores({ "x-forwarded-for": "192.0.2.1, 203.0.113.7" })).status).toBe(200);
+  });
 });
 
 describe("RF-14 · invitar, listar y desactivar", () => {

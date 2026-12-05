@@ -45,6 +45,21 @@ function exigirMismoOrigen(req: Request, url: URL) {
   if (origin && new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? url.host)) throw new HttpError(403, "Origen no permitido");
 }
 
+/**
+ * IP del cliente para el límite de intentos, la lista de IP de operadores y el registro de sesión. Primero `x-real-ip`,
+ * que el borde de Railway fija con la IP que abrió la conexión; si no viene, el último valor no vacío de
+ * `x-forwarded-for`, el que agregó el último proxy. Lo que el cliente escribe al principio de esa cabecera no cuenta.
+ */
+export function ipCliente(req: Request): string {
+  const real = req.headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const valores = (req.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  return valores[valores.length - 1] ?? "";
+}
+
 async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
   try {
     return (await req.json()) as T;
@@ -328,7 +343,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (!segs) segs = url.pathname.replace(/^\/?api\/?/, "").split("/").filter(Boolean);
       segs = segs.map(decodeURIComponent);
       const method = req.method.toUpperCase();
-      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+      const ip = ipCliente(req);
       const ruta = resolverRuta(method, segs);
       const pet: Peticion = { req, url, p: ruta?.params ?? {}, ip };
 

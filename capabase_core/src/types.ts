@@ -539,7 +539,7 @@ export interface RegistroSesion {
   expira: string;
   /** se escribe como mucho una vez cada 5 minutos */
   ultimoUso: string;
-  /** primer valor de `x-forwarded-for` */
+  /** IP del cliente: `x-real-ip` o, si no viene, el último valor de `x-forwarded-for` (`ipCliente` de la API) */
   ip: string;
   /** dispositivo resumido del `User-Agent` (navegador y sistema), no el texto completo */
   agente: string;

@@ -126,7 +126,14 @@ describe("RF-04 · sesiones en servidor", () => {
   });
 
   it("C1 · entrar crea el registro de sesión", async () => {
-    const e = await entrar(m.h, "ana@example.com", "secreta123", UA1, "203.0.113.7, 10.0.0.1");
+    // la IP del cliente sale de `x-real-ip`, que fija el borde de Railway (ver `ipCliente` en handler.ts); el primer valor
+    // de `x-forwarded-for` lo puede escribir el cliente
+    const e = await leerEntrada(
+      await llamar(m.h, "POST", "auth/login", {
+        body: { email: "ana@example.com", password: "secreta123" },
+        headers: { "user-agent": UA1, "x-forwarded-for": "203.0.113.7, 10.0.0.1", "x-real-ip": "203.0.113.7" },
+      }),
+    );
     expect(e.status).toBe(200);
     const regs = await registros(m);
     expect(regs).toHaveLength(1);

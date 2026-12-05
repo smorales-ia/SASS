@@ -170,4 +170,42 @@ describe("RF-05 · límite de intentos", () => {
     expect((await res.json()).error).toBe(MENSAJE);
     expect(res.headers.get("set-cookie")).toBeNull();
   });
+
+  describe("la IP sale de x-real-ip o del último valor de x-forwarded-for", () => {
+    const entrarCon = (h: ReturnType<typeof createHandlers>, password: string, cabeceras: Record<string, string>) =>
+      h.POST(
+        new Request("http://localhost/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...cabeceras },
+          body: JSON.stringify({ email: "ana@example.com", password }),
+        }),
+        { params: Promise.resolve({ path: ["auth", "login"] }) },
+      );
+
+    it("cambiar x-forwarded-for en cada intento con la misma x-real-ip no salta el bloqueo", async () => {
+      const app = await conAna();
+      const h = createHandlers(app);
+      for (let i = 0; i < 8; i++) {
+        const res = await entrarCon(h, "mala", { "x-real-ip": IP, "x-forwarded-for": `198.51.100.${i + 1}` });
+        expect(res.status).toBe(401);
+      }
+      const res = await entrarCon(h, "secreta123", { "x-real-ip": IP, "x-forwarded-for": "198.51.100.200" });
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toBe(MENSAJE);
+    });
+
+    it("sin x-real-ip, un valor inventado al principio de x-forwarded-for no cuenta", async () => {
+      const app = await conAna();
+      const h = createHandlers(app);
+      for (let i = 0; i < 8; i++) {
+        const res = await entrarCon(h, "mala", { "x-forwarded-for": `198.51.100.${i + 1}, ${IP}` });
+        expect(res.status).toBe(401);
+      }
+      const res = await entrarCon(h, "secreta123", { "x-forwarded-for": `198.51.100.200, ${IP}` });
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toBe(MENSAJE);
+      // y otra IP real (el último valor) sí entra
+      expect((await entrarCon(h, "secreta123", { "x-forwarded-for": `${IP}, 198.51.100.9` })).status).toBe(200);
+    });
+  });
 });
