@@ -1,0 +1,24 @@
+{
+  "id": "18",
+  "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
+  "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-05T04:15:00.471Z",
+      "sesion": "cse_019NUuk9bDrf1XAWGEcQ61RZ"
+    }
+  ],
+  "tanda": {
+    "fase": "specs",
+    "rfs": [],
+    "bloque_actual": 1,
+    "bloques": []
+  }
+}
