@@ -1,34 +1,13 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capabase_core/src/api/handler.ts",
-      "linea": 294,
-      "detalle": "PUT plataforma/payments/:id/invoice lee el formulario y el PDF sin tope de tamaño. Las demás subidas del motor rechazan lo que pasa de maxFileBytes (capabase.ts:748); aquí un archivo enorme se carga entero en memoria y se escribe en storage.",
-      "sugerencia": "En CobrosPlataforma.guardarFactura (o en la ruta) recibir el máximo y responder 400 con el mismo texto 'Supera el máximo de N MB por archivo' cuando data.length > app.maxFileBytes, antes de storage.put. Sumar el caso en una prueba nueva de la etapa 2 solo si el aprobador lo pide: el candado impide editar las actuales."
-    },
-    {
       "severidad": "baja",
-      "archivo": "capabase_core/src/plataforma/soporte.ts",
-      "linea": 27,
-      "detalle": "Tercer cálculo de día en America/Santiago (chile.ts tiene santiagoMonth, avisos/contrasena.ts tiene diaEnSantiago privado). El constructor lo avisó como desvío por estar fuera de §4; sigue siendo duplicación.",
-      "sugerencia": "Tarea posterior o INT-1: exportar santiagoDia y santiagoHora desde util/chile.ts y usarlas en soporte.ts y contrasena.ts."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capabase_core/src/plataforma/acciones.ts",
-      "linea": 25,
-      "detalle": "enlaceApp repite la lectura y limpieza de CAPABASE_APP_URL que ya hace tokenLink en auth/tokens.ts:190.",
-      "sugerencia": "Exportar una función base de URL desde auth/tokens.ts (o util) y usarla en los dos sitios cuando se pueda tocar ese archivo."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capabase_core/src/plataforma/planes.ts",
-      "linea": 108,
-      "detalle": "editarPlan valida el plan fuera de update (línea 108) y otra vez dentro. La primera sirve para no abrir la transacción con datos inválidos, pero la segunda ya cubre el caso y la primera duplica el cálculo.",
-      "sugerencia": "Dejar solo la validación dentro de update, o dejar la primera y asignar su resultado sin volver a validar."
+      "archivo": "capabase_core/src/plataforma/cobros.ts",
+      "linea": 114,
+      "detalle": "El pendiente de la vuelta 1 (tope de tamaño de la factura) quedó resuelto: exigirTamanoFactura es la única fuente del tope y la usan la ruta (handler.ts:297, con f.size antes de leer el archivo) y guardarFactura (antes del chequeo %PDF-, de cobroPorId y de storage.put), con el texto del motor. El cableado en capabase.ts:180 es solo cableado. Ningún test del candado cambió y el caso temporal se borró. Quedan como deuda las tres bajas de la vuelta 1 ya descartadas con razón: día en Santiago repetido en soporte.ts, enlaceApp frente a tokenLink y doble validación en editarPlan.",
+      "sugerencia": "Sin acción en esta tarea: exportar los ayudantes comunes de util/chile.ts y auth/tokens.ts en INT-1 u otra tarea que pueda tocarlos."
     }
   ]
 }

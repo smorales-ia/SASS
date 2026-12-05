@@ -6,7 +6,7 @@
       "severidad": "baja",
       "archivo": "capabase_core/src/api/handler.ts",
       "linea": 0,
-      "detalle": "Una sesión de soporte que intenta una mutación recibe «Tu rol no permite esta acción» (403). Es el literal que fija la spec de RF-17 (C6) y no culpa al usuario, pero no dice que la sesión es de solo lectura. La franja de soporte sí lo dice.",
+      "detalle": "Una sesión de soporte que intenta una mutación recibe «Tu rol no permite esta acción» (403). Es el literal que fija la spec de RF-17 (C6) y no culpa al usuario, pero no dice que la sesión es de solo lectura. La franja de soporte sí lo dice. Vuelta 2: el único cambio de texto es el 400 «Supera el máximo de N MB por archivo» de la factura, igual al literal del motor (capabase.ts:749), sin detalle técnico ni culpa; sin hallazgos nuevos.",
       "sugerencia": "Opcional, si el responsable lo decide: «Esta sesión es de solo lectura». Hoy se mantiene el literal de la spec."
     }
   ]

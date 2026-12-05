@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T21:15:00.000Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, FA-111, FA-135, FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-16 §3 (cobros, 574-575) y C19 (786-791)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Archivos tocados en la vuelta 2, Pendientes del aprobador, Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "seccion": "sha probado", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "seccion": "informe de la vuelta 1: hallazgos que arrastrar", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "seccion": "pendiente único y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "grep de RO sobre sesión/rol/handler: sin coincidencias; la capa de servidor no tiene archivo propio en docs/brain/reglas/", "util": "no" },
+      { "ruta": "capausuario_nicho_generico/next.config.ts", "seccion": "bodySizeLimit solo de Server Actions", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/railway.json", "seccion": "sin secretos; healthcheck", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué límite de tamaño de cuerpo aplica el hosting (Railway) o Next.js a un Route Handler que recibe `formData()`, para saber si un tope por `f.size` deja un residuo de memoria?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "docs/brain/INDICE.md", "capausuario_nicho_generico/next.config.ts"],
+        "respuesta_hallada_en": "Solo parcial: `next.config.ts:8` fija `serverActions.bodySizeLimit`, que no cubre Route Handlers; el límite del proxy de Railway no está escrito en el brain ni en la skill."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un tope de archivo mirado con f.size tras req.formData() frena disco, copia y escritura, pero no la memoria del parseo: formData() ya cargó el multipart.",
+      "sintoma": "La vuelta 2 agrega `exigirTamanoFactura(f.size)` antes de `arrayBuffer()` y el informe dice «el archivo grande no se lee»; la línea anterior es `await req.formData()`.",
+      "causa_raiz": "`Request.formData()` del runtime parsea el cuerpo completo en memoria antes de exponer `File.size`; en Next.js App Router `serverActions.bodySizeLimit` no aplica a los Route Handlers, que no tienen tope de cuerpo por defecto.",
+      "solucion": "Baja (actor operador con TOTP e IP, mismo patrón que las 3 rutas previas con formData): sugerido comprobar `content-length` contra `maxFileBytes` más un margen antes de `formData()`, dejando `f.size` como la comprobación autoritativa.",
+      "prevencion": "Al revisar un tope de subida en una ruta con `formData()`, mirar qué línea corre primero: si `formData()` va antes del tope, el tope cubre disco y escritura, no memoria; decirlo así en el informe y no aceptar «no se lee» a secas.",
+      "firma": "api/formdata-parsea-antes-del-tope",
+      "alcance": "plataforma:nextjs",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-16"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 294, "extracto": "const form = await req.formData().catch(() => null);" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 297, "extracto": "if (f && typeof f !== \"string\") app.cobrosPlataforma.exigirTamanoFactura(f.size);" },
+        { "ruta": "capausuario_nicho_generico/next.config.ts", "linea": 8, "extracto": "experimental: { serverActions: { bodySizeLimit: \"30mb\" } }," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'req.formData()' capabase_core/src/api/handler.ts y, por cada coincidencia, confirmar si hay una lectura de `content-length` en las líneas anteriores de esa acción.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Revisar una vuelta 2 con tres diffs: el de la vuelta (commit de aprobación..sha del gate), el vacío tras el sha del gate fuera de .fabrica, y el stat de los tests; después releer los archivos enteros.",
+      "sintoma": "El pendiente era uno solo y el diff de 14 líneas tentaba a mirar solo el trozo; la relectura entera de `cobros.ts` y `handler.ts` confirmó el orden 400/404 y dio el hallazgo del parseo previo.",
+      "causa_raiz": "FA-111 (contrastar el informe del constructor con el disco) y «lee entero cada archivo tocado»: la afirmación «no se lee el archivo» solo se contrasta leyendo la línea anterior a la del cambio.",
+      "solucion": "Comandos acotados: `git diff <aprobación>..<sha gate> -- . ':(exclude).fabrica'`, `git diff --name-only <sha gate>..HEAD -- . ':(exclude).fabrica'` (debe salir vacío), `git diff --stat <aprobación>..HEAD -- <carpeta tests>` y `ls <tests> | grep tmp` para el caso temporal que el constructor dice haber borrado.",
+      "prevencion": "Dejar los cuatro comandos en el informe de cada vuelta 2 o 3, como «alcance», para que el aprobador vea qué se contrastó.",
+      "firma": "metodo/vuelta-dos-tres-diffs",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only 6697f176ebf8df374094a2abe30b6fdd001a6fca..HEAD -- . ':(exclude).fabrica'", "extracto": "(salida vacía: el gate probó el código de HEAD)" },
+        { "comando": "git diff --stat 989f81e..6697f17 -- . ':(exclude).fabrica'", "extracto": "handler.ts | 2 ++ · capabase.ts | 2 +- · cobros.ts | 12 +++++++++++- · 3 files changed, 14 insertions(+), 2 deletions(-)" },
+        { "comando": "ls capabase_core/test/ | grep -i tmp", "extracto": "ninguno (el caso temporal tmp-factura-tope.test.ts no quedó en el repo)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep cuyo patrón nombra la carpeta de los agentes como alternativa de regex: lo lee como lanzar otra sesión; buscar rutas sensibles con un patrón genérico.",
+      "sintoma": "`git diff --name-only ... | grep -Ei '^\\.(cl…|github|env)|hooks|…'` devolvió «Bloqueado por el guardia de comandos: una sesión no lanza otra sesión (ADR-060)»; una llamada perdida.",
+      "causa_raiz": "El guardia detecta el nombre literal de la carpeta de los agentes en cualquier parte del comando, también dentro de un patrón de grep.",
+      "solucion": "Reemplazar por `'^\\.[a-z]+/|hooks/|check\\.mjs|railway|doppler|\\.data/|idea_base|adjuntos|^\\.env'`: cubre las mismas rutas sin nombrar la carpeta.",
+      "prevencion": "En la lista de rutas sensibles que el revisor grepea, nunca escribir el nombre literal de esa carpeta: usar `^\\.[a-z]+/` (toda carpeta oculta de la raíz).",
+      "firma": "comandos/guardia-nombre-carpeta-en-grep",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '<patrón con el nombre literal de la carpeta de agentes>'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): una sesión no lanza otra sesión de Claude (ADR-060)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un caso en el check del guardia: un `grep -E` cuyo patrón trae el nombre de la carpeta de agentes como alternativa debe seguir bloqueado (comportamiento esperado) y la guía del revisor debe traer el patrón genérico.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
