@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T22:00:00Z",
+  "paso": "pruebas-bloque-8",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "util": "si" },
+      { "ruta": "capabase_core/test/soporte.test.ts", "seccion": "molde de mundo y llamar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una spec de integración escrita después de construir los bloques no admite rojo: las pruebas pasan a la primera, y las discrepancias de forma (token de login, sufijo de by, arreglo de sesiones) salen solo al correrlas.",
+      "sintoma": "C12 y C19 fallaron por la forma de la respuesta, no por comportamiento faltante.",
+      "causa_raiz": "La spec citó formas de respuesta de memoria de las specs de bloque sin medirlas contra el código.",
+      "solucion": "Ajustar el test a la forma real (token desde cookie, by con contains) y reportar la diferencia.",
+      "prevencion": "El redactor de la spec de integración debe leer una prueba existente de cada ruta antes de fijar el literal de la respuesta.",
+      "firma": "factory/spec-integracion-sin-medir-forma-de-respuesta",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run integracion", "extracto": "C19: expected 'Operador Prueba (operador de la plata…' to be 'Operador Prueba'; luego 2 archivos, 21 pasados" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
