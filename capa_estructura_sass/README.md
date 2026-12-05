@@ -15,7 +15,7 @@ Hoy esta carpeta tiene el **diseño y el plan**. Después de la tanda C también
 | [04-prompts-v0.md](04-prompts-v0.md) | Prompt base + 7 prompts de v0 para todas las pantallas comunes | El responsable, en v0 |
 | [05-fabrica-lista.md](05-fabrica-lista.md) | Si la fábrica de este proyecto ya puede construir las tandas, y qué falta | El responsable |
 | [referencias/](referencias/) | Apuntes de las APIs de pago para construir sin red: Mercado Pago (primero), Flow y Lemon Squeezy (preparados) | La fábrica |
-| `v0/` (aún no existe) | El código que entrega v0, tal cual, un subdirectorio por grupo | Lo crea una sesión local; lo usa la tanda C |
+| [v0/](v0/) | El código que entregó v0, tal cual, un proyecto Next por grupo (acceso, bienvenida, configuracion, plan, avisos, plataforma, publico). Fuera del workspace de pnpm: no se compila ni se prueba con el gate | Lo usa la tanda C como fuente visual |
 
 **Orden de uso:** leer 05 → hacer el paso 0 de 02 → crear el issue de la tanda A → mientras corre, pegar los prompts
 de 04 en v0 → tanda B → tanda C → cierre.
