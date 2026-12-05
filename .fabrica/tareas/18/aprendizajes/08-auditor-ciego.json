@@ -1,0 +1,164 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T00:00:00Z",
+  "paso": "auditoria",
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Carril · §Candado",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/fabrica/auditor-tanda.md",
+        "seccion": "cuatro clases de integración y la tercera línea",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion · gate.completo · gate.entorno · riesgo.reglas_proyecto",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/18/01-spec-INT-1.md",
+        "seccion": "C1..C22 y «No aplica: navegación»",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/18/01-spec-RF-01.md",
+        "seccion": "C8, C9 (medición al cierre del bloque 1)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/aprendizajes.schema.json",
+        "seccion": "version 3 · alcance",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué va en la segunda línea de 08-auditoria.md en modo tanda (la primera y la tercera son exactas; la segunda no se define)",
+        "donde_busco": [
+          ".claude/skills/fabrica/auditor-tanda.md",
+          ".claude/skills/fabrica/referencia.md"
+        ],
+        "respuesta_hallada_en": "se dejó una línea de contexto (tarea, HEAD, fecha); el workflow lee solo la primera"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El gate se midió entero en la nube (test, typecheck, lint, build, test:hooks, brain:check, spec:check) antes del veredicto; nada se dio por bueno desde informes ajenos.",
+      "firma": "metodo/gate-medido-por-el-auditor",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        {
+          "comando": "TZ=UTC pnpm test",
+          "extracto": "capabase_core: Test Files 32 passed · Tests 433 passed; capausuario_nicho_juridico: 2 files, 3 tests passed; EXIT=0"
+        },
+        {
+          "comando": "pnpm typecheck && pnpm lint && pnpm build && pnpm test:hooks && pnpm brain:check && pnpm spec:check",
+          "extracto": "EXIT=0 en los seis; test:hooks pass 905 fail 0"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el 08-auditoria.md trae cada comando con su EXIT",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda con 23 specs, los criterios de grep (más de 60) conviene correrlos desde un solo script con marcador por Cn: una corrida, salida literal completa y nada se salta.",
+      "firma": "metodo/greps-de-tanda-en-un-script",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/18/08-auditoria.md",
+          "extracto": "cada Cn de comando lleva su salida literal; todos coincidieron con lo esperado por la spec"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/auditor-tanda.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "brain:check imprime avisos [tamano] de .claude/agents/*.md (61-62 líneas, máximo 60) con código 0; alcance.mjs los da por CE3 OK. Es deuda de dev, no de la tanda, pero confunde al leer «sin errores».",
+      "firma": "brain/avisos-tamano-agentes",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm brain:check",
+          "extracto": "[tamano] .claude/agents/probador-rojo.md — 62 líneas (máximo 60) … revisor-ux.md — 61 líneas; EXIT=0"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "wc -l .claude/agents/*.md en dev; recortar los seis agentes a 60 líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "RF-14 exige el enlace de alta en claro en el log (arranque con consola) y en el 201 de POST plataforma/operators con consola; stack-app §Doppler prohíbe imprimir secretos. Gana la Spec; se documenta.",
+      "firma": "secretos/enlace-de-alta-en-log-consola",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-14"
+      ],
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/18/01-spec-RF-14.md",
+          "extracto": "§6 Seguridad: el enlace de alta lleva el token en claro en dos sitios pedidos a propósito… choca con la skill stack-app §Doppler… gana la Spec y la respuesta"
+        },
+        {
+          "comando": "vitest run operadores",
+          "extracto": "C20 (brevo sin enlace), C29 (502 sin token en el log) y C30 (consola con enlace) en verde"
+        }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en producción CORREO_PROVEEDOR nunca es consola: comprobar la variable en Doppler prd",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Quedan dos preguntas no bloqueantes para el responsable: RF-11 P1 (fila de suscripciones en PRIVACIDAD.md) y RF-15 P1 (cobrosMes incluye cobros de empresas dadas de baja; se construyó así).",
+      "firma": "spec/preguntas-abiertas-tanda-18",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-11",
+        "RF-15"
+      ],
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/18/01-spec-RF-11.md",
+          "extracto": "§7 P1 · Bloquea: no"
+        },
+        {
+          "ruta": ".fabrica/tareas/18/01-spec-RF-15.md",
+          "extracto": "§7 P1 · Bloquea: no · si la respuesta es «solo vigentes», C21 pasa a esperar cobrosMes: \"49990\""
+        }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
