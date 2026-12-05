@@ -10,8 +10,9 @@ import type { Capabase } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
 import { HttpError } from "../util/misc";
 import { sessionCookieName } from "../index";
-import { RUTAS, claveRuta, resolverRuta } from "./rutas";
+import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
 import { planesVisibles } from "../plataforma/planes";
+import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../plataforma/operadores";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -30,9 +31,16 @@ function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
-function sessionCookie(name: string, token: string, maxAgeSec: number) {
+/** Cookie de sesión: `Lax` la de usuario; `Strict` la del operador (RF-14) */
+function sessionCookie(name: string, token: string, maxAgeSec: number, sameSite: "Lax" | "Strict" = "Lax") {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+  return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAgeSec}${secure}`;
+}
+
+/** Protección CSRF básica para cookies: una mutación con cabecera `origin` debe venir del mismo origen */
+function exigirMismoOrigen(req: Request, url: URL) {
+  const origin = req.headers.get("origin");
+  if (origin && new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? url.host)) throw new HttpError(403, "Origen no permitido");
 }
 
 async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
@@ -57,6 +65,8 @@ interface Peticion {
 }
 /** Lo que recibe la acción de una ruta con sesión: además, la sesión y el id de su registro (`sid`) */
 type ConSesion = Peticion & { s: Session; sid: string };
+/** Lo que recibe la acción de una ruta con sesión de operador: además, el operador */
+type ConOperador = Peticion & { op: OperadorPublico };
 type Accion<X> = (x: X) => Response | Promise<Response>;
 
 /** Token de la petición: `Authorization: Bearer` o la cookie de sesión */
@@ -231,10 +241,36 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
   };
 
+  // ── del operador de la plataforma (las de `RUTAS` con `operador: true`; la lógica vive en `plataforma/operadores.ts`) ──
+  const COOKIE_OP = operadorCookieName(app.pack.id);
+  const operadorSinSesion: Record<string, Accion<Peticion>> = {
+    "GET plataforma/auth/setup/:token": async ({ p }) => json(await app.operadores.datosAlta(p.token)),
+    "POST plataforma/auth/setup/:token": async ({ req, p }) => json(await app.operadores.completarAlta(p.token, await body(req))),
+    "POST plataforma/auth/login": async ({ req, ip }) => {
+      const b = await body<{ email?: unknown; password?: unknown }>(req);
+      return json(await app.operadores.primerPaso(b.email, b.password, ip));
+    },
+    "POST plataforma/auth/totp": async ({ req, ip }) => {
+      const b = await body<{ challenge?: unknown; code?: unknown }>(req);
+      const token = await app.operadores.segundoPaso(b.challenge, b.code, ip);
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, token, SESION_OPERADOR_S, "Strict") });
+    },
+    "POST plataforma/auth/logout": () => json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, "", 0, "Strict") }),
+  };
+  const conOperador: Record<string, Accion<ConOperador>> = {
+    "GET plataforma/operators": async () => json({ items: await app.operadores.listar() }),
+    "POST plataforma/operators": async ({ req }) => json(await app.operadores.invitar((await body<{ email?: unknown }>(req)).email), 201),
+    "DELETE plataforma/operators/:id": async ({ op, p }) => (await app.operadores.desactivar(op, p.id), json({ ok: true })),
+  };
+
+  const accionesDe = (r: Ruta): Record<string, unknown> => (r.operador ? (r.sesion ? conOperador : operadorSinSesion) : r.sesion ? conSesion : publicas);
   // La tabla y las acciones van juntas: cada ruta de `RUTAS` tiene su acción y no hay acciones fuera de la tabla
   const descuadre = [
-    ...RUTAS.filter((r) => !(claveRuta(r) in (r.sesion ? conSesion : publicas))).map((r) => `sin acción: ${claveRuta(r)}`),
-    ...[...Object.keys(publicas), ...Object.keys(conSesion)].filter((k) => !RUTAS.some((r) => claveRuta(r) === k)).map((k) => `fuera de RUTAS: ${k}`),
+    ...RUTAS.filter((r) => !(claveRuta(r) in accionesDe(r))).map((r) => `sin acción: ${claveRuta(r)}`),
+    ...[publicas, conSesion, operadorSinSesion, conOperador]
+      .flatMap((m) => Object.keys(m))
+      .filter((k) => !RUTAS.some((r) => claveRuta(r) === k))
+      .map((k) => `fuera de RUTAS: ${k}`),
   ];
   if (descuadre.length) throw new Error(`[capabase] la tabla de rutas y el enrutador no calzan: ${descuadre.join(", ")}`);
 
@@ -251,6 +287,16 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const ruta = resolverRuta(method, segs);
       const pet: Peticion = { req, url, p: ruta?.params ?? {}, ip };
 
+      // ── del operador: fuera de las IP permitidas no existe; después, su propia sesión (nunca la de una empresa) ──
+      if (segs[0] === "plataforma") {
+        app.operadores.exigirIp(ip);
+        if (ruta && !ruta.ruta.sesion) return await operadorSinSesion[claveRuta(ruta.ruta)](pet);
+        const op = await app.operadores.sesion(readCookie(req, COOKIE_OP));
+        if (method !== "GET") exigirMismoOrigen(req, url);
+        if (!ruta) throw new HttpError(404, "Ruta no encontrada");
+        return await conOperador[claveRuta(ruta.ruta)]({ ...pet, op });
+      }
+
       // ── públicas ──
       if (ruta && !ruta.ruta.sesion) return await publicas[claveRuta(ruta.ruta)](pet);
 
@@ -261,10 +307,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const { session: s, sid } = sesion;
 
       // Protección CSRF básica para cookies: las mutaciones deben venir del mismo origen
-      if (method !== "GET" && !bearer) {
-        const origin = req.headers.get("origin");
-        if (origin && new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? url.host)) throw new HttpError(403, "Origen no permitido");
-      }
+      if (method !== "GET" && !bearer) exigirMismoOrigen(req, url);
 
       if (!ruta) throw new HttpError(404, "Ruta no encontrada");
       return await conSesion[claveRuta(ruta.ruta)]({ ...pet, s, sid });

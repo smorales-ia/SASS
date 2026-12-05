@@ -5,7 +5,7 @@
  * correo no viven aquí: son de `botonCorreo` en `avisos/correo.ts` (RF-26).
  */
 
-/** Asunto y cuerpo de un aviso, con sus `{variables}` sin reemplazar */
+/** Asunto y cuerpo de un aviso (o de un correo propio, como `alta_operador`), con sus `{variables}` sin reemplazar */
 export interface TextoAviso {
   asunto: string;
   cuerpo: string;
@@ -87,6 +87,15 @@ export const TEXTOS_AVISOS = {
     cuerpo: "{empresa} pidió el plan {plan}. Coordina el pago y regístralo en la consola: {enlace}.",
   },
 } satisfies Record<string, TextoAviso>;
+
+/**
+ * Correo `alta_operador` (RF-14): el enlace para darse de alta como operador de la plataforma. No es un aviso de una
+ * empresa ni pasa por `avisos`, por eso va fuera de `TEXTOS_AVISOS` (que tiene exactamente los 17 eventos de RF-30).
+ */
+export const TEXTO_ALTA_OPERADOR: TextoAviso = {
+  asunto: "Tu acceso a la consola de {producto}",
+  cuerpo: "Te dieron acceso a la consola de {producto}. Crea tu contraseña y configura tu app de autenticación en {enlace}. Vence en 24 horas.",
+};
 
 /** Un evento de la tabla de RF-30 */
 export type EventoAviso = keyof typeof TEXTOS_AVISOS;

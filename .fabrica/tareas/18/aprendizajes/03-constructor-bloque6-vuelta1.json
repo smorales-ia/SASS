@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T19:45:00Z",
+  "paso": "construccion-bloque-6",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Notas para el constructor", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "util": "si" },
+      { "ruta": "capabase_core/src/auth/intentos.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "filtros por operador", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de cambiar intentos.ts se midió que sus funciones ya aceptan una clave libre: el espacio del operador va como prefijo de la clave y auth/** queda sin tocar.",
+      "solucion": "claveIntentos(email) = `plataforma:<correo>` en capabase_core/src/plataforma/operadores.ts; el límite de usuarios sigue igual (C18 lo prueba).",
+      "firma": "metodo/reusar-antes-de-modificar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-05", "RF-14"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/operadores.test.ts", "extracto": "C18 · límite de intentos propio del operador ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-14 C18",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "decision_tomada",
+      "resumen": "Un challenge firmado de un solo uso sin guardar estado: lleva la huella del último paso TOTP y de los códigos de respaldo; cada ingreso la cambia y la comprobación va dentro del mismo update.",
+      "solucion": "huella(o) en capabase_core/src/plataforma/operadores.ts; segundoPaso compara la huella dentro del mutate de update.",
+      "firma": "api/token-un-solo-uso-por-huella",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/operadores.test.ts", "extracto": "C14 · el challenge es de un solo uso y vence a los 5 minutos ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-14 C14",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: el caso temporal que probó el ayudante se creó con Write y se borró antes de cerrar; ningún archivo se escribió por la terminal.",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "solo los archivos de §4 y la carpeta de la tarea" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

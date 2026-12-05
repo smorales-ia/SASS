@@ -69,6 +69,7 @@ import { Suscripciones } from "../plataforma/suscripciones";
 import { cuentaDe } from "../plataforma/cuenta";
 import { exigirCupoMiembros, exigirCupoTrabajos } from "../plataforma/limites";
 import { exigirCuentaActiva } from "../plataforma/solo-lectura";
+import { Operadores } from "../plataforma/operadores";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -138,6 +139,8 @@ export class Capabase {
   private invitaciones: Invitaciones;
   /** Suscripción de cada empresa (`plataforma/suscripciones.ts`) */
   private suscripciones: Suscripciones;
+  /** Operadores de la plataforma (`plataforma/operadores.ts`) */
+  readonly operadores: Operadores;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -159,6 +162,7 @@ export class Capabase {
     this.recuperacion = new Recuperacion({ store: this.store, avisos: this.avisos, sesiones: this.sesiones });
     this.invitaciones = new Invitaciones({ store: this.store, avisos: this.avisos, sesiones: this.sesiones, bitacora: (...a) => this.logOrg(...a), publico: (u) => this.publicUser(u) });
     this.suscripciones = new Suscripciones(this.store);
+    this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret });
     this.ready = this.init();
   }
 
@@ -209,6 +213,7 @@ export class Capabase {
   private async init() {
     this.secret = this.cfg.secret ?? process.env.SESSION_SECRET ?? (await this.loadOrCreateSecret());
     await sembrarPlanes(this.store);
+    await this.operadores.arrancar();
     // Trabajos interrumpidos por un reinicio: quedan en error reintentable
     for (const o of await this.orgs.find()) for (const j of await this.jobs(o.id).find((j) => j.status === "extrayendo" || j.status === "generando")) {
       await this.jobs(o.id).update(j.id, (x) => {

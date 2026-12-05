@@ -9,7 +9,7 @@ export interface Ruta {
   metodo: Metodo;
   /** Segmentos separados por `/`, sin `/` inicial; `:nombre` es un segmento variable */
   patron: string;
-  /** true: exige la sesión de una persona de una empresa */
+  /** true: exige la sesión de una persona de una empresa (con `operador`, la sesión del operador) */
   sesion: boolean;
   /** true: ruta del operador de la plataforma (ni pública ni de sesión de empresa) */
   operador?: boolean;
@@ -17,6 +17,8 @@ export interface Ruta {
 
 const pub = (metodo: Metodo, patron: string): Ruta => ({ metodo, patron, sesion: false });
 const emp = (metodo: Metodo, patron: string): Ruta => ({ metodo, patron, sesion: true });
+/** Ruta del operador (RF-14): `sesion` aquí es la sesión de operador, nunca la de una empresa */
+const opr = (metodo: Metodo, patron: string, sesion: boolean): Ruta => ({ metodo, patron, sesion, operador: true });
 
 export const RUTAS: Ruta[] = [
   // públicas
@@ -88,6 +90,15 @@ export const RUTAS: Ruta[] = [
   emp("POST", "jobs/:id/feedback"),
   emp("POST", "jobs/:id/compare"),
   emp("GET", "jobs/:id/outputs/:salida"),
+  // del operador de la plataforma (RF-14): sin sesión, el alta y la entrada en dos pasos; con su sesión, el resto
+  opr("GET", "plataforma/auth/setup/:token", false),
+  opr("POST", "plataforma/auth/setup/:token", false),
+  opr("POST", "plataforma/auth/login", false),
+  opr("POST", "plataforma/auth/totp", false),
+  opr("POST", "plataforma/auth/logout", false),
+  opr("GET", "plataforma/operators", true),
+  opr("POST", "plataforma/operators", true),
+  opr("DELETE", "plataforma/operators/:id", true),
 ];
 
 /** Clave de una ruta: `"<METODO> <patron>"` */
