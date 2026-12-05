@@ -1,0 +1,31 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": 1,
+  "vuelta": 1,
+  "sha_revisado": "cf13dd92312a18429a25caa4143282f356cbf1ad",
+  "resumen": "Bloque 1/8 (RF-01, RF-02, RF-03). Diff contra origin/dev: 11 archivos de capabase_core (8 de código y README, 3 tests) y la carpeta de la tarea; nada en .claude/, .github/, hooks, scripts de la fábrica, .gitleaksignore, .env*, .data/ ni idea_base/. Sin secretos en líneas agregadas (grep de claves, tokens, Bearer, x-api-key, URLs con credenciales, cadenas de Doppler y Sentry: sin coincidencias; los únicos 'secret' son SESSION_SECRET por nombre, el secreto de prueba literal 'secreto-de-prueba' y 's' en tests, y contraseñas de prueba 'secreta123'). Datos de prueba inventados (@ejemplo.cl, @example.com, 'Empresa Prueba A/B', RUT 11.111.111-1 en una spec de otro bloque). Sin adjuntos en el pedido. Capa de servidor: las 43 rutas con sesion:true pasan por app.session() antes de la acción y las 5 públicas son las de hoy; el chequeo de descuadre al crear los handlers (handler.ts:191-195) impide una acción sin fila en RUTAS o una ruta sin acción; errores al usuario sin stack (handler.ts:227-229). Inyección: el filtro de igualdad en Postgres va con nombre y valor como parámetros (postgres-store.ts:156-160), medido por C6 en los tres stores; las claves del filtro en el motor son literales. Aislamiento: para-empresa.ts filtra get/find/findOne, rechaza insert con otro orgId, comprueba el orgId dentro de la lectura-modificación-escritura de update (sin escribir nada si es ajeno) y no deja mover un registro de empresa; el motor conserva las comprobaciones manuales. Producción: tests sobre MemoryStore, carpetas temporales y PGlite en memoria; ningún id fijo de base ni cadena de conexión. Los criterios por grep (RF-01 C8, RF-02 C11, RF-03 C2) dan el resultado esperado y el código no cambió desde el sha del gate.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/store/file-store.ts",
+      "linea": 143,
+      "detalle": "MemoryStore.insert hace m.set(item.id, …) sin rechazar un id duplicado, así que paraEmpresa(B).collection('jobs').insert({ id: <id de A>, … }) reemplaza en ese store el registro de A por uno con orgId B. FileStore (línea 67) y PostgresStore (líneas 186-189) sí lanzan 'Duplicado'. La barrera de datos/para-empresa.ts (línea 42, raw.insert({ ...item, orgId })) depende de ese comportamiento del store. Hoy no es explotable: los ids los genera el motor con newId() y MemoryStore es solo para pruebas, pero C1-C6 corren también sobre él y la garantía no es la misma en las tres implementaciones.",
+      "sugerencia": "Que MemoryStore.insert lance 'Duplicado: <id>' si m.has(item.id), como los otros dos stores, o que para-empresa.ts compruebe raw.get(item.id) antes de insertar; sumar al test C2 el caso 'insert con el id de un registro de A no lo pisa'. Puede ir en la vuelta 2 o como deuda del bloque de integración."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 64,
+      "detalle": "'GET health' es pública (sin sesión) y devuelve ai: app.gateway.provider, el nombre del proveedor de IA, a cualquier cliente. Preexistente en origin/dev (la fila solo se movió a la tabla; antes línea 63); la regla de la skill reglas-proyecto ('la interfaz no nombra modelos ni proveedores de IA') habla de la pantalla, pero el dato sale por una ruta pública del núcleo que usa el chequeo de salud de Railway.",
+      "sugerencia": "Fuera del alcance del bloque 1 (RF-03 §3 NO: no cambiar el cuerpo de una respuesta). Anotar como pendiente: devolver solo configured: boolean (ya está en packInfo().ai) o quitar el campo, en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/store/postgres-store.ts",
+      "linea": 77,
+      "detalle": "createSchema ejecuta 'create index if not exists … (collection, (data->>'orgId'))' y su par de email (línea 78) de forma perezosa en la primera operación tras desplegar, también en producción, sin 'concurrently': bloquea las escrituras de capabase_entities mientras se construyen y no se deshace solo (los índices quedan). La spec RF-02 §6 lo acepta por el volumen actual (miles de filas) y C8/C9 prueban la idempotencia; no es una pérdida de datos.",
+      "sugerencia": "Dejar en 'Pendientes' del PR que el primer arranque en qa y prd construye dos índices (comprobable con select indexname from pg_indexes where tablename = 'capabase_entities'), para que el responsable lo despliegue en una ventana tranquila."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/store/postgres-store.ts",
+      "linea": 160,
+      "detalle": "findOne con filtro y sin predicado trae todas las filas que calzan y entrega la primera, sin limit 1. Hoy solo se usa con email (unico), asi que devuelve 1 fila; el constructor ya lo anoto.",
+      "sugerencia": "En una tarea futura, pasar un limite interno a select cuando no haya predicado para que findOne no cargue filas de mas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/18/03-construccion.md",
+      "linea": 38,
+      "detalle": "El criterio RF-03 C12 dice «no toque api», pero capabase_core/src/api/handler.ts y rutas.ts si estan en el diff (los pide la propia spec RF-03 §4). La frase es inexacta aunque el codigo es correcto.",
+      "sugerencia": "Corregir la frase a «no toque plantillas, s3-storage ni los tests existentes» en la proxima vuelta o al cerrar el bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 168,
+      "detalle": "init y purgeExpired ahora recorren orgs y abren cada empresa con paraEmpresa: un trabajo o evento huerfano de una empresa ya borrada deja de alcanzarse. Esta documentado y deleteOrg los borra todos, asi que no es regresion hoy.",
+      "sugerencia": "Sin accion en este bloque; si en el futuro se agrega una vista de plataforma sobre datos huerfanos, resolverlo en datos/ y no con store.collection."
+    }
+  ]
+}
