@@ -2,7 +2,7 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "recepcion",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -13,12 +13,170 @@
       "resultado": "iniciada (tanda)",
       "fecha": "2026-12-05T04:15:00.471Z",
       "sesion": "cse_019NUuk9bDrf1XAWGEcQ61RZ"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T04:17:21.830Z",
+      "sesion": "cse_019NUuk9bDrf1XAWGEcQ61RZ"
     }
   ],
   "tanda": {
     "fase": "specs",
-    "rfs": [],
+    "rfs": [
+      "RF-01",
+      "RF-02",
+      "RF-03",
+      "RF-04",
+      "RF-05",
+      "RF-25",
+      "RF-26",
+      "RF-27",
+      "RF-29",
+      "RF-30",
+      "RF-06",
+      "RF-07",
+      "RF-08",
+      "RF-09",
+      "RF-10",
+      "RF-11",
+      "RF-12",
+      "RF-13",
+      "RF-14",
+      "RF-15",
+      "RF-16",
+      "RF-17",
+      "INT-1"
+    ],
     "bloque_actual": 1,
-    "bloques": []
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "aislamiento por empresa",
+        "rfs": [
+          "RF-01",
+          "RF-02",
+          "RF-03"
+        ],
+        "base": true,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 2,
+        "nombre": "sesiones",
+        "rfs": [
+          "RF-04",
+          "RF-05"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 3,
+        "nombre": "avisos y correo",
+        "rfs": [
+          "RF-25",
+          "RF-26",
+          "RF-27",
+          "RF-29",
+          "RF-30"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 4,
+        "nombre": "verificación, recuperación e invitaciones",
+        "rfs": [
+          "RF-06",
+          "RF-07",
+          "RF-08",
+          "RF-09"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 5,
+        "nombre": "planes, límites y estado",
+        "rfs": [
+          "RF-10",
+          "RF-11",
+          "RF-12",
+          "RF-13"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 6,
+        "nombre": "operadores y acceso",
+        "rfs": [
+          "RF-14"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 7,
+        "nombre": "consola y soporte",
+        "rfs": [
+          "RF-15",
+          "RF-16",
+          "RF-17"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 8,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      }
+    ]
   }
 }

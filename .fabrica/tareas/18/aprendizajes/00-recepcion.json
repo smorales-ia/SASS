@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T04:30:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas de Núcleo, Especificación, Capa estructural", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, rutas, interfaces", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "cabecera, tabla de secciones, filas RF", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36, RO-45, RO-86", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 Reglas de negocio, §1.2 a §1.5 (líneas 28-77)", "util": "si" },
+      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4 Las tres tandas", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "índice de secciones (Grep ^#)", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/03-requisitos-para-la-spec.md", "seccion": "tabla de RF", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": ".claude/skills/leer-spec/SKILL.md", "seccion": "Procedimiento por el mapa", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está la pantalla de equipo de cada nicho que la invitación sin contraseña temporal debe no romper",
+        "donde_busco": ["Glob capausuario_nicho_*/app/**/*equipo*", "Grep «equipo» en capausuario_nicho_*/app"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "El texto fijo del mapa de la Spec dice que RF-09 es otro requisito; la fila del mapa dice tokens de un solo uso.",
+      "sintoma": "docs/brain/spec-mapa.md líneas 41-42 atribuyen RF-09 a otro sentido (acceso del tasador, §2.1) que no coincide con la fila 59 de la Spec.",
+      "causa_raiz": "Texto de cabecera del generador que quedó desfasado respecto de la Spec v0.2.0.",
+      "solucion": "Corregir el texto fijo del generador de scripts/brain/spec-mapa.mjs y regenerar el mapa.",
+      "prevencion": "El redactor de la tarea cita la fila del mapa, no la cabecera.",
+      "firma": "spec/mapa-rf-09",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "linea": 41, "extracto": "RF-09 de la Spec = acceso autenticado del tasador (§2.1)" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 59, "extracto": "RF-09 Tokens de un solo uso" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "scripts/brain/spec-mapa.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep «acceso autenticado del tasador» en docs/brain/spec-mapa.md debe dar 0 coincidencias tras regenerar.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
