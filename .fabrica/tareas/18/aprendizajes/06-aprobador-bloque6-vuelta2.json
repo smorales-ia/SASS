@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T20:25:00Z",
+  "paso": "aprobacion-bloque-6",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 6 listo en la vuelta 2: la sesión del operador lleva versionAlta y sesion() la exige; gate verde en 3d170d5, nada fuera de .fabrica después; cuatro revisores en aprobado, solo bajas.",
+      "firma": "factory/aprobacion-medida-en-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show 3d170d5 -- capabase_core/src/plataforma/operadores.ts", "extracto": "if (!p || !op?.activo || p.alta !== (op.versionAlta ?? 0)) throw new HttpError(401, M_SESION);" },
+        { "comando": "git diff --stat 3d170d5..HEAD -- . ':(exclude).fabrica'", "extracto": "sin salida" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 18", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Un arreglo de vuelta 2 que ningún Cn mide queda sin test en el repo (el candado cierra los tests al constructor); la regresión se deja anotada para el probador-rojo de INT-1.",
+      "sintoma": "rev-seguridad y rev-codigo marcan como baja que el caso «reinvitar → cookie vieja 401» solo se probó con un test temporal borrado.",
+      "causa_raiz": "El flujo de vuelta no relanza la etapa 2 para un hueco de la spec que el revisor encontró: el prefijo [probador-rojo] es solo para un test mal escrito, no para uno que falta.",
+      "solucion": "Se aprobó con la prueba temporal informada y se dejó el caso en las notas para INT-1.",
+      "prevencion": "Cuando el aprobador pide un arreglo que ningún Cn cubre, que pueda pedir además un caso nuevo a la etapa 2 (un prefijo [probador-rojo] de alta de test, no solo de corrección), para no dejar la regresión sin red.",
+      "firma": "factory/vuelta-sin-test-del-arreglo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "extracto": "es una regresión sin red" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

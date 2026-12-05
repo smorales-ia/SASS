@@ -2,8 +2,8 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -341,6 +341,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-05T20:15:32.195Z",
       "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T20:16:31.027Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/8 «consola y soporte»: empieza",
+      "fecha": "2026-12-05T20:16:31.073Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
     }
   ],
   "tanda": {
@@ -370,7 +382,7 @@
       "RF-17",
       "INT-1"
     ],
-    "bloque_actual": 6,
+    "bloque_actual": 7,
     "bloques": [
       {
         "k": 1,
@@ -551,8 +563,8 @@
           "RF-14"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -578,12 +590,34 @@
           "RF-17"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/sesiones.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/datos/cobros-plataforma.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/acciones.ts",
+          "capabase_core/src/plataforma/bitacora.ts",
+          "capabase_core/src/plataforma/cobros.ts",
+          "capabase_core/src/plataforma/consola.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/plataforma/operadores.ts",
+          "capabase_core/src/plataforma/planes.ts",
+          "capabase_core/src/plataforma/soporte.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/consola-acciones.test.ts",
+          "capabase_core/test/consola-catalogo.test.ts",
+          "capabase_core/test/consola.test.ts",
+          "capabase_core/test/soporte.test.ts"
+        ]
       },
       {
         "k": 8,
