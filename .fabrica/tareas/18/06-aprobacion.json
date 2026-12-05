@@ -1,9 +1,0 @@
-{
-  "decision": "otra_vuelta",
-  "vuelta": 1,
-  "pendientes": [
-    "[probador-rojo] capabase_core/test/store-filtro.test.ts:202 — leer la forma nueva de app.team: `expect(equipo.miembros.map((u) => u.email)).toEqual([\"ana@example.com\"]);` (RF-08 §3: `GET team` responde `{ miembros, invitaciones }`; RF-06 S10 y la fila `casos-base.ts` de RF-08 §4 ya prevén ajustar a `miembros` la prueba de un bloque anterior que lee `team` como lista; las demás aserciones de C10 sobre `users` no cambian) — verifica: `pnpm --filter @capabase/core test` sale 0 (282/282) y `pnpm typecheck` sale 0, sin TS2339/TS7006 en store-filtro.test.ts:202",
-    "[gate] repetir el gate completo con el ajuste anterior (typecheck, test y build hoy rojos solo por store-filtro.test.ts:202; cierra RF-06 · C17, RF-08 · C22 y RF-08 · C24) y correr los 4 revisores del carril completo (seguridad, código, ux, ui), que en la vuelta 1 se omitieron por el gate rojo — verifica: 04-gate.json con ok: true y los cuatro 05-rev-*.json del bloque 4"
-  ],
-  "descartes": []
-}
