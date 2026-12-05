@@ -32,6 +32,16 @@ Nombres solamente; los valores van en Doppler (o en el panel de Railway), nunca 
 Con `DATABASE_URL` y `STORAGE_S3_BUCKET` definidas el servicio no guarda nada en disco y no necesita volumen (fija
 `SESSION_SECRET`). Con solo una de las dos, el volumen sigue haciendo falta para la otra mitad.
 
+## Índices de Postgres al desplegar
+
+Los índices de `capabase_entities` se crean solos en la primera operación después de arrancar
+(`createSchema` de `capabase_core/src/store/postgres-store.ts`, `create index if not exists`), sin `CONCURRENTLY`:
+con la tabla chica tardan milisegundos, pero bloquean las escrituras mientras se construyen. Si la tabla supera ~1 millón
+de filas, antes de desplegar una versión que agregue un índice, créalo a mano con el mismo nombre y la misma definición
+(`create index concurrently if not exists <mismo nombre> on capabase_entities …`, fuera de una transacción) y comprueba
+que quedó válido (`select indisvalid from pg_index where indexrelid = '<mismo nombre>'::regclass` → `true`; si sale
+`false`, bórralo con `drop index concurrently` y repítelo). Al arrancar, el código lo encuentra y no hace nada.
+
 ## Lo que solo puede hacer el responsable
 
 1. Crear el proyecto en Railway (es de pago según uso) y conectarlo al repo con la app de Railway en GitHub.
