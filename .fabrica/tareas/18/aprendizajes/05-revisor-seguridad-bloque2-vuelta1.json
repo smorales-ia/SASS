@@ -1,0 +1,122 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T17:40:00.000Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-04 §3-§6, RF-05 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/bloques/1/05-rev-seguridad.json", "seccion": "formato y hallazgos previos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45, RO-86", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, plataformas", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA y aperturasFueraDeDatos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué cabecera o posición de x-forwarded-for pone el proxy de Railway y cuál es confiable para la IP del cliente?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "docs/brain/INDICE.md", "capabase_core/README.md"],
+        "respuesta_hallada_en": "No se halló; el hallazgo media queda con la sugerencia genérica (último valor o cabecera que el hosting documente)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El límite de intentos por correo+IP se evade cambiando x-forwarded-for: el handler toma el primer valor, que escribe el cliente.",
+      "sintoma": "RF-05 persiste el conteo en la base con clave sha256(correo|ip), pero la ip sale de x-forwarded-for[0], controlada por el cliente; cada petición con otro valor es una clave nueva y nunca acumula 8 fallos.",
+      "causa_raiz": "Diseño heredado de origin/dev (handler.ts:60, Map en memoria con `${email}|${ip}`) y fijado por la Spec (RF-05 'correo + IP', RF-04 'primer valor de x-forwarded-for'); ninguna spec ni test preguntó qué pasa si la cabecera cambia entre intentos.",
+      "solucion": "Hallazgo media con la razón de descarte posible (preexistente, fijado por la Spec) y la sugerencia: IP del salto del proxy en un solo lugar del handler + un segundo límite solo por correo.",
+      "prevencion": "Cuando una spec use la IP del cliente para una decisión de seguridad (límite, bloqueo, auditoría), debe decir de qué salto se toma y traer un criterio que mande dos valores en x-forwarded-for.",
+      "firma": "api/ip-de-x-forwarded-for-controlada-por-cliente",
+      "alcance": "plataforma:railway",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-05", "RF-04"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 225, "extracto": "const ip = req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"\";" },
+        { "ruta": "capabase_core/src/auth/intentos.ts", "linea": 35, "extracto": "return sha256(`${(email ?? \"\").trim().toLowerCase()}|${ip ?? \"\"}`);" },
+        { "comando": "git show origin/dev:capabase_core/src/api/handler.ts | grep -n x-forwarded-for", "extracto": "60:      const ip = req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test del handler: 8 POST auth/login fallidos con `x-forwarded-for: <ip distinta cada vez>, 10.0.0.1` y luego la contraseña buena → debe responder 429; hoy responde 200.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Una ruta pública que pasa a escribir en la base (logout revoca) queda fuera de la comprobación CSRF, que vive solo en la rama con sesión del handler.",
+      "sintoma": "POST auth/logout (sesion: false) ahora llama a sesiones.revocarToken con el token de la cookie; la comprobación de origen de handler.ts:239-242 solo corre tras validar la sesión.",
+      "causa_raiz": "La protección CSRF está acoplada a la rama 'con sesión' en vez de a 'mutación con cookie'.",
+      "solucion": "Hallazgo baja (SameSite=Lax mitiga; el peor caso es un cierre de sesión forzado).",
+      "prevencion": "Al revisar una ruta pública nueva o modificada, preguntar si escribe algo y si usa la cookie: si ambas, exige la comprobación de origen aunque no exija sesión.",
+      "firma": "api/ruta-publica-con-efecto-sin-csrf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 85, "extracto": "\"POST auth/logout\": async ({ req }) => { await app.sesiones.revocarToken(tokenDe(req, COOKIE));" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 239, "extracto": "if (method !== \"GET\" && !bearer) { const origin = req.headers.get(\"origin\"); ..." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de las acciones de `publicas` en handler.ts que llamen a `app.` con escritura (revocar, insert, update) y comprobar que pasan por la comprobación de origen.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RN-01 aplicada en sesiones: cerrar una sesión ajena, de otra empresa o inexistente responde 404 con el mismo cuerpo y sin escribir nada; el registro de sesión no guarda el token.",
+      "firma": "api/404-uniforme-para-lo-ajeno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-01", "RF-04"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 89, "extracto": "if (!r || r.uid !== s.user.id || r.oid !== s.org.id || !vigente(r, Date.now())) throw new HttpError(404, \"La sesión no existe\");" },
+        { "ruta": "capabase_core/test/sesiones.test.ts", "linea": 249, "extracto": "expect([r1.status, r2.status, r3.status]).toEqual([404, 404, 404]);" },
+        { "ruta": "capabase_core/test/sesiones.test.ts", "linea": 144, "extracto": "expect(JSON.stringify(r)).not.toContain(e.token);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C10 y C1 de capabase_core/test/sesiones.test.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "En git diff, la exclusión ':(exclude).fabrica' solo vale después de '--' junto a las rutas; antes de '--' git la lee como revisión y falla con 'bad revision'.",
+      "sintoma": "`git diff 09b9fd3..HEAD ':(exclude).fabrica' -- capabase_core/src` → fatal: bad revision ':(exclude).fabrica'.",
+      "causa_raiz": "El pathspec mágico va en la parte de rutas del comando, no en la de revisiones.",
+      "solucion": "`git diff <a>..<b> -- <rutas> ':(exclude).fabrica'` o nombrar directamente las carpetas a comparar.",
+      "prevencion": "En la referencia (FA-137) escribir el ejemplo completo con el `--` delante del pathspec de exclusión.",
+      "firma": "git/pathspec-exclude-despues-de-doble-guion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 09b9fd3..HEAD ':(exclude).fabrica' -- capabase_core/src capabase_core/docs", "extracto": "fatal: bad revision ':(exclude).fabrica'" },
+        { "comando": "git diff 09b9fd3..HEAD --stat ':(exclude).fabrica'", "extracto": "11 files changed, 986 insertions(+), 53 deletions(-)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
