@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: RF-01 C9 reescrito: mide líneas con wc y git show rev:ruta, sin la mención de git diff que disparaba FA-137; las 23 specs pasan el validador de ceguera. Respuestas del responsable en el issue #18.",
-    "desde": "2026-12-05T10:00:01.082Z",
-    "ultima": "2026-12-05T10:00:01.082Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -40,6 +36,12 @@
       "etapa": "spec",
       "resultado": "desbloqueada: RF-01 C9 reescrito: mide líneas con wc y git show rev:ruta, sin la mención de git diff que disparaba FA-137; las 23 specs pasan el validador de ceguera. Respuestas del responsable en el issue #18.",
       "fecha": "2026-12-05T10:00:01.082Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T10:10:04.619Z",
+      "sesion": "cse_019NUukA8hhRRM12Y7TLMLdN"
     }
   ],
   "tanda": {
