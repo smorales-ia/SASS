@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T15:00:00Z",
+  "paso": "construccion-bloque-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Desviación avisada casos-base.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-86", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Con un tope de líneas en capabase.ts, pasar las colecciones por empresa a métodos (orgId) y los procesos a JobRef cabe sin crecer: 1492 = dev.",
+      "solucion": "Getters jobs/catalogItems/orgAudit pasan a método (orgId) sobre store.paraEmpresa; patchJob/step/runExtraction/runGeneration/failJob reciben {id, orgId}; purgeExpired une su recorrido de orgs con la poda de bitácora.",
+      "firma": "metodo/tope-de-lineas-con-cableado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01"],
+      "evidencia": [
+        { "comando": "wc -l < capabase_core/src/engine/capabase.ts", "extracto": "1492" },
+        { "comando": "git show origin/dev:capabase_core/src/engine/capabase.ts | wc -l", "extracto": "1492" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-01 C9",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "En un enrutador con mapa de acciones async, 'return await accion()' dentro del try: sin await el rechazo escapa al catch y no sale como HttpError.",
+      "sintoma": "Riesgo detectado al escribir el handler: las acciones son funciones async devueltas desde el try.",
+      "causa_raiz": "Un return de una promesa sin await sale del bloque try antes de que la promesa se rechace.",
+      "solucion": "return await publicas[clave](pet) y return await conSesion[clave]({ ...pet, s }).",
+      "prevencion": "Revisor de código: en un try/catch que traduce errores a respuestas, toda llamada async devuelta lleva await.",
+      "firma": "api/return-await-en-try",
+      "alcance": "plataforma:typescript",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "extracto": "if (ruta && !ruta.ruta.sesion) return await publicas[claveRuta(ruta.ruta)](pet);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "regla de lint @typescript-eslint/return-await (in-try-catch)",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Postgres: data->>$n con el nombre del campo como parámetro exige cast ::text (jsonb ->> unknown es ambiguo entre text e int).",
+      "solucion": "where data->>($n::text) = $m::text; con planes por valor (sentencias sin nombre de pg) el parámetro se pliega a constante y el índice de expresión sirve.",
+      "firma": "api/postgres-jsonb-parametro-campo",
+      "alcance": "plataforma:postgres",
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "extracto": "where += ` and data->>($${params.length - 1}::text) = $${params.length}::text`;" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run store-filtro", "extracto": "C6 · nombre de campo con comilla no rompe la consulta (PostgresStore) pasa" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "decision_tomada",
+      "resumen": "ADR-029 dice que find/findOne cargan la colección completa; RF-02 lo dejó superado y la spec no deja editarlo: queda para el bibliotecario.",
+      "firma": "brain/adr-029-volumen-superado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/brain/decisiones/ADR-029-postgres-store.md" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "extracto": "Editar docs/brain/decisiones/ADR-029-postgres-store.md (decisión histórica, ruta de riesgo alto): su nota de volumen queda superada y se anota en la captura para el bibliotecario." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/decisiones/ADR-029-postgres-store.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

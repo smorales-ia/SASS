@@ -1,7 +1,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { Collection, Entity, Store } from "./store";
+import { type Collection, type Entity, type Filtro, type Predicado, type Store, cumpleFiltro, partirConsulta } from "./store";
 import { HttpError } from "../util/misc";
+import { paraEmpresa } from "../datos/para-empresa";
 
 /**
  * Store en archivos JSON (uno por colección), con escrituras atómicas y
@@ -47,15 +48,16 @@ class FileCollection<T extends Entity> implements Collection<T> {
     return v ? structuredClone(v) : undefined;
   }
 
-  async find(pred?: (item: T) => boolean) {
+  async find(f?: Filtro | Predicado<T>, p?: Predicado<T>) {
+    const { filtro, pred } = partirConsulta(f, p);
     const m = await this.load();
-    const all = [...m.values()];
-    return structuredClone(pred ? all.filter(pred) : all);
+    return structuredClone([...m.values()].filter((x) => cumpleFiltro(x, filtro) && (!pred || pred(x))));
   }
 
-  async findOne(pred: (item: T) => boolean) {
+  async findOne(f: Filtro | Predicado<T>, p?: Predicado<T>) {
+    const { filtro, pred } = partirConsulta(f, p);
     const m = await this.load();
-    for (const v of m.values()) if (pred(v)) return structuredClone(v);
+    for (const v of m.values()) if (cumpleFiltro(v, filtro) && (!pred || pred(v))) return structuredClone(v);
     return undefined;
   }
 
@@ -116,6 +118,9 @@ export class FileStore implements Store {
     }
     return c as unknown as Collection<T>;
   }
+  paraEmpresa(orgId: string) {
+    return paraEmpresa(this, orgId);
+  }
 }
 
 /** Store en memoria para pruebas */
@@ -126,9 +131,13 @@ export class MemoryStore implements Store {
     const m = this.cols.get(name)! as Map<string, T>;
     return {
       get: async (id) => (m.has(id) ? structuredClone(m.get(id)!) : undefined),
-      find: async (pred) => structuredClone([...m.values()].filter((x) => (pred ? pred(x) : true))),
-      findOne: async (pred) => {
-        for (const v of m.values()) if (pred(v)) return structuredClone(v);
+      find: async (f, p) => {
+        const { filtro, pred } = partirConsulta(f, p);
+        return structuredClone([...m.values()].filter((x) => cumpleFiltro(x, filtro) && (!pred || pred(x))));
+      },
+      findOne: async (f, p) => {
+        const { filtro, pred } = partirConsulta(f, p);
+        for (const v of m.values()) if (cumpleFiltro(v, filtro) && (!pred || pred(v))) return structuredClone(v);
         return undefined;
       },
       insert: async (item) => {
@@ -145,5 +154,8 @@ export class MemoryStore implements Store {
       },
       remove: async (id) => m.delete(id),
     };
+  }
+  paraEmpresa(orgId: string) {
+    return paraEmpresa(this, orgId);
   }
 }

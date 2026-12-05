@@ -1,0 +1,97 @@
+/**
+ * Tabla de rutas de la API del núcleo: la única lista de endpoints (Spec RF-03). El enrutador (`handler.ts`)
+ * resuelve cada petición contra ella y la prueba de aislamiento (`capabase_core/test/aislamiento.test.ts`) la
+ * recorre: una ruta con sesión de empresa sin caso, o una pública fuera de la lista permitida, la hace fallar.
+ */
+export type Metodo = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+export interface Ruta {
+  metodo: Metodo;
+  /** Segmentos separados por `/`, sin `/` inicial; `:nombre` es un segmento variable */
+  patron: string;
+  /** true: exige la sesión de una persona de una empresa */
+  sesion: boolean;
+  /** true: ruta del operador de la plataforma (ni pública ni de sesión de empresa) */
+  operador?: boolean;
+}
+
+const pub = (metodo: Metodo, patron: string): Ruta => ({ metodo, patron, sesion: false });
+const emp = (metodo: Metodo, patron: string): Ruta => ({ metodo, patron, sesion: true });
+
+export const RUTAS: Ruta[] = [
+  // públicas
+  pub("GET", "health"),
+  pub("GET", "pack"),
+  pub("POST", "auth/login"),
+  pub("POST", "auth/register"),
+  pub("POST", "auth/logout"),
+  // con sesión de empresa
+  emp("GET", "auth/me"),
+  emp("PATCH", "auth/profile"),
+  emp("GET", "stats"),
+  emp("GET", "team"),
+  emp("POST", "team"),
+  emp("POST", "team/:id/reset-password"),
+  emp("PATCH", "team/:id"),
+  emp("DELETE", "team/:id"),
+  emp("GET", "org/export"),
+  emp("DELETE", "org"),
+  emp("GET", "audit"),
+  emp("GET", "settings"),
+  emp("PATCH", "settings"),
+  emp("GET", "templates"),
+  emp("GET", "templates/:id/docx"),
+  emp("PUT", "templates/:id/docx"),
+  emp("POST", "templates/:id/docx"),
+  emp("DELETE", "templates/:id/docx"),
+  emp("GET", "folder"),
+  emp("GET", "catalogs/:catalogo"),
+  emp("POST", "catalogs/:catalogo"),
+  emp("PATCH", "catalogs/:catalogo/:id"),
+  emp("PUT", "catalogs/:catalogo/:id"),
+  emp("DELETE", "catalogs/:catalogo/:id"),
+  emp("GET", "jobs"),
+  emp("POST", "jobs"),
+  emp("GET", "jobs/:id"),
+  emp("PATCH", "jobs/:id"),
+  emp("DELETE", "jobs/:id"),
+  emp("POST", "jobs/:id/files"),
+  emp("GET", "jobs/:id/files/:archivo"),
+  emp("GET", "jobs/:id/files/:archivo/text"),
+  emp("DELETE", "jobs/:id/files/:archivo"),
+  emp("GET", "jobs/:id/folder"),
+  emp("POST", "jobs/:id/folder/import"),
+  emp("POST", "jobs/:id/process"),
+  emp("PATCH", "jobs/:id/fields"),
+  emp("POST", "jobs/:id/approve"),
+  emp("POST", "jobs/:id/regenerate"),
+  emp("POST", "jobs/:id/cancel"),
+  emp("POST", "jobs/:id/feedback"),
+  emp("POST", "jobs/:id/compare"),
+  emp("GET", "jobs/:id/outputs/:salida"),
+];
+
+/** Clave de una ruta: `"<METODO> <patron>"` */
+export const claveRuta = (r: Pick<Ruta, "metodo" | "patron">) => `${r.metodo} ${r.patron}`;
+
+/**
+ * La ruta de la tabla que corresponde a un método y sus segmentos, con los valores de sus segmentos variables.
+ * Si dos patrones calzan, gana el que tiene más segmentos fijos. `null` = la ruta no existe.
+ */
+export function resolverRuta(metodo: string, segs: string[], rutas: Ruta[] = RUTAS): { ruta: Ruta; params: Record<string, string> } | null {
+  let mejor: { ruta: Ruta; params: Record<string, string>; fijos: number } | null = null;
+  for (const ruta of rutas) {
+    if (ruta.metodo !== metodo) continue;
+    const partes = ruta.patron.split("/");
+    if (partes.length !== segs.length) continue;
+    const params: Record<string, string> = {};
+    let fijos = 0;
+    const calza = partes.every((p, i) => {
+      if (p.startsWith(":")) return segs[i] !== "" && ((params[p.slice(1)] = segs[i]), true);
+      fijos++;
+      return p === segs[i];
+    });
+    if (calza && (!mejor || fijos > mejor.fijos)) mejor = { ruta, params, fijos };
+  }
+  return mejor && { ruta: mejor.ruta, params: mejor.params };
+}

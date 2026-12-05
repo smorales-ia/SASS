@@ -1,5 +1,6 @@
-import type { Collection, Entity, Store } from "./store";
+import { type Collection, type Entity, type Filtro, type Predicado, type Store, partirConsulta } from "./store";
 import { HttpError } from "../util/misc";
+import { paraEmpresa } from "../datos/para-empresa";
 
 /**
  * Cliente SQL mínimo que necesita el store. Lo cumplen tal cual:
@@ -26,10 +27,9 @@ const T = POSTGRES_TABLE;
  * completa en `data jsonb`, clave `(collection, id)`. El esquema se crea solo, de forma perezosa, antes de la primera
  * operación (`ensureSchema()` es idempotente y también se puede llamar a mano al desplegar).
  *
- * Volumen: `find`/`findOne` reciben un predicado de JavaScript, así que cargan la colección completa y filtran en
- * memoria. Alcanza para el volumen actual (miles de filas por colección). Cuando no alcance, el punto de cambio es
- * `PostgresCollection.loadAll`: agregar a la interfaz `Collection` un filtro declarativo (por ejemplo `{ orgId }`) y
- * traducirlo a `where data->>'orgId' = $n` con un índice de expresión.
+ * Volumen: el filtro de igualdad de `find`/`findOne` (`{ orgId }`, `{ email }`, …) va en el `where` como
+ * `data->>$n = $m` (el nombre del campo es un parámetro, nunca texto armado en el SQL), con índices de expresión para
+ * `orgId` y `email`. El predicado de JavaScript, si lo hay, se aplica después sobre las filas que el filtro dejó.
  */
 export class PostgresStore implements Store {
   private cols = new Map<string, PostgresCollection<Entity>>();
@@ -45,6 +45,10 @@ export class PostgresStore implements Store {
       this.cols.set(name, c);
     }
     return c as unknown as Collection<U>;
+  }
+
+  paraEmpresa(orgId: string) {
+    return paraEmpresa(this, orgId);
   }
 
   /** Crea la tabla y su índice si no existen. Idempotente; se ejecuta solo una vez por instancia si sale bien. */
@@ -69,6 +73,9 @@ export class PostgresStore implements Store {
       primary key (collection, id)
     )`);
     await q(`create index if not exists ${T}_collection_idx on ${T} (collection, created_at)`);
+    // Índices de expresión del filtro de igualdad (también en una base creada con el esquema anterior)
+    await q(`create index if not exists ${T}_org_idx on ${T} (collection, (data->>'orgId'))`);
+    await q(`create index if not exists ${T}_email_idx on ${T} (collection, (data->>'email'))`);
     // En Supabase el esquema public queda expuesto por la API de datos: RLS sin políticas lo cierra a anon/authenticated.
     // El dueño de la tabla (la conexión del servidor) no queda afectado. Si no somos dueños, se omite.
     await ignoreCodes(this.client.query(`alter table ${T} enable row level security`), ["42501"]);
@@ -141,10 +148,16 @@ class PostgresCollection<U extends Entity> implements Collection<U> {
     return this.store.client;
   }
 
-  /** Punto único de lectura masiva: aquí se agregaría el filtro en SQL cuando el volumen lo pida. */
-  private async loadAll(): Promise<U[]> {
+  /** Punto único de lectura masiva: el filtro de igualdad va en el `where`, con nombres y valores como parámetros. */
+  private async select(filtro: Filtro): Promise<U[]> {
     const db = await this.db();
-    const { rows } = await db.query(`select data from ${T} where collection = $1 order by created_at, id`, [this.name]);
+    const params: unknown[] = [this.name];
+    let where = "collection = $1";
+    for (const [campo, valor] of Object.entries(filtro)) {
+      params.push(campo, valor);
+      where += ` and data->>($${params.length - 1}::text) = $${params.length}::text`;
+    }
+    const { rows } = await db.query(`select data from ${T} where ${where} order by created_at, id`, params);
     return rows.map((r) => fromRow<U>(r));
   }
 
@@ -154,13 +167,16 @@ class PostgresCollection<U extends Entity> implements Collection<U> {
     return rows[0] ? fromRow<U>(rows[0]) : undefined;
   }
 
-  async find(pred?: (item: U) => boolean) {
-    const all = await this.loadAll();
-    return pred ? all.filter(pred) : all;
+  async find(f?: Filtro | Predicado<U>, p?: Predicado<U>) {
+    const { filtro, pred } = partirConsulta(f, p);
+    const rows = await this.select(filtro);
+    return pred ? rows.filter(pred) : rows;
   }
 
-  async findOne(pred: (item: U) => boolean) {
-    return (await this.loadAll()).find(pred);
+  async findOne(f: Filtro | Predicado<U>, p?: Predicado<U>) {
+    const { filtro, pred } = partirConsulta(f, p);
+    const rows = await this.select(filtro);
+    return pred ? rows.find(pred) : rows[0];
   }
 
   async insert(item: U) {
