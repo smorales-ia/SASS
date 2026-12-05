@@ -35,6 +35,7 @@ organización a una persona de otra.
 | Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
 | Sesiones | un registro por cada ingreso o registro: persona, organización, fechas de inicio, vencimiento, último uso (actualizado como mucho cada 5 minutos) y cierre, dirección IP y dispositivo resumido (navegador y sistema, no el texto completo del navegador); **sin** el token | colección `sesiones` |
 | Avisos | un registro por aviso y canal (en la aplicación o por correo): persona destinataria, evento, estado (leído, enviado, pendiente o fallido), intentos de envío, asunto y texto del aviso (con los nombres de personas, de la organización o el monto que el texto lleve), fechas y el último error de envío. Los correos con un enlace de un solo uso (confirmar el correo, crear una contraseña nueva, invitación) se guardan **sin** el enlace, y el de una invitación sin el correo de la persona invitada | colección `avisos` |
+| Suscripción | una por organización: plan, estado de la cuenta (en prueba, activa, con pago pendiente o suspendida), fin de la prueba, inicio y fin del período en curso y, si está suspendida, el motivo (fin de la prueba, impago, decisión de un operador o cancelación); **sin** datos de personas | colección `suscripciones` |
 | Cobros | un registro por cobro de la organización: monto en pesos como texto exacto, estado (pagado, pendiente, rechazado o anulado), proveedor, fecha, período, medio de pago, el id del operador que lo registró y el folio de su factura | colección `cobros` |
 | Facturas | el PDF de la factura de un cobro que sube un operador | `plataforma/facturas/<id del cobro>.pdf` |
 | Bitácora de plataforma | un registro por acción de un operador de la consola: id del operador, acción, id de la organización (si la hay), motivo escrito por el operador, detalle con ids (de la organización, el cobro, el aviso, el plan o el operador) y fecha; **sin** correos ni nombres de personas de la organización ni enlaces | colección `bitacora_plataforma` |
@@ -131,7 +132,7 @@ Con la confirmación correcta, el núcleo:
 2. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
    organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede volver a entrar.
 3. Borra los trabajos, los mantenedores, la bitácora y los avisos de la organización (todos los registros de la
-   colección `avisos`, de la aplicación y de correo).
+   colección `avisos`, de la aplicación y de correo), y su suscripción (el registro de la colección `suscripciones`).
 4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
 5. Borra la cookie de sesión de quien hizo la baja.
 
