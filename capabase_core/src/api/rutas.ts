@@ -28,6 +28,10 @@ export const RUTAS: Ruta[] = [
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("PATCH", "auth/profile"),
+  emp("POST", "auth/password"),
+  emp("GET", "auth/sessions"),
+  emp("DELETE", "auth/sessions/:id"),
+  emp("POST", "auth/sessions/close-others"),
   emp("GET", "stats"),
   emp("GET", "team"),
   emp("POST", "team"),

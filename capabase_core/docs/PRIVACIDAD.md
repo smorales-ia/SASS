@@ -28,6 +28,7 @@ organización a una persona de otra.
 | Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
 | Trabajos | nombre, plantilla, archivos cargados (metadatos), datos leídos con su origen, cita y confianza, correcciones de la revisión humana con su historial, avisos de validación, documentos generados, cotejos, valoración y la bitácora del trabajo | colección `jobs` |
 | Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
+| Sesiones | un registro por cada ingreso o registro: persona, organización, fechas de inicio, vencimiento, último uso (actualizado como mucho cada 5 minutos) y cierre, dirección IP y dispositivo resumido (navegador y sistema, no el texto completo del navegador); **sin** el token | colección `sesiones` |
 | Archivos originales | cada archivo cargado en un trabajo | `orgs/<orgId>/trabajos/<id>/fuentes/` |
 | Texto leído | copia del texto extraído de cada archivo, para no volver a leerlo | `orgs/<orgId>/trabajos/<id>/textos/` |
 | Documentos generados | Word o borrador en formato de bloques | `orgs/<orgId>/trabajos/<id>/salidas/` |
@@ -39,16 +40,21 @@ archivos en el `FileStorage` configurado (`.data/archivos/` en el adaptador loca
 una base de datos o un almacenamiento administrado sin cambiar estas reglas (ADR-017).
 
 Datos que guarda el servidor y no son de una organización: el secreto que firma las sesiones (`.data/secret.key`,
-salvo que venga en `SESSION_SECRET`) y, solo en memoria y por 15 minutos, el conteo de intentos fallidos de ingreso
-por correo y dirección IP para frenar ataques de fuerza bruta.
+salvo que venga en `SESSION_SECRET`) y el conteo de intentos fallidos de ingreso, en la colección `intentos`, para
+frenar ataques de fuerza bruta: cada registro se identifica con la huella SHA-256 del correo y la dirección IP (no
+guarda ni el correo ni la IP en claro) y lleva solo el número de fallos y sus fechas. 8 fallos en 15 minutos bloquean
+esa combinación por 15 minutos; un ingreso correcto borra su registro. El conteo es el mismo para todos los servidores
+que usan la misma base.
 
 ## 3. Qué NO se guarda
 
 - **Contraseñas en claro:** solo se guarda su huella irreversible. Las contraseñas temporales de una invitación o de
   un restablecimiento se muestran una sola vez al admin y no quedan en ningún registro.
 - **Tokens de sesión:** se firman con el secreto del servidor y viajan en una cookie `HttpOnly` (`SameSite=Lax`,
-  `Secure` en producción) que vence a los 14 días. El servidor no guarda una lista de tokens: un token vale mientras
-  su persona y su organización existan y no haya vencido.
+  `Secure` en producción) que vence a los 14 días. El servidor guarda un registro por sesión en la colección
+  `sesiones`, sin el token, y un token vale mientras su sesión exista y no esté revocada ni vencida (y su persona siga
+  en la organización). Una sesión se revoca al salir, al cerrarla desde la lista de sesiones, al cambiar la contraseña
+  (se cierran las demás) o al quitar a la persona del equipo.
 - **Contraseñas, huellas ni tokens en la bitácora ni en la exportación.**
 - **Datos inventados:** lo que no está en los documentos queda vacío (ADR-010).
 
@@ -110,8 +116,8 @@ Un admin da de baja la organización con `DELETE /api/org` y el cuerpo `{ "confi
 Con la confirmación correcta, el núcleo:
 
 1. Cancela los trabajos en curso.
-2. Borra las personas y la organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede
-   volver a entrar.
+2. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
+   organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede volver a entrar.
 3. Borra los trabajos, los mantenedores y la bitácora de la organización.
 4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
 5. Borra la cookie de sesión de quien hizo la baja.

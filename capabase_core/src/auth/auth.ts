@@ -17,8 +17,12 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return key.length === expected.length && timingSafeEqual(key, expected);
 }
 
-/** Token de sesión firmado: base64url(payload).firma */
+/**
+ * Token firmado: base64url(payload).firma. `verifyToken` solo comprueba la firma y `exp`; el token de usuario además
+ * lleva `sid` (id de su registro de sesión) y lo valida `auth/sesiones.ts`.
+ */
 export interface TokenPayload {
+  sid?: string;
   uid: string;
   oid: string;
   exp: number; // epoch ms

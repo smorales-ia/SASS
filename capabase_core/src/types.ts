@@ -484,6 +484,37 @@ export interface Session {
   org: Org;
 }
 
+/**
+ * Registro de una sesión de usuario en el servidor (colección `sesiones`, `capabase_core/src/auth/sesiones.ts`).
+ * Nunca guarda el token: el token firmado lleva su `id` como `sid`. Fechas ISO 8601 en UTC.
+ */
+export interface RegistroSesion {
+  id: string;
+  uid: string;
+  oid: string;
+  creada: string;
+  /** creada + la duración de la sesión (14 días por defecto); no se extiende con el uso */
+  expira: string;
+  /** se escribe como mucho una vez cada 5 minutos */
+  ultimoUso: string;
+  /** primer valor de `x-forwarded-for` */
+  ip: string;
+  /** dispositivo resumido del `User-Agent` (navegador y sistema), no el texto completo */
+  agente: string;
+  /** cuándo se cerró la sesión; `null` mientras siga abierta */
+  revocada: string | null;
+}
+
+/** Una sesión vigente en `GET auth/sessions` */
+export interface SesionActiva {
+  id: string;
+  dispositivo: string;
+  ip: string;
+  ultimoUso: string;
+  /** true: es la sesión con la que se hizo la consulta */
+  actual: boolean;
+}
+
 // ───────────────────────── Documento renderizable ─────────────────────────
 
 export type InlineRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean };

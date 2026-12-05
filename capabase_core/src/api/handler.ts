@@ -54,7 +54,14 @@ interface Peticion {
   p: Record<string, string>;
   ip: string;
 }
+/** Lo que recibe la acción de una ruta con sesión: además, la sesión y el id de su registro (`sid`) */
+type ConSesion = Peticion & { s: Session; sid: string };
 type Accion<X> = (x: X) => Response | Promise<Response>;
+
+/** Token de la petición: `Authorization: Bearer` o la cookie de sesión */
+function tokenDe(req: Request, cookie: string): string | null {
+  return req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || readCookie(req, cookie);
+}
 
 export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PATCH: Handler; PUT: Handler; DELETE: Handler } {
   const COOKIE = sessionCookieName(app.pack.id);
@@ -65,30 +72,42 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET pack": () => json(app.packInfo()),
     "POST auth/login": async ({ req, ip }) => {
       const b = await body<{ email: string; password: string }>(req);
-      const { token, session } = await app.login(b.email, b.password, ip);
+      const { token, session } = await app.login(b.email, b.password, ip, req.headers.get("user-agent") ?? "");
       return json(session, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
-    "POST auth/register": async ({ req }) => {
+    "POST auth/register": async ({ req, ip }) => {
       if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
       const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);
-      const { token, session } = await app.register(b);
+      const { token, session } = await app.register(b, { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
-    "POST auth/logout": () => json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) }),
+    // Salir no exige sesión: revoca la del token que trae, si vale, y borra la cookie
+    "POST auth/logout": async ({ req }) => {
+      await app.sesiones.revocarToken(tokenDe(req, COOKIE));
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
+    },
   };
 
-  const subirPlantilla: Accion<Peticion & { s: Session }> = async ({ req, s, p }) => {
+  const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
     const form = await req.formData();
     const f = form.get("file");
     if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el archivo Word");
     return json(await app.setTemplateDocx(s, p.id, Buffer.from(await f.arrayBuffer())));
   };
-  const editarItem: Accion<Peticion & { s: Session }> = async ({ req, s, p }) => json(await app.updateCatalogItem(s, p.catalogo, p.id, await body(req)));
+  const editarItem: Accion<ConSesion> = async ({ req, s, p }) => json(await app.updateCatalogItem(s, p.catalogo, p.id, await body(req)));
 
   // ── con sesión de empresa (las de `RUTAS` con `sesion: true`) ──
-  const conSesion: Record<string, Accion<Peticion & { s: Session }>> = {
+  const conSesion: Record<string, Accion<ConSesion>> = {
     "GET auth/me": ({ s }) => json(s),
-    "PATCH auth/profile": async ({ req, s }) => json(await app.updateProfile(s, await body(req))),
+    "PATCH auth/profile": async ({ req, s, sid }) => json(await app.updateProfile(s, await body(req), sid)),
+    "POST auth/password": async ({ req, s, sid }) => {
+      const b = await body<{ current?: unknown; next?: unknown }>(req);
+      await app.changePassword(s, { current: String(b.current ?? ""), next: String(b.next ?? "") }, sid);
+      return json({ ok: true });
+    },
+    "GET auth/sessions": async ({ s, sid }) => json(await app.sesiones.listar(s, sid)),
+    "DELETE auth/sessions/:id": async ({ s, p }) => (await app.sesiones.revocar(s, p.id), json({ ok: true })),
+    "POST auth/sessions/close-others": async ({ s, sid }) => (await app.sesiones.revocarOtras(s.user.id, sid), json({ ok: true })),
     "GET stats": async ({ s }) => json(await app.stats(s)),
     "GET team": async ({ s }) => json(await app.team(s)),
     "POST team": async ({ req, s }) => json(await app.invite(s, await body(req)), 201),
@@ -212,8 +231,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
 
       // ── con sesión ──
       const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-      const s: Session | null = await app.session(bearer || readCookie(req, COOKIE));
-      if (!s) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+      const sesion = await app.sessionWithId(tokenDe(req, COOKIE));
+      if (!sesion) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+      const { session: s, sid } = sesion;
 
       // Protección CSRF básica para cookies: las mutaciones deben venir del mismo origen
       if (method !== "GET" && !bearer) {
@@ -222,7 +242,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       }
 
       if (!ruta) throw new HttpError(404, "Ruta no encontrada");
-      return await conSesion[claveRuta(ruta.ruta)]({ ...pet, s });
+      return await conSesion[claveRuta(ruta.ruta)]({ ...pet, s, sid });
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
       console.error("[capabase] error inesperado:", e);

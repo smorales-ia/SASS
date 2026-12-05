@@ -49,7 +49,9 @@ import { isSupported, readDocument } from "../readers";
 import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
-import { hashPassword, randomPassword, signToken, verifyPassword, verifyToken } from "../auth/auth";
+import { hashPassword, randomPassword, verifyPassword } from "../auth/auth";
+import { Sesiones } from "../auth/sesiones";
+import { Intentos } from "../auth/intentos";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -101,7 +103,10 @@ export class Capabase {
   private ready: Promise<void>;
   private limit = createLimiter(2);
   private cancelled = new Set<string>();
-  private loginAttempts = new Map<string, { count: number; until: number }>();
+  /** Sesiones de usuario en el servidor (`auth/sesiones.ts`) */
+  readonly sesiones: Sesiones;
+  /** Límite de intentos de ingreso (`auth/intentos.ts`) */
+  private intentos: Intentos;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -115,6 +120,8 @@ export class Capabase {
     this.gateway = cfg.gateway ?? gatewayFromEnv();
     this.maxFileBytes = cfg.maxFileBytes ?? 25 * 1024 * 1024;
     this.sessionMs = (cfg.sessionDays ?? 14) * 86_400_000;
+    this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs);
+    this.intentos = new Intentos(this.store);
     this.ready = this.init();
   }
 
@@ -235,12 +242,14 @@ export class Capabase {
     return rest;
   }
 
-  async register(input: { orgName: string; name: string; email: string; password: string }): Promise<{ token: string; session: Session }> {
+  /** Crea la cuenta y su primera sesión. `origen`: IP y `User-Agent` de quien se registra (registro de sesión) */
+  async register(input: { orgName: string; name: string; email: string; password: string }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    return this.createAccount(input);
+    const { user, org } = await this.createAccount(input);
+    return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org } };
   }
 
-  private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ token: string; session: Session }> {
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ user: User; org: Org }> {
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if ((input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
@@ -251,66 +260,71 @@ export class Capabase {
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
     await this.logOrg(org.id, email, "organización creada", org.name);
-    return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
+    return { user, org };
   }
 
-  private tokenFor(u: User) {
-    return signToken({ uid: u.id, oid: u.orgId, exp: Date.now() + this.sessionMs }, this.secret);
-  }
-
-  async login(emailIn: string, password: string, ip = ""): Promise<{ token: string; session: Session }> {
+  /** `agente`: el `User-Agent` de quien entra (el registro de sesión guarda solo su resumen) */
+  async login(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session }> {
     await this.ready;
     const email = (emailIn ?? "").trim().toLowerCase();
-    const key = `${email}|${ip}`;
-    const att = this.loginAttempts.get(key);
-    if (att && att.count >= 8 && att.until > Date.now()) throw new HttpError(429, "Demasiados intentos. Espera unos minutos y vuelve a intentar.");
+    await this.intentos.comprobar(email, ip);
     const user = await this.users.findOne({ email });
     const ok = user ? await verifyPassword(password ?? "", user.passwordHash) : false;
     if (!user || !ok) {
-      const cur = att && att.until > Date.now() ? att : { count: 0, until: Date.now() + 15 * 60_000 };
-      this.loginAttempts.set(key, { count: cur.count + 1, until: cur.until });
+      await this.intentos.fallo(email, ip);
       if (user) await this.logOrg(user.orgId, email, "inicio de sesión fallido").catch(() => undefined);
       throw new HttpError(401, "El correo o la contraseña no coinciden");
     }
-    this.loginAttempts.delete(key);
+    await this.intentos.limpiar(email, ip);
     await this.users.update(user.id, (u) => {
       u.lastLoginAt = nowIso();
     });
     const org = (await this.orgs.get(user.orgId))!;
     await this.logOrg(org.id, email, "inicio de sesión");
-    return { token: this.tokenFor(user), session: { user: this.publicUser(user), org } };
+    return { token: await this.sesiones.crear(user, { ip, agente }), session: { user: this.publicUser(user), org } };
   }
 
   async session(token: string | null | undefined): Promise<Session | null> {
+    return (await this.sessionWithId(token))?.session ?? null;
+  }
+
+  /** La sesión de un token y el id de su registro (`sid`); la validación del token vive en `auth/sesiones.ts` */
+  async sessionWithId(token: string | null | undefined): Promise<{ session: Session; sid: string } | null> {
     await this.ready;
-    const p = verifyToken(token, this.secret);
+    const p = await this.sesiones.validar(token);
     if (!p) return null;
     const user = await this.users.get(p.uid);
     if (!user || user.orgId !== p.oid) return null;
     const org = await this.orgs.get(user.orgId);
     if (!org) return null;
-    return { user: this.publicUser(user), org };
+    return { session: { user: this.publicUser(user), org }, sid: p.sid };
   }
 
   requireRole(s: Session, role: Role) {
     if (ROLE_RANK[s.user.role] < ROLE_RANK[role]) throw new HttpError(403, "Tu rol no permite esta acción");
   }
 
-  async updateProfile(s: Session, input: { name?: string; password?: string; currentPassword?: string }) {
-    return this.users.update(s.user.id, (u) => {
-      if (input.name !== undefined) u.name = input.name.trim() || u.name;
-    }).then(async (u) => {
-      if (input.password) {
-        if (input.password.length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
-        if (!(await verifyPassword(input.currentPassword ?? "", u.passwordHash))) throw new HttpError(400, "La contraseña actual no coincide");
-        const hash = await hashPassword(input.password);
-        u = await this.users.update(u.id, (x) => {
-          x.passwordHash = hash;
-        });
-        await this.logOrg(u.orgId, u.email, "contraseña cambiada");
-      }
-      return this.publicUser(u);
+  /** `sid`: la sesión desde la que se cambia la contraseña (sigue abierta; las demás se cierran) */
+  async updateProfile(s: Session, input: { name?: string; password?: string; currentPassword?: string }, sid?: string) {
+    const u = await this.users.update(s.user.id, (x) => {
+      if (input.name !== undefined) x.name = input.name.trim() || x.name;
     });
+    if (!input.password) return this.publicUser(u);
+    return this.changePassword(s, { current: input.currentPassword ?? "", next: input.password }, sid);
+  }
+
+  /** Cambia la contraseña de quien tiene la sesión y cierra sus demás sesiones (`POST auth/password` y el perfil) */
+  async changePassword(s: Session, input: { current: string; next: string }, sid?: string): Promise<PublicUser> {
+    if ((input.next ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
+    const u = await this.users.get(s.user.id);
+    if (!u || !(await verifyPassword(input.current ?? "", u.passwordHash))) throw new HttpError(400, "La contraseña actual no coincide");
+    const hash = await hashPassword(input.next);
+    const updated = await this.users.update(u.id, (x) => {
+      x.passwordHash = hash;
+    });
+    await this.logOrg(u.orgId, u.email, "contraseña cambiada");
+    await this.sesiones.revocarOtras(u.id, sid);
+    return this.publicUser(updated);
   }
 
   // ───────────────────────── equipo y ajustes ─────────────────────────
@@ -360,6 +374,7 @@ export class Capabase {
     const u = await this.users.get(userId);
     if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
     await this.users.remove(userId);
+    await this.sesiones.revocarTodas(userId);
     await this.logOrg(s.org.id, s.user.email, "persona quitada", u.email);
   }
 
@@ -1357,7 +1372,7 @@ export class Capabase {
   }
 
   /**
-   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas, la organización
+   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas y sus sesiones, la organización
    * y todos sus archivos. Exige escribir el nombre exacto de la organización como confirmación.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
@@ -1371,6 +1386,7 @@ export class Capabase {
     for (const j of jobs) this.cancelled.add(j.id);
     // Primero se cierra el acceso (sin persona ni organización, ningún token vale)
     for (const u of await this.users.find({ orgId: org.id })) await this.users.remove(u.id);
+    await this.sesiones.borrarDeEmpresa(org.id);
     await this.orgs.remove(org.id);
     for (const j of jobs) await this.jobs(org.id).remove(j.id);
     for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
