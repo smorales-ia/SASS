@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T19:00:00Z",
+  "paso": "pruebas-bloque-4",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "casosBase, PUBLICAS_PERMITIDAS, armarMundo", "util": "si" },
+      { "ruta": "capabase_core/test/privacidad.test.ts", "seccion": "seedOrg y casos que invitaban", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/bloques/3/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec cambia la forma de `app.team` (a `{ miembros, invitaciones }`) pero no lista `store-filtro.test.ts`, que lo lee como lista.",
+      "sintoma": "`capabase_core/test/store-filtro.test.ts:198` hace `equipo.map(...)` sobre `app.team(...)`; con la forma nueva queda en rojo y está fuera de §4.",
+      "causa_raiz": "La spec midió los usos de `team` en `core.test.ts` y `privacidad.test.ts` pero no buscó todos los tests que lo llaman.",
+      "solucion": "Avisarlo en 02-pruebas.md para que la dirección lo sume a §4 o decida la forma de `team` del motor.",
+      "prevencion": "Que el redactor de spec haga Grep de cada firma que cambia sobre todo `capabase_core/test/` y liste cada test afectado en §4.",
+      "firma": "spec/cambio-de-firma-sin-grep-de-todos-los-tests",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rn \"app.team(\" capabase_core/test", "extracto": "capabase_core/test/store-filtro.test.ts:198: const equipo = await app.team(regA.session);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Los tests existentes que dependen de un envío de correo con token (invitación) lo leen de un espía de `app.correo.enviar` con espera acotada, porque el motor no expone el token.",
+      "sintoma": "`core.test.ts` y `privacidad.test.ts` necesitan aceptar una invitación sin un doble de correo inyectado en `CapabaseConfig`.",
+      "causa_raiz": "El token solo viaja en el correo (RF-09); esos tests construyen `Capabase` sin `correo`.",
+      "solucion": "`vi.spyOn(app.correo, \"enviar\")` (objeto plano compartido con `Avisos`) y un bucle de espera de hasta 1 s sobre `mock.calls`.",
+      "prevencion": "Documentar en la spec que `app.correo` es el mismo objeto que usa `Avisos`, para que los tests sepan que el espía vale.",
+      "firma": "tests/token-solo-en-el-correo-espia-del-adaptador",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/core.test.ts test/privacidad.test.ts", "extracto": "TypeError: Cannot read properties of undefined (reading '0')" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "Con `vi.useFakeTimers({ toFake: [\"Date\"] })` los tests miden esperas reales con `performance.now()` y `setTimeout` sin tocar el reloj simulado.",
+      "sintoma": "Los envíos de correo son asíncronos y los criterios con reloj fijo no pueden usar `Date.now()` para acotar una espera.",
+      "causa_raiz": "El reloj simulado congela `Date`, así que un bucle de espera basado en `Date.now()` nunca vence.",
+      "solucion": "Acotar la espera con `performance.now()` (no simulado) y esperar un instante extra para detectar envíos de más.",
+      "prevencion": "Un ayudante común de espera en el molde de tests de avisos.",
+      "firma": "tests/espera-real-con-reloj-simulado-de-date",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/recuperacion.test.ts", "extracto": "expected +0 to be 1 // Object.is equality" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

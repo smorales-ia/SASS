@@ -110,7 +110,6 @@ const casosBase: Caso[] = [
   { clave: "GET stats", tipo: "propio", lectura: true, peticion: () => ({ path: "stats" }) },
   { clave: "GET team", tipo: "propio", lectura: true, peticion: () => ({ path: "team" }) },
   { clave: "POST team", tipo: "propio", peticion: () => ({ path: "team", body: { email: "nuevo-b@ejemplo.cl", role: "lector" } }) },
-  { clave: "POST team/:id/reset-password", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}/reset-password`, body: {} }) },
   { clave: "PATCH team/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}`, body: { role: "lector" } }) },
   { clave: "DELETE team/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}` }) },
   { clave: "GET org/export", tipo: "propio", lectura: true, peticion: () => ({ path: "org/export" }) },
@@ -258,6 +257,10 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
     const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0];
     expect(cookie.startsWith(`${cookieName}=`)).toBe(true);
     const session = (await app.session(decodeURIComponent(cookie.slice(cookieName.length + 1))))!;
+    // una cuenta nueva nace sin verificar y sin verificar no puede invitar (RF-06): la matriz parte de admins verificados
+    await store.collection<{ id: string; correoVerificado?: boolean }>("users").update(session.user.id, (u) => {
+      u.correoVerificado = true;
+    });
     return { cookie, session };
   };
   const a = await registrar("Empresa Prueba A", "admin-a@ejemplo.cl");
@@ -338,10 +341,13 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
 }
 
 // ───────────── la matriz, con los dos stores ─────────────
-const PUBLICAS_PERMITIDAS = ["GET health", "GET pack", "POST auth/login", "POST auth/register", "POST auth/logout"];
+const PUBLICAS_PERMITIDAS = [
+  "GET health", "GET pack", "POST auth/login", "POST auth/register", "POST auth/logout",
+  "POST auth/verify", "POST auth/forgot", "POST auth/reset", "GET auth/invitation/:token", "POST auth/invitation/:token/accept",
+];
 
 const CON_SESION = [
-  "GET auth/me", "PATCH auth/profile", "GET stats", "GET team", "POST team", "POST team/:id/reset-password", "PATCH team/:id", "DELETE team/:id",
+  "GET auth/me", "PATCH auth/profile", "GET stats", "GET team", "POST team", "POST team/:id/reset-link", "POST team/invitations/:id/resend", "DELETE team/invitations/:id", "POST auth/verify/resend", "PATCH team/:id", "DELETE team/:id",
   "GET org/export", "DELETE org", "GET audit", "GET settings", "PATCH settings", "GET templates", "GET templates/:id/docx", "PUT templates/:id/docx",
   "POST templates/:id/docx", "DELETE templates/:id/docx", "GET folder", "GET catalogs/:catalogo", "POST catalogs/:catalogo", "PATCH catalogs/:catalogo/:id",
   "PUT catalogs/:catalogo/:id", "DELETE catalogs/:catalogo/:id", "GET jobs", "POST jobs", "GET jobs/:id", "PATCH jobs/:id", "DELETE jobs/:id",

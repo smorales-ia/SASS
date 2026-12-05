@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -68,13 +68,42 @@ async function processedJob(app: Capabase, s: Session, name: string) {
   return waitFor(app, s, job.id, ["generada", "error_generacion", "error_extraccion"]);
 }
 
-/** Organización con admin, un editor y un trabajo procesado */
+const ENLACE_INVITACION = /\/acceso\/invitacion\?t=([A-Za-z0-9_-]{43})/;
+
+/**
+ * El admin confirma su correo (sin eso no puede invitar), invita con `app.invite` y la persona acepta con el enlace
+ * del correo (que se lee de un espía de `Correo.enviar`). Devuelve la sesión nueva del admin, la invitación y el token.
+ */
+async function invitarYAceptar(app: Capabase, adminEmail: string, adminPassword: string, input: { email: string; name?: string; role: "admin" | "editor" | "lector" }, password: string) {
+  const users = app.store.collection<any>("users");
+  const [u] = await users.find({ email: adminEmail });
+  await users.update(u.id, (x) => {
+    x.correoVerificado = true;
+  });
+  const admin = (await app.login(adminEmail, adminPassword)).session;
+  const enviar = vi.spyOn(app.correo, "enviar").mockResolvedValue(undefined);
+  try {
+    const invitacion = await app.invite(admin, input);
+    for (let i = 0; i < 100 && enviar.mock.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    const token = enviar.mock.calls[enviar.mock.calls.length - 1][0].texto.match(ENLACE_INVITACION)![1];
+    const res = await createHandlers(app).POST(
+      new Request(`http://localhost/api/auth/invitation/${token}/accept`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: input.name ?? "", password }) }),
+      { params: Promise.resolve({ path: ["auth", "invitation", token, "accept"] }) },
+    );
+    expect(res.status).toBe(201);
+    return { admin, invitacion, token };
+  } finally {
+    enviar.mockRestore();
+  }
+}
+
+/** Organización con admin, un editor (que entró con una invitación aceptada) y un trabajo procesado */
 async function seedOrg(app: Capabase, orgName: string, adminEmail: string, editorEmail: string) {
-  const { session: admin, token } = await app.register({ orgName, name: "Admin", email: adminEmail, password: "secreta123" });
-  const inv = await app.invite(admin, { email: editorEmail, role: "editor" });
-  const ed = await app.login(editorEmail, inv.temporaryPassword);
+  const { token } = await app.register({ orgName, name: "Admin", email: adminEmail, password: "secreta123" });
+  const { admin, token: invitationToken } = await invitarYAceptar(app, adminEmail, "secreta123", { email: editorEmail, role: "editor" }, "secreta456");
+  const ed = await app.login(editorEmail, "secreta456");
   const job = await processedJob(app, admin, `Acta ${orgName}`);
-  return { admin, token, editor: ed.session, editorToken: ed.token, job, temporaryPassword: inv.temporaryPassword };
+  return { admin, token, editor: ed.session, editorToken: ed.token, job, editorPassword: "secreta456", invitationToken };
 }
 
 const zipText = (zip: PizZip, name: string) => zip.file(name)?.asText() ?? "";
@@ -114,7 +143,8 @@ describe("exportar los datos de la organización", () => {
       const t = zipText(zip, n);
       expect(t).not.toContain("passwordHash");
       expect(t).not.toContain("scrypt$");
-      expect(t).not.toContain(o.temporaryPassword);
+      expect(t).not.toContain(o.editorPassword);
+      expect(t).not.toContain(o.invitationToken);
     }
 
     // Archivos del trabajo procesado: fuente, salida y carpeta de entrega
@@ -177,7 +207,7 @@ describe("baja de la organización", () => {
     expect(jb.status).toBe("generada");
     expect(await storage.exists(jb.files[0].path)).toBe(true);
     expect(await storage.exists(jb.outputs[0].path)).toBe(true);
-    expect((await app.team(b.admin)).map((u) => u.email).sort()).toEqual(["admin@dos.cl", "editor@dos.cl"]);
+    expect((await app.team(b.admin)).miembros.map((u) => u.email).sort()).toEqual(["admin@dos.cl", "editor@dos.cl"]);
     expect(await app.listCatalog(b.admin, "clientes")).toHaveLength(1);
     expect((await app.audit(b.admin)).total).toBeGreaterThan(0);
     expect(await col<OrgAuditEvent>("org_audit").find((e) => e.orgId === orgB)).not.toHaveLength(0);
@@ -187,14 +217,19 @@ describe("baja de la organización", () => {
 describe("bitácora de la organización", () => {
   it("registra accesos, equipo, ajustes y mantenedores, filtra por fechas y es solo para admin", async () => {
     const { app } = await newApp();
-    const { session: admin } = await app.register({ orgName: "Estudio Tres", name: "Admin", email: "admin@tres.cl", password: "secreta123" });
+    await app.register({ orgName: "Estudio Tres", name: "Admin", email: "admin@tres.cl", password: "secreta123" });
     await app.login("admin@tres.cl", "secreta123");
     await expect(app.login("admin@tres.cl", "mala-clave")).rejects.toMatchObject({ status: 401 });
-    const inv = await app.invite(admin, { email: "editor@tres.cl", name: "Editora", role: "editor" });
-    await app.setRole(admin, inv.user.id, "lector");
-    await app.setRole(admin, inv.user.id, "editor");
-    const reset = await app.resetMemberPassword(admin, inv.user.id);
-    const ed = await app.login("editor@tres.cl", reset.temporaryPassword);
+    const { admin, token: invToken } = await invitarYAceptar(app, "admin@tres.cl", "secreta123", { email: "editor@tres.cl", name: "Editora", role: "editor" }, "secreta456");
+    const editorId = (await app.login("editor@tres.cl", "secreta456")).session.user.id;
+    await app.setRole(admin, editorId, "lector");
+    await app.setRole(admin, editorId, "editor");
+    // restablecer el acceso envía un enlace (no cambia la contraseña): por la API HTTP
+    const h = createHandlers(app);
+    const adminCookie = cookieOf(await call(h, "POST", "auth/login", { body: { email: "admin@tres.cl", password: "secreta123" } }));
+    const reset = await call(h, "POST", `team/${editorId}/reset-link`, { cookie: adminCookie, body: {} });
+    expect(reset.status).toBe(200);
+    const ed = await app.login("editor@tres.cl", "secreta456");
     const [item] = await app.listCatalog(admin, "clientes");
     await app.updateCatalogItem(ed.session, "clientes", item.id, { giro: "Servicios" });
     await app.updateSettings(admin, { retentionDays: 30 });
@@ -224,8 +259,8 @@ describe("bitácora de la organización", () => {
 
     // sin contraseñas, huellas ni tokens
     const raw = JSON.stringify(page);
-    expect(raw).not.toContain(inv.temporaryPassword);
-    expect(raw).not.toContain(reset.temporaryPassword);
+    expect(raw).not.toContain(invToken);
+    expect(raw).not.toContain("secreta456");
     expect(raw).not.toContain("secreta123");
     expect(raw).not.toContain("mala-clave");
     expect(raw).not.toContain("scrypt$");
@@ -256,11 +291,12 @@ describe("bitácora de la organización", () => {
 
   it("registra alta y baja de mantenedores, plantillas Word y retiro de personas", async () => {
     const { app } = await newApp();
-    const { session: admin } = await app.register({ orgName: "Estudio Cuatro", name: "Admin", email: "admin@cuatro.cl", password: "secreta123" });
-    const inv = await app.invite(admin, { email: "lector@cuatro.cl", role: "lector" });
+    await app.register({ orgName: "Estudio Cuatro", name: "Admin", email: "admin@cuatro.cl", password: "secreta123" });
+    const { admin } = await invitarYAceptar(app, "admin@cuatro.cl", "secreta123", { email: "lector@cuatro.cl", role: "lector" }, "secreta456");
+    const lectorId = (await app.login("lector@cuatro.cl", "secreta456")).session.user.id;
     const nuevo = await app.createCatalogItem(admin, "clientes", { nombre: "Cliente Nuevo" });
     await app.deleteCatalogItem(admin, "clientes", nuevo.id);
-    await app.removeMember(admin, inv.user.id);
+    await app.removeMember(admin, lectorId);
     const actions = (await app.audit(admin)).items.map((e) => `${e.action} | ${e.detail ?? ""}`);
     expect(actions).toContain("mantenedor: alta | Cliente: Cliente Nuevo");
     expect(actions).toContain("mantenedor: baja | Cliente: Cliente Nuevo");
@@ -289,9 +325,21 @@ describe("API HTTP de privacidad", () => {
     expect(reg.status).toBe(201);
     const login = await call(h, "POST", "auth/login", { body: { email: "admin@http.cl", password: "secreta123" } });
     const admin = cookieOf(login);
+    // el admin confirma su correo, invita por la API y la persona entra con la invitación aceptada
+    const yo = await (await call(h, "GET", "auth/me", { cookie: admin })).json();
+    await app.store.collection<any>("users").update(yo.user.id, (x) => {
+      x.correoVerificado = true;
+    });
+    const enviar = vi.spyOn(app.correo, "enviar").mockResolvedValue(undefined);
     const inv = await call(h, "POST", "team", { cookie: admin, body: { email: "editor@http.cl", role: "editor" } });
-    const { temporaryPassword } = await inv.json();
-    const editor = cookieOf(await call(h, "POST", "auth/login", { body: { email: "editor@http.cl", password: temporaryPassword } }));
+    expect(inv.status).toBe(201);
+    expect(Object.keys(await inv.json()).sort()).toEqual(["email", "enviada", "id", "rol", "vence"]);
+    for (let i = 0; i < 100 && enviar.mock.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    const invToken = enviar.mock.calls[enviar.mock.calls.length - 1][0].texto.match(ENLACE_INVITACION)![1];
+    enviar.mockRestore();
+    const aceptada = await call(h, "POST", `auth/invitation/${invToken}/accept`, { body: { name: "Editor", password: "secreta456" } });
+    expect(aceptada.status).toBe(201);
+    const editor = cookieOf(await call(h, "POST", "auth/login", { body: { email: "editor@http.cl", password: "secreta456" } }));
 
     // exportación como descarga
     const ex = await call(h, "GET", "org/export", { cookie: admin });
@@ -311,7 +359,8 @@ describe("API HTTP de privacidad", () => {
     expect(body.items[0].action).toBe("datos exportados");
     const all = await (await call(h, "GET", "audit", { cookie: admin })).json();
     expect(all.items.map((e: AuditEntry) => e.action)).toEqual(expect.arrayContaining(["inicio de sesión", "persona invitada", "datos exportados"]));
-    expect(JSON.stringify(all)).not.toContain(temporaryPassword);
+    expect(JSON.stringify(all)).not.toContain(invToken);
+    expect(JSON.stringify(all)).not.toContain("secreta456");
     const filtrada = await (await call(h, "GET", "audit?from=2000-01-01&to=2000-12-31", { cookie: admin })).json();
     expect(filtrada.total).toBe(0);
     expect((await call(h, "GET", "audit", { cookie: editor })).status).toBe(403);

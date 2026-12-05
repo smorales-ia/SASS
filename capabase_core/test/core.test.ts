@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it, beforeAll, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -9,6 +9,7 @@ import {
   LocalGateway,
   LocalStorage,
   MemoryStore,
+  createHandlers,
   blocksToPdf,
   readDocument,
   formatNumber,
@@ -342,8 +343,23 @@ describe("motor completo (modo local, sin IA)", () => {
   });
 
   it("roles: un lector no puede crear trabajos", async () => {
-    const { temporaryPassword } = await app.invite(s, { email: "lector@example.com", role: "lector" });
-    const { session } = await app.login("lector@example.com", temporaryPassword);
+    // el admin confirma su correo (sin eso no puede invitar), invita y la persona entra con su invitación aceptada
+    await app.store.collection<{ id: string; correoVerificado?: boolean }>("users").update(s.user.id, (u) => {
+      u.correoVerificado = true;
+    });
+    const admin = (await app.login("ana@example.com", "secreta123")).session;
+    const enviar = vi.spyOn(app.correo, "enviar").mockResolvedValue(undefined);
+    await app.invite(admin, { email: "lector@example.com", role: "lector" });
+    for (let i = 0; i < 100 && enviar.mock.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    const texto = enviar.mock.calls[enviar.mock.calls.length - 1][0].texto;
+    enviar.mockRestore();
+    const token = texto.match(/\/acceso\/invitacion\?t=([A-Za-z0-9_-]{43})/)![1];
+    const res = await createHandlers(app).POST(
+      new Request(`http://localhost/api/auth/invitation/${token}/accept`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Lector", password: "clave-lector-1" }) }),
+      { params: Promise.resolve({ path: ["auth", "invitation", token, "accept"] }) },
+    );
+    expect(res.status).toBe(201);
+    const { session } = await app.login("lector@example.com", "clave-lector-1");
     await expect(app.createJob(session, { templateId: "resumen" })).rejects.toThrow(/rol/);
   });
 
