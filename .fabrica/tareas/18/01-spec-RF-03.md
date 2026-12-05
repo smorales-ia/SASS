@@ -3,11 +3,12 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Bloque:** 1/8 «aislamiento por empresa» (base)
+- **Reescrita con las Respuestas del issue** (`issue.md:18-35`): INT-1 · P1, P3 y P5, y «se acepta el supuesto» para RF-03 · P1 y RF-06 · P5.
 
 ## 1. Objetivo
 El núcleo `capabase_core` gana dos pruebas que demuestran que una empresa no ve, cambia ni borra datos de otra: una
-matriz que recorre cada endpoint con sesión (la lista sale del enrutador, así un endpoint nuevo sin caso la hace fallar)
-y un recorrido del código que prohíbe abrir una colección por empresa con `store.collection` fuera de
+matriz que recorre cada endpoint con sesión de empresa (la lista sale del enrutador, así un endpoint nuevo sin caso la
+hace fallar) y un recorrido del código que prohíbe abrir una colección por empresa con `store.collection` fuera de
 `capabase_core/src/datos/`. Ambas corren con `FileStore` y con `PostgresStore` (PGlite). Es la red que sostiene al
 resto de la tanda.
 
@@ -18,17 +19,27 @@ resto de la tanda.
 - Spec §1.1 · **RN-01** (un dato de otra empresa responde como si no existiera, 404; nunca se entrega, modifica ni borra).
 - ADR-034 (capa estructural propia: «matriz de aislamiento en las pruebas») · ADR-002 (lo común va al núcleo).
 - Skill `reglas-proyecto`: cambio del núcleo con prueba en `capabase_core/test/`; `src/api/**` y `src/engine/**` riesgo alto.
-- Referencia de la fábrica §Tanda: los tests de un bloque cerrado no se tocan en los bloques siguientes (de ahí §3, casos por archivo).
+- Referencia de la fábrica §Tanda: los tests de un bloque cerrado no se tocan en los bloques siguientes (de ahí los casos
+  por archivo, §3), salvo lo que la respuesta INT-1 · P1 abre: la lista permitida de rutas públicas de C1.
 - RO-86 (pruebas con datos inventados, nunca `idea_base/`) · RO-45 (`.data/` nunca se sube) · RO-26 (pnpm desde la raíz).
 - Diseño de apoyo (no es la Spec; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md` §3
   (colecciones por empresa) y §4.3.
-- Pedido: sin adjuntos. Respuestas: el issue trae la sección vacía.
+- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`):
+  - INT-1 · P1 (`issue.md:22`): C1 pasa de «exactamente» a «contiene»; cada bloque que agrega una ruta pública la suma a
+    la lista permitida de la prueba en su mismo bloque; toda ruta con sesión de empresa sigue necesitando su caso.
+  - INT-1 · P3 (`issue.md:24`): las rutas del operador llevan una marca propia en `RUTAS` (`operador: true`): no son
+    públicas ni de sesión de empresa, y la matriz de RF-03 no las cubre.
+  - INT-1 · P5 (`issue.md:26`): `core.test.ts` y `privacidad.test.ts` salen del `git diff` de C12; basta con que pasen.
+  - `issue.md:35` («Todas las demás preguntas: se acepta el supuesto»): RF-03 · P1 (S1 queda) y RF-06 · P5 (la matriz
+    siembra al editor con inserción directa en `users`, S6).
+- Pedido: sin adjuntos.
 
 ## 3. Alcance
 **SÍ**
 - Una tabla de rutas exportada, `RUTAS` en `capabase_core/src/api/rutas.ts`: una entrada `{ metodo, patron, sesion }` por
-  endpoint (`metodo` ∈ GET·POST·PATCH·PUT·DELETE; `patron` con segmentos variables `:nombre`; `sesion` booleano). Es la
-  «lista de endpoints que sale del enrutador» de RF-03 (a).
+  endpoint (`metodo` ∈ GET·POST·PATCH·PUT·DELETE; `patron` con segmentos variables `:nombre`; `sesion` booleano) y un
+  campo opcional `operador` (`true` = ruta de operador, ni pública ni de sesión de empresa; en este bloque ninguna entrada
+  lo trae: lo usa RF-14). Es la «lista de endpoints que sale del enrutador» de RF-03 (a).
 - `capabase_core/src/api/handler.ts` resuelve cada petición contra `RUTAS` (una ruta que no está en la tabla responde
   404 «Ruta no encontrada»); conserva lo que hace hoy cada endpoint (cuerpo, código, cabeceras, cookie, CSRF).
 - Las 5 rutas públicas de hoy con `sesion: false`: `GET health`, `GET pack`, `POST auth/login`, `POST auth/register`,
@@ -44,12 +55,19 @@ resto de la tanda.
   `GET jobs/:id/folder` · `POST jobs/:id/folder/import` · `POST jobs/:id/process` · `PATCH jobs/:id/fields` ·
   `POST jobs/:id/approve` · `POST jobs/:id/regenerate` · `POST jobs/:id/cancel` · `POST jobs/:id/feedback` ·
   `POST jobs/:id/compare` · `GET jobs/:id/outputs/:salida`.
+- La lista permitida de rutas públicas, `PUBLICAS_PERMITIDAS` en `capabase_core/test/aislamiento.test.ts` (claves
+  `"<METODO> <patron>"`; en este bloque, las 5 de hoy). Toda entrada de `RUTAS` con `sesion: false` y sin `operador: true`
+  debe estar en ella: una ruta pública que nadie sumó a la lista hace fallar C1. Los bloques 4, 5 y 6 suman sus rutas
+  públicas a esta lista en su mismo bloque (respuesta INT-1 · P1).
 - La matriz de aislamiento (RF-03 a) en `capabase_core/test/aislamiento.test.ts`: dos empresas A y B, la sesión de B
-  contra cada ruta con sesión; 404 con ids de A; ningún listado de B con datos de A; A queda igual.
-- Los casos de la matriz viven en archivos `capabase_core/test/aislamiento/casos-*.ts` (cada uno exporta sus casos y,
-  si los necesita, los datos de partida que siembra en A y B); la matriz junta todos los que encuentra. Este bloque crea
-  `casos-base.ts` con las 43 rutas de hoy. Así un bloque posterior agrega su archivo sin tocar los de este (§6 S3).
-- La comprobación de completitud: una ruta con sesión sin caso, o un caso sin ruta, hace fallar la prueba.
+  contra cada ruta con sesión de empresa (`sesion: true` y sin `operador: true`); 404 con ids de A; ningún listado de B
+  con datos de A; A queda igual.
+- Los casos de la matriz viven en archivos `capabase_core/test/aislamiento/casos-*.ts`: cada uno exporta `casos` y, si los
+  necesita, `sembrar` (datos de partida en A y B) y `fotoA` (lo que suma a la foto de A de C8); la matriz junta todos los
+  que encuentra. Este bloque crea `casos-base.ts` con las 43 rutas de hoy. Así un bloque posterior agrega su archivo sin
+  tocar los de este (§6 S3).
+- La comprobación de completitud: una ruta con sesión de empresa sin caso, o un caso sin ruta, hace fallar la prueba; las
+  rutas con `operador: true` no entran en ella (respuesta INT-1 · P3).
 - La lista blanca (RF-03 b): un recorrido de los `.ts` de `capabase_core/src/` que falla si una colección por empresa
   se abre con `.collection(` fuera de `capabase_core/src/datos/` sin pasar por `paraEmpresa(…)`.
 - (a) y (b) corren dentro de un mismo `describe.each` sobre `FileStore` (carpeta temporal) y `PostgresStore` (PGlite).
@@ -57,27 +75,30 @@ resto de la tanda.
   en este mismo bloque, sin cambiar el texto de su mensaje.
 
 **NO**
-- Construir `store.paraEmpresa` ni mover el motor a él (RF-01 · Spec §1.2, mismo bloque 1) ni el filtro de igualdad en
-  `Collection`/Postgres (RF-02 · Spec §1.2, mismo bloque 1): esta spec solo los prueba.
-- Casos de la matriz y datos de partida de los endpoints y colecciones que agregan los bloques siguientes de esta tanda:
-  sesiones `auth/sessions…` (RF-04 · Spec §1.3, bloque 2), `avisos` y sus rutas (RF-25…RF-30 · Spec §1.7, bloque 3),
-  verificación, recuperación e invitaciones (RF-06…RF-09 · Spec §1.3, bloque 4), `suscripciones` y planes
-  (RF-10…RF-13 · Spec §1.4, bloque 5), operadores y consola (RF-14…RF-17 · Spec §1.5, bloques 6 y 7). Cada uno agrega su
-  `casos-<bloque>.ts`; la completitud de este bloque es la que los obliga.
+- Construir `store.paraEmpresa` ni mover el motor a él (→ #18 RF-01 · Spec §1.2, mismo bloque 1) ni el filtro de igualdad
+  en `Collection`/Postgres (→ #18 RF-02 · Spec §1.2, mismo bloque 1): esta spec solo los prueba.
+- Casos de la matriz, datos de partida y rutas públicas que agregan los bloques siguientes de esta tanda: sesiones
+  `auth/sessions…` (RF-04 · Spec §1.3, bloque 2), `notifications…` (RF-25…RF-27 · Spec §1.7, bloque 3), verificación,
+  recuperación e invitaciones, con sus rutas públicas (RF-06…RF-09 · Spec §1.3, bloque 4), `account` y `GET plans`
+  (RF-10…RF-13 · Spec §1.4, bloque 5). Cada uno agrega su `casos-<bloque>.ts` y suma sus públicas a `PUBLICAS_PERMITIDAS`
+  (respuesta INT-1 · P1); la completitud de este bloque es la que los obliga.
+- Las rutas del operador (`plataforma/…`), su marca `operador: true` en `RUTAS` y cómo las atiende el handler (→ #18 RF-14 ·
+  Spec §1.5, bloque 6; respuesta INT-1 · P3): la matriz de RF-03 no las cubre.
 - La colección `cobros` y sus casos (RF-18…RF-24 · Spec §1.6, tanda B, sin número de issue): la lista blanca ya incluye
   el nombre `cobros`, pero no se siembra ni se prueba aquí.
 - Cambiar el texto de un mensaje de error existente, el cuerpo de una respuesta o renombrar una ruta.
-- Editar `capausuario_nicho_*/app/api/[...path]/route.ts` (skill `reglas-proyecto`) o las pruebas existentes de `capabase_core/test/`.
+- Editar `capausuario_nicho_*/app/api/[...path]/route.ts` (skill `reglas-proyecto`) o las pruebas existentes de
+  `capabase_core/test/` (`api`, `core`, `privacidad`, `plantillas`, `postgres-store`, `s3-storage`).
 - La segunda barrera con seguridad por fila de Postgres (diseño §4.4; no está en la Spec).
 - Dependencias nuevas: vitest, PGlite y pizzip ya están.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/api/rutas.ts` | crear | `RUTAS`: las 48 rutas de hoy (5 públicas, 43 con sesión) con `metodo`, `patron`, `sesion` |
+| `capabase_core/src/api/rutas.ts` | crear | `RUTAS`: las 48 rutas de hoy (5 públicas, 43 con sesión) con `metodo`, `patron`, `sesion` y el campo opcional `operador` en el tipo |
 | `capabase_core/src/api/handler.ts` | modificar | resolver cada petición contra `RUTAS`; mismo comportamiento por endpoint |
 | `capabase_core/src/engine/capabase.ts` | modificar | solo si la matriz encuentra una fuga en un endpoint de hoy: el 404 que falta |
-| `capabase_core/test/aislamiento.test.ts` | crear | matriz (a), completitud, lista blanca (b), con `FileStore` y `PostgresStore` (C1, C3…C11) |
+| `capabase_core/test/aislamiento.test.ts` | crear | `PUBLICAS_PERMITIDAS`, matriz (a), completitud, lista blanca (b), con `FileStore` y `PostgresStore` (C1, C3…C11) |
 | `capabase_core/test/aislamiento/casos-base.ts` | crear | casos y datos de partida de las 43 rutas con sesión de hoy |
 
 ## 5. Criterios de aceptación
@@ -85,12 +106,19 @@ resto de la tanda.
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio** (solo lo propio de esta tarea):
-- **C1** · Dado el módulo `capabase_core/src/api/rutas.ts` · Cuando la prueba importa `RUTAS` · Entonces cada entrada
-  trae `metodo` ∈ {GET, POST, PATCH, PUT, DELETE}, `patron` (texto sin `/` inicial) y `sesion` booleano; no hay dos
-  entradas con el mismo `metodo` + `patron`; las de `sesion: false` son exactamente `GET health`, `GET pack`,
-  `POST auth/login`, `POST auth/register` y `POST auth/logout`; y las 43 rutas con sesión de §3 están con `sesion: true`.
-  · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C1 · RUTAS lista las rutas públicas y con sesión de hoy»
+**Del cambio** (solo lo propio de esta tarea). Datos inventados: «Empresa Prueba A» con admin `admin-a@ejemplo.cl`,
+«Empresa Prueba B» con admin `admin-b@ejemplo.cl`.
+- **C1** · Dado `RUTAS` de `capabase_core/src/api/rutas.ts` y `PUBLICAS_PERMITIDAS` de la prueba (en este bloque:
+  `GET health`, `GET pack`, `POST auth/login`, `POST auth/register`, `POST auth/logout`) · Cuando la prueba importa `RUTAS`
+  y llama `publicasFueraDeLista(rutas, permitidas)` (devuelve las claves `"<METODO> <patron>"` de las entradas con
+  `sesion: false` y sin `operador: true` que no están en `permitidas`) · Entonces cada entrada trae `metodo` ∈ {GET, POST,
+  PATCH, PUT, DELETE}, `patron` (texto sin `/` inicial) y `sesion` booleano; no hay dos entradas con el mismo `metodo` +
+  `patron`; las entradas con `sesion: false` **contienen** las 5 públicas de hoy; las 43 rutas con sesión de §3 están con
+  `sesion: true`; `publicasFueraDeLista(RUTAS, PUBLICAS_PERMITIDAS)` devuelve `[]`; con `RUTAS` más
+  `{ metodo: "POST", patron: "nueva-publica", sesion: false }` devuelve `["POST nueva-publica"]`; y con `RUTAS` más
+  `{ metodo: "GET", patron: "plataforma/x", sesion: false, operador: true }` devuelve `[]`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1 y P3
+  · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera de la lista»
 - **C2** · Dado `capabase_core/src/api/handler.ts` tras el cambio (hoy tiene 44 líneas con `method ===`) · Cuando se
   cuenta la comparación de método fuera de la tabla · Entonces `grep -c "method ===" capabase_core/src/api/handler.ts`
   imprime `0` (el enrutador no decide rutas por fuera de `RUTAS`).
@@ -100,20 +128,23 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas co
   `{"error":"Ruta no encontrada"}`.
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C3 · una ruta fuera de RUTAS responde 404 Ruta no encontrada»
 - **C4** · Dado `RUTAS` y los casos de todos los archivos `capabase_core/test/aislamiento/casos-*.ts` · Cuando la prueba
-  llama `rutasSinCaso(rutas, casos)` (devuelve las claves `"<METODO> <patron>"` de las rutas con sesión sin caso y de
-  los casos sin ruta) · Entonces con la tabla real devuelve `[]`, y con la tabla real más
-  `{ metodo: "GET", patron: "nueva/:id", sesion: true }` devuelve `["GET nueva/:id"]`.
+  llama `rutasSinCaso(rutas, casos)` (devuelve las claves `"<METODO> <patron>"` de las rutas con `sesion: true` y sin
+  `operador: true` que no tienen caso, y de los casos sin ruta) · Entonces con la tabla real devuelve `[]`; con la tabla
+  real más `{ metodo: "GET", patron: "nueva/:id", sesion: true }` devuelve `["GET nueva/:id"]`; y con la tabla real más
+  `{ metodo: "GET", patron: "plataforma/x", sesion: true, operador: true }` devuelve `[]`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P3
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C4 · una ruta con sesión sin caso hace fallar la matriz»
-- **C5** · Dado cada ruta con `sesion: true` de `RUTAS` · Cuando se llama sin cookie ni `Authorization` · Entonces
-  responde 401 con cuerpo `{"error":"Tu sesión terminó. Vuelve a entrar."}`.
+- **C5** · Dado cada ruta de `RUTAS` con `sesion: true` y sin `operador: true` · Cuando se llama sin cookie ni
+  `Authorization` · Entonces responde 401 con cuerpo `{"error":"Tu sesión terminó. Vuelve a entrar."}`.
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C5 · toda ruta con sesión pide sesión»
-- **C6** · Dado dos empresas creadas con `POST auth/register` («Empresa Prueba A», admin `admin-a@ejemplo.cl`;
-  «Empresa Prueba B», admin `admin-b@ejemplo.cl`), un pack de prueba con un mantenedor, una plantilla fija y un tipo de
-  cotejo, y en cada empresa: un editor más, un trabajo con un archivo subido y procesado hasta `generada` (con salida),
-  un ítem de mantenedor y eventos de bitácora · Cuando el admin de B llama cada caso cuya ruta lleva un id de A
-  (`team/:id…` con el editor de A, `catalogs/:catalogo/:id` con el ítem de A, `jobs/:id…` con el trabajo, el archivo y
-  la salida de A) · Entonces cada respuesta es 404 y su cuerpo no contiene el id de la empresa A, «Empresa Prueba A»,
-  `admin-a@ejemplo.cl`, el correo del editor de A ni el id del trabajo de A.
+- **C6** · Dado dos empresas creadas con `POST auth/register` (A y B de arriba), un pack de prueba con un mantenedor, una
+  plantilla fija y un tipo de cotejo, y en cada empresa: un editor más insertado directo en `users` (con el `orgId` de su
+  empresa, `role: "editor"` y `passwordHash` de `hashPassword`), un trabajo con un archivo subido y procesado hasta
+  `generada` (con salida), un ítem de mantenedor y eventos de bitácora · Cuando el admin de B llama cada caso cuya ruta
+  lleva un id de A (`team/:id…` con el editor de A, `catalogs/:catalogo/:id` con el ítem de A, `jobs/:id…` con el
+  trabajo, el archivo y la salida de A) · Entonces cada respuesta es 404 y su cuerpo no contiene el id de la empresa A,
+  «Empresa Prueba A», `admin-a@ejemplo.cl`, el correo del editor de A ni el id del trabajo de A
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta el supuesto de RF-06 · P5, sembrar con inserción directa)
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C6 · B recibe 404 con cada id de A»
 - **C7** · Dado las mismas empresas de C6 y una copia Word propia de A para la plantilla fija (B sin copia propia) ·
   Cuando el admin de B llama cada caso de lectura sin id de A (`GET auth/me`, `GET stats`, `GET team`, `GET org/export`,
@@ -124,10 +155,10 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas co
   los bytes de la copia de A.
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C7 · ningún listado de B contiene datos de A»
 - **C8** · Dado una foto de A tomada antes de la matriz (su registro en `orgs`, sus `users`, `jobs`, `catalog_items` y
-  `org_audit`, y los bytes de su copia Word de la plantilla fija) · Cuando la sesión de B corrió todos los casos,
-  incluidas las mutaciones sin id de A (`PATCH auth/profile`, `POST team`, `PATCH settings`, `POST catalogs/:catalogo`,
-  `POST jobs`, `PUT`/`POST`/`DELETE templates/:id/docx`) y al final `DELETE org` de B · Entonces la foto de A es igual
-  (`toEqual`) a la de antes.
+  `org_audit`, los bytes de su copia Word de la plantilla fija y lo que sume el `fotoA` de cada `casos-*.ts`) · Cuando la
+  sesión de B corrió todos los casos, incluidas las mutaciones sin id de A (`PATCH auth/profile`, `POST team`,
+  `PATCH settings`, `POST catalogs/:catalogo`, `POST jobs`, `PUT`/`POST`/`DELETE templates/:id/docx`) y al final
+  `DELETE org` de B · Entonces la foto de A es igual (`toEqual`) a la de antes.
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C8 · A queda igual después de la matriz» (RN-01)
 - **C9** · Dado la función `aperturasFueraDeDatos(archivos)` de la prueba (recibe `{ ruta, texto }[]`, devuelve
   `"<ruta>:<línea>"` de cada violación; colecciones por empresa: `jobs`, `catalog_items`, `org_audit`,
@@ -143,12 +174,14 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas co
   `catalog_items` y `org_audit` con `store.collection` en sus líneas 128–136).
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C10 · ninguna colección por empresa se abre fuera de datos»
 - **C11** · Dado la prueba completa · Cuando corre `pnpm --filter @capabase/core exec vitest run aislamiento --reporter=verbose`
-  desde la raíz · Entonces sale con código 0 y cada caso C1 y C3…C10 aparece dos veces, una con «FileStore» y otra con
-  «PostgresStore» en su título.
+  desde la raíz (antes, `test -d node_modules || pnpm install --frozen-lockfile`) · Entonces sale con código 0 y cada caso
+  C1 y C3…C10 aparece dos veces, una con «FileStore» y otra con «PostgresStore» en su título.
   · **Verifica:** ese comando: código 0 y los títulos de cada caso con los dos stores en la salida
-- **C12** · Dado las pruebas existentes del núcleo · Cuando corre `pnpm --filter @capabase/core test` · Entonces
-  pasan todas, y `git diff origin/dev...HEAD -- capabase_core/test/api.test.ts capabase_core/test/core.test.ts capabase_core/test/privacidad.test.ts capabase_core/test/plantillas.test.ts capabase_core/test/postgres-store.test.ts capabase_core/test/s3-storage.test.ts ':(exclude).fabrica'`
-  no imprime nada (el enrutador con tabla no rompe ningún endpoint de hoy).
+- **C12** · Dado las pruebas existentes del núcleo · Cuando corre `pnpm --filter @capabase/core test` desde la raíz y
+  después `git diff origin/dev...HEAD -- capabase_core/test/api.test.ts capabase_core/test/plantillas.test.ts capabase_core/test/postgres-store.test.ts capabase_core/test/s3-storage.test.ts ':(exclude).fabrica'`
+  · Entonces el primero sale con código 0 (incluidas `core.test.ts` y `privacidad.test.ts`, que solo tienen que pasar) y
+  el segundo no imprime nada (el enrutador con tabla no rompe ningún endpoint de hoy)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P5
   · **Verifica:** los dos comandos: el primero con código 0, el segundo sin salida
 
 Camino de error y Regla D: el camino de error son los 404 y 401 de C3, C5 y C6 con sus mensajes de hoy. No hay
@@ -158,31 +191,36 @@ pantalla ni mutación desde una interfaz en esta RF: el feedback de progreso no 
 - **Riesgo de datos:** ninguna escritura a una base real ni al orquestador: la matriz usa una carpeta temporal y PGlite
   en memoria, con datos inventados («Empresa Prueba A/B», `@ejemplo.cl`). Nada de `idea_base/` ni `.data/` (RO-86, RO-45).
 - **Riesgo de seguridad:** el cambio de `handler.ts` toca cada ruta de la API: un error en la tabla deja un endpoint sin
-  sesión o sin la comprobación CSRF. Lo cubren C1, C5 y C12.
+  sesión o sin la comprobación CSRF. Lo cubren C1 (ninguna pública fuera de la lista permitida), C5 y C12.
 - **Nivel esperado: alto.** `capabase_core/src/api/**` y `capabase_core/src/engine/**` son alto en
   `riesgo.reglas_proyecto` y en la skill `reglas-proyecto`; el bloque 1 suma `capabase_core/src/datos/**` (RF-01). Ya es
-  el máximo; nada lo baja.
+  el máximo; nada lo baja. Nunca auto-merge.
 - **S1** · Las colecciones por empresa que hoy existen en el store son `jobs`, `catalog_items` y `org_audit`; archivos
   y salidas viven dentro de `jobs` (`files`, `outputs`) y las plantillas propias en el almacenamiento de archivos, no en
-  una colección (medido en `capabase_core/src/engine/capabase.ts` líneas 122–136, 655–659 y 1252–1258). La matriz las
-  cubre por sus rutas. Los nombres `suscripciones`, `cobros` y `avisos` salen del diseño §3.
+  una colección (medido en `capabase_core/src/engine/capabase.ts` líneas 122–136). La matriz las cubre por sus rutas. Los
+  nombres `suscripciones`, `cobros` y `avisos` salen del diseño §3 y de RF-01. Fuente: respuesta `issue.md:35` (se acepta
+  el supuesto de RF-03 · P1).
 - **S2** · `GET stats` y `GET health` hoy responden a cualquier método y `settings`/`folder` ignoran segmentos extra
   (`handler.ts` líneas 63, 97–98, 122–125, 140–142). Con la tabla quedan solo en GET y con su patrón exacto (C3). Medido:
-  el SDK (`capabase_core/src/client.ts` líneas 88, 133, 174–175) los llama así, los nichos no hacen `fetch` directo a
-  `/api/` (Grep sin resultados en `capausuario_nicho_*`) y el chequeo de salud de Railway es `GET /api/health`
-  (`capausuario_nicho_*/railway.json`).
+  el SDK (`capabase_core/src/client.ts`) los llama así, los nichos no hacen `fetch` directo a `/api/` y el chequeo de
+  salud de Railway es `GET /api/health` (`capausuario_nicho_*/railway.json`).
 - **S3** · La referencia de la fábrica §Tanda dice que los tests de un bloque cerrado no se tocan: por eso los casos van
-  en un archivo por bloque (`casos-*.ts`) y la matriz los junta. Si un bloque posterior agrega una ruta con sesión sin su
-  archivo de casos, C4 falla en ese bloque: es lo que pide RF-03 («un endpoint sin caso hace fallar la prueba»).
+  en un archivo por bloque (`casos-*.ts`) y la matriz los junta. La única excepción es `PUBLICAS_PERMITIDAS`, que los
+  bloques 4, 5 y 6 amplían en su mismo bloque por la respuesta INT-1 · P1 (`issue.md:22`); `01-spec-RF-08.md` §4 además
+  quita `POST team/:id/reset-password` de la lista de C1 y su caso de `casos-base.ts` cuando la reemplaza (Spec §1.3 RF-08).
 - **S4** · C10 queda en verde solo cuando RF-01 movió el motor a `store.paraEmpresa` / `capabase_core/src/datos/`: RF-01
   y RF-03 se construyen juntos en el bloque 1 (recepción §Bloques de la tanda).
 - **S5** · (b) es un recorrido del código: no depende del store, pero corre dentro del mismo `describe.each` para cumplir
   «ambas corren con `FileStore` y con `PostgresStore`» (RF-03) tal cual.
+- **S6** · El editor de cada empresa se siembra con inserción directa en `users`, no con `POST team`: desde el bloque 4 una
+  cuenta nueva nace sin verificar y no puede invitar (respuesta RF-06 · P1, `issue.md:32`), y la invitación deja de
+  devolver contraseña temporal (Spec §1.3 RF-08). Así la siembra no cambia entre bloques. Fuente: respuesta `issue.md:35`
+  (se acepta lo propuesto en RF-06 · P5). Los admins siguen naciendo con `POST auth/register`.
+- **S7** · `capabase.ts` solo cambia aquí si C6–C8 hallan una fuga: el tope de líneas de RF-01 C9 se mide al cerrar el
+  bloque 1 (respuesta INT-1 · P8, `issue.md:29`).
 
 ## 7. Preguntas abiertas
-- P1 · RF-01 nombra «plantillas, archivos, salidas» como colecciones con `orgId`; en el código no son colecciones del
-  store (S1). ¿Basta con que la matriz las cubra por sus rutas? · **Bloquea:** no · **Se resuelve con:** RF-03 (a) mide
-  por endpoints y RN-01 por lo que ve la sesión; RF-01 decide si se vuelven colecciones (mismo bloque).
+Ninguna: RF-03 · P1 quedó resuelta con el supuesto S1 (`issue.md:35`).
 
 ## 8. Fuera de la Spec
 - La segunda barrera con seguridad por fila de Postgres (`set_config('app.org_id', …)`): diseño §4.4, «no entra en la

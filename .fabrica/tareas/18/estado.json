@@ -2,7 +2,7 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -52,6 +52,12 @@
       "etapa": "spec",
       "resultado": "reanudada",
       "fecha": "2026-12-05T11:54:46.750Z",
+      "sesion": "cse_019NUuk7k67L8np8LEDJrRSe"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-05T12:31:00.990Z",
       "sesion": "cse_019NUuk7k67L8np8LEDJrRSe"
     }
   ],
@@ -223,5 +229,6 @@
         "fecha": "2026-12-05T08:31:23.454Z"
       }
     }
-  ]
+  ],
+  "issue_huella": "13fe874acfb7c4cd"
 }

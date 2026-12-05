@@ -3,97 +3,104 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T15:00:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN-01…RN-09), §1.2–§1.4 (RF-01…RF-13)", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.1, §1.4, RF-10…RF-13", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §7, §14", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (líneas 18-35)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas RF-12 · P1…P5, RF-13 · P3, INT-1 · P8", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.4 (RF-10…RF-13)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.4, RF-12", "util": "si" },
       { "ruta": ".fabrica/tareas/18/01-spec-RF-10.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "§3, §4, §5 (datos comunes, C3, C5)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-05.md", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "94–136, 317–364, 520–554", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "95–170, 220–234", "util": "si" },
-      { "ruta": "capabase_core/src/util/chile.ts", "util": "si" },
-      { "ruta": "capabase_core/src/types.ts", "seccion": "469–478 (User)", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3, C10, C12, C14, S3, S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3, §4, C7, C12, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "S5, P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "lista blanca, C1, C10", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "C6 (sesión de 14 días)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "§3, C9, C15 (citan RF-12 C6, C7, C10)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "317-332, 520-582", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "96-172, 226-228", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "76-80 (HttpError)", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Un trabajo borrado sigue contando para trabajosMes?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-12", "capa_estructura_sass/01-diseno-construccion.md §7.3"]
-      },
-      {
-        "pregunta": "¿Una invitación vencida cuenta como pendiente para miembros?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.3 RF-08, §1.4 RF-12", "capa_estructura_sass/01-diseno-construccion.md §3, §7.3"]
-      },
-      {
-        "pregunta": "¿{n} en los mensajes de RF-12 lleva separador de miles?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.1 RN-06, §1.4 RF-10, RF-12"]
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-12 cuenta «trabajos creados en el mes» sin decir si un trabajo borrado sigue contando; contar los registros de jobs lo descuenta y permite rodear el límite.",
+      "resumen": "RF-12 no dice si un trabajo borrado sigue contando para trabajosMes. El responsable lo resolvió en el issue #18 (deja de contar); la Spec sigue sin la línea.",
       "firma": "spec/limite-trabajos-borrados",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-12"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 67, "extracto": "Crear un trabajo por sobre trabajosMes (trabajos creados en el mes calendario de America/Santiago)" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 67, "extracto": "Crear un trabajo por sobre trabajosMes (trabajos creados en el mes calendario de America/Santiago)" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test: con trabajosMes 2, crear 2, borrar 1 y crear otro; la respuesta (201 o 402) fija la decisión.",
-      "severidad": "media",
+      "propuesta_verificacion": "capabase_core/test/limites.test.ts › C11 (crear 2, borrar 1, crear otro: 201).",
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-12 cuenta «invitaciones pendientes» para miembros sin decir si una invitación vencida (7 días, RF-08) sigue pendiente.",
+      "resumen": "RF-12 no dice si una invitación vencida cuenta como pendiente para miembros. Resuelto en el issue #18 (no cuenta, como lista GET team); la Spec sigue sin la línea.",
       "firma": "spec/limite-miembros-invitacion-vencida",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-08", "RF-12"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 67, "extracto": "Invitar por sobre miembros (personas + invitaciones pendientes) responde 402 limite_miembros" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 58, "extracto": "POST team { email, name?, role } crea una invitación (7 días)" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test: invitación creada hace 8 días sin aceptar y el siguiente POST team con miembros justo en el límite.",
+      "propuesta_verificacion": "capabase_core/test/limites.test.ts › C12 (invitación de hace 8 días no ocupa cupo).",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Los mensajes de RF-12 llevan {n} sin decir su formato; RF-10 escribe el límite del plan Empresa como «1.000». Los criterios usan límites < 1.000 para no fijarlo.",
+      "resumen": "Los mensajes de RF-12 llevan {n} sin formato fijado y RF-10 escribe «1.000». Resuelto en el issue #18 (sin separador: «1000»); la Spec sigue sin la línea.",
       "firma": "spec/limite-formato-n",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-10", "RF-12", "RN-06"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 65, "extracto": "empresa «Empresa» (1.000, 50)" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 67, "extracto": "«Llegaste al límite de {n} trabajos de tu plan este mes." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test: trabajosMes 1000 y el texto del 402 con «1.000» o «1000», según se decida.",
+      "propuesta_verificacion": "capabase_core/test/limites.test.ts › C13 (trabajosMes 1000, texto «límite de 1000 trabajos»).",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "Para probar un límite que depende de la suscripción de otra RF aún sin spec, llenar la colección de planes antes de arrancar y registrar la cuenta deja el test independiente de si la suscripción copia los límites o los lee del plan.",
-      "firma": "spec/tanda-dependencia-sin-spec-fijar-datos-de-partida",
+      "resumen": "Al reescribir una spec de tanda con respuestas, conservar la numeración C1..Cn y agregar los nuevos al final: la spec de integración ya cita los Cn por número.",
+      "firma": "spec/tanda-respuestas-conservar-numeracion",
       "alcance": "factory",
       "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-10", "RF-11", "RF-12"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-10.md", "linea": 104, "extracto": "C2 · Dado un MemoryStore cuya colección planes ya tiene un solo registro … no se siembra nada" }
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 183, "extracto": "· **Integración:** estados (une RF-12 C6, C7 · RF-08 C14 · RF-10 semilla `inicial` · RF-11 C3, C10)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Una respuesta «se acepta el supuesto» puede caer sobre una pregunta sin S propio (RF-12 · P5): el supuesto vigente es el de la spec hermana que la pregunta nombra.",
+      "firma": "spec/respuesta-supuesto-de-spec-hermana",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/tanda.md", "linea": 110, "extracto": "RF-12 · P5 · ¿Qué límites aplican a una empresa creada antes de esta tanda, sin suscripción? · Bloquea: no (es de RF-11 …)" }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",

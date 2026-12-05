@@ -3,39 +3,27 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T13:00:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.2–§1.5, §1.7, §1.9 (RF-17 y vecinas)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §5, §8, §14, §16", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "línea 71 (Franja), línea 266 (advertencia de soporte)", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "logOrg, session, requireRole, audit, exportOrg", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
-      { "ruta": "capabase_core/src/auth/auth.ts", "util": "si" },
-      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "formatDateLong", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "seccion": "S6", "util": "parcial" }
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (líneas 18–35)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "línea 77 (RF-17) y línea 120 (soporte_ingreso)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3, C16, C21, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§4 bitacora.ts, C26, C27", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C12, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§3 NO, §4, C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "franjas { tipo, texto, accion? }", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 83, 88, 226", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 296, 1317", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué mensaje da una acción de operador sin motivo (RN-04)?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.1 y §1.5", "capa_estructura_sass/01-diseno-construccion.md §8 y §14"],
-        "respuesta_hallada_en": "ninguna: la consola de v0 deshabilita el botón sin motivo, pero la API no tiene texto"
-      },
-      {
-        "pregunta": "¿Con qué texto queda el ingreso de soporte en la bitácora de la empresa?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.5", "capa_estructura_sass/01-diseno-construccion.md §8.4"],
-        "respuesta_hallada_en": "ninguna: el diseño solo dice «quién, cuándo y por qué»"
-      },
-      {
-        "pregunta": "¿Cómo marca RF-14 las rutas de operador en RUTAS?",
-        "donde_busco": [".fabrica/tareas/18/01-spec-RF-14.md"],
-        "respuesta_hallada_en": "la spec de RF-14 aún no existe; queda como supuesto S7"
+        "pregunta": "¿Qué supuesto se acepta cuando la respuesta dice «se acepta el supuesto (S)» para una pregunta que no traía S propio (P1, P4 y P5 de RF-17)?",
+        "donde_busco": [".fabrica/tareas/18/issue.md línea 35", ".claude/skills/spec-factory/SKILL.md §Respuestas"],
+        "respuesta_hallada_en": "ninguna: se tomó como supuesto la posición que la spec anterior ya traía en sus criterios y en su NO"
       }
     ]
   },
@@ -43,70 +31,57 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RN-04 exige motivo en toda acción de operador, pero la Spec no fija el mensaje del 400 cuando falta; RF-16 y RF-17 lo necesitan igual.",
-      "firma": "spec/motivo-operador-sin-mensaje",
+      "resumen": "Las respuestas del issue #18 que tocan RF-17 (IP fuera de la lista → 404, soporte_ingreso no apagable, 403 de rol lector para toda mutación de soporte) no están escritas en la Spec §1.5 ni §1.7.",
+      "firma": "spec/rf17-respuestas-fuera-de-la-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RN-04", "RF-16", "RF-17"],
+      "reglas_relacionadas": ["RF-14", "RF-17", "RF-27", "RF-29", "RN-04"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 35, "extracto": "Toda acción de un operador sobre una empresa exige motivo y queda en la bitácora de plataforma y en la bitácora de esa empresa." }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 77, "extracto": "crea una sesión de 30 minutos, no renovable, de solo lectura (rol efectivo lector) marcada como soporte" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 30, "extracto": "INT-1 · P9: no se pueden apagar los cuatro de seguridad de RF-27 ni los de cobro: … soporte_ingreso." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test: POST plataforma/orgs/:id/impersonate con motivo vacío responde 400 con el texto que fije la Spec.",
+      "propuesta_verificacion": "Grep en la Spec de «soporte_ingreso» junto a «no se puede apagar» y de «Ruta no encontrada» en RF-14, tras el bump.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-17 dice «solo lectura (rol efectivo lector)» sin fijar el mensaje del rechazo ni si incluye lo que un lector sí puede (perfil, preferencias, marcar avisos); la spec usa el 403 «Tu rol no permite esta acción» para toda mutación.",
-      "firma": "spec/soporte-solo-lectura-mensaje",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-17", "RF-27"],
+      "tipo": "leccion",
+      "resumen": "Una pregunta de §7 sin supuesto propio deja ambigua la respuesta «se acepta el supuesto»: cada P debería nombrar su S (o la posición por omisión) para que la respuesta en bloque sea decidible.",
+      "firma": "factory/pregunta-sin-supuesto-ambigua",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-17"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 77, "extracto": "crea una sesión de 30 minutos, no renovable, de solo lectura (rol efectivo lector) marcada como soporte" },
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 296, "extracto": "throw new HttpError(403, \"Tu rol no permite esta acción\")" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
       ],
-      "destino_sugerido": "issue_producto",
+      "solucion": "En la reescritura, P1, P4 y P5 se resolvieron con la posición que ya traían C13 y §3 NO, citando issue.md línea 35.",
+      "prevencion": "skill spec-factory §Las secciones, punto 8: formato «P<n> · <pregunta> · Supuesto: S<m> o <posición> · Bloquea · Se resuelve con».",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test que recorre RUTAS con la sesión de soporte: toda mutación responde 403 con el texto que fije la Spec.",
+      "propuesta_verificacion": "Check sobre 01-spec*.md: cada línea «- P<n> ·» de §7 contiene «Supuesto:» o «S<n>».",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no dice si una sesión de soporte se puede cerrar antes de los 30 minutos (por la empresa o el operador) ni si desactivar al operador la corta.",
-      "firma": "spec/soporte-cierre-anticipado",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-04", "RF-14", "RF-17"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 77, "extracto": "crea una sesión de 30 minutos, no renovable" }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test: desactivar al operador o DELETE de la sesión de soporte deja GET auth/me en 401, si la Spec lo pide.",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "En una tanda escrita en paralelo, una RF que depende de la marca de rutas de otra RF aún sin spec (RF-14 en RUTAS) debe nombrar la dependencia como supuesto y dejar en §4 el archivo condicional que la completitud de otro bloque podría exigir, para no fallar el CE1.",
-      "firma": "factory/tanda-dependencia-de-spec-ausente",
+      "resumen": "Al reescribir con respuestas en una tanda, una spec hermana del mismo bloque puede haber fijado ya un módulo único y su grep (RF-16 bitacora.ts y C26): el supuesto condicional se vuelve criterio concreto.",
+      "firma": "factory/tanda-releer-hermanas-al-reescribir",
       "alcance": "factory",
-      "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-03", "RF-14", "RF-17"],
+      "reglas_relacionadas": ["RF-16", "RF-17"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 104, "extracto": "rutasSinCaso(rutas, casos) … con la tabla real devuelve []" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 127, "extracto": "capabase_core/src/plataforma/bitacora.ts | crear | única puerta a bitacora_plataforma" }
       ],
-      "solucion": "S7 y la fila condicional de casos-soporte.ts en §4 de la spec de RF-17.",
-      "prevencion": "skill spec-factory §Tanda: si la spec depende de una decisión de otra spec de la tanda que aún no existe, escribirla como supuesto con el archivo condicional en §4.",
+      "solucion": "RF-17 pasa su S8 condicional a SÍ y a C18 (mismo grep que RF-16 C26).",
+      "prevencion": "skill spec-factory §Respuestas: al reescribir, volver a leer las specs hermanas del mismo bloque, no solo las respuestas.",
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

@@ -3,6 +3,10 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Tanda:** bloque 5/8 «planes, límites y estado» (RF-10, RF-11, RF-12, RF-13)
+- **Reescrita con las Respuestas del issue** (`issue.md:18-35`): «se acepta el supuesto» (`issue.md:35`) para RF-12 · P1
+  (S1 → C11), P2 (S4 → C12), P3 (S8, sin atomicidad), P4 (S5 → C13) y P5 (supuesto S3 de `01-spec-RF-11.md` → C14);
+  INT-1 · P8 (`issue.md:29`, `capabase.ts` solo con cableado); RF-13 · P3 aceptado (`issue.md:35`, orden de los 402 sin
+  fijar, S6). La numeración C1…C10 se conserva: `01-spec-INT-1.md` C9 y C15 citan RF-12 C6, C7 y C10.
 
 ## 1. Objetivo
 El núcleo aplica los dos límites del plan de cada empresa: crear un trabajo por sobre `trabajosMes` (contados en el mes
@@ -11,33 +15,45 @@ su código y su mensaje fijo. Afecta a quien crea trabajos o invita en todos los
 
 ## 2. Contexto (fuentes)
 - Spec §1.4 · **RF-12** (fila del mapa: línea 67, sin ⚠): `trabajosMes` = trabajos creados en el mes calendario de
-  America/Santiago; por sobre él, 402 `limite_trabajos` «Llegaste al límite de {n} trabajos de tu plan este mes. Puedes
-  cambiar de plan o esperar al próximo mes.»; `miembros` = personas + invitaciones pendientes; invitar por sobre él, 402
-  `limite_miembros` «Tu plan permite {n} personas. Cambia de plan o quita a alguien para invitar.».
+  America/Santiago; por sobre él, 402 `limite_trabajos` con su mensaje; `miembros` = personas + invitaciones pendientes;
+  invitar por sobre él, 402 `limite_miembros` con su mensaje (los dos literales, en C1 y C6).
 - Spec §1.4 · RF-10 (colección `planes` con `limites { trabajosMes, miembros }`; si no está vacía al arrancar no se
-  siembra) y su spec hermana `01-spec-RF-10.md` §3 (planes en `capabase_core/src/plataforma/planes.ts`; C2: con
-  `planes` no vacía el arranque no toca nada). Spec §1.4 · RF-11 (la suscripción de cada empresa; crear cuenta deja
-  `prueba` con los límites del plan `CAPABASE_PLAN_PRUEBA`, `profesional` por omisión): mismo bloque 5, sin spec aún.
-- Spec §1.3 · RF-08 (`POST team` crea una invitación por enlace; `GET team` lista miembros e invitaciones pendientes;
-  `DELETE team/invitations/:id` la anula): bloque 4, sin spec aún. Spec §1.3 · RF-06 y `01-spec-RF-06.md` §3 (sin correo
-  verificado, `POST team` responde 403: las pruebas de aquí invitan con un admin verificado).
+  siembra) y `01-spec-RF-10.md` §3 y C2. Spec §1.4 · RF-11 (la suscripción de cada empresa; crear cuenta deja `prueba`
+  con los límites del plan `CAPABASE_PLAN_PRUEBA`) y `01-spec-RF-11.md` §3 (única puerta a `suscripciones` en
+  `plataforma/suscripciones.ts`, su C14; la empresa sin suscripción recibe una en `prueba`, su S3; el uso de `GET account`
+  se cuenta con la función de RF-12, su S7). Mismo bloque 5.
+- Spec §1.3 · RF-08 y `01-spec-RF-08.md` §3 (`GET team` → `{ miembros, invitaciones }`; pendiente = no aceptada, no
+  anulada, no vencida; vence a los 7 días; `DELETE team/invitations/:id` la anula) · RF-06 y `01-spec-RF-06.md` §3 (sin
+  correo verificado, `POST team` responde 403: las pruebas de aquí invitan con un admin verificado). Bloque 4.
+- Spec §1.4 · RF-13 y `01-spec-RF-13.md` S5 (el orden frente a los 402 de RF-12 no se fija).
 - Spec §1.1 · **RN-07** (planes y límites son datos, no constantes del código) · **RN-06** (textos fijos en español
-  sobrio) · **RN-01** (un dato de una empresa no afecta a otra).
+  sobrio) · **RN-01** (un dato de una empresa no afecta a otra). Spec §1.2 · RF-01 y RF-03 (b): `jobs` y `users` son
+  colecciones por empresa y se abren solo por `paraEmpresa` (la lista blanca de `aislamiento.test.ts` lo mide).
 - Diseño de apoyo (no es la Spec; el issue lo da como supuesto; si choca, manda la Spec):
   `capa_estructura_sass/01-diseno-construccion.md` §2 (`plataforma/` guarda los límites), §3 (`suscripciones` con
   `planId`), §7.3 («trabajos **creados**»; «al llegar al límite»).
-- Código actual medido (FA-48): no hay nada de RF-12 (Grep de `limite_trabajos`, `limite_miembros` y `trabajosMes` en
-  `capabase_core/` sin resultados). Crear trabajo: `Capabase.createJob` (`capabase_core/src/engine/capabase.ts:520-554`,
-  único `jobs.insert`). Invitar: `Capabase.invite` (`capabase.ts:321-332`), llamado por `POST team`
-  (`capabase_core/src/api/handler.ts:101`). Un `HttpError(status, mensaje, code)` ya sale como `{ error, code }` con su
-  status (`handler.ts:228`); `capabase_core/src/util/chile.ts` no tiene hoy ninguna función de mes ni de zona horaria.
-- Issue #18, «Notas» (`issue.md:16`): solo backend; módulos nuevos en `capabase_core/src/plataforma/`; `capabase.ts`
-  delega y no crece; sin dependencias nuevas.
+- Código actual medido (FA-48): no hay nada de RF-12 (Grep de `limite_trabajos|limite_miembros|Tu plan permite|Llegaste
+  al límite|trabajosMes` en `capabase_core/` sin resultados; `capabase_core/src/plataforma/` no existe). Crear trabajo:
+  `Capabase.createJob` (`capabase_core/src/engine/capabase.ts:520-559`, único `jobs.insert`). Borrar trabajo:
+  `Capabase.deleteJob` (`capabase.ts:576-582`, quita el registro de `jobs`), ruta `DELETE jobs/:id` (`handler.ts:172`).
+  Invitar: `Capabase.invite` (`capabase.ts:321`), llamado por `POST team` (`capabase_core/src/api/handler.ts:101`). Un
+  `HttpError(status, mensaje, code)` (`capabase_core/src/util/misc.ts:76`) ya sale como `{ error, code }` con su status
+  (`handler.ts:228`); `capabase_core/src/util/chile.ts` no tiene hoy ninguna función de mes ni de zona horaria.
+- Issue #18, «Notas» (`issue.md:16`): solo backend; módulos nuevos en `capabase_core/src/plataforma/`; sin dependencias
+  nuevas.
+- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`):
+  - `issue.md:35` («Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec»): RF-12 · P1 → S1 (un
+    trabajo borrado deja de contar, C11); P2 → S4 (pendiente = lo que `GET team` lista; la vencida no cuenta, C12); P3 →
+    S8 (sin atomicidad); P4 → S5 (`{n}` sin separador de miles, C13); P5 → el supuesto S3 de `01-spec-RF-11.md` (la
+    empresa sin suscripción recibe una en `prueba` con `CAPABASE_PLAN_PRUEBA`, C14). Y RF-13 · P3 → orden de los 402 sin
+    fijar (S6).
+  - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado (líneas que crean o pasan
+    módulos y delegan, sin lógica propia) → §3 SÍ y C9.
 - ADR-002 (lo común va al núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (datos
   inventados, nunca `idea_base/`) · RO-45 (`.data/` nunca se sube).
 - Skill `reglas-proyecto`: prueba del núcleo en `capabase_core/test/` (gana sobre los tests co-ubicados de la skill
   `spec-factory`; se reporta); `src/engine/**` es riesgo alto; código en inglés salvo los nombres que fija la Spec.
-- Pedido: sin adjuntos. Respuestas: el issue trae la sección vacía.
+- Pedido: sin adjuntos.
 
 ## 3. Alcance
 **SÍ**
@@ -46,40 +62,50 @@ su código y su mensaje fijo. Afecta a quien crea trabajos o invita en todos los
   `{n}` = `trabajosMes`, y no crea el trabajo.
 - El mes se mide en la hora de America/Santiago (con su cambio de horario), no en UTC: un trabajo creado a las 23:30
   del último día del mes en Santiago cuenta para ese mes aunque en UTC ya sea el mes siguiente.
+- Los trabajos que cuentan son los registros de `jobs` de la empresa con `createdAt` en ese mes: borrar uno
+  (`DELETE jobs/:id`) libera su cupo (respuesta a P1, S1).
 - Invitar (`POST team` → `Capabase.invite`) cuando personas de la empresa + invitaciones pendientes ya suman `miembros`
   responde 402 con `code: "limite_miembros"` y el mensaje de RF-12 con `{n}` = `miembros`, y no crea la invitación ni
   envía correo.
-- Anular una invitación pendiente o quitar a una persona libera un cupo de `miembros` (consecuencia de la fórmula de
-  RF-12).
+- Invitaciones pendientes = las que `GET team` lista en `invitaciones` (RF-08: no aceptadas, no anuladas, no vencidas):
+  anular una, quitar a una persona o que una invitación venza libera un cupo de `miembros` (respuesta a P2, S4).
+- `{n}` se escribe como número entero sin separador de miles («1000», no «1.000») (respuesta a P4, S5).
 - Los límites salen del plan de la suscripción de la empresa, leído de la colección `planes` (RN-07: el código no fija
-  números de límite); en `prueba`, el plan `CAPABASE_PLAN_PRUEBA` (RF-11).
-- Los trabajos, personas e invitaciones de otra empresa no cuentan (RN-01).
-- La lógica (conteo, comparación, los dos mensajes y los dos códigos) vive en `capabase_core/src/plataforma/limites.ts`;
-  `createJob` e `invite` de `capabase.ts` solo la llaman, antes de escribir nada.
+  números de límite); la suscripción se obtiene por `capabase_core/src/plataforma/suscripciones.ts` de RF-11 (sin abrir
+  `suscripciones` en otro módulo, `01-spec-RF-11.md` C14). Una empresa sin suscripción recibe la de `prueba` con
+  `CAPABASE_PLAN_PRUEBA` y se le aplican sus límites (respuesta a P5, `01-spec-RF-11.md` S3).
+- Los trabajos, personas e invitaciones de otra empresa no cuentan (RN-01); `jobs` y `users` se leen solo por
+  `paraEmpresa` (RF-01, lista blanca de RF-03).
+- La lógica (conteo, comparación, los dos mensajes y los dos códigos) vive en `capabase_core/src/plataforma/limites.ts`,
+  que exporta también el conteo de uso del mes y de miembros para `GET account` (`01-spec-RF-11.md` S7). `createJob` e
+  `invite` de `capabase.ts` solo la llaman, antes de escribir nada: líneas de cableado, sin lógica propia (respuesta
+  INT-1 · P8).
 
 **NO**
 - La colección `planes`, su semilla y `GET plans` (→ #18 RF-10 · Spec §1.4 · `01-spec-RF-10.md` §3 SÍ, mismo bloque 5).
-- La suscripción, sus estados, `CAPABASE_PLAN_PRUEBA` / `CAPABASE_DIAS_PRUEBA` y `GET account` con uso y límites
-  (→ #18 RF-11 · Spec §1.4 · `issue.md:14`, mismo bloque 5, sin spec aún). RF-12 puede exponer la función de conteo
-  para que RF-11 la use en «uso», pero `GET account` no se construye aquí.
-- El 402 `cuenta_suspendida` de la solo lectura (→ #18 RF-13 · Spec §1.4 · `issue.md:14`, mismo bloque 5).
-- La invitación por enlace, `GET team` con invitaciones pendientes, `DELETE team/invitations/:id`, reenviar y aceptar
-  (→ #18 RF-08 · Spec §1.3 · `issue.md:14`, bloque 4, sin spec aún); el 403 de correo sin verificar (→ #18 RF-06 ·
-  Spec §1.3 · `01-spec-RF-06.md` §3 SÍ).
-- Las franjas de cuota del 80 % y el 100 % y su aviso (diseño §7.3; Spec §1.9 pantallas de la tanda C y avisos de cuota
-  de la tanda B, sin número de issue, recepción «Pedidos hermanos»).
+- La suscripción, sus estados, `CAPABASE_PLAN_PRUEBA` / `CAPABASE_DIAS_PRUEBA`, crear la suscripción faltante y
+  `GET account` con uso y límites (→ #18 RF-11 · Spec §1.4 · `01-spec-RF-11.md` §3 SÍ, mismo bloque 5). Aquí solo se
+  usan; `capabase_core/src/plataforma/cuenta.ts` (de RF-11) importa el conteo de `limites.ts`, pero ese archivo es de RF-11.
+- El 402 `cuenta_suspendida` de la solo lectura (→ #18 RF-13 · Spec §1.4 · `01-spec-RF-13.md` §3 SÍ, mismo bloque 5).
+- La invitación por enlace, `GET team` con `invitaciones`, `DELETE team/invitations/:id`, reenviar y aceptar
+  (→ #18 RF-08 · Spec §1.3 · `01-spec-RF-08.md` §3 SÍ, bloque 4); el 403 de correo sin verificar (→ #18 RF-06 ·
+  Spec §1.3 · `01-spec-RF-06.md` §3 SÍ, bloque 4).
+- Las franjas de cuota del 80 % y el 100 % y sus avisos `cuota_80` / `cuota_100` (diseño §7.3; Spec §1.9 pantallas de la
+  tanda C y avisos de cuota de la tanda B, sin número de issue, recepción «Pedidos hermanos»).
 - Cambiar de plan o contratar (Spec §1.6, tanda B sin número de issue); límites por empresa distintos de los del plan.
+- Un candado o transacción para que dos creaciones simultáneas no pasen el límite (respuesta a P3, S8).
 - Entradas de bitácora nuevas, métodos del SDK (`capabase_core/src/client.ts`), `capabase_core/docs/CONTRATO-UI.md`,
   pantallas de los nichos, `capausuario_nicho_*/app/api/[...path]/route.ts` (skill `reglas-proyecto`),
-  `capabase_core/src/api/handler.ts` (el 402 ya sale por `handler.ts:228`), dependencias nuevas, refactor vecino.
+  `capabase_core/src/api/handler.ts` y `capabase_core/src/api/rutas.ts` (el 402 ya sale por `handler.ts:228`; no hay
+  rutas nuevas), `capabase_core/src/cuentas/invitaciones.ts` (de RF-08), dependencias nuevas, refactor vecino.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/plataforma/limites.ts` | crear | límites del plan de la empresa; contar trabajos creados en el mes de America/Santiago y personas + invitaciones pendientes; lanzar los dos 402 con su código y su mensaje |
+| `capabase_core/src/plataforma/limites.ts` | crear | límites del plan de la empresa; contar trabajos creados en el mes de America/Santiago y personas + invitaciones pendientes (funciones exportadas, las usa RF-11); lanzar los dos 402 con su código y su mensaje |
 | `capabase_core/src/util/chile.ts` | modificar | (si el constructor la pone aquí) función sin dependencias del inicio y fin del mes calendario de America/Santiago para una fecha (`Intl` con `timeZone`) |
 | `capabase_core/src/engine/capabase.ts` | modificar | solo el cableado: `createJob` e `invite` llaman a `plataforma/limites.ts` antes de escribir |
-| `capabase_core/test/limites.test.ts` | crear | pruebas de C1…C8 |
+| `capabase_core/test/limites.test.ts` | crear | pruebas de C1…C8 y C11…C14 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
@@ -91,15 +117,16 @@ de prueba con una plantilla, carpeta temporal, `LocalStorage`, `LocalGateway`, `
 cuya colección `planes` se llena **antes** de crear el `Capabase` (así no se siembra, `01-spec-RF-10.md` C2) con
 `{ id: "inicial", nombre: "Inicial", descripcion: "", precioMensual: "", limites: { trabajosMes: 3, miembros: 10 },
 visible: true, orden: 1 }` y `{ id: "profesional", nombre: "Profesional", descripcion: "", precioMensual: "",
-limites: <según el criterio>, visible: true, orden: 2 }`; `vi.stubEnv("CAPABASE_PLAN_PRUEBA", "profesional")` salvo que
-el criterio diga otra cosa; el doble de correo de `01-spec-RF-06.md` (inyección de `01-spec-RF-26.md` C14), que guarda
-cada mensaje `{ para, asunto, texto, html }`; reloj con `vi.useFakeTimers({ toFake: ["Date"] })` y `vi.setSystemTime`.
-Rutas por `createHandlers(app)` con `new Request("http://localhost/api/<ruta>")`. «Registrar la empresa A» =
-`POST /api/auth/register { orgName: "Empresa Prueba A", name: "Ana", email: "ana@example.com", password: "secreta123" }`
-(B igual con «Empresa Prueba B», `beto@example.com`); «crear un trabajo» = `POST /api/jobs { templateId: <id de la
-plantilla del pack>, name: "Trabajo Prueba" }` con la cookie de la empresa; «verificar a Ana» =
-`store.collection("users").update(<id de Ana>, (u) => { u.correoVerificado = true })`; «agregar a X a A» =
-`store.collection("users").insert({ id, orgId: <id de A>, email, name, role: "editor", passwordHash: "x", createdAt })`.
+limites: <según el criterio>, visible: true, orden: 2 }`; `vi.stubEnv("CAPABASE_PLAN_PRUEBA", "profesional")` antes de
+crear el `Capabase`, salvo que el criterio diga otra cosa; el doble de correo de `01-spec-RF-08.md` (inyectado por
+`CapabaseConfig.correo`, RF-26), que guarda cada llamada `{ para, asunto, texto, html }`; reloj con
+`vi.useFakeTimers({ toFake: ["Date"] })` y `vi.setSystemTime`. Rutas por `createHandlers(app)` con
+`new Request("http://localhost/api/<ruta>")`. «Registrar la empresa A» = `POST /api/auth/register { orgName: "Empresa
+Prueba A", name: "Ana", email: "ana@example.com", password: "secreta123" }` (B igual con «Empresa Prueba B»,
+`beto@example.com`); «crear un trabajo» = `POST /api/jobs { templateId: <id de la plantilla del pack>, name: "Trabajo
+Prueba" }` con la cookie de la empresa; «verificar a Ana» = `store.collection("users").update(<id de Ana>, (u) => {
+u.correoVerificado = true })`; «agregar a X a A» = `store.paraEmpresa(<id de A>).collection("users").insert({ id, orgId:
+<id de A>, email, name, role: "editor", passwordHash: "x", createdAt })`.
 
 - **C1** · Dado `profesional` con `limites { trabajosMes: 2, miembros: 10 }`, la empresa A registrada y el reloj en
   `2026-12-10T15:00:00.000Z` · Cuando crea un trabajo tres veces · Entonces las dos primeras responden 201 y la tercera
@@ -132,13 +159,13 @@ plantilla del pack>, name: "Trabajo Prueba" }` con la cookie de la empresa; «ve
   Cuando A llama `POST /api/team` con `{ email: "bruno@example.com", role: "editor" }`, luego con `carla@example.com` y
   luego con `dario@example.com` · Entonces las dos primeras responden 201 y la tercera 402 con cuerpo `{ "error": "Tu plan
   permite 3 personas. Cambia de plan o quita a alguien para invitar.", "code": "limite_miembros" }`; el texto del cuerpo
-  de `GET /api/team` con la cookie de A no contiene `dario@example.com`, y el doble de correo no guardó ningún mensaje con
+  de `GET /api/team` con la cookie de A no contiene `dario@example.com`, y el doble de correo no guardó ninguna llamada con
   `para` = `dario@example.com`
   · **Verifica:** `capabase_core/test/limites.test.ts` › «C6 · invitar por sobre miembros responde 402 y no invita»
 - **C7** · Dado el estado final de C6 (Ana + 2 invitaciones pendientes) · Cuando A anula la invitación de
-  `carla@example.com` con `DELETE /api/team/invitations/<id>` (id tomado de `GET /api/team`) y vuelve a llamar
-  `POST /api/team { email: "dario@example.com", role: "editor" }` · Entonces la anulación responde 200 y la invitación
-  responde 201
+  `carla@example.com` con `DELETE /api/team/invitations/<id>` (id tomado de `invitaciones` de `GET /api/team`) y vuelve a
+  llamar `POST /api/team { email: "dario@example.com", role: "editor" }` · Entonces la anulación responde 200 y la
+  invitación responde 201
   · **Verifica:** `capabase_core/test/limites.test.ts` › «C7 · anular una invitación libera un cupo»
 - **C8** · Dado `profesional` con `limites { trabajosMes: 50, miembros: 3 }`, la empresa A registrada, Ana verificada y
   `pia@example.com` y `quique@example.com` agregados a A (3 personas, 0 invitaciones) · Cuando A llama
@@ -148,60 +175,87 @@ plantilla del pack>, name: "Trabajo Prueba" }` con la cookie de la empresa; «ve
   · **Verifica:** `capabase_core/test/limites.test.ts` › «C8 · las personas cuentan y quitar a una libera un cupo»
 - **C9** · Dado el cambio construido · Cuando se corre desde la raíz `git grep -l -e limite_trabajos -e limite_miembros
   -e "Tu plan permite" -e "Llegaste al límite" -- capabase_core/src` · Entonces imprime exactamente una línea,
-  `capabase_core/src/plataforma/limites.ts` (hoy no imprime nada)
+  `capabase_core/src/plataforma/limites.ts` (hoy no imprime nada: medido con Grep de esos cuatro textos en
+  `capabase_core/`, sin resultados)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P8 (`capabase.ts` solo cablea)
   · **Verifica:** el comando (grep y no vitest: mide que la regla y sus textos viven en un solo módulo y que
-  `capabase.ts` solo delega, issue «Notas»)
+  `capabase.ts` solo delega)
 - **C10** · Dado el cambio completo del bloque 5 · Cuando se corren `pnpm --filter @capabase/core test` y
   `pnpm --filter capausuario_nicho_juridico test` · Entonces ambos terminan con código 0 (ninguna prueba existente supera
-  los límites de `profesional` sembrados: 150 trabajos y 10 miembros)
+  los límites de `profesional` sembrados, 150 trabajos y 10 miembros, y la lista blanca de RF-03 en
+  `capabase_core/test/aislamiento.test.ts` sigue en verde con `limites.ts` leyendo `jobs` y `users`)
   · **Verifica:** los dos comandos desde la raíz (skill `reglas-proyecto`; antes,
   `test -d node_modules || pnpm install --frozen-lockfile`)
+- **C11** · Dado `profesional` con `limites { trabajosMes: 2, miembros: 10 }`, la empresa A registrada, el reloj en
+  `2026-12-10T15:00:00.000Z` y dos trabajos creados (ids J1 y J2) · Cuando crea un tercer trabajo, después llama
+  `DELETE /api/jobs/<J1>` con la cookie de A y después crea otro trabajo · Entonces el tercero responde 402 con `code` =
+  `"limite_trabajos"`, el `DELETE` responde 200 y el último responde 201
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta S1 de RF-12 · P1, el trabajo borrado deja de contar)
+  · **Verifica:** `capabase_core/test/limites.test.ts` › «C11 · borrar un trabajo del mes libera un cupo»
+- **C12** · Dado `profesional` con `limites { trabajosMes: 50, miembros: 2 }`, la empresa A registrada, Ana verificada
+  y el reloj en `2026-12-01T12:00:00.000Z` (T) · Cuando A llama `POST /api/team { email: "bruno@example.com", role:
+  "editor" }`, luego `POST /api/team { email: "carla@example.com", role: "editor" }`, mueve el reloj a T + 8 días
+  (`2026-12-09T12:00:00.000Z`) y repite el `POST` de `carla@example.com` · Entonces el primero responde 201, el segundo
+  402 con `code` = `"limite_miembros"` y el tercero 201 (la invitación de Bruno venció a los 7 días y ya no es pendiente)
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta S4 de RF-12 · P2, pendiente = lo que lista `GET team`)
+  · **Verifica:** `capabase_core/test/limites.test.ts` › «C12 · una invitación vencida no cuenta para miembros»
+- **C13** · Dado `profesional` con `limites { trabajosMes: 1000, miembros: 10 }`, la empresa A registrada, el reloj en
+  `2026-12-10T15:00:00.000Z` y 1000 registros insertados con `store.paraEmpresa(<id de A>).collection("jobs").insert({
+  id: "job_prueba_<i>", orgId: <id de A>, createdAt: "2026-12-05T15:00:00.000Z" })` (i de 1 a 1000) · Cuando A crea un
+  trabajo · Entonces responde 402 con cuerpo `{ "error": "Llegaste al límite de 1000 trabajos de tu plan este mes. Puedes
+  cambiar de plan o esperar al próximo mes.", "code": "limite_trabajos" }`
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta S5 de RF-12 · P4, `{n}` sin separador de miles)
+  · **Verifica:** `capabase_core/test/limites.test.ts` › «C13 · el límite se escribe sin separador de miles»
+- **C14** · Dado `profesional` con `limites { trabajosMes: 2, miembros: 10 }`, la empresa A registrada, el reloj en
+  `2026-12-10T15:00:00.000Z` y después su registro de suscripción quitado con
+  `store.paraEmpresa(<id de A>).collection("suscripciones").remove(<id de ese registro>)` (empresa sin suscripción, como
+  las anteriores a esta tanda) · Cuando crea un trabajo tres veces · Entonces las dos primeras responden 201 y la tercera
+  402 con `error` = «Llegaste al límite de 2 trabajos de tu plan este mes. Puedes cambiar de plan o esperar al próximo
+  mes.» (se le aplican los límites de `CAPABASE_PLAN_PRUEBA`; ninguna responde 500)
+  · **Respuesta:** issue.md §Respuestas (línea 35: RF-12 · P5 queda con el supuesto S3 de `01-spec-RF-11.md`)
+  · **Verifica:** `capabase_core/test/limites.test.ts` › «C14 · una empresa sin suscripción usa el plan de prueba»
 
-Camino de error y Regla D: el camino de error son los dos 402 con su mensaje literal (C1, C6). No hay pantalla en esta
-RF (issue «Solo backend»): el feedback de progreso no aplica; mostrar el 402 es de la tanda C.
+Camino de error y Regla D: el camino de error son los dos 402 con su mensaje literal (C1, C6, C13). No hay pantalla en
+esta RF (issue «Solo backend»): el feedback de progreso no aplica; mostrar el 402 es de la tanda C.
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos:** RF-12 no escribe nada nuevo: solo impide escrituras (`jobs.insert`, la invitación) que hoy
-  ocurren. Sin escrituras al orquestador ni correos nuevos. Las pruebas usan `MemoryStore` y carpeta temporal con datos
-  inventados (RO-86, RO-45).
+- **Riesgo de datos:** RF-12 no escribe nada nuevo por sí misma: solo impide escrituras (`jobs.insert`, la invitación)
+  que hoy ocurren. La única escritura que puede disparar es la de RF-11 (crear la suscripción faltante de una empresa
+  antigua, C14), que es de RF-11. Sin escrituras al orquestador ni correos nuevos. Las pruebas usan `MemoryStore` y
+  carpeta temporal con datos inventados (RO-86, RO-45).
 - **Riesgo de negocio:** un fallo en el conteo deja a una empresa sin poder crear trabajos (402 indebido); C2 y C3 fijan
-  el borde del mes en Santiago con y sin horario de verano.
+  el borde del mes en Santiago con y sin horario de verano. Como borrar libera cupo (C11), una empresa puede crear,
+  borrar y volver a crear: es lo que decidió el responsable (S1).
 - **Riesgo de concurrencia:** dos `POST jobs` simultáneos con un cupo libre pueden pasar los dos (conteo y luego
-  inserción, sin candado). La Spec no pide atomicidad; ningún Cn lo fija (P3).
+  inserción, sin candado). Aceptado (S8); ningún Cn lo fija.
 - **Nivel esperado: alto.** Lo sube `capabase_core/src/engine/capabase.ts` (`src/engine/**`) y
   `capabase_core/src/plataforma/limites.ts` (`src/plataforma/**`, `riesgo.reglas_proyecto` de `factory.config.json`;
   skill `reglas-proyecto` §revisor-riesgo). Ya es el máximo; nunca auto-merge.
-- **S1** · «Trabajos creados en el mes» = trabajos de la empresa en `jobs` cuyo `createdAt` cae en el mes calendario
-  de Santiago en curso (diseño §7.3 «creados»). Si un trabajo borrado sigue contando no lo fija ningún Cn (P1).
+- **Dependencia de bloques:** C6–C8 y C12 usan `POST team`, `GET team` y `DELETE team/invitations/:id` de RF-08 y la
+  verificación de RF-06 (bloque 4); C4 y C14 usan la suscripción de RF-11 y C13 y C14 `paraEmpresa` de RF-01 (bloque 1).
+  Si el bloque 4 queda PARCIAL, C6–C8 y C12 no tienen las rutas que llaman.
+- **S1** · «Trabajos creados en el mes» = registros de `jobs` de la empresa cuyo `createdAt` cae en el mes calendario
+  de Santiago en curso (diseño §7.3 «creados»); un trabajo borrado deja de contar (C11). Fuente: `issue.md:35`.
 - **S2** · «Por sobre» el límite = cuando el conteo ya es igual a `trabajosMes` o `miembros`, la acción siguiente
   responde 402 (diseño §7.3 «al llegar al límite»): con límite 2 se crean 2 y el 3.º falla.
-- **S3** · El plan de la empresa es el `planId` de su suscripción (diseño §3), que RF-11 crea al registrar con
-  `CAPABASE_PLAN_PRUEBA`; los límites se leen de `planes` (RF-10, RN-07). Por eso los Dado llenan `planes` antes de
-  registrar la empresa: el resultado no depende de si RF-11 copia los límites o los lee del plan.
-- **S4** · «Invitaciones pendientes» = las que `GET team` lista como pendientes (RF-08). La invitación vencida sin
-  aceptar no la fija ningún Cn (P2).
-- **S5** · `{n}` se escribe como número sin separador de miles; los Cn usan límites menores que 1.000 para no fijarlo
-  (P4).
+- **S3** · El plan de la empresa es el `planId` de su suscripción (diseño §3, `01-spec-RF-11.md` §3), que RF-11 crea al
+  registrar con `CAPABASE_PLAN_PRUEBA`; los límites se leen de `planes` (RF-10, RN-07). Por eso los Dado llenan `planes`
+  antes de registrar la empresa.
+- **S4** · «Invitaciones pendientes» = las que `GET team` lista en `invitaciones` (`01-spec-RF-08.md` §3: no aceptadas,
+  no anuladas, no vencidas): una vencida no cuenta (C12), igual que en el uso de `GET account` (`01-spec-RF-11.md` C10).
+  Fuente: `issue.md:35`.
+- **S5** · `{n}` se escribe como entero sin separador de miles (C13). Fuente: `issue.md:35`.
 - **S6** · El 402 se lanza antes de escribir nada y después de las comprobaciones de rol de hoy (`requireRole`); el
-  orden frente al 403 de correo sin verificar (RF-06), al 409 de correo repetido y al 402 `cuenta_suspendida` (RF-13) no
-  lo fija ningún Cn: los Dado usan un admin verificado, correos nuevos y cuentas en `prueba`.
-- **S7** · `Capabase.invite` sigue siendo la entrada de `POST team` después de RF-08 (`handler.ts:101`; `01-spec-RF-06.md`
-  §4 la modifica en `capabase.ts`): la comprobación de `miembros` se llama desde ahí, aunque RF-08 lleve la creación de
-  la invitación a otro módulo.
+  orden frente al 403 de correo sin verificar (RF-06), al 409 de correo repetido (RF-08) y al 402 `cuenta_suspendida`
+  (RF-13) no se fija: los Dado usan un admin verificado, correos nuevos y cuentas en `prueba`. Fuente: `issue.md:35`
+  (RF-13 · P3 queda con su supuesto, `01-spec-RF-13.md` S5).
+- **S7** · `Capabase.invite` sigue siendo la entrada de `POST team` después de RF-08 (`handler.ts:101`;
+  `01-spec-RF-08.md` §4 la hace delegar en `cuentas/invitaciones.ts`): la comprobación de `miembros` se llama desde
+  `invite` en `capabase.ts`, antes de delegar, y no desde `cuentas/invitaciones.ts`, que no está en §4.
+- **S8** · No se exige atomicidad entre contar y escribir (la Spec no la pide). Fuente: `issue.md:35` (RF-12 · P3).
 
 ## 7. Preguntas abiertas
-- P1 · ¿Un trabajo creado este mes y después borrado sigue contando para `trabajosMes`? RF-12 dice «trabajos creados en
-  el mes»; contar los registros de `jobs` (S1) lo descuenta al borrar · **Bloquea:** no (ningún Cn lo fija) ·
-  **Se resuelve con:** Spec §1.4 RF-12 y diseño §7.3.
-- P2 · ¿Una invitación vencida (más de 7 días, RF-08) cuenta como pendiente para `miembros`? · **Bloquea:** no (ningún
-  Cn lo fija; lo decide la definición de «pendiente» de RF-08) · **Se resuelve con:** Spec §1.3 RF-08 y la spec de RF-08
-  de esta tanda.
-- P3 · ¿Dos creaciones simultáneas con un solo cupo libre deben dejar pasar solo una? · **Bloquea:** no (la Spec no pide
-  atomicidad; ningún Cn lo fija) · **Se resuelve con:** Spec §1.4 RF-12.
-- P4 · ¿`{n}` va con separador de miles («1.000», como escribe RF-10 el plan Empresa) o sin él («1000»)? · **Bloquea:**
-  no (los Cn usan límites menores que 1.000) · **Se resuelve con:** Spec §1.4 RF-10, RF-12 y §1.1 RN-06.
-- P5 · ¿Qué límites aplican a una empresa creada antes de esta tanda, sin suscripción? · **Bloquea:** no (es de RF-11,
-  que crea las suscripciones; ningún Cn de aquí lo fija) · **Se resuelve con:** Spec §1.4 RF-11 y su spec de esta tanda.
+Ninguna: RF-12 · P1…P5 quedaron resueltas por `issue.md:35` (S1, S4, S8, S5 y el S3 de `01-spec-RF-11.md`; C11…C14).
 
 ## 8. Fuera de la Spec
 - Nada: el issue pide RF-12 tal como está en la Spec §1.4. Las franjas del 80 % y el 100 % (diseño §7.3) son de las

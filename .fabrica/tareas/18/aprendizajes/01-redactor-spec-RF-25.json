@@ -3,28 +3,30 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T08:20:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
       { "ruta": "CLAUDE.md", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas §1.7, RF-25…RF-30", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 a §1.7 (líneas 20-122)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §10, §12, §14-§16", "util": "si" },
-      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4 Tanda A y B", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "zona con sesión, 401 y switch", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "CapabaseConfig, colecciones, init, deleteOrg", "util": "si" },
-      { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "insert duplicado (FileStore lanza, MemoryStore pisa)", "util": "si" },
-      { "ruta": "capabase_core/test/api.test.ts", "seccion": "cómo se llama al handler en pruebas", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 a §1.7 (líneas 26-122)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "RUTAS, casos-*.ts, PUBLICAS_PERMITIDAS, C4", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "casos-sesiones.ts, C20-C22, PRIVACIDAD.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "htmlCorreo, app.correo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "seccion": "§4 y §6 choque de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "canales, destinatarios, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "C18 (grep copiado de RF-25 C15)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "P2, P6, P7 y C6", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "deleteOrg (1363-1385), línea 123", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "zona con sesión y DELETE org", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §7", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3 colección avisos, §10, §14", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "Qué canales (app, correo) tiene cada evento del catálogo de RF-29",
-        "donde_busco": ["Spec §1.7 RF-29 y tabla de RF-30", "capa_estructura_sass/01-diseno-construccion.md §10"],
-        "respuesta_hallada_en": ""
+        "pregunta": "Qué texto lleva el botón de cada correo y quién llama a htmlCorreo",
+        "donde_busco": ["Spec §1.7 RF-26 y tabla de RF-30"],
+        "respuesta_hallada_en": "issue.md §Respuestas INT-1 · P6 (no está en la Spec)"
       }
     ]
   },
@@ -32,57 +34,79 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Reintentar un correo de seguridad exige guardar su enlace con token en avisos, y RF-09 dice que del token se guarda solo su SHA-256.",
-      "sintoma": "RF-25 reintenta todo correo fallido hasta 5 veces; los correos de verificación, recuperación e invitación llevan el enlace con el token.",
-      "causa_raiz": "La Spec no dice si los eventos de seguridad se reintentan ni dónde vive el cuerpo mientras tanto.",
-      "solucion": "Que el responsable decida: guardar el cuerpo (y aceptar el token en la base) o no reintentar esos eventos y pedir otro enlace.",
-      "firma": "spec/aviso-token-en-claro",
+      "resumen": "La Spec §1.7 RF-25 no dice que los correos con token no se reintentan ni que la baja borra los avisos; lo decidió el responsable en el issue y falta subirlo a la Spec.",
+      "sintoma": "RF-25 dice «reintentos de correo fallido hasta 5 veces» sin excepción; RF-09 dice que del token se guarda solo su SHA-256; la baja no figura.",
+      "causa_raiz": "Dos RF de la Spec que chocan (RF-25 y RF-09) y una colección nueva sin regla de baja.",
+      "solucion": "Agregar a RF-25 de la Spec: los correos con token no se guardan con su enlace ni se reintentan; la baja de la empresa borra sus avisos.",
+      "firma": "spec/avisos-token-y-baja-fuera-de-la-spec",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-25", "RF-09"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 59, "extracto": "RF-09 ... se guarda solo su SHA-256" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "Reintentos de correo fallido en la tarea horaria hasta 5 veces (1, 2, 4, 8 y 16 h)" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "Reintentos de correo fallido en la tarea horaria hasta 5 veces (1, 2, 4, 8 y 16 h)" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 28, "extracto": "INT-1 · P7: los correos que llevan un token ... no se reintentan" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "RF-25 · P2: dar de baja la empresa borra también sus avisos" }
       ],
       "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C17, C18 y C19 de 01-spec-RF-25.md",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no dice cuánto se guardan los avisos ni si la baja de la empresa los borra; hoy deleteOrg borra colección por colección.",
-      "firma": "spec/avisos-retencion-y-baja",
+      "resumen": "La Spec no fija cuánto se guardan los avisos ni los nombra en la exportación; la respuesta del issue solo cubre la baja.",
+      "firma": "spec/avisos-retencion",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-25"],
       "evidencia": [
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1373, "extracto": "deleteOrg borra users, orgs, jobs, catalog_items y org_audit, una por una" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "RF-25 sin plazo de retención de avisos" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "RF-25 sin plazo de retención de avisos" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 57, "extracto": "tabla de plazos §4 sin avisos" }
       ],
       "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Prueba de baja en capabase_core/test/privacidad.test.ts que siembre avisos y compruebe que no quedan.",
-      "severidad": "media",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_tomada",
-      "resumen": "«1, 2, 4, 8 y 16 h» de RF-25 se leyó como espera entre intentos (vencen en t0+1, 3, 7, 15 y 31 h), por el «espera creciente» del diseño §10.",
-      "firma": "spec/reintentos-espera-entre-intentos",
+      "tipo": "leccion",
+      "resumen": "RF-15 C18 copió el grep de RF-25 C15, que prohíbe nombrar «avisos» literal en .collection() fuera de datos/ aunque sea por paraEmpresa; se mantuvo C15 para no romper RF-15.",
+      "sintoma": "El patrón collection(<...>)?\\(\\s*.avisos. también encuentra paraEmpresa(o).collection<Aviso>(\"avisos\"), que RF-01 y RF-03 permiten.",
+      "causa_raiz": "El texto de C15 decía «no se abre con store.collection» y el grep medía algo más estricto; otra spec lo copió tal cual.",
+      "solucion": "C15 queda igual y su texto ahora dice lo que mide (nombre en una constante o función de datos/).",
+      "prevencion": "Antes de escribir un grep de forma del código, probarlo contra el uso permitido (paraEmpresa) y no solo contra el prohibido; al copiar el grep de otra spec, leer qué mide.",
+      "firma": "spec/grep-mide-mas-que-su-texto",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-25"],
+      "reglas_relacionadas": ["RF-01", "RF-03"],
       "evidencia": [
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 434, "extracto": "se reintenta en la tarea horaria hasta 5 veces, con espera creciente (1, 2, 4, 8 y 16 horas)" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "linea": 292, "extracto": "grep -rnE \"collection(<[^>]*>)?\\(\\s*.avisos.\" capabase_core/src | grep -v ... (como pide 01-spec-RF-25.md C15)" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "linea": 81, "extracto": "C8: grep -rnE 'store\\.collection(<[^>]*>)?\\(\"(jobs|catalog_items|org_audit)\"' ... --exclude-dir=datos" }
       ],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C6 de 01-spec-RF-25.md",
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     },
     {
       "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "La versión vigente de 01-spec-INT-1.md C6 reintenta un verificar_correo fallido, que la Respuesta INT-1 · P7 ya no permite: la reescritura de INT-1 debe cambiarlo.",
+      "firma": "spec/int1-reintento-correo-con-token",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-06"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 152, "extracto": "C6 · ... registro con evento: \"verificar_correo\" ... estado: \"pendiente\" ... después del reintento ... estado: \"enviado\"" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 28, "extracto": "no se reintentan: si fallan, quedan fallido" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C18 de 01-spec-RF-25.md",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
       "tipo": "regla_contradictoria",
       "resumen": "spec-factory pide tests co-ubicados y la skill reglas-proyecto pide la prueba del núcleo en capabase_core/test/; gana la del proyecto.",
       "firma": "spec/tests-nucleo-carpeta-test",
@@ -96,17 +120,20 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-05",
+      "id": "redactor-spec-06",
       "tipo": "leccion",
-      "resumen": "MemoryStore pisa un id duplicado en insert y FileStore/PostgresStore lanzan: la idempotencia de avisos se prueba con FileStore y PGlite, no con MemoryStore.",
-      "firma": "tests/memorystore-insert-duplicado",
-      "alcance": "proyecto",
+      "resumen": "El redactor-spec no tiene Bash ni Edit: los greps de «Verifica» se comprueban con la herramienta Grep y cada ajuste de la spec obliga a reescribir el archivo entero con Write.",
+      "sintoma": "spec-factory pide «si es un grep o un comando, córrelo antes de escribirlo»; la sesión solo tenía Read, Grep, Glob y Write; tres Write completos de 01-spec-RF-25.md para corregir C8 y C19.",
+      "causa_raiz": "Las herramientas del agente no cubren lo que la skill pide medir ni la edición parcial.",
+      "solucion": "Medir con Grep (mismo regex) y anotar en el criterio la salida de hoy; escribir el borrador completo y revisarlo antes del Write.",
+      "prevencion": "Que la skill spec-factory diga «córrelo o mídelo con Grep» o que el agente tenga Edit.",
+      "firma": "factory/redactor-sin-bash-ni-edit",
+      "alcance": "factory",
       "evidencia": [
-        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 65, "extracto": "if (m.has(item.id)) throw new Error(`Duplicado: ${item.id}`)" },
-        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 134, "extracto": "MemoryStore insert: m.set(item.id, ...) sin comprobar duplicado" }
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Verifica dice cómo se comprueba. Si es un grep o un comando, córrelo antes de escribirlo" }
       ],
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     }

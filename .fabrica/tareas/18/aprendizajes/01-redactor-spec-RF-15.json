@@ -3,118 +3,75 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T16:00:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN-01, RN-04, RN-05), §1.2–§1.5, §1.7", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.1–§1.7, RF-14…RF-17, RN-01…RN-09", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §7, §8, §14–§16", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "líneas 66–86 (tipos) y 241–280 (grupo plataforma)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "C1, C4–C6, C9, C10", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-10.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3, S3, C14", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "S1, P1, C15", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "236–330, 475–479, 1286–1320", "util": "si" },
-      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "50–133 (parseNumber, sumDecimals)", "util": "si" },
-      { "ruta": "capabase_core/src/types.ts", "seccion": "360–486", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, líneas 18–35", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "versión anterior completa", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.5 (líneas 28–77)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-15, §1.5", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "completa (versión BLOQUEADA: M5, cookie, flujo de prueba, C21)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "Respuestas, C1, C4, C5, C12 (ya reescrita con operador: true)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3 SÍ y C1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3 SÍ, §4, C14", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3, §4, C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "líneas con America/Santiago", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-17.md", "seccion": "impersonate", "util": "parcial" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 83, 226, 230", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 253, 277, 1317", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Qué suma «ingreso mensual recurrente» (solo activa o también pago_pendiente) y qué es «cobros del mes» (monto o cantidad, qué estados)?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.5 RF-15", "capa_estructura_sass/01-diseno-construccion.md §8.3"],
-        "respuesta_hallada_en": "parcial: diseño §8.3 («planes activos con precio») y 04-prompts-v0.md línea 83 (cobrosMes: string)"
-      },
-      {
-        "pregunta": "¿Cómo se marcan en RUTAS las rutas con sesión de operador y qué caso llevan en la matriz de RF-03?",
-        "donde_busco": [".fabrica/tareas/18/01-spec-RF-03.md", "capa_estructura_sass/01-diseno-construccion.md §14"]
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-15 no dice si el ingreso mensual recurrente incluye empresas en pago_pendiente ni si «cobros del mes» es suma o cantidad; la spec usa activa y suma de pagados.",
-      "firma": "spec/consola-ingreso-y-cobros-del-mes",
+      "tipo": "decision_tomada",
+      "resumen": "Respuestas aplicadas a RF-15: marca operador: true en RUTAS (sin casos de matriz), 401 con el literal de sesión terminada, 404 «Ruta no encontrada» desde IP no permitida (C20 nuevo), C19 sin core/privacidad en el diff y supuestos P1–P4, P6 aceptados.",
+      "firma": "spec/consola-respuestas-aplicadas",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-15", "RN-05"],
+      "reglas_relacionadas": ["RF-15", "RF-14", "RF-03"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 75, "extracto": "empresas por estado, altas de 30 días, ingreso mensual recurrente con suma exacta, cobros del mes; montos según RN-05" },
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 260, "extracto": "ingreso mensual recurrente (suma exacta de los planes activos con precio), cobros del mes" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 24, "extracto": "las rutas del operador llevan una marca propia en `RUTAS` (por ejemplo `operador: true`)" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 21, "extracto": "IP fuera de `CAPABASE_OPERADOR_IPS`: 404 «Ruta no encontrada» en toda ruta `plataforma/…`" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/consola.test.ts › C1 (una empresa pago_pendiente con precio y un cobro pendiente que no cuentan).",
+      "propuesta_verificacion": "capabase_core/test/consola.test.ts › C11, C15, C20; pnpm --filter @capabase/core exec vitest run aislamiento (C16).",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-15 pide «miembros sin datos sensibles» sin decir si el correo lo es, ni qué bitácora (empresa o trabajos) ni cuántos eventos entrega el detalle.",
-      "firma": "spec/consola-detalle-miembros-bitacora",
+      "tipo": "regla_contradictoria",
+      "resumen": "01-spec-RF-14.md C21 y 01-spec-RF-16.md C1 siguen en disco con sesion: false / «ninguna sesion: false» para rutas de operador; la respuesta INT-1 · P3 pide operador: true. Deben reescribirse en esta misma vuelta o el bloque 6/7 choca con RF-15 C15.",
+      "firma": "factory/tanda-respuestas-specs-hermanas-desfasadas",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-15", "RN-04"],
+      "reglas_relacionadas": ["RF-14", "RF-16", "RF-15"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 75, "extracto": "GET plataforma/orgs/:id con suscripción, perfil de facturación, uso, miembros sin datos sensibles, cobros, avisos y bitácora" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 222, "extracto": "Entonces trae, con `sesion: false`, `GET plataforma/auth/setup/:token` … `DELETE plataforma/operators/:id`" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 160, "extracto": "cada par aparece exactamente una vez, ninguno con `sesion: false`" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/consola.test.ts › C8 y C9.",
-      "severidad": "baja",
+      "propuesta_verificacion": "Grep de «operador: true» en 01-spec-RF-14.md y 01-spec-RF-16.md tras su reescritura.",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "El registro de avisos guarda el cuerpo con el enlace y su token: una lectura de consola que entregue el registro entero filtra tokens; se fijaron las claves permitidas.",
-      "firma": "api/consola-avisos-sin-cuerpo",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-15", "RF-25", "RF-09"],
+      "resumen": "En la reescritura por Respuestas de una tanda, las specs dependientes se reescriben antes que aquella de la que dependen (RF-15 antes que RF-14): el redactor cita la versión vieja y debe anotar el desfase en Riesgos en vez de suponer la nueva.",
+      "firma": "factory/tanda-orden-reescritura-respuestas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047", "DF-041"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "linea": 185, "extracto": "¿El cuerpo de un correo de seguridad (verificación, recuperación, invitación), que lleva el enlace con el token, se guarda en avisos …?" }
-      ],
-      "destino_sugerido": "test",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/consola.test.ts › C8: el cuerpo del detalle no contiene el token sembrado.",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "regla_contradictoria",
-      "resumen": "RUTAS de RF-03 solo tiene sesion booleano; las rutas de operador no calzan con su C1 («exactamente» 5 públicas) ni con C5/C6 (401 de usuario, 404 con ids de A).",
-      "firma": "factory/tanda-rutas-de-operador-en-matriz",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-03", "RF-14", "RF-15"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 91, "extracto": "las de sesion: false son exactamente GET health, GET pack, POST auth/login, POST auth/register y POST auth/logout" },
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 107, "extracto": "C5 · Dado cada ruta con sesion: true de RUTAS · Cuando se llama sin cookie … responde 401 … Tu sesión terminó" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 1, "extracto": "BLOQUEADO: decisión de producto — ¿Qué asunto y cuerpo lleva el correo con el enlace de alta de operador" }
       ],
       "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "La spec de RF-14 fija la marca de las rutas de operador en RUTAS y su caso en la matriz; INT-1 lo comprueba.",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-05",
-      "tipo": "regla_aplicada",
-      "resumen": "Montos de la consola con sumDecimals: un criterio con 9007199254740993 + 2 distingue la suma exacta de Number.",
-      "firma": "api/montos-suma-exacta-criterio",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RN-05", "RF-15"],
-      "evidencia": [
-        { "ruta": "capabase_core/src/util/chile.ts", "linea": 105, "extracto": "export function sumDecimals(values: Array<string | null | undefined>): string {" }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/consola.test.ts › C2.",
+      "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "medida"
+      "confianza": "inferida"
     }
   ]
 }

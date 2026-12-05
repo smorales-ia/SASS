@@ -3,17 +3,18 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T08:10:00Z",
+  "fecha": "2026-12-05T12:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.2 RF-02", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§4.1–§4.4", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.2 RF-02", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "seccion": "SÍ, NO, C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "SÍ", "util": "si" },
+      { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
       { "ruta": "capabase_core/src/store/postgres-store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/store/file-store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "find/findOne por orgId y email", "util": "si" },
-      { "ruta": "capabase_core/test/postgres-store.test.ts", "util": "si" },
-      { "ruta": "capabase_core/README.md", "seccion": "Postgres, líneas 54–60", "util": "si" }
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "find/findOne por orgId y email", "util": "si" }
     ],
     "no_encontrado": []
   },
@@ -21,7 +22,7 @@
     {
       "id": "redactor-spec-01",
       "tipo": "dato_brain_falso",
-      "resumen": "ADR-029 y el README del núcleo dicen que find/findOne cargan la colección completa; RF-02 lo deja falso. El README entra en la spec; el ADR queda para el bibliotecario.",
+      "resumen": "ADR-029 y el README del núcleo dicen que find/findOne cargan la colección completa; RF-02 lo deja falso. El README entra en la spec (C12); el ADR queda para el bibliotecario.",
       "firma": "brain/postgres-store-volumen",
       "alcance": "proyecto",
       "evidencia": [
@@ -38,28 +39,30 @@
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_tomada",
-      "resumen": "Firma find(filtro?, pred?) del diseño §4.1 con compatibilidad: una función como único argumento sigue siendo predicado, para no reescribir llamadas ni pruebas existentes.",
-      "firma": "spec/firma-filtro-compatible",
-      "alcance": "proyecto",
+      "tipo": "leccion",
+      "resumen": "Al reescribir con Respuestas en una tanda, una spec sin preguntas propias igual la tocan respuestas transversales (INT-1 P5, P8): leerlas todas y conservar los Cn que otras specs citan.",
+      "firma": "spec/respuestas-transversales-en-tanda",
+      "alcance": "factory",
       "evidencia": [
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 117 },
-        { "ruta": "capabase_core/test/postgres-store.test.ts", "linea": 72 }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 26 },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 29 },
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 251 }
       ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "C5 y C13 de 01-spec-RF-02.md",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "En una tanda, lo que una RF deja a otra RF de la misma tanda sin spec aún se cita con la línea del issue que la pide (issue.md:14), como en una serie.",
-      "firma": "spec/tanda-no-entre-rf-hermanas",
+      "resumen": "Un grep sobre todo capabase_core/src (RF-02 C11) se audita sobre la tanda entera: los bloques 2-7 que busquen por orgId o email deben usar el filtro; quedó como S5.",
+      "firma": "spec/criterio-grep-alcanza-bloques-siguientes",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 14 }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-02.md" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34 }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",

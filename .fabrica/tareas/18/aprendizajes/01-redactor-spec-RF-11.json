@@ -3,30 +3,27 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:00:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.2–§1.5, §1.7, §1.9 (RF-11 y vecinas)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §6, §7, §14, §15", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "tipos líneas 66–86, FranjaCuenta líneas 232–236", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "colecciones, createAccount, session, stats, deleteOrg", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
-      { "ruta": "capabase_core/src/store/file-store.ts", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "util": "parcial" }
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.2–§1.4 (RF-11 y vecinas)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createAccount, exportOrg, deleteOrg", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "401 sin sesión, línea 83", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 matriz, casos-*.ts, C9–C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "baja borra sesiones", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "correoVerificado, Respuesta RF-06 P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "pendientes, §4, baja", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "S3, S4, §4 limites.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "§4 cuenta.ts y solo-lectura.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§6–§7 (aún con P2 abierta)", "util": "parcial" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué textos tienen las franjas que entrega GET account?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 y §1.9 (RF-40)"],
-        "respuesta_hallada_en": "capa_estructura_sass/01-diseno-construccion.md §7.2 y §6 línea 182 (salvo la franja de cuota, sin texto en ninguna fuente)"
-      },
-      {
-        "pregunta": "¿Qué forma tiene la respuesta de GET account?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4", "capa_estructura_sass/01-diseno-construccion.md §14"],
-        "respuesta_hallada_en": "capa_estructura_sass/04-prompts-v0.md líneas 68–72 (tipos Franja y Cuenta)"
+        "pregunta": "¿La baja de la empresa borra la suscripción?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-11"],
+        "respuesta_hallada_en": ".fabrica/tareas/18/issue.md línea 34 (Respuesta RF-25 · P2)"
       }
     ]
   },
@@ -34,28 +31,45 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no dice qué suscripción reciben las empresas que ya existen al desplegar RF-11 (prueba desde el despliegue, desde su alta o activa).",
+      "resumen": "La Spec no dice qué suscripción reciben las empresas que ya existen al desplegar RF-11; el responsable aceptó en el issue la prueba desde ese momento, pero la Spec sigue sin la línea.",
       "firma": "spec/suscripcion-empresas-existentes",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-11"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 66, "extracto": "Cada empresa tiene una suscripción … Crear cuenta deja `prueba` por `CAPABASE_DIAS_PRUEBA` días" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 66, "extracto": "Cada empresa tiene una suscripción … Crear cuenta deja `prueba` por `CAPABASE_DIAS_PRUEBA` días" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test: empresa insertada sin suscripción; GET account crea una sola en el estado y con la fecha que fije la Spec.",
+      "propuesta_verificacion": "C12 de 01-spec-RF-11.md: empresa sin suscripción recibe una sola en prueba desde ese momento.",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La franja de cuota ≥ 80 % que RF-40 lista no tiene texto en la Spec ni en el diseño; RF-11 la deja fuera.",
+      "resumen": "La Spec no dice que la baja de la empresa borre suscripción, sesiones, tokens, avisos e invitaciones; lo decidió el responsable en el issue (RF-25 P2) y falta en la Spec y en PRIVACIDAD.",
+      "firma": "spec/baja-borra-colecciones-nuevas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-11", "RF-25", "RF-04", "RF-08", "RF-09"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "dar de baja la empresa borra también sus `avisos`, `sesiones`, `tokens`, suscripción e invitaciones" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1363, "extracto": "async deleteOrg(s: Session, confirmacion: string)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C16 de 01-spec-RF-11.md: DELETE org deja solo la suscripción de la otra empresa.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La franja de cuota ≥ 80 % que RF-40 lista no tiene texto en la Spec ni en el diseño; queda fuera de RF-11 por supuesto aceptado.",
       "firma": "spec/franja-cuota-sin-texto",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-11", "RF-40"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 141, "extracto": "franjas de cuenta (prueba, pago pendiente, suspendida, correo sin verificar, sesión de soporte, cuota ≥ 80 %)" },
         { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 223, "extracto": "| `activa` | Completo, con los límites de su plan | Ninguna (salvo cuota ≥ 80 %) |" }
       ],
       "destino_sugerido": "issue_producto",
@@ -65,40 +79,24 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Los textos de las franjas de prueba y pago pendiente solo están en el diseño de apoyo (§7.2), no en la Spec; tampoco el singular ni el caso de 0 días.",
-      "firma": "spec/franjas-textos-solo-en-diseno",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-11", "RF-40"],
-      "evidencia": [
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 222, "extracto": "«Te quedan N días de prueba · Elegir plan»" },
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 224, "extracto": "«No pudimos cobrar tu plan · Actualizar medio de pago»" }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test de GET account con 1 y 0 días de prueba restantes y el texto que fije la Spec.",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "Cuando una RF reparte su definición entre varias del mismo bloque (RF-11 entrega el uso que RF-12 define), la spec debe pedir una sola función compartida para que dos specs no construyan dos conteos.",
-      "firma": "factory/tanda-definicion-compartida-en-bloque",
+      "resumen": "En una tanda, un criterio «git diff origin/<integración>...HEAD sin salida» sobre tests existentes falla si un bloque anterior los cambia a propósito: hay que cruzar la lista con el §4 de las demás specs.",
+      "firma": "factory/tanda-diff-sin-cambios-cruza-bloques",
       "alcance": "factory",
       "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-11", "RF-12"],
+      "reglas_relacionadas": ["RF-11", "RF-06", "RF-08"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 67, "extracto": "trabajos creados en el mes calendario de America/Santiago … personas + invitaciones pendientes" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 26, "extracto": "`core.test.ts` y `privacidad.test.ts` salen de los diff de RF-03 C12, RF-04 C19 y RF-15 C19: basta con que pasen en verde. RF-06 y RF-08 los cambian a propósito." },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "linea": 122, "extracto": "| `capabase_core/test/aislamiento/casos-base.ts` | modificar |" }
       ],
-      "solucion": "S7 de la spec de RF-11: el conteo vive en una sola función de plataforma/ que usan RF-11 y RF-12.",
-      "prevencion": "skill spec-factory §Tanda: si un criterio usa una definición de otra RF del mismo bloque, nombrar el lugar único donde vive.",
+      "solucion": "C15 de RF-11: el diff solo nombra los tests que ninguna spec de la tanda tiene en su §4; los demás deben pasar en verde.",
+      "prevencion": "skill spec-factory §Tanda: antes de un criterio «sin cambios» sobre archivos existentes, Grep de esas rutas en las tablas §4 de las demás specs de la tanda.",
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

@@ -3,27 +3,27 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T08:10:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
       { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-01, §1.2 RF-01..RF-03", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §3, §4", "util": "si" },
-      { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/store/file-store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/store/postgres-store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "colecciones, equipo, mantenedores, trabajos, exportOrg, deleteOrg, purgeExpired", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3 SÍ cobros · §6 choque con RF-01", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§2, §3 suscripciones", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-01, §1.2 RF-01", "util": "si" },
+      { "ruta": "scripts/fabrica/estado.mjs", "seccion": "anotarCommits (mensaje «cierra el bloque k/n de #id»)", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "tokens, revisarGit, criteriosCiegos", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 129-135", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué colección del código corresponde a cada nombre de RF-01 (archivos, salidas, plantillas)?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.2", "capa_estructura_sass/01-diseno-construccion.md §3"],
-        "respuesta_hallada_en": "capabase_core/src/types.ts (Job.files, Job.outputs, Pack.templates) y Grep de collection en capabase_core/src"
+        "pregunta": "¿Cómo identifica un criterio el commit de cierre de un bloque de tanda sin nombrar el estado de la tarea (que el auditor ciego no lee)?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda", ".claude/skills/spec-factory/SKILL.md §Tanda"],
+        "respuesta_hallada_en": "scripts/fabrica/estado.mjs anotarCommits: git log --grep «cierra el bloque k/n de #id»"
       }
     ]
   },
@@ -31,11 +31,11 @@
     {
       "id": "redactor-spec-01",
       "tipo": "dato_brain_falso",
-      "resumen": "La Spec trae restos del borrador de requisitos entre «# 1. App» y §1.1 (líneas 14-19: «» y «— fin del texto para la Spec —»…, «— inicio del texto para la Spec —»).",
+      "resumen": "La Spec trae restos del borrador de requisitos entre «# 1. App» y §1.1 (líneas 14-19: «— fin del texto para la Spec —», «— inicio del texto para la Spec —»).",
       "firma": "spec/restos-de-borrador-en-la-spec",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 14, "extracto": "» y «— fin del texto para\n> la Spec —» va debajo de `# 1. App` en la Spec, reemplazando la frase «Aún sin requisitos.»" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 14 }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
@@ -46,33 +46,32 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_tomada",
-      "resumen": "RF-01 «responde 404 «no existe»» se leyó como «igual que un id inexistente» (RN-01, diseño §4.2): el motor conserva sus mensajes de 404; P1 no bloqueante.",
+      "resumen": "RF-01 «responde 404 «no existe»» = igual que un id inexistente con los mensajes actuales del motor: supuesto S1 confirmado por el responsable (issue #18 §Respuestas, «se acepta el supuesto»).",
       "firma": "spec/aislamiento-404-como-inexistente",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-01", "RN-01"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 46 },
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 128 },
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 507, "extracto": "throw new HttpError(404, \"No encontramos este documento\")" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
       ],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "dato_brain",
       "verificable_con_codigo": true,
       "propuesta_verificacion": "capabase_core/test/para-empresa.test.ts › C4 y C7",
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "leccion",
-      "resumen": "RF-01 nombra colecciones en castellano (trabajos, archivos, salidas, plantillas) que no son colecciones del store: hoy solo jobs, catalog_items y org_audit llevan orgId.",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec RF-01 lista «archivos, salidas, plantillas» como colecciones con orgId; en el código no lo son y el responsable aceptó cubrirlas por sus rutas. La Spec debería decirlo para no releerse como pedido de migrar.",
       "firma": "spec/nombres-de-coleccion-vs-codigo",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-01"],
+      "reglas_relacionadas": ["RF-01", "RF-03"],
       "evidencia": [
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 129, "extracto": "return this.store.collection<Job>(\"jobs\");" },
-        { "ruta": "capabase_core/src/types.ts", "linea": 417, "extracto": "files: StoredFile[];" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 46, "extracto": "Las colecciones con `orgId` (trabajos, archivos, salidas, mantenedores, plantillas, bitácora, suscripciones, cobros, avisos)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 129, "extracto": "return this.store.collection<Job>(\"jobs\");" }
       ],
-      "destino_sugerido": "dato_brain",
+      "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
       "propuesta_verificacion": "Grep 'collection<' capabase_core/src lista las colecciones reales",
       "severidad": "baja",
@@ -81,15 +80,34 @@
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "Un criterio «el archivo no crece» medido con `git show origin/<integración>:<ruta> | wc -l` lo rechaza el validador de specs (FA-137) aunque nombre un solo archivo de código; se mide con `git diff --numstat origin/<integración>...HEAD -- <ruta> ':(exclude).fabrica'` y awk (agregadas ≤ quitadas). La instrucción del redactor solo menciona la exclusión para `git diff`, no que `git show` está vetado.",
-      "firma": "factory/criterio-git-show-vetado",
+      "resumen": "En una tanda el auditor mide la rama entera al final: un criterio de un bloque que mide la punta (p. ej. «el archivo no crece») se ancla al commit de cierre del bloque con git log --grep «cierra el bloque k/n de #id».",
+      "firma": "factory/criterio-anclado-al-cierre-de-bloque",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "extracto": "C9 · git diff --numstat origin/dev...HEAD -- capabase_core/src/engine/capabase.ts ':(exclude).fabrica'" }
+        { "ruta": "scripts/fabrica/estado.mjs", "linea": 911, "extracto": "--grep=cierra el bloque ${b.k}/${nDe(e)} de #${e.id}" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "extracto": "C9 · git show S:capabase_core/src/engine/capabase.ts -- . ':(exclude).fabrica' | wc -l" }
       ],
-      "destino_sugerido": "factory",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "estado.mjs avanzar 18 spec acepta 01-spec-RF-01.md",
+      "propuesta_verificacion": "estado.mjs avanzar 18 spec acepta 01-spec-RF-01.md y C9 da un número en el cierre del bloque 1",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En un criterio, `git show <S>:ruta` con un marcador entre ángulos lo rechaza la ceguera: tokens() corta en «<» y «>», el token «S» queda sin «:» y deja de contar como rev:ruta. Usar un nombre sin ángulos (S:ruta) o, más seguro, terminar siempre con -- . ':(exclude).fabrica'. La lección anterior («git show rev:ruta pasa») solo vale sin marcadores entre ángulos ni $(...).",
+      "firma": "factory/criterio-git-show-rev-ruta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 133, "extracto": "const tokens = (cmd) => cmd.split(/[\\s'\"`;|&<>()]+/).filter(Boolean)" },
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 173, "extracto": "if (posicionales.length > 0 && posicionales.every((t) => t.includes(':'))) continue // git show rev:ruta" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "criteriosCiegos sobre 01-spec-RF-01.md devuelve []; un caso en la prueba de ceguera con «git show <S>:a/b.ts» documenta el rechazo",
       "severidad": "baja",
       "confianza": "medida"
     }

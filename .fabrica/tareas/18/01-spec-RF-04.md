@@ -2,25 +2,46 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-04`)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-04`, reescrita con las Respuestas del issue)
 
 ## 1. Objetivo
 Cada entrada a la app (registro o ingreso) pasa a ser un registro en la colección `sesiones`, y el token firmado
 solo vale mientras ese registro exista, no esté revocado ni vencido. La persona usuaria puede ver sus sesiones,
 cerrar una, cerrar las demás y cambiar su contraseña cerrando las demás; quitar a alguien de la empresa cierra las
-suyas. Solo núcleo (motor, API y pruebas): las pantallas son de la tanda C.
+suyas y dar de baja la empresa borra las de todos. Solo núcleo (motor, API, matriz de aislamiento y la nota de
+privacidad): las pantallas son de la tanda C.
 
 ## 2. Contexto (fuentes)
-- Spec §1.3 · **RF-04** (fila 54 de la Spec, leída por el mapa: línea 54, 1 línea). Sin ⚠ en el mapa.
+- Spec §1.3 · **RF-04** (línea 54 de la Spec, leída por el mapa; sin ⚠ en el mapa).
 - Spec §1.1 · **RN-01** (un dato de otra empresa responde 404 como si no existiera).
-- Spec §1.3 · RF-05, RF-07, RF-08 y §1.5 · RF-14, RF-17 y §1.7 · RF-28, RF-30: solo para trazar el NO.
-- Spec §1.9 · RF-38 (sección Seguridad de Configuración, tanda C): consumidor de `GET auth/sessions`.
+- Spec §1.2 · **RF-03** (a) (la lista de endpoints sale del enrutador; un endpoint con sesión sin caso hace fallar la
+  matriz) y su spec `01-spec-RF-03.md` §3 (`RUTAS` en `capabase_core/src/api/rutas.ts`; casos en
+  `capabase_core/test/aislamiento/casos-*.ts`, un archivo por bloque).
+- Spec §1.3 · RF-05, RF-07, RF-08 · §1.5 · RF-14, RF-17 · §1.7 · RF-28, RF-30 · §1.9 · RF-38: solo para trazar el NO.
 - Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
   §2 (sesiones viven en `auth/`), §3 (campos de `sesiones`), §5 (Pieza 2 · Sesiones), §14 (`POST auth/logout` revoca).
 - `capa_estructura_sass/04-prompts-v0.md` línea 75 (tipo `SesionActiva`) y línea 175 (la actual marcada «Esta sesión»).
+- `capabase_core/docs/PRIVACIDAD.md` §2, §3 (línea 50: «El servidor no guarda una lista de tokens») y §7 (baja):
+  dejan de ser ciertos con RF-04. `01-spec-RF-05.md` S6 deja la §3 de ese archivo a esta RF (supuesto aceptado).
+- Specs hermanas: `01-spec-RF-07.md` NO (llama a «revocar todas de un usuario» de `auth/sesiones.ts`),
+  `01-spec-RF-14.md` S2 y S3 (el token de operador y el `challenge` también se firman con el secreto del motor y no usan
+  `sesiones`), `01-spec-RF-17.md` §4 (amplía `auth/sesiones.ts` en el bloque 7 y repite el C18 de aquí),
+  `01-spec-RF-30.md` §4 (conecta el aviso `contrasena_cambiada`), `01-spec-INT-1.md` C2, C3, C8, C10, C11 (citan
+  RF-04 C3, C8, C12, C15, C17: esos números no cambian).
 - ADR-002 (todo en el núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (sin `idea_base/`).
 - Skill `reglas-proyecto`: `src/auth/**`, `src/api/**`, `src/engine/**` son riesgo alto; prueba del núcleo en `capabase_core/test/`.
-- Issue #18, Notas: «Los tokens anteriores sin sid dejan de valer: decirlo en el PR» · «capabase.ts delega … y no crece» · «Sin dependencias nuevas: node:crypto y fetch».
+- Issue #18, Notas: «Los tokens anteriores sin sid dejan de valer: decirlo en el PR» · «capabase.ts delega … y no crece» ·
+  «Sin dependencias nuevas: node:crypto y fetch».
+- **Respuestas** (issue §Respuestas): RF-25 · P2 (la baja borra `sesiones`; responde RF-04 P1) · INT-1 · P1 y P2
+  (`casos-sesiones.ts` en el §4 de RF-04; responde RF-04 P3) · INT-1 · P5 (`core.test.ts` y `privacidad.test.ts` salen
+  del diff de C19) · INT-1 · P8 (`capabase.ts` crece solo con cableado) · «Todas las demás preguntas: se acepta el
+  supuesto» (RF-04 P2 queda con `01-spec-RF-30.md`; RF-05 S6 deja `PRIVACIDAD.md` §3 aquí).
+- Código medido (FA-48): no existe nada de RF-04. `auth/auth.ts:21-25` (`TokenPayload` sin `sid`), `capabase.ts:257-259`
+  (`tokenFor` firma con `exp` fijo), `:284-293` (`session` sin registro), `:299-314` (`updateProfile` cambia la
+  contraseña sin revocar), `:357-364` (`removeMember`), `:1363-1385` (`deleteOrg` no conoce `sesiones`),
+  `handler.ts:77` (logout solo borra la cookie), `:83` (401 «Tu sesión terminó. Vuelve a entrar.»). Grep de
+  `["']sesiones["']` en `capabase_core/src`: sin coincidencias. `verifyToken` en `capabase.ts`: líneas 52 y 286.
+- Pedido: sin adjuntos.
 
 ## 3. Alcance
 **SÍ**
@@ -34,53 +55,76 @@ suyas. Solo núcleo (motor, API y pruebas): las pantallas son de la tanda C.
 - `ultimoUso` se escribe como mucho una vez cada 5 minutos por sesión.
 - `GET auth/sessions`: sesiones vigentes (no revocadas ni vencidas) del usuario de la sesión, cada una
   `{ id, dispositivo, ip, ultimoUso, actual }`.
-- `DELETE auth/sessions/:id`: revoca una sesión propia; la de otra persona o de otra empresa, o un id que no existe, responde 404 sin revocar nada.
+- `DELETE auth/sessions/:id`: revoca una sesión propia; la de otra persona o de otra empresa, o un id que no existe,
+  responde 404 sin revocar nada y con el mismo cuerpo en los tres casos.
 - `POST auth/sessions/close-others`: revoca todas las sesiones del usuario salvo la actual.
 - `POST auth/password { current, next }`: cambia la contraseña y revoca las demás sesiones del usuario.
 - `PATCH auth/profile` con `password` (el cambio de contraseña que ya existe) también revoca las demás sesiones.
 - `DELETE team/:id` (quitar a una persona) revoca todas las sesiones de esa persona.
-- `POST auth/logout` revoca la sesión del token que trae (además de borrar la cookie, como hoy).
-- La lógica de sesiones vive en un módulo nuevo `capabase_core/src/auth/sesiones.ts`; `capabase.ts` y `handler.ts` delegan en él.
+- `POST auth/logout` revoca la sesión del token que trae (además de borrar la cookie, como hoy); sigue sin exigir sesión.
+- `DELETE org` (baja de la empresa) borra de `sesiones` todos los registros con `oid` = esa empresa; los de otras
+  empresas quedan igual (Respuesta RF-25 · P2).
+- Las 4 rutas nuevas entran a `RUTAS` con `sesion: true`, y su caso de la matriz de aislamiento vive en
+  `capabase_core/test/aislamiento/casos-sesiones.ts`, con la forma de `casos-base.ts` (Respuesta INT-1 · P1 y P2).
+- La lógica de sesiones (crear el registro y su token, validarlo, listar, revocar, borrar) vive en un módulo nuevo
+  `capabase_core/src/auth/sesiones.ts` (la colección `sesiones` se abre solo ahí); `capabase.ts` y `handler.ts` delegan
+  en él y `capabase.ts` crece solo con cableado (Respuesta INT-1 · P8).
+- `capabase_core/docs/PRIVACIDAD.md`: §2 nombra la colección `sesiones` (IP y dispositivo), §3 deja de decir que el
+  servidor no guarda una lista de tokens y §7 dice que la baja borra las sesiones (supuesto RF-05 S6 aceptado).
 
 **NO**
-- Límite de intentos en la colección `intentos` (RF-05: misma tanda, bloque 2, su propia spec `01-spec-RF-05.md`). No se toca `loginAttempts` aquí.
-- `POST auth/reset` que «cierra todas las sesiones» (RF-07) y `POST team/:id/reset-link` que reemplaza a `team/:id/reset-password`
-  (RF-08): misma tanda, bloque 4. Aquí no se toca `team/:id/reset-password` ni `POST team` (invitar).
-- Emitir el aviso `contrasena_cambiada` al cambiar la contraseña (Spec §1.7 RF-30): el módulo `avisos` nace en el bloque 3 (ver P2).
-- Sesiones de operador de 8 h y su cookie `sameSite=strict` (RF-14, bloque 6) y la sesión de soporte de 30 minutos (RF-17, bloque 7).
-- Borrar sesiones vencidas (tarea `limpieza`, Spec §1.7 RF-28 → tanda B sin número · recepción «Pedidos hermanos»).
+- Límite de intentos en la colección `intentos` y su párrafo de `PRIVACIDAD.md` §2 (→ #18 RF-05 · Spec §1.3, mismo bloque 2,
+  `01-spec-RF-05.md` §3 SÍ). No se toca `loginAttempts` aquí.
+- `POST auth/reset` que «cierra todas las sesiones» (→ #18 RF-07 · Spec §1.3, bloque 4) y `POST team/:id/reset-link` que
+  reemplaza a `team/:id/reset-password` (→ #18 RF-08 · Spec §1.3, bloque 4). Aquí no se toca `team/:id/reset-password` ni
+  `POST team` (invitar).
+- Emitir el aviso `contrasena_cambiada` al cambiar la contraseña (→ #18 RF-30 · Spec §1.7, bloque 3: `01-spec-RF-30.md` §4
+  pone la llamada en `capabase.ts` tras `updateProfile` y `POST auth/password`).
+- Sesiones de operador de 8 h y su cookie `sameSite=strict` (→ #18 RF-14 · Spec §1.5, bloque 6) y la sesión de soporte de
+  30 minutos (→ #18 RF-17 · Spec §1.5, bloque 7: `01-spec-RF-17.md` §4 amplía `auth/sesiones.ts`).
+- Hacer que `verifyToken` de `auth/auth.ts` exija `sid`: sigue sirviendo a otros tokens firmados (`01-spec-RF-14.md` S2 y
+  S3); el rechazo de un token de usuario sin `sid` es de `auth/sesiones.ts`.
+- Borrar sesiones vencidas y su plazo en `PRIVACIDAD.md` §4 (tarea `limpieza`, Spec §1.7 RF-28 → tanda B sin número ·
+  recepción «Pedidos hermanos»).
 - La sección Seguridad de Configuración y cualquier pantalla (Spec §1.9 RF-38 → tanda C sin número · recepción «Pedidos hermanos»).
-- Cambiar la cookie de usuario (nombre `sessionCookieName`, `HttpOnly`, `SameSite=Lax`, `Max-Age` de 14 días) o `app/api/[...path]/route.ts` de los nichos.
-- Métodos nuevos en el SDK (`capabase_core/src/client.ts`) y `capabase_core/docs/CONTRATO-UI.md` (ver §8).
+- Cambiar la cookie de usuario (nombre `sessionCookieName`, `HttpOnly`, `SameSite=Lax`, `Max-Age` de 14 días),
+  `lastLoginAt` (lo sigue escribiendo `login`; `01-spec-RF-15.md` S6 lo lee) o `app/api/[...path]/route.ts` de los nichos.
+- Métodos nuevos en el SDK (`capabase_core/src/client.ts`) y `capabase_core/docs/CONTRATO-UI.md` (§8).
+- Tocar `capabase_core/test/aislamiento.test.ts` o `capabase_core/test/aislamiento/casos-base.ts` (bloque 1; referencia
+  de la fábrica §Tanda).
 - Dependencias nuevas, refactor de otras funciones de `capabase.ts`, cambios a los tests existentes.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/auth/sesiones.ts` | crear | crear, validar (con el tope de 5 min de `ultimoUso`), listar, revocar una, revocar las demás, revocar todas de un usuario; resumen del `User-Agent` |
-| `capabase_core/src/auth/auth.ts` | modificar | `TokenPayload` con `sid`; `verifyToken` rechaza un payload sin `sid` |
-| `capabase_core/src/engine/capabase.ts` | modificar | `login`, `register`, `session`, `updateProfile`, `removeMember` y el cambio de contraseña delegan en `auth/sesiones.ts` |
-| `capabase_core/src/api/handler.ts` | modificar | rutas `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/close-others`, `POST auth/password`; `User-Agent` e IP a login y registro; logout revoca |
+| `capabase_core/src/auth/sesiones.ts` | crear | crear (registro + token), validar (token con `sid`, registro vigente, persona en la empresa, tope de 5 min de `ultimoUso`), listar, revocar una, revocar las demás, revocar todas de un usuario, borrar las de una empresa; resumen del `User-Agent` |
+| `capabase_core/src/auth/auth.ts` | modificar | `TokenPayload` admite `sid`; `signToken` y `verifyToken` siguen genéricos |
+| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: `login`, `register`, `session`, `updateProfile`, `removeMember`, `deleteOrg` y el cambio de contraseña de `POST auth/password` delegan en `auth/sesiones.ts` |
+| `capabase_core/src/api/handler.ts` | modificar | handlers de `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/close-others`, `POST auth/password`; `User-Agent` e IP a login y registro; logout revoca |
+| `capabase_core/src/api/rutas.ts` | modificar | (lo crea RF-03) las 4 rutas nuevas con `sesion: true` |
 | `capabase_core/src/types.ts` | modificar | tipos del registro de sesión y del ítem `{ id, dispositivo, ip, ultimoUso, actual }` |
-| `capabase_core/test/sesiones.test.ts` | crear | pruebas de C1..C17 |
+| `capabase_core/docs/PRIVACIDAD.md` | modificar | §2 fila de `sesiones`, §3 «Tokens de sesión», §7 la baja borra las sesiones |
+| `capabase_core/test/aislamiento/casos-sesiones.ts` | crear | casos de la matriz de RF-03 para las 4 rutas nuevas |
+| `capabase_core/test/sesiones.test.ts` | crear | pruebas de C1..C17, C20 y C22 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/18/` · CE2 ninguna línea agregada con un
-secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
 **Del cambio** (solo RF-04). Datos de prueba comunes: `Capabase` con `MemoryStore`, `secret: "s"`, hora fijada con
 `vi.setSystemTime` en T = `2026-12-01T12:00:00.000Z`; cuenta registrada «Estudio Prueba» con `ana@example.com` /
 `secreta123`. UA-1 = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36`;
 UA-2 = `Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0`. Una segunda persona de la misma empresa
-(`beto@example.com`) se inserta directo en la colección `users` con `hashPassword("secreta456")`, sin `POST team`
-(que cambia en el bloque 4). Las llamadas van por `createHandlers(app)` con `Request` estándar.
+(`beto@example.com`, rol `editor`) se inserta directo en la colección `users` con `hashPassword("secreta456")`, sin
+`POST team` (que cambia en el bloque 4). Las llamadas van por `createHandlers(app)` con `Request` estándar.
 
 - **C1** · Dado la cuenta de Ana y ningún registro en `sesiones` · Cuando `POST auth/login { email: "ana@example.com", password: "secreta123" }`
   con cabeceras `user-agent: UA-1` y `x-forwarded-for: 203.0.113.7, 10.0.0.1` a la hora T · Entonces responde 200 y
   `app.store.collection("sesiones").find()` trae exactamente un registro con `uid` = id de Ana, `oid` = id de su empresa,
   `ip` = `"203.0.113.7"`, `new Date(expira).getTime() - new Date(creada).getTime()` = `1209600000`, `new Date(creada).getTime()` = T,
-  `new Date(ultimoUso).getTime()` = T, `agente` contiene «Chrome» y «Windows» y es más corto que UA-1; y `JSON.stringify` del registro no contiene el valor del token de la cookie
+  `new Date(ultimoUso).getTime()` = T, `agente` contiene «Chrome» y «Windows» y es más corto que UA-1; y `JSON.stringify` del
+  registro no contiene el valor del token de la cookie
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C1 · entrar crea el registro de sesión»
 - **C2** · Dado el login de C1 · Cuando se decodifica en base64url la parte antes del punto del token de la cookie `cb_session_<pack>` · Entonces el JSON tiene
   `sid` igual al `id` del registro de C1, `uid` = id de Ana y `oid` = id de su empresa
@@ -110,14 +154,14 @@ UA-2 = `Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0`.
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C9 · cerrar una sesión»
 - **C10** · Dado S1 de Ana, una sesión de Beto (misma empresa) y una sesión de Carla (otra empresa, registrada como en C3)
   · Cuando con la cookie de S1 se llama `DELETE auth/sessions/<id de la de Beto>`, `DELETE auth/sessions/<id de la de Carla>` y `DELETE auth/sessions/ses_no_existe`
-  · Entonces las tres responden 404, y `GET auth/me` con la cookie de Beto y con la de Carla sigue respondiendo 200 (RN-01)
+  · Entonces las tres responden 404 con el mismo cuerpo JSON (el mismo `error`), y `GET auth/me` con la cookie de Beto y con la de Carla sigue respondiendo 200 (RN-01)
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C10 · no se cierra una sesión ajena»
 - **C11** · Dado S1, S2 y S3 de Ana y una sesión de Beto · Cuando `POST auth/sessions/close-others` con la cookie de S1
   · Entonces responde 200; `GET auth/me` con S1 responde 200, con S2 y S3 responde 401 y con la de Beto responde 200
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C11 · cerrar las demás sesiones»
 - **C12** · Dado S1 y S2 de Ana · Cuando `POST auth/password { current: "secreta123", next: "clave-nueva-1" }` con la cookie de S1
   · Entonces responde 200; `GET auth/me` con S1 responde 200 y con S2 responde 401; `POST auth/login` con `secreta123` responde 401 y con `clave-nueva-1` responde 200;
-  y la bitácora de la empresa (`app.audit` como admin) tiene una entrada con acción «contraseña cambiada»
+  y la bitácora de la empresa (`app.audit` con la sesión de Ana) tiene una entrada con acción «contraseña cambiada»
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C12 · cambiar la contraseña cierra las demás»
 - **C13** · Dado S1 y S2 de Ana · Cuando con la cookie de S1 se llama `POST auth/password { current: "otra-clave", next: "clave-nueva-1" }` y luego
   `POST auth/password { current: "secreta123", next: "corta" }` · Entonces la primera responde 400 «La contraseña actual no coincide», la segunda 400
@@ -127,8 +171,8 @@ UA-2 = `Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0`.
   · Entonces responde 200, `GET auth/me` con S1 responde 200 y con S2 responde 401
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C14 · el cambio de contraseña del perfil también cierra las demás»
 - **C15** · Dado Ana (admin) con S1 y dos sesiones de Beto (rol `editor`) · Cuando `DELETE team/<id de Beto>` con la cookie de S1
-  · Entonces responde 200, `GET auth/me` con cada sesión de Beto responde 401, los dos registros de Beto en `sesiones` quedan revocados
-  (siguen en la colección y no aparecen como vigentes) y `GET auth/me` con S1 responde 200
+  · Entonces responde 200, `GET auth/me` con cada sesión de Beto responde 401, los dos registros de Beto siguen en `sesiones`
+  con el campo de revocación de C5 puesto y `GET auth/me` con S1 responde 200
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C15 · quitar a una persona cierra sus sesiones»
 - **C16** · Dado S1 de Ana · Cuando `POST auth/logout` con la cookie de S1 · Entonces responde 200 con `Set-Cookie` que contiene `Max-Age=0`,
   y luego `GET auth/me` con el mismo token en `Authorization: Bearer` responde 401 «Tu sesión terminó. Vuelve a entrar.»
@@ -138,22 +182,58 @@ UA-2 = `Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0`.
   · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C17 · rutas de sesiones exigen sesión»
 - **C18** · Dado el cambio construido · Cuando se corre `grep -rlE "[\"']sesiones[\"']" capabase_core/src` desde la raíz
   · Entonces la salida es exactamente la línea `capabase_core/src/auth/sesiones.ts` (la colección se abre en un solo módulo; `capabase.ts` y `handler.ts` delegan)
-  · **Verifica:** el comando, con salida de una sola línea (hoy la salida es vacía: lo corrí con Grep sobre `capabase_core` sin coincidencias)
+  · **Verifica:** el comando, con salida de una sola línea (hoy la salida es vacía: medido con Grep del mismo patrón sobre `capabase_core/src`, sin coincidencias)
 - **C19** · Dado el cambio construido · Cuando se corre `pnpm --filter @capabase/core test` · Entonces sale con código 0, con `api.test.ts`, `core.test.ts`,
-  `privacidad.test.ts`, `plantillas.test.ts` y `postgres-store.test.ts` en verde sin modificarlos (siguen entrando con login o registro y su token nuevo)
-  · **Verifica:** el comando; el diff `git diff origin/dev...HEAD --name-only -- 'capabase_core/test/' ':(exclude).fabrica'` solo lista `capabase_core/test/sesiones.test.ts`
+  `privacidad.test.ts`, `plantillas.test.ts`, `postgres-store.test.ts` y `s3-storage.test.ts` en verde, y de ellos solo
+  `core.test.ts` y `privacidad.test.ts` pueden cambiar en la rama (los cambian RF-06 y RF-08 a propósito)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P5
+  · **Verifica:** el comando, código 0; y `git diff origin/dev...HEAD --name-only -- capabase_core/test/api.test.ts capabase_core/test/plantillas.test.ts capabase_core/test/postgres-store.test.ts capabase_core/test/s3-storage.test.ts ':(exclude).fabrica'` sin salida
+- **C20** · Dado `RUTAS` de `capabase_core/src/api/rutas.ts` y los casos que exporta `capabase_core/test/aislamiento/casos-sesiones.ts`
+  · Cuando la prueba los importa · Entonces `RUTAS` trae `GET auth/sessions`, `DELETE auth/sessions/:id`,
+  `POST auth/sessions/close-others` y `POST auth/password` con `sesion: true` y `POST auth/logout` sigue con `sesion: false`;
+  y las claves `"<METODO> <patron>"` de los casos de `casos-sesiones.ts` son exactamente esas 4
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1 y P2
+  · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C20 · las rutas de sesiones están en RUTAS y en la matriz»
+- **C21** · Dado el bloque 1 construido (matriz de RF-03) y este cambio · Cuando se corre
+  `pnpm --filter @capabase/core exec vitest run aislamiento --reporter=verbose` desde la raíz · Entonces sale con código 0
+  con `FileStore` y con `PostgresStore`: la completitud de la matriz no encuentra ruta con sesión sin caso, y en los casos
+  de `casos-sesiones.ts` la sesión de B recibe 404 en `DELETE auth/sessions/<id de una sesión de A>` y su
+  `GET auth/sessions` no contiene ningún `id` de sesión de A
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1 y P2
+  · **Verifica:** ese comando, código 0
+- **C22** · Dado Ana con S1 y S2, Beto con una sesión (misma empresa «Estudio Prueba») y Carla con su sesión de C3 (otra empresa)
+  · Cuando `DELETE org { confirmacion: "Estudio Prueba" }` con la cookie de S1 · Entonces responde 200; `sesiones` no tiene
+  ningún registro con `oid` = id de la empresa de Ana; el registro de Carla sigue igual y `GET auth/me` con su cookie responde 200
+  · **Respuesta:** issue.md §Respuestas RF-25 · P2
+  · **Verifica:** `capabase_core/test/sesiones.test.ts` › «C22 · la baja de la empresa borra sus sesiones»
+- **C23** · Dado el cambio construido · Cuando se corre `grep -c "verifyToken" capabase_core/src/engine/capabase.ts` desde la raíz
+  · Entonces imprime `0` (hoy imprime `2`: el `import` de la línea 52 y `session`, línea 286); la validación del token de
+  usuario vive en `auth/sesiones.ts` y `capabase.ts` solo la llama
+  · **Respuesta:** issue.md §Respuestas INT-1 · P8
+  · **Verifica:** el comando → `0`
+- **C24** · Dado el cambio construido · Cuando se lee `capabase_core/docs/PRIVACIDAD.md` · Entonces no contiene «no guarda una
+  lista de tokens» (hoy en la línea 50), contiene al menos una vez «colección» seguido de `sesiones` entre comillas
+  invertidas (hoy 0), y su §7 nombra las sesiones (hoy §7 solo dice «sesión»)
+  · **Verifica:** `git grep -n "no guarda una lista de tokens" -- capabase_core/docs/PRIVACIDAD.md` sin salida; `git grep -n "colección .sesiones." -- capabase_core/docs/PRIVACIDAD.md` con al menos una línea; `awk '/^## 7\./,/^## 8\./' capabase_core/docs/PRIVACIDAD.md | grep -c sesiones` imprime 1 o más (un `.md`: no se prueba con vitest)
+
+Camino de error y Regla D: el camino de error son el 401 «Tu sesión terminó. Vuelve a entrar.» (C4–C6, C16, C17), los
+400 de C13 con sus literales de hoy y el 404 de C10. Sin pantalla en esta RF: el feedback de progreso no aplica.
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** escribe en la base una colección nueva `sesiones` (un `insert` por cada login o registro, `update` de
-  `ultimoUso` y del campo de revocación). No borra ni modifica datos existentes. Contiene IP y dispositivo (dato personal): ver P1.
+  `ultimoUso` y del campo de revocación). La baja de la empresa ahora además **borra** sus registros de `sesiones`
+  (irreversible, como el resto de la baja; C22 prueba que no toca los de otra empresa). No modifica datos existentes.
+  Contiene IP y dispositivo (dato personal): lo documenta `PRIVACIDAD.md` (C24). Sin escrituras al orquestador.
 - **Riesgo operativo (irreversible al desplegar):** todos los tokens vigentes sin `sid` dejan de valer: cada persona de cada
   nicho vuelve a entrar una vez. El PR lo dice (issue #18, Notas; diseño §5).
-- **Seguridad:** el registro nunca guarda el token (C1); una sesión ajena responde 404 sin revelar que existe (C10, RN-01);
-  la protección de origen actual del handler sigue aplicando a `DELETE` y `POST` con cookie.
-- **Nivel esperado: alto.** Toca `capabase_core/src/auth/**`, `capabase_core/src/api/**` y `capabase_core/src/engine/**`
-  (`riesgo.reglas_proyecto` de `factory.config.json` y skill `reglas-proyecto`). Ya es el máximo; nunca auto-merge.
-- **Tanda:** C10 deja probado el 404 de `DELETE auth/sessions/:id` con el id de otra empresa; si la matriz de RF-03 (bloque 1)
-  arma sus casos desde el enrutador y falla por las rutas nuevas, ver P3.
+- **Seguridad:** el registro nunca guarda el token (C1); una sesión ajena responde 404 con el mismo cuerpo que una que no
+  existe (C10, RN-01); la protección de origen actual del handler sigue aplicando a `DELETE` y `POST` con cookie.
+- **Nivel esperado: alto.** Toca `capabase_core/src/auth/**`, `capabase_core/src/api/**` (`handler.ts`, `rutas.ts`) y
+  `capabase_core/src/engine/**` (`riesgo.reglas_proyecto` de `factory.config.json` y skill `reglas-proyecto`). Ya es el
+  máximo; nunca auto-merge.
+- **Tanda:** este bloque depende de `rutas.ts`, `aislamiento.test.ts` y `casos-base.ts` del bloque 1 (RF-03). Comparte
+  `capabase.ts` (`login`) y `PRIVACIDAD.md` con RF-05 en el mismo bloque: RF-05 toca el párrafo de intentos de §2 y esta
+  RF la tabla de §2, §3 y §7.
 - **S1** · Nombres de campos del registro (`id, uid, oid, creada, expira, ultimoUso, ip, agente`, más el de revocación) y payload
   `{ sid, uid, oid, exp }`: diseño §3 y §5. El formato de fecha (ISO o milisegundos) lo elige el constructor; los criterios lo leen con `new Date(...)`.
 - **S2** · Forma de cada ítem de `GET auth/sessions` = `{ id, dispositivo, ip, ultimoUso, actual }`: `04-prompts-v0.md` línea 75
@@ -164,12 +244,15 @@ UA-2 = `Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0`.
 - **S6** · Cerrar la sesión de otra persona de la misma empresa responde 404 como la de otra empresa: RN-01 y RF-01 («responde 404 "no existe"»); diseño §5 solo da al usuario «cerrar una» de las suyas.
 - **S7** · `sesiones` es global por `uid` (diseño §3), no una colección por empresa: la lista blanca de RF-03 (b) no la alcanza.
 - **S8** · La segunda persona de las pruebas se inserta directo en `users`: `POST team` deja de devolver contraseña temporal en el bloque 4 (RF-08)
-  y los tests de este bloque no se tocan después (referencia §Tanda).
+  y los tests de este bloque no se tocan después (referencia de la fábrica §Tanda).
+- **S9** · La forma de `casos-sesiones.ts` (nombre de la exportación, datos de partida) es la que fije `casos-base.ts` del
+  bloque 1 (`01-spec-RF-03.md` §3: «cada uno exporta sus casos y, si los necesita, los datos de partida»).
+- **S10** · `verifyToken` queda genérico (solo firma y `exp`) porque RF-14 firma con el mismo secreto el token de operador y
+  el `challenge`, sin `sid` (`01-spec-RF-14.md` S2 y S3); el «trae `sid`» de RF-04 lo comprueba `auth/sesiones.ts` (C4).
 
 ## 7. Preguntas abiertas
-- P1 · Dar de baja la empresa (`DELETE org`) borra usuarios pero los registros de `sesiones` (IP, dispositivo) quedarían hasta la limpieza: ¿se borran en la baja? · **Bloquea:** no · **Se resuelve con:** Spec §1.7 RF-28 (`limpieza` borra sesiones vencidas hace más de 30 días, tanda B); si se quiere antes, una línea en la Spec.
-- P2 · ¿Quién conecta el aviso `contrasena_cambiada` a `POST auth/password` y `PATCH auth/profile`? `avisos` nace en el bloque 3, después de este · **Bloquea:** no · **Se resuelve con:** spec de RF-30 (bloque 3) o INT-1 de esta tanda; Spec §1.7 tabla «Textos de avisos».
-- P3 · Si la matriz de aislamiento de RF-03 (bloque 1) falla con un endpoint sin caso, el caso de `GET/DELETE auth/sessions…` va donde la spec de RF-03 fije su lista de casos (este bloque no toca tests de bloques anteriores) · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-03.md` e INT-1 de esta tanda; Spec §1.2 RF-03 (a).
+Ninguna. Las tres de la versión anterior quedan resueltas por el issue (§Respuestas): P1 por RF-25 · P2 (C22), P2 por
+«se acepta el supuesto» (el aviso lo conecta `01-spec-RF-30.md`, ver NO) y P3 por INT-1 · P1 y P2 (C20, C21).
 
 ## 8. Fuera de la Spec
 - Métodos del SDK (`capabase_core/src/client.ts`) para las rutas nuevas y su entrada en `capabase_core/docs/CONTRATO-UI.md`:

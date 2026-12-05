@@ -3,36 +3,32 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:00:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado, §Contrato de riesgo", "util": "si" },
       { "ruta": "CLAUDE.md", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-14 y §1.x", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.5 y §1.7 (líneas 21-122)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3, §5, §6, §8, §14, §15, §16", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§7 grupo plataforma (líneas 241-280)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.5 (líneas 26-81)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (líneas 21-35)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "preguntas de RF-14, RF-16 e INT-1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 y C1, C4 (marca operador: true)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "§2 Respuestas (forma de la reescritura)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "§3 SÍ (createToken, listTokens, revokeTokens)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "§3 por Grep", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "§3", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "seccion": "§3, §4, C1, C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "§3", "util": "parcial" },
       { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 1-100", "util": "si" },
-      { "ruta": "capabase_core/src/auth/auth.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 95-190 y literales de HttpError", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3, §4, C1", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-05.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "§3", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "§3 NO", "util": "parcial" }
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "init y literales de HttpError por Grep", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "Asunto y cuerpo del correo con el enlace de alta de operador",
-        "donde_busco": ["Spec §1.5 RF-14", "Spec §1.7 tabla Textos de avisos (RF-30)", "capa_estructura_sass/01-diseno-construccion.md §8.2 y §10", "capa_estructura_sass/04-prompts-v0.md §7"],
-        "respuesta_hallada_en": "ninguna"
-      },
-      {
-        "pregunta": "Mensaje de un código TOTP errado y respuesta a una IP fuera de CAPABASE_OPERADOR_IPS",
-        "donde_busco": ["Spec §1.5 RF-14", "capa_estructura_sass/01-diseno-construccion.md §8.2 y §16"],
-        "respuesta_hallada_en": "ninguna"
+        "pregunta": "¿Quién construye GET/POST plataforma/operators y DELETE plataforma/operators/:id, RF-14 (bloque 6) o RF-16 (bloque 7)?",
+        "donde_busco": ["Spec §1.5 RF-14 y RF-16", ".fabrica/tareas/18/01-spec-RF-16.md §3 y §6", ".fabrica/tareas/18/issue.md Respuestas"],
+        "respuesta_hallada_en": "issue.md línea 35 acepta el S1 de la spec de RF-14 (se construyen en el bloque 6); la spec de RF-16 dice lo contrario y aún no se reescribe"
       }
     ]
   },
@@ -40,32 +36,33 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-14 pide enviar un enlace de alta de operador por correo, pero la tabla de textos de RF-30 no tiene ese evento; tampoco hay literal para el código TOTP errado ni para la IP no permitida.",
-      "sintoma": "El correo y dos respuestas de la API no tienen texto fijo (RN-06) en ninguna fuente.",
-      "causa_raiz": "La tabla «Textos de avisos» de §1.7 cubre solo avisos a personas de empresas y a operadores por cobro manual.",
-      "solucion": "01-spec-RF-14.md queda BLOQUEADO con una propuesta de textos para que smorales-ia la apruebe en «Respuestas»; el resto de la spec queda medida como borrador.",
+      "resumen": "El texto del correo alta_operador, el mensaje del TOTP errado y el 404 por IP los fijó el responsable en el issue, pero la Spec §1.5 y §1.7 siguen sin ellos.",
+      "sintoma": "La tabla «Textos de avisos» de RF-30 no tiene fila para el alta de operador; RF-14 no da literales para código errado ni IP no permitida.",
+      "causa_raiz": "La Spec cubre avisos a personas de empresas; el alta de operador quedó fuera de la tabla.",
+      "solucion": "La spec de RF-14 aplica la respuesta (issue.md:21) y deja el texto en avisos/textos.ts fuera de TEXTOS_AVISOS; subir la fila a la Spec queda para smorales-ia.",
       "firma": "spec/texto-correo-alta-operador",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-14", "RF-30", "RN-06"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "al arrancar se envía un enlace de alta (sin correo, sale una vez en el log)" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 121, "extracto": "| `operador_pago_manual` | operadores | Pedido de plan con pago manual |" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 21, "extracto": "RF-14 · BLOQUEADA: sí a la propuesta de la spec, tal cual." }
       ],
       "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C27 de 01-spec-RF-14.md: el cuerpo vive solo en capabase_core/src/avisos/textos.ts.",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "regla_contradictoria",
-      "resumen": "RF-14 pide que el enlace de alta (con el token) salga una vez en el log; RF-26 pide que el proveedor consola no registre el token, y stack-app prohíbe imprimir secretos.",
+      "resumen": "RF-14 pide que el enlace de alta (con el token) salga una vez en el log; RF-26 pide que consola no registre el token y stack-app prohíbe imprimir secretos.",
       "firma": "spec/token-alta-en-log",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-14", "RF-26"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "sin correo, sale una vez en el log" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 96, "extracto": "deja una línea en el log sin el token ni el correo completo" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
@@ -75,34 +72,54 @@
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-14 dice que un operador invita y desactiva a otros, y RF-16 lista esas mismas rutas: dos RF dueñas de `plataforma/operators`; la spec de RF-14 las toma por ir antes.",
-      "firma": "spec/rutas-operators-dos-duenos",
-      "alcance": "proyecto",
+      "tipo": "regla_contradictoria",
+      "resumen": "Una respuesta en bloque «se acepta el supuesto de cada spec» aceptó dos supuestos opuestos de specs hermanas (RF-14 S1 y RF-16 §6 sobre plataforma/operators).",
+      "sintoma": "RF-14 S1 construye las 3 rutas de operadores en el bloque 6; RF-16 §6 dice que las toma ella y que RF-14 no debe construirlas.",
+      "causa_raiz": "Las dos specs se escribieron en paralelo sin la otra; el choque no llegó a INT-1 como pregunta propia.",
+      "solucion": "La spec de RF-14 sigue su S1 (respondido) y deja P1 para que la reescritura de RF-16 le sume solo la bitácora.",
+      "prevencion": "En la fase specs de una tanda, el redactor de INT-1 busca pares de specs cuyo SÍ nombra la misma ruta y lo pregunta por separado antes de la respuesta en bloque.",
+      "firma": "factory/supuestos-hermanos-opuestos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
       "reglas_relacionadas": ["RF-14", "RF-16"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "Un operador puede invitar y desactivar a otros." },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 76, "extracto": "`GET/POST plataforma/operators`, `DELETE plataforma/operators/:id`" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 350, "extracto": "esta spec toma las rutas y deja a RF-14 el alta. La spec de RF-14 no debe construirlas de nuevo." },
+        { "ruta": ".fabrica/tareas/18/tanda.md", "linea": 116, "extracto": "RF-14 · P1 · La spec de RF-16 (bloque 7, aún sin escribir) ¿acepta que GET/POST plataforma/operators y DELETE plataforma/operators/:id queden construidos en el bloque 6?" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
-      "severidad": "baja",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-04",
+      "tipo": "decision_tomada",
+      "resumen": "RF-29 y RF-30 fijan «exactamente 17 eventos»: el texto de alta_operador va en avisos/textos.ts en una exportación propia, fuera de TEXTOS_AVISOS, para no romper tests del bloque 3.",
+      "firma": "spec/texto-fuera-del-catalogo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29", "RF-30", "RN-06"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "linea": 84, "extracto": "Entonces son exactamente, sin otras: bienvenida, verificar_correo, …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-30 C1 sigue en verde y C27 de RF-14 encuentra el cuerpo solo en textos.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
       "tipo": "leccion",
-      "resumen": "Un grep de colección por nombre choca con el mismo texto usado como valor (el catálogo de avisos usa \"operadores\" como destinatario): conviene anclarlo a `collection(...)(\"<nombre>\"`.",
-      "firma": "spec/grep-coleccion-anclado",
+      "resumen": "El redactor-spec solo tiene Write: un ajuste de tres criterios obliga a reescribir la spec entera, lo que gasta turnos en specs largas.",
+      "firma": "factory/redactor-sin-edit",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "linea": 40, "extracto": "`admins` (los admins de la empresa), `invitado` (un correo sin cuenta) u `operadores`" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "extracto": "C14, C18 y C19 corregidos con una reescritura completa del archivo" }
       ],
       "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "C22 de 01-spec-RF-14.md usa el patrón anclado.",
+      "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

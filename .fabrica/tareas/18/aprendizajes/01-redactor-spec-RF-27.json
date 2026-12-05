@@ -3,26 +3,27 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T09:00:00Z",
+  "fecha": "2026-12-05T12:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas §1.7, RF-25…RF-30", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 a §1.7 (líneas 26-122)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3, §10, §14", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "líneas 70-81 y 172-180", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
-      { "ruta": "capabase_core/src/types.ts", "seccion": "OrgSettings, User", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "publicUser, session, team", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 (líneas 91-122)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "§3, C4, S3, P1-P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 (RUTAS, casos-*.ts, sembrar, fotoA)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§2 Respuestas, §3 GET team", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C7, C8, C10, C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "correoVerificado (no bloquea el login)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "publicUser, session, team (líneas 233-318)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "zona con sesión, 401, team", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "User, PublicUser", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "Qué eventos del catálogo son «de cobro» (no se pueden apagar) además de pago_recibido y pago_fallido",
-        "donde_busco": ["Spec §1.7 RF-27 y tabla de RF-30", "Spec §1.6 RF-18 y RF-23", "capa_estructura_sass/01-diseno-construccion.md §10"],
-        "respuesta_hallada_en": ""
+        "pregunta": "Si pago_recibido se puede apagar: la respuesta INT-1 · P9 lista los eventos de cobro que no se apagan y no lo nombra",
+        "donde_busco": ["issue.md §Respuestas INT-1 · P9", "Spec §1.7 RF-27", "Spec §1.6 RF-18"],
+        "respuesta_hallada_en": "supuesto S1 de la spec anterior, aceptado por issue.md:35"
       }
     ]
   },
@@ -30,68 +31,56 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-27 enumera los avisos de seguridad que no se apagan pero no los «de cobro»: prueba_por_terminar, prueba_terminada, cuenta_suspendida, cuenta_reactivada, cuota_80 y cuota_100 quedan en duda.",
-      "sintoma": "La spec solo pudo fijar pago_recibido y pago_fallido como de cobro; los demás quedan apagables por supuesto (S1).",
-      "causa_raiz": "La Spec da la lista de seguridad entre paréntesis y la de cobro solo por nombre de grupo.",
-      "solucion": "Que el responsable liste los eventos de cobro en RF-27 o marque en la tabla de RF-30 cuáles no se apagan.",
-      "firma": "spec/rf27-eventos-de-cobro",
+      "resumen": "La respuesta INT-1 · P9 enumera los eventos de cobro que no se apagan y omite pago_recibido; la spec lo deja sin apagar por el supuesto S1 aceptado y lo pregunta (P1, no bloquea).",
+      "sintoma": "Lista de 13 de 17 eventos en la respuesta: faltan pago_recibido, bienvenida, bienvenida_recordatorio y operador_pago_manual.",
+      "causa_raiz": "Spec §1.7 RF-27 nombra los de cobro solo por grupo; la respuesta contestó las dudas de cada spec y no la lista completa.",
+      "solucion": "Que RF-27 de la Spec liste los eventos de cobro o la tabla de RF-30 marque cuáles no se apagan.",
+      "firma": "spec/rf27-pago-recibido-sin-lista",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-27", "RF-29", "RF-30"],
+      "reglas_relacionadas": ["RF-27", "RF-29", "RF-18"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 97, "extracto": "Los de seguridad (verificar correo, recuperar contraseña, contraseña cambiada, invitación) y los de cobro no se pueden apagar." }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 97, "extracto": "Los de seguridad (verificar correo, recuperar contraseña, contraseña cambiada, invitación) y los de cobro no se pueden apagar." },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 30, "extracto": "no se pueden apagar los cuatro de seguridad de RF-27 ni los de cobro: pago_fallido, prueba_terminada, cuenta_suspendida, cuenta_reactivada y soporte_ingreso." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "media",
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Con preferenciasAvisos en users, GET team y GET auth/me la entregarían por publicUser (solo quita passwordHash): un compañero vería las preferencias de otro.",
-      "firma": "spec/preferencias-en-public-user",
+      "tipo": "leccion",
+      "resumen": "Un campo nuevo en users se filtra por publicUser a GET team desde el bloque que lo crea; la omisión va en ese bloque aunque otra RF rehaga GET team después.",
+      "sintoma": "RF-08 (bloque 4) omite preferenciasAvisos en GET team, pero el campo nace en el bloque 3 con RF-27.",
+      "solucion": "C13 de RF-27 mide la ausencia con JSON.stringify del cuerpo, válido para la forma de hoy y la de RF-08.",
+      "firma": "spec/tanda-campo-nuevo-se-filtra-antes",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-27", "RF-08"],
       "evidencia": [
         { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 233, "extracto": "private publicUser(u: User): PublicUser { const { passwordHash: _p, ...rest } = u;" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Prueba que GET team de un editor no contenga preferenciasAvisos de otro miembro.",
-      "severidad": "baja",
+      "propuesta_verificacion": "capabase_core/test/avisos-preferencias.test.ts › C13: GET team no contiene preferenciasAvisos.",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "En una tanda con la matriz de RF-03, cada RF que agrega una ruta con sesión debe listar en su §4 rutas.ts y un casos-*.ts; 01-spec-RF-25.md no lo hace y C4 de RF-03 fallaría en el bloque 3.",
-      "firma": "spec/tanda-ruta-nueva-sin-caso-de-matriz",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-03", "RF-25", "RF-27"],
+      "resumen": "En una tanda, un test de un bloque temprano que depende de una respuesta que otro bloque rehace (GET team, invitación con contraseña temporal) se rompe después; conviene sembrar directo en el store y medir sin la forma.",
+      "solucion": "Personas insertadas en users con hashPassword y login, en vez de POST team, que cambia en el bloque 4.",
+      "firma": "spec/tanda-test-no-depende-de-bloque-posterior",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-08", "RF-27"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 61, "extracto": "Cada uno agrega su casos-<bloque>.ts; la completitud de este bloque es la que los obliga." },
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "linea": 66, "extracto": "§4 sin capabase_core/src/api/rutas.ts ni capabase_core/test/aislamiento/casos-*.ts" }
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 101, "extracto": "if (!b && method === \"POST\") return json(await app.invite(s, await body(req)), 201);" }
       ],
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Correr la matriz de aislamiento al cerrar el bloque 3: rutasSinCaso debe devolver [].",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-27 no dice qué responde un PUT que intenta apagar un evento bloqueado o nombra uno desconocido; la spec lo ignora (200) para no inventar un mensaje.",
-      "firma": "spec/rf27-put-invalido-sin-mensaje",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-27"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 97, "extracto": "GET/PUT notifications/preferences: cada persona elige qué eventos recibe por correo." }
-      ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "medida"
+      "confianza": "inferida"
     }
   ]
 }

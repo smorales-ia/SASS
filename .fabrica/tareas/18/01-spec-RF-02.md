@@ -3,6 +3,9 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Tanda:** bloque 1 (aislamiento por empresa), RF-02
+- **Reescrita con las Respuestas del issue** (`issue.md` §Respuestas). RF-02 no tenía preguntas propias; la tocan
+  INT-1 · P5 (C13), INT-1 · P8 (crecimiento de `capabase.ts`) y RF-25 · P2 (búsquedas por empresa de los bloques
+  siguientes, S5). Ningún criterio cambió de sentido; la numeración C1..C13 se mantiene (INT-1 cita RF-02 · C13).
 
 ## 1. Objetivo
 `Collection.find` y `findOne` del núcleo aceptan un filtro de igualdad (`{ orgId, email, … }`) que Postgres resuelve
@@ -19,6 +22,13 @@ la base sobre la que RF-01 arma el acceso filtrado por empresa.
   como «punto de cambio» en `PostgresCollection.loadAll`).
 - Skill `reglas-proyecto`: el cambio del núcleo lleva prueba en `capabase_core/test/`; `src/engine/**` es riesgo alto.
 - RO-26 (pnpm desde la raíz) · RO-86 (sin datos de `idea_base/`: valores inventados en las pruebas).
+- Issue #18 «Notas» (`issue.md:16`): `capabase.ts` delega y no crece · Respuesta INT-1 · P8 (`issue.md:29`): esa
+  medida (RF-01 C9) se toma al cerrar el bloque 1, que es el de esta RF.
+- Respuesta INT-1 · P5 (`issue.md:26`): `core.test.ts` y `privacidad.test.ts` basta con que pasen en verde.
+- Respuesta RF-25 · P2 (`issue.md:34`): la baja de la empresa borra `avisos`, `sesiones`, `tokens`, suscripción e
+  invitaciones (búsquedas por empresa que agregan bloques siguientes; ver S5).
+- Specs hermanas leídas: `01-spec-RF-01.md` (SÍ líneas 22 y 26: `paraEmpresa` y su uso en el motor) y
+  `01-spec-RF-03.md` (SÍ líneas 47–53: matriz y lista blanca).
 
 ## 3. Alcance
 **SÍ**
@@ -32,19 +42,23 @@ la base sobre la que RF-01 arma el acceso filtrado por empresa.
   `data->>'email'`, también en una base cuya tabla ya existía con el esquema anterior.
 - `FileStore` y `MemoryStore`: el mismo filtro en memoria, con los mismos ids y el mismo orden que Postgres.
 - `capabase_core/src/engine/capabase.ts`: las 19 búsquedas que hoy filtran por `orgId` o `email` con un predicado
-  (líneas 176, 247, 267, 318, 325, 402, 477, 493, 1296, 1300, 1326, 1328, 1338, 1339, 1370, 1373, 1376, 1377, 1395)
-  pasan ese campo como filtro; lo que no es igualdad sigue en el predicado.
+  (líneas 176, 247, 267, 318, 325, 402, 477, 493, 1296, 1300, 1326, 1328, 1338, 1339, 1370, 1373, 1376, 1377, 1395;
+  medidas otra vez el 5-dic-2026 con el grep de C11) pasan ese campo como filtro; lo que no es igualdad sigue en el
+  predicado. Sin agregar líneas netas al archivo (issue «Notas» · Respuesta INT-1 · P8).
 - `capabase_core/README.md` (línea 59) y el comentario de `capabase_core/src/store/postgres-store.ts` (líneas 29–32)
   dejan de decir que `find`/`findOne` cargan la colección completa; el README nombra los dos índices nuevos.
 
 **NO**
 - `store.paraEmpresa(orgId)`, el `orgId` puesto al insertar, el 404 en `get`/`update`/`remove` de otra empresa y el paso
-  de las colecciones por empresa a ese acceso (→ #18 RF-01 · Spec §1.2 · `issue.md:14`, misma tanda, bloque 1).
+  de `jobs`, `catalog_items` y `org_audit` del motor a ese acceso (→ #18 RF-01 · Spec §1.2; `01-spec-RF-01.md` SÍ
+  líneas 22 y 26, mismo bloque 1).
 - La matriz de aislamiento por endpoint y la lista blanca de `store.collection` fuera de `capabase_core/src/datos/`
-  (→ #18 RF-03 · Spec §1.2 · `issue.md:14`, misma tanda, bloque 1).
+  (→ #18 RF-03 · Spec §1.2; `01-spec-RF-03.md` SÍ líneas 47–53, mismo bloque 1).
+- La medida de «`capabase.ts` no crece» (→ #18 RF-01 · C9, medida al cerrar el bloque 1 · Respuesta INT-1 · P8).
 - Operadores distintos de la igualdad (rango, `in`, texto parcial), orden, paginación o `limit` en la interfaz
   `Collection`: RF-02 solo pide igualdad.
-- Índices para otros campos (`catalogId`, `status`, `updatedAt`…): RF-02 nombra solo `orgId` y `email`.
+- Índices para otros campos (`catalogId`, `status`, `updatedAt`, `hash`…): RF-02 nombra solo `orgId` y `email`
+  (coincide con `01-spec-RF-09.md` línea 198).
 - Seguridad por fila de Postgres por empresa (`set_config('app.org_id', …)`): el diseño §4.4 la deja fuera de la v1.
 - Cambiar el mensaje o el código del 404 de `update` («No encontramos lo que buscas»), el `insert` duplicado, el orden
   de `find()` o las copias sin referencias compartidas.
@@ -58,7 +72,7 @@ la base sobre la que RF-01 arma el acceso filtrado por empresa.
 | `capabase_core/src/store/store.ts` | modificar | tipo del filtro de igualdad y firmas de `find` / `findOne` |
 | `capabase_core/src/store/file-store.ts` | modificar | filtro en memoria en `FileStore` (`FileCollection`) y `MemoryStore` |
 | `capabase_core/src/store/postgres-store.ts` | modificar | filtro en el `where` sobre `data->>'campo'`, índices de `orgId` y `email` en `createSchema`, comentario de volumen |
-| `capabase_core/src/engine/capabase.ts` | modificar | las 19 búsquedas por `orgId` o `email` pasan el campo como filtro (sin crecer) |
+| `capabase_core/src/engine/capabase.ts` | modificar | las 19 búsquedas por `orgId` o `email` pasan el campo como filtro (sin líneas netas nuevas) |
 | `capabase_core/README.md` | modificar | líneas 54–60: esquema con los dos índices nuevos y volumen con el filtro en SQL |
 | `capabase_core/test/store-filtro.test.ts` | crear | tests de C1..C10 con `FileStore` (carpeta temporal), `MemoryStore` y `PostgresStore` (PGlite) |
 
@@ -119,8 +133,9 @@ lleva el store entre paréntesis.
   · **Verifica:** `capabase_core/test/store-filtro.test.ts` › «C10 · el motor busca por correo y por empresa con filtro»
 - **C11** · Dado el cambio aplicado · Cuando se corre, desde la raíz,
   `grep -rnE '\.(find|findOne)\(\(?\w+\)? => \w+\.(orgId|email) ===' capabase_core/src` · Entonces no imprime nada
-  (sale con código 1). Hoy imprime 19 líneas, todas de `capabase_core/src/engine/capabase.ts`. No es un test de vitest
-  porque mide la forma de las llamadas del motor, no su resultado.
+  (sale con código 1). Hoy imprime 19 líneas, todas de `capabase_core/src/engine/capabase.ts` (medido el 5-dic-2026).
+  No es un test de vitest porque mide la forma de las llamadas del núcleo, no su resultado; vale para todo
+  `capabase_core/src`, también lo que agreguen los bloques siguientes (S5).
   · **Verifica:** el comando, sin salida
 - **C12** · Dado el cambio aplicado · Cuando se corre `grep -n "cargan la colección completa" capabase_core/README.md
   capabase_core/src/store/postgres-store.ts` · Entonces no imprime nada (hoy imprime `capabase_core/README.md:59` y
@@ -128,7 +143,9 @@ lleva el store entre paréntesis.
   · **Verifica:** el comando, sin salida
 - **C13** · Dado el cambio aplicado · Cuando se corre `pnpm --filter @capabase/core test` · Entonces sale con código 0 y
   las pruebas que ya existían en `capabase_core/test/` (`api.test.ts`, `core.test.ts`, `privacidad.test.ts`,
-  `plantillas.test.ts`, `postgres-store.test.ts`, `s3-storage.test.ts`) siguen en verde
+  `plantillas.test.ts`, `postgres-store.test.ts`, `s3-storage.test.ts`) siguen en verde; para `core.test.ts` y
+  `privacidad.test.ts` basta con que pasen, aunque otro bloque de la tanda los cambie a propósito
+  · **Respuesta:** issue.md §Respuestas INT-1 · P5
   · **Verifica:** el comando y su resumen de vitest sin «failed»
 
 ## 6. Riesgos y supuestos
@@ -151,10 +168,23 @@ lleva el store entre paréntesis.
 - **S3** · Un índice de expresión por campo para todas las colecciones (`(collection, (data->>'orgId'))` y su par de
   `email`) cubre `users`, `tokens` y `operadores` sin un índice por colección. Fuente: diseño §4.1.
 - **S4** · En el bloque 1 el constructor hace RF-01, RF-02 y RF-03 juntos: si RF-01 mueve una de las 19 búsquedas a
-  `paraEmpresa`, C11 sigue valiendo porque mide la forma, no el lugar. Fuente: `00-recepcion.md` §Bloques de la tanda.
+  `paraEmpresa` (`01-spec-RF-01.md` SÍ línea 26), C11 sigue valiendo porque mide la forma, no el lugar; y el total de
+  líneas de `capabase.ts` lo mide RF-01 C9 al cerrar el bloque 1. Fuente: `00-recepcion.md` §Bloques de la tanda ·
+  Respuesta INT-1 · P8 (`issue.md:29`).
+- **S5** · C11 recorre todo `capabase_core/src` y el auditor juzga la tanda completa: las búsquedas por `orgId` o
+  `email` que agreguen los bloques 2–7 (por ejemplo, la baja de la empresa que borra `avisos`, `sesiones`, `tokens`,
+  suscripción e invitaciones, Respuesta RF-25 · P2, `issue.md:34`; o un token buscado por correo) pasan el campo como
+  filtro, o van por `paraEmpresa`, y no como predicado. Es lo que pide RF-02 («las búsquedas por empresa o por correo
+  ya no cargan la colección completa»). Fuente: Spec §1.2 RF-02.
+- **S6** · C10 usa la API pública del motor tal como queda al cerrar el bloque 1 (`register`, `login`, `team`). Si un
+  bloque posterior cambia esas firmas (sesiones con `sid`, RF-04; verificación de correo, RF-06), ese bloque deja
+  C10 en verde sin cambiar lo que mide. Fuente: referencia §Tanda (los tests de bloques anteriores no se tocan) y
+  Respuesta INT-1 · P5 (`issue.md:26`, que admite cambios a propósito en pruebas por bloques posteriores).
 
 ## 7. Preguntas abiertas
-Ninguna: RF-02 y el diseño §4.1 cubren el comportamiento; lo técnico (firma, compatibilidad) está en S1–S4.
+Ninguna. RF-02 no tenía preguntas en la versión anterior; las Respuestas que la tocan (INT-1 · P5, INT-1 · P8,
+RF-25 · P2) están aplicadas en C13, S4 y S5. Lo técnico (firma, compatibilidad) está en S1–S3.
 
 ## 8. Fuera de la Spec
-Nada: el issue no pide para RF-02 nada que la Spec no tenga.
+- «`capabase.ts` delega y no crece» sale del issue («Notas», `issue.md:16`), no de la Spec; lo mide RF-01 C9 al cerrar
+  el bloque 1 (Respuesta INT-1 · P8). Aquí solo se aplica a las 19 búsquedas (§3 SÍ).

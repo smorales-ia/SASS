@@ -3,124 +3,80 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T10:00:00Z",
+  "fecha": "2026-12-05T12:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas RF-06, RF-09 P5, INT-1 P1-P8", "util": "si" },
       { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-06, §1.3", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 a §1.7 (líneas 21-122), RF-35 (136)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3, §6, §10, §14-§16", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "grupo acceso (líneas 100-126)", "util": "parcial" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 95-364 (register, login, session, invite)", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
-      { "ruta": "capabase_core/test/privacidad.test.ts", "seccion": "seedOrg e invitaciones", "util": "si" },
-      { "ruta": "capabase_core/test/core.test.ts", "seccion": "línea 345", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "§3 a §7", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.3 (líneas 50-60), fila verificar_correo (107)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 55-80, 161-344", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 55-109", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§4, §5 C1-C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§4, S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3, §6, §7", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "htmlCorreo, C14", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "verificar_correo", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "Qué responde POST auth/verify/resend antes de los 60 s (status y mensaje)",
-        "donde_busco": ["Spec §1.3 RF-06", "capa_estructura_sass/01-diseno-construccion.md §6 y §14", "capa_estructura_sass/04-prompts-v0.md"],
-        "respuesta_hallada_en": ""
-      },
-      {
-        "pregunta": "Si las personas que ya existen al desplegar quedan verificadas o no",
-        "donde_busco": ["Spec §1.3 RF-06", "capa_estructura_sass/01-diseno-construccion.md §3 y §6"],
-        "respuesta_hallada_en": ""
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-06 fija «1 cada 60 s» para reenviar la verificación pero no qué responde la llamada que llega antes; la spec usa 429 con el mensaje de límite de RF-05.",
-      "firma": "spec/verificacion-reenvio-respuesta",
+      "resumen": "Respuestas RF-06 P1 (personas existentes quedan verificadas) y RF-09 P5 (reenviar anula los enlaces anteriores) viven solo en el issue: Spec §1.3 no las tiene.",
+      "firma": "spec/verificacion-respuestas-sin-linea-en-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-06", "RF-05"],
+      "reglas_relacionadas": ["RF-06", "RF-09"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 56, "extracto": "POST auth/verify/resend (1 cada 60 s)" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 32, "extracto": "RF-06 · P1: las personas que ya existen al desplegar quedan verificadas; solo las cuentas nuevas nacen sin verificar." },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 31, "extracto": "RF-09 · P5: pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 56, "extracto": "RF-06 Verificación de correo ... POST auth/verify/resend (1 cada 60 s)" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C9 de 01-spec-RF-06.md",
+      "propuesta_verificacion": "C18 y C19 de 01-spec-RF-06.md",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no dice si los usuarios creados antes de RF-06 quedan verificados; con la letra («sin verificar») ningún admin existente puede invitar hasta confirmar, y la pantalla /acceso/verificar llega recién con la tanda C.",
-      "firma": "spec/verificacion-cuentas-existentes",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-06", "RF-36", "RF-40"],
+      "tipo": "decision_tomada",
+      "resumen": "Para que «existentes quedan verificadas» no dependa de cómo se implementa (leer sin campo como true o migrar al arrancar), C18 siembra el usuario en un MemoryStore compartido antes de crear la segunda Capabase.",
+      "firma": "spec/criterio-neutral-a-migracion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-06"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 56, "extracto": "sin verificar, la persona usa la prueba pero no puede invitar ni contratar un plan" },
-        { "ruta": "capabase_core/src/types.ts", "linea": 469, "extracto": "interface User sin campo de verificación" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "extracto": "C18 · Dado un store = new MemoryStore(), una primera Capabase ... Cuando se crea una segunda Capabase con el mismo store" }
       ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un criterio sobre datos de antes del cambio fija el estado antes de arrancar el motor, para aceptar tanto la normalización al leer como la migración al arrancar.",
+      "severidad": "baja",
+      "confianza": "inferida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "regla_contradictoria",
-      "resumen": "01-spec-RF-03.md C1 exige que las rutas públicas de RUTAS sean exactamente las 5 de hoy, y los bloques 4 (RF-06, RF-07, RF-08) agregan rutas públicas sin poder tocar las pruebas del bloque 1.",
-      "firma": "tanda/prueba-de-bloque-base-cerrada-a-rutas-nuevas",
-      "alcance": "factory",
-      "reglas_relacionadas": ["RF-03", "DF-041"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 91, "extracto": "las de sesion: false son exactamente GET health, GET pack, POST auth/login, POST auth/register y POST auth/logout" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 56, "extracto": "POST auth/verify { token }" }
-      ],
-      "destino_sugerido": "ampliar_regla",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "En la fase specs de una tanda, el redactor de un bloque base no fija listas cerradas («exactamente») de algo que los bloques siguientes amplían.",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "regla_contradictoria",
-      "resumen": "01-spec-RF-30.md C11 busca «Confirma tu correo» en capabase_core/src esperando solo avisos/textos.ts; el 403 literal de RF-06 «Confirma tu correo para continuar» también coincide.",
-      "firma": "tanda/grep-de-forma-choca-con-literal-hermano",
-      "alcance": "factory",
-      "reglas_relacionadas": ["RF-30", "RF-06"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "linea": 134, "extracto": "grep -rln -e \"Cerramos tus demás sesiones\" -e \"Confirma tu correo\" ..." },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 56, "extracto": "403 «Confirma tu correo para continuar»" }
-      ],
-      "destino_sugerido": "ampliar_regla",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Un criterio grep de una spec de tanda se prueba contra los literales de toda la Spec que la tanda construye, no solo contra el código de hoy.",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-05",
-      "tipo": "decision_tomada",
-      "resumen": "Las pruebas existentes que invitan con un admin recién registrado (core.test.ts:345, privacidad.test.ts) quedan en la tabla de archivos de RF-06: sin verificar, POST team responde 403.",
-      "firma": "spec/verificacion-rompe-pruebas-de-invitar",
+      "resumen": "RF-06 y RF-08 (mismo bloque 4) tocan los mismos archivos de prueba de RF-03 (aislamiento.test.ts, casos-base.ts) y de hoy (core.test.ts, privacidad.test.ts): la siembra con POST team se rompe por las dos a la vez.",
+      "firma": "tanda/bloque-con-dos-rf-sobre-la-misma-siembra",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-06", "RF-08"],
+      "reglas_relacionadas": ["RF-03", "RF-06", "RF-08"],
       "evidencia": [
-        { "ruta": "capabase_core/test/privacidad.test.ts", "linea": 74, "extracto": "const inv = await app.invite(admin, { email: editorEmail, role: \"editor\" });" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "linea": 110, "extracto": "capabase_core/test/aislamiento.test.ts | modificar | solo las listas fijas de C1 de RF-03" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 112, "extracto": "en cada empresa: un editor más" }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C17 de 01-spec-RF-06.md",
+      "propuesta_verificacion": "C14 y C17 de 01-spec-RF-06.md (vitest aislamiento y suite del núcleo con código 0)",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-06",
+      "id": "redactor-spec-04",
       "tipo": "regla_contradictoria",
       "resumen": "spec-factory pide tests co-ubicados y la skill reglas-proyecto pide la prueba del núcleo en capabase_core/test/; gana la del proyecto.",
       "firma": "spec/tests-nucleo-carpeta-test",
