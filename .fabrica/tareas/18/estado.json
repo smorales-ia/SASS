@@ -2,8 +2,8 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -149,6 +149,12 @@
       "resultado": "bloque 3/8 «avisos y correo»: empieza",
       "fecha": "2026-12-05T17:30:05.440Z",
       "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T17:35:46.901Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
     }
   ],
   "tanda": {
@@ -221,7 +227,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "1c80bc999855dc8bb93784f9b16a11fbf6945288",
         "archivos": [
           "capabase_core/docs/PRIVACIDAD.md",
           "capabase_core/src/api/handler.ts",
@@ -247,9 +253,9 @@
           "RF-30"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
