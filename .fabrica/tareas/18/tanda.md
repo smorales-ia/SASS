@@ -2,14 +2,14 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 2/8 «sesiones»
+- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 2/8 «sesiones»
 - **Bloques:** 8 · listos 1 · parciales 0 · bloqueados 0 · por hacer 7
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
 | 1 | aislamiento por empresa | RF-01, RF-02, RF-03 | sí | cerrada | listo | 1 | — |
-| 2 | sesiones | RF-04, RF-05 | no | pruebas | — | 0 | — |
+| 2 | sesiones | RF-04, RF-05 | no | construccion | — | 1 | — |
 | 3 | avisos y correo | RF-25, RF-26, RF-27, RF-29, RF-30 | no | spec | — | 0 | — |
 | 4 | verificación, recuperación e invitaciones | RF-06, RF-07, RF-08, RF-09 | no | spec | — | 0 | — |
 | 5 | planes, límites y estado | RF-10, RF-11, RF-12, RF-13 | no | spec | — | 0 | — |
