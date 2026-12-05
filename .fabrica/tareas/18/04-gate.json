@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "440ec682afd5c920f035e0128785e5ef7d4bb914",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: capausuario_nicho_generico y capausuario_nicho_juridico con tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en generico y juridico sin errores (capabase_core no tiene script lint)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 134/134 en 11 archivos; juridico 3/3 en 2 archivos; generico sin script test" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "931 pruebas: 905 pass, 0 fail, 26 skipped (node --test de hooks y scripts/fabrica)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES 0 · AVISOS 159" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check y --refs: 113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: generico y juridico terminan en Done (Next.js); sin errores" }
+  ],
+  "fecha": "2026-12-05T15:30:00Z"
+}

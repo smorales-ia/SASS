@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T15:30:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda (capturas con bloque) · Carril · Dónde se compila", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "Verificaciones del proyecto (pasos de gate.completo)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26 · RO-36", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-46, FA-131, FA-138, FA-141)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "Bloque 2/8 · RF-04 y RF-05", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}
