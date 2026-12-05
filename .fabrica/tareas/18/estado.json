@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 4/8 «verificación, recuperación e invitaciones»",
+    "desde": "2026-12-05T17:59:54.901Z",
+    "ultima": "2026-12-05T17:59:54.901Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -185,6 +189,12 @@
       "resultado": "bloque 4/8 «verificación, recuperación e invitaciones»: empieza",
       "fecha": "2026-12-05T17:59:48.500Z",
       "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/8 «verificación, recuperación e invitaciones»",
+      "fecha": "2026-12-05T17:59:54.901Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
     }
   ],
   "tanda": {
@@ -287,7 +297,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "2d00cafea50f50d74f687aabdaf1d4cc8afaa8a3",
         "archivos": [
           "capabase_core/docs/PRIVACIDAD.md",
           "capabase_core/src/api/handler.ts",
