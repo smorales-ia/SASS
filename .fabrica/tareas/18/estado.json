@@ -2,8 +2,8 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "construccion",
+  "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -221,6 +221,12 @@
       "resultado": "omitida",
       "fecha": "2026-12-05T18:36:43.425Z",
       "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-05T18:38:03.398Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
     }
   ],
   "tanda": {
@@ -355,9 +361,9 @@
           "RF-09"
         ],
         "base": false,
-        "etapa": "aprobacion",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 1,
+        "vueltas": 2,
         "causa": null,
         "commit": null,
         "archivos": [
