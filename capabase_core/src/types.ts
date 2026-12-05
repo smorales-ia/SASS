@@ -477,10 +477,38 @@ export interface User {
   lastLoginAt?: string;
   /** Eventos que la persona apagó (`false`) o volvió a encender por correo (RF-27); sin la clave, lo recibe */
   preferenciasAvisos?: Record<string, boolean>;
+  /**
+   * Si la persona confirmó su correo (RF-06). Una cuenta nueva nace con `false`; quien acepta una invitación, con
+   * `true`. Sin el campo (personas que ya existían): verificada (`capabase_core/src/cuentas/verificacion.ts`).
+   */
+  correoVerificado?: boolean;
 }
 
 /** Sin la huella de la contraseña ni las preferencias de avisos (cada persona ve las suyas en su propio endpoint) */
 export type PublicUser = Omit<User, "passwordHash" | "preferenciasAvisos">;
+
+/** Una invitación pendiente (RF-08): `enviada` y `vence` en ISO 8601 (UTC) */
+export interface Invitacion {
+  id: string;
+  email: string;
+  rol: Role;
+  enviada: string;
+  vence: string;
+}
+
+/** `GET team`: las personas de la empresa y sus invitaciones pendientes (no aceptadas, no anuladas, no vencidas) */
+export interface Equipo {
+  miembros: PublicUser[];
+  invitaciones: Invitacion[];
+}
+
+/** `GET auth/invitation/:token`: lo que ve la persona invitada antes de aceptar */
+export interface DatosInvitacion {
+  empresa: string;
+  invitador: string;
+  rol: Role;
+  email: string;
+}
 
 export interface Session {
   user: PublicUser;

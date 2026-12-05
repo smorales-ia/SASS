@@ -54,7 +54,3 @@ export function verifyToken(token: string | undefined | null, secret: string): T
     return null;
   }
 }
-
-export function randomPassword(): string {
-  return randomBytes(9).toString("base64url");
-}

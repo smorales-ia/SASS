@@ -49,8 +49,9 @@ que usan la misma base.
 
 ## 3. Qué NO se guarda
 
-- **Contraseñas en claro:** solo se guarda su huella irreversible. Las contraseñas temporales de una invitación o de
-  un restablecimiento se muestran una sola vez al admin y no quedan en ningún registro.
+- **Contraseñas en claro:** solo se guarda su huella irreversible. Invitar a una persona y restablecer el acceso de un
+  miembro no crean contraseñas: envían enlaces de un solo uso que solo recibe la persona por correo, y de cada enlace
+  se guarda solo su SHA-256.
 - **Tokens de sesión:** se firman con el secreto del servidor y viajan en una cookie `HttpOnly` (`SameSite=Lax`,
   `Secure` en producción) que vence a los 14 días. El servidor guarda un registro por sesión en la colección
   `sesiones`, sin el token, y un token vale mientras su sesión exista y no esté revocada ni vencida (y su persona siga

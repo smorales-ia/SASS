@@ -86,6 +86,19 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       await app.sesiones.revocarToken(tokenDe(req, COOKIE));
       return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
     },
+    // Enlaces de un solo uso del correo (RF-06…RF-09): sin sesión, el enlace puede abrirse en otro navegador
+    "POST auth/verify": async ({ req }) => (await app.verificacion.verificar((await body<{ token?: unknown }>(req)).token), json({ ok: true })),
+    "POST auth/forgot": async ({ req }) => json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req)).email)),
+    "POST auth/reset": async ({ req }) => {
+      const b = await body<{ token?: unknown; password?: unknown }>(req);
+      await app.recuperacion.restablecer(b.token, b.password);
+      return json({ ok: true });
+    },
+    "GET auth/invitation/:token": async ({ p }) => json(await app.invitation(p.token)),
+    "POST auth/invitation/:token/accept": async ({ req, p, ip }) => {
+      const { token, session } = await app.acceptInvitation(p.token, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
+      return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
@@ -99,6 +112,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   // ── con sesión de empresa (las de `RUTAS` con `sesion: true`) ──
   const conSesion: Record<string, Accion<ConSesion>> = {
     "GET auth/me": ({ s }) => json(s),
+    "POST auth/verify/resend": async ({ s }) => (await app.verificacion.reenviar(s), json({ ok: true })),
     "PATCH auth/profile": async ({ req, s, sid }) => json(await app.updateProfile(s, await body(req), sid)),
     "POST auth/password": async ({ req, s, sid }) => {
       const b = await body<{ current?: unknown; next?: unknown }>(req);
@@ -116,7 +130,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET stats": async ({ s }) => json(await app.stats(s)),
     "GET team": async ({ s }) => json(await app.team(s)),
     "POST team": async ({ req, s }) => json(await app.invite(s, await body(req)), 201),
-    "POST team/:id/reset-password": async ({ s, p }) => json(await app.resetMemberPassword(s, p.id)),
+    "POST team/:id/reset-link": async ({ s, p }) => json(await app.sendResetLink(s, p.id)),
+    "POST team/invitations/:id/resend": async ({ s, p }) => json(await app.resendInvitation(s, p.id)),
+    "DELETE team/invitations/:id": async ({ s, p }) => json(await app.cancelInvitation(s, p.id)),
     "PATCH team/:id": async ({ req, s, p }) => json(await app.setRole(s, p.id, (await body<{ role: Role }>(req)).role)),
     "DELETE team/:id": async ({ s, p }) => (await app.removeMember(s, p.id), json({ ok: true })),
     "GET org/export": async ({ s }) => {

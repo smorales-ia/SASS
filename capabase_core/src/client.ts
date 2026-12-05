@@ -10,7 +10,9 @@ import type {
   CatalogItem,
   CompareResult,
   DocBlock,
+  Equipo,
   FolderEntryInfo,
+  Invitacion,
   Job,
   JobParams,
   JobSummary,
@@ -166,11 +168,14 @@ export const api = {
   deleteCatalogItem: (catalogId: string, itemId: string) => request<{ ok: true }>(`/catalogs/${catalogId}/${itemId}`, { method: "DELETE" }),
 
   // equipo y ajustes
-  team: () => request<PublicUser[]>("/team"),
-  invite: (input: { email: string; name?: string; role: Role }) => request<{ user: PublicUser; temporaryPassword: string }>("/team", { method: "POST", body: jsonBody(input) }),
+  /** Las personas de la organización y sus invitaciones pendientes */
+  team: () => request<Equipo>("/team"),
+  /** Crea una invitación y envía el enlace por correo a la persona (vence en 7 días) */
+  invite: (input: { email: string; name?: string; role: Role }) => request<Invitacion>("/team", { method: "POST", body: jsonBody(input) }),
   setRole: (userId: string, role: Role) => request<PublicUser>(`/team/${userId}`, { method: "PATCH", body: jsonBody({ role }) }),
   removeMember: (userId: string) => request<{ ok: true }>(`/team/${userId}`, { method: "DELETE" }),
-  resetMemberPassword: (userId: string) => request<{ temporaryPassword: string }>(`/team/${userId}/reset-password`, { method: "POST" }),
+  /** Envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo hasta que la cambie */
+  sendResetLink: (userId: string) => request<{ ok: true }>(`/team/${userId}/reset-link`, { method: "POST" }),
   settings: () => request<Org>("/settings"),
   updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
 

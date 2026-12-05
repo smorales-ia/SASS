@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api, type OrgSettings, type PublicUser, type Role } from "@capabase/core/client";
-import { Check, Copy, Loader2, LockKeyhole, LogOut, Mail, MoreHorizontal, Settings2, ShieldCheck, UserPlus, UserRound, Users } from "lucide-react";
+import { Check, Loader2, LockKeyhole, LogOut, Mail, MoreHorizontal, Settings2, ShieldCheck, UserPlus, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -213,7 +213,6 @@ function Team() {
   const team = useResource(() => api.team());
   const [inviteOpen, setInviteOpen] = useState(false);
   const [removing, setRemoving] = useState<PublicUser | null>(null);
-  const [resetFor, setResetFor] = useState<{ user: PublicUser; temporaryPassword: string } | null>(null);
 
   async function setRole(u: PublicUser, role: Role) {
     try {
@@ -237,14 +236,14 @@ function Team() {
 
   async function resetPassword(u: PublicUser) {
     try {
-      const r = await api.resetMemberPassword(u.id);
-      setResetFor({ user: u, temporaryPassword: r.temporaryPassword });
+      await api.sendResetLink(u.id);
+      toast.success(`Enviamos el enlace para crear una contraseña nueva a ${u.email}.`);
     } catch (e) {
       toast.error(errorMessage(e));
     }
   }
 
-  const members = team.data ?? [];
+  const members = team.data?.miembros ?? [];
   return (
     <div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -365,8 +364,6 @@ function Team() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <TemporaryPasswordDialog data={resetFor} onClose={() => setResetFor(null)} title="Contraseña restablecida" />
     </div>
   );
 }
@@ -399,69 +396,15 @@ function MemberMenu({ user, onRole, onReset, onRemove }: { user: PublicUser; onR
   );
 }
 
-function TemporaryPasswordDialog({ data, onClose, title }: { data: { user: PublicUser; temporaryPassword: string } | null; onClose: () => void; title: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Dialog
-      open={!!data}
-      onOpenChange={(o) => {
-        if (!o) {
-          setCopied(false);
-          onClose();
-        }
-      }}
-    >
-      <DialogContent>
-        {data ? (
-          <>
-            <DialogHeader>
-              <DialogTitle>{title}</DialogTitle>
-              <DialogDescription>Entrégale a {data.user.name} su contraseña temporal por un canal seguro. Por seguridad se muestra solo esta vez.</DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="tmp-pass">Contraseña temporal de {data.user.email}</Label>
-              <div className="flex gap-2">
-                <Input id="tmp-pass" readOnly value={data.temporaryPassword} className="font-mono" onFocus={(e) => e.currentTarget.select()} />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(data.temporaryPassword);
-                      setCopied(true);
-                    } catch {
-                      toast.error("No pudimos copiar. Selecciónala y cópiala a mano.");
-                    }
-                  }}
-                >
-                  {copied ? <Check data-icon="inline-start" aria-hidden /> : <Copy data-icon="inline-start" aria-hidden />} {copied ? "Copiada" : "Copiar"}
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">Podrá cambiarla en Configuración, pestaña Perfil.</p>
-            </div>
-            <DialogFooter>
-              <Button variant="brand" onClick={onClose}>
-                Listo
-              </Button>
-            </DialogFooter>
-          </>
-        ) : null}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpenChange: (o: boolean) => void; onInvited: () => void }) {
   const [form, setForm] = useState({ email: "", name: "", role: "editor" as Role });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ user: PublicUser; temporaryPassword: string } | null>(null);
 
   function close(o: boolean) {
     if (!o) {
       setForm({ email: "", name: "", role: "editor" });
       setError(null);
-      setCreated(null);
     }
     onOpenChange(o);
   }
@@ -471,8 +414,9 @@ function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpen
     setSaving(true);
     setError(null);
     try {
-      const r = await api.invite({ email: form.email.trim(), name: form.name.trim() || undefined, role: form.role });
-      setCreated(r);
+      await api.invite({ email: form.email.trim(), name: form.name.trim() || undefined, role: form.role });
+      close(false);
+      toast.success("Invitación enviada");
       onInvited();
     } catch (err) {
       setError(errorMessage(err));
@@ -481,15 +425,13 @@ function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpen
     }
   }
 
-  if (created) return <TemporaryPasswordDialog data={created} onClose={() => close(false)} title="Invitación creada" />;
-
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Invitar a una persona</DialogTitle>
-            <DialogDescription>Se crea su acceso con una contraseña temporal que verás una sola vez.</DialogDescription>
+            <DialogDescription>Le enviaremos un enlace para aceptar la invitación. Vence en 7 días.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <Label htmlFor="inv-email">Correo electrónico</Label>

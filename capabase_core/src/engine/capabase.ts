@@ -14,11 +14,14 @@ import type {
   CatalogItem,
   CompareItem,
   CompareResult,
+  DatosInvitacion,
   DocBlock,
+  Equipo,
   FieldDef,
   FieldState,
   FieldValue,
   GeneratedOutput,
+  Invitacion,
   Job,
   JobParams,
   JobStatus,
@@ -49,9 +52,13 @@ import { isSupported, readDocument } from "../readers";
 import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
-import { hashPassword, randomPassword, verifyPassword } from "../auth/auth";
+import { hashPassword, verifyPassword } from "../auth/auth";
 import { Sesiones } from "../auth/sesiones";
 import { Intentos } from "../auth/intentos";
+import { deleteOrgTokens } from "../auth/tokens";
+import { Verificacion, conCorreoVerificado, exigirCorreoVerificado } from "../cuentas/verificacion";
+import { Recuperacion } from "../cuentas/recuperacion";
+import { Invitaciones } from "../cuentas/invitaciones";
 import { type Correo, correoFromEnv } from "../avisos/correo";
 import { Avisos } from "../avisos/avisos";
 import { catalogoAvisos } from "../avisos/catalogo";
@@ -117,6 +124,12 @@ export class Capabase {
   readonly correo: Correo;
   /** Avisos de la app y por correo (`avisos/avisos.ts`) */
   readonly avisos: Avisos;
+  /** Verificación de correo (`cuentas/verificacion.ts`) */
+  readonly verificacion: Verificacion;
+  /** Recuperar la contraseña (`cuentas/recuperacion.ts`) */
+  readonly recuperacion: Recuperacion;
+  /** Invitaciones por enlace y restablecer el acceso de un miembro (`cuentas/invitaciones.ts`) */
+  private invitaciones: Invitaciones;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -134,6 +147,9 @@ export class Capabase {
     this.intentos = new Intentos(this.store);
     this.correo = cfg.correo ?? correoFromEnv(process.env);
     this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName });
+    this.verificacion = new Verificacion(this.store, this.avisos);
+    this.recuperacion = new Recuperacion({ store: this.store, avisos: this.avisos, sesiones: this.sesiones });
+    this.invitaciones = new Invitaciones({ store: this.store, avisos: this.avisos, sesiones: this.sesiones, bitacora: (...a) => this.logOrg(...a), publico: (u) => this.publicUser(u) });
     this.ready = this.init();
   }
 
@@ -251,13 +267,17 @@ export class Capabase {
   // ───────────────────────── auth ─────────────────────────
   private publicUser(u: User): PublicUser {
     const { passwordHash: _p, preferenciasAvisos: _a, ...rest } = u;
-    return rest;
+    return conCorreoVerificado(rest);
   }
 
-  /** Crea la cuenta y su primera sesión. `origen`: IP y `User-Agent` de quien se registra (registro de sesión) */
+  /**
+   * Crea la cuenta y su primera sesión, y envía el enlace para confirmar el correo (RF-06). `origen`: IP y `User-Agent`
+   * de quien se registra (registro de sesión)
+   */
   async register(input: { orgName: string; name: string; email: string; password: string }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
     const { user, org } = await this.createAccount(input);
+    await this.verificacion.enviar(user);
     return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org } };
   }
 
@@ -268,7 +288,7 @@ export class Capabase {
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
     const org: Org = { id: newId("org_"), name: input.orgName.trim() || "Mi organización", packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
     await this.orgs.insert(org);
-    const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso() };
+    const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso(), correoVerificado: false };
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
     await this.logOrg(org.id, email, "organización creada", org.name);
@@ -341,21 +361,39 @@ export class Capabase {
   }
 
   // ───────────────────────── equipo y ajustes ─────────────────────────
-  async team(s: Session): Promise<PublicUser[]> {
-    return (await this.users.find({ orgId: s.org.id })).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  /** Las personas de la empresa y sus invitaciones pendientes */
+  async team(s: Session): Promise<Equipo> {
+    const miembros = (await this.users.find({ orgId: s.org.id })).map((u) => this.publicUser(u)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return { miembros, invitaciones: await this.invitaciones.pendientes(s.org.id) };
   }
 
-  async invite(s: Session, input: { email: string; name?: string; role: Role }): Promise<{ user: PublicUser; temporaryPassword: string }> {
+  /** Invita por enlace (`cuentas/invitaciones.ts`): solo un admin con el correo confirmado */
+  async invite(s: Session, input: { email: string; name?: string; role: Role }): Promise<Invitacion> {
     this.requireRole(s, "admin");
-    const email = input.email.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
-    if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
-    if (!["admin", "editor", "lector"].includes(input.role)) throw new HttpError(400, "Rol no válido");
-    const temporaryPassword = randomPassword();
-    const user: User = { id: newId("usr_"), orgId: s.org.id, email, name: input.name?.trim() || email.split("@")[0], role: input.role, passwordHash: await hashPassword(temporaryPassword), createdAt: nowIso() };
-    await this.users.insert(user);
-    await this.logOrg(s.org.id, s.user.email, "persona invitada", `${email} (${input.role})`);
-    return { user: this.publicUser(user), temporaryPassword };
+    exigirCorreoVerificado(s);
+    return this.invitaciones.invitar(s, input);
+  }
+
+  async resendInvitation(s: Session, id: string): Promise<{ ok: true }> {
+    this.requireRole(s, "admin");
+    return this.invitaciones.reenviar(s, id);
+  }
+
+  async cancelInvitation(s: Session, id: string): Promise<{ ok: true }> {
+    this.requireRole(s, "admin");
+    return this.invitaciones.anular(s, id);
+  }
+
+  /** `GET auth/invitation/:token` (sin sesión) */
+  async invitation(token: string): Promise<DatosInvitacion> {
+    await this.ready;
+    return this.invitaciones.datos(token);
+  }
+
+  /** `POST auth/invitation/:token/accept` (sin sesión): crea a la persona y abre su sesión */
+  async acceptInvitation(token: string, input: { name?: unknown; password?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+    await this.ready;
+    return this.invitaciones.aceptar(token, input, origen);
   }
 
   async setRole(s: Session, userId: string, role: Role) {
@@ -369,16 +407,10 @@ export class Capabase {
     return this.publicUser(updated);
   }
 
-  /** Un admin restablece el acceso de una persona de su organización: devuelve una contraseña temporal */
-  async resetMemberPassword(s: Session, userId: string): Promise<{ temporaryPassword: string }> {
+  /** Un admin restablece el acceso de una persona de su organización: le envía un enlace para crear una contraseña nueva */
+  async sendResetLink(s: Session, userId: string): Promise<{ ok: true }> {
     this.requireRole(s, "admin");
-    const u = await this.users.get(userId);
-    if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
-    const temporaryPassword = randomPassword();
-    const hash = await hashPassword(temporaryPassword);
-    await this.users.update(userId, (x) => void (x.passwordHash = hash));
-    await this.logOrg(s.org.id, s.user.email, "acceso restablecido", u.email);
-    return { temporaryPassword };
+    return this.invitaciones.enlaceRestablecer(s, userId);
   }
 
   async removeMember(s: Session, userId: string) {
@@ -1385,8 +1417,9 @@ export class Capabase {
   }
 
   /**
-   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas y sus sesiones, la organización
-   * y todos sus archivos. Exige escribir el nombre exacto de la organización como confirmación.
+   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
+   * solo uso e invitaciones, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
+   * como confirmación.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
     this.requireRole(s, "admin");
@@ -1398,7 +1431,9 @@ export class Capabase {
     const jobs = await this.jobs(org.id).find();
     for (const j of jobs) this.cancelled.add(j.id);
     // Primero se cierra el acceso (sin persona ni organización, ningún token vale)
-    for (const u of await this.users.find({ orgId: org.id })) await this.users.remove(u.id);
+    const personas = await this.users.find({ orgId: org.id });
+    await deleteOrgTokens(this.store, org.id, personas.map((u) => u.id));
+    for (const u of personas) await this.users.remove(u.id);
     await this.sesiones.borrarDeEmpresa(org.id);
     await this.orgs.remove(org.id);
     for (const j of jobs) await this.jobs(org.id).remove(j.id);
