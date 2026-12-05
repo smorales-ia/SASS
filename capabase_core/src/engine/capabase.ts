@@ -12,6 +12,7 @@ import type {
   AuditPage,
   AuditQuery,
   CatalogItem,
+  Cuenta,
   CompareItem,
   CompareResult,
   DatosInvitacion,
@@ -63,6 +64,11 @@ import { type Correo, correoFromEnv } from "../avisos/correo";
 import { Avisos } from "../avisos/avisos";
 import { catalogoAvisos } from "../avisos/catalogo";
 import { avisarContrasenaCambiada } from "../avisos/contrasena";
+import { sembrarPlanes } from "../plataforma/planes";
+import { Suscripciones } from "../plataforma/suscripciones";
+import { cuentaDe } from "../plataforma/cuenta";
+import { exigirCupoMiembros, exigirCupoTrabajos } from "../plataforma/limites";
+import { exigirCuentaActiva } from "../plataforma/solo-lectura";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -130,6 +136,8 @@ export class Capabase {
   readonly recuperacion: Recuperacion;
   /** Invitaciones por enlace y restablecer el acceso de un miembro (`cuentas/invitaciones.ts`) */
   private invitaciones: Invitaciones;
+  /** Suscripción de cada empresa (`plataforma/suscripciones.ts`) */
+  private suscripciones: Suscripciones;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -150,6 +158,7 @@ export class Capabase {
     this.verificacion = new Verificacion(this.store, this.avisos);
     this.recuperacion = new Recuperacion({ store: this.store, avisos: this.avisos, sesiones: this.sesiones });
     this.invitaciones = new Invitaciones({ store: this.store, avisos: this.avisos, sesiones: this.sesiones, bitacora: (...a) => this.logOrg(...a), publico: (u) => this.publicUser(u) });
+    this.suscripciones = new Suscripciones(this.store);
     this.ready = this.init();
   }
 
@@ -199,6 +208,7 @@ export class Capabase {
 
   private async init() {
     this.secret = this.cfg.secret ?? process.env.SESSION_SECRET ?? (await this.loadOrCreateSecret());
+    await sembrarPlanes(this.store);
     // Trabajos interrumpidos por un reinicio: quedan en error reintentable
     for (const o of await this.orgs.find()) for (const j of await this.jobs(o.id).find((j) => j.status === "extrayendo" || j.status === "generando")) {
       await this.jobs(o.id).update(j.id, (x) => {
@@ -288,6 +298,7 @@ export class Capabase {
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
     const org: Org = { id: newId("org_"), name: input.orgName.trim() || "Mi organización", packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
     await this.orgs.insert(org);
+    await this.suscripciones.crearPrueba(org.id);
     const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso(), correoVerificado: false };
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
@@ -360,6 +371,12 @@ export class Capabase {
     return this.publicUser(updated);
   }
 
+  // ───────────────────────── cuenta y plan ─────────────────────────
+  /** `GET account` (`plataforma/cuenta.ts`): estado, plan, uso, límites y franjas de la cuenta de la empresa */
+  async account(s: Session): Promise<Cuenta> {
+    return cuentaDe({ store: this.store, suscripciones: this.suscripciones }, s);
+  }
+
   // ───────────────────────── equipo y ajustes ─────────────────────────
   /** Las personas de la empresa y sus invitaciones pendientes */
   async team(s: Session): Promise<Equipo> {
@@ -369,12 +386,15 @@ export class Capabase {
 
   /** Invita por enlace (`cuentas/invitaciones.ts`): solo un admin con el correo confirmado */
   async invite(s: Session, input: { email: string; name?: string; role: Role }): Promise<Invitacion> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     exigirCorreoVerificado(s);
+    await exigirCupoMiembros({ store: this.store, suscripciones: this.suscripciones }, s.org.id);
     return this.invitaciones.invitar(s, input);
   }
 
   async resendInvitation(s: Session, id: string): Promise<{ ok: true }> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     return this.invitaciones.reenviar(s, id);
   }
@@ -397,6 +417,7 @@ export class Capabase {
   }
 
   async setRole(s: Session, userId: string, role: Role) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     if (userId === s.user.id) throw new HttpError(400, "No puedes cambiar tu propio rol");
     if (!["admin", "editor", "lector"].includes(role)) throw new HttpError(400, "Rol no válido");
@@ -409,6 +430,7 @@ export class Capabase {
 
   /** Un admin restablece el acceso de una persona de su organización: le envía un enlace para crear una contraseña nueva */
   async sendResetLink(s: Session, userId: string): Promise<{ ok: true }> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     return this.invitaciones.enlaceRestablecer(s, userId);
   }
@@ -477,6 +499,7 @@ export class Capabase {
   }
 
   async createCatalogItem(s: Session, catalogId: string, data: Record<string, unknown>) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const item: CatalogItem = { id: newId("cat_"), orgId: s.org.id, catalogId, data: this.cleanCatalogData(catalogId, data), version: 1, createdAt: nowIso(), updatedAt: nowIso() };
     const saved = await this.catalogItems(s.org.id).insert(item);
@@ -485,6 +508,7 @@ export class Capabase {
   }
 
   async updateCatalogItem(s: Session, catalogId: string, itemId: string, data: Record<string, unknown>) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const cur = await this.catalogItems(s.org.id).get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
@@ -501,6 +525,7 @@ export class Capabase {
   }
 
   async deleteCatalogItem(s: Session, catalogId: string, itemId: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const cur = await this.catalogItems(s.org.id).get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
@@ -578,7 +603,9 @@ export class Capabase {
 
   // ───────────────────────── trabajos: creación y archivos ─────────────────────────
   async createJob(s: Session, input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
+    await exigirCupoTrabajos({ store: this.store, suscripciones: this.suscripciones }, s.org.id);
     const t = this.template(input.templateId);
     const selections: Record<string, string> = {};
     for (const req of t.requires ?? []) {
@@ -619,6 +646,7 @@ export class Capabase {
   }
 
   async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (patch.templateId && patch.templateId !== j.templateId) {
@@ -634,6 +662,7 @@ export class Capabase {
   }
 
   async deleteJob(s: Session, id: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
@@ -671,6 +700,7 @@ export class Capabase {
   }
 
   async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer; mime?: string }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
@@ -701,6 +731,7 @@ export class Capabase {
   }
 
   async removeFile(s: Session, id: string, fileId: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const f = j.files.find((x) => x.id === fileId);
@@ -750,6 +781,7 @@ export class Capabase {
   }
 
   async importFromFolder(s: Session, id: string, paths: string[]) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const root = this.orgFolderRoot(j.orgId);
@@ -842,6 +874,7 @@ export class Capabase {
   // ───────────────────────── proceso ─────────────────────────
   /** Inicia lectura + extracción (y la generación si la plantilla no exige revisión). No bloquea. */
   async process(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") return j;
@@ -974,6 +1007,7 @@ export class Capabase {
 
   /** Correcciones y confirmaciones de la revisión humana (cada cambio queda versionado) */
   async reviewFields(s: Session, id: string, changes: Record<string, { value?: string | null; confirmed?: boolean }>): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (!["pendiente_revision", "generada", "error_generacion", "aprobada"].includes(j.status)) throw new HttpError(409, "Este documento no está en revisión");
@@ -1032,6 +1066,7 @@ export class Capabase {
 
   /** Aprobar y generar: exige todas las confirmaciones y ningún error */
   async approve(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "generando" || j.status === "extrayendo") return j;
@@ -1053,6 +1088,7 @@ export class Capabase {
 
   /** Nueva versión: con plantilla fija se vuelve a generar desde los datos; con dinámica, con nuevos parámetros */
   async regenerate(s: Session, id: string, params?: JobParams): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const t = this.template(j.templateId);
@@ -1072,6 +1108,7 @@ export class Capabase {
   }
 
   async cancel(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
@@ -1219,6 +1256,7 @@ export class Capabase {
   }
 
   async feedback(s: Session, id: string, rating: "up" | "down", comment?: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     const j = await this.getJob(s, id);
     return this.patchJob(j, (x) => void (x.feedback = { rating, comment, at: nowIso() }), { by: s.user.email, action: "valoración", detail: rating });
   }
@@ -1226,6 +1264,7 @@ export class Capabase {
   // ───────────────────────── cotejo ─────────────────────────
   /** Coteja un documento externo (p. ej. borrador de notaría) contra los datos aprobados del trabajo */
   async compare(s: Session, id: string, configId: string, file: { name: string; data: Buffer }): Promise<CompareResult> {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     const cfg = (this.pack.compare ?? []).find((c) => c.id === configId);
@@ -1319,6 +1358,7 @@ export class Capabase {
 
   /** Sube la plantilla Word propia (matriz) de la organización; se valida antes de aceptarla */
   async setTemplateDocx(s: Session, templateId: string, data: Buffer) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     const t = this.template(templateId);
     if (t.mode !== "fixed") throw new HttpError(400, "Solo las plantillas fijas usan archivo Word");
@@ -1336,6 +1376,7 @@ export class Capabase {
   }
 
   async resetTemplateDocx(s: Session, templateId: string) {
+    await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "admin");
     const t = this.template(templateId);
     await this.storage.remove(joinRel(this.orgTemplatesDir(s.org.id), `${templateId}.docx`));
@@ -1418,7 +1459,7 @@ export class Capabase {
 
   /**
    * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
-   * solo uso e invitaciones, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
+   * solo uso e invitaciones, su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
    * como confirmación.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
@@ -1440,6 +1481,7 @@ export class Capabase {
     for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
     await this.avisos.borrarDeEmpresa(org.id);
+    await this.suscripciones.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);
     if (pending.length) await Promise.race([Promise.allSettled(pending), new Promise((r) => setTimeout(r, DELETE_WAIT_MS))]);

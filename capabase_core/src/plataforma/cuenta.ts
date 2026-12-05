@@ -1,0 +1,45 @@
+/**
+ * `GET account` (Spec RF-11): el estado de la cuenta de la empresa de la sesión, para cualquier rol. Entrega el estado
+ * (y su motivo si está suspendida), el plan, el período, los días de prueba restantes, el uso del mes y de miembros
+ * (contados como RF-12, `plataforma/limites.ts`), los límites del plan y las franjas que la interfaz muestra. Solo lee:
+ * no cambia el estado de la suscripción (una prueba vencida sigue en prueba con 0 días hasta que otra tarea la cierre).
+ */
+import type { Store } from "../store/store";
+import type { Cuenta, Franja, Session } from "../types";
+import { miembrosDe, trabajosDelMes } from "./limites";
+import { planPorId } from "./planes";
+import { CUENTA_SUSPENDIDA } from "./solo-lectura";
+import type { Suscripciones } from "./suscripciones";
+
+const DIA_MS = 86_400_000;
+const PANTALLA_PLAN = "/configuracion/plan";
+
+export interface DepsCuenta {
+  store: Store;
+  suscripciones: Pick<Suscripciones, "deEmpresa">;
+}
+
+export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user">): Promise<Cuenta> {
+  const orgId = s.org.id;
+  const sus = await deps.suscripciones.deEmpresa(orgId);
+  const plan = (await planPorId(deps.store, sus.planId)) ?? null;
+  const cuenta: Cuenta = {
+    estado: sus.estado,
+    plan,
+    periodoInicio: sus.periodoInicio,
+    periodoFin: sus.periodoFin,
+    uso: { trabajosMes: await trabajosDelMes(deps.store, orgId), miembros: await miembrosDe(deps.store, orgId) },
+    limites: plan?.limites ?? null,
+    franjas: [],
+  };
+  if (sus.estado === "suspendida" && sus.suspendidaPor) cuenta.motivoSuspension = sus.suspendidaPor;
+  if (sus.estado === "prueba") cuenta.pruebaDiasRestantes = Math.max(0, Math.ceil((Date.parse(sus.pruebaHasta) - Date.now()) / DIA_MS));
+
+  const franjas: Franja[] = [];
+  if (sus.estado === "prueba") franjas.push({ tipo: "prueba", texto: `Te quedan ${cuenta.pruebaDiasRestantes} días de prueba`, accion: { etiqueta: "Elegir plan", href: PANTALLA_PLAN } });
+  if (sus.estado === "pago_pendiente") franjas.push({ tipo: "pago_pendiente", texto: "No pudimos cobrar tu plan", accion: { etiqueta: "Actualizar medio de pago", href: PANTALLA_PLAN } });
+  if (sus.estado === "suspendida") franjas.push({ tipo: "suspendida", texto: CUENTA_SUSPENDIDA });
+  if (s.user.correoVerificado === false) franjas.push({ tipo: "correo_sin_verificar", texto: "Confirma tu correo" });
+  cuenta.franjas = franjas;
+  return cuenta;
+}

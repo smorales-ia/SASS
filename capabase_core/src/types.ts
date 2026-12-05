@@ -546,6 +546,60 @@ export interface SesionActiva {
   actual: boolean;
 }
 
+// ───────────────────────── Planes, suscripción y cuenta (RF-10, RF-11) ─────────────────────────
+
+/** Un plan del catálogo global `planes` (RF-10). Nombres, precios y límites son datos, no constantes (RN-07) */
+export interface Plan {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Monto mensual en CLP como texto canónico sin decimales; `""` = sin precio (la pantalla muestra «A convenir») */
+  precioMensual: string;
+  limites: { trabajosMes: number; miembros: number };
+  visible: boolean;
+  orden: number;
+}
+
+export type EstadoCuenta = "prueba" | "activa" | "pago_pendiente" | "suspendida";
+export type MotivoSuspension = "fin_prueba" | "impago" | "operador" | "cancelacion";
+
+/** La suscripción de una empresa (RF-11): una por empresa. Fechas ISO 8601 en UTC */
+export interface Suscripcion {
+  id: string;
+  orgId: string;
+  planId: string;
+  estado: EstadoCuenta;
+  pruebaHasta: string;
+  periodoInicio: string;
+  periodoFin: string;
+  /** Solo con `estado` suspendida */
+  suspendidaPor?: MotivoSuspension;
+}
+
+/** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */
+export interface Franja {
+  tipo: "prueba" | "pago_pendiente" | "suspendida" | "correo_sin_verificar";
+  texto: string;
+  accion?: { etiqueta: string; href: string };
+}
+
+/** `GET account`: el estado de la cuenta de la empresa de la sesión */
+export interface Cuenta {
+  estado: EstadoCuenta;
+  /** Solo con `estado` suspendida */
+  motivoSuspension?: MotivoSuspension;
+  /** El plan de la suscripción; `null` si ya no está en el catálogo */
+  plan: Plan | null;
+  periodoInicio: string;
+  periodoFin: string;
+  /** Solo en prueba; nunca menor que 0 */
+  pruebaDiasRestantes?: number;
+  uso: { trabajosMes: number; miembros: number };
+  /** Los del plan; `null` sin plan */
+  limites: Plan["limites"] | null;
+  franjas: Franja[];
+}
+
 // ───────────────────────── Documento renderizable ─────────────────────────
 
 export type InlineRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean };

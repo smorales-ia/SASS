@@ -283,6 +283,22 @@ export function formatDateShort(isoDate: string | null | undefined): string {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : isoDate;
 }
 
+let santiagoFmt: Intl.DateTimeFormat | null = null;
+
+/**
+ * Mes calendario de America/Santiago (con su cambio de horario) al que pertenece un instante: "AAAA-MM". Un instante del
+ * 1 de diciembre a las 02:30 UTC es el 30 de noviembre a las 23:30 en Santiago → "2026-11". `null` si no es una fecha.
+ */
+export function santiagoMonth(at: Date | string | number): string | null {
+  const d = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(d.getTime())) return null;
+  santiagoFmt ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit" });
+  const parts = santiagoFmt.formatToParts(d);
+  const year = parts.find((p) => p.type === "year")?.value;
+  const month = parts.find((p) => p.type === "month")?.value;
+  return year && month ? `${year}-${month}` : null;
+}
+
 // ───────────────────────── Ordinales de cláusulas ─────────────────────────
 
 const ORD_F = ["", "PRIMERA", "SEGUNDA", "TERCERA", "CUARTA", "QUINTA", "SEXTA", "SÉPTIMA", "OCTAVA", "NOVENA", "DÉCIMA", "UNDÉCIMA", "DUODÉCIMA", "DÉCIMA TERCERA", "DÉCIMA CUARTA", "DÉCIMA QUINTA", "DÉCIMA SEXTA", "DÉCIMA SÉPTIMA", "DÉCIMA OCTAVA", "DÉCIMA NOVENA", "VIGÉSIMA"];

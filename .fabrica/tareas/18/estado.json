@@ -2,7 +2,7 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -263,6 +263,12 @@
       "resultado": "rojo",
       "fecha": "2026-12-05T19:03:54.823Z",
       "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T19:11:18.195Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
     }
   ],
   "tanda": {
@@ -441,7 +447,7 @@
           "RF-13"
         ],
         "base": false,
-        "etapa": "construccion",
+        "etapa": "gate",
         "resultado": null,
         "vueltas": 1,
         "causa": null,

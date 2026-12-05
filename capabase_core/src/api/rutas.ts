@@ -30,8 +30,10 @@ export const RUTAS: Ruta[] = [
   pub("POST", "auth/reset"),
   pub("GET", "auth/invitation/:token"),
   pub("POST", "auth/invitation/:token/accept"),
+  pub("GET", "plans"),
   // con sesión de empresa
   emp("GET", "auth/me"),
+  emp("GET", "account"),
   emp("POST", "auth/verify/resend"),
   emp("PATCH", "auth/profile"),
   emp("POST", "auth/password"),

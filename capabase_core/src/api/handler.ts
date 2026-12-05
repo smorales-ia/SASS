@@ -11,6 +11,7 @@ import type { OutputFormat, Role, Session } from "../types";
 import { HttpError } from "../util/misc";
 import { sessionCookieName } from "../index";
 import { RUTAS, claveRuta, resolverRuta } from "./rutas";
+import { planesVisibles } from "../plataforma/planes";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -99,6 +100,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const { token, session } = await app.acceptInvitation(p.token, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
+    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados
+    "GET plans": async () => json({ items: await planesVisibles(app.store) }),
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
@@ -112,6 +115,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   // ── con sesión de empresa (las de `RUTAS` con `sesion: true`) ──
   const conSesion: Record<string, Accion<ConSesion>> = {
     "GET auth/me": ({ s }) => json(s),
+    "GET account": async ({ s }) => json(await app.account(s)),
     "POST auth/verify/resend": async ({ s }) => (await app.verificacion.reenviar(s), json({ ok: true })),
     "PATCH auth/profile": async ({ req, s, sid }) => json(await app.updateProfile(s, await body(req), sid)),
     "POST auth/password": async ({ req, s, sid }) => {
