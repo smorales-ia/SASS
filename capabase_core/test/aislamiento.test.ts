@@ -344,6 +344,7 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
 const PUBLICAS_PERMITIDAS = [
   "GET health", "GET pack", "POST auth/login", "POST auth/register", "POST auth/logout",
   "POST auth/verify", "POST auth/forgot", "POST auth/reset", "GET auth/invitation/:token", "POST auth/invitation/:token/accept",
+  "GET plans",
 ];
 
 const CON_SESION = [
