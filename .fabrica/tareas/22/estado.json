@@ -1,0 +1,24 @@
+{
+  "id": "22",
+  "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
+  "rama": "fabrica/22-capa-estructural-b-cobro",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-05T22:55:02.241Z",
+      "sesion": "cse_019NUukAPq2W66AbDaAZnUeW"
+    }
+  ],
+  "tanda": {
+    "fase": "specs",
+    "rfs": [],
+    "bloque_actual": 1,
+    "bloques": []
+  }
+}
