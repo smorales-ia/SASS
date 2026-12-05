@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 120,
+      "detalle": "El secreto TOTP del alta se deriva con HMAC del token (desvio S5 declarado) en vez de randomBytes(20) como dice el SI de la spec. Es funcional (256 bits de entropia del token, nada en claro, C8 se cumple) pero rotar SESSION_SECRET entre el GET y el POST invalida la inscripcion en curso.",
+      "sugerencia": "Dejarlo como esta; anotar el desvio en la documentacion del nucleo si el responsable lo acepta, o abrir un pedido para una coleccion de altas pendientes."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 55,
+      "detalle": "M_SESION y M_CREDENCIALES repiten literales que ya existen en handler.ts:306 y capabase.ts:324 (dos fuentes del mismo rotulo, FA-05/FA-55).",
+      "sugerencia": "Exportar una constante comun desde util/misc.ts o auth/auth.ts e importarla en los tres sitios."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 59,
+      "detalle": "operadorCookieName repite la limpieza del packId de sessionCookieName (index.ts:13).",
+      "sugerencia": "Extraer un ayudante de limpieza de packId reutilizado por ambas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 215,
+      "detalle": "En primerPaso, un correo inexistente o desactivado no ejecuta verifyPassword, asi que el tiempo de respuesta distingue cuentas existentes (enumeracion por temporizacion). El mensaje y el limite de intentos si son uniformes.",
+      "sugerencia": "Verificar contra un hash ficticio cuando no hay operador activo para igualar el costo."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T20:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-14", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b6-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Literales de mensaje y limpieza de packId repetidos entre el modulo de operadores, el handler y el motor",
+      "sintoma": "M_SESION, M_CREDENCIALES y la limpieza del packId de la cookie existen ya en handler.ts, capabase.ts e index.ts.",
+      "causa_raiz": "Cada modulo nuevo declara sus propios rotulos en vez de importar una fuente unica.",
+      "solucion": "Exportar constantes comunes e importarlas.",
+      "firma": "api/literales-duplicados",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 55 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 306 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
