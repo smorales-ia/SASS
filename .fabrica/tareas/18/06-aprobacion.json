@@ -1,0 +1,34 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] capabase_core/src/plataforma/cobros.ts:102-108 y capabase_core/src/api/handler.ts:293-297 — poner tope de tamaño a la factura con el mismo máximo del motor: pasar `maxFileBytes` a `CobrosPlataforma` (en `OpcionesCobros`, desde `capabase.ts:180` con `this.maxFileBytes`) y en `guardarFactura`, antes de `storage.put` y antes de buscar el cobro, responder 400 con el texto que ya usa el motor `Supera el máximo de ${Math.round(maxFileBytes / 1024 / 1024)} MB por archivo` (capabase.ts:749) cuando `data.length > maxFileBytes`; en la ruta, mirar `f.size` antes de `arrayBuffer()` y pasar el mismo rechazo sin leer el archivo. Sin cambiar el folio, el chequeo `%PDF-` ni el 404 — verifica: `grep -n \"maxFileBytes\" capabase_core/src/plataforma/cobros.ts capabase_core/src/api/handler.ts capabase_core/src/engine/capabase.ts` muestra la comparación antes de `storage.put` y el cableado; un caso temporal de vitest (un `%PDF-` de `maxFileBytes + 1` bytes con `maxFileBytes` chico en la config → 400 y `factura` sin cambio), informado con su salida en 03-construccion.md y borrado después; `pnpm --filter @capabase/core test` sigue con 412 en verde y RF-16 · C19 sin tocar"
+  ],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/plataforma/soporte.ts:27 — tercer cálculo de día en America/Santiago (baja)",
+      "razon": "baja: queda como deuda; `util/chile.ts` no está en §4 de RF-15/16/17 (FA-128) y el constructor ya lo propuso para INT-1"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/plataforma/acciones.ts:25 — enlaceApp repite la lectura de CAPABASE_APP_URL de tokenLink (baja)",
+      "razon": "baja: queda como deuda; `auth/tokens.ts` no está en §4 del bloque"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/plataforma/planes.ts:108 — editarPlan valida dos veces (baja)",
+      "razon": "baja: estilo, sin efecto en el comportamiento; queda como deuda"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/plataforma/acciones.ts:48 — un cuerpo literal `null` da 500 genérico en vez del 400 de motivo (baja)",
+      "razon": "baja: no filtra nada (el 500 va sin detalle); el arreglo natural es `body()` de handler.ts, compartido por todas las rutas anteriores a la tanda, y cambia su comportamiento fuera del alcance SÍ del bloque; queda como deuda para INT-1 u otra tarea"
+    },
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capabase_core/src/api/handler.ts — la sesión de soporte recibe «Tu rol no permite esta acción» al mutar (baja)",
+      "razon": "baja: es el literal que fija RF-17 · C6; cambiarlo es decisión de producto del responsable"
+    }
+  ]
+}
