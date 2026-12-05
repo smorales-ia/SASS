@@ -2,8 +2,8 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -293,6 +293,12 @@
       "resultado": "bloque 6/8 «operadores y acceso»: empieza",
       "fecha": "2026-12-05T19:27:27.910Z",
       "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T19:31:24.694Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
     }
   ],
   "tanda": {
@@ -475,7 +481,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "851323244499a9ba94b3375e77799f2edfead4e7",
         "archivos": [
           "capabase_core/src/api/handler.ts",
           "capabase_core/src/api/rutas.ts",
@@ -503,9 +509,9 @@
           "RF-14"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
