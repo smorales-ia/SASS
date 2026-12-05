@@ -2,15 +2,15 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "bloqueada",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "spec",
-    "motivo": "spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica",
-    "fecha": "2026-12-05T08:31:23.454Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: RF-01 C9 reescrito: mide líneas con wc y git show rev:ruta, sin la mención de git diff que disparaba FA-137; las 23 specs pasan el validador de ceguera. Respuestas del responsable en el issue #18.",
+    "desde": "2026-12-05T10:00:01.082Z",
+    "ultima": "2026-12-05T10:00:01.082Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -35,6 +35,11 @@
       "resultado": "BLOQUEADO: spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica",
       "fecha": "2026-12-05T08:31:23.454Z",
       "sesion": "cse_019NUuk8DpyHePiUfYts28Z5"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "desbloqueada: RF-01 C9 reescrito: mide líneas con wc y git show rev:ruta, sin la mención de git diff que disparaba FA-137; las 23 specs pasan el validador de ceguera. Respuestas del responsable en el issue #18.",
+      "fecha": "2026-12-05T10:00:01.082Z"
     }
   ],
   "tanda": {
@@ -194,5 +199,16 @@
         "archivos": []
       }
     ]
-  }
+  },
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-05T10:00:01.082Z",
+      "arreglo": "RF-01 C9 reescrito: mide líneas con wc y git show rev:ruta, sin la mención de git diff que disparaba FA-137; las 23 specs pasan el validador de ceguera. Respuestas del responsable en el issue #18.",
+      "bloqueo": {
+        "etapa": "spec",
+        "motivo": "spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica",
+        "fecha": "2026-12-05T08:31:23.454Z"
+      }
+    }
+  ]
 }

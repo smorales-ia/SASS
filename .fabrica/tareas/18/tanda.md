@@ -2,9 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** specs · **Etapa:** bloqueada
+- **Fase:** specs · **Etapa:** spec
 - **Bloques:** 8 · listos 0 · parciales 0 · bloqueados 0 · por hacer 8
-- **BLOQUEADA** en «spec»: spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
