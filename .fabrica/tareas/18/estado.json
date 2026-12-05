@@ -65,10 +65,22 @@
       "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
       "fecha": "2026-12-05T14:05:57.069Z",
       "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (8 bloques)",
+      "fecha": "2026-12-05T14:38:17.188Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/8 «aislamiento por empresa»: empieza",
+      "fecha": "2026-12-05T14:38:17.194Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
     }
   ],
   "tanda": {
-    "fase": "specs",
+    "fase": "construccion",
     "rfs": [
       "RF-01",
       "RF-02",
@@ -105,12 +117,25 @@
           "RF-03"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/README.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/datos/para-empresa.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/store/file-store.ts",
+          "capabase_core/src/store/postgres-store.ts",
+          "capabase_core/src/store/store.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-base.ts",
+          "capabase_core/test/para-empresa.test.ts",
+          "capabase_core/test/store-filtro.test.ts"
+        ]
       },
       {
         "k": 2,
@@ -223,11 +248,7 @@
         "commit": null,
         "archivos": []
       }
-    ],
-    "respec": {
-      "huella": "efe19b0a415994f0",
-      "desde": "2026-12-05T14:05:57.069Z"
-    }
+    ]
   },
   "desbloqueos": [
     {
@@ -240,5 +261,5 @@
       }
     }
   ],
-  "issue_huella": "13fe874acfb7c4cd"
+  "issue_huella": "efe19b0a415994f0"
 }

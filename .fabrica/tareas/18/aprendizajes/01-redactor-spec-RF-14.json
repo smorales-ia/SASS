@@ -3,32 +3,32 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T14:40:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
       { "ruta": "CLAUDE.md", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.5 (líneas 26-81)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (líneas 21-35)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "preguntas de RF-14, RF-16 e INT-1", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 y C1, C4 (marca operador: true)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "§2 Respuestas (forma de la reescritura)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "§3 SÍ (createToken, listTokens, revokeTokens)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "§3 por Grep", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "§3", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "seccion": "§3, §4, C1, C11", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "§3", "util": "parcial" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 1-100", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "init y literales de HttpError por Grep", "util": "si" }
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.5 (líneas 70-78)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera y segunda ronda (líneas 18-49)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas de RF-14", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "versión anterior completa", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "completa (htmlCorreo de 4 parámetros, botonCorreo, proveedor, enviar rechaza)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "§2-§3 y S11-S15", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§2-§4, C24-C26, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 (RUTAS y marca operador)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-05.md", "seccion": "§3", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "datos comunes y §6", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "Grep de RF-14 (citas por número de criterio)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 25-99", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "literales por Grep", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "encabezados por Grep", "util": "parcial" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Quién construye GET/POST plataforma/operators y DELETE plataforma/operators/:id, RF-14 (bloque 6) o RF-16 (bloque 7)?",
-        "donde_busco": ["Spec §1.5 RF-14 y RF-16", ".fabrica/tareas/18/01-spec-RF-16.md §3 y §6", ".fabrica/tareas/18/issue.md Respuestas"],
-        "respuesta_hallada_en": "issue.md línea 35 acepta el S1 de la spec de RF-14 (se construyen en el bloque 6); la spec de RF-16 dice lo contrario y aún no se reescribe"
+        "pregunta": "¿El alta de operadores debe dejar una línea en capabase_core/docs/PRIVACIDAD.md §2?",
+        "donde_busco": ["Spec §1.5 RF-14", ".fabrica/tareas/18/issue.md Respuestas (líneas 39, 40 y 48)", "capabase_core/docs/PRIVACIDAD.md"],
+        "respuesta_hallada_en": "Ninguna fuente lo pide; las respuestas nombran a RF-04, RF-05, RF-08, RF-16 y RF-25 como editores de PRIVACIDAD.md, no a RF-14 (S13 de la spec)."
       }
     ]
   },
@@ -36,85 +36,51 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "El texto del correo alta_operador, el mensaje del TOTP errado y el 404 por IP los fijó el responsable en el issue, pero la Spec §1.5 y §1.7 siguen sin ellos.",
-      "sintoma": "La tabla «Textos de avisos» de RF-30 no tiene fila para el alta de operador; RF-14 no da literales para código errado ni IP no permitida.",
-      "causa_raiz": "La Spec cubre avisos a personas de empresas; el alta de operador quedó fuera de la tabla.",
-      "solucion": "La spec de RF-14 aplica la respuesta (issue.md:21) y deja el texto en avisos/textos.ts fuera de TEXTOS_AVISOS; subir la fila a la Spec queda para smorales-ia.",
-      "firma": "spec/texto-correo-alta-operador",
+      "resumen": "El texto de alta_operador, el 502 «No pudimos enviar el correo de acceso…» y el campo enlace con consola los fijó el responsable en el issue; Spec §1.5 RF-14 y §1.7 siguen sin ellos.",
+      "sintoma": "RF-14 solo dice «sin correo, sale una vez en el log» (arranque); nada sobre la invitación sin correo ni sobre un envío fallido.",
+      "causa_raiz": "La Spec cubre el primer operador; la invitación por otro operador no tiene camino sin proveedor ni camino de error.",
+      "solucion": "La spec de RF-14 aplica issue.md:21, :46 y :47 (C20, C29, C30); subir esas decisiones a la Spec queda para smorales-ia.",
+      "firma": "spec/invitacion-operador-sin-correo",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-14", "RF-30", "RN-06"],
+      "reglas_relacionadas": ["RF-14", "RF-26", "RN-09"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "al arrancar se envía un enlace de alta (sin correo, sale una vez en el log)" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 21, "extracto": "RF-14 · BLOQUEADA: sí a la propuesta de la spec, tal cual." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 46, "extracto": "responde 502 «No pudimos enviar el correo de acceso. Vuelve a intentar en unos minutos.»" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 47, "extracto": "con el proveedor `consola`, `POST plataforma/operators` responde 201 con el campo `enlace`" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C27 de 01-spec-RF-14.md: el cuerpo vive solo en capabase_core/src/avisos/textos.ts.",
+      "propuesta_verificacion": "C29 y C30 de 01-spec-RF-14.md en capabase_core/test/operadores.test.ts.",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "regla_contradictoria",
-      "resumen": "RF-14 pide que el enlace de alta (con el token) salga una vez en el log; RF-26 pide que consola no registre el token y stack-app prohíbe imprimir secretos.",
+      "resumen": "El enlace de alta con token sale ahora en dos sitios a propósito (log del arranque y cuerpo 201 con consola), contra la skill stack-app §Doppler y RF-26 (consola sin token).",
       "firma": "spec/token-alta-en-log",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-14", "RF-26"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "sin correo, sale una vez en el log" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 47, "extracto": "para que el operador que invita lo entregue por otro medio" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C6 de 01-spec-RF-14.md cuenta exactamente una línea de log con el enlace.",
+      "propuesta_verificacion": "C6 cuenta una sola línea de log con el enlace; C30 exige enlace solo con consola y nunca en el log del POST.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "regla_contradictoria",
-      "resumen": "Una respuesta en bloque «se acepta el supuesto de cada spec» aceptó dos supuestos opuestos de specs hermanas (RF-14 S1 y RF-16 §6 sobre plataforma/operators).",
-      "sintoma": "RF-14 S1 construye las 3 rutas de operadores en el bloque 6; RF-16 §6 dice que las toma ella y que RF-14 no debe construirlas.",
-      "causa_raiz": "Las dos specs se escribieron en paralelo sin la otra; el choque no llegó a INT-1 como pregunta propia.",
-      "solucion": "La spec de RF-14 sigue su S1 (respondido) y deja P1 para que la reescritura de RF-16 le sume solo la bitácora.",
-      "prevencion": "En la fase specs de una tanda, el redactor de INT-1 busca pares de specs cuyo SÍ nombra la misma ruta y lo pregunta por separado antes de la respuesta en bloque.",
-      "firma": "factory/supuestos-hermanos-opuestos",
+      "tipo": "decision_tomada",
+      "resumen": "Al reescribir con respuestas de una segunda ronda se conservó la numeración C1-C28 y se agregaron C29-C30, porque INT-1 y RF-16 citan criterios de RF-14 por número.",
+      "firma": "factory/numeracion-estable-en-reescritura",
       "alcance": "factory",
       "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-14", "RF-16"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 350, "extracto": "esta spec toma las rutas y deja a RF-14 el alta. La spec de RF-14 no debe construirlas de nuevo." },
-        { "ruta": ".fabrica/tareas/18/tanda.md", "linea": 116, "extracto": "RF-14 · P1 · La spec de RF-16 (bloque 7, aún sin escribir) ¿acepta que GET/POST plataforma/operators y DELETE plataforma/operators/:id queden construidos en el bloque 6?" }
-      ],
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "decision_tomada",
-      "resumen": "RF-29 y RF-30 fijan «exactamente 17 eventos»: el texto de alta_operador va en avisos/textos.ts en una exportación propia, fuera de TEXTOS_AVISOS, para no romper tests del bloque 3.",
-      "firma": "spec/texto-fuera-del-catalogo",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-29", "RF-30", "RN-06"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "linea": 84, "extracto": "Entonces son exactamente, sin otras: bienvenida, verificar_correo, …" }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "RF-30 C1 sigue en verde y C27 de RF-14 encuentra el cuerpo solo en textos.ts.",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-05",
-      "tipo": "leccion",
-      "resumen": "El redactor-spec solo tiene Write: un ajuste de tres criterios obliga a reescribir la spec entera, lo que gasta turnos en specs largas.",
-      "firma": "factory/redactor-sin-edit",
-      "alcance": "factory",
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "extracto": "C14, C18 y C19 corregidos con una reescritura completa del archivo" }
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 282, "extracto": "Integración: permisos (une RF-14 C17, C25 · RF-15 C1, C11 · RF-16 C1, C2 · RF-17 C14, C16)" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 367, "extracto": "los fija RF-14 (`01-spec-RF-14.md` C14, C19, C20)" }
       ],
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,

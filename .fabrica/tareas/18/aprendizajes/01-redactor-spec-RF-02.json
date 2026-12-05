@@ -3,18 +3,19 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:00:00Z",
+  "fecha": "2026-12-05T14:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.2 RF-02", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "seccion": "SÍ, NO, C9", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "SÍ", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (primera y segunda ronda)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "seccion": "SÍ, NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "SÍ, NO", "util": "si" },
       { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/store/postgres-store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "find/findOne por orgId y email", "util": "si" }
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "createSchema, loadAll, comentario de volumen", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "find/findOne por orgId y email (grep de C11)", "util": "si" }
     ],
     "no_encontrado": []
   },
@@ -28,6 +29,7 @@
       "evidencia": [
         { "ruta": "docs/brain/decisiones/ADR-029-postgres-store.md", "linea": 15 },
         { "ruta": "capabase_core/README.md", "linea": 59 },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 29 },
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 47, "extracto": "Las búsquedas por empresa o por correo ya no cargan la colección completa." }
       ],
       "destino_sugerido": "adr",
@@ -40,13 +42,13 @@
     {
       "id": "redactor-spec-02",
       "tipo": "leccion",
-      "resumen": "Al reescribir con Respuestas en una tanda, una spec sin preguntas propias igual la tocan respuestas transversales (INT-1 P5, P8): leerlas todas y conservar los Cn que otras specs citan.",
+      "resumen": "En la segunda ronda de Respuestas de una tanda, una spec sin preguntas propias igual cambia: RF-07 P1, RF-08 P1 y RF-16 P1 agregan o quitan búsquedas por correo/empresa que mide C11.",
       "firma": "spec/respuestas-transversales-en-tanda",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 26 },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 29 },
-        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 251 }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 43 },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 44 },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48 }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
@@ -57,18 +59,18 @@
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Un grep sobre todo capabase_core/src (RF-02 C11) se audita sobre la tanda entera: los bloques 2-7 que busquen por orgId o email deben usar el filtro; quedó como S5.",
-      "firma": "spec/criterio-grep-alcanza-bloques-siguientes",
+      "resumen": "Las citas por número de línea a specs hermanas (SÍ líneas N) envejecen cuando esas specs se reescriben en otra ronda: hay que volver a medirlas en cada reescritura.",
+      "firma": "spec/citas-de-linea-a-hermanas-envejecen",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-02.md" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34 }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "linea": 24 },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 62 }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

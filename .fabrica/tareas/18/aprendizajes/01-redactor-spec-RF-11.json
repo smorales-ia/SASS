@@ -3,27 +3,26 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T14:40:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.2–§1.4 (RF-11 y vecinas)", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createAccount, exportOrg, deleteOrg", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera y segunda ronda (líneas 18-49)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "versión anterior completa", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.5 (líneas 26-77)", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §4 y §7", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createAccount 243, register 240, demo 177, deleteOrg 1363", "util": "si" },
       { "ruta": "capabase_core/src/api/handler.ts", "seccion": "401 sin sesión, línea 83", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 matriz, casos-*.ts, C9–C11", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "baja borra sesiones", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "correoVerificado, Respuesta RF-06 P1", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "pendientes, §4, baja", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "S3, S4, §4 limites.ts", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "§4 cuenta.ts y solo-lectura.ts", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§6–§7 (aún con P2 abierta)", "util": "parcial" }
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "C4, C10, casos-*.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§4 y §7 P1 (aún sin la segunda ronda)", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "S13, §4 PRIVACIDAD", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§4 PRIVACIDAD, C22, C24", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-17.md", "seccion": "§3 NO, §4 cuenta.ts", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿La baja de la empresa borra la suscripción?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-11"],
-        "respuesta_hallada_en": ".fabrica/tareas/18/issue.md línea 34 (Respuesta RF-25 · P2)"
+        "pregunta": "¿Quién agrega la colección suscripciones y su borrado en la baja a PRIVACIDAD.md?",
+        "donde_busco": [".fabrica/tareas/18/issue.md líneas 39-40 y 48", "Grep PRIVACIDAD en .fabrica/tareas/18/01-spec-*.md", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-11"]
       }
     ]
   },
@@ -31,67 +30,50 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no dice qué suscripción reciben las empresas que ya existen al desplegar RF-11; el responsable aceptó en el issue la prueba desde ese momento, pero la Spec sigue sin la línea.",
-      "firma": "spec/suscripcion-empresas-existentes",
+      "resumen": "El reparto de PRIVACIDAD.md de la segunda ronda nombra a RF-04, RF-05, RF-08, RF-25 y RF-16, no a RF-11: tras la tanda el documento listará sesiones y avisos borrados en la baja pero no la suscripción. Queda como P1 no bloqueante con S12.",
+      "firma": "spec/privacidad-sin-suscripciones",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-11"],
+      "reglas_relacionadas": ["RF-11", "RF-25", "RF-04", "RF-16"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 66, "extracto": "Cada empresa tiene una suscripción … Crear cuenta deja `prueba` por `CAPABASE_DIAS_PRUEBA` días" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 39, "extracto": "La reescritura de RF-05 corrige su S6 (RF-04, RF-25 y RF-16 sí nombran `PRIVACIDAD.md` en su §4)." },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 64, "extracto": "| Todo lo de la organización | se borra completo con la baja (§7) |" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C12 de 01-spec-RF-11.md: empresa sin suscripción recibe una sola en prueba desde ese momento.",
-      "severidad": "media",
+      "propuesta_verificacion": "Si se responde que sí: awk '/^## 7\\./,/^## 8\\./' capabase_core/docs/PRIVACIDAD.md | grep -c suscrip imprime 1 o más.",
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no dice que la baja de la empresa borre suscripción, sesiones, tokens, avisos e invitaciones; lo decidió el responsable en el issue (RF-25 P2) y falta en la Spec y en PRIVACIDAD.",
-      "firma": "spec/baja-borra-colecciones-nuevas",
+      "resumen": "La Spec §1.4 RF-11 sigue sin decir qué suscripción reciben las empresas que ya existen ni que la baja la borra; ambas reglas viven solo en las Respuestas del issue (líneas 34 y 35).",
+      "firma": "spec/suscripcion-empresas-existentes",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-11", "RF-25", "RF-04", "RF-08", "RF-09"],
+      "reglas_relacionadas": ["RF-11", "RF-25"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "dar de baja la empresa borra también sus `avisos`, `sesiones`, `tokens`, suscripción e invitaciones" },
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1363, "extracto": "async deleteOrg(s: Session, confirmacion: string)" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 66, "extracto": "Cada empresa tiene una suscripción con estado `prueba`, `activa`, `pago_pendiente` o `suspendida`" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "dar de baja la empresa borra también sus `avisos`, `sesiones`, `tokens`, suscripción e invitaciones" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C16 de 01-spec-RF-11.md: DELETE org deja solo la suscripción de la otra empresa.",
+      "propuesta_verificacion": "C12 y C16 de 01-spec-RF-11.md.",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "La franja de cuota ≥ 80 % que RF-40 lista no tiene texto en la Spec ni en el diseño; queda fuera de RF-11 por supuesto aceptado.",
-      "firma": "spec/franja-cuota-sin-texto",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-11", "RF-40"],
-      "evidencia": [
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 223, "extracto": "| `activa` | Completo, con los límites de su plan | Ninguna (salvo cuota ≥ 80 %) |" }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test: uso.trabajosMes = 80 % del límite → franja tipo cuota con el texto que fije la Spec.",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "En una tanda, un criterio «git diff origin/<integración>...HEAD sin salida» sobre tests existentes falla si un bloque anterior los cambia a propósito: hay que cruzar la lista con el §4 de las demás specs.",
-      "firma": "factory/tanda-diff-sin-cambios-cruza-bloques",
+      "resumen": "En una reescritura por segunda ronda de Respuestas, una RF que no aparece nombrada puede quedar fuera de un reparto de archivos que el responsable enumeró (aquí PRIVACIDAD.md); hay que buscar los repartos por archivo y no solo las líneas con el ID de la RF.",
+      "firma": "factory/respuestas-reparto-por-archivo",
       "alcance": "factory",
       "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-11", "RF-06", "RF-08"],
+      "reglas_relacionadas": ["DF-047"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 26, "extracto": "`core.test.ts` y `privacidad.test.ts` salen de los diff de RF-03 C12, RF-04 C19 y RF-15 C19: basta con que pasen en verde. RF-06 y RF-08 los cambian a propósito." },
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "linea": 122, "extracto": "| `capabase_core/test/aislamiento/casos-base.ts` | modificar |" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 39, "extracto": "RF-05 toca solo el párrafo de `intentos` de §2; INT-1 no toca `PRIVACIDAD.md`." }
       ],
-      "solucion": "C15 de RF-11: el diff solo nombra los tests que ninguna spec de la tanda tiene en su §4; los demás deben pasar en verde.",
-      "prevencion": "skill spec-factory §Tanda: antes de un criterio «sin cambios» sobre archivos existentes, Grep de esas rutas en las tablas §4 de las demás specs de la tanda.",
+      "solucion": "RF-11 deja PRIVACIDAD.md en su NO con la cita del reparto y abre P1 no bloqueante con supuesto S12.",
+      "prevencion": "skill spec-factory §Respuestas: además de las respuestas con el ID de la RF, leer las que reparten un archivo compartido entre RF y comprobar si la RF propia debió estar en la lista.",
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,

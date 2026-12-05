@@ -3,8 +3,9 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, bloque 2 de 8)
-- **Rehecha con las respuestas** de `issue.md` §Respuestas (vuelta de respuestas, DF-047): la P1 anterior se cerró con
-  su supuesto (S5) y la regla de cableado de `capabase.ts` (INT-1 · P8) entra como C11.
+- **Rehecha con las respuestas** de `issue.md` §Respuestas, primera y segunda ronda (DF-047): la regla de cableado de
+  `capabase.ts` (INT-1 · P8) es C11; la P1 anterior (¿quién corrige `PRIVACIDAD.md` §3?) la cierra RF-05 · P1 de la
+  segunda ronda: la corrige RF-04 y esta RF toca solo el párrafo de `intentos` de §2 (C12, NO y S6).
 
 ## 1. Objetivo
 El conteo de intentos fallidos de ingreso deja de vivir en la memoria de un proceso del núcleo y pasa a la colección
@@ -12,31 +13,42 @@ El conteo de intentos fallidos de ingreso deja de vivir en la memoria de un proc
 servidores. Afecta a quien entra por `POST auth/login` en todos los nichos; el mensaje al bloquear no cambia.
 
 ## 2. Contexto (fuentes)
-- Spec §1.3 · **RF-05** (fila de la tabla de §1.3; sin ⚠ en el mapa): colección `intentos`, clave SHA-256 de correo + IP,
-  8 fallos en 15 minutos bloquean 15 minutos, mensaje actual «Demasiados intentos. Espera unos minutos y vuelve a
-  intentar.», vale con varios servidores.
+- Spec §1.3 · **RF-05** (fila de la tabla de §1.3, línea 55; sin ⚠ en el mapa): colección `intentos`, clave SHA-256 de
+  correo + IP, 8 fallos en 15 minutos bloquean 15 minutos, mensaje actual «Demasiados intentos. Espera unos minutos y
+  vuelve a intentar.», vale con varios servidores.
 - Spec §1.1 · RN-06 (textos fijos en español sobrio): el mensaje no cambia.
 - Spec §1.2 · RF-03 (b): la lista blanca alcanza solo a las colecciones **por empresa** (ver S5).
+- Spec §1.3 · RF-04 (sesiones en servidor): solo para trazar el NO de `PRIVACIDAD.md` §3.
 - Spec §1.7 · RF-28: la tarea `limpieza` borra «intentos viejos» (solo para trazar el NO).
 - ADR-002 (lo común va al núcleo, `capabase_core`) · ADR-034 (capa estructural propia).
 - Issue #18, Notas (`issue.md:16`): «capabase.ts delega en ellos y no crece» · «Sin dependencias nuevas: node:crypto y fetch».
 - **Respuestas** (`issue.md` §Respuestas):
   - INT-1 · P8 (`issue.md:29`): «Desde el bloque 2, `capabase.ts` puede crecer solo con cableado: líneas que crean o
     pasan módulos y delegan en ellos, sin lógica propia» → C11.
-  - «Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec» (`issue.md:35`) → la P1 anterior de
-    esta spec (¿`src/auth/intentos.ts` entra en la lista blanca de RF-03?) se cierra con S5.
+  - RF-25 · P2 (`issue.md:34`): la baja de la empresa borra `avisos`, `sesiones`, `tokens`, suscripción e
+    invitaciones; no nombra `intentos` → S7.
+  - «Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec» (`issue.md:35`) → S1, S2 y S5.
+  - RF-05 · P1, segunda ronda (`issue.md:39`): `PRIVACIDAD.md` §3 lo corrige RF-04 en su bloque (su §4 lo nombra y su
+    C24 lo mide); «RF-05 toca solo el párrafo de `intentos` de §2; INT-1 no toca `PRIVACIDAD.md`»; corrige S6 (RF-04,
+    RF-25 y RF-16 sí nombran `PRIVACIDAD.md` en su §4) → C12, NO y S6.
+  - «Todas las demás preguntas abiertas de esta segunda ronda: se acepta el supuesto» (`issue.md:49`).
 - Diseño de apoyo (no es la Spec; el issue lo da como supuesto): `capa_estructura_sass/01-diseno-construccion.md`
   §3 (fila `intentos`: global, `id = sha256(correo + ip)`, campos `cuenta, desde, bloqueadoHasta`) y §5 último punto
   («mismos valores que hoy»).
-- Código actual medido (FA-48): `capabase_core/src/engine/capabase.ts:104` (`loginAttempts`, un `Map` en memoria) y
-  `:261-282` (`login`: clave `${email}|${ip}`, 429 antes de verificar la contraseña, éxito borra el conteo). La IP ya
-  llega desde `capabase_core/src/api/handler.ts:60` (`x-forwarded-for`); esta spec no cambia el handler.
-  `PostgresStore.update` (`capabase_core/src/store/postgres-store.ts:177-189`) bloquea la fila con `for update` e
-  `insert` (`:166-175`) rechaza un id repetido con «Duplicado».
-- `capabase_core/docs/PRIVACIDAD.md:41-43` dice hoy que el conteo vive «solo en memoria»: deja de ser cierto con RF-05.
-- Specs hermanas leídas: `01-spec-RF-04.md` (mismo bloque; su NO deja aquí `intentos` y `loginAttempts`),
-  `01-spec-RF-03.md` (lista blanca solo de colecciones por empresa, §3 SÍ), `01-spec-RF-14.md` (reusa el módulo
-  `capabase_core/src/auth/intentos.ts` con otra clave, bloque 6), `01-spec-RF-06.md` S3 (reusa el mensaje del 429).
+- Código actual medido (FA-48, 05-12, sin cambios desde la spec anterior): `capabase_core/src/engine/capabase.ts:104`
+  (`loginAttempts`, un `Map` en memoria) y `:261-282` (`login(emailIn, password, ip = "")`: clave `${email}|${ip}`, 429
+  antes de verificar la contraseña, éxito borra el conteo). La IP ya llega desde `capabase_core/src/api/handler.ts`
+  (`x-forwarded-for`); esta spec no cambia el handler. `PostgresStore.update`
+  (`capabase_core/src/store/postgres-store.ts`) bloquea la fila con `for update` e `insert` rechaza un id repetido con
+  «Duplicado». `capabase_core/src/auth/` hoy solo tiene `auth.ts`.
+- `capabase_core/docs/PRIVACIDAD.md:41-43` (§2) dice hoy que el conteo vive «solo en memoria y por 15 minutos»: deja de
+  ser cierto con RF-05.
+- Specs hermanas leídas: `01-spec-RF-04.md` (mismo bloque; su NO deja aquí `intentos`, `loginAttempts` y el párrafo de
+  `intentos` de `PRIVACIDAD.md` §2; su SÍ y su §4 toman `PRIVACIDAD.md` §2 fila de `sesiones`, §3 y §7, con C24),
+  `01-spec-RF-03.md` (lista blanca solo de colecciones por empresa, C10), `01-spec-RF-14.md` (reusa el módulo
+  `capabase_core/src/auth/intentos.ts` con otra clave, bloque 6; su S9 trata `intentos` como global),
+  `01-spec-RF-25.md` (§4 nombra `PRIVACIDAD.md`: fila de `avisos` y §7), `01-spec-RF-06.md` S3 y `01-spec-RF-07.md`
+  (reusan el mensaje del 429; cada una trae su límite).
 - Skill `reglas-proyecto`: `capabase_core/src/engine/**` y `src/auth/**` son riesgo alto; el cambio del núcleo lleva
   prueba en `capabase_core/test/`.
 
@@ -55,23 +67,25 @@ servidores. Afecta a quien entra por `POST auth/login` en todos los nichos; el m
   registro, también con fallos simultáneos.
 - Se quita el `Map` `loginAttempts` del motor; la lógica del conteo (umbral, ventana, mensaje del 429) vive en un módulo
   nuevo `capabase_core/src/auth/intentos.ts` y `capabase.ts` solo lo cablea y delega (Respuesta INT-1 · P8).
-- `capabase_core/docs/PRIVACIDAD.md` §2 describe el conteo en la colección `intentos` (ya no «solo en memoria»).
+- `capabase_core/docs/PRIVACIDAD.md` §2: el párrafo «Datos que guarda el servidor y no son de una organización»
+  describe el conteo en la colección `intentos` (ya no «solo en memoria») (Respuesta RF-05 · P1).
 
 **NO**
 - Sesiones en servidor, `sid`, endpoints `auth/sessions*` y `auth/password` (→ #18 RF-04 · Spec §1.3; `01-spec-RF-04.md`
   §3 SÍ, mismo bloque 2).
+- `capabase_core/docs/PRIVACIDAD.md` §3 «Tokens de sesión» (la frase «El servidor no guarda una lista de tokens»), la
+  fila de `sesiones` de §2 y la §7 (baja) (→ #18 RF-04 · Spec §1.3; `01-spec-RF-04.md` §3 SÍ, §4 y C24; Respuesta
+  RF-05 · P1, `issue.md:39`). La fila de `avisos` (→ #18 RF-25 · Spec §1.7; `01-spec-RF-25.md` §3 SÍ y §4).
+- `capabase_core/docs/PRIVACIDAD.md` §4 (plazos) y el borrado periódico de intentos viejos en la tarea `limpieza`
+  (Spec §1.7 RF-28 → tanda B sin número · recepción «Pedidos hermanos»): no está en el issue #18.
 - Límite de intentos propio de los operadores de plataforma (→ #18 RF-14 · Spec §1.5; `01-spec-RF-14.md` §3 SÍ, que
   reusa este módulo con otra clave, bloque 6).
-- Borrado periódico de intentos viejos en la tarea `limpieza` (Spec §1.7 RF-28 → tanda B sin número · recepción
-  «Pedidos hermanos»): no está en el issue #18.
 - Límite en `register`, `auth/forgot`, `auth/verify/resend` u otras rutas (→ #18 RF-06 y RF-07 · Spec §1.3, bloque 4;
   cada una trae el suyo en su spec).
 - Cambiar el texto del 401 «El correo o la contraseña no coinciden», el del 429, ni los eventos de bitácora del login
   («inicio de sesión fallido» e «inicio de sesión»).
 - Editar `capabase_core/src/api/handler.ts`, `capabase_core/src/api/rutas.ts` o `app/api/[...path]/route.ts` de un
   nicho; el filtro de igualdad de `Collection` (→ #18 RF-02 · Spec §1.2, bloque 1); dependencias nuevas.
-- `capabase_core/docs/PRIVACIDAD.md` §3 («Tokens de sesión») y §4 (plazos): esta spec solo cambia el párrafo del conteo
-  en §2 (ver P1).
 - Cambiar pruebas existentes de `capabase_core/test/`.
 
 ## 4. Archivos a tocar
@@ -79,7 +93,7 @@ servidores. Afecta a quien entra por `POST auth/login` en todos los nichos; el m
 |---|---|---|
 | `capabase_core/src/auth/intentos.ts` | crear | registrar fallo, consultar bloqueo (con el 429 y su mensaje) y limpiar, sobre la colección `intentos` de un `Store` |
 | `capabase_core/src/engine/capabase.ts` | modificar | quitar `loginAttempts` y el conteo de `login`; solo cableado que delega en `auth/intentos.ts` |
-| `capabase_core/docs/PRIVACIDAD.md` | modificar | §2: el conteo vive en la colección `intentos` |
+| `capabase_core/docs/PRIVACIDAD.md` | modificar | solo el párrafo de `intentos` de §2: el conteo vive en la colección `intentos` |
 | `capabase_core/test/intentos.test.ts` | crear | pruebas de C1..C9 (las pruebas del núcleo van en `capabase_core/test/`, skill `reglas-proyecto`) |
 
 ## 5. Criterios de aceptación
@@ -113,7 +127,7 @@ argumentos después de ese, van con su valor por omisión.
   · **Verifica:** `git grep -n "loginAttempts" -- capabase_core/src` sin salida (código de salida 1)
 - **C11** · Dado el cambio construido · Cuando se busca la lógica del conteo en el motor · Entonces `capabase_core/src/engine/capabase.ts` no contiene el texto «Demasiados intentos» ni `60_000` (hoy 2 líneas: `:266` y `:270`), y `capabase_core/src/auth/intentos.ts` sí contiene «Demasiados intentos» (el umbral, la ventana y el mensaje viven en el módulo; el motor solo cablea) · **Respuesta:** issue.md §Respuestas INT-1 · P8
   · **Verifica:** `git grep -n -e "Demasiados intentos" -e "60_000" -- capabase_core/src/engine/capabase.ts` sin salida (código de salida 1), y `git grep -c "Demasiados intentos" -- capabase_core/src/auth/intentos.ts` imprime `capabase_core/src/auth/intentos.ts:N` con N ≥ 1 (grep: mide dónde vive el código, no un comportamiento)
-- **C12** · Dado el cambio construido · Cuando se lee `capabase_core/docs/PRIVACIDAD.md` · Entonces no contiene la frase «solo en memoria y por 15 minutos» (hoy en la línea 42) y nombra la colección con el texto «colección» seguido del nombre `intentos` entre comillas invertidas (hoy 0 apariciones)
+- **C12** · Dado el cambio construido · Cuando se lee `capabase_core/docs/PRIVACIDAD.md` · Entonces no contiene la frase «solo en memoria y por 15 minutos» (hoy en la línea 42, §2) y nombra la colección con el texto «colección» seguido del nombre `intentos` entre comillas invertidas (hoy 0 apariciones); §3 «Tokens de sesión», la fila de `sesiones` y §7 son de RF-04 y este criterio no los mide · **Respuesta:** issue.md §Respuestas RF-05 · P1 (segunda ronda)
   · **Verifica:** `git grep -n "solo en memoria y por 15 minutos" -- capabase_core/docs/PRIVACIDAD.md` sin salida, y `git grep -n "colección .intentos." -- capabase_core/docs/PRIVACIDAD.md` con al menos una línea (un `.md`: no se prueba con vitest)
 
 ## 6. Riesgos y supuestos
@@ -126,6 +140,9 @@ argumentos después de ese, van con su valor por omisión.
 - **Nivel esperado: alto** por `capabase_core/src/engine/capabase.ts` y `capabase_core/src/auth/intentos.ts`
   (`riesgo.reglas_proyecto` de `factory.config.json`; skill `reglas-proyecto` §revisor-riesgo). Nada lo baja; tocar
   `src/api/**` (fuera de alcance) agregaría otro motivo alto.
+- **Choque en el mismo bloque:** RF-04 y RF-05 editan `capabase.ts` (`login`) y `PRIVACIDAD.md`. En `PRIVACIDAD.md`
+  RF-05 cambia solo el párrafo de `intentos` de §2 (líneas 41-43 de hoy) y RF-04 la fila de `sesiones`, §3 y §7
+  (Respuesta RF-05 · P1); en `login`, el conteo de RF-05 va antes de crear la sesión de RF-04 y no depende de ella.
 - **S1** · El bloqueo dura 15 minutos desde el 8.º fallo (no desde el primero, como hace hoy el `Map`): lo dice la letra
   de RF-05 («bloquean 15 minutos») y el campo `bloqueadoHasta` del diseño §3. Aceptado (`issue.md:35`).
 - **S2** · Un intento rechazado con 429 no suma ni alarga el bloqueo, y un éxito borra el conteo: así funciona hoy
@@ -134,22 +151,23 @@ argumentos después de ese, van con su valor por omisión.
 - **S4** · Los nombres de campo `cuenta`, `desde`, `bloqueadoHasta` salen del diseño §3 (no de la Spec); la prueba solo
   fija `cuenta` (C6).
 - **S5** · `intentos` es colección **global**, no por empresa: la lista blanca de RF-03 (b) cubre solo colecciones por
-  empresa (Spec RF-03; `01-spec-RF-03.md` §3 SÍ «una colección por empresa se abre con `.collection(` fuera de
-  `capabase_core/src/datos/`»), así que abrirla con `store.collection` en `src/auth/intentos.ts` no la rompe ni entra
-  en esa lista. Era la P1 de la spec anterior; aceptado con `issue.md:35`. Igual criterio usan `01-spec-RF-04.md` S7
-  (`sesiones`) y `01-spec-RF-14.md` S9.
-- **S6** · El bloque 2 comparte `capabase.ts` (`login`) con RF-04, que crea la sesión en servidor al entrar: el conteo
-  de RF-05 va antes de crear la sesión y no depende de ella. Ninguna otra spec de esta tanda nombra
-  `capabase_core/docs/PRIVACIDAD.md` en su §4 (Grep en las demás `01-spec-*.md` de la tanda).
-- **S7** · `intentos` no lleva `orgId`: la baja de una empresa (Respuesta RF-25 · P2, `issue.md:34`) no la alcanza; su
-  borrado es de `limpieza` (RF-28).
+  empresa (Spec RF-03; `01-spec-RF-03.md` C10 «ninguna colección por empresa se abre fuera de datos»), así que abrirla
+  con `store.collection` en `src/auth/intentos.ts` no la rompe ni entra en esa lista. Aceptado con `issue.md:35`. Igual
+  criterio usan `01-spec-RF-04.md` (`sesiones`) y `01-spec-RF-14.md` S9.
+- **S6** · (corregido por la Respuesta RF-05 · P1, `issue.md:39`) `capabase_core/docs/PRIVACIDAD.md` lo nombran en su §4,
+  además de esta spec, `01-spec-RF-04.md` (fila de `sesiones`, §3 y §7; C24) y `01-spec-RF-25.md` (fila de `avisos` y
+  §7; C23), medido con Grep el 05-12; RF-16 lo suma en su reescritura para los cobros y la bitácora de plataforma
+  (Respuesta RF-16 · P1, `issue.md:48`; su spec anterior aún no lo trae). Cada una cambia solo su parte; RF-05, el
+  párrafo de `intentos` de §2. INT-1 no lo toca.
+- **S7** · `intentos` no lleva `orgId`: la baja de una empresa (Respuesta RF-25 · P2, `issue.md:34`, que no la nombra)
+  no la alcanza; su borrado es de `limpieza` (RF-28, tanda B).
 
 ## 7. Preguntas abiertas
-- P1 · Con RF-04 el servidor sí guarda una lista de sesiones, y `capabase_core/docs/PRIVACIDAD.md` §3 («El servidor no
-  guarda una lista de tokens», líneas 49-51) queda desactualizado; `01-spec-RF-04.md` §4 no nombra ese archivo. ¿Lo
-  corrige RF-04 en su bloque, o INT-1? · **Bloquea:** no (esta spec solo toca el párrafo de §2) · **Se resuelve con:**
-  Spec §1.3 RF-04 y `01-spec-RF-04.md` §4.
+Ninguna. La P1 anterior (quién corrige `PRIVACIDAD.md` §3) la respondió el responsable en `issue.md:39` (RF-05 · P1):
+la corrige RF-04; está aplicada en C12, en el NO y en S6.
 
 ## 8. Fuera de la Spec
 - La regla «`capabase.ts` delega y no crece» sale del issue (Notas) y de la Respuesta INT-1 · P8, no de la Spec: se mide
   en C11. Lo demás es RF-05 tal como está en Spec §1.3.
+- El reparto de `PRIVACIDAD.md` entre RF-04 y RF-05 sale de la Respuesta RF-05 · P1, no de la Spec (la Spec no nombra
+  ese archivo).

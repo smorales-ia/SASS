@@ -3,19 +3,22 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Bloque:** 1/8 «aislamiento por empresa» (base)
-- **Reescrita con las Respuestas del issue** (`issue.md:18-35`): INT-1 · P1, P3 y P5, y «se acepta el supuesto» para RF-03 · P1 y RF-06 · P5.
+- **Reescrita con las Respuestas del issue, dos rondas** (`issue.md:18-49`). Primera ronda: INT-1 · P1, P3 y P5, y «se
+  acepta el supuesto» para RF-03 · P1 y RF-06 · P5. Segunda ronda (`issue.md:38-49`): ninguna respuesta nombra a RF-03;
+  RF-16 · P1 (`issue.md:48`) fija una lectura de `cobros` de todas las empresas que esta spec acota con la lista blanca
+  (S8, C9) y «se acepta el supuesto» (`issue.md:49`) no cambia nada aquí (esta spec no traía preguntas abiertas).
 
 ## 1. Objetivo
 El núcleo `capabase_core` gana dos pruebas que demuestran que una empresa no ve, cambia ni borra datos de otra: una
 matriz que recorre cada endpoint con sesión de empresa (la lista sale del enrutador, así un endpoint nuevo sin caso la
 hace fallar) y un recorrido del código que prohíbe abrir una colección por empresa con `store.collection` fuera de
 `capabase_core/src/datos/`. Ambas corren con `FileStore` y con `PostgresStore` (PGlite). Es la red que sostiene al
-resto de la tanda.
+resto de la tanda; no cambia ninguna pantalla.
 
 ## 2. Contexto (fuentes)
 - Spec §1.2 · **RF-03** (a) matriz y (b) lista blanca, con `FileStore` y `PostgresStore` (PGlite). Sin ⚠ en el mapa.
 - Spec §1.2 · RF-01 (acceso filtrado `store.paraEmpresa(orgId)`, 404 «no existe» y lista de colecciones por empresa) y
-  RF-02 (filtro de igualdad): los construye el mismo bloque 1; RF-03 los comprueba.
+  RF-02 (filtro de igualdad): los construye el mismo bloque 1 (`01-spec-RF-01.md`, `01-spec-RF-02.md`); RF-03 los comprueba.
 - Spec §1.1 · **RN-01** (un dato de otra empresa responde como si no existiera, 404; nunca se entrega, modifica ni borra).
 - ADR-034 (capa estructural propia: «matriz de aislamiento en las pruebas») · ADR-002 (lo común va al núcleo).
 - Skill `reglas-proyecto`: cambio del núcleo con prueba en `capabase_core/test/`; `src/api/**` y `src/engine/**` riesgo alto.
@@ -30,8 +33,19 @@ resto de la tanda.
   - INT-1 · P3 (`issue.md:24`): las rutas del operador llevan una marca propia en `RUTAS` (`operador: true`): no son
     públicas ni de sesión de empresa, y la matriz de RF-03 no las cubre.
   - INT-1 · P5 (`issue.md:26`): `core.test.ts` y `privacidad.test.ts` salen del `git diff` de C12; basta con que pasen.
+  - INT-1 · P8 (`issue.md:29`): el tope de líneas de `capabase.ts` (RF-01 C9) se mide al cerrar el bloque 1 (S7).
   - `issue.md:35` («Todas las demás preguntas: se acepta el supuesto»): RF-03 · P1 (S1 queda) y RF-06 · P5 (la matriz
     siembra al editor con inserción directa en `users`, S6).
+  - RF-16 · P1, segunda ronda (`issue.md:48`): los `cobros` de una empresa dada de baja se conservan y
+    `GET plataforma/payments` los sigue listando; esa lectura de todas las empresas va por `capabase_core/src/datos/` (S8).
+- Specs hermanas leídas: `01-spec-RF-01.md` (§3 NO: `users` y `orgs` globales; `suscripciones`, `avisos` y `cobros` por
+  `paraEmpresa`), `01-spec-RF-04.md`, `01-spec-RF-06.md`, `01-spec-RF-07.md`, `01-spec-RF-08.md`, `01-spec-RF-10.md`,
+  `01-spec-RF-11.md`, `01-spec-RF-14.md`, `01-spec-RF-16.md`, `01-spec-RF-25.md`, `01-spec-RF-27.md` y `01-spec-INT-1.md`:
+  usan `RUTAS`, `PUBLICAS_PERMITIDAS`, `casos-*.ts` con `casos`/`sembrar`/`fotoA` y la marca `operador` tal como los fija §3.
+- Código medido (FA-48): `capabase_core/src/api/rutas.ts`, `capabase_core/src/datos/` y `capabase_core/test/aislamiento*`
+  no existen; `handler.ts` decide rutas con 44 líneas `method ===` y responde 404 «Ruta no encontrada» (línea 226) y 401
+  «Tu sesión terminó. Vuelve a entrar.» (línea 83); `capabase.ts` abre `orgs`, `users`, `jobs`, `catalog_items` y
+  `org_audit` con `store.collection` (líneas 123–135), únicas llamadas `.collection(` de `capabase_core/src/`.
 - Pedido: sin adjuntos.
 
 ## 3. Alcance
@@ -69,7 +83,9 @@ resto de la tanda.
 - La comprobación de completitud: una ruta con sesión de empresa sin caso, o un caso sin ruta, hace fallar la prueba; las
   rutas con `operador: true` no entran en ella (respuesta INT-1 · P3).
 - La lista blanca (RF-03 b): un recorrido de los `.ts` de `capabase_core/src/` que falla si una colección por empresa
-  se abre con `.collection(` fuera de `capabase_core/src/datos/` sin pasar por `paraEmpresa(…)`.
+  (`jobs`, `catalog_items`, `org_audit`, `suscripciones`, `cobros`, `avisos`) se abre con `.collection(` fuera de
+  `capabase_core/src/datos/` sin pasar por `paraEmpresa(…)` en la misma expresión, o si fuera de `datos/` se abre una
+  colección con un nombre que no es un texto literal (regla exacta en C9).
 - (a) y (b) corren dentro de un mismo `describe.each` sobre `FileStore` (carpeta temporal) y `PostgresStore` (PGlite).
 - Si la matriz encuentra una fuga en un endpoint de hoy (no responde 404 o muestra datos de A), se corrige en el motor
   en este mismo bloque, sin cambiar el texto de su mensaje.
@@ -78,14 +94,16 @@ resto de la tanda.
 - Construir `store.paraEmpresa` ni mover el motor a él (→ #18 RF-01 · Spec §1.2, mismo bloque 1) ni el filtro de igualdad
   en `Collection`/Postgres (→ #18 RF-02 · Spec §1.2, mismo bloque 1): esta spec solo los prueba.
 - Casos de la matriz, datos de partida y rutas públicas que agregan los bloques siguientes de esta tanda: sesiones
-  `auth/sessions…` (RF-04 · Spec §1.3, bloque 2), `notifications…` (RF-25…RF-27 · Spec §1.7, bloque 3), verificación,
-  recuperación e invitaciones, con sus rutas públicas (RF-06…RF-09 · Spec §1.3, bloque 4), `account` y `GET plans`
-  (RF-10…RF-13 · Spec §1.4, bloque 5). Cada uno agrega su `casos-<bloque>.ts` y suma sus públicas a `PUBLICAS_PERMITIDAS`
-  (respuesta INT-1 · P1); la completitud de este bloque es la que los obliga.
+  `auth/sessions…` (→ #18 RF-04 · Spec §1.3, bloque 2, `casos-sesiones.ts`), `notifications…` (→ #18 RF-25 y RF-27 ·
+  Spec §1.7, bloque 3), verificación, recuperación e invitaciones, con sus rutas públicas (→ #18 RF-06, RF-07 y RF-08 ·
+  Spec §1.3, bloque 4), `account` y `GET plans` (→ #18 RF-10 y RF-11 · Spec §1.4, bloque 5). Cada uno agrega su
+  `casos-<bloque>.ts` y suma sus públicas a `PUBLICAS_PERMITIDAS` (respuesta INT-1 · P1); la completitud de este bloque
+  es la que los obliga.
 - Las rutas del operador (`plataforma/…`), su marca `operador: true` en `RUTAS` y cómo las atiende el handler (→ #18 RF-14 ·
   Spec §1.5, bloque 6; respuesta INT-1 · P3): la matriz de RF-03 no las cubre.
-- La colección `cobros` y sus casos (RF-18…RF-24 · Spec §1.6, tanda B, sin número de issue): la lista blanca ya incluye
-  el nombre `cobros`, pero no se siembra ni se prueba aquí.
+- La colección `cobros`, sus casos y la lectura de cobros de todas las empresas para la consola (→ #18 RF-16 · Spec §1.5,
+  bloque 7; respuesta RF-16 · P1 de la segunda ronda): la lista blanca ya incluye el nombre `cobros`, pero no se siembra
+  ni se prueba por rutas aquí.
 - Cambiar el texto de un mensaje de error existente, el cuerpo de una respuesta o renombrar una ruta.
 - Editar `capausuario_nicho_*/app/api/[...path]/route.ts` (skill `reglas-proyecto`) o las pruebas existentes de
   `capabase_core/test/` (`api`, `core`, `privacidad`, `plantillas`, `postgres-store`, `s3-storage`).
@@ -122,7 +140,8 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas co
 - **C2** · Dado `capabase_core/src/api/handler.ts` tras el cambio (hoy tiene 44 líneas con `method ===`) · Cuando se
   cuenta la comparación de método fuera de la tabla · Entonces `grep -c "method ===" capabase_core/src/api/handler.ts`
   imprime `0` (el enrutador no decide rutas por fuera de `RUTAS`).
-  · **Verifica:** el comando `grep -c "method ===" capabase_core/src/api/handler.ts` desde la raíz → `0`
+  · **Verifica:** el comando `grep -c "method ===" capabase_core/src/api/handler.ts` desde la raíz → `0` (grep y no
+  vitest: mide el texto del enrutador; hoy imprime `44`)
 - **C3** · Dado un admin de B con sesión (cookie de `POST auth/login`) · Cuando llama `POST stats`, `GET settings/otra`
   y `GET jobs/<id de un trabajo de B>/desconocido` (ninguna está en `RUTAS`) · Entonces cada una responde 404 con cuerpo
   `{"error":"Ruta no encontrada"}`.
@@ -160,13 +179,20 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas co
   `PATCH settings`, `POST catalogs/:catalogo`, `POST jobs`, `PUT`/`POST`/`DELETE templates/:id/docx`) y al final
   `DELETE org` de B · Entonces la foto de A es igual (`toEqual`) a la de antes.
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C8 · A queda igual después de la matriz» (RN-01)
-- **C9** · Dado la función `aperturasFueraDeDatos(archivos)` de la prueba (recibe `{ ruta, texto }[]`, devuelve
-  `"<ruta>:<línea>"` de cada violación; colecciones por empresa: `jobs`, `catalog_items`, `org_audit`,
-  `suscripciones`, `cobros`, `avisos`) · Cuando recibe estos textos · Entonces:
+- **C9** · Dado la función `aperturasFueraDeDatos(archivos)` de la prueba (recibe `{ ruta, texto }[]` y devuelve
+  `"<ruta>:<línea>"` de cada violación; regla: en un archivo cuya ruta no empieza con `capabase_core/src/datos/`, cada
+  llamada `.collection(` o `.collection<…>(` es una violación si su primer argumento es un texto literal de la lista
+  `jobs`, `catalog_items`, `org_audit`, `suscripciones`, `cobros`, `avisos`, o si no es un texto literal, salvo que
+  `paraEmpresa(` aparezca en la misma expresión, entre el `;`, `{` o `}` anterior y esa llamada; la línea informada es la
+  de `.collection`) · Cuando recibe estos textos · Entonces:
   `this.store.collection<Job>("jobs")` en `capabase_core/src/engine/x.ts` → 1 violación;
   lo mismo en `capabase_core/src/datos/x.ts` → 0;
   `this.store.paraEmpresa(s.org.id).collection<Job>("jobs")` en `capabase_core/src/engine/x.ts` → 0;
+  `this.store\n      .paraEmpresa(orgId)\n      .collection("avisos")` (una cadena en tres líneas) en `capabase_core/src/avisos/x.ts` → 0;
+  `const c = this.store.paraEmpresa(orgId);\nc.collection("jobs")` en `capabase_core/src/engine/x.ts` → 1 (otra expresión, línea 2);
   `this.store.collection<Org>("orgs")` en `capabase_core/src/engine/x.ts` → 0 (colección global);
+  `this.store.collection("tokens")` en `capabase_core/src/cuentas/x.ts` → 0 (colección global);
+  `this.store.collection("cobros")` en `capabase_core/src/plataforma/x.ts` → 1, y lo mismo en `capabase_core/src/datos/cobros.ts` → 0;
   `this.store.collection(nombre)` en `capabase_core/src/engine/x.ts` → 1 (nombre que no se puede comprobar).
   · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C9 · la lista blanca detecta store.collection fuera de datos»
 - **C10** · Dado todos los `.ts` de `capabase_core/src/` leídos del disco · Cuando la prueba les pasa
@@ -182,7 +208,7 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas co
   · Entonces el primero sale con código 0 (incluidas `core.test.ts` y `privacidad.test.ts`, que solo tienen que pasar) y
   el segundo no imprime nada (el enrutador con tabla no rompe ningún endpoint de hoy)
   · **Respuesta:** issue.md §Respuestas INT-1 · P5
-  · **Verifica:** los dos comandos: el primero con código 0, el segundo sin salida
+  · **Verifica:** los dos comandos desde la raíz, tras `git fetch origin dev`: el primero con código 0, el segundo sin salida
 
 Camino de error y Regla D: el camino de error son los 404 y 401 de C3, C5 y C6 con sus mensajes de hoy. No hay
 pantalla ni mutación desde una interfaz en esta RF: el feedback de progreso no aplica.
@@ -207,7 +233,8 @@ pantalla ni mutación desde una interfaz en esta RF: el feedback de progreso no 
 - **S3** · La referencia de la fábrica §Tanda dice que los tests de un bloque cerrado no se tocan: por eso los casos van
   en un archivo por bloque (`casos-*.ts`) y la matriz los junta. La única excepción es `PUBLICAS_PERMITIDAS`, que los
   bloques 4, 5 y 6 amplían en su mismo bloque por la respuesta INT-1 · P1 (`issue.md:22`); `01-spec-RF-08.md` §4 además
-  quita `POST team/:id/reset-password` de la lista de C1 y su caso de `casos-base.ts` cuando la reemplaza (Spec §1.3 RF-08).
+  quita `POST team/:id/reset-password` de la lista de C1 y su caso de `casos-base.ts` cuando la reemplaza (Spec §1.3 RF-08),
+  y `01-spec-RF-06.md` §4 puede dejar verificado al admin en la siembra.
 - **S4** · C10 queda en verde solo cuando RF-01 movió el motor a `store.paraEmpresa` / `capabase_core/src/datos/`: RF-01
   y RF-03 se construyen juntos en el bloque 1 (recepción §Bloques de la tanda).
 - **S5** · (b) es un recorrido del código: no depende del store, pero corre dentro del mismo `describe.each` para cumplir
@@ -218,9 +245,24 @@ pantalla ni mutación desde una interfaz en esta RF: el feedback de progreso no 
   (se acepta lo propuesto en RF-06 · P5). Los admins siguen naciendo con `POST auth/register`.
 - **S7** · `capabase.ts` solo cambia aquí si C6–C8 hallan una fuga: el tope de líneas de RF-01 C9 se mide al cerrar el
   bloque 1 (respuesta INT-1 · P8, `issue.md:29`).
+- **S8** · La respuesta RF-16 · P1 de la segunda ronda (`issue.md:48`) conserva los `cobros` de una empresa dada de baja y
+  pide listarlos en `GET plataforma/payments`: recorrer `orgs` con `paraEmpresa` ya no los alcanza. Por RF-03 (b), una
+  lectura de `cobros` (o de otra colección por empresa) de todas las empresas solo puede vivir en `capabase_core/src/datos/`
+  (C9: `cobros` fuera de `datos/` sin `paraEmpresa` es violación; dentro, no). Lo construye RF-16 en el bloque 7; esta spec
+  solo fija la regla que lo mide.
+- **S9** · La regla de C9 obliga, fuera de `datos/`, a abrir una colección global con su nombre literal (`"orgs"`,
+  `"users"`, `"tokens"`, `"sesiones"`, `"intentos"`, `"planes"`…) y una por empresa encadenada a `paraEmpresa(…)` en la misma
+  expresión (con el nombre literal o en una constante). Las implementaciones de `Store` delegan `paraEmpresa` en
+  `datos/para-empresa.ts` (`01-spec-RF-01.md` §4), así que no necesitan `.collection(variable)` fuera de `datos/`. Fuente:
+  RF-03 (b) «lista blanca explícita» · `01-spec-RF-01.md` §3 NO (`users` y `orgs` globales) · `01-spec-RF-25.md` §5
+  (avisos por `paraEmpresa` con el nombre en una constante).
+- **Nota para una hermana:** `01-spec-RF-12.md` §2 dice que `users` es colección por empresa medida por la lista blanca;
+  `01-spec-RF-01.md` §3 NO la deja global (Spec RF-01 no la lista; RN-08) y C9 no la incluye. El criterio de RF-12 (la
+  lista blanca sigue en verde) se cumple igual; la frase de su §2 no es una regla de esta prueba.
 
 ## 7. Preguntas abiertas
-Ninguna: RF-03 · P1 quedó resuelta con el supuesto S1 (`issue.md:35`).
+Ninguna. RF-03 · P1 quedó resuelta con el supuesto S1 (`issue.md:35`) y la segunda ronda (`issue.md:38-49`) no trae
+preguntas de esta spec.
 
 ## 8. Fuera de la Spec
 - La segunda barrera con seguridad por fila de Postgres (`set_config('app.org_id', …)`): diseño §4.4, «no entra en la

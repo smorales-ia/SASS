@@ -3,83 +3,97 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T18:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (líneas 18–35)", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "línea 77 (RF-17) y línea 120 (soporte_ingreso)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3, C16, C21, S2", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§4 bitacora.ts, C26, C27", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C12, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera ronda (18–35) y segunda ronda (38–49)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.5 líneas 70–78 y línea 120 (soporte_ingreso)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3 SÍ/NO, §4 ayudante entrarComoOperador, S2, S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3, §4 bitacora.ts, C3, C25, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "§2 y §3 NO (solo lectura de soporte es otra regla)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "C11, C16 (producto y sin botón)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3 NO, S4", "util": "si" },
       { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§3 NO, §4, C18", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "franjas { tipo, texto, accion? }", "util": "si" },
-      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 83, 88, 226", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 296, 1317", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "franjas, §3 NO", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 55–94, 226", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 123–140, 238–255, 296, 1317", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "formatDateLong, línea 264", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Qué supuesto se acepta cuando la respuesta dice «se acepta el supuesto (S)» para una pregunta que no traía S propio (P1, P4 y P5 de RF-17)?",
-        "donde_busco": [".fabrica/tareas/18/issue.md línea 35", ".claude/skills/spec-factory/SKILL.md §Respuestas"],
-        "respuesta_hallada_en": "ninguna: se tomó como supuesto la posición que la spec anterior ya traía en sus criterios y en su NO"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Las respuestas del issue #18 que tocan RF-17 (IP fuera de la lista → 404, soporte_ingreso no apagable, 403 de rol lector para toda mutación de soporte) no están escritas en la Spec §1.5 ni §1.7.",
+      "resumen": "Las respuestas del issue #18 que fijan RF-17 (IP fuera de lista → 404, 403 de lector en toda mutación de soporte, bitácora de plataforma sin correos ni nombres) no están en la Spec §1.5.",
       "firma": "spec/rf17-respuestas-fuera-de-la-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-14", "RF-17", "RF-27", "RF-29", "RN-04"],
+      "reglas_relacionadas": ["RF-14", "RF-16", "RF-17", "RN-04"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 77, "extracto": "crea una sesión de 30 minutos, no renovable, de solo lectura (rol efectivo lector) marcada como soporte" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 30, "extracto": "INT-1 · P9: no se pueden apagar los cuatro de seguridad de RF-27 ni los de cobro: … soporte_ingreso." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "El `detalle` de la bitácora de plataforma lleva ids, nunca correos ni nombres de personas de la empresa." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep en la Spec de «soporte_ingreso» junto a «no se puede apagar» y de «Ruta no encontrada» en RF-14, tras el bump.",
+      "propuesta_verificacion": "Grep en la Spec de «Ruta no encontrada» en RF-14 y de «nunca correos» en RF-16 o RF-17 tras el bump.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "leccion",
-      "resumen": "Una pregunta de §7 sin supuesto propio deja ambigua la respuesta «se acepta el supuesto»: cada P debería nombrar su S (o la posición por omisión) para que la respuesta en bloque sea decidible.",
-      "firma": "factory/pregunta-sin-supuesto-ambigua",
+      "resumen": "Una spec hermana cita otra por número de supuesto («RF-17 su S8») y ese número desaparece al reescribir: entre specs conviene citar por § y contenido.",
+      "firma": "factory/cita-entre-specs-por-supuesto-envejece",
       "alcance": "factory",
-      "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-17"],
+      "reglas_relacionadas": ["RF-16", "RF-17"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 23, "extracto": "RF-17 (`impersonate`; su S8 usa la función de bitácora de esta RF)" }
       ],
-      "solucion": "En la reescritura, P1, P4 y P5 se resolvieron con la posición que ya traían C13 y §3 NO, citando issue.md línea 35.",
-      "prevencion": "skill spec-factory §Las secciones, punto 8: formato «P<n> · <pregunta> · Supuesto: S<m> o <posición> · Bloquea · Se resuelve con».",
+      "solucion": "RF-17 reescrita pone el uso de plataforma/bitacora.ts en su §3 SÍ y en C18; no tiene S8.",
+      "prevencion": "skill spec-factory §4: al citar otra spec, usar § SÍ/NO o §4 con la ruta, no Sn ni números de línea.",
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Check sobre 01-spec*.md: cada línea «- P<n> ·» de §7 contiene «Supuesto:» o «S<n>».",
+      "propuesta_verificacion": "Grep de «01-spec-RF-[0-9]+\\.md` S[0-9]» en .fabrica/tareas/*/01-spec-*.md y comprobar que la Sn citada existe.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Al reescribir con respuestas en una tanda, una spec hermana del mismo bloque puede haber fijado ya un módulo único y su grep (RF-16 bitacora.ts y C26): el supuesto condicional se vuelve criterio concreto.",
-      "firma": "factory/tanda-releer-hermanas-al-reescribir",
-      "alcance": "factory",
+      "resumen": "RF-16 C25 busca «bitacora_plataforma» sin comillas en todo src; un tipo o comentario con ese nombre lo rompe. RF-17 C18 lo busca entre comillas: conviene alinear ambos.",
+      "firma": "spec/grep-coleccion-unica-sin-comillas",
+      "alcance": "proyecto",
       "reglas_relacionadas": ["RF-16", "RF-17"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 127, "extracto": "capabase_core/src/plataforma/bitacora.ts | crear | única puerta a bitacora_plataforma" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 331, "extracto": "`grep -rl \"bitacora_plataforma\" capabase_core/src`" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "linea": 199, "extracto": "`grep -rlE \"[\\\"']sesiones[\\\"']\" capabase_core/src`" }
       ],
-      "solucion": "RF-17 pasa su S8 condicional a SÍ y a C18 (mismo grep que RF-16 C26).",
-      "prevencion": "skill spec-factory §Respuestas: al reescribir, volver a leer las specs hermanas del mismo bloque, no solo las respuestas.",
-      "destino_sugerido": "ampliar_regla",
-      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
-      "verificable_con_codigo": false,
+      "solucion": "RF-17 C18 usa el patrón entre comillas, como RF-04 C18.",
+      "prevencion": "En la reescritura de RF-16, C25 con el patrón entre comillas.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de «grep -rl \"bitacora_plataforma\"» en 01-spec-RF-16.md.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "formatDateLong toma el día del texto ISO tal cual, sin zona: una fecha UTC de noche en Chile sale con el día siguiente si no se pasa antes a America/Santiago.",
+      "firma": "api/formatdatelong-sin-zona",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-17", "RF-30"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/util/chile.ts", "linea": 264, "extracto": "const m = isoDate.match(/(\\d{4})-(\\d{2})-(\\d{2})/);" }
+      ],
+      "solucion": "RF-17 C10 fija T = 2026-12-02T02:00Z y espera «1 de diciembre de 2026»: atrapa el error.",
+      "prevencion": "Toda {fecha} de aviso con hora fijada de noche en Chile en su prueba.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba de C10 de RF-17 y de C1 de RF-30 con hora UTC del día siguiente.",
       "severidad": "baja",
       "confianza": "medida"
     }

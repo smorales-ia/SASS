@@ -3,42 +3,29 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T15:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas (líneas 18-35)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas, primera y segunda ronda (líneas 18-49)", "util": "si" },
       { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
       { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 (líneas 91-122)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "C1, C4, C5, C12", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§3, §4, C8-C22", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "C1-C21", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "C1-C15", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "C1-C28", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "C1-C17, M1 y M2", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3, §4, C1-C10, S9", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "límite de miembros", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "C8-C10", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3, §4, datos comunes, C1-C28", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "C1-C20", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§1-§4, C1-C5, C20-C24", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-17.md", "seccion": "C1-C19", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "C1-C16", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "seccion": "C1-C13", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "C1-C11", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "seccion": "C1-C13", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor (store, dataDir) y grep de C17", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "chequeo de origen (línea 88)", "util": "si" },
-      { "ruta": "capabase_core/src/index.ts", "seccion": "sessionCookieName", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "versión anterior (C1-C19)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3, C25, C29, C30, S14, S18", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "C16, C17, M1 y M2", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "M1-M7, C18-C30", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "datos comunes, C1-C11, C20-C26", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "C5-C11, C16; htmlCorreo y botonCorreo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "C24, C25", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "C12", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "Grep del patrón de C17 (0 coincidencias)", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Cómo se redondean los días de prueba restantes entre dos instantes que no son días enteros?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.4 RF-11", ".fabrica/tareas/18/01-spec-RF-11.md S9"],
-        "respuesta_hallada_en": "ninguna: S9 de RF-11 lo deja sin fijar (aceptado); INT-1 lee la cuenta en el mismo instante del alta para no medirlo"
+        "pregunta": "¿Qué forma tienen los ítems de `miembros` en GET team (nombre del campo de rol)?",
+        "donde_busco": [".fabrica/tareas/18/01-spec-RF-08.md"],
+        "respuesta_hallada_en": "ninguna: RF-08 solo fija los correos de `miembros`; INT-1 C22 mide el rol por `GET auth/me` de la persona que aceptó"
       }
     ]
   },
@@ -46,78 +33,39 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Las Respuestas de #18 fijan el texto del botón de cada correo y que los correos con token no se reintentan, pero Spec §1.7 RF-26 y RF-25 siguen sin decirlo.",
-      "firma": "spec/correo-boton-y-token-sin-reintento",
+      "resumen": "Las Respuestas de #18 (dos rondas) fijan el botón por evento, los correos con token sin reintento, `apagable` por evento, la anulación de invitaciones solo dentro de la misma empresa, el 502 del alta de operador y que la baja conserva cobros y bitácora de plataforma; Spec §1.3, §1.5 y §1.7 siguen sin decirlo.",
+      "firma": "spec/respuestas-tanda-a-sin-linea-en-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-09", "RF-25", "RF-26", "RF-30"],
+      "reglas_relacionadas": ["RF-08", "RF-09", "RF-14", "RF-16", "RF-25", "RF-26", "RF-27"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 96, "extracto": "HTML mínimo: nombre del producto, párrafos y un botón con el enlace" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "Reintentos de correo fallido en la tarea horaria hasta 5 veces (1, 2, 4, 8 y 16 h)" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 27, "extracto": "INT-1 · P6: RF-26 exporta htmlCorreo(asunto, cuerpo, boton?) ... Texto del botón: verificar_correo «Confirmar mi correo» ..." },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 28, "extracto": "INT-1 · P7: los correos que llevan un token ... no guardan el enlace ni el token en avisos y no se reintentan" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 42, "extracto": "RF-27 · P1: regla única en catalogo.ts. apagable: true solo en bienvenida, bienvenida_recordatorio, prueba_por_terminar, cuota_80, cuota_100 y trabajo_listo" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 44, "extracto": "RF-08 · P1: solo dentro de la misma empresa" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 46, "extracto": "RF-14 · P2: error. POST plataforma/operators espera el envío ... responde 502" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "RF-16 · P1 (baja de la empresa): DELETE org no borra los cobros de la empresa ni las filas de bitacora_plataforma" }
       ],
-      "solucion": "INT-1 C4, C6, C13, C14, C18 y C19 aplican las Respuestas; la Spec necesita una línea en RF-26 (botón por evento) y otra en RF-25 (excepción de los correos con token).",
+      "solucion": "INT-1 C7, C18, C20, C21 y C22 aplican las Respuestas; §8 deja escrito que llevarlas a la Spec es del responsable.",
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "pnpm spec:check más un grep en Spec §1.7 de «Confirmar mi correo» y de la excepción de reintento.",
+      "propuesta_verificacion": "pnpm spec:check y Grep en Spec §1.3, §1.5 y §1.7 de cada regla cuando se escriba.",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-27 nombra los eventos de seguridad pero no los «de cobro»; la Respuesta INT-1 · P9 da la lista y la Spec no la trae.",
-      "firma": "spec/eventos-de-cobro-no-apagables",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-27", "RF-29"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 97, "extracto": "Los de seguridad (verificar correo, recuperar contraseña, contraseña cambiada, invitación) y los de cobro no se pueden apagar." },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 30, "extracto": "no se pueden apagar ... pago_fallido, prueba_terminada, cuenta_suspendida, cuenta_reactivada y soporte_ingreso" }
-      ],
-      "solucion": "INT-1 C7 fija la lista completa de bloqueados (10) y no bloqueados (6) con la Respuesta y el supuesto S3 de RF-29.",
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test de INT-1 C7 contra la lista que quede escrita en Spec §1.7 RF-27.",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Las Respuestas RF-25 · P2 (qué borra la baja), RF-09 · P5 (un solo enlace vigente) y RF-06 · P1 (los existentes quedan verificados) no están en Spec §1.3 ni §1.7.",
-      "firma": "spec/baja-tokens-verificados-sin-linea",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-04", "RF-06", "RF-08", "RF-09", "RF-11", "RF-25"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 31, "extracto": "RF-09 · P5: pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 32, "extracto": "RF-06 · P1: las personas que ya existen al desplegar quedan verificadas" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "RF-25 · P2: dar de baja la empresa borra también sus avisos, sesiones, tokens, suscripción e invitaciones" }
-      ],
-      "solucion": "INT-1 C6 y C16 las prueban juntas; §8 deja escrito que llevarlas a la Spec es del responsable.",
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "INT-1 C16 (baja) y C6 (enlace nuevo) en verde y una línea por respuesta en Spec §1.3 y §1.7.",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "Al reescribir la spec de integración con Respuestas se conservan los números C1…Cn: otras specs de la tanda los citan (RF-04, RF-12, RF-17, RF-27, RF-29, RF-30).",
-      "firma": "factory/tanda-int-numeracion-estable",
+      "resumen": "Sin la herramienta Edit, corregir una línea de una spec larga obliga a reescribirla entera con Write; conviene revisar los campos de respuesta que un criterio nombra (p. ej. el rol en `miembros`) contra la spec dueña antes del primer Write.",
+      "firma": "factory/redactor-sin-edit-revisar-antes-de-escribir",
       "alcance": "factory",
       "candidata_fabrica": true,
       "reglas_relacionadas": [],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-17.md", "linea": 33, "extracto": "01-spec-INT-1.md C12 recorre las rutas plataforma/… con la sesión de una empresa y espera 401" },
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "linea": 9, "extracto": "La numeración C1…C10 se conserva: 01-spec-INT-1.md C9 y C15 citan RF-12 C6, C7 y C10." }
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 446, "extracto": "C22 · ... `auth/me` con C1 trae `user.role: \"editor\"`" }
       ],
-      "solucion": "C1…C15 mantienen su número y su tema; lo nuevo entra como C16…C19 al final, sin huecos.",
-      "prevencion": "Skill spec-factory §Respuestas: en una tanda, la reescritura no renumera criterios que otra spec cita; los nuevos van al final.",
+      "solucion": "C22 mide el rol de la persona invitada por `GET auth/me`, que RF-08 sí fija, en vez de un campo de `miembros` que ninguna spec fija.",
+      "prevencion": "Agente redactor-spec: antes de escribir un Entonces sobre un campo de una respuesta, Grep del campo en la spec dueña; si no aparece, medirlo por otra ruta que sí lo fije.",
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep de «01-spec-<X>.md C<n>» en las demás specs de la tanda y comprobar que el Cn citado sigue existiendo con el mismo nombre de caso.",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     }

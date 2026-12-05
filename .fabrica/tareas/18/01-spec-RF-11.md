@@ -2,7 +2,7 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-11`, reescrita con `· respuestas: issue.md`)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-11`, reescrita con `· respuestas: issue.md`, primera y segunda ronda)
 
 ## 1. Objetivo
 Cada empresa pasa a tener una suscripción (colección por empresa `suscripciones`) con su estado; crear cuenta la deja
@@ -20,16 +20,17 @@ pruebas): las franjas en pantalla son de la tanda C.
   (planes, límites y días de prueba son datos o variables, no constantes) · RN-06 (textos fijos sobrios).
 - Spec §1.2 · RF-01 (las suscripciones se usan solo por `store.paraEmpresa(orgId)`; `01-spec-RF-01.md` §3 NO lo deja a
   esta RF: «`suscripciones` (→ #18 RF-11, bloque 5 · Spec §1.4) … ya por `paraEmpresa`») · RF-03 (matriz por ruta con un
-  archivo `casos-*.ts` por bloque y lista blanca que ya incluye `suscripciones`: `01-spec-RF-03.md` §3 SÍ y NO, su C9).
+  archivo `casos-*.ts` por bloque y lista blanca que ya incluye `suscripciones`: `01-spec-RF-03.md` §3 SÍ y NO, su C4 y
+  su C10).
 - Spec §1.3 · RF-06 y RF-08 (bloque 4, antes que este): correo sin verificar e invitaciones pendientes (no aceptadas, no
   anuladas, no vencidas: `01-spec-RF-08.md` §3 SÍ).
 - Spec §1.9 · RF-40 (tanda C): las franjas de cuenta son prueba, pago pendiente, suspendida, correo sin verificar, sesión
   de soporte y cuota ≥ 80 %; consumidor de `GET account`.
-- **Respuestas** de smorales-ia en `issue.md` §Respuestas que tocan esta RF:
+- **Respuestas de smorales-ia, primera ronda** (`issue.md` §Respuestas) que tocan esta RF:
   - RF-25 · P2 (`issue.md:34`): «dar de baja la empresa borra también sus `avisos`, `sesiones`, `tokens`, suscripción e
     invitaciones (Responde también … RF-11 P5 en lo que toca a la baja)» → C16.
   - «Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec» (`issue.md:35`) → P1 (S3, C12), P2, P3, P4,
-    P6 y la parte «export» de P5 quedan como la spec anterior las dejaba (§6 S3, S8–S11).
+    P6 y la parte «export» de P5 de la primera versión quedan como esa spec las dejaba (§6 S3, S8–S11).
   - RF-06 · P1 (`issue.md:32`): las personas que ya existen al desplegar quedan verificadas → S5 y C8 (sin la clave =
     verificada, como `01-spec-RF-06.md` §3).
   - INT-1 · P1 (`issue.md:22`): toda ruta con sesión de empresa necesita su caso en la matriz → C13.
@@ -38,6 +39,14 @@ pruebas): las franjas en pantalla son de la tanda C.
   - INT-1 · P5 (`issue.md:26`): `core.test.ts` y `privacidad.test.ts` salen de los diff de «sin cambios»; RF-06 y RF-08 los
     cambian a propósito → C15 (también `casos-base.ts`, que RF-06 y RF-08 tocan en su §4).
   - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado → §4.
+- **Respuestas de smorales-ia, segunda ronda** (`issue.md:38-49`): ninguna nombra RF-11 ni cambia un Cn de esta spec
+  (la versión anterior no tenía preguntas abiertas). Dos fijan bordes de esta RF:
+  - RF-16 · P1 (`issue.md:48`): `DELETE org` no borra los `cobros` de la empresa ni las filas de `bitacora_plataforma` que
+    la nombran → §3 NO (C16 mide solo `suscripciones`).
+  - RF-05 · P1 (`issue.md:39`) y «RF-08 · PRIVACIDAD» (`issue.md:40`), con RF-16 · P1 (`issue.md:48`): nombran quién edita
+    `capabase_core/docs/PRIVACIDAD.md` (RF-04, RF-05, RF-08, RF-25 y RF-16; «INT-1 no toca `PRIVACIDAD.md`»); RF-11 no está
+    en esa lista → §3 NO, S12 y P1.
+  - «Todas las demás preguntas abiertas de esta segunda ronda: se acepta el supuesto» (`issue.md:49`): sin efecto aquí.
 - Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
   §2 (carpeta `plataforma/`), §3 (campos de `suscripciones`: `orgId, planId, estado, pruebaHasta, periodoInicio,
   periodoFin, suspendidaPor`), §6 línea 182 (franja «Confirma tu correo»), §7.2 (franjas por estado: «Te quedan N días de
@@ -49,9 +58,11 @@ pruebas): las franjas en pantalla son de la tanda C.
   `capabase_core/test/` y la prueba del jurídico sigue en verde.
 - Issue #18, Notas (`issue.md:16`): «Solo backend: API, motor y pruebas» · «capabase.ts delega … y no crece» · «Sin
   dependencias nuevas».
-- Código medido (FA-48): no existe `capabase_core/src/plataforma/` ni `capabase_core/src/api/rutas.ts` (lo crea RF-03,
-  bloque 1); Grep de `suscripciones` en `capabase_core/src` sin coincidencias; `deleteOrg` (`capabase.ts:1363-1385`) borra
-  `users`, `orgs`, `jobs`, `catalog_items` y `org_audit` uno por uno; el 401 sin sesión es `handler.ts:83`.
+- Código medido (FA-48, 05-dic-2026): no existe `capabase_core/src/plataforma/` ni `capabase_core/src/api/rutas.ts` (lo
+  crea RF-03, bloque 1) ni `capabase_core/test/aislamiento/`; Grep de `suscripciones` en `capabase_core/src` sin
+  coincidencias; `createAccount` (`capabase.ts:243`) lo llaman `register` (`:240`) y la cuenta demo del arranque (`:177`);
+  `deleteOrg` (`capabase.ts:1363`) borra `users`, `orgs`, `jobs`, `catalog_items` y `org_audit`; el 401 sin sesión es
+  `handler.ts:83`.
 
 ## 3. Alcance
 **SÍ**
@@ -103,10 +114,14 @@ pruebas): las franjas en pantalla son de la tanda C.
 - Pantallas, `<FranjaCuenta/>` y la pantalla Plan (Spec §1.9 RF-39, RF-40 → tanda C sin número · recepción «Pedidos
   hermanos»).
 - Métodos del SDK (`capabase_core/src/client.ts`), `capabase_core/docs/CONTRATO-UI.md` y `capabase_core/README.md` (§8).
+- `capabase_core/docs/PRIVACIDAD.md`: las Respuestas de la segunda ronda (`issue.md:39-40` y `:48`) reparten ese archivo
+  entre RF-04, RF-05, RF-08, RF-25 y RF-16 y no nombran a RF-11 (S12 · P1).
 - Incluir la suscripción en `GET org/export` (S11: la respuesta RF-25 · P2 solo cubre la baja).
 - Borrar en `DELETE org` las demás colecciones nuevas: `sesiones` (→ #18 RF-04 · Spec §1.3, `01-spec-RF-04.md` §3 SÍ),
   invitaciones y tokens (→ #18 RF-08 y RF-09 · Spec §1.3, `01-spec-RF-08.md` §3 SÍ y `01-spec-RF-09.md` §3 SÍ) y `avisos`
-  (→ #18 RF-25 · Spec §1.7: la misma Respuesta RF-25 · P2 va dirigida a esa RF). Aquí solo la suscripción.
+  (→ #18 RF-25 · Spec §1.7, `01-spec-RF-25.md` §3 SÍ). Aquí solo la suscripción.
+- Borrar en `DELETE org` los `cobros` de la empresa o las filas de `bitacora_plataforma` que la nombran: se conservan
+  (Respuesta RF-16 · P1, `issue.md:48`).
 - Editar `capausuario_nicho_*/app/api/[...path]/route.ts`, los tests existentes (incluidos los de bloques cerrados y
   `casos-base.ts`), dependencias nuevas, lógica nueva dentro de `capabase.ts` o refactor de otras funciones suyas.
 
@@ -232,8 +247,9 @@ ni mutación desde una interfaz en esta RF: el feedback de progreso no aplica.
   producción, uno por cada empresa existente la primera vez que se lee su suscripción (C12; también por la consola de
   RF-15 o la regla de RF-13, que leen por el mismo módulo). Esa primera escritura fija el día en que termina la prueba de
   las empresas que ya existen (S3, aceptado). La baja de una empresa borra su suscripción (C16): irreversible, igual que el
-  resto de la baja de hoy, y solo tras la confirmación con el nombre exacto que ya pide `deleteOrg`. No modifica datos
-  existentes de otras colecciones. No escribe en ningún orquestador.
+  resto de la baja de hoy, y solo tras la confirmación con el nombre exacto que ya pide `deleteOrg`. No toca `cobros` ni
+  `bitacora_plataforma` en la baja (Respuesta RF-16 · P1). No modifica datos existentes de otras colecciones. No escribe
+  en ningún orquestador.
 - **Concurrencia:** C12 exige una sola suscripción con dos lecturas a la vez en un solo proceso (`MemoryStore`). Con varios
   servidores sobre Postgres la Spec no pide atomicidad; queda como riesgo anotado, no como criterio.
 - **Seguridad:** `GET account` de B no entrega nada de A (C13, RN-01); la colección se abre solo por `paraEmpresa` y en un
@@ -245,6 +261,8 @@ ni mutación desde una interfaz en esta RF: el feedback de progreso no aplica.
   `planes` de RF-10 y C9–C10 la función de conteo de RF-12 (mismo bloque); C13 usa la matriz y `RUTAS` de RF-03 (bloque 1).
   Si el bloque 4 queda PARCIAL, C8 y C10 se apoyan en campos que no existen. RF-13 cambia `cuenta.ts` en el mismo bloque
   para que el texto de la franja `suspendida` se importe de `solo-lectura.ts` (`01-spec-RF-13.md` §4): C7 sigue igual.
+  RF-16 y RF-17 (bloque 7) modifican después `suscripciones.ts` y `cuenta.ts` (`01-spec-RF-16.md` §4, `01-spec-RF-17.md`
+  §4); RF-17 deja fuera las franjas de esta RF y la forma de `GET account` (`01-spec-RF-17.md` §3 NO).
 - **S1** · Nombres de campos del registro (`orgId, planId, estado, pruebaHasta, periodoInicio, periodoFin, suspendidaPor`):
   diseño §3. El formato de fecha (ISO o milisegundos) lo elige el constructor; los criterios lo leen con `new Date(...)`.
 - **S2** · Claves de la respuesta (`estado`, `motivoSuspension`, `plan`, `pruebaDiasRestantes`, `periodoFin`, `uso`,
@@ -268,10 +286,18 @@ ni mutación desde una interfaz en esta RF: el feedback de progreso no aplica.
 - **S10** · El orden de las franjas cuando hay varias no se fija: ningún criterio tiene más de una (aceptado, `issue.md:35`).
 - **S11** · `GET org/export` no incluye la suscripción; ningún criterio fija qué pasa con `CAPABASE_PLAN_PRUEBA` inexistente o
   `CAPABASE_DIAS_PRUEBA` no entero (aceptado tal cual, `issue.md:35`).
+- **S12** · RF-11 no edita `capabase_core/docs/PRIVACIDAD.md`: las Respuestas de la segunda ronda (`issue.md:39-40` y `:48`)
+  reparten ese archivo sin nombrar a RF-11, y su §4 ya dice «Todo lo de la organización | se borra completo con la baja
+  (§7)» (línea 64, medido). La suscripción guarda plan, estado y fechas de la empresa, sin datos de personas. Ver P1.
 
 ## 7. Preguntas abiertas
-Ninguna: las seis de la versión anterior las respondió smorales-ia en `issue.md` §Respuestas (RF-25 · P2 para la baja; las
-demás con «se acepta el supuesto»), aplicadas en C12, C16 y §6 S3, S8–S11.
+- P1 · Tras la tanda, `capabase_core/docs/PRIVACIDAD.md` nombrará `sesiones` (RF-04), `intentos` (RF-05), `avisos`
+  (RF-25) y los cobros y la bitácora de plataforma (RF-16, `issue.md:48`), y su §7 dirá que la baja borra las sesiones y
+  los avisos, pero ninguna spec suma `suscripciones` (RF-11 no está en el reparto de `issue.md:39-40`). ¿RF-11 suma a §2
+  una fila de la colección `suscripciones` y a §7 que la baja borra la suscripción, como RF-04 y RF-25, o basta la línea
+  general de §4 (S12)? · **Bloquea:** no (un `.md` y un criterio de grep; ningún Cn de código cambia) · **Se resuelve
+  con:** Respuestas RF-05 · P1, «RF-08 · PRIVACIDAD» y RF-16 · P1 (`issue.md:39-40`, `:48`) y `01-spec-RF-25.md` S13
+  («`PRIVACIDAD.md` describe lo que el núcleo guarda y lo que borra la baja»).
 
 ## 8. Fuera de la Spec
 - Métodos del SDK (`capabase_core/src/client.ts`) para `GET account`, su entrada en `capabase_core/docs/CONTRATO-UI.md` y
@@ -280,3 +306,4 @@ demás con «se acepta el supuesto»), aplicadas en C12, C16 y §6 S3, S8–S11.
 - Los campos `cancelarAlFinal`, `correoVerificado` y `ultimoErrorPago` del tipo `Cuenta` de `04-prompts-v0.md` línea 72:
   RF-11 no los nombra en `GET account`.
 - Una fila de bitácora al crear o borrar la suscripción: la Spec no la pide.
+- Que `PRIVACIDAD.md` describa la colección `suscripciones`: la Spec §1.4 RF-11 no nombra ese documento (P1).

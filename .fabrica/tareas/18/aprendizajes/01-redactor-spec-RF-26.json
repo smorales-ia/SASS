@@ -3,63 +3,61 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:00:00Z",
+  "fecha": "2026-12-05T18:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (líneas 21-35)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera y segunda ronda (líneas 21-49)", "util": "si" },
       { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para smorales-ia (RF-26 P1, P2; INT-1 P6)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "§7 P6", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "SÍ/NO y §4", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "producto en el módulo de avisos", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§2 Respuestas (ya reescrita)", "util": "parcial" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.7", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "CapabaseConfig (sin correo aún)", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para smorales-ia (RF-26 P1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "seccion": "versión anterior completa", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "SÍ/NO, S11 (grep de htmlCorreo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "uso de htmlCorreo y app.correo (grep)", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "reintento con htmlCorreo (grep)", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 líneas 91-102", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "CapabaseConfig (l. 58), whenReady (l. 161); sin correo", "util": "si" }
     ],
     "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "La respuesta INT-1 P6 fija htmlCorreo(asunto, cuerpo, boton?) sin el producto, y RF-26 pide el nombre del producto en el HTML; en pago_recibido y soporte_ingreso no saldría.",
-      "sintoma": "issue.md:27 da la firma con tres parámetros; Spec §1.7 RF-26 «HTML mínimo: nombre del producto, párrafos y un botón»; las filas pago_recibido y soporte_ingreso no traen {producto} ni {enlace}.",
-      "causa_raiz": "La respuesta fijó la firma pensando en el botón «Abrir {producto}», que no aparece en los correos sin enlace.",
-      "solucion": "Gana la Spec: 01-spec-RF-26.md suma un 4.º parámetro opcional producto (C11) y lo deja como P1 no bloqueante; RF-25 debe pasarlo.",
-      "prevencion": "Al responder una firma, contrastarla con lo que la Spec exige que salga en el resultado.",
+      "tipo": "decision_tomada",
+      "resumen": "La respuesta RF-26 P1 de la segunda ronda confirma htmlCorreo(asunto, cuerpo, boton?, producto?) con producto escapado y botonCorreo como dueño único de los textos del botón; la spec quedó sin preguntas abiertas.",
+      "sintoma": "La versión anterior dejaba el 4.º parámetro como P1 no bloqueante por choque entre INT-1 P6 y Spec §1.7 RF-26.",
+      "causa_raiz": "La primera respuesta fijó una firma de tres parámetros sin el producto que la Spec exige en el HTML.",
+      "solucion": "C11, C13 (producto escapado con y sin botón), C16 (producto en correos sin enlace) y C17 (grep: textos del botón solo en avisos/correo.ts), todos con su cita a issue.md:41.",
+      "prevencion": "Al responder una firma compartida, nombrar a todos los que la llaman (aquí lo hizo: RF-25, RF-16, RF-14).",
       "firma": "spec/producto-en-html-correo",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-26", "RF-25", "RF-30"],
+      "reglas_relacionadas": ["RF-26", "RF-25", "RF-14", "RF-16"],
       "fuga": false,
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 96, "extracto": "HTML mínimo: nombre del producto, párrafos y un botón con el enlace" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 114, "extracto": "| `pago_recibido` | admins | Recibimos tu pago | Recibimos el pago de {monto} por el plan {plan} de {empresa}, período {periodo}. Gracias. |" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 27, "extracto": "RF-26 exporta `htmlCorreo(asunto, cuerpo, boton?)` y RF-25 lo llama al enviar todo correo." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 41, "extracto": "RF-26 · P1: se confirma `htmlCorreo(asunto, cuerpo, boton?, producto?)`" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/correo.test.ts › «C11 · HTML con producto, asunto, párrafos y un botón»",
+      "propuesta_verificacion": "capabase_core/test/correo.test.ts › «C16 · sin enlace no hay botón y sí el producto»",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Los textos del botón de cada correo los fijó la respuesta INT-1 P6, pero la tabla «Textos de avisos (RF-30)» de la Spec sigue sin ellos.",
-      "sintoma": "Spec §1.7 tabla de RF-30 solo trae asunto y cuerpo; issue.md:27 trae los cinco textos de botón.",
+      "resumen": "Los textos del botón de cada correo y el parámetro producto los fijaron respuestas del issue (INT-1 P6, RF-26 P1), pero la tabla «Textos de avisos (RF-30)» de la Spec sigue sin ellos.",
+      "sintoma": "Spec §1.7 tabla de RF-30 solo trae asunto y cuerpo; issue.md:27 trae los cinco textos de botón e issue.md:41 los asigna a botonCorreo.",
       "causa_raiz": "La decisión quedó en el issue y no en la fuente normativa.",
-      "solucion": "01-spec-RF-26.md los pone en botonCorreo (C15, C16) con cita a la respuesta y anota en «Fuera de la Spec» que conviene sumarlos a la tabla.",
+      "solucion": "01-spec-RF-26.md los pone en botonCorreo (C15, C16, C17) con cita a las respuestas y anota en «Fuera de la Spec» que conviene sumarlos a la tabla.",
       "prevencion": "Una respuesta que fija un texto visible se lleva a la Spec en el mismo ciclo.",
       "firma": "spec/etiqueta-boton-correo",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-26", "RF-30", "RN-06"],
       "fuga": false,
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 104, "extracto": "| Evento | A quién | Asunto | Cuerpo |" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 100, "extracto": "| RF-30 | **Textos de los avisos** (asunto · cuerpo; los enlaces llevan a la pantalla indicada)." },
         { "ruta": ".fabrica/tareas/18/issue.md", "linea": 27, "extracto": "Texto del botón: `verificar_correo` «Confirmar mi correo»; ... todo otro evento con enlace «Abrir {producto}»; sin enlace, sin botón." }
       ],
       "destino_sugerido": "issue_producto",
@@ -70,22 +68,22 @@
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "En la ronda de respuestas de una tanda, una respuesta que reparte trabajo entre dos RF del mismo bloque (RF-26 exporta, RF-25 llama) exige que ambas specs se reescriban con el mismo contrato.",
-      "sintoma": "01-spec-RF-25.md aún no menciona htmlCorreo; esta spec deja en su NO «→ #18 RF-25» citando issue.md:27 y agrega un parámetro que RF-25 debe pasar.",
-      "causa_raiz": "Cada redactor reescribe su RF por separado y en paralelo; la firma compartida no tiene un dueño único en la ronda.",
-      "solucion": "El NO cita la línea del issue (regla de series de spec-factory §4) y P1 nombra la reescritura de 01-spec-RF-25.md.",
-      "prevencion": "En la ronda de respuestas, el director lanza primero la RF que exporta un contrato y después la que lo consume, o el bloque de integración lo verifica.",
-      "firma": "factory/contrato-compartido-en-respuestas",
+      "resumen": "El redactor-spec no tiene Bash: un criterio de grep (C17) solo se pudo probar con la herramienta Grep sin las comillas, no con el comando literal que correrá el auditor.",
+      "sintoma": "spec-factory §Criterios pide «córrelo antes de escribirlo»; el comando con la clase de comillas [\"'`] no se pudo ejecutar en esta sesión.",
+      "causa_raiz": "Las herramientas del agente redactor-spec son Read, Grep, Glob y Write; la regla supone un shell.",
+      "solucion": "C17 dice en «Verifica» qué se midió (la búsqueda sin comillas, salida vacía hoy) y deja el comando literal para el auditor.",
+      "prevencion": "O el redactor recibe un Bash de solo lectura, o spec-factory admite «medido con Grep» como prueba previa de un criterio de grep.",
+      "firma": "factory/redactor-sin-shell-para-grep",
       "alcance": "factory",
       "fuga": false,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "linea": 50, "extracto": "- El adaptador de correo (`consola`, `brevo`, `webhook`), su HTML y su log (RF-26 · Spec §1.7, mismo bloque 3 de esta" }
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

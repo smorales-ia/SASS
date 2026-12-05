@@ -2,7 +2,7 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-13`, reescrita con `· respuestas: issue.md`) · **Tanda:** bloque 5/8 «planes, límites y estado» (RF-10, RF-11, RF-12, RF-13)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-13`, reescrita con `· respuestas: issue.md`: primera ronda `issue.md:18-35` y segunda ronda `issue.md:38-49`) · **Tanda:** bloque 5/8 «planes, límites y estado» (RF-10, RF-11, RF-12, RF-13)
 
 ## 1. Objetivo
 Cuando la suscripción de una empresa está `suspendida`, el motor rechaza con 402 `cuenta_suspendida` toda mutación de
@@ -15,42 +15,56 @@ datos (RN-02), y la regla vive en un solo lugar del núcleo. Solo motor y prueba
   mutación de trabajos, mantenedores, plantillas y equipo (salvo quitar miembros); ver, descargar, exportar, ajustes,
   perfil de facturación y plan siguen disponibles; «la regla se aplica en un solo lugar del motor».
 - Spec §1.1 · **RN-02** (nada se borra por falta de pago ni por fin de la prueba; suspendida = solo lectura, puede ver,
-  descargar y exportar todo) · **RN-06** (textos fijos, sobrios).
+  descargar y exportar todo) · **RN-01** (dato de otra empresa: 404) · **RN-06** (textos fijos, sobrios).
 - Spec §1.4 · **RF-11** (estados `prueba`, `activa`, `pago_pendiente`, `suspendida` con motivo) y su spec hermana
   `01-spec-RF-11.md` §3 (colección `suscripciones` con `estado` y `suspendidaPor`; única puerta
-  `capabase_core/src/plataforma/suscripciones.ts`, su C14; franja `suspendida` con el mismo literal, su C7) ·
-  **RF-12** (`miembros` = «personas + invitaciones pendientes»). Mismo bloque 5.
+  `capabase_core/src/plataforma/suscripciones.ts`, su C14; franja `suspendida` con el mismo literal, su C7; su §6 ya
+  prevé que esta RF cambie `plataforma/cuenta.ts` para importar el texto) · **RF-12** (`miembros` = «personas +
+  invitaciones pendientes»; `01-spec-RF-12.md` cita el S5 de esta spec para el orden de los 402). Mismo bloque 5.
 - Spec §1.3 · **RF-08** y su spec `01-spec-RF-08.md` §3 NO: deja a esta RF «el 402 `cuenta_suspendida` en mutaciones de
-  equipo (→ #18 RF-13)». Rutas de equipo tras el bloque 4: `POST team`, `PATCH team/:id`, `DELETE team/:id`,
-  `POST team/:id/reset-link`, `POST team/invitations/:id/resend`, `DELETE team/invitations/:id`.
-- Spec §1.2 · **RF-03** y `01-spec-RF-03.md` §3: tabla `RUTAS` de `capabase_core/src/api/rutas.ts` (`metodo`, `patron`,
-  `sesion`, `operador?`) y matriz con un `casos-*.ts` por bloque. Esta RF no agrega rutas: no suma casos ni públicas.
-- `01-spec-RF-10.md` §3 NO, `01-spec-RF-11.md` §3 NO, `01-spec-RF-12.md` §3 NO y `01-spec-RF-17.md` §3 NO dejan la regla de
-  solo lectura a esta RF (`→ #18 RF-13`): está en el SÍ. `01-spec-RF-27.md` S6 da por hecho que las preferencias de avisos
-  siguen editables con la cuenta suspendida: esta spec lo mide en C4.
+  equipo (→ #18 RF-13 · Spec §1.4, bloque 5)». Rutas de equipo tras el bloque 4 (su §4, fila `rutas.ts`): `POST team`,
+  `PATCH team/:id`, `DELETE team/:id`, `POST team/:id/reset-link`, `POST team/invitations/:id/resend`,
+  `DELETE team/invitations/:id`; `POST team/:id/reset-password` deja de existir. Su lógica vive en
+  `capabase_core/src/cuentas/invitaciones.ts` y `capabase.ts` solo cablea.
+- Spec §1.2 · **RF-03** y `01-spec-RF-03.md` §3: tabla `RUTAS` de `capabase_core/src/api/rutas.ts` (`metodo`, `patron` sin
+  `/` inicial, `sesion`, `operador?`) y matriz con un `casos-*.ts` por bloque. Esta RF no agrega rutas: no suma casos ni
+  públicas.
+- Spec §1.7 · **RF-27** y `01-spec-RF-27.md` §3 (`PUT notifications/preferences` con `{ correo: { <evento>: boolean } }`)
+  y su S6 (con la cuenta suspendida las preferencias siguen editables: esta spec lo mide en C4).
+- Grep `→ #18 RF-13` en las demás specs: `01-spec-RF-08.md` §3 NO, `01-spec-RF-10.md` §3 NO, `01-spec-RF-11.md` §3 NO,
+  `01-spec-RF-12.md` §3 NO, `01-spec-RF-17.md` §3 NO y `01-spec-RF-27.md` §3 NO dejan la regla de solo lectura a esta RF:
+  está en el SÍ. `01-spec-INT-1.md` cita C1, C3, C6, C8, C9 y C10 de esta spec: la numeración se conserva.
 - **Respuestas** del responsable (`issue.md` §Respuestas), que mandan sobre la versión anterior de esta spec:
-  - línea 35, «Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec»: RF-13 **P1** (anular una
+  - `issue.md:35`, «Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec»: RF-13 **P1** (anular una
     invitación pendiente sigue disponible: C4), **P2** y **P3** (el orden frente al 403 de rol y a los 402 de RF-12 no se
-    fija: §3 NO) y **P4** (borrar un trabajo suelto también responde 402: C1).
-  - INT-1 · P3 (línea 24): las rutas del operador llevan la marca `operador: true` en `RUTAS`; C1 las deja fuera.
-  - INT-1 · P8 (línea 29): desde el bloque 2, `capabase.ts` crece solo con cableado, sin lógica propia: C10.
-  - INT-1 · P5 (línea 26): `core.test.ts` y `privacidad.test.ts` solo tienen que pasar en verde (C9 ya mide solo eso).
-  - RF-06 · P1 (línea 32): las cuentas nuevas nacen sin verificar; por eso la partida «E» marca al admin verificado.
-  - RF-25 · P2 (línea 34): dar de baja la empresa borra también su suscripción; lo construye la baja (RF-25/RF-11), no esta
-    RF: C5 solo mide que la baja sigue disponible estando suspendida.
+    fija: §3 NO y S5) y **P4** (borrar un trabajo suelto también responde 402: C1).
+  - INT-1 · P3 (`issue.md:24`): las rutas del operador llevan la marca `operador: true` en `RUTAS`; C1 las deja fuera.
+  - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado, sin lógica propia: C10.
+  - INT-1 · P5 (`issue.md:26`): `core.test.ts` y `privacidad.test.ts` solo tienen que pasar en verde (C9 mide solo eso).
+  - RF-06 · P1 (`issue.md:32`): las cuentas nuevas nacen sin verificar; por eso la partida «E» marca al admin verificado.
+  - RF-25 · P2 (`issue.md:34`): dar de baja la empresa borra también su suscripción; lo construye la baja (RF-11, RF-25),
+    no esta RF: C5 solo mide que la baja sigue disponible estando suspendida.
+  - Segunda ronda, RF-27 · P1 (`issue.md:42`): `trabajo_listo` es `apagable: true`; el `PUT` de C4 que lo apaga es válido.
+  - Segunda ronda, RF-08 · P1 (`issue.md:44`): invitaciones por correo y empresa; no cambia esta RF (la partida E usa una
+    sola empresa).
+  - Segunda ronda, `issue.md:49` («se acepta el supuesto» para las demás): esta spec no tenía preguntas en esa ronda.
 - Diseño de apoyo (no es la Spec; el issue lo da como supuesto; si choca, manda la Spec):
   `capa_estructura_sass/01-diseno-construccion.md` §7.2 (tabla de estados: `suspendida` = «ver, descargar y exportar;
   ajustes, equipo (solo quitar) y plan»; «toda mutación de `jobs`, `catalogs`, `templates` y `team` (salvo quitar
-  miembros) responde 402») y §16 («Exportar y borrar siguen funcionando también en cuentas suspendidas»: borrar un
-  trabajo suelto queda bloqueado por la Spec y la Respuesta P4; la baja completa sigue, C5).
-- Código medido (FA-48, esta vuelta): `capabase_core/src/plataforma/` no existe aún (Glob: solo `src/api/handler.ts` entre
-  las carpetas nuevas); Grep de `suspendida`, `HttpError(402` y del literal sobre `capabase_core/src`: sin coincidencias.
+  miembros) responde 402») y §16 (línea 624, «Exportar y borrar siguen funcionando también en cuentas suspendidas»:
+  borrar un trabajo suelto queda bloqueado por la Spec y la Respuesta P4; la baja completa sigue, C5).
+- Código medido (FA-48, esta vuelta; la tanda está en fase de specs y nada se construyó): `capabase_core/src/plataforma/`
+  no existe (Glob de `capabase_core/src/**/*.ts`: sin `plataforma/`, `cuentas/`, `datos/` ni `avisos/`); Grep de
+  `suspendida|HttpError\(402|Tu cuenta está suspendida` sobre `capabase_core/src`: sin coincidencias.
   `capabase_core/src/util/misc.ts:76-80` (`HttpError(status, message, code)`), `capabase_core/src/api/handler.ts:228` (un
-  `HttpError` sale como `{ error, code }` con su status) y `capabase_core/src/engine/capabase.ts` (cada mutación de los
-  cuatro grupos es un método del motor con `requireRole`: `createJob` 520, `updateJob` 561, `deleteJob` 576, `addFiles`
-  613, `process` 784, `approve` 974, `regenerate` 995, `cancel` 1014, `feedback` 1161, `compare` 1168,
-  `createCatalogItem` 419, `updateCatalogItem` 427, `deleteCatalogItem` 443, `invite` 321; `removeMember` 357,
-  `updateSettings` 366 y `deleteOrg` 1363 siguen libres).
+  `HttpError` sale como `{ error, code }` con su status) y `capabase_core/src/engine/capabase.ts`, donde cada mutación
+  de los cuatro grupos es un método del motor: `invite` 321, `setRole` 334, `resetMemberPassword` 346 (RF-08 lo
+  reemplaza por `reset-link`), `createCatalogItem` 419, `updateCatalogItem` 427, `deleteCatalogItem` 443, `createJob`
+  520, `updateJob` 561, `deleteJob` 576, `addFiles` 613, `removeFile` 643, `importFromFolder` 692, `process` 784,
+  `reviewFields` 916, `approve` 974, `regenerate` 995, `cancel` 1014, `feedback` 1161, `compare` 1168, `setTemplateDocx`
+  1261, `resetTemplateDocx` 1278; `updateProfile` 299, `removeMember` 357, `updateSettings` 366 y `deleteOrg` 1363
+  siguen libres. En `handler.ts:132-136` y `:207-212` el handler lee el formulario (y responde 400 si falta el archivo)
+  antes de llamar al motor.
 - ADR-002 (lo común va al núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (datos
   inventados, nunca `idea_base/`) · RO-45 (`.data/` nunca se sube).
 - Skill `reglas-proyecto`: prueba del núcleo en `capabase_core/test/` (gana sobre los tests co-ubicados de la skill
@@ -75,8 +89,8 @@ datos (RN-02), y la regla vive en un solo lugar del núcleo. Solo motor y prueba
   - equipo: las de `team` salvo `DELETE team/:id` y `DELETE team/invitations/:id` (`POST team`, `PATCH team/:id`,
     `POST team/:id/reset-link`, `POST team/invitations/:id/resend`).
 - El 402 sale con la sesión válida y un rol que alcanza para la acción, sin importar el estado del trabajo (p. ej. un
-  trabajo ya `generada`) ni el contenido del cuerpo, salvo lo que el handler necesita leer antes del motor (el archivo de
-  un formulario).
+  trabajo ya `generada`) ni el contenido del cuerpo, salvo lo que el handler ya lee antes del motor (el archivo de un
+  formulario).
 - Una mutación rechazada no envía correos ni avisos (`reset-link`, `resend` y `POST team` no llaman a `Correo.enviar`).
 - Con la cuenta `suspendida` siguen respondiendo como hoy: toda ruta GET (ver, descargar archivos y salidas,
   `GET org/export`, `GET account`, `GET plans`), `PATCH settings` (ajustes), `PATCH auth/profile`,
@@ -88,10 +102,10 @@ datos (RN-02), y la regla vive en un solo lugar del núcleo. Solo motor y prueba
 - La regla vive en el motor, no en el handler: llamar al método del motor directamente (sin pasar por `createHandlers`)
   con una sesión de una empresa suspendida rechaza igual.
 - La regla y su texto están en un solo lugar: un módulo nuevo `capabase_core/src/plataforma/solo-lectura.ts` que lee el
-  estado por la puerta de RF-11 (`capabase_core/src/plataforma/suscripciones.ts`) y que las mutaciones de los cuatro
-  grupos llaman; el texto literal aparece una sola vez en `capabase_core/src` (la franja `suspendida` de RF-11 lo
-  importa en vez de repetirlo); `capabase.ts` solo agrega la llamada al empezar cada método, sin comparar el estado ni
-  lanzar el 402 él mismo (Respuesta INT-1 · P8).
+  estado por la puerta de RF-11 (`capabase_core/src/plataforma/suscripciones.ts`, sin abrir la colección él mismo) y que
+  las mutaciones de los cuatro grupos llaman; el texto literal aparece una sola vez en `capabase_core/src` (la franja
+  `suspendida` de RF-11 lo importa en vez de repetirlo); `capabase.ts` solo agrega la llamada al empezar cada método, sin
+  comparar el estado ni lanzar el 402 él mismo (Respuesta INT-1 · P8).
 
 **NO**
 - La colección `suscripciones`, sus estados, `GET account` y la franja `suspendida` (→ #18 RF-11 · Spec §1.4,
@@ -103,15 +117,14 @@ datos (RN-02), y la regla vive en un solo lugar del núcleo. Solo motor y prueba
   403 «Confirma tu correo para continuar» (→ #18 RF-06 · Spec §1.3, `01-spec-RF-06.md` §3 SÍ, bloque 4).
 - Fijar el orden entre el 402 `cuenta_suspendida`, el 403 de rol, el 403 de correo sin verificar y los 402 de RF-12 cuando
   se cumplen a la vez: ningún Cn lo fija y las pruebas usan un rol que alcanza, un admin verificado y una empresa bajo sus
-  límites (Respuesta RF-13 · P2 y P3: se acepta el supuesto).
+  límites (Respuesta RF-13 · P2 y P3: se acepta el supuesto, S5).
 - La sesión de soporte de solo lectura (→ #18 RF-17 · Spec §1.5 · `01-spec-RF-17.md` §3 SÍ, bloque 7): es otra regla (rol
   efectivo lector), no esta.
 - Rutas de perfil de facturación y de plan (`account/billing-profile`, `account/subscribe`, `account/change-plan`…: Spec
   §1.6, tanda B sin número de issue): no existen aún; como no son de los cuatro grupos, esta regla no las toca.
 - Detener los procesos de un trabajo que ya estaban en curso al suspender, ni la purga de retención actual (no son una
   petición de la persona; la purga no es «por falta de pago»).
-- Que `DELETE org` borre la suscripción y lo demás de la empresa (Respuesta RF-25 · P2; lo construye la baja de RF-25 y
-  RF-11, no esta RF).
+- Que `DELETE org` borre la suscripción y lo demás de la empresa (Respuesta RF-25 · P2; lo construyen RF-11 y RF-25).
 - Pantallas: la franja y el manejo del 402 en la app de cada nicho (Spec §1.9 RF-40, tanda C sin número; el issue pide
   «Solo backend»). Métodos del SDK `capabase_core/src/client.ts` y `capabase_core/docs/CONTRATO-UI.md` (§8).
 - Rutas nuevas o cambios en `capabase_core/src/api/rutas.ts`, `capabase_core/src/api/handler.ts` y los `casos-*.ts` de la
@@ -157,7 +170,7 @@ con `Request` estándar. «402 de RF-13» = status 402 y cuerpo JSON igual (`toE
   `POST /api/jobs/<id>/feedback` y `POST /api/jobs/<id>/compare`; la lista llamada incluye las 24 rutas de §3 SÍ (con los
   bloques 1 y 4 construidos); una ruta de esa lista para la que la prueba no tiene ids ni cuerpo hace fallar la prueba; la
   foto de E es igual (`toEqual`) a la de antes (el trabajo sigue en `jobs`); y el doble de correo no se llamó
-  · **Respuesta:** issue.md §Respuestas RF-13 · P4 (línea 35: se acepta S3) e INT-1 · P3 (línea 24)
+  · **Respuesta:** issue.md §Respuestas RF-13 · P4 (`issue.md:35`: se acepta S3) e INT-1 · P3 (`issue.md:24`)
   · **Verifica:** `capabase_core/test/solo-lectura.test.ts` › «C1 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402»
 - **C2** · Dado E suspendida y la sesión de `editor@prueba.test` · Cuando llama `POST /api/jobs` con
   `{ "templateId": "<la plantilla fija>" }` y `POST /api/catalogs/<mantenedor>` con un ítem válido · Entonces ambas
@@ -176,7 +189,8 @@ con `Request` estándar. «402 de RF-13» = status 402 y cuerpo JSON igual (`toE
   `DELETE /api/team/invitations/<id de la invitación>` y `DELETE /api/team/<id del editor>` · Entonces las cinco
   responden 200 (ninguna con `code: "cuenta_suspendida"`); después `GET /api/settings` trae `name: "Empresa Prueba Dos"`
   y `GET /api/team` ya no trae al editor en `miembros` ni a `pendiente@prueba.test` en `invitaciones`
-  · **Respuesta:** issue.md §Respuestas RF-13 · P1 (línea 35: se acepta S2, anular una invitación es «quitar miembros»)
+  · **Respuesta:** issue.md §Respuestas RF-13 · P1 (`issue.md:35`: se acepta S2, anular una invitación es «quitar
+  miembros») y RF-27 · P1 (`issue.md:42`: `trabajo_listo` se puede apagar)
   · **Verifica:** `capabase_core/test/solo-lectura.test.ts` › «C4 · ajustes, perfil, avisos y quitar personas siguen»
 - **C5** · Dado E suspendida y la sesión del admin · Cuando llama `DELETE /api/org` con
   `{ "confirmacion": "Empresa Prueba" }` · Entonces responde 200 `{ "ok": true }` y `orgs` ya no tiene la empresa
@@ -201,12 +215,13 @@ con `Request` estándar. «402 de RF-13» = status 402 y cuerpo JSON igual (`toE
 - **C9** · Dado el cambio completo · Cuando se corren `pnpm --filter @capabase/core test` y
   `pnpm --filter capausuario_nicho_juridico test` desde la raíz · Entonces ambos terminan con código 0 (las cuentas de las
   pruebas existentes quedan en `prueba` y siguen pudiendo mutar)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P5 (`issue.md:26`: `core.test.ts` y `privacidad.test.ts` solo deben pasar en verde)
   · **Verifica:** los dos comandos (antes, `test -d node_modules || pnpm install --frozen-lockfile`; skill `reglas-proyecto`)
 - **C10** · Dado el cambio construido · Cuando se corre desde la raíz
   `grep -cE "HttpError\(402|[\"']suspendida[\"']" capabase_core/src/engine/capabase.ts` · Entonces imprime `0`
   (`capabase.ts` no compara el estado ni lanza el 402: solo llama a `plataforma/solo-lectura.ts`; hoy también imprime `0`,
   medido con Grep sobre `capabase_core/src`)
-  · **Respuesta:** issue.md §Respuestas INT-1 · P8 (línea 29: `capabase.ts` crece solo con cableado)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P8 (`issue.md:29`: `capabase.ts` crece solo con cableado)
   · **Verifica:** el comando (grep y no vitest: mide dónde vive la lógica, no un comportamiento)
 
 Camino de error y Regla D: el camino de error es el 402 de RF-13 con su texto literal (C1, C2, C7). No hay pantalla en
@@ -214,10 +229,10 @@ esta RF: el feedback de progreso no aplica.
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** esta RF no escribe en la base: solo lee el estado de la suscripción en cada mutación de los cuatro
-  grupos. Una lectura por `plataforma/suscripciones.ts` de una empresa sin suscripción la crea en `prueba` (RF-11 C12):
-  esa escritura es de RF-11, y en producción ocurre en la primera mutación de cada empresa existente si antes nadie pidió
-  `GET account`. Ninguna prueba escribe en una base real ni llama al orquestador: `MemoryStore`, carpeta temporal y
-  correo doble, con datos inventados (RO-86, RO-45).
+  grupos. Una lectura por `plataforma/suscripciones.ts` de una empresa sin suscripción la crea en `prueba` (RF-11 C12, S3
+  de `01-spec-RF-11.md`): esa escritura es de RF-11, y en producción ocurre en la primera mutación de cada empresa
+  existente si antes nadie pidió `GET account`. No escribe en ningún orquestador. Ninguna prueba escribe en una base real
+  ni llama al orquestador: `MemoryStore`, carpeta temporal y correo doble, con datos inventados (RO-86, RO-45).
 - **Riesgo de servicio:** un error en la regla deja a todas las empresas sin poder crear trabajos (402 o 500 en cada
   mutación). En esta tanda ninguna empresa real queda `suspendida` (solo la consola de RF-16 o la tanda B cambian el
   estado), y C6 y C9 comprueban que `prueba`, `activa` y `pago_pendiente` siguen mutando.
@@ -231,19 +246,24 @@ esta RF: el feedback de progreso no aplica.
   C8 dependen de RF-11 en el mismo bloque (`GET account`, la colección y la franja); C1 depende de la marca `operador`
   del tipo de `RUTAS` (RF-03, bloque 1).
 - **Choque a cuidar en el bloque 5:** la franja `suspendida` de RF-11 (su C7) usa el mismo texto; C8 exige que esté
-  escrito una sola vez, así que `plataforma/cuenta.ts` lo importa de `solo-lectura.ts`. No cambia ningún criterio de RF-11.
+  escrito una sola vez, así que `plataforma/cuenta.ts` lo importa de `solo-lectura.ts` (`01-spec-RF-11.md` §6 ya lo
+  prevé). No cambia ningún criterio de RF-11. `solo-lectura.ts` no abre `suscripciones` directo (RF-11 C14).
 - **S1** · Campos del registro de suscripción `estado` y `suspendidaPor`: `01-spec-RF-11.md` §3 SÍ y diseño §3.
 - **S2** · Lo que no es de los cuatro grupos sigue sin cambios (sesiones, contraseña, verificación, avisos, ajustes,
-  perfil, `DELETE org`): RF-13 nombra solo esos cuatro y lista «ajustes, perfil de facturación y plan» entre lo que sigue.
-- **S3** · El 402 no depende del estado del trabajo ni del cuerpo (§3 SÍ): RF-13 dice «toda mutación … responde 402» sin
-  excepciones por estado.
+  perfil, `DELETE org`) y anular una invitación cuenta como «quitar miembros»: RF-13 nombra solo esos cuatro grupos y
+  lista «ajustes, perfil de facturación y plan» entre lo que sigue; aceptado (`issue.md:35`, RF-13 · P1).
+- **S3** · El 402 no depende del estado del trabajo ni del cuerpo (§3 SÍ), y borrar un trabajo suelto también responde
+  402: RF-13 dice «toda mutación … responde 402» sin excepciones; aceptado (`issue.md:35`, RF-13 · P4).
 - **S4** · Solo `estado: "suspendida"` bloquea; `prueba` con `pruebaHasta` ya pasado sigue mutando hasta que la tarea
   `prueba` de la tanda B la suspenda (`01-spec-RF-11.md` S6).
+- **S5** · El orden entre el 402 `cuenta_suspendida`, el 403 de rol, el 403 de correo sin verificar y los 402 de RF-12 no
+  se fija (ningún Cn lo mide); aceptado (`issue.md:35`, RF-13 · P2 y P3). `01-spec-RF-12.md` cita este supuesto.
 
 ## 7. Preguntas abiertas
-- Ninguna. Las cuatro de la versión anterior (P1 anular invitación, P2 orden frente al 403 de rol, P3 orden frente a
+- Ninguna. Las cuatro de la primera versión (P1 anular invitación, P2 orden frente al 403 de rol, P3 orden frente a
   `limite_trabajos`, P4 borrar un trabajo suelto) quedaron respondidas en `issue.md` §Respuestas, línea 35 («se acepta el
-  supuesto»), y están aplicadas en C4, §3 NO y C1.
+  supuesto»), y están aplicadas en C4, C1, §3 NO y S2, S3 y S5. La segunda ronda (`issue.md:38-49`) no traía preguntas de
+  esta RF; RF-27 · P1 (`issue.md:42`) confirma el evento que usa C4.
 
 ## 8. Fuera de la Spec
 - Una fila de bitácora por cada mutación rechazada: la Spec no la pide.

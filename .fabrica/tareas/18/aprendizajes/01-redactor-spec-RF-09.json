@@ -3,22 +3,19 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T14:40:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (primera y segunda ronda)", "util": "si" },
       { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "versión anterior completa", "util": "si" },
       { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.3 (líneas 50-60)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3 línea 94 y §6 (líneas 170-189)", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "líneas 110-123", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "deleteOrg, líneas 1359-1385", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "reescrita: S6, S9, C19", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "S4 y C11", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "SÍ, S1, P8", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-02.md", "seccion": "S5 y C11", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "lista blanca", "util": "parcial" }
+      { "ruta": "capabase_core/src/store/store.ts", "seccion": "Collection (update, remove)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "Grep de RF-09 y tokens.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "Grep de RF-09 y tokens.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "Grep de RF-09 y tokens.ts", "util": "si" }
     ],
     "no_encontrado": [
       {
@@ -32,27 +29,29 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Dos decisiones del responsable (un solo token vigente por tipo y correo; 410 para token inexistente) viven solo en el issue, sin línea en Spec §1.3 RF-09.",
-      "sintoma": "La spec de RF-09 y las de RF-06 y RF-07 las aplican citando el issue, no la Spec.",
+      "resumen": "Las reglas de anulación (un token vigente por tipo y correo; la invitación, además por empresa), el 410 de un token inexistente y el conteo por hora que incluye anulados y fallidos viven solo en el issue, sin línea en Spec §1.3 RF-07 ni RF-09.",
+      "sintoma": "Las specs de RF-07, RF-08 y RF-09 las aplican citando issue.md §Respuestas, no la Spec.",
       "causa_raiz": "Las Respuestas del issue resuelven huecos de la Spec que nadie sube a docs/_md.",
-      "solucion": "Sumar a Spec §1.3 RF-09: «pedir un enlace nuevo anula los anteriores del mismo tipo y correo» y «un token inexistente o de otro tipo responde el mismo 410».",
+      "solucion": "Sumar a Spec §1.3 RF-09: «pedir un enlace nuevo anula los anteriores del mismo tipo y correo; la invitación, solo los de la misma empresa» y «un token inexistente o de otro tipo responde el mismo 410»; y a RF-07: «el máximo cuenta los enlaces creados en la hora, sea cual sea su resultado».",
       "firma": "spec/rf09-anulacion-y-410-inexistente",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-09", "RF-06", "RF-07", "RF-08"],
+      "reglas_relacionadas": ["RF-09", "RF-07", "RF-08"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 59, "extracto": "un token vencido o usado responde 410 con un mensaje que ofrece pedir otro" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 31, "extracto": "RF-09 · P5: pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 31, "extracto": "RF-09 · P5: pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 44, "extracto": "Para invitacion, crear un token anula solo los vigentes con el mismo correo y la misma empresa (oid)" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 43, "extracto": "cuenta los tokens recuperacion creados para ese correo normalizado en la hora móvil previa, sea cual sea el resultado" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C7, C8 y C14 de 01-spec-RF-09.md.",
+      "propuesta_verificacion": "C7, C8, C14, C18 y C19 de 01-spec-RF-09.md.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec ni el diseño dicen con qué base se arma un enlace sin CAPABASE_APP_URL (desarrollo).",
+      "resumen": "Ni la Spec ni el diseño dicen con qué base se arma un enlace sin CAPABASE_APP_URL (desarrollo).",
       "firma": "spec/app-url-sin-valor",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-09"],
@@ -67,19 +66,18 @@
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Una regla «la colección X se abre en un solo módulo» obliga a ese módulo a dar listar, anular y borrar: si no, las specs hermanas la rompen sin saberlo.",
-      "sintoma": "C13 de RF-09 exigía un solo módulo para tokens, pero RF-08 (pendientes, anular) y la baja necesitaban consultar la colección y la spec no les daba funciones.",
-      "causa_raiz": "La spec del módulo común se escribió solo con lo que pide su RF, no con lo que necesitan quienes lo usan.",
-      "solucion": "La spec reescrita agrega listTokens, revokeTokens y deleteOrgTokens con sus criterios (C15, C16).",
-      "firma": "spec/modulo-unico-necesita-api-completa",
+      "resumen": "En una tanda, la spec de un módulo común debe leer las Respuestas dirigidas a las RF que lo usan, no solo las suyas: una respuesta a RF-07 (contar tokens por hora, incluidos los anulados) exigió una función nueva en el módulo de RF-09.",
+      "sintoma": "La Respuesta RF-07 · P1 pide contar tokens anulados y usados, pero RF-09 C13 impide abrir la colección fuera de auth/tokens.ts y listTokens solo devuelve vigentes; sin countTokens en RF-09, RF-07 rompía C13 o quedaba sin cómo contar.",
+      "causa_raiz": "La reescritura por Respuestas se hace por RF y en paralelo; la respuesta nombra a la RF que consume, no al módulo que la sostiene.",
+      "solucion": "La spec de RF-09 suma countTokens (C19) y un supuesto (S14) para que el constructor del bloque deje una sola función si RF-07 nombra otra.",
+      "firma": "spec/modulo-comun-lee-respuestas-de-hermanas",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "linea": 54, "extracto": "GET team responde { miembros, invitaciones }: ... las invitaciones pendientes" },
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 96, "extracto": "Crear, leer o consumir tokens por fuera de capabase_core/src/auth/tokens.ts" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 43, "extracto": "RF-07 · P1: sí cuenta. El máximo de 3 por correo por hora cuenta los tokens recuperacion creados" }
       ],
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C13 de 01-spec-RF-09.md (grep de la colección en capabase_core/src).",
+      "propuesta_verificacion": "C13 y C19 de 01-spec-RF-09.md.",
       "severidad": "media",
       "confianza": "medida"
     },

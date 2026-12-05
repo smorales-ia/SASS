@@ -3,24 +3,29 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T15:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (líneas 18-35)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas RF-12 · P1…P5, RF-13 · P3, INT-1 · P8", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.4 (RF-10…RF-13)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, dos rondas (líneas 18-49)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas de la segunda ronda", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN), §1.4 (RF-10…RF-13)", "util": "si" },
       { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.4, RF-12", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-10.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3, C10, C12, C14, S3, S7", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3, §4, C7, C12, S3", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "S5, P3", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "lista blanca, C1, C10", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "C6 (sesión de 14 días)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "§3, C9, C15 (citan RF-12 C6, C7, C10)", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "317-332, 520-582", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "96-172, 226-228", "util": "si" },
-      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "76-80 (HttpError)", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "S9, nota para una hermana (línea 259)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-02.md", "seccion": "C11, S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-09.md", "seccion": "§3 SÍ (listTokens), C13, S6, S11", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3, §4, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-10.md", "seccion": "§3, §4, C2, C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3, §4, C9, C10, C14, S3, S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "§3 NO (línea 104)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C9 (cita RF-12 C6, C7), línea 352", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "317-332, 515-582", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "96-175, 226-228", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "76-77 (HttpError)", "util": "si" },
+      { "ruta": "capabase_core/test/api.test.ts", "seccion": "1-50 (armado del Capabase)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
     ],
     "no_encontrado": []
   },
@@ -45,17 +50,18 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-12 no dice si una invitación vencida cuenta como pendiente para miembros. Resuelto en el issue #18 (no cuenta, como lista GET team); la Spec sigue sin la línea.",
+      "resumen": "RF-12 no dice si una invitación vencida o la de otra empresa al mismo correo cambian el conteo de miembros. Resuelto en el issue #18; la Spec sigue sin la línea.",
       "firma": "spec/limite-miembros-invitacion-vencida",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-08", "RF-12"],
+      "reglas_relacionadas": ["RF-08", "RF-12", "RN-01"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 67, "extracto": "Invitar por sobre miembros (personas + invitaciones pendientes) responde 402 limite_miembros" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 44, "extracto": "Una invitación de otra empresa nunca anula ni cambia la de A" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/limites.test.ts › C12 (invitación de hace 8 días no ocupa cupo).",
+      "propuesta_verificacion": "capabase_core/test/limites.test.ts › C12 y C15.",
       "severidad": "baja",
       "confianza": "medida"
     },
@@ -79,34 +85,36 @@
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "Al reescribir una spec de tanda con respuestas, conservar la numeración C1..Cn y agregar los nuevos al final: la spec de integración ya cita los Cn por número.",
-      "firma": "spec/tanda-respuestas-conservar-numeracion",
+      "resumen": "Al reescribir una spec de tanda, leer las «notas para una hermana» de las demás specs: RF-03 corregía lo que la versión anterior de RF-12 decía de users (global, no por empresa).",
+      "firma": "spec/tanda-notas-entre-hermanas",
       "alcance": "factory",
       "candidata_fabrica": true,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 183, "extracto": "· **Integración:** estados (une RF-12 C6, C7 · RF-08 C14 · RF-10 semilla `inicial` · RF-11 C3, C10)" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 259, "extracto": "Nota para una hermana: 01-spec-RF-12.md §2 dice que users es colección por empresa medida por la lista blanca" }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep «Nota para una hermana.*01-spec-<RF>» en .fabrica/tareas/<T>/01-spec-*.md antes de reescribir <RF>.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-05",
       "tipo": "leccion",
-      "resumen": "Una respuesta «se acepta el supuesto» puede caer sobre una pregunta sin S propio (RF-12 · P5): el supuesto vigente es el de la spec hermana que la pregunta nombra.",
-      "firma": "spec/respuesta-supuesto-de-spec-hermana",
+      "resumen": "En una tanda, una respuesta a la pregunta de otra RF (RF-08 · P1) puede cambiar un conteo de esta: se aplica como Cn nuevo al final, sin renumerar los que INT-1 ya cita.",
+      "firma": "spec/tanda-respuestas-conservar-numeracion",
       "alcance": "factory",
       "candidata_fabrica": true,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/tanda.md", "linea": 110, "extracto": "RF-12 · P5 · ¿Qué límites aplican a una empresa creada antes de esta tanda, sin suscripción? · Bloquea: no (es de RF-11 …)" }
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 244, "extracto": "· **Integración:** estados (une RF-12 C6, C7 · RF-08 C14 · RF-10 semilla `inicial` · RF-11 C3, C10)" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 44 }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

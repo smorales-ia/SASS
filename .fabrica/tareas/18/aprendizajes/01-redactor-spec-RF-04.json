@@ -3,34 +3,45 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T14:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.3 (RN-01, RF-03, RF-04)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "§4, §7 P1–P8", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 RUTAS y casos-*.ts", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-05.md", "seccion": "S6 (PRIVACIDAD.md §3 a RF-04)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "S2, S3 (token de operador sin sid)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.3 RF-04 (línea 54)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (dos rondas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "versión anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-05.md", "seccion": "§3, §4, C12, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§4 PRIVACIDAD.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "une RF-04 Cn", "util": "si" },
       { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §3, §7", "util": "si" },
-      { "ruta": "capabase_core/src/auth/auth.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "auth, equipo, deleteOrg", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" }
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "auth, equipo, deleteOrg (Grep)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "logout, 401, IP (Grep)", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Dar de baja la empresa borra los registros de sesiones de sus usuarios?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.3 RF-04", "§1.7 RF-28"],
-        "respuesta_hallada_en": ".fabrica/tareas/18/issue.md §Respuestas RF-25 · P2"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_tomada",
-      "resumen": "El responsable decidió que la baja de la empresa borra sus sesiones; la Spec §1.3 RF-04 aún no lo dice.",
+      "resumen": "El responsable fijó el texto de PRIVACIDAD.md §3 para las sesiones en servidor y que lo corrige RF-04, no INT-1.",
+      "firma": "spec/privacidad-tokens-de-sesion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04", "RF-05"],
+      "evidencia": [
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 50, "extracto": "El servidor no guarda una lista de tokens" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 39, "extracto": "RF-05 · P1: lo corrige RF-04 en su bloque ... el servidor guarda un registro por sesión en `sesiones`, sin el token" }
+      ],
+      "solucion": "01-spec-RF-04.md §3 SÍ y C24 miden las frases «un registro por sesión» y «no esté revocada ni vencida».",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C24 de 01-spec-RF-04.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec §1.3 RF-04 no dice que la baja de la empresa borre sus sesiones; lo decidió la Respuesta RF-25 · P2 y falta llevarlo a la Spec.",
       "firma": "spec/sesiones-baja-empresa",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-04", "RF-25", "RF-28"],
@@ -38,7 +49,7 @@
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 54, "extracto": "RF-04 Sesiones en servidor: no menciona la baja de la empresa" },
         { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "RF-25 · P2: dar de baja la empresa borra también sus avisos, sesiones, tokens, suscripción e invitaciones" }
       ],
-      "solucion": "01-spec-RF-04.md C22: tras DELETE org no queda ningún registro de sesiones con el oid de la empresa.",
+      "solucion": "01-spec-RF-04.md C22; sumar la frase a RF-04 o a la regla de baja en la Spec.",
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
       "propuesta_verificacion": "capabase_core/test/sesiones.test.ts C22",
@@ -46,42 +57,22 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-02",
-      "tipo": "leccion",
-      "resumen": "Una spec de un bloque temprano que endurece una primitiva compartida (verifyToken exige sid) rompe a un bloque posterior que la reutiliza (token de operador de RF-14).",
-      "firma": "factory/tanda-primitiva-compartida",
-      "alcance": "factory",
-      "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-04", "RF-14"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 248, "extracto": "Sesión de operador = token firmado con el secreto del motor que lleva el id del operador ... No usa sesiones" },
-        { "ruta": "capabase_core/src/auth/auth.ts", "linea": 37, "extracto": "export function verifyToken(token, secret): TokenPayload | null" }
-      ],
-      "solucion": "La regla «trae sid» se mueve a auth/sesiones.ts y verifyToken queda genérico (S10 de la spec).",
-      "prevencion": "skill spec-factory §Tanda: antes de cambiar una función compartida, Grep de su nombre en las specs hermanas de la tanda.",
-      "destino_sugerido": "ampliar_regla",
-      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Al reescribir una spec de tanda con Respuestas, los Cn que cita la spec de integración conservan su número y los nuevos van al final.",
-      "firma": "factory/tanda-numeracion-estable",
+      "resumen": "Un criterio que busca una frase en un .md con saltos de línea a 120 columnas falla con grep si la frase cae partida; se junta el archivo con tr antes de buscar.",
+      "firma": "factory/grep-frase-md-envuelto",
       "alcance": "factory",
       "candidata_fabrica": true,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 131, "extracto": "une RF-08 C17 · RF-07 C6 · RF-04 C8, C15 · RF-25 C9 · RF-29 C2, C3" }
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 50, "extracto": "El servidor no guarda una lista de tokens: un token vale mientras (la frase sigue en la línea 51)" }
       ],
-      "solucion": "C1..C19 de RF-04 mantienen su sentido; los nuevos son C20..C24.",
-      "prevencion": "skill spec-factory §Respuestas: en una tanda, Grep «RF-xx C» en las demás specs antes de renumerar.",
+      "solucion": "C24 usa tr -s '\\n ' ' ' < archivo | grep -c \"<frase>\".",
+      "prevencion": "skill spec-factory §Criterios: un grep de una frase de varias palabras en un .md se corre sobre el archivo juntado en una línea.",
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "medida"
+      "confianza": "inferida"
     }
   ]
 }

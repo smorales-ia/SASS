@@ -3,20 +3,21 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:20:00Z",
+  "fecha": "2026-12-05T18:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas (líneas 18-35)", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.4 (líneas 61-69)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas, primera ronda (líneas 18-35) y segunda ronda (38-49)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 y §1.4 (líneas 28-69)", "util": "si" },
       { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "seccion": "versión anterior completa", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 SÍ y NO, §4 (marca operador, casos-*.ts)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "§3 NO, S6", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3, §4", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-06.md", "seccion": "correoVerificado", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas RF-13 P1-P4 e INT-1", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "firmas de los métodos de mutación (Grep)", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3, §4, §6 (C7, C14, S3)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§2, §3 NO, §4 (rutas de equipo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "§3 (RUTAS y 43 rutas con sesión)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "seccion": "PUT notifications/preferences y S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "firmas de los métodos de mutación (Grep)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 95-229", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "línea 624", "util": "si" }
     ],
     "no_encontrado": []
   },
@@ -24,17 +25,16 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_tomada",
-      "resumen": "«Se acepta el supuesto» cerró RF-13 P1-P4: anular invitación sigue, borrar un trabajo suelto da 402 y el orden de errores no se fija (C1, C4, §3 NO).",
-      "firma": "spec/solo-lectura-respuestas-aplicadas",
+      "resumen": "La segunda ronda de Respuestas no trae preguntas de RF-13; la reescritura conserva C1-C10 (INT-1 los cita) y suma S5, que 01-spec-RF-12.md ya citaba sin existir.",
+      "firma": "spec/solo-lectura-segunda-ronda-s5",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-13", "RF-12", "RN-02"],
+      "reglas_relacionadas": ["RF-13", "RF-12"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 35, "extracto": "Todas las demás preguntas: se acepta el supuesto (S) que trae cada spec." },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 68, "extracto": "toda mutación de trabajos, mantenedores, plantillas y equipo (salvo quitar miembros) responde 402 cuenta_suspendida" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "linea": 28, "extracto": "Spec §1.4 · RF-13 y `01-spec-RF-13.md` S5 (el orden frente a los 402 de RF-12 no se fija)." },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 49, "extracto": "Todas las demás preguntas abiertas de esta segunda ronda: se acepta el supuesto (S) que trae cada spec." }
       ],
       "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/solo-lectura.test.ts › C1 (DELETE jobs/:id responde 402) y C4 (DELETE team/invitations/:id responde 200).",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     },
@@ -58,7 +58,7 @@
     {
       "id": "redactor-spec-03",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Spec RF-13 dice «salvo quitar miembros» sin nombrar las invitaciones pendientes; la respuesta lo resolvió para la tanda, pero la Spec sigue sin la línea.",
+      "resumen": "Spec RF-13 dice «salvo quitar miembros» sin nombrar las invitaciones pendientes; la respuesta lo resolvió para la tanda (anular sigue), pero la Spec sigue sin la línea.",
       "firma": "spec/solo-lectura-anular-invitacion",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-13", "RF-12", "RF-08"],
@@ -75,17 +75,18 @@
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "«capabase.ts crece solo con cableado» (INT-1 P8) se mide con un grep negativo de la lógica propia sobre el archivo (HttpError(402 y el literal del estado → 0).",
-      "firma": "spec/cableado-medible-con-grep-negativo",
+      "resumen": "Al reescribir una spec de tanda, buscar con Grep las citas «01-spec-<RF>.md Sn/Cn» de las hermanas: RF-12 citaba un S5 que esta spec no tenía y INT-1 cita C1-C10 por número.",
+      "firma": "spec/tanda-citas-cruzadas-a-sn-cn",
       "alcance": "factory",
       "candidata_fabrica": true,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-13.md", "extracto": "C10 · grep -cE sobre capabase_core/src/engine/capabase.ts imprime 0" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "linea": 251, "extracto": "(RF-13 · P3 queda con su supuesto, `01-spec-RF-13.md` S5)." },
+        { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "linea": 303, "extracto": "RF-13 C1, C3, C6" }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C10 de 01-spec-RF-13.md.",
+      "propuesta_verificacion": "Grep «01-spec-<RF>.md S[0-9]» y «<RF> C[0-9]» en las demás specs de la tanda y comprobar que cada Sn/Cn citado existe.",
       "severidad": "baja",
       "confianza": "medida"
     }

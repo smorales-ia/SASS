@@ -2,7 +2,7 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-04`, reescrita con las Respuestas del issue)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-04`, reescrita con las dos rondas de Respuestas del issue)
 
 ## 1. Objetivo
 Cada entrada a la app (registro o ingreso) pasa a ser un registro en la colección `sesiones`, y el token firmado
@@ -17,30 +17,39 @@ privacidad): las pantallas son de la tanda C.
 - Spec §1.2 · **RF-03** (a) (la lista de endpoints sale del enrutador; un endpoint con sesión sin caso hace fallar la
   matriz) y su spec `01-spec-RF-03.md` §3 (`RUTAS` en `capabase_core/src/api/rutas.ts`; casos en
   `capabase_core/test/aislamiento/casos-*.ts`, un archivo por bloque).
-- Spec §1.3 · RF-05, RF-07, RF-08 · §1.5 · RF-14, RF-17 · §1.7 · RF-28, RF-30 · §1.9 · RF-38: solo para trazar el NO.
+- Spec §1.3 · RF-05, RF-07, RF-08 · §1.5 · RF-14, RF-16, RF-17 · §1.7 · RF-25, RF-28, RF-30 · §1.9 · RF-38: solo para trazar el NO.
 - Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
   §2 (sesiones viven en `auth/`), §3 (campos de `sesiones`), §5 (Pieza 2 · Sesiones), §14 (`POST auth/logout` revoca).
 - `capa_estructura_sass/04-prompts-v0.md` línea 75 (tipo `SesionActiva`) y línea 175 (la actual marcada «Esta sesión»).
-- `capabase_core/docs/PRIVACIDAD.md` §2, §3 (línea 50: «El servidor no guarda una lista de tokens») y §7 (baja):
-  dejan de ser ciertos con RF-04. `01-spec-RF-05.md` S6 deja la §3 de ese archivo a esta RF (supuesto aceptado).
-- Specs hermanas: `01-spec-RF-07.md` NO (llama a «revocar todas de un usuario» de `auth/sesiones.ts`),
+- `capabase_core/docs/PRIVACIDAD.md` §2 (tabla, sin fila de `sesiones`), §3 (líneas 49-51, «Tokens de sesión»: «El
+  servidor no guarda una lista de tokens») y §7 (baja, paso 2 sin `sesiones`): dejan de ser ciertos con RF-04 (medido).
+- Specs hermanas: `01-spec-RF-05.md` (mismo bloque; su NO deja aquí `PRIVACIDAD.md` §3 y su §4 toca solo el párrafo de
+  intentos de §2), `01-spec-RF-07.md` NO (llama a «revocar todas de un usuario» de `auth/sesiones.ts`),
   `01-spec-RF-14.md` S2 y S3 (el token de operador y el `challenge` también se firman con el secreto del motor y no usan
   `sesiones`), `01-spec-RF-17.md` §4 (amplía `auth/sesiones.ts` en el bloque 7 y repite el C18 de aquí),
-  `01-spec-RF-30.md` §4 (conecta el aviso `contrasena_cambiada`), `01-spec-INT-1.md` C2, C3, C8, C10, C11 (citan
-  RF-04 C3, C8, C12, C15, C17: esos números no cambian).
+  `01-spec-RF-30.md` §4 (conecta el aviso `contrasena_cambiada`), `01-spec-RF-25.md` §4 y `01-spec-RF-08.md` (también
+  editan `PRIVACIDAD.md`, en los bloques 3 y 4), `01-spec-INT-1.md` C2, C3, C8, C10, C11 y sus «une RF-04 C3, C8, C12,
+  C15, C17, C18, C20, C22» (esos números no cambian).
 - ADR-002 (todo en el núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (sin `idea_base/`).
 - Skill `reglas-proyecto`: `src/auth/**`, `src/api/**`, `src/engine/**` son riesgo alto; prueba del núcleo en `capabase_core/test/`.
 - Issue #18, Notas: «Los tokens anteriores sin sid dejan de valer: decirlo en el PR» · «capabase.ts delega … y no crece» ·
   «Sin dependencias nuevas: node:crypto y fetch».
-- **Respuestas** (issue §Respuestas): RF-25 · P2 (la baja borra `sesiones`; responde RF-04 P1) · INT-1 · P1 y P2
-  (`casos-sesiones.ts` en el §4 de RF-04; responde RF-04 P3) · INT-1 · P5 (`core.test.ts` y `privacidad.test.ts` salen
-  del diff de C19) · INT-1 · P8 (`capabase.ts` crece solo con cableado) · «Todas las demás preguntas: se acepta el
-  supuesto» (RF-04 P2 queda con `01-spec-RF-30.md`; RF-05 S6 deja `PRIVACIDAD.md` §3 aquí).
-- Código medido (FA-48): no existe nada de RF-04. `auth/auth.ts:21-25` (`TokenPayload` sin `sid`), `capabase.ts:257-259`
-  (`tokenFor` firma con `exp` fijo), `:284-293` (`session` sin registro), `:299-314` (`updateProfile` cambia la
-  contraseña sin revocar), `:357-364` (`removeMember`), `:1363-1385` (`deleteOrg` no conoce `sesiones`),
-  `handler.ts:77` (logout solo borra la cookie), `:83` (401 «Tu sesión terminó. Vuelve a entrar.»). Grep de
-  `["']sesiones["']` en `capabase_core/src`: sin coincidencias. `verifyToken` en `capabase.ts`: líneas 52 y 286.
+- **Respuestas, primera ronda** (issue §Respuestas): RF-25 · P2 (la baja borra `sesiones`; responde RF-04 P1; la Spec
+  §1.3 RF-04 no lo dice) · INT-1 · P1 y P2 (`casos-sesiones.ts` en el §4 de RF-04; responde RF-04 P3) · INT-1 · P5
+  (`core.test.ts` y `privacidad.test.ts` salen del diff de C19) · INT-1 · P8 (`capabase.ts` crece solo con cableado) ·
+  «Todas las demás preguntas: se acepta el supuesto» (RF-04 P2: el aviso queda con `01-spec-RF-30.md`).
+- **Respuestas, segunda ronda** (issue §Respuestas, «Segunda ronda»): **RF-05 · P1** — `PRIVACIDAD.md` lo corrige RF-04 en
+  su bloque (tabla de §2, §3 «Tokens de sesión» y §7; C24 lo mide); en §3 la frase «El servidor no guarda una lista de
+  tokens» se reemplaza por: el servidor guarda un registro por sesión en `sesiones`, sin el token, y un token vale
+  mientras su sesión exista y no esté revocada ni vencida. RF-05 toca solo el párrafo de `intentos` de §2; INT-1 no toca
+  `PRIVACIDAD.md`. **RF-08 · PRIVACIDAD** — el punto de §3 sobre contraseñas temporales es de RF-08. Ninguna otra
+  respuesta de la segunda ronda toca RF-04 (las de RF-07, RF-08 y RF-09 son de `tokens`; la de RF-16 · P1, de `cobros`).
+- Código medido (FA-48), sin cambios desde la versión anterior: no existe nada de RF-04. `auth/auth.ts:21-25`
+  (`TokenPayload` sin `sid`), `:31` `signToken`, `:37` `verifyToken`; `capabase.ts:257-259` (`tokenFor` firma con `exp`
+  fijo), `:261` `login(email, password, ip)`, `:284-293` (`session` sin registro), `:299-314` (`updateProfile` cambia la
+  contraseña sin revocar), `:357-364` (`removeMember`), `:1363` (`deleteOrg` no conoce `sesiones`); `handler.ts:60`
+  (IP de `x-forwarded-for`), `:77` (logout solo borra la cookie), `:83` (401 «Tu sesión terminó. Vuelve a entrar.»).
+  Grep de `["']sesiones["']` en `capabase_core/src`: sin coincidencias. `verifyToken` en `capabase.ts`: líneas 52 y 286.
 - Pedido: sin adjuntos.
 
 ## 3. Alcance
@@ -69,12 +78,19 @@ privacidad): las pantallas son de la tanda C.
 - La lógica de sesiones (crear el registro y su token, validarlo, listar, revocar, borrar) vive en un módulo nuevo
   `capabase_core/src/auth/sesiones.ts` (la colección `sesiones` se abre solo ahí); `capabase.ts` y `handler.ts` delegan
   en él y `capabase.ts` crece solo con cableado (Respuesta INT-1 · P8).
-- `capabase_core/docs/PRIVACIDAD.md`: §2 nombra la colección `sesiones` (IP y dispositivo), §3 deja de decir que el
-  servidor no guarda una lista de tokens y §7 dice que la baja borra las sesiones (supuesto RF-05 S6 aceptado).
+- `capabase_core/docs/PRIVACIDAD.md` (Respuesta RF-05 · P1, segunda ronda): §2 suma a la tabla una fila de la colección
+  `sesiones` (persona, empresa, fechas, IP y dispositivo resumido, sin el token); en §3, el punto «Tokens de sesión»
+  reemplaza «El servidor no guarda una lista de tokens: un token vale mientras su persona y su organización existan y
+  no haya vencido» por: el servidor guarda un registro por sesión en `sesiones`, sin el token, y un token vale mientras
+  su sesión exista y no esté revocada ni vencida; §7 dice que la baja borra las sesiones de la organización.
 
 **NO**
 - Límite de intentos en la colección `intentos` y su párrafo de `PRIVACIDAD.md` §2 (→ #18 RF-05 · Spec §1.3, mismo bloque 2,
-  `01-spec-RF-05.md` §3 SÍ). No se toca `loginAttempts` aquí.
+  `01-spec-RF-05.md` §3 SÍ y §4; Respuesta RF-05 · P1). No se toca `loginAttempts` aquí.
+- En `PRIVACIDAD.md` §3, el punto de las contraseñas temporales de invitación y restablecimiento (→ #18 RF-08 · Spec §1.3,
+  bloque 4; `issue.md:40`, Respuesta «RF-08 · PRIVACIDAD»); la fila de `avisos` en §2 y §7 (→ #18 RF-25 · Spec §1.7,
+  bloque 3, `01-spec-RF-25.md` §3 SÍ); los cobros y la bitácora de plataforma tras la baja (→ #18 RF-16 · Spec §1.5,
+  bloque 7; `issue.md:48`, Respuesta RF-16 · P1). Aquí solo la fila de `sesiones`, el punto «Tokens de sesión» y su línea de §7.
 - `POST auth/reset` que «cierra todas las sesiones» (→ #18 RF-07 · Spec §1.3, bloque 4) y `POST team/:id/reset-link` que
   reemplaza a `team/:id/reset-password` (→ #18 RF-08 · Spec §1.3, bloque 4). Aquí no se toca `team/:id/reset-password` ni
   `POST team` (invitar).
@@ -103,7 +119,7 @@ privacidad): las pantallas son de la tanda C.
 | `capabase_core/src/api/handler.ts` | modificar | handlers de `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/close-others`, `POST auth/password`; `User-Agent` e IP a login y registro; logout revoca |
 | `capabase_core/src/api/rutas.ts` | modificar | (lo crea RF-03) las 4 rutas nuevas con `sesion: true` |
 | `capabase_core/src/types.ts` | modificar | tipos del registro de sesión y del ítem `{ id, dispositivo, ip, ultimoUso, actual }` |
-| `capabase_core/docs/PRIVACIDAD.md` | modificar | §2 fila de `sesiones`, §3 «Tokens de sesión», §7 la baja borra las sesiones |
+| `capabase_core/docs/PRIVACIDAD.md` | modificar | §2 fila de `sesiones`; §3 «Tokens de sesión» con el texto de la Respuesta RF-05 · P1; §7 la baja borra las sesiones |
 | `capabase_core/test/aislamiento/casos-sesiones.ts` | crear | casos de la matriz de RF-03 para las 4 rutas nuevas |
 | `capabase_core/test/sesiones.test.ts` | crear | pruebas de C1..C17, C20 y C22 |
 
@@ -211,10 +227,17 @@ UA-2 = `Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0`.
   usuario vive en `auth/sesiones.ts` y `capabase.ts` solo la llama
   · **Respuesta:** issue.md §Respuestas INT-1 · P8
   · **Verifica:** el comando → `0`
-- **C24** · Dado el cambio construido · Cuando se lee `capabase_core/docs/PRIVACIDAD.md` · Entonces no contiene «no guarda una
-  lista de tokens» (hoy en la línea 50), contiene al menos una vez «colección» seguido de `sesiones` entre comillas
-  invertidas (hoy 0), y su §7 nombra las sesiones (hoy §7 solo dice «sesión»)
-  · **Verifica:** `git grep -n "no guarda una lista de tokens" -- capabase_core/docs/PRIVACIDAD.md` sin salida; `git grep -n "colección .sesiones." -- capabase_core/docs/PRIVACIDAD.md` con al menos una línea; `awk '/^## 7\./,/^## 8\./' capabase_core/docs/PRIVACIDAD.md | grep -c sesiones` imprime 1 o más (un `.md`: no se prueba con vitest)
+- **C24** · Dado el cambio construido · Cuando se lee `capabase_core/docs/PRIVACIDAD.md` con los saltos de línea y los
+  espacios repetidos convertidos en un solo espacio · Entonces: no contiene «no guarda una lista de tokens» (hoy en la
+  línea 50); contiene «un registro por sesión» y «no esté revocada ni vencida» (hoy 0 de cada una); contiene al menos una
+  vez «colección» seguido de `sesiones` entre comillas invertidas (hoy 0); y su §7 nombra las sesiones (hoy §7 solo dice «sesión»)
+  · **Respuesta:** issue.md §Respuestas, segunda ronda, RF-05 · P1
+  · **Verifica:** `git grep -n "no guarda una lista de tokens" -- capabase_core/docs/PRIVACIDAD.md` sin salida;
+  `tr -s '\n ' ' ' < capabase_core/docs/PRIVACIDAD.md | grep -c "un registro por sesión"` imprime `1`;
+  `tr -s '\n ' ' ' < capabase_core/docs/PRIVACIDAD.md | grep -c "no esté revocada ni vencida"` imprime `1`;
+  `git grep -n "colección .sesiones." -- capabase_core/docs/PRIVACIDAD.md` con al menos una línea;
+  `awk '/^## 7\./,/^## 8\./' capabase_core/docs/PRIVACIDAD.md | grep -c sesiones` imprime 1 o más
+  (un `.md`: no se prueba con vitest; `tr` junta el archivo en una línea para que un salto de línea dentro de la frase no la oculte)
 
 Camino de error y Regla D: el camino de error son el 401 «Tu sesión terminó. Vuelve a entrar.» (C4–C6, C16, C17), los
 400 de C13 con sus literales de hoy y el 404 de C10. Sin pantalla en esta RF: el feedback de progreso no aplica.
@@ -232,8 +255,10 @@ Camino de error y Regla D: el camino de error son el 401 «Tu sesión terminó. 
   `capabase_core/src/engine/**` (`riesgo.reglas_proyecto` de `factory.config.json` y skill `reglas-proyecto`). Ya es el
   máximo; nunca auto-merge.
 - **Tanda:** este bloque depende de `rutas.ts`, `aislamiento.test.ts` y `casos-base.ts` del bloque 1 (RF-03). Comparte
-  `capabase.ts` (`login`) y `PRIVACIDAD.md` con RF-05 en el mismo bloque: RF-05 toca el párrafo de intentos de §2 y esta
-  RF la tabla de §2, §3 y §7.
+  `capabase.ts` (`login`) y `PRIVACIDAD.md` con RF-05 en el mismo bloque: RF-05 toca el párrafo de intentos de §2 (líneas
+  41-43) y esta RF la tabla de §2, el punto «Tokens de sesión» de §3 y §7 (Respuesta RF-05 · P1). Después editan el mismo
+  archivo RF-25 (bloque 3), RF-08 (bloque 4) y RF-16 (bloque 7): ninguno toca el texto que C24 mide; RF-08 reescribe el
+  punto de contraseñas temporales que está justo antes en §3.
 - **S1** · Nombres de campos del registro (`id, uid, oid, creada, expira, ultimoUso, ip, agente`, más el de revocación) y payload
   `{ sid, uid, oid, exp }`: diseño §3 y §5. El formato de fecha (ISO o milisegundos) lo elige el constructor; los criterios lo leen con `new Date(...)`.
 - **S2** · Forma de cada ítem de `GET auth/sessions` = `{ id, dispositivo, ip, ultimoUso, actual }`: `04-prompts-v0.md` línea 75
@@ -251,8 +276,9 @@ Camino de error y Regla D: el camino de error son el 401 «Tu sesión terminó. 
   el `challenge`, sin `sid` (`01-spec-RF-14.md` S2 y S3); el «trae `sid`» de RF-04 lo comprueba `auth/sesiones.ts` (C4).
 
 ## 7. Preguntas abiertas
-Ninguna. Las tres de la versión anterior quedan resueltas por el issue (§Respuestas): P1 por RF-25 · P2 (C22), P2 por
-«se acepta el supuesto» (el aviso lo conecta `01-spec-RF-30.md`, ver NO) y P3 por INT-1 · P1 y P2 (C20, C21).
+Ninguna. Las de las versiones anteriores quedan resueltas por el issue (§Respuestas): RF-04 P1 por RF-25 · P2 (C22),
+RF-04 P2 por «se acepta el supuesto» (el aviso lo conecta `01-spec-RF-30.md`, ver NO), RF-04 P3 por INT-1 · P1 y P2 (C20,
+C21) y la de `PRIVACIDAD.md` §3 (era RF-05 · P1) por la segunda ronda, RF-05 · P1 (§3 SÍ y C24).
 
 ## 8. Fuera de la Spec
 - Métodos del SDK (`capabase_core/src/client.ts`) para las rutas nuevas y su entrada en `capabase_core/docs/CONTRATO-UI.md`:

@@ -3,75 +3,74 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T16:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, líneas 18–35", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera ronda (líneas 18–35) y segunda ronda (38–49)", "util": "si" },
       { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "versión anterior completa", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1–§1.5 (líneas 28–77)", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-15, §1.5", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "completa (versión BLOQUEADA: M5, cookie, flujo de prueba, C21)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "Respuestas, C1, C4, C5, C12 (ya reescrita con operador: true)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3 SÍ y C1", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§3 SÍ, §4, C14", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3, §4, C15", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "líneas con America/Santiago", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-17.md", "seccion": "impersonate", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3 SÍ y NO (120–174), §4 (175–192), C25–C29, §6 «Bloque 7 compartido», §7", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "C9, C10, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§2, §4 (ayudante entrarComoOperador), IP por x-forwarded-for", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "C14, C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "citas a RF-15 (C1, C5, C8, C11, C18, C19)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.5 (líneas 70–77)", "util": "si" },
       { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 83, 226, 230", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 253, 277, 1317", "util": "si" }
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 277, 1317, 1366", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion, riesgo.reglas_proyecto", "util": "si" }
     ],
     "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "decision_tomada",
-      "resumen": "Respuestas aplicadas a RF-15: marca operador: true en RUTAS (sin casos de matriz), 401 con el literal de sesión terminada, 404 «Ruta no encontrada» desde IP no permitida (C20 nuevo), C19 sin core/privacidad en el diff y supuestos P1–P4, P6 aceptados.",
-      "firma": "spec/consola-respuestas-aplicadas",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-15 dice «cobros del mes» sin acotar y la respuesta RF-16 · P1 conserva los cobros de una empresa dada de baja: no está dicho si el resumen los cuenta (S10, C21, P1 sin bloquear). La pregunta nació al aplicar la segunda ronda, así que la línea «se acepta el supuesto» de issue.md:49 no la cubre.",
+      "firma": "spec/consola-cobros-mes-empresa-baja",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-15", "RF-14", "RF-03"],
+      "reglas_relacionadas": ["RF-15", "RF-16", "RN-05"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 24, "extracto": "las rutas del operador llevan una marca propia en `RUTAS` (por ejemplo `operador: true`)" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 21, "extracto": "IP fuera de `CAPABASE_OPERADOR_IPS`: 404 «Ruta no encontrada» en toda ruta `plataforma/…`" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 75, "extracto": "ingreso mensual recurrente con suma exacta, cobros del mes; montos según RN-05" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "`DELETE org` no borra los `cobros` de la empresa ni las filas de `bitacora_plataforma` que la nombran" }
       ],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/consola.test.ts › C11, C15, C20; pnpm --filter @capabase/core exec vitest run aislamiento (C16).",
+      "propuesta_verificacion": "capabase_core/test/consola.test.ts › C21 (cobrosMes tras la baja).",
       "severidad": "baja",
-      "confianza": "medida"
+      "confianza": "inferida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "regla_contradictoria",
-      "resumen": "01-spec-RF-14.md C21 y 01-spec-RF-16.md C1 siguen en disco con sesion: false / «ninguna sesion: false» para rutas de operador; la respuesta INT-1 · P3 pide operador: true. Deben reescribirse en esta misma vuelta o el bloque 6/7 choca con RF-15 C15.",
-      "firma": "factory/tanda-respuestas-specs-hermanas-desfasadas",
+      "tipo": "decision_tomada",
+      "resumen": "RF-16 reescrita fija el lector de cobros entre empresas en capabase_core/src/datos/cobros-plataforma.ts; RF-15 deja de proponer datos/cobros.ts y reutiliza ese lector (§3 SÍ y NO, §4 «modificar» solo para sumar una función, C16, §6).",
+      "firma": "spec/consola-lector-cobros-compartido",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-14", "RF-16", "RF-15"],
+      "reglas_relacionadas": ["RF-03", "RF-15", "RF-16"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 222, "extracto": "Entonces trae, con `sesion: false`, `GET plataforma/auth/setup/:token` … `DELETE plataforma/operators/:id`" },
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 160, "extracto": "cada par aparece exactamente una vez, ninguno con `sesion: false`" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 181, "extracto": "`capabase_core/src/datos/cobros-plataforma.ts` | crear | lector de `cobros` de todas las empresas, también de las dadas de baja" }
       ],
-      "destino_sugerido": "bitacora",
+      "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep de «operador: true» en 01-spec-RF-14.md y 01-spec-RF-16.md tras su reescritura.",
-      "severidad": "media",
+      "propuesta_verificacion": "Grep de «datos/cobros.ts» en las specs de la tarea 18: sin coincidencias fuera de 01-spec-RF-03.md C9 (ejemplo de la regla).",
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "En la reescritura por Respuestas de una tanda, las specs dependientes se reescriben antes que aquella de la que dependen (RF-15 antes que RF-14): el redactor cita la versión vieja y debe anotar el desfase en Riesgos en vez de suponer la nueva.",
-      "firma": "factory/tanda-orden-reescritura-respuestas",
+      "resumen": "En una tanda reescrita con respuestas, las specs hermanas del mismo bloque se rehacen por separado y pueden nombrar distinto un archivo compartido (datos/cobros.ts frente a datos/cobros-plataforma.ts); conviene que el redactor relea la §4 de las hermanas del bloque justo antes de escribir.",
+      "firma": "factory/tanda-respuestas-specs-hermanas-desfasadas",
       "alcance": "factory",
-      "reglas_relacionadas": ["DF-047", "DF-041"],
+      "reglas_relacionadas": ["DF-041", "DF-047", "DF-063"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 1, "extracto": "BLOQUEADO: decisión de producto — ¿Qué asunto y cuerpo lleva el correo con el enlace de alta de operador" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 444, "extracto": "**Bloque 7 compartido:** RF-15 crea `plataforma/consola.ts` y RF-17 `plataforma/soporte.ts`; esta RF crea" }
       ],
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
+      "propuesta_verificacion": "Comparar las filas de §4 de las specs de un mismo bloque al cerrar la fase specs.",
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

@@ -3,27 +3,30 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:30:00Z",
+  "fecha": "2026-12-05T15:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 (RN), §1.2–§1.7 (RF-01…RF-30, tabla RF-30)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3, S1, P1", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "§3, §4", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-17.md", "seccion": "§3, §4, S8, P1", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "RUTAS y operador: true", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§2 Respuestas, §3 (correos con token)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C12–C14", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "audit, logOrg, storage, mensajes", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "401, 403, 404", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera y segunda ronda (RF-16 · P1, RF-14 · P1–P3, RF-26 · P1, RF-27 · P1)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.5 (RF-14…RF-17), §1.6, §1.7 (RF-25…RF-29)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "S8 (lector de cobros de todas las empresas en datos/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "seccion": "§3 NO líneas 39–40", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§2 segunda ronda, §3 NO, C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3 SÍ/NO, S15", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3 SÍ, C20–C25, S1", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "cobros", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§3 NO PRIVACIDAD.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3 NO PRIVACIDAD.md", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "register, createAccount, deleteOrg", "util": "si" },
+      { "ruta": "capabase_core/test/privacidad.test.ts", "seccion": "deleteOrg", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3 líneas 98 y 101, §8.3, §16", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿La baja de una empresa borra sus cobros y sus filas de bitacora_plataforma?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.1, §1.6", ".fabrica/tareas/18/issue.md §Respuestas RF-25 · P2"],
-        "respuesta_hallada_en": "ninguna: la respuesta RF-25 · P2 nombra avisos, sesiones, tokens, suscripción e invitaciones, no cobros"
+        "pregunta": "¿Cuánto tiempo se conserva la bitácora de plataforma?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.5, §1.7 RF-28", ".fabrica/tareas/18/issue.md:48", "capa_estructura_sass/01-diseno-construccion.md §16"],
+        "respuesta_hallada_en": "ninguna: issue.md:48 da el plazo de los cobros (hasta 6 años) y deja el borrado a RF-28 (tanda B)"
       }
     ]
   },
@@ -31,16 +34,16 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no dice si dar de baja una empresa borra sus cobros (registro contable) ni sus filas de bitacora_plataforma; la respuesta RF-25 P2 no los nombra.",
-      "firma": "spec/baja-empresa-cobros",
+      "resumen": "La Spec no fija el plazo de conservación de bitacora_plataforma; la respuesta RF-16 P1 solo da el de los cobros (hasta 6 años) y deja el borrado a RF-28.",
+      "firma": "spec/plazo-bitacora-plataforma",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-16", "RF-22", "RF-25"],
+      "reglas_relacionadas": ["RF-16", "RF-28"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "RF-25 · P2: dar de baja la empresa borra también sus `avisos`, `sesiones`, `tokens`, suscripción e invitaciones." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "los cobros se conservan mientras dure la obligación tributaria de guardar respaldos (hasta 6 años) ... En esta tanda nada los borra: el plazo y la tarea de borrado son de RF-28 (tanda B)." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test de DELETE org: cobros de la empresa y filas de bitacora_plataforma con su orgId, según lo que fije la Spec.",
+      "propuesta_verificacion": "Un plazo en Spec §1.7 RF-28 (limpieza) y su línea en PRIVACIDAD.md §4, medida con grep.",
       "severidad": "baja",
       "confianza": "medida"
     },
@@ -62,36 +65,35 @@
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_tomada",
-      "resumen": "RF-15 y RF-16 (mismo bloque) creaban ambos plataforma/consola.ts; la reescritura de RF-16 usa plataforma/acciones.ts para no chocar en §4.",
-      "firma": "factory/tanda-mismo-archivo-crear-dos-specs",
-      "alcance": "factory",
-      "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-15", "RF-16"],
+      "tipo": "leccion",
+      "resumen": "Conservar datos de una empresa tras su baja obliga a leerlos sin recorrer orgs: el lector entre empresas va en datos/ por la lista blanca de RF-03, y la spec debe nombrarlo en §4.",
+      "firma": "spec/conservar-tras-baja-lector-datos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-03", "RF-16"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "linea": 114, "extracto": "| `capabase_core/src/plataforma/consola.ts` | crear | resumen, lista con filtros y detalle de empresas" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 248, "extracto": "S8 · La respuesta RF-16 · P1 ... conserva los cobros de una empresa dada de baja ... recorrer orgs con paraEmpresa ya no los alcanza ... solo puede vivir en capabase_core/src/datos/" }
       ],
-      "solucion": "RF-16 §4 crea plataforma/acciones.ts y plataforma/bitacora.ts; consola.ts queda de RF-15.",
-      "prevencion": "En una tanda, el redactor compara su §4 con el §4 de las specs del mismo bloque: una ruta con «crear» en dos specs es un choque.",
-      "destino_sugerido": "ampliar_regla",
-      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "solucion": "RF-16 §4 crea capabase_core/src/datos/cobros-plataforma.ts y C25 prueba GET plataforma/payments tras la baja con empresa vacía.",
+      "prevencion": "Cuando una respuesta cambia qué borra la baja, buscar quién lista ese dato recorriendo orgs (FA-51) y si la lista blanca de colecciones lo permite.",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "estado.mjs al componer el 01-spec.md de un bloque: avisar si dos specs del bloque tienen la misma ruta con acción «crear».",
-      "severidad": "baja",
+      "propuesta_verificacion": "aislamiento.test.ts (lista blanca de RF-03) en verde con el lector en datos/; C25 de RF-16.",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "Un git diff sobre toda la rama de una tanda para exigir «tests de bloques anteriores sin cambios» falla si otro bloque los cambia a propósito (INT-1 P5); se reemplazó por suites en verde.",
-      "firma": "factory/tanda-diff-rama-entera",
+      "resumen": "El redactor no tiene Bash: los greps de «Verifica» no se pueden correr como pide spec-factory; se midió el estado de hoy con la herramienta Grep.",
+      "firma": "factory/redactor-sin-bash-verifica",
       "alcance": "factory",
+      "candidata_fabrica": true,
       "reglas_relacionadas": ["RF-16"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 26, "extracto": "INT-1 · P5: `core.test.ts` y `privacidad.test.ts` salen de los diff de RF-03 C12, RF-04 C19 y RF-15 C19: basta con que pasen en verde." }
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Verifica dice cómo se comprueba. Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
       ],
-      "solucion": "RF-16 C26 mide solo las suites en verde; CE1 y el NO cubren no tocar tests ajenos.",
-      "prevencion": "skill spec-factory §Tanda: en una spec de bloque, no medir con un diff de la rama entera lo que otro bloque puede cambiar.",
+      "solucion": "C27 y C28 citan el conteo de hoy hecho con Grep sobre el mismo archivo; el comando exacto lo corre el auditor.",
+      "prevencion": "Que spec-factory diga «córrelo o mide su estado de hoy con Grep si no tienes Bash», o dar al redactor un Bash de solo lectura.",
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,

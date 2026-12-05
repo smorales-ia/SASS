@@ -3,21 +3,21 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:10:00Z",
+  "fecha": "2026-12-05T14:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas (líneas 18-35)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas, dos rondas (líneas 18-49)", "util": "si" },
       { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "§7 P1, P3, P5", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-01, §1.2 RF-01…RF-03 (líneas 28-48)", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas §1.2 y RF-03", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
-      { "ruta": "capabase_core/src/auth/auth.ts", "seccion": "hashPassword", "util": "si" },
-      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "seccion": "§3 NO, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§3 cobros (líneas 95-113)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "seccion": "§2 (líneas 28-32)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "suscripciones por paraEmpresa", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.2 RF-01…RF-03 (líneas 42-48)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "method ===, 401 y 404", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 122-136", "util": "si" }
     ],
     "no_encontrado": []
   },
@@ -25,19 +25,19 @@
     {
       "id": "redactor-spec-01",
       "tipo": "leccion",
-      "resumen": "En una tanda, una prueba del bloque base que fija una lista exacta («exactamente estas rutas públicas») choca con cada bloque posterior que suma una entrada.",
-      "sintoma": "RF-06, RF-07, RF-08, RF-10, RF-14 e INT-1 levantaron la misma pregunta contra RF-03 C1; el responsable la resolvió con «contiene» más una lista permitida que cada bloque amplía.",
-      "causa_raiz": "La spec del bloque base se escribió antes de las de los bloques siguientes y fijó una igualdad donde la Spec (RF-03 a) solo pedía casos para las rutas con sesión.",
-      "solucion": "RF-03 C1 reescrito: las públicas de RUTAS contienen las 5 de hoy y toda pública debe estar en PUBLICAS_PERMITIDAS de la prueba; las rutas con operador: true quedan fuera de C1, C4 y C5.",
-      "prevencion": "La skill spec-factory §Tanda podría decir: en un bloque base, una lista que los bloques siguientes amplían se escribe como «contiene» más un punto de extensión, nunca como igualdad.",
-      "firma": "spec/tanda-lista-exacta-en-bloque-base",
+      "resumen": "Una respuesta del responsable a otra RF (RF-16 · P1: conservar cobros de empresas dadas de baja) abre una lectura de todas las empresas que choca con la lista blanca del bloque base si nadie la ubica en datos/.",
+      "sintoma": "RF-16 decía «cobros solo por paraEmpresa(orgId)», pero listar cobros de una empresa que ya no está en orgs no se puede hacer recorriendo orgs.",
+      "causa_raiz": "La lista blanca de RF-03 (b) se escribió antes de la segunda ronda; las respuestas de otra RF no nombran a RF-03 y el efecto cruzado no salta solo.",
+      "solucion": "RF-03 C9 suma ejemplos: cobros fuera de datos/ sin paraEmpresa es violación, dentro de datos/ no; S8 deja dicho que la lectura de todas las empresas vive en capabase_core/src/datos/.",
+      "prevencion": "En una tanda con respuestas, el redactor de una spec base relee cada respuesta de las hermanas buscando colecciones o rutas que su prueba mide, aunque la respuesta no la nombre.",
+      "firma": "spec/tanda-respuesta-cruzada-afecta-bloque-base",
       "alcance": "factory",
       "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-03"],
+      "reglas_relacionadas": ["RF-03", "RF-16"],
       "fuga": false,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 22, "extracto": "RF-03 C1 pasa de «exactamente» a «contiene»" },
-        { "ruta": ".fabrica/tareas/18/tanda.md", "linea": 140, "extracto": "INT-1 · P1 · 01-spec-RF-03.md C1 exige que las rutas sesion: false sean «exactamente» las 5 de hoy" }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "`GET plataforma/payments` sigue listando esos cobros con `empresa` vacío" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "linea": 112, "extracto": "`cobros` y la bitácora de la empresa solo por `paraEmpresa(orgId)` (RF-01, RF-03 b)" }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
@@ -47,22 +47,21 @@
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "dato_brain_falso",
-      "resumen": "La Spec sigue trayendo en §1 restos de instrucciones de edición antes de §1.1.",
-      "sintoma": "La línea 19 de la Spec dice «— inicio del texto para la Spec —»: no es un requisito.",
-      "causa_raiz": "Al copiar capa_estructura_sass/03-requisitos-para-la-spec.md a la Spec se arrastró su cabecera de instrucciones.",
-      "solucion": "Quitar esas líneas de la Spec en una tarea de documentación y regenerar el mapa (pnpm spec:mapa).",
-      "prevencion": "Al pegar un bloque en la Spec, copiar solo lo que está entre las marcas de inicio y fin.",
-      "firma": "spec/restos-de-instrucciones-en-la-spec",
+      "tipo": "regla_contradictoria",
+      "resumen": "01-spec-RF-12.md dice que users es colección por empresa medida por la lista blanca; 01-spec-RF-01.md la deja global y la lista blanca de RF-03 no la incluye.",
+      "sintoma": "RF-12 §2 línea 30: «`jobs` y `users` son colecciones por empresa y se abren solo por `paraEmpresa`».",
+      "causa_raiz": "Las specs hermanas se escribieron en paralelo; RF-12 tomó users como por empresa sin leer el NO de RF-01.",
+      "solucion": "RF-03 §6 lo anota como nota para la hermana; el criterio de RF-12 (lista blanca en verde) se cumple igual. La reescritura de RF-12 debería corregir la frase.",
+      "firma": "spec/users-global-vs-por-empresa",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-01"],
+      "reglas_relacionadas": ["RF-01", "RF-03", "RF-12", "RN-08"],
       "fuga": false,
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 19, "extracto": "— inicio del texto para la Spec —" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-12.md", "linea": 30, "extracto": "`jobs` y `users` son colecciones por empresa" },
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "linea": 39, "extracto": "Pasar `users` u `orgs` a `paraEmpresa`: son colecciones globales" }
       ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep «texto para la Spec» en docs/_md/ debe dar 0 coincidencias.",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     },
@@ -84,6 +83,26 @@
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una lista blanca de código medida por línea deja pasar o marca mal las cadenas en varias líneas; conviene fijar en el criterio el alcance exacto (la misma expresión) con ejemplos de cada borde.",
+      "sintoma": "La C9 anterior solo daba ejemplos de una línea; una cadena this.store\\n.paraEmpresa(id)\\n.collection(...) quedaba sin regla.",
+      "causa_raiz": "El criterio describía la intención («sin pasar por paraEmpresa») y no la regla que el probador codifica.",
+      "solucion": "C9 define la regla (de el ;, { o } anterior a la llamada) y suma ejemplos: cadena en tres líneas → 0, variable intermedia → 1, global con literal → 0.",
+      "prevencion": "Un criterio que mide texto de código trae la regla de corte y un ejemplo por borde.",
+      "firma": "spec/lista-blanca-por-linea-sin-regla-de-corte",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-03", "FA-16"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 1, "extracto": "C9 · Dado la función `aperturasFueraDeDatos(archivos)`" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
     }
   ]
 }

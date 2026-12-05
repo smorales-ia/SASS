@@ -3,36 +3,33 @@
   "issue": 18,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T12:20:00Z",
+  "fecha": "2026-12-05T14:40:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas, dos rondas (líneas 18-49)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.7, RF-29", "util": "si" },
       { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 (líneas 91-122)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-26.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "reescrita con la segunda ronda", "util": "si" },
       { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "util": "si" },
       { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C7, §7 P6-P9", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "S12, §3 NO (alta_operador fuera del catálogo)", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "this.pack", "util": "parcial" },
-      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "MemoryStore", "util": "parcial" }
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "§3 NO", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3 NO (alta_operador fuera del catálogo)", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "branding.productName (línea 246)", "util": "parcial" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "MemoryStore (línea 122)", "util": "parcial" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "Si pago_recibido y operador_pago_manual son «de cobro» (no se apagan)",
-        "donde_busco": ["issue.md §Respuestas INT-1 · P9", "Spec §1.7 RF-27", "Spec §1.6 RF-18, RF-20"],
-        "respuesta_hallada_en": ""
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-29 dice que cada evento tiene canales y si se puede apagar, pero la tabla de RF-30 no trae columnas de canales ni de «se apaga»; la spec los toma de RF-25, RF-09 y de la respuesta INT-1 · P9 del issue #18.",
-      "sintoma": "Los canales y el valor apagable de 17 eventos viven en respuestas de un issue y en supuestos, no en la Spec.",
+      "resumen": "RF-29 dice que cada evento tiene canales y si se puede apagar, pero la tabla de RF-30 no trae esas columnas; hoy salen de RF-25, RF-09 y de las Respuestas INT-1 · P9 y RF-27 · P1 del issue #18.",
+      "sintoma": "Los canales y el valor apagable de 17 eventos viven en respuestas de un issue y en supuestos aceptados, no en la Spec.",
       "causa_raiz": "La Spec enumera los atributos del catálogo (destinatarios, canales, si se apaga) pero solo da destinatarios y textos.",
       "solucion": "Agregar a la tabla «Textos de avisos» de Spec §1.7 las columnas «Canales» y «Se apaga», con los valores de 01-spec-RF-29.md C3 y C4.",
       "firma": "spec/avisos-canales-por-evento",
@@ -40,26 +37,26 @@
       "reglas_relacionadas": ["RF-29", "RF-25", "RF-27", "RF-30", "RF-09"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 99, "extracto": "Cada evento del catálogo tiene destinatarios, canales, si se puede apagar y el texto fijo de RF-30" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 104, "extracto": "| Evento | A quién | Asunto | Cuerpo |" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 104, "extracto": "| Evento | A quién | Asunto | Cuerpo |" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 42, "extracto": "RF-27 · P1: regla única en `catalogo.ts`. `apagable: true` solo en ..." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C3 y C4 de 01-spec-RF-29.md",
+      "propuesta_verificacion": "C3, C4 y C12 de 01-spec-RF-29.md",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "La respuesta INT-1 · P9 lista «los de cobro» (pago_fallido, prueba_terminada, cuenta_suspendida, cuenta_reactivada, soporte_ingreso) sin pago_recibido ni operador_pago_manual; la spec los deja sin apagar por el supuesto aceptado y lo pregunta en P1 sin bloquear.",
+      "tipo": "decision_tomada",
+      "resumen": "La segunda ronda (RF-27 · P1) confirmó el supuesto S3: pago_recibido y operador_pago_manual no se apagan, bienvenida y bienvenida_recordatorio sí; S3 y P1 salen de la spec y C4 cita la respuesta.",
       "firma": "spec/avisos-eventos-de-cobro",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-27", "RF-18", "RF-20"],
+      "reglas_relacionadas": ["RF-27", "RF-18", "RF-20", "RF-29"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 30, "extracto": "no se pueden apagar los cuatro de seguridad de RF-27 ni los de cobro: pago_fallido, prueba_terminada, cuenta_suspendida, cuenta_reactivada y soporte_ingreso" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 97, "extracto": "Los de seguridad (...) y los de cobro no se pueden apagar." }
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 42, "extracto": "`pago_recibido` es de cobro y no se apaga. `operador_pago_manual` va a los operadores ... (Responde también RF-29 · P1.)" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
       "propuesta_verificacion": "C4 de 01-spec-RF-29.md",
       "severidad": "baja",
@@ -68,39 +65,23 @@
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "En la fase specs de una tanda, la spec de RF-29 y la de RF-30 fijaron cada una una función `textoAviso` (con firmas distintas, en archivos distintos); la reescritura de RF-29 la quitó y hace que el catálogo tome el texto de TEXTOS_AVISOS.",
-      "sintoma": "Dos specs del mismo bloque pedían dos funciones con el mismo nombre y distinta firma; el constructor habría tenido que elegir.",
-      "causa_raiz": "La skill spec-factory pide leer las specs hermanas por lo que se dejan (→ #N), no por los nombres de código que cada una fija.",
-      "solucion": "En spec-factory §Tanda: antes de fijar un nombre exportado (función, constante, archivo), Grep de ese nombre en las demás 01-spec-*.md de la tanda.",
-      "firma": "spec/tanda-nombres-exportados-duplicados",
+      "resumen": "Una respuesta del responsable que fija «regla única en X» se vuelve un criterio de grep (dónde se asigna el valor), no solo un criterio de valores; sin él, otra RF del bloque podía repetir la lista.",
+      "sintoma": "RF-27 §4 nombraba catalogo.ts «solo si hace falta» y su §3 repetía la lista de eventos bloqueados: dos lugares podían fijar apagable.",
+      "causa_raiz": "Los criterios medían el valor de cada evento, no el lugar donde se decide.",
+      "solucion": "C12 de RF-29: grep de asignaciones a apagable fuera de catalogo.ts, salida vacía.",
+      "firma": "spec/regla-unica-como-grep",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "linea": 69, "extracto": "`TEXTOS_AVISOS` (evento → `{ asunto, cuerpo }`, los 17 de la tabla) y `textoAviso(evento, vars)`" }
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "linea": 107, "extracto": "| `capabase_core/src/avisos/catalogo.ts` | modificar | (lo crea RF-29 en este bloque) solo si hace falta: valor `apagable` de cada evento según §3 |" }
       ],
       "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
+      "severidad": "baja",
+      "confianza": "inferida"
     },
     {
       "id": "redactor-spec-04",
-      "tipo": "decision_tomada",
-      "resumen": "Los eventos con enlace de token (verificar_correo, recuperar_contrasena, invitacion) quedan solo por correo para no dejar el token legible en GET notifications (RF-09); el responsable aceptó el supuesto y la respuesta INT-1 · P7 lo refuerza.",
-      "firma": "spec/avisos-token-fuera-de-la-app",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-09", "RF-25", "RF-29"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 59, "extracto": "se guarda solo su SHA-256" },
-        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 28, "extracto": "no guardan el enlace ni el token en `avisos` y no se reintentan" }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "C3 y C9 de 01-spec-RF-29.md",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-05",
       "tipo": "regla_contradictoria",
       "resumen": "reglas-proyecto pide código en inglés, pero la Spec y el diseño nombran en español las piezas de la capa estructural (avisos.emitir, paraEmpresa, catalogo.ts); la spec siguió a la Spec y lo reporta.",
       "firma": "spec/nombres-codigo-espanol-capa-estructural",

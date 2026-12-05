@@ -2,7 +2,7 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-14`, bloque 6 de 8 · reescrita con las «Respuestas» del issue)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-14`, bloque 6 de 8 · reescrita con `issue.md` §Respuestas, primera y segunda ronda)
 
 ## 1. Objetivo
 Nace el operador de la plataforma: una persona del equipo que vende el SaaS, separada de los usuarios de las empresas,
@@ -15,52 +15,69 @@ desactivar a otros operadores. Es la puerta de la consola (RF-15…RF-17, bloque
 - Spec §1.1 · RN-06 (textos fijos sobrios, sin exclamaciones ni proveedores de IA) · RN-09 (sin proveedor de correo el
   sistema funciona igual).
 - Spec §1.3 · RF-09 (tokens de un solo uso, incluye «alta de operador»; `01-spec-RF-09.md` §3: `createToken`,
-  `readToken`, `consumeToken`, `listTokens`, `revokeTokens`, `tokenLink`, M1 del 410, un solo token vigente por tipo y
-  correo) · RF-05 (límite de intentos y su mensaje; `01-spec-RF-05.md` §3 NO deja aquí el límite propio de los
-  operadores, con el módulo `capabase_core/src/auth/intentos.ts`) · RF-04 (sesiones de usuario; `01-spec-RF-04.md` §3 NO
-  deja aquí la sesión de operador de 8 h y su cookie `sameSite=strict`; su S10 deja `verifyToken` genérico).
-- Spec §1.2 · RF-03 (`RUTAS` en `capabase_core/src/api/rutas.ts`; `01-spec-RF-03.md` §3 NO deja aquí la marca
-  `operador: true` y cómo el handler atiende `plataforma/…`; su C1 y C4 ya excluyen las rutas con esa marca).
-- Spec §1.7 · RF-26 (`Correo.enviar({ para, asunto, texto, html })`, `htmlCorreo`, proveedor `consola`, `app.correo`;
-  `capabase_core/src/avisos/correo.ts`) · RF-30 (textos en `capabase_core/src/avisos/textos.ts`, 17 eventos exactos en
-  `TEXTOS_AVISOS`, `01-spec-RF-30.md` C1) · RF-25 (`avisos` es colección por empresa: un operador no tiene empresa).
-- Spec §1.5 · RF-16 (lista `GET/POST plataforma/operators` y `DELETE plataforma/operators/:id`; ver S1 y P1) · RF-15 y
-  RF-17 (usan la sesión de operador de aquí: `01-spec-RF-15.md` y `01-spec-RF-17.md` §3 NO).
+  `readToken`, `consumeToken`, `listTokens`, `revokeTokens`, `tokenLink` con `/plataforma/alta?t=`, M1 del 410, un solo
+  token vigente por tipo y correo; su S15 deja aquí el 502 con `revokeTokens(store, { id })`) · RF-05 (límite de intentos y
+  su mensaje; `01-spec-RF-05.md` §3 NO deja aquí el límite propio de los operadores, con el módulo
+  `capabase_core/src/auth/intentos.ts`) · RF-04 (sesiones de usuario; `01-spec-RF-04.md` §3 NO deja aquí la sesión de
+  operador de 8 h y su cookie `sameSite=strict`; su S10 deja `verifyToken` genérico).
+- Spec §1.2 · RF-03 (`RUTAS` en `capabase_core/src/api/rutas.ts`, entradas `{ metodo, patron, sesion, operador? }`;
+  `01-spec-RF-03.md` §3 NO deja aquí la marca `operador: true` y cómo el handler atiende `plataforma/…`).
+- Spec §1.7 · RF-26 (`Correo` con `proveedor` y `enviar({ para, asunto, texto, html })`, que rechaza si el envío falla;
+  `htmlCorreo(asunto, cuerpo, boton?, producto?)` y `botonCorreo(evento, enlace, producto)` en
+  `capabase_core/src/avisos/correo.ts`; `app.correo`; `01-spec-RF-26.md` §3 NO deja aquí «asunto, cuerpo, envío, error 502
+  y enlace en la respuesta del correo `alta_operador`») · RF-30 (textos en `capabase_core/src/avisos/textos.ts`;
+  `01-spec-RF-30.md` §3 NO deja aquí el asunto y el cuerpo de `alta_operador` en una exportación propia, fuera de
+  `TEXTOS_AVISOS`) · RF-25 y RF-29 (`avisos` es por empresa: `01-spec-RF-25.md` y `01-spec-RF-29.md` §3 NO dejan aquí el
+  correo `alta_operador`, que no pasa por `avisos`).
+- Spec §1.5 · RF-16 (lista `GET/POST plataforma/operators` y `DELETE plataforma/operators/:id`; `01-spec-RF-16.md` §3 NO
+  las deja a esta RF y solo les suma la fila de bitácora) · RF-15 y RF-17 (usan la sesión de operador de aquí:
+  `01-spec-RF-15.md` y `01-spec-RF-17.md` §3 NO) · `01-spec-INT-1.md` (§3 NO: usa el ayudante `entrarComoOperador` de aquí;
+  cita C8, C17, C20, C25, C26 y C28 de esta spec por número).
 - Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
   §3 línea 100 (campos de `operadores`), §5 líneas 158 y 164–165 (8 h, cookie `capabase_op_<pack>` `sameSite=strict`),
   §6 líneas 176–178 (alta 24 h, enlace `/plataforma/alta?t=`), §8.1–§8.2 líneas 242–255 (alta, TOTP, límite propio, IP),
   §14 líneas 568–581 (rutas), §15 líneas 593–594 (variables), §16 líneas 617–621. `capa_estructura_sass/04-prompts-v0.md`
   §7 líneas 251–256 y 276 (dos pasos con código de respaldo; alta con clave en texto y 8 códigos; «tu fila sin acciones»).
-- Código medido (FA-48, esta vuelta): nada de operadores existe (Grep de `plataforma`, `operador` y
-  `collection(...)("operadores")` en `capabase_core/src`: sin resultados en código). Secreto del motor:
-  `cfg.secret ?? SESSION_SECRET ?? .data/secret.key` (`capabase_core/src/engine/capabase.ts:166`); cookie de usuario
-  `cb_session_<pack>` con `SameSite=Lax` (`capabase_core/src/api/handler.ts:31-34`, `capabase_core/src/index.ts:13`); IP =
-  primer valor de `x-forwarded-for` (`handler.ts:60`); protección de origen en mutaciones con cookie (`handler.ts:85-89`);
-  literales reutilizados en `capabase.ts:245-247, 273, 359` y `handler.ts:83, 88, 226`.
+- Código medido (FA-48, esta vuelta): nada de operadores existe. Grep de `plataforma|operador` en `capabase_core/src`: sin
+  resultados en código; no existen `capabase_core/src/plataforma/`, `avisos/`, `api/rutas.ts` ni `auth/tokens.ts` (los
+  crean los bloques 1–5). Secreto del motor: `cfg.secret ?? SESSION_SECRET ?? .data/secret.key`
+  (`capabase_core/src/engine/capabase.ts:166`); cookie de usuario con `SameSite=Lax` (`capabase_core/src/api/handler.ts:31-34`);
+  IP = primer valor de `x-forwarded-for` (`handler.ts:60`); protección de origen en mutaciones con cookie
+  (`handler.ts:85-89`); el prefijo `/api` del camino es opcional (`handler.ts:57`); literales reutilizados en
+  `capabase.ts:245-247, 273, 359` y `handler.ts:83, 88, 226`.
 - ADR-002 (todo en el núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (datos inventados).
   Skill `reglas-proyecto` (`src/auth/**`, `src/api/**`, `src/engine/**` riesgo alto; prueba del núcleo en
   `capabase_core/test/`, gana sobre los tests co-ubicados de la skill `spec-factory`; se reporta; código en inglés) · skill
-  `stack-app` §Doppler (no imprimir secretos: ver §6). Issue #18, Notas: «Sin dependencias nuevas: node:crypto y fetch»,
-  «El TOTP se prueba con los vectores del RFC 6238», «Solo backend», «capabase.ts delega … y no crece». Pedido: sin adjuntos.
+  `stack-app` §Doppler (no imprimir secretos: ver §6) y §Sentry (un servicio caído se informa sin el cuerpo). Issue #18,
+  Notas (`issue.md:16`): «Sin dependencias nuevas: node:crypto y fetch», «El TOTP se prueba con los vectores del RFC
+  6238», «Solo backend», «capabase.ts delega … y no crece». Pedido: sin adjuntos.
 - **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`) que esta spec aplica:
   - RF-14 · BLOQUEADA (`issue.md:21`): sí a la propuesta. Correo `alta_operador`: asunto «Tu acceso a la consola de
     {producto}», cuerpo «Te dieron acceso a la consola de {producto}. Crea tu contraseña y configura tu app de
-    autenticación en {enlace}. Vence en 24 horas.» → C4, C6, C20, C27. Código errado: 401 (400 en el alta) «El código no
-    es válido. Revisa tu app de autenticación y vuelve a intentar.» → C10, C13, C15. IP fuera de `CAPABASE_OPERADOR_IPS`:
-    404 «Ruta no encontrada» en toda ruta `plataforma/…` → C19.
-  - INT-1 · P1 (`issue.md:22`, responde la antigua P6): RF-03 C1 pasa a «contiene»; las rutas públicas del operador llevan
-    `operador: true` y RF-03 C1 las deja fuera de `PUBLICAS_PERMITIDAS` (INT-1 · P3), así que este bloque no toca
-    `capabase_core/test/aislamiento.test.ts` → C25.
-  - INT-1 · P3 (`issue.md:24`): las rutas del operador llevan `operador: true` en `RUTAS`; la matriz de RF-03 no las
-    cubre → C25.
-  - INT-1 · P6 (`issue.md:27`): el correo `alta_operador` lleva un botón «Crear mi acceso» armado con `htmlCorreo` de
-    RF-26 → C4, C20.
+    autenticación en {enlace}. Vence en 24 horas.» → C4, C20, C27. Código errado: 401 (400 en el alta) «El código no es
+    válido. Revisa tu app de autenticación y vuelve a intentar.» → C10, C13, C15. IP fuera de `CAPABASE_OPERADOR_IPS`: 404
+    «Ruta no encontrada» en toda ruta `plataforma/…` → C19.
+  - INT-1 · P1 (`issue.md:22`) e INT-1 · P3 (`issue.md:24`): las rutas del operador llevan `operador: true` en `RUTAS`; no
+    son públicas ni de sesión de empresa, la matriz de RF-03 no las cubre y no van a `PUBLICAS_PERMITIDAS` → C25.
+  - INT-1 · P6 (`issue.md:27`): el correo `alta_operador` lleva el botón «Crear mi acceso» → C4, C20.
   - INT-1 · P7 (`issue.md:28`): los correos con token (incluido el alta de operador) no guardan el enlace ni el token en
-    `avisos` y no se reintentan; del token se guarda solo su SHA-256 → C4, C7, C20.
+    `avisos` y no se reintentan; del token se guarda solo su SHA-256 → C4, C7, C20, C29, C30.
   - INT-1 · P8 (`issue.md:29`): `capabase.ts` crece solo con cableado → §4.
-  - RF-09 · P5 (`issue.md:31`): un enlace nuevo del mismo tipo para el mismo correo anula los anteriores → C21.
-  - «Todas las demás preguntas: se acepta el supuesto» (`issue.md:35`): antiguas P1 (S1: las 3 rutas de
-    `plataforma/operators` se construyen aquí), P2 (S10: el enlace del arranque sale en el log), P3 (S2), P4 (S3) y P5 (S6).
+  - RF-09 · P5 (`issue.md:31`) y RF-08 · P1 (`issue.md:44`): un enlace nuevo de `alta_operador` para el mismo correo anula
+    los anteriores (este tipo anula por tipo y correo) → C21, C29.
+  - RF-26 · P1 (`issue.md:41`): `htmlCorreo(asunto, cuerpo, boton?, producto?)`; el correo `alta_operador` lo llama
+    siempre con `producto` = `pack.branding.productName`; el texto del botón vive en `botonCorreo` de `avisos/correo.ts` →
+    C4, C20, C27.
+  - RF-14 · P1 (`issue.md:45`): se confirma S1; las 3 rutas de `plataforma/operators` se construyen aquí y RF-16 solo les
+    suma la fila de bitácora → §3, C20–C24.
+  - RF-14 · P2 (`issue.md:46`): `POST plataforma/operators` espera el envío; si `Correo.enviar` lanza, anula el token recién
+    creado, no deja nada en `avisos`, escribe una línea en `console.error` sin el token ni el enlace y responde 502 «No
+    pudimos enviar el correo de acceso. Vuelve a intentar en unos minutos.»; invitar de nuevo crea un enlace nuevo; con
+    envío correcto, 201. Corrige S11 → C29.
+  - RF-14 · P3 (`issue.md:47`): con el proveedor `consola`, `POST plataforma/operators` responde 201 con el campo `enlace`;
+    con `brevo` o `webhook` el cuerpo nunca lo trae; la línea de log de `consola` sigue sin token ni enlace; del enlace se
+    guarda solo su SHA-256 → C20, C30.
+  - «Se acepta el supuesto» (`issue.md:35` y `issue.md:49`): S2, S3, S5, S6 y S10 (antiguas P2–P5).
 
 ## 3. Alcance
 **SÍ**
@@ -69,13 +86,16 @@ desactivar a otros operadores. Es la puerta de la consola (RF-15…RF-17, bloque
 - El secreto TOTP se guarda solo cifrado con AES-256-GCM, con llave de 32 bytes derivada por HKDF (SHA-256) del secreto con
   que firma el motor (`SESSION_SECRET` en producción, S6); `node:crypto`, sin dependencias (RF-14 · issue, Notas).
 - Colección global `operadores`, abierta en un solo módulo; ningún operador es un `users` ni entra por `auth/login` (RF-14).
+- El correo `alta_operador` (arranque e invitación) se arma igual en los dos casos: asunto y cuerpo de la respuesta RF-14
+  con `{producto}` = `pack.branding.productName` y `{enlace}` = `tokenLink("alta_operador", token)`; `html` =
+  `htmlCorreo(asunto, cuerpo, botonCorreo("alta_operador", enlace, producto), producto)`; se envía con `app.correo.enviar`.
+  Ni el token ni el enlace se guardan en `avisos` ni en otro registro (solo el SHA-256 en `tokens`, RF-09) y el correo no
+  se reintenta (Respuestas RF-14, INT-1 · P6, INT-1 · P7, RF-26 · P1).
 - Arranque: si `operadores` no tiene ninguno, existe `CAPABASE_OPERADOR_EMAIL` y no hay un token `alta_operador` vigente
-  para ese correo, se crea uno (RF-09) y se envía su enlace (`tokenLink`) por `app.correo` con el asunto y el cuerpo de la
-  respuesta, armados con `pack.branding.productName` como `{producto}`, y el botón «Crear mi acceso» (`htmlCorreo`). Con el
-  proveedor `consola`, el enlace sale **una vez** en el log, en una línea (RF-14 · Respuesta RF-14 · INT-1 P6 · S10).
-- Ni el token ni el enlace se guardan en `avisos` ni en otro registro; el correo no se reintenta. Si el envío del arranque
-  falla, el arranque no falla, el token se anula (`revokeTokens`) y deja una línea en `console.error` sin el token ni el
-  enlace: el próximo arranque envía uno nuevo (Respuesta INT-1 P7 · RN-09 · S11).
+  para ese correo, se crea uno (RF-09) y se envía el correo. Con el proveedor `consola`, el enlace sale **una vez** en el
+  log, en una línea propia (RF-14 «sin correo, sale una vez en el log» · S10). Si el envío falla, el arranque no falla, el
+  token se anula (`revokeTokens`) y queda una línea en `console.error` sin el token ni el enlace: el próximo arranque envía
+  uno nuevo (Respuesta INT-1 · P7 · RN-09 · S11).
 - `GET plataforma/auth/setup/:token` (sin sesión): `{ email, secret, otpauth }` para inscribir el TOTP; repetirlo devuelve el
   mismo `secret`; no consume el token (RF-14 · S5).
 - `POST plataforma/auth/setup/:token { name, password, code }` (sin sesión): con un código válido del secreto inscrito y una
@@ -94,48 +114,56 @@ desactivar a otros operadores. Es la puerta de la consola (RF-15…RF-17, bloque
 - Una sola función de `capabase_core/src/plataforma/operadores.ts` resuelve la sesión de operador de una petición (cookie
   firmada, no vencida, de un operador que existe y está `activo`) o lanza 401 «Tu sesión terminó. Vuelve a entrar.»; toda
   ruta con `operador: true` y `sesion: true` la usa (RF-15…RF-17 la reutilizan) (RF-14 · S2).
-- Con sesión de operador: `GET plataforma/operators` (lista sin datos sensibles), `POST plataforma/operators { email }`
-  (invita: token `alta_operador`, mismo correo y mismo alta), `DELETE plataforma/operators/:id` (desactiva: `activo: false`,
-  su sesión deja de valer al tiro; no se borra el registro; a sí mismo, 400) (RF-14 «puede invitar y desactivar» · S1).
+- Con sesión de operador: `GET plataforma/operators` (lista sin datos sensibles) y `DELETE plataforma/operators/:id`
+  (desactiva: `activo: false`, su sesión deja de valer al tiro; no se borra el registro; a sí mismo, 400) (RF-14 «puede
+  invitar y desactivar» · Respuesta RF-14 · P1).
+- `POST plataforma/operators { email }` con sesión de operador: crea un token `alta_operador` (anula el vigente del mismo
+  correo) y **espera** el envío del correo. Envío correcto: 201; con `app.correo.proveedor === "consola"` el cuerpo trae
+  `enlace` (el enlace de alta), con cualquier otro proveedor nunca. Si `enviar` rechaza: anula el token recién creado
+  (`revokeTokens(store, { id })`), no deja nada en `avisos`, escribe una línea en `console.error` sin el token ni el enlace
+  y responde 502 «No pudimos enviar el correo de acceso. Vuelve a intentar en unos minutos.» (Respuestas RF-14 · P1, P2 y P3).
 - Las 8 rutas entran a `RUTAS` con `operador: true`: las 5 de `plataforma/auth/…` con `sesion: false` y las 3 de
-  `plataforma/operators…` con `sesion: true` (Respuesta INT-1 P1 y P3).
+  `plataforma/operators…` con `sesion: true` (Respuestas INT-1 · P1 y P3).
 - Un ayudante de prueba deja la cookie de un operador dado de alta, para las pruebas de este bloque, del 7 y de INT-1.
 - La lógica vive en `capabase_core/src/plataforma/`; `capabase.ts` solo llama al arranque y `handler.ts` delega (issue #18,
-  Notas · Respuesta INT-1 P8).
+  Notas · Respuesta INT-1 · P8).
 
 **NO**
 - La fila de `bitacora_plataforma` al invitar o desactivar un operador y la bitácora de plataforma en general
-  (→ #18 RF-16 · Spec §1.5; `01-spec-RF-16.md` §3 SÍ «Todas las rutas de RF-16 que escriben dejan su fila (… operadores
-  también»). Aquí no se crea esa colección.
+  (→ #18 RF-16 · Spec §1.5; `01-spec-RF-16.md` §3 SÍ «También dejan fila … invitar y desactivar un operador por las rutas
+  de RF-14» · Respuesta RF-14 · P1). Aquí no se crea esa colección.
 - El resto de la consola: `plataforma/summary`, `orgs…` (→ #18 RF-15 · Spec §1.5), las acciones, `plans…`, `payments…`,
   `notifications…`, `audit` (→ #18 RF-16 · Spec §1.5) y entrar como soporte (→ #18 RF-17 · Spec §1.5), bloque 7.
 - Crear, leer, anular o consumir tokens por fuera de `capabase_core/src/auth/tokens.ts` (RF-09, bloque 4): aquí solo se
   llaman sus funciones; el texto M1 del 410 es el de RF-09.
 - Agregar `alta_operador` a `TEXTOS_AVISOS` o al catálogo de avisos (RF-29 y RF-30 fijan exactamente 17 eventos: su texto
   va en el mismo `textos.ts`, fuera de `TEXTOS_AVISOS`) y pasar el correo por `avisos.emitir` (por empresa, RF-25).
+- Escribir el texto «Crear mi acceso» fuera de `botonCorreo` o cambiar `htmlCorreo`, `botonCorreo` o los adaptadores de
+  correo (→ #18 RF-26 · Spec §1.7, bloque 3; Respuesta RF-26 · P1): aquí solo se llaman.
 - Pantallas `/plataforma/**` (entrar, alta con QR, operadores) (Spec §1.9 RF-41 → tanda C sin número · recepción «Pedidos
   hermanos») y el SVG del QR (el núcleo solo entrega `otpauth`).
-- Sesiones de usuario, su cookie y `auth/sessions…` (RF-04); el límite de intentos de `auth/login` (RF-05); el adaptador de
-  correo y `htmlCorreo` (RF-26); el catálogo de avisos (RF-29): se usan sin cambiar su comportamiento.
+- Sesiones de usuario, su cookie y `auth/sessions…` (RF-04); el límite de intentos de `auth/login` (RF-05); el catálogo de
+  avisos (RF-29): se usan sin cambiar su comportamiento.
 - Segundo factor para usuarios de las empresas (diseño §6 línea 190, fuera de la v1).
 - Tocar `capabase_core/test/aislamiento.test.ts` o `casos-*.ts` (las rutas con `operador: true` no van a la matriz ni a
   `PUBLICAS_PERMITIDAS`), los tests de bloques anteriores y los existentes (`api`, `plantillas`, `postgres-store`,
   `s3-storage`).
-- El SDK `capabase_core/src/client.ts`, `capabase_core/docs/CONTRATO-UI.md`, `capabase_core/README.md`,
-  `capausuario_nicho_*/app/api/[...path]/route.ts`, dependencias nuevas, refactor de `capabase.ts`.
+- `capabase_core/docs/PRIVACIDAD.md` (S13), el SDK `capabase_core/src/client.ts`, `capabase_core/docs/CONTRATO-UI.md`,
+  `capabase_core/README.md`, `capausuario_nicho_*/app/api/[...path]/route.ts`, dependencias nuevas, refactor de
+  `capabase.ts`.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
 | `capabase_core/src/plataforma/totp.ts` | crear | `totp`, `verifyTotp`, `base32Encode`, `base32Decode`, `encryptSecret`, `decryptSecret` (HKDF + AES-256-GCM) |
-| `capabase_core/src/plataforma/operadores.ts` | crear | colección `operadores`; arranque y envío del enlace; alta; dos pasos; sesión de 8 h; IP permitidas; intentos; listar, invitar y desactivar |
+| `capabase_core/src/plataforma/operadores.ts` | crear | colección `operadores`; arranque y correo de alta; alta; dos pasos; sesión de 8 h; IP permitidas; intentos; listar, invitar (201, `enlace` con `consola`, 502 si el envío falla) y desactivar |
 | `capabase_core/src/avisos/textos.ts` | modificar | (lo crea RF-30) el asunto y el cuerpo de `alta_operador` en una exportación propia, fuera de `TEXTOS_AVISOS` |
 | `capabase_core/src/auth/intentos.ts` | modificar | (lo crea RF-05) solo si sus funciones no aceptan ya una clave propia: el espacio de clave del operador; sin cambiar el de los usuarios |
 | `capabase_core/src/api/handler.ts` | modificar | el corte por IP de `plataforma/…`; las 8 rutas con la cookie del operador; delega en `plataforma/operadores.ts` |
 | `capabase_core/src/api/rutas.ts` | modificar | (lo crea RF-03) las 8 entradas con `operador: true` |
 | `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: `init()` llama al arranque de operadores |
 | `capabase_core/test/totp.test.ts` | crear | pruebas de C1..C3 |
-| `capabase_core/test/operadores.test.ts` | crear | pruebas de C4..C25 |
+| `capabase_core/test/operadores.test.ts` | crear | pruebas de C4..C25, C29 y C30 |
 | `capabase_core/test/ayudantes/operador.ts` | crear | `entrarComoOperador(app, handlers, { email, nombre })` → `{ cookie, id, backupCodes }` por el flujo real (alta, login, totp) |
 
 ## 5. Criterios de aceptación
@@ -145,16 +173,18 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas co
 
 **Del cambio** (solo RF-14). Datos comunes (inventados): `Capabase` con `MemoryStore`, `secret: "s"`, pack de prueba con
 `branding.productName: "Producto Prueba"` y `correo` = doble `{ proveedor: "brevo", enviar: vi.fn().mockResolvedValue(undefined) }`
-que recibe `{ para, asunto, texto, html }` (salvo C6 y C7); `vi.stubEnv("CAPABASE_APP_URL", "https://app.example.com")` y
+que recibe `{ para, asunto, texto, html }` (salvo C6, C7, C29 y C30); `vi.stubEnv("CAPABASE_APP_URL", "https://app.example.com")` y
 `vi.stubEnv("CAPABASE_OPERADOR_EMAIL", "op@example.com")`; reloj fijo con `vi.setSystemTime` en T = `2026-12-01T12:00:00.000Z`;
 llamadas por `createHandlers(app)` con `Request` estándar y `x-forwarded-for: 203.0.113.7`. «Alta de Op» = `GET` y `POST
 plataforma/auth/setup/<token>` con `{ name: "Operador Prueba", password: "clave-op-123", code: totp(base32Decode(secret), ahora) }`;
 el token sale de `createToken(app.store, { tipo: "alta_operador", email })` (RF-09). «Entrar como Op» = `POST plataforma/auth/login
-{ email: "op@example.com", password: "clave-op-123" }` y `POST plataforma/auth/totp { challenge, code }`. «Enlace» =
-`https://app.example.com/plataforma/alta?t=<token>`. M1 = «Este enlace venció o ya se usó. Pide un enlace nuevo.» (RF-09);
-M2 = «El correo o la contraseña no coinciden»; M3 = «El código no es válido. Revisa tu app de autenticación y vuelve a
-intentar.»; M4 = cuerpo `{"error":"Ruta no encontrada"}`; M5 = «Tu sesión terminó. Vuelve a entrar.»; M6 = «Demasiados
-intentos. Espera unos minutos y vuelve a intentar.».
+{ email: "op@example.com", password: "clave-op-123" }` y `POST plataforma/auth/totp { challenge, code }`. «Op» = el operador
+`op@example.com` dado de alta y con su cookie (o `entrarComoOperador`). «Enlace» = `https://app.example.com/plataforma/alta?t=<token>`;
+«el token de un envío» = el valor de `t` del Enlace que trae el `texto` de esa llamada a `enviar`. M1 = «Este enlace venció o ya se
+usó. Pide un enlace nuevo.» (RF-09); M2 = «El correo o la contraseña no coinciden»; M3 = «El código no es válido. Revisa tu app de
+autenticación y vuelve a intentar.»; M4 = cuerpo `{"error":"Ruta no encontrada"}`; M5 = «Tu sesión terminó. Vuelve a entrar.»;
+M6 = «Demasiados intentos. Espera unos minutos y vuelve a intentar.»; M7 = «No pudimos enviar el correo de acceso. Vuelve a
+intentar en unos minutos.».
 
 - **C1** · Dado el secreto `Buffer.from("12345678901234567890")` (vector del RFC 6238, SHA-1) · Cuando se llama `totp(secreto, s)`
   con s = 59, 1111111109, 1111111111, 1234567890, 2000000000 y 20000000000, y `base32Encode(secreto)` · Entonces devuelve
@@ -174,9 +204,10 @@ intentos. Espera unos minutos y vuelve a intentar.».
 - **C4** · Dado `operadores` y `tokens` vacíos · Cuando `await app.whenReady()` · Entonces el doble `enviar` recibió una sola
   llamada con `para` = `"op@example.com"`, `asunto` = «Tu acceso a la consola de Producto Prueba», `texto` = «Te dieron acceso a
   la consola de Producto Prueba. Crea tu contraseña y configura tu app de autenticación en <Enlace>. Vence en 24 horas.» y `html`
-  que contiene «Crear mi acceso» y el Enlace; `tokens` tiene un registro `tipo: "alta_operador"`, `email: "op@example.com"`; ni
-  ese registro ni `app.store.collection("avisos").find()` contienen el token ni el texto `plataforma/alta?t=`
-  · **Respuesta:** issue.md §Respuestas RF-14 (texto), INT-1 · P6 (botón) e INT-1 · P7 (nada en `avisos`)
+  que contiene «Producto Prueba», «Crear mi acceso» y `href="<Enlace>"`; `tokens` tiene un registro `tipo: "alta_operador"`,
+  `email: "op@example.com"`; ni ese registro ni `app.store.collection("avisos").find()` contienen el token ni el texto
+  `plataforma/alta?t=`
+  · **Respuesta:** issue.md §Respuestas RF-14 (texto), INT-1 · P6 (botón), INT-1 · P7 (nada en `avisos`) y RF-26 · P1 (producto en el HTML)
   · **Verifica:** `capabase_core/test/operadores.test.ts` › «C4 · al arrancar se envía el enlace de alta»
 - **C5** · Dado el arranque de C4 · Cuando se crea a T + 1 hora un segundo `Capabase` sobre el mismo store y otro doble; luego otro
   `Capabase` con un operador ya dado de alta; y luego, con `vi.stubEnv("CAPABASE_OPERADOR_EMAIL", "")` y `operadores` vacío, otro
@@ -186,12 +217,12 @@ intentos. Espera unos minutos y vuelve a intentar.».
   `vi.spyOn(console, "log")` e `vi.spyOn(console, "info")` · Cuando arranca y luego arranca un segundo `Capabase` sobre el mismo
   store · Entonces entre los dos hay exactamente una línea de log que contiene `https://app.example.com/plataforma/alta?t=`
   seguida del token del registro de `tokens`
-  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta el supuesto S10 de la antigua P2)
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta el supuesto S10)
   · **Verifica:** `capabase_core/test/operadores.test.ts` › «C6 · sin correo el enlace sale una vez en el log»
 - **C7** · Dado `correo` = `{ proveedor: "brevo", enviar: vi.fn().mockRejectedValueOnce(new Error("falla de prueba")).mockResolvedValue(undefined) }`,
   `operadores` vacío y `vi.spyOn(console, "error")` · Cuando `await app.whenReady()` y después arranca un segundo `Capabase` sobre
   el mismo store con el mismo doble · Entonces el primer `whenReady` se cumple sin lanzar; ninguna llamada a `console.error`
-  contiene el token ni `plataforma/alta?t=`; tras el primero, `listTokens(app.store, { tipo: "alta_operador", email: "op@example.com" })`
+  contiene el token del primer envío ni `plataforma/alta?t=`; tras el primero, `listTokens(app.store, { tipo: "alta_operador", email: "op@example.com" })`
   devuelve `[]`; el segundo arranque llama a `enviar` una vez más (2 en total) con un Enlace cuyo token es distinto del primero;
   y `app.store.collection("avisos").find()` sigue vacía
   · **Respuesta:** issue.md §Respuestas INT-1 · P7 (no se reintenta ni se guarda)
@@ -259,18 +290,19 @@ intentos. Espera unos minutos y vuelve a intentar.».
   la colección `intentos` queda igual que antes de ellas; las tres de `198.51.100.9` responden 200; y la última responde 200
   · **Respuesta:** issue.md §Respuestas RF-14 (404 «Ruta no encontrada» en toda ruta `plataforma/…`)
   · **Verifica:** `capabase_core/test/operadores.test.ts` › «C19 · solo desde las IP permitidas»
-- **C20** · Dado Op con su cookie · Cuando `POST plataforma/operators { email: "otro@example.com" }`, luego `{ email: "no-es-correo" }`
-  y `{ email: "op@example.com" }` · Entonces la primera responde 201, `tokens` tiene un `alta_operador` de `otro@example.com`, el
-  cuerpo de la respuesta no contiene su token y `enviar` recibió una llamada con `para` = `"otro@example.com"`, `asunto` = «Tu
-  acceso a la consola de Producto Prueba», `texto` con el Enlace de ese token y `html` con «Crear mi acceso»; una Alta con ese token
-  crea el segundo operador; la segunda responde 400 con `error` = «Revisa el correo: no parece válido» y la tercera 409 con
-  `error` = «Ya existe una cuenta con ese correo», sin token ni envío nuevos; y `app.store.collection("avisos").find()` sigue vacía
-  · **Respuesta:** issue.md §Respuestas RF-14, INT-1 · P6 e INT-1 · P7
+- **C20** · Dado Op con su cookie (proveedor `brevo`, datos comunes) · Cuando `POST plataforma/operators { email: "otro@example.com" }`,
+  luego `{ email: "no-es-correo" }` y `{ email: "op@example.com" }` · Entonces la primera responde 201, `tokens` tiene un
+  `alta_operador` de `otro@example.com` y `enviar` recibió una llamada con `para` = `"otro@example.com"`, `asunto` = «Tu acceso a
+  la consola de Producto Prueba», `texto` con el Enlace de ese token y `html` que contiene «Producto Prueba» y «Crear mi acceso»;
+  el cuerpo de la respuesta no trae la clave `enlace` y su texto no contiene el token de ese envío; una Alta con ese token crea el
+  segundo operador; la segunda responde 400 con `error` = «Revisa el correo: no parece válido» y la tercera 409 con `error` = «Ya
+  existe una cuenta con ese correo», sin token ni envío nuevos; y `app.store.collection("avisos").find()` sigue vacía
+  · **Respuesta:** issue.md §Respuestas RF-14, RF-14 · P1, RF-14 · P3 (sin `enlace` con `brevo`), INT-1 · P6, INT-1 · P7 y RF-26 · P1
   · **Verifica:** `capabase_core/test/operadores.test.ts` › «C20 · un operador invita a otro»
 - **C21** · Dado Op con su cookie · Cuando `POST plataforma/operators { email: "otro@example.com" }` dos veces y luego
-  `GET plataforma/auth/setup/<token del primer correo>` y `GET plataforma/auth/setup/<token del segundo correo>` · Entonces las dos
+  `GET plataforma/auth/setup/<token del primer envío>` y `GET plataforma/auth/setup/<token del segundo envío>` · Entonces las dos
   invitaciones responden 201; el primer enlace responde 410 con `error` = M1 y el segundo 200
-  · **Respuesta:** issue.md §Respuestas RF-09 · P5
+  · **Respuesta:** issue.md §Respuestas RF-09 · P5 y RF-08 · P1 (`alta_operador` anula por tipo y correo)
   · **Verifica:** `capabase_core/test/operadores.test.ts` › «C21 · invitar de nuevo anula el enlace anterior»
 - **C22** · Dado Op y Otro dados de alta · Cuando `GET plataforma/operators` con la cookie de Op · Entonces responde 200 con 2 ítems,
   cada uno con `Object.keys(item).sort()` igual a `["activo", "creado", "email", "id", "nombre"]`, y el texto de la respuesta no
@@ -298,47 +330,73 @@ intentos. Espera unos minutos y vuelve a intentar.».
   `grep -rlE "collection(<[^>]*>)?\([\"']operadores[\"']" capabase_core/src` · Entonces la salida es exactamente la línea
   `capabase_core/src/plataforma/operadores.ts`
   · **Verifica:** ese comando (hoy, con Grep sobre `capabase_core/src`, sin coincidencias). Grep y no vitest: mide dónde se abre la colección.
-- **C27** · Dado el bloque construido · Cuando se corre desde la raíz
-  `grep -rl "Crea tu contraseña y configura tu app de autenticación" capabase_core/src` · Entonces la salida es exactamente la línea
-  `capabase_core/src/avisos/textos.ts`
-  · **Respuesta:** issue.md §Respuestas RF-14 e INT-1 · P4 (los cuerpos completos de los correos viven en `textos.ts`)
-  · **Verifica:** ese comando (hoy, sin coincidencias). Grep y no vitest: mide dónde vive el texto fijo (RN-06).
+- **C27** · Dado el bloque construido · Cuando se corren desde la raíz
+  `grep -rl "Crea tu contraseña y configura tu app de autenticación" capabase_core/src` y
+  `` grep -rlE "[\"'\`]Crear mi acceso[\"'\`]" capabase_core/src `` · Entonces la salida del primero es exactamente la línea
+  `capabase_core/src/avisos/textos.ts` y la del segundo exactamente la línea `capabase_core/src/avisos/correo.ts` (el botón
+  sale de `botonCorreo`, no de `operadores.ts`)
+  · **Respuesta:** issue.md §Respuestas RF-14, INT-1 · P4 (los cuerpos completos viven en `textos.ts`) y RF-26 · P1 (los textos
+  del botón viven en `botonCorreo` de `avisos/correo.ts`)
+  · **Verifica:** esos dos comandos (hoy, con Grep sobre `capabase_core/src`, ninguno de los dos textos tiene coincidencias). Grep
+  y no vitest: mide dónde vive el texto fijo (RN-06).
 - **C28** · Dado el bloque construido · Cuando se corren desde la raíz `pnpm --filter @capabase/core test`,
   `pnpm --filter capausuario_nicho_juridico test` y
   `git diff origin/dev...HEAD -- capabase_core/test/api.test.ts capabase_core/test/plantillas.test.ts capabase_core/test/postgres-store.test.ts capabase_core/test/s3-storage.test.ts ':(exclude).fabrica'`
   · Entonces los dos primeros salen con código 0 (incluidas la matriz y la lista blanca de RF-03 y la lista de `RUTAS`) y el
   tercero no imprime nada
   · **Verifica:** los tres comandos (antes, `test -d node_modules || pnpm install --frozen-lockfile`)
+- **C29** · Dado Op con su cookie, `correo` = `{ proveedor: "brevo", enviar: vi.fn() }` que rechaza con `new Error("falla de prueba")`
+  en su primera llamada posterior al alta de Op y se cumple en las siguientes, y `vi.spyOn(console, "error")` limpiado tras el
+  alta · Cuando `POST plataforma/operators { email: "otro@example.com" }` y después otra vez el mismo `POST` · Entonces la primera
+  responde 502 con `error` = M7 y su texto no contiene el token de ese envío; justo después
+  `listTokens(app.store, { tipo: "alta_operador", email: "otro@example.com" })` devuelve `[]`, `app.store.collection("avisos").find()`
+  está vacía y `console.error` tiene exactamente una llamada, que no contiene ese token ni `plataforma/alta?t=`; la segunda
+  responde 201, el token de su envío es distinto del primero, `GET plataforma/auth/setup/<token del primer envío>` responde 410
+  con `error` = M1 y `GET plataforma/auth/setup/<token del segundo envío>` responde 200
+  · **Respuesta:** issue.md §Respuestas RF-14 · P2
+  · **Verifica:** `capabase_core/test/operadores.test.ts` › «C29 · si el correo de la invitación falla, 502 y el enlace se anula»
+- **C30** · Dado Op con su cookie en un `Capabase` cuyo `correo` es el adaptador `consola` real de RF-26 (`correoFromEnv({})`,
+  con `vi.spyOn(correo, "enviar")`) y espías en `console.log`, `console.info`, `console.warn` y `console.error` limpiados tras el
+  alta de Op; y, en un segundo `Capabase`, Op con `correo` = `{ proveedor: "webhook", enviar: vi.fn().mockResolvedValue(undefined) }`
+  · Cuando en cada uno se llama `POST plataforma/operators { email: "otro@example.com" }` · Entonces en el primero responde 201
+  con `enlace` que empieza con `https://app.example.com/plataforma/alta?t=`; con `t` = el token de ese `enlace`, el registro
+  `alta_operador` de `otro@example.com` en `tokens` tiene `hash` = SHA-256 hex de `t`, el `JSON.stringify` de `tokens` y de
+  `avisos` no contiene `t`, `GET plataforma/auth/setup/<t>` responde 200 con `email: "otro@example.com"`, `enviar` recibió una
+  llamada y ninguna llamada a los cuatro espías hecha desde el `POST` contiene `t` ni `plataforma/alta?t=`; en el segundo responde
+  201 sin la clave `enlace` en el cuerpo
+  · **Respuesta:** issue.md §Respuestas RF-14 · P3 e INT-1 · P7 (del token se guarda solo su SHA-256)
+  · **Verifica:** `capabase_core/test/operadores.test.ts` › «C30 · con consola la invitación devuelve el enlace en la respuesta»
 
-Camino de error y Regla D: los caminos de error son los 400, 401, 403, 404, 410 y 429 de C7, C9–C11, C12–C15, C17–C21, C23 y
-C24, con los literales de la respuesta (M3, M4) y los que ya existen (M1, M2, M5, M6, «Revisa el correo: no parece válido»,
-«Ya existe una cuenta con ese correo», «No puedes quitarte a ti mismo», «Origen no permitido»). No hay pantalla en esta RF: el
-feedback de progreso no aplica.
+Camino de error y Regla D: los caminos de error son los 400, 401, 403, 404, 409, 410, 429 y 502 de C7, C9–C15, C17–C21, C23,
+C24 y C29, con los literales de las respuestas (M3, M4, M7) y los que ya existen (M1, M2, M5, M6, «Revisa el correo: no parece
+válido», «Ya existe una cuenta con ese correo», «No puedes quitarte a ti mismo», «Origen no permitido»). No hay pantalla en esta
+RF: el feedback de progreso no aplica.
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** colección nueva `operadores` (insert en el alta; update de `totpUltimoPaso`, de los códigos de respaldo y de
   `activo`); tokens `alta_operador` en `tokens` (RF-09); registros en `intentos`. Desactivar no borra. Consumir un código o un token
   es irreversible. Lo irreversible de verdad son los **correos**: el arranque y la invitación envían correo real si
   `CORREO_PROVEEDOR` está configurado (en `dev`, sin él, el adaptador es `consola`, RF-26). Sin escrituras en datos de empresas
-  ni en un orquestador. Las pruebas usan `MemoryStore`, el doble de correo y datos inventados (RO-86).
-- **Seguridad:** el enlace de alta en el log (proveedor `consola`) lleva el token en claro: lo pide la Spec RF-14 («sale una vez
-  en el log») y choca con la skill `stack-app` §Doppler («nunca se imprime un secreto») y con RF-26 (consola sin token). Gana la
-  Spec en este único caso, por la respuesta (S10); el revisor de seguridad lo verá: es intencional y vale 24 h, una vez. El secreto
-  TOTP, la contraseña y los códigos no se guardan en claro (C3, C8, C9). La cookie de operador es `SameSite=Strict` y la
-  protección de origen sigue (C24). Un token de usuario no abre la consola ni al revés (C17). Fuera de las IP permitidas la
-  consola no se revela (C19).
+  ni en un orquestador. Las pruebas usan `MemoryStore`, el doble de correo o el adaptador `consola` (que no llama a `fetch`) y
+  datos inventados (RO-86).
+- **Seguridad:** el enlace de alta lleva el token en claro en dos sitios pedidos a propósito: la línea de log del arranque con
+  `consola` (Spec RF-14 «sale una vez en el log», S10) y el cuerpo 201 de `POST plataforma/operators` con `consola` (Respuesta
+  RF-14 · P3). Choca con la skill `stack-app` §Doppler («nunca se imprime un secreto») y con RF-26 (consola sin token): gana
+  la Spec y la respuesta en estos dos casos; el revisor de seguridad lo verá: es intencional, vale 24 h y un solo uso, y la
+  respuesta solo llega a un operador con sesión, IP permitida y TOTP. Con `brevo` o `webhook` el enlace nunca sale en la
+  respuesta (C20, C30) y el log del 502 no lo lleva (C29). El secreto TOTP, la contraseña y los códigos no se guardan en claro
+  (C3, C8, C9). La cookie de operador es `SameSite=Strict` y la protección de origen sigue (C24). Un token de usuario no abre la
+  consola ni al revés (C17). Fuera de las IP permitidas la consola no se revela (C19).
+- **Disponibilidad:** `POST plataforma/operators` espera el envío (Respuesta RF-14 · P2): un proveedor que no responde deja la
+  petición esperando; el tiempo máximo es del adaptador (`01-spec-RF-26.md` §6, `AbortSignal.timeout` opcional).
 - **Nivel esperado: alto.** Lo suben `capabase_core/src/plataforma/**`, `capabase_core/src/api/**`, `capabase_core/src/engine/**`
   y, si se toca, `capabase_core/src/auth/**` (`riesgo.reglas_proyecto` de `factory.config.json`; skill `reglas-proyecto`). Ya es
   el máximo; nunca auto-merge.
 - **Dependencia de bloques:** usa `RUTAS` y su marca `operador` (RF-03, bloque 1), `intentos` (RF-05, bloque 2), `app.correo`,
-  `htmlCorreo` y `textos.ts` (RF-26, RF-30, bloque 3) y `tokens.ts` (RF-09, bloque 4).
-- **Choque con `01-spec-RF-16.md`:** su §3 SÍ y su §6 («esta spec toma las rutas … La spec de RF-14 no debe construirlas de
-  nuevo») reclaman las 3 rutas de `plataforma/operators`; la respuesta del responsable acepta S1 de esta spec, que las construye
-  aquí. Lo que RF-16 mide de ellas (C23–C25 de esa spec: mismas claves, 400, 409, 404, 401 tras desactivar) calza con C20–C23 de
-  aquí; a RF-16 le queda su fila de bitácora (ver P1).
-- **S1** · `GET/POST plataforma/operators` y `DELETE plataforma/operators/:id` se construyen en este bloque (RF-14 «Un operador puede
-  invitar y desactivar a otros»; el bloque 6 va antes del 7); RF-16 los encuentra hechos y les suma la bitácora. Fuente: Spec §1.5
-  RF-14 y RF-16; aceptado en `issue.md:35`.
+  `htmlCorreo`, `botonCorreo` y `textos.ts` (RF-26, RF-30, bloque 3) y `tokens.ts` (RF-09, bloque 4).
+- **S1** · `GET/POST plataforma/operators` y `DELETE plataforma/operators/:id` se construyen en este bloque; RF-16 (bloque 7) los
+  encuentra hechos y les suma la fila de bitácora (`01-spec-RF-16.md` §3 NO y C24). Fuente: Spec §1.5 RF-14 y RF-16;
+  confirmado en `issue.md:45` (Respuesta RF-14 · P1).
 - **S2** · Sesión de operador = token firmado con el secreto del motor que lleva el id del operador y vence a las 8 h; vale solo si
   el operador existe y está `activo` (así desactivar corta al tiro, C23). No usa `sesiones` (RF-04 la define para usuarios). Salir
   borra la cookie; no hay revocación en el servidor. Aceptado en `issue.md:35`.
@@ -347,34 +405,34 @@ feedback de progreso no aplica.
 - **S5** · Campos de `operadores`: diseño §3 línea 100 (`id, email, nombre, passwordHash, totpSecretoCifrado, totpUltimoPaso,
   codigosRespaldo[] (hash), activo, creado`). El secreto mostrado en `GET setup` es el mismo hasta el alta; cómo se conserva entre
   `GET` y `POST` lo decide el constructor, sin dejarlo en claro en ningún registro (C8). Formato del código de respaldo y emisor
-  del `otpauth` (`pack.branding.productName`): del constructor, dentro de C8 y C9.
+  del `otpauth` (`pack.branding.productName`): del constructor, dentro de C8 y C9. Aceptado en `issue.md:35`.
 - **S6** · Llave AES: HKDF del secreto con el que firma el motor (`cfg.secret ?? SESSION_SECRET ?? .data/secret.key`,
   `capabase.ts:166`); en producción es `SESSION_SECRET`. Rotarlo deja ilegibles los TOTP inscritos: otro operador desactiva y
   vuelve a invitar (C23, C20). Aceptado en `issue.md:35`.
 - **S7** · Literales reutilizados: M2 (`capabase.ts:273`), M5 (`handler.ts:83`), M6 (RF-05), «La contraseña debe tener al menos 8
   caracteres» (`capabase.ts:246`), «Revisa el correo: no parece válido» (`:245`), «Ya existe una cuenta con ese correo» (`:247`),
   «No puedes quitarte a ti mismo» (`:359`; v0 §7 línea 276: «tu fila sin acciones»), «Origen no permitido» (`handler.ts:88`).
+  M7 es literal de la Respuesta RF-14 · P2 (`issue.md:46`).
 - **S8** · Límite propio: mismos valores que RF-05 (el diseño §8.2 dice «propio» sin cifras); cuentan los fallos de contraseña y
   de código (el segundo factor es lo que frena la fuerza bruta, diseño §16 línea 617). Clave: correo normalizado + IP en un
   espacio distinto del de los usuarios.
 - **S9** · `intentos`, `tokens` y `operadores` son colecciones globales: la lista blanca de RF-03 (b) no las alcanza.
-- **S10** · Con `consola`, el arranque escribe una línea propia con el Enlace (la línea de `consola` de RF-26 sigue sin token).
-  Spec RF-14; aceptado en `issue.md:35` (antigua P2).
-- **S11** · Un correo de alta que falla no deja rastro en `avisos` (el operador no tiene empresa) ni se reintenta: en el arranque se
-  anula el token para que el próximo arranque mande otro (C7); en `POST plataforma/operators` la invitación responde 201 igual
-  (RN-09) con una línea en `console.error` sin el token, y otro operador puede invitar de nuevo (C21). Fuente: respuesta INT-1 · P7
-  y RN-09 (ver P2).
+- **S10** · Con `consola`, el arranque escribe una línea propia con el Enlace (la línea del adaptador `consola` de RF-26 sigue sin
+  token). Spec RF-14; aceptado en `issue.md:35`.
+- **S11** · (Corregido por la Respuesta RF-14 · P2, `issue.md:46`.) Un correo de alta que falla no deja rastro en `avisos` ni se
+  reintenta (INT-1 · P7). En `POST plataforma/operators` la respuesta es 502 M7 y el token recién creado se anula (C29); en el
+  arranque no hay a quién responder: el arranque sigue, el token se anula y el próximo arranque manda otro (C7, RN-09).
 - **S12** · El texto de `alta_operador` vive en `capabase_core/src/avisos/textos.ts` con los demás (RN-06, respuesta INT-1 · P4),
   pero fuera de `TEXTOS_AVISOS`: `01-spec-RF-30.md` C1 y `01-spec-RF-29.md` §3 fijan exactamente 17 eventos.
+- **S13** · `capabase_core/docs/PRIVACIDAD.md` no cambia en este bloque: trata los datos de las empresas clientes, y las respuestas
+  que nombran quién lo edita en esta tanda (RF-05 · P1 y «RF-08 · PRIVACIDAD», `issue.md:39-40`; RF-16 · P1, `issue.md:48`) no
+  nombran a RF-14. Los operadores son personal del dueño del SaaS. Ver §8.
+- **S14** · El cuerpo del 201 de `POST plataforma/operators` fuera de `enlace` lo elige el constructor (la respuesta solo fija el
+  código, `enlace` con `consola` y que nunca traiga el token con otro proveedor; C20, C30).
 
 ## 7. Preguntas abiertas
-- P1 · La reescritura de `01-spec-RF-16.md` (bloque 7) debe dejar las 3 rutas de `plataforma/operators` como ya construidas y
-  sumarles solo la fila de bitácora, en vez de construirlas («Choque de RF-14 con RF-16» de su §6) · **Bloquea:** no · **Se
-  resuelve con:** `issue.md:35` (acepta S1 de esta spec) y Spec §1.5 RF-14 y RF-16.
-- P2 · Si el correo de una invitación de operador falla, ¿la ruta responde 201 (S11, RN-09) o un error que avise al operador que
-  invita? · **Bloquea:** no (ningún Cn mide la falla de la invitación) · **Se resuelve con:** Spec §1.5 RF-14 y §1.1 RN-09.
-- P3 · Con el proveedor `consola`, el operador invitado (no el primero) no recibe su enlace por ningún lado (`01-spec-RF-16.md`
-  P7) · **Bloquea:** no · **Se resuelve con:** Spec §1.5 RF-14 («sale una vez en el log» solo para el arranque) y §1.7 RF-26.
+Ninguna. Las tres de la versión anterior las respondió `smorales-ia` en la segunda ronda: P1 en `issue.md:45` (S1), P2 en
+`issue.md:46` (C29, S11) y P3 en `issue.md:47` (C30).
 
 ## 8. Fuera de la Spec
 - El SVG del código QR que pide `capa_estructura_sass/04-prompts-v0.md` §7 línea 254 (`qrSvg`): sin dependencias, el núcleo entrega
@@ -382,5 +440,7 @@ feedback de progreso no aplica.
 - Un endpoint del «operador actual» para el pie de la barra lateral (v0 §7 línea 249): no está en la Spec ni en el diseño §14.
 - `CAPABASE_OPERADOR_EMAIL` y `CAPABASE_OPERADOR_IPS` en `capabase_core/README.md` y en Doppler (diseño §15): la Spec solo las nombra.
 - Listar y anular invitaciones de operador pendientes: ni RF-14 ni RF-16 las nombran.
-- El texto de `alta_operador` en la tabla «Textos de avisos» de Spec §1.7: la respuesta lo fija para esta tanda; subirlo a la Spec
-  es de `smorales-ia` (esta tarea no toca `docs/_md/`).
+- El texto de `alta_operador`, el 502 M7 y el campo `enlace` con `consola` salen de las respuestas (`issue.md:21`, `:46`, `:47`),
+  no de la tabla de Spec §1.7 ni de RF-14: subirlos a la Spec es de `smorales-ia` (esta tarea no toca `docs/_md/`).
+- Una línea sobre los datos de los operadores (correo, nombre, hash de contraseña, TOTP cifrado) en
+  `capabase_core/docs/PRIVACIDAD.md` §2: ni la Spec ni las respuestas la piden (S13).
