@@ -293,6 +293,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "PUT plataforma/payments/:id/invoice": async ({ req, op, p }) => {
       const form = await req.formData().catch(() => null);
       const f = form?.get("file");
+      // el tope se mira con el tamaño, antes de leer el archivo
+      if (f && typeof f !== "string") app.cobrosPlataforma.exigirTamanoFactura(f.size);
       const data = f && typeof f !== "string" ? Buffer.from(await f.arrayBuffer()) : null;
       return json(await app.cobrosPlataforma.guardarFactura(op, p.id, form?.get("folio"), data));
     },

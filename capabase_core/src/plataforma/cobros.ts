@@ -36,10 +36,18 @@ export interface OpcionesCobros {
   store: Store;
   storage: FileStorage;
   bitacora: BitacoraPlataforma;
+  /** Tope de un archivo, el mismo del motor para las fuentes de un trabajo */
+  maxFileBytes: number;
 }
 
 export class CobrosPlataforma {
   constructor(private o: OpcionesCobros) {}
+
+  /** Una factura de más de `maxFileBytes` → 400 con el texto del motor; la ruta lo mira con el tamaño antes de leer el archivo */
+  exigirTamanoFactura(bytes: number): void {
+    const max = this.o.maxFileBytes;
+    if (bytes > max) throw new HttpError(400, `Supera el máximo de ${Math.round(max / 1024 / 1024)} MB por archivo`);
+  }
 
   private col(orgId: string) {
     return this.o.store.paraEmpresa(orgId).collection<Cobro>("cobros");
@@ -97,11 +105,13 @@ export class CobrosPlataforma {
 
   /**
    * `PUT plataforma/payments/:id/invoice`: guarda el PDF de la factura en el almacenamiento (fuera de la carpeta de la
-   * empresa: el cobro sobrevive a la baja) y `factura { folio, archivo }` en el cobro. Sin folio o no PDF → 400.
+   * empresa: el cobro sobrevive a la baja) y `factura { folio, archivo }` en el cobro. Sin folio, más grande que el tope o
+   * no PDF → 400, sin guardar nada.
    */
   async guardarFactura(op: Pick<OperadorPublico, "id">, id: string, folioIn: unknown, data: Buffer | null): Promise<Cobro> {
     const folio = texto(folioIn).slice(0, 60);
     if (!folio) throw new HttpError(400, "Indica el folio de la factura");
+    if (data) this.exigirTamanoFactura(data.length);
     if (!data || data.subarray(0, 5).toString("latin1") !== "%PDF-") throw new HttpError(400, "La factura debe ser un PDF");
     const cobro = await cobroPorId(this.o.store, id);
     if (!cobro) throw new HttpError(404, COBRO_NO_EXISTE);

@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T21:00:00Z",
+  "paso": "construccion-bloque-7",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor y addFiles (maxFileBytes)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cobros.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "PUT plataforma/payments/:id/invoice", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Se reutilizó el tope y el texto que ya tenía el motor para las fuentes (FA-125): `maxFileBytes` de la config y «Supera el máximo de N MB por archivo», cableados a la clase de cobros y expuestos en un solo método que usan la ruta (con `f.size`, antes de leer) y la clase (con `data.length`), en vez de un segundo número o un texto nuevo.",
+      "solucion": "Un archivo que entra por una ruta nueva se acota con el mismo `maxFileBytes` del motor, mirado antes de `arrayBuffer()` y antes de cualquier escritura.",
+      "firma": "subida-sin-tope/reusar-maxFileBytes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -n exigirTamanoFactura capabase_core/src/plataforma/cobros.ts capabase_core/src/api/handler.ts", "extracto": "cobros.ts:47, cobros.ts:114, handler.ts:297" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El caso temporal que pidió el aprobador fue un archivo de test propio (no uno del candado) y se borró tras capturar su salida literal en 03-construccion.md; la suite completa se corrió después de borrarlo para que el recuento (412) sea el del candado.",
+      "solucion": "Un caso de verificación pedido por el aprobador va en un archivo propio, se corre con `--silent=false` para ver la salida, se pega literal y se borra antes de la suite final.",
+      "firma": "caso-temporal/archivo-propio-y-borrado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/tmp-factura-tope.test.ts --silent=false --reporter=verbose", "extracto": "ruta: 400 {\"error\":\"Supera el máximo de 1 MB por archivo\"}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

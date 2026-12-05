@@ -177,7 +177,7 @@ export class Capabase {
     this.suscripciones = new Suscripciones(this.store);
     this.bitacoraPlataforma = new BitacoraPlataforma({ store: this.store, operadores: () => this.operadores.listar() });
     this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
-    this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma });
+    this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
     this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
     this.accionesConsola = new AccionesConsola({ store: this.store, suscripciones: this.suscripciones, bitacora: this.bitacoraPlataforma, avisos: this.avisos, cobros: this.cobrosPlataforma });
     this.ready = this.init();
