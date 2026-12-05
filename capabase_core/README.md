@@ -41,7 +41,14 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
 ## Variables de entorno
 `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
-`STORAGE_S3_FORCE_PATH_STYLE`.
+`STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
+`CORREO_WEBHOOK_SECRETO`.
+
+Correo (`src/avisos/correo.ts`): `CORREO_PROVEEDOR` elige `consola` (por omisión: no envía y deja una línea en el log),
+`brevo` (con `BREVO_API_KEY` y `CORREO_REMITENTE`) o `webhook` (con `CORREO_WEBHOOK_URL` y `CORREO_WEBHOOK_SECRETO`, que
+firma cada envío). `BREVO_API_KEY` y `CORREO_WEBHOOK_SECRETO` son secretos: solo en el servidor. En producción
+`CORREO_PROVEEDOR` no debe ser `consola`: con ese proveedor no sale ningún correo y el enlace de alta de un operador
+queda en el log y en la respuesta.
 
 ## Persistencia en Postgres (Supabase)
 - `defineCapabase` elige el store así: el `store` explícito manda; si no hay y `DATABASE_URL` está definida, usa
