@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "7ff92f0d232705be1002218a31e0dc43db386609",
+  "pasos": [
+    { "nombre": "typecheck", "ok": false, "resumen": "2 errores: capabase_core/test/store-filtro.test.ts(202,19) TS2339 'map' no existe en 'Equipo'; (202,24) TS7006 parámetro 'u' con any implícito" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores en capausuario_nicho_generico y capausuario_nicho_juridico (eslint, Done)" },
+    { "nombre": "test", "ok": false, "resumen": "281/282 pasan; falla C10 · el motor busca por correo y por empresa con filtro en test/store-filtro.test.ts:202:19 (equipo.map no existe en Equipo). TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "905 pasan, 0 fallan, 26 omitidas (node --test, 367 s)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); hay avisos de tamaño de agentes y de citas de ADR en la excepción del núcleo" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": false, "resumen": "capabase_core build (tsc --noEmit) falla con los mismos 2 errores TS de test/store-filtro.test.ts:202" }
+  ],
+  "fecha": "2026-12-05T18:36:00Z"
+}
