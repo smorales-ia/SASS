@@ -387,6 +387,25 @@ describe("RF-16 · acciones de la consola", () => {
     expect(await foto(w)).toEqual(antes);
   });
 
+  it("un cuerpo literal null da el mismo 400 que un cuerpo sin motivo", async () => {
+    const w = await mundo();
+    await insertarCobro(w, w.A.oid, "cobMan");
+    const antes = await foto(w);
+    const acciones: Array<[string, string]> = [
+      ["POST", `plataforma/orgs/${w.A.oid}/suspend`],
+      ["PATCH", "plataforma/payments/cobMan"],
+      ["POST", `plataforma/orgs/${w.A.oid}/impersonate`],
+    ];
+    for (const [metodo, ruta] of acciones) {
+      const vacio = await llamar(w.h, metodo, ruta, { cookie: w.olga.cookie, body: {} });
+      const nulo = await llamar(w.h, metodo, ruta, { cookie: w.olga.cookie, body: null });
+      expect(vacio.status, ruta).toBe(400);
+      expect(nulo.status, ruta).toBe(400);
+      expect((await nulo.json()).error, ruta).toBe((await vacio.json()).error);
+    }
+    expect(await foto(w)).toEqual(antes);
+  });
+
   it("C12 · empresa inexistente da 404", async () => {
     const w = await mundo();
     const cuerpos: Array<[string, Reg]> = [

@@ -60,9 +60,11 @@ export function ipCliente(req: Request): string {
   return valores[valores.length - 1] ?? "";
 }
 
+/** Cuerpo JSON de la petición; uno ilegible o que no es un objeto (p. ej. `null`) cuenta como vacío y la ruta responde su 400 */
 async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
   try {
-    return (await req.json()) as T;
+    const b: unknown = await req.json();
+    return (b !== null && typeof b === "object" ? b : {}) as T;
   } catch {
     return {} as T;
   }
