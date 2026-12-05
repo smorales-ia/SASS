@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "f2bd9161d8469e2792672410c2db227a522b1a12",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico sin errores de tipos (tsc --noEmit)." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: eslint en las dos apps sin errores (solo deuda conocida, si la hubo)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core: 30/30 archivos, 412/412 pruebas; juridico: 2/2 archivos, 3/3 pruebas. Todas en verde." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test (.claude/hooks y scripts/fabrica *.check.mjs): 931 pruebas, 905 pass, 0 fail, 26 skipped, 0 todo." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES 0 · AVISOS 159 (adr-salto 35, excepcion-nucleo 31, ro-salto 82, tamano 11); solo cuentan los errores." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check: docs/brain/spec-mapa.md al día; --refs: 113 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: capabase_core Done; generico y juridico «Compiled successfully» (15.7 s y 16.5 s), estáticas 10/10 y 12/12." }
+  ],
+  "fecha": "2026-12-05T20:44:08Z"
+}
