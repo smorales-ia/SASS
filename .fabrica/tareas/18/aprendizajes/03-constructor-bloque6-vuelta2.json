@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T20:05:00Z",
+  "paso": "construccion-bloque-6",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "S2, S5, S6", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "armado y C22-C24", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de elegir la marca que ata la sesión al alta se miró cómo corre el reloj en las pruebas (FA-125): operadores.test.ts congela Date con vi.setSystemTime, así que una marca por tiempo (altaEn = nowIso()) podía repetirse entre dos altas y dejar pasar la cookie vieja. Se usó un entero que sube en cada alta.",
+      "solucion": "RegistroOperador.versionAlta (1 al insertar, +1 al reactivar), firmada en el token de sesión y exigida en sesion().",
+      "firma": "sesion/version-de-alta-entera-no-por-reloj",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -n useFakeTimers capabase_core/test/operadores.test.ts", "extracto": "197:  vi.useFakeTimers({ toFake: [\"Date\"] });" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un caso temporal que verifica un pendiente se corre también con el arreglo quitado a propósito para probar que mide el agujero (FA-04): con la comprobación fuera, el caso falla con 200 en vez de 401; con ella, pasa. El candado no deja usar git stash para esto: se quita y se repone con Edit.",
+      "solucion": "Edit para quitar la condición, vitest en rojo, Edit para reponerla, vitest en verde, rm del caso temporal y suite completa.",
+      "firma": "vuelta/caso-temporal-se-prueba-en-rojo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-04", "FA-135"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/tmp-realta-operador.test.ts (sin la comprobación)", "extracto": "AssertionError: expected 200 to be 401 · Tests 1 failed (1)" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 26 passed (26) · Tests 353 passed (353)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

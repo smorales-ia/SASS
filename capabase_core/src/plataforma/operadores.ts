@@ -8,7 +8,8 @@
  *   el `GET` repetido devuelve el mismo y no queda guardado en ningún registro antes del alta; al completar el alta se
  *   guarda solo cifrado.
  * - Entrar en dos pasos: correo y contraseña dan un `challenge` firmado (5 minutos), que con un código TOTP o de respaldo
- *   da la sesión: un token firmado de 8 horas que vale mientras el operador exista y esté `activo`. El `challenge` lleva
+ *   da la sesión: un token firmado de 8 horas que vale mientras el operador exista, esté `activo` y no haya vuelto a darse
+ *   de alta (lleva la `versionAlta` del registro). El `challenge` lleva
  *   una huella del último paso TOTP y de los códigos de respaldo: cualquier ingreso la cambia y lo deja sin uso.
  * - Límite de intentos propio: la colección `intentos` de RF-05 con claves en un espacio distinto del de los usuarios.
  * - Con `CAPABASE_OPERADOR_IPS`, desde otra IP toda ruta `plataforma/…` responde como si no existiera.
@@ -36,6 +37,8 @@ export interface RegistroOperador {
   codigosRespaldo: string[];
   activo: boolean;
   creado: string;
+  /** Sube en cada alta: la sesión lleva la del alta en que se emitió y deja de valer si el operador vuelve a darse de alta */
+  versionAlta: number;
 }
 
 /** Lo que se muestra de un operador: sin contraseña, TOTP ni códigos */
@@ -200,9 +203,10 @@ export class Operadores {
       codigosRespaldo: codigos.map(hashCodigo),
       activo: true,
     };
-    // Un operador desactivado que vuelve a ser invitado (p. ej. tras rotar el secreto del motor) reusa su registro
-    if (previo) await this.col.update(previo.id, (x) => void Object.assign(x, datos));
-    else await this.col.insert({ id: newId("opr_"), email: t.email, creado: nowIso(), ...datos });
+    // Un operador desactivado que vuelve a ser invitado (p. ej. tras rotar el secreto del motor) reusa su registro; su
+    // versión de alta sube, así que una sesión emitida antes de desactivarlo no vuelve a valer
+    if (previo) await this.col.update(previo.id, (x) => void Object.assign(x, datos, { versionAlta: (x.versionAlta ?? 0) + 1 }));
+    else await this.col.insert({ id: newId("opr_"), email: t.email, creado: nowIso(), ...datos, versionAlta: 1 });
     return { backupCodes: codigos };
   }
 
@@ -265,14 +269,18 @@ export class Operadores {
       throw new HttpError(401, M_CODIGO);
     }
     await this.intentos.limpiar(clave, ip);
-    return signToken({ uid: op.id, oid: PLATAFORMA, exp: Date.now() + SESION_OPERADOR_S * 1000 }, this.llave("sesion"));
+    const payload = { uid: op.id, oid: PLATAFORMA, exp: Date.now() + SESION_OPERADOR_S * 1000, alta: op.versionAlta ?? 0 };
+    return signToken(payload as TokenPayload, this.llave("sesion"));
   }
 
-  /** La sesión de operador de un token: firmado, no vencido, de un operador que existe y está activo; si no, 401 */
+  /**
+   * La sesión de operador de un token: firmado, no vencido, de un operador que existe, está activo y no volvió a darse de
+   * alta después de emitirla; si no, 401
+   */
   async sesion(token: string | null | undefined): Promise<OperadorPublico> {
-    const p = verifyToken(token, this.llave("sesion"));
+    const p = verifyToken(token, this.llave("sesion")) as (TokenPayload & { alta?: number }) | null;
     const op = p?.oid === PLATAFORMA ? await this.col.get(p.uid) : undefined;
-    if (!op?.activo) throw new HttpError(401, M_SESION);
+    if (!p || !op?.activo || p.alta !== (op.versionAlta ?? 0)) throw new HttpError(401, M_SESION);
     return publico(op);
   }
 
