@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/components/app/settings/team-tab.tsx",
+      "linea": 270,
+      "detalle": "Tras invitar, la pestaña genérica solo muestra el toast «Invitación enviada» y no recarga la lista; el jurídico sí recarga (team.reload). Es coherente porque la invitación no crea usuario hasta aceptarla, pero las dos pantallas difieren.",
+      "sugerencia": "Al mostrar invitaciones pendientes (RF-08 en la tanda C), unificar el comportamiento de ambas pantallas."
+    }
+  ]
+}

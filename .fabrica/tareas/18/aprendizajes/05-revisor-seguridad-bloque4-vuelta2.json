@@ -1,0 +1,181 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T19:05:00.000Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carpeta de una tarea, FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-06 §5-§6, RF-07 §5-§8, RF-08 §4-§8, RF-09 §5-§8", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Desvíos (forgot espera el envío)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (revisores omitidos)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Candado, contrato que fijan las pruebas", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "cabecera (sin adjuntos ni llave) y respuestas INT-1 P7, RF-08 P1, RF-07 P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/bloques/3/05-rev-seguridad.json", "seccion": "hallazgo baja 2 (correo del invitado sin validar) para comprobar que RF-08 lo cierra", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler (variable nueva: nombre en la config), §Sentry (sin ids ni tokens)", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "select con filtro parametrizado, índices no únicos", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2 tabla, §3, §7", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay una regla del proyecto o de la fábrica sobre dónde viaja un token de un solo uso en la API (path, query o cuerpo) y sobre lo que el log de acceso del hosting puede retener?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "capabase_core/docs/PRIVACIDAD.md", "docs/brain/reglas/comandos.md", ".fabrica/tareas/18/01-spec.md"],
+        "respuesta_hallada_en": "No hay regla; la spec RF-08 S3 toma las rutas del diseño (`04-prompts-v0.md`) con el token en el path. Quedó como hallazgo baja."
+      },
+      {
+        "pregunta": "¿Qué variables de entorno nuevas trae la tanda y dónde se registra su nombre por ambiente (README, factory.config.json, ficha)?",
+        "donde_busco": ["capabase_core/README.md", "factory.config.json", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "Solo en la spec RF-09 §8 («fuera de la Spec»): `CAPABASE_APP_URL` no está en el README ni en la config."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una spec que fija las rutas de un enlace de un solo uso debería llevar el token en el cuerpo, no en el path: el path queda en el log de acceso del hosting mientras el token siga vivo.",
+      "sintoma": "RF-08 define `GET auth/invitation/:token` y `POST auth/invitation/:token/accept` (token en el path, vigente 7 días) mientras RF-06 y RF-07 reciben el token en el cuerpo.",
+      "causa_raiz": "La spec copió las rutas del documento de diseño (`04-prompts-v0.md`, §14) sin un criterio sobre dónde viaja un secreto de un solo uso.",
+      "solucion": "Hallazgo baja; propuesto aceptar también el token en el cuerpo en la tanda C y anotarlo en los pendientes del PR.",
+      "prevencion": "En el redactor-spec: si una ruta recibe un token de un solo uso, va en el cuerpo de un POST (o se documenta por qué no) y el riesgo de seguridad de §6 lo dice.",
+      "firma": "spec/token-de-un-solo-uso-en-cuerpo-no-en-path",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-08", "RF-09"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 97, "extracto": "\"GET auth/invitation/:token\": async ({ p }) => json(await app.invitation(p.token))," },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 90, "extracto": "\"POST auth/verify\": async ({ req }) => (await app.verificacion.verificar((await body<{ token?: unknown }>(req)).token), json({ ok: true }))," },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 1136, "extracto": "S3 · Formas: `GET auth/invitation/:token` → `{ empresa, invitador, rol, email }` (`04-prompts-v0.md` línea 81)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check sobre `RUTAS`: ninguna ruta pública con un segmento `:token`; o un grep en la spec: toda fila de §3 con «token» en la ruta lleva una nota de §6 que lo justifique.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Los topes de envío de correo se fijaron solo en los flujos públicos (forgot, verify/resend); los flujos con sesión que mandan correo a una dirección que escribe el usuario (invitar, reenviar, reset-link) quedaron sin tope.",
+      "sintoma": "`reenviar`, `invitar` y `enlaceRestablecer` crean un token y envían un correo sin contar los anteriores; `pedir` y `reenviar` de verificación sí cuentan con `countTokens`.",
+      "causa_raiz": "La Spec §1.3 trae el límite de RF-07 y RF-06 y la spec de RF-08 lo excluyó explícitamente (RF-07 S9, RF-08 §8); nadie miró el abuso desde una cuenta autenticada.",
+      "solucion": "Hallazgo baja con propuesta de reutilizar `countTokens` y 429; pendiente del PR como línea nueva para la Spec.",
+      "prevencion": "En el redactor-spec, §6 «Riesgo de seguridad»: todo endpoint que envía un correo a una dirección que el usuario indica declara su tope (por correo y por hora) o por qué no lo tiene.",
+      "firma": "spec/correo-a-terceros-con-tope",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-07", "RF-08"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "linea": 73, "extracto": "const { token, record } = await createToken(this.o.store, { tipo: \"invitacion\", email: inv.email, oid: s.org.id, rol: inv.rol, invitadoPor: s.user.id, nombre: inv.nombre });" },
+        { "ruta": "capabase_core/src/cuentas/recuperacion.ts", "linea": 53, "extracto": "const creados = await countTokens(this.o.store, { tipo: \"recuperacion\", email }, new Date(Date.now() - HORA_MS));" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 669, "extracto": "`reset-link` no consulta este límite (la Spec no lo pide en RF-08)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una spec que crea una colección con datos personales (`tokens`: correo, nombre, rol) debe incluir en §4 la fila de PRIVACIDAD.md §2 y el paso de §7; aquí RF-08 acotó el cambio a §3 y la colección quedó sin declarar.",
+      "sintoma": "PRIVACIDAD.md §2 lista orgs, users, sesiones, avisos… pero no `tokens`; §7 no dice que la baja borra tokens e invitaciones aunque `deleteOrg` lo hace.",
+      "causa_raiz": "RF-09 (que crea la colección) no tiene PRIVACIDAD.md en su §4 y RF-08 lo limitó a §3; la pregunta RF-11 · P1 de tanda.md detectó el mismo hueco para `suscripciones`.",
+      "solucion": "Hallazgo baja; propuesto sumar la fila y el paso en INT-1 o como pendiente para el responsable.",
+      "prevencion": "Plantilla de spec: si §4 crea una colección o un campo con dato personal, §4 incluye `capabase_core/docs/PRIVACIDAD.md` (§2 y §7) y un Cn de grep lo mide.",
+      "firma": "spec/coleccion-nueva-declara-privacidad",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09", "RF-08", "RF-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 31, "extracto": "| Sesiones | un registro por cada ingreso o registro … | colección `sesiones` |  (no hay fila para `tokens`)" },
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 37, "extracto": "nombre?: string;  // Nombre que el admin escribió al invitar (opcional)" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 894, "extracto": "| `capabase_core/docs/PRIVACIDAD.md` | modificar | solo §3, punto «Contraseñas en claro» (líneas 47-48) |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep: cada literal de colección en `store.collection<…>(\"<nombre>\")` de `capabase_core/src` aparece como `colección \\`<nombre>\\`` en PRIVACIDAD.md §2.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Una variable de entorno nueva que arma enlaces públicos (`CAPABASE_APP_URL`) llegó al código sin nombre en el README ni en la config por ambiente; la spec la dejó «fuera» y el constructor no podía tocar el README (CE1).",
+      "sintoma": "`tokenLink` arma un enlace relativo si la variable falta; el README lista 18 variables y no esta; Doppler no la tiene fijada.",
+      "causa_raiz": "RF-09 §8 declaró la variable fuera de la Spec para no ampliar §4; nadie recogió el pendiente de documentarla.",
+      "solucion": "Hallazgo baja para los pendientes del PR: README, Doppler dev/qa/prd con el dominio propio en producción.",
+      "prevencion": "Cuando una spec lee una variable de entorno nueva, §4 incluye el README de variables (o la ficha) aunque el valor vaya a Doppler; el nombre viaja con el código.",
+      "firma": "secretos/variable-nueva-con-nombre-documentado",
+      "alcance": "plataforma:doppler",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 190, "extracto": "const base = (process.env.CAPABASE_APP_URL ?? \"\").trim().replace(/\\/+$/, \"\");" },
+        { "ruta": "capabase_core/README.md", "linea": 42, "extracto": "`LLM_BASE_URL`, `LLM_API_KEY`, … `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, … (sin `CAPABASE_APP_URL`)" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 1552, "extracto": "Variable `CAPABASE_APP_URL` en `capabase_core/README.md` (lista de variables) y su valor por ambiente en Doppler" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check: todo `process.env.X` de `capabase_core/src` (salvo NODE_ENV) aparece en la lista de variables del README.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Un token de un solo uso bien hecho en este proyecto: 32 bytes aleatorios, solo su SHA-256 en la base, consumo dentro del update atómico del store, el mismo 410 para inexistente/usado/anulado/vencido/otro tipo, y un solo vigente por tipo y correo.",
+      "firma": "api/token-de-un-solo-uso-hash-atomico-410-uniforme",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09", "RF-07", "RF-06"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 116, "extracto": "hash: sha256(token)," },
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 148, "extracto": "if (x.tipo !== tipo || !vigente(x, ahora)) throw enlaceVencido(tipo);" },
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 133, "extracto": "if (!r || r.tipo !== tipo || !vigente(r, Date.now())) throw enlaceVencido(tipo);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C2, C5, C6, C7, C8 y C14 de capabase_core/test/tokens.test.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-06",
+      "tipo": "leccion",
+      "resumen": "La unicidad del correo (RN-08) se garantiza con findOne + insert en dos pasos y el índice de Postgres no es único: dos altas simultáneas del mismo correo (register o aceptar invitación) pueden crear dos personas.",
+      "sintoma": "`aceptar` comprueba el correo (línea 100), consume el token (103) e inserta (106); `createAccount` igual; `ensureSchema` crea el índice de email sin `unique`.",
+      "causa_raiz": "El store genérico (jsonb) no modela restricciones de unicidad por colección; la regla vive solo en el código del motor.",
+      "solucion": "Hallazgo baja; propuesto índice único `(collection, data->>'email')` para `users` y traducir el duplicado a 409.",
+      "prevencion": "Toda regla de unicidad de negocio (RN) que el motor comprueba en dos pasos debería tener su restricción en el store o un test de concurrencia como C12 de RF-07.",
+      "firma": "api/unicidad-en-dos-pasos-sin-indice-unico",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-08", "RF-08", "RF-02"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "linea": 100, "extracto": "if (await this.users.findOne({ email: inv.email })) throw new HttpError(409, YA_EXISTE);" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 78, "extracto": "await q(`create index if not exists ${T}_email_idx on ${T} (collection, (data->>'email'))`);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test con PGlite: dos `POST auth/invitation/<ta>/accept` y `<tb>/accept` del mismo correo con `Promise.all` dejan exactamente 1 registro en `users`.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

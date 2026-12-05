@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T19:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-06 a RF-09", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b4-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Constantes de texto y regex duplicadas entre el motor y el modulo nuevo de cuentas",
+      "sintoma": "El mensaje de limite de intentos, la regex de correo y el 409 de cuenta existente aparecen en dos archivos.",
+      "causa_raiz": "El modulo nuevo no puede editar archivos fuera de la tabla de archivos de la spec y copia el literal en vez de importarlo.",
+      "solucion": "Exportar cada constante desde una sola fuente y importarla en el otro modulo cuando un bloque toque ese archivo.",
+      "firma": "cuentas/constantes-duplicadas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/verificacion.ts", "linea": 17 },
+        { "ruta": "capabase_core/src/auth/intentos.ts", "linea": 13 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
