@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión · cupo de la cuenta principal: la sesión de las 10:09 UTC se cortó por el límite de 5 h a las 10:32, antes de cerrar la fase specs; sus specs reescritas no alcanzaron a subirse",
+    "desde": "2026-12-05T11:53:49.889Z",
+    "ultima": "2026-12-05T11:53:49.889Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -42,6 +46,11 @@
       "resultado": "reanudada",
       "fecha": "2026-12-05T10:10:04.619Z",
       "sesion": "cse_019NUukA8hhRRM12Y7TLMLdN"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "en espera: relevo de sesión · cupo de la cuenta principal: la sesión de las 10:09 UTC se cortó por el límite de 5 h a las 10:32, antes de cerrar la fase specs; sus specs reescritas no alcanzaron a subirse",
+      "fecha": "2026-12-05T11:53:49.889Z"
     }
   ],
   "tanda": {
