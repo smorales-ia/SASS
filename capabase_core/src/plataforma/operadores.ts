@@ -23,6 +23,7 @@ import { Intentos } from "../auth/intentos";
 import { consumeToken, createToken, listTokens, readToken, revokeTokens, tokenLink } from "../auth/tokens";
 import { HttpError, newId, nowIso, sha256 } from "../util/misc";
 import { base32Encode, decryptSecret, encryptSecret, verifyTotp } from "./totp";
+import type { BitacoraPlataforma } from "./bitacora";
 
 /** Un registro de la colección `operadores` (diseño §3). Nada en claro: contraseña con hash, TOTP cifrado, códigos con hash */
 export interface RegistroOperador {
@@ -102,6 +103,8 @@ export interface OperadoresConfig {
   producto: string;
   /** Lee el secreto con que firma el motor (lo carga al arrancar) */
   secreto: () => string;
+  /** Bitácora de plataforma (RF-16): invitar (si sale) y desactivar dejan su registro, con ids y sin el enlace */
+  bitacora?: Pick<BitacoraPlataforma, "anotar">;
 }
 
 export class Operadores {
@@ -147,22 +150,23 @@ export class Operadores {
     if ((await listTokens(this.o.store, { tipo: "alta_operador", email })).length > 0) return;
     const enviado = await this.enviarAlta(email);
     if (enviado && this.o.correo.proveedor === "consola") {
-      console.info(`[capabase] enlace de alta del primer operador (vence en 24 horas): ${enviado}`);
+      console.info(`[capabase] enlace de alta del primer operador (vence en 24 horas): ${enviado.enlace}`);
     }
   }
 
   /**
-   * Crea el enlace de alta de un correo (anula el vigente) y espera el envío. Devuelve el enlace si salió; si falló, lo
-   * anula, deja una línea en el log sin el enlace y devuelve `null`. Ni el enlace ni el token quedan guardados.
+   * Crea el enlace de alta de un correo (anula el vigente) y espera el envío. Devuelve el enlace y el id del registro del
+   * enlace si salió; si falló, lo anula, deja una línea en el log sin el enlace y devuelve `null`. Ni el enlace ni el
+   * token quedan guardados.
    */
-  private async enviarAlta(email: string): Promise<string | null> {
+  private async enviarAlta(email: string): Promise<{ enlace: string; id: string } | null> {
     const { token, record } = await createToken(this.o.store, { tipo: "alta_operador", email });
     const enlace = tokenLink("alta_operador", token);
     const producto = this.o.producto;
     const { asunto, cuerpo } = armarTexto(TEXTO_ALTA_OPERADOR, { producto, enlace });
     try {
       await this.o.correo.enviar({ para: email, asunto, texto: cuerpo, html: htmlCorreo(asunto, cuerpo, botonCorreo("alta_operador", enlace, producto), producto) });
-      return enlace;
+      return { enlace, id: record.id };
     } catch (e) {
       await revokeTokens(this.o.store, { id: record.id });
       console.error(`[capabase] no se pudo enviar el correo de alta de operador (${this.o.correo.proveedor}): ${motivoSinEnlace(e, enlace, token)}`);
@@ -294,13 +298,14 @@ export class Operadores {
    * Invita por correo: crea el enlace de alta (anula el vigente del mismo correo) y espera el envío. Si falla, 502 y el
    * enlace queda anulado. Con el proveedor `consola` la respuesta trae el enlace; con otro, nunca.
    */
-  async invitar(emailIn: unknown): Promise<{ ok: true; email: string; enlace?: string }> {
+  async invitar(emailIn: unknown, actor?: Pick<OperadorPublico, "id">): Promise<{ ok: true; email: string; enlace?: string }> {
     const email = normalizar(emailIn);
     if (!EMAIL_RE.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if (await this.col.findOne({ email }, (x) => x.activo)) throw new HttpError(409, "Ya existe una cuenta con ese correo");
-    const enlace = await this.enviarAlta(email);
-    if (!enlace) throw new HttpError(502, M_ENVIO);
-    return this.o.correo.proveedor === "consola" ? { ok: true, email, enlace } : { ok: true, email };
+    const enviado = await this.enviarAlta(email);
+    if (!enviado) throw new HttpError(502, M_ENVIO);
+    if (actor) await this.o.bitacora?.anotar(actor, { accion: "invitar-operador", detalle: `invitación ${enviado.id}` });
+    return this.o.correo.proveedor === "consola" ? { ok: true, email, enlace: enviado.enlace } : { ok: true, email };
   }
 
   /** Desactiva a otro operador: su sesión deja de valer al tiro; el registro se conserva */
@@ -308,5 +313,6 @@ export class Operadores {
     if (id === actor.id) throw new HttpError(400, "No puedes quitarte a ti mismo");
     if (!(await this.col.get(id))) throw new HttpError(404, "El operador no existe");
     await this.col.update(id, (x) => void (x.activo = false));
+    await this.o.bitacora?.anotar(actor, { accion: "desactivar-operador", detalle: `operador ${id}` });
   }
 }

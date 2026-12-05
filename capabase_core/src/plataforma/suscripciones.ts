@@ -5,11 +5,13 @@
  * este cambio) recibe la suya la primera vez que se lee, contando desde ese momento; la baja de la empresa la borra.
  *
  * Una empresa tiene una sola suscripción: su id sale de la empresa, así dos lecturas a la vez (o dos servidores) que la
- * crean chocan en el mismo id y la segunda lee la que quedó. Cambiar de estado no se hace aquí: lo hacen la consola del
- * operador y el cobro (otras tareas); leer no escribe el estado.
+ * crean chocan en el mismo id y la segunda lee la que quedó. Leer no escribe el estado: lo cambian las acciones del
+ * operador desde la consola (suspender, reactivar, cambiar plan, extender la prueba; RF-16), con los métodos de abajo, y
+ * el cobro (otra tarea).
  */
 import type { Store } from "../store/store";
-import type { Suscripcion } from "../types";
+import type { MotivoSuspension, Suscripcion } from "../types";
+import { HttpError } from "../util/misc";
 
 const DIA_MS = 86_400_000;
 const DIAS_PRUEBA = 14;
@@ -65,6 +67,46 @@ export class Suscripciones {
       this.enCurso.set(orgId, p);
     }
     return p;
+  }
+
+  // ───────────── cambios del operador desde la consola (RF-16): la regla y el cambio van en un solo `update` ─────────────
+
+  /** Suspende la cuenta (`suspendidaPor`); ya suspendida → 409 sin cambios */
+  async suspender(orgId: string, por: MotivoSuspension): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      if (x.estado === "suspendida") throw new HttpError(409, "La cuenta ya está suspendida");
+      x.estado = "suspendida";
+      x.suspendidaPor = por;
+    });
+  }
+
+  /** De suspendida a activa, con el mismo período; no suspendida → 409 sin cambios */
+  async reactivar(orgId: string): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      if (x.estado !== "suspendida") throw new HttpError(409, "La cuenta no está suspendida");
+      x.estado = "activa";
+      delete x.suspendidaPor;
+    });
+  }
+
+  /** Cambia el plan desde ya (también a uno oculto); estado y fechas iguales. El plan lo comprueba quien llama */
+  async cambiarPlan(orgId: string, planId: string): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => void (x.planId = planId));
+  }
+
+  /** Suma `dias` días a `pruebaHasta` y a `periodoFin`; solo con la cuenta en prueba, si no 409 sin cambios */
+  async extenderPrueba(orgId: string, dias: number): Promise<Suscripcion> {
+    const sumar = (fecha: string) => new Date(Date.parse(fecha) + dias * DIA_MS).toISOString();
+    return this.cambiar(orgId, (x) => {
+      if (x.estado !== "prueba") throw new HttpError(409, "Solo se puede extender una cuenta en prueba");
+      x.pruebaHasta = sumar(x.pruebaHasta);
+      x.periodoFin = sumar(x.periodoFin);
+    });
+  }
+
+  private async cambiar(orgId: string, mutar: (x: Suscripcion) => void): Promise<Suscripcion> {
+    const sus = await this.deEmpresa(orgId);
+    return this.col(orgId).update(sus.id, (x) => void mutar(x));
   }
 
   /** Borra la suscripción de la empresa (baja de la empresa) */

@@ -99,6 +99,26 @@ export const RUTAS: Ruta[] = [
   opr("GET", "plataforma/operators", true),
   opr("POST", "plataforma/operators", true),
   opr("DELETE", "plataforma/operators/:id", true),
+  // consola: empresas (RF-15), acciones, planes, cobros, avisos y bitácora (RF-16), entrar como soporte (RF-17)
+  opr("GET", "plataforma/summary", true),
+  opr("GET", "plataforma/orgs", true),
+  opr("GET", "plataforma/orgs/:id", true),
+  opr("POST", "plataforma/orgs/:id/suspend", true),
+  opr("POST", "plataforma/orgs/:id/reactivate", true),
+  opr("POST", "plataforma/orgs/:id/change-plan", true),
+  opr("POST", "plataforma/orgs/:id/extend-trial", true),
+  opr("POST", "plataforma/orgs/:id/payments", true),
+  opr("POST", "plataforma/orgs/:id/sync", true),
+  opr("POST", "plataforma/orgs/:id/impersonate", true),
+  opr("GET", "plataforma/plans", true),
+  opr("POST", "plataforma/plans", true),
+  opr("PATCH", "plataforma/plans/:id", true),
+  opr("GET", "plataforma/payments", true),
+  opr("PATCH", "plataforma/payments/:id", true),
+  opr("PUT", "plataforma/payments/:id/invoice", true),
+  opr("GET", "plataforma/notifications", true),
+  opr("POST", "plataforma/notifications/:id/retry", true),
+  opr("GET", "plataforma/audit", true),
 ];
 
 /** Clave de una ruta: `"<METODO> <patron>"` */

@@ -7,7 +7,7 @@
  * (RF-29); las preferencias de cada persona, RF-27. La colección solo se abre por `paraEmpresa`.
  */
 import type { Store } from "../store/store";
-import type { Org, User } from "../types";
+import type { AvisoConsola, Org, User } from "../types";
 import { HttpError, nowIso, sha256 } from "../util/misc";
 import type { CanalAviso, CatalogoAvisos, EntradaCatalogo } from "./catalogo";
 import { type Correo, botonCorreo, htmlCorreo } from "./correo";
@@ -44,6 +44,17 @@ export interface Aviso {
 
 /** Lo que ve la persona en `GET notifications` */
 export type AvisoApp = Pick<Aviso, "id" | "evento" | "estado" | "asunto" | "cuerpo" | "creado">;
+
+/** Lo que ve el operador de un aviso: el registro del envío, nunca su asunto, su cuerpo, su clave ni su enlace */
+const vistaConsola = (r: Aviso): AvisoConsola => ({
+  id: r.id,
+  fecha: r.creado,
+  evento: r.evento,
+  canal: r.canal,
+  estado: r.estado,
+  intentos: r.intentos,
+  ...(r.error ? { error: r.error } : {}),
+});
 
 /**
  * Datos de una emisión: `orgId` y `periodo` (lo pone quien emite; un evento sin período natural pasa uno propio de
@@ -183,7 +194,7 @@ export class Avisos {
    * producto) y envía; la usan `emitir` y `reintentar`. `texto` y `enlace` del primer envío pueden no estar guardados
    * (correo con token); en un reintento salen del registro.
    */
-  private async enviarRegistro(reg: Aviso, para: string, ahora: Date, primer?: { texto: string; enlace?: string }): Promise<void> {
+  private async enviarRegistro(reg: Aviso, para: string, ahora: Date, primer?: { texto: string; enlace?: string }, manual = false): Promise<void> {
     const texto = primer?.texto ?? reg.cuerpo;
     const enlace = primer ? primer.enlace : reg.enlace;
     const html = htmlCorreo(reg.asunto, texto, botonCorreo(reg.evento, enlace, this.producto), this.producto);
@@ -200,7 +211,8 @@ export class Avisos {
         x.enviado = ahora.toISOString();
         delete x.error;
         delete x.proximoIntento;
-      } else if (CON_TOKEN.has(x.evento) || x.intentos >= MAX_INTENTOS) {
+      } else if (manual || CON_TOKEN.has(x.evento) || x.intentos >= MAX_INTENTOS) {
+        // un reintento manual desde la consola que falla deja el aviso `fallido`: no vuelve a la cola horaria
         x.estado = "fallido";
         x.error = error;
         delete x.proximoIntento;
@@ -270,6 +282,45 @@ export class Avisos {
     for (const r of await this.col(orgId).find({ uid, canal: "app" })) {
       if (r.estado !== "leido") await this.marcarLeido(orgId, uid, r.id);
     }
+  }
+
+  // ───────────────────────── consola del operador (RF-15, RF-16) ─────────────────────────
+
+  /** Los avisos de una empresa para el detalle de la consola: los `limite` más recientes, sin asunto, cuerpo ni clave */
+  async paraConsola(orgId: string, limite = 100): Promise<AvisoConsola[]> {
+    const regs = (await this.col(orgId).find()).sort((a, b) => b.creado.localeCompare(a.creado));
+    return regs.slice(0, limite).map(vistaConsola);
+  }
+
+  /** `GET plataforma/notifications`: los avisos de todas las empresas (filtro `estado`), con el nombre de su empresa */
+  async deTodas(filtro: { estado?: string } = {}): Promise<Array<AvisoConsola & { orgId: string; empresa: string }>> {
+    const out: Array<AvisoConsola & { orgId: string; empresa: string }> = [];
+    for (const org of await this.store.collection<Org>("orgs").find()) {
+      const regs = await this.col(org.id).find(filtro.estado ? { estado: filtro.estado } : {});
+      for (const r of regs) out.push({ ...vistaConsola(r), orgId: org.id, empresa: org.name });
+    }
+    return out.sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }
+
+  /**
+   * `POST plataforma/notifications/:id/retry`: vuelve a enviar un correo `fallido` por la misma función de envío (con el
+   * botón y el producto). Si sale, queda `enviado`; si falla, sigue `fallido` con el error nuevo. Inexistente → 404; que
+   * no es de correo, no está `fallido`, lleva token (no se guarda) o su persona ya no está → 409. Devuelve su empresa.
+   */
+  async reintentarFallido(id: string): Promise<{ orgId: string; estado: EstadoAviso }> {
+    let reg: Aviso | undefined;
+    for (const org of await this.store.collection<Org>("orgs").find()) {
+      reg = await this.col(org.id).get(id);
+      if (reg) break;
+    }
+    if (!reg) throw new HttpError(404, "El aviso no existe");
+    if (reg.canal !== "correo" || reg.estado !== "fallido") throw new HttpError(409, "Solo se reintenta un correo fallido");
+    if (CON_TOKEN.has(reg.evento) || reg.evento === "alta_operador") throw new HttpError(409, "Un correo con enlace de un solo uso no se reintenta: se pide de nuevo");
+    const u = reg.uid ? await this.users.get(reg.uid) : undefined;
+    if (!u || u.orgId !== reg.orgId) throw new HttpError(409, "La persona ya no está en la empresa");
+    await this.enviarRegistro(reg, u.email, new Date(), undefined, true);
+    const despues = await this.col(reg.orgId).get(reg.id);
+    return { orgId: reg.orgId, estado: despues?.estado ?? reg.estado };
   }
 
   /** La baja de la empresa borra todos sus avisos (respuesta RF-25 · P2) */

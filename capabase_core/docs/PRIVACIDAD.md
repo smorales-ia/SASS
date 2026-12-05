@@ -15,6 +15,11 @@ su propio anexo.
   proveedor de IA configurado en el servidor (recibe el texto o la imagen de los documentos de cada trabajo para
   leerlos o redactar; no recibe la base de datos ni las contraseñas). Sin IA activada, todo se procesa en el servidor
   con el lector local y ningún documento sale de él.
+- **Tratamiento propio del operador:** los cobros de cada organización (lo que pagó, cuándo, por qué medio y su
+  factura) y la bitácora de plataforma (las acciones de los operadores de la consola) no son datos que el operador trate
+  por encargo del cliente: los guarda por cuenta propia, por obligación legal (respaldo tributario de lo cobrado) y por
+  seguridad (quién de la plataforma hizo qué sobre cada organización). Por eso tienen su propio plazo (§4) y siguen
+  tras la baja (§7). Ninguno guarda correos ni nombres de las personas de la organización.
 
 ## 2. Qué datos se guardan
 
@@ -30,6 +35,9 @@ organización a una persona de otra.
 | Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
 | Sesiones | un registro por cada ingreso o registro: persona, organización, fechas de inicio, vencimiento, último uso (actualizado como mucho cada 5 minutos) y cierre, dirección IP y dispositivo resumido (navegador y sistema, no el texto completo del navegador); **sin** el token | colección `sesiones` |
 | Avisos | un registro por aviso y canal (en la aplicación o por correo): persona destinataria, evento, estado (leído, enviado, pendiente o fallido), intentos de envío, asunto y texto del aviso (con los nombres de personas, de la organización o el monto que el texto lleve), fechas y el último error de envío. Los correos con un enlace de un solo uso (confirmar el correo, crear una contraseña nueva, invitación) se guardan **sin** el enlace, y el de una invitación sin el correo de la persona invitada | colección `avisos` |
+| Cobros | un registro por cobro de la organización: monto en pesos como texto exacto, estado (pagado, pendiente, rechazado o anulado), proveedor, fecha, período, medio de pago, el id del operador que lo registró y el folio de su factura | colección `cobros` |
+| Facturas | el PDF de la factura de un cobro que sube un operador | `plataforma/facturas/<id del cobro>.pdf` |
+| Bitácora de plataforma | un registro por acción de un operador de la consola: id del operador, acción, id de la organización (si la hay), motivo escrito por el operador, detalle con ids (de la organización, el cobro, el aviso, el plan o el operador) y fecha; **sin** correos ni nombres de personas de la organización ni enlaces | colección `bitacora_plataforma` |
 | Archivos originales | cada archivo cargado en un trabajo | `orgs/<orgId>/trabajos/<id>/fuentes/` |
 | Texto leído | copia del texto extraído de cada archivo, para no volver a leerlo | `orgs/<orgId>/trabajos/<id>/textos/` |
 | Documentos generados | Word o borrador en formato de bloques | `orgs/<orgId>/trabajos/<id>/salidas/` |
@@ -69,7 +77,9 @@ que usan la misma base.
 | Bitácora de un trabajo | lo mismo que el trabajo |
 | Personas, mantenedores, ajustes y plantillas Word | mientras la organización exista o hasta que un admin los quite |
 | Carpeta de entrega | mientras la organización exista: es la carpeta del cliente y la retención de trabajos no la toca |
-| Todo lo de la organización | se borra completo con la baja (§7) |
+| Cobros y sus facturas | mientras dure la obligación tributaria de guardar los respaldos, hasta 6 años; un cobro no se borra por la aplicación, se anula |
+| Bitácora de plataforma | por ahora no se borra: su plazo lo fijará la tarea de limpieza |
+| Todo lo demás de la organización | se borra completo con la baja (§7) |
 
 Borrar un trabajo elimina su registro y sus archivos (`fuentes`, `textos`, `salidas`), pero no las copias que ya se
 dejaron en la carpeta de entrega.
@@ -125,7 +135,13 @@ Con la confirmación correcta, el núcleo:
 4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
 5. Borra la cookie de sesión de quien hizo la baja.
 
-No queda ningún dato personal de la organización en el servicio. El servidor solo escribe en su registro técnico una
+Lo que queda tras la baja, y por qué: los cobros de la organización (con el PDF de sus facturas) y los registros de la
+bitácora de plataforma que la nombran se conservan tal cual, con el id de la organización como único vínculo. Son
+tratamiento propio del operador (§1): los cobros, por la obligación tributaria de guardar los respaldos (hasta 6 años,
+§4), y la bitácora de plataforma, para responder qué hizo cada operador. Ninguno lleva correos ni nombres de las
+personas de la organización, y la consola los muestra sin el nombre de la organización, que ya no existe.
+
+Fuera de eso, no queda ningún dato personal de la organización en el servicio. El servidor solo escribe en su registro técnico una
 línea con el identificador interno de la organización y el número de trabajos borrados, sin nombres ni correos, como
 constancia de que la baja se ejecutó. Se recomienda exportar antes de dar de baja.
 

@@ -1,9 +1,10 @@
 /**
  * Sesiones de usuario en el servidor (Spec RF-04). Cada entrada (registro o ingreso) es un registro de la colección
  * `sesiones` y el token firmado lleva su id (`sid`): el token vale solo mientras ese registro exista, no esté revocado
- * ni vencido. La colección se abre solo aquí; el motor y el handler delegan en este módulo.
+ * ni vencido. La colección se abre solo aquí; el motor y el handler delegan en este módulo. Una sesión de soporte
+ * (RF-17) es un registro más, con la marca `soporte`, de 30 minutos y sin persona de la empresa como dueña.
  */
-import type { RegistroSesion, Session, SesionActiva } from "../types";
+import type { RegistroSesion, Session, SesionActiva, SoporteSesion } from "../types";
 import type { Collection, Store } from "../store/store";
 import { HttpError, newId } from "../util/misc";
 import { signToken, verifyToken } from "./auth";
@@ -18,7 +19,12 @@ export interface SesionValida {
   sid: string;
   uid: string;
   oid: string;
+  /** Solo en una sesión de soporte (RF-17): no tiene una persona de `users` como dueña */
+  soporte?: SoporteSesion;
 }
+
+/** Duración fija de una sesión de soporte: 30 minutos que no se renuevan (RF-17) */
+export const SESION_SOPORTE_MS = 30 * 60 * 1000;
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const vigente = (r: RegistroSesion, ahora: number) => !r.revocada && new Date(r.expira).getTime() > ahora;
@@ -58,6 +64,35 @@ export class Sesiones {
   }
 
   /**
+   * Crea una sesión de soporte (RF-17) en la empresa `oid` para un operador: 30 minutos fijos, sin persona de `users`
+   * como dueña (su `uid` es una marca del operador) y con la marca `soporte`. Devuelve el token y el registro, que no
+   * guarda el token.
+   */
+  async crearSoporte(
+    oid: string,
+    op: { id: string; nombre: string },
+    motivo: string,
+    origen: { ip?: string; agente?: string } = {},
+  ): Promise<{ token: string; registro: RegistroSesion }> {
+    const ahora = Date.now();
+    const exp = ahora + SESION_SOPORTE_MS;
+    const r: RegistroSesion = {
+      id: newId("ses_"),
+      uid: `soporte_${op.id}`,
+      oid,
+      creada: iso(ahora),
+      expira: iso(exp),
+      ultimoUso: iso(ahora),
+      ip: (origen.ip ?? "").trim().slice(0, IP_MAX),
+      agente: resumirAgente(origen.agente ?? ""),
+      revocada: null,
+      soporte: { operadorId: op.id, operador: op.nombre, motivo, hasta: iso(exp) },
+    };
+    await this.col.insert(r);
+    return { token: signToken({ sid: r.id, uid: r.uid, oid, exp }, this.secreto()), registro: r };
+  }
+
+  /**
    * La sesión de un token, o `null` si el token no trae `sid`, su registro no existe, está revocado o vencido, o no
    * es de esa persona y empresa. Actualiza `ultimoUso` si pasaron 5 minutos o más desde el anterior.
    */
@@ -71,7 +106,7 @@ export class Sesiones {
       // dato informativo: si el registro se borró o revocó en paralelo, la próxima validación lo rechaza
       await this.col.update(r.id, (x) => void (x.ultimoUso = iso(ahora))).catch(() => undefined);
     }
-    return { sid: r.id, uid: r.uid, oid: r.oid };
+    return { sid: r.id, uid: r.uid, oid: r.oid, ...(r.soporte ? { soporte: r.soporte } : {}) };
   }
 
   /** Sesiones vigentes de quien consulta, la más reciente primero; `actual` marca la de `sidActual` */

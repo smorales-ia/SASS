@@ -11,8 +11,10 @@ import type { OutputFormat, Role, Session } from "../types";
 import { HttpError } from "../util/misc";
 import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
-import { planesVisibles } from "../plataforma/planes";
+import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
 import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../plataforma/operadores";
+import type { AccionEmpresa } from "../plataforma/acciones";
+import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -257,10 +259,51 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "POST plataforma/auth/logout": () => json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, "", 0, "Strict") }),
   };
+  // Acción sobre una empresa (RF-16): la lógica, el motivo y las bitácoras viven en `plataforma/acciones.ts`
+  const accionEmpresa =
+    (accion: AccionEmpresa, status = 200): Accion<ConOperador> =>
+    async ({ req, op, p }) =>
+      json(await app.accionesConsola.sobreEmpresa(op, p.id, accion, await body(req)), status);
   const conOperador: Record<string, Accion<ConOperador>> = {
     "GET plataforma/operators": async () => json({ items: await app.operadores.listar() }),
-    "POST plataforma/operators": async ({ req }) => json(await app.operadores.invitar((await body<{ email?: unknown }>(req)).email), 201),
+    "POST plataforma/operators": async ({ req, op }) => json(await app.operadores.invitar((await body<{ email?: unknown }>(req)).email, op), 201),
     "DELETE plataforma/operators/:id": async ({ op, p }) => (await app.operadores.desactivar(op, p.id), json({ ok: true })),
+    // consola: empresas (RF-15, solo lectura)
+    "GET plataforma/summary": async () => json(await app.consola.resumen()),
+    "GET plataforma/orgs": async ({ url }) => {
+      const q = url.searchParams;
+      return json({ items: await app.consola.empresas({ q: q.get("q") ?? undefined, estado: q.get("estado") ?? undefined, plan: q.get("plan") ?? undefined }) });
+    },
+    "GET plataforma/orgs/:id": async ({ p }) => json(await app.consola.detalle(p.id)),
+    // consola: acciones (RF-16)
+    "POST plataforma/orgs/:id/suspend": accionEmpresa("suspend"),
+    "POST plataforma/orgs/:id/reactivate": accionEmpresa("reactivate"),
+    "POST plataforma/orgs/:id/change-plan": accionEmpresa("change-plan"),
+    "POST plataforma/orgs/:id/extend-trial": accionEmpresa("extend-trial"),
+    "POST plataforma/orgs/:id/payments": accionEmpresa("payments", 201),
+    "POST plataforma/orgs/:id/sync": accionEmpresa("sync"),
+    "GET plataforma/plans": async () => json({ items: await todosLosPlanes(app.store) }),
+    "POST plataforma/plans": async ({ req, op }) => json(await app.accionesConsola.crearPlan(op, await body(req)), 201),
+    "PATCH plataforma/plans/:id": async ({ req, op, p }) => json(await app.accionesConsola.editarPlan(op, p.id, await body(req))),
+    "GET plataforma/payments": async ({ url }) => {
+      const q = url.searchParams;
+      return json({ items: await app.cobrosPlataforma.listar({ estado: q.get("estado") ?? undefined, periodo: q.get("periodo") ?? undefined }) });
+    },
+    "PATCH plataforma/payments/:id": async ({ req, op, p }) => json(await app.cobrosPlataforma.anular(op, p.id, await body(req))),
+    "PUT plataforma/payments/:id/invoice": async ({ req, op, p }) => {
+      const form = await req.formData().catch(() => null);
+      const f = form?.get("file");
+      const data = f && typeof f !== "string" ? Buffer.from(await f.arrayBuffer()) : null;
+      return json(await app.cobrosPlataforma.guardarFactura(op, p.id, form?.get("folio"), data));
+    },
+    "GET plataforma/notifications": async ({ url }) => json({ items: await app.avisos.deTodas({ estado: url.searchParams.get("estado") ?? undefined }) }),
+    "POST plataforma/notifications/:id/retry": async ({ op, p }) => json(await app.accionesConsola.reintentarAviso(op, p.id)),
+    "GET plataforma/audit": async () => json({ items: await app.bitacoraPlataforma.listar() }),
+    // entrar como soporte (RF-17): la sesión llega como la cookie de usuario de la app, 30 minutos
+    "POST plataforma/orgs/:id/impersonate": async ({ req, op, p, ip }) => {
+      const { token } = await app.entrarComoSoporte(op, p.id, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, token, SOPORTE_COOKIE_S) });
+    },
   };
 
   const accionesDe = (r: Ruta): Record<string, unknown> => (r.operador ? (r.sesion ? conOperador : operadorSinSesion) : r.sesion ? conSesion : publicas);
@@ -305,6 +348,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const sesion = await app.sessionWithId(tokenDe(req, COOKIE));
       if (!sesion) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
       const { session: s, sid } = sesion;
+
+      // Sesión de soporte (RF-17): solo lectura. Única regla: toda ruta que no es GET responde 403 antes de leer el
+      // cuerpo o buscar el registro, también las que un lector sí puede hacer
+      if (s.soporte && method !== "GET") throw new HttpError(403, "Tu rol no permite esta acción");
 
       // Protección CSRF básica para cookies: las mutaciones deben venir del mismo origen
       if (method !== "GET" && !bearer) exigirMismoOrigen(req, url);

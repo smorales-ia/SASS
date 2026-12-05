@@ -69,7 +69,12 @@ import { Suscripciones } from "../plataforma/suscripciones";
 import { cuentaDe } from "../plataforma/cuenta";
 import { exigirCupoMiembros, exigirCupoTrabajos } from "../plataforma/limites";
 import { exigirCuentaActiva } from "../plataforma/solo-lectura";
-import { Operadores } from "../plataforma/operadores";
+import { type OperadorPublico, Operadores } from "../plataforma/operadores";
+import { BitacoraPlataforma } from "../plataforma/bitacora";
+import { CobrosPlataforma } from "../plataforma/cobros";
+import { AccionesConsola } from "../plataforma/acciones";
+import { Consola } from "../plataforma/consola";
+import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256 } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -141,6 +146,14 @@ export class Capabase {
   private suscripciones: Suscripciones;
   /** Operadores de la plataforma (`plataforma/operadores.ts`) */
   readonly operadores: Operadores;
+  /** Bitácora de las acciones de los operadores (`plataforma/bitacora.ts`) */
+  readonly bitacoraPlataforma: BitacoraPlataforma;
+  /** Cobros desde la consola (`plataforma/cobros.ts`) */
+  readonly cobrosPlataforma: CobrosPlataforma;
+  /** Lecturas de la consola: resumen, empresas y detalle (`plataforma/consola.ts`) */
+  readonly consola: Consola;
+  /** Acciones de la consola (`plataforma/acciones.ts`) */
+  readonly accionesConsola: AccionesConsola;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -162,7 +175,11 @@ export class Capabase {
     this.recuperacion = new Recuperacion({ store: this.store, avisos: this.avisos, sesiones: this.sesiones });
     this.invitaciones = new Invitaciones({ store: this.store, avisos: this.avisos, sesiones: this.sesiones, bitacora: (...a) => this.logOrg(...a), publico: (u) => this.publicUser(u) });
     this.suscripciones = new Suscripciones(this.store);
-    this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret });
+    this.bitacoraPlataforma = new BitacoraPlataforma({ store: this.store, operadores: () => this.operadores.listar() });
+    this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
+    this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma });
+    this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
+    this.accionesConsola = new AccionesConsola({ store: this.store, suscripciones: this.suscripciones, bitacora: this.bitacoraPlataforma, avisos: this.avisos, cobros: this.cobrosPlataforma });
     this.ready = this.init();
   }
 
@@ -341,11 +358,21 @@ export class Capabase {
     await this.ready;
     const p = await this.sesiones.validar(token);
     if (!p) return null;
+    if (p.soporte) {
+      // sesión de soporte (`plataforma/soporte.ts`): sin persona de la empresa; vale mientras la empresa exista
+      const org = await this.orgs.get(p.oid);
+      return org ? { session: sesionDeSoporte(org, { ...p, soporte: p.soporte }), sid: p.sid } : null;
+    }
     const user = await this.users.get(p.uid);
     if (!user || user.orgId !== p.oid) return null;
     const org = await this.orgs.get(user.orgId);
     if (!org) return null;
     return { session: { user: this.publicUser(user), org }, sid: p.sid };
+  }
+
+  /** `POST plataforma/orgs/:id/impersonate` (`plataforma/soporte.ts`): la sesión de soporte de un operador en una empresa */
+  async entrarComoSoporte(op: OperadorPublico, orgId: string, input: { motivo?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string }> {
+    return entrarComoSoporte({ store: this.store, sesiones: this.sesiones, bitacora: this.bitacoraPlataforma, avisos: this.avisos }, op, orgId, input, origen);
   }
 
   requireRole(s: Session, role: Role) {
