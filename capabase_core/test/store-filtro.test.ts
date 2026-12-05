@@ -199,7 +199,7 @@ describe("filtro de igualdad · PostgresStore", () => {
     await expect(app.register({ orgName: "Otra", name: "Ana 2", email: "ana@example.com", password: "secreta123" })).rejects.toMatchObject({ status: 409, message: "Ya existe una cuenta con ese correo" });
 
     expect(session.user.email).toBe("ana@example.com");
-    expect(equipo.map((u) => u.email)).toEqual(["ana@example.com"]);
+    expect(equipo.miembros.map((u) => u.email)).toEqual(["ana@example.com"]);
     const deUsers = log.filter((q) => q.first === "users");
     expect(deUsers.length).toBeGreaterThan(0);
     expect(Math.max(...deUsers.map((q) => q.rows))).toBeLessThanOrEqual(1);
