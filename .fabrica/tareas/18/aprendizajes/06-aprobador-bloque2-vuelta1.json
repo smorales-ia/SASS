@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T17:35:00Z",
+  "paso": "aprobacion-bloque-2",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-04 §3-§6 · RF-05 §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-codigo.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 2 listo en la vuelta 1. Gate verde en 440ec68 (HEAD difiere solo en .fabrica). Una media de seguridad (IP desde el primer valor de x-forwarded-for) se descartó porque ya existía en dev y la spec la fija. Criterios medidos de nuevo con grep y vitest.",
+      "firma": "factory/aprobacion-medida-en-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/sesiones.test.ts test/intentos.test.ts aislamiento", "extracto": "Test Files 3 passed (3) · Tests 46 passed (46)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 18", "extracto": "Criterios estándar: CUMPLE" },
+        { "comando": "grep -c \"verifyToken\" capabase_core/src/engine/capabase.ts", "extracto": "0" },
+        { "comando": "git show origin/dev:capabase_core/src/api/handler.ts | grep -n x-forwarded-for", "extracto": "60: const ip = req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"\";" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "En Railway, tomar la IP del primer valor de x-forwarded-for deja evitar un límite por correo + IP. La spec lo copió de lo que ya había en el código y no lo cuestionó.",
+      "sintoma": "rev-seguridad marcó media en handler.ts:225: cambiando la cabecera en cada petición, el conteo nunca llega a 8 fallos.",
+      "causa_raiz": "La spec RF-04 §3 fija «primer valor de x-forwarded-for» tomándolo del código de dev, sin preguntar cuál es el salto confiable detrás del proxy.",
+      "solucion": "Se descartó en este bloque porque ya existía y la spec lo fija. Va a Pendientes del PR como mejora aparte.",
+      "prevencion": "La sección Railway de stack-app podría decir de qué cabecera o de qué salto se toma la IP del cliente detrás de su proxy.",
+      "firma": "plataforma/railway-ip-cliente-x-forwarded-for",
+      "alcance": "plataforma:railway",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 225, "extracto": "req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim()" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
