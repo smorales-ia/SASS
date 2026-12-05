@@ -1,0 +1,20 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "bloque": "6/8 · operadores y acceso (RF-14)",
+  "pendientes": [
+    "[rev-seguridad] capabase_core/src/plataforma/operadores.ts:204 — una cookie de sesión emitida antes de desactivar a un operador vuelve a valer cuando ese mismo correo completa un alta nueva: `completarAlta` reusa el `id` del registro desactivado (línea 204) y `sesion()` (líneas 271-275) solo exige que el `uid` exista y esté `activo`. Hacer que la sesión quede ligada al alta vigente: guardar en el registro un dato que `completarAlta` fija en cada alta (p. ej. `altaEn` = `nowIso()` o un entero `sesionVersion`, tanto en el `insert` como en el `update` de la línea 204), llevarlo en el payload del token de sesión (`signToken` de la línea 268) y en `sesion()` responder 401 M5 si no coincide con el del registro. Sin cambiar las 5 claves de `publico` (C22) ni la forma de `entrarComoOperador`. (No conviene dar `id` nuevo al alta de un desactivado: deja dos registros con el mismo correo para `findOne({ email })` de `primerPaso` y para la lista.) — verifica: lectura de `sesion()` y `completarAlta` en el diff; un caso temporal de vitest (Op y Otro entran y se guarda la cookie de Otro; Op hace `DELETE plataforma/operators/<id de Otro>`; Op hace `POST plataforma/operators { email: \"otro@example.com\" }`; Otro completa el alta con ese token; `GET plataforma/operators` con la cookie vieja de Otro → 401 M5 y con una cookie nueva de Otro → 200), con su salida en 03-construccion.md y borrado después (no entra al diff: CE1); `pnpm --filter @capabase/core test` sigue con código 0 (C9, C16, C22, C23, C24)"
+  ],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/api/handler.ts:286 — la IP sale del primer valor de `x-forwarded-for`, que el cliente puede forjar si el proxy del hosting agrega en vez de reemplazar; ahora decide el 404 de `plataforma/…` y la clave del límite del operador",
+      "razon": "Ya existía en la rama de integración: `origin/dev:capabase_core/src/api/handler.ts:60` toma la IP con el mismo `split(\",\")[0]`, y la spec la fija como fuente (§2 línea 56, «IP = primer valor de x-forwarded-for (handler.ts:60)»); C19 se cumple tal como está escrito. Saber si Railway reemplaza o agrega la cabecera es del despliegue, no del constructor: va a «Pendientes» del PR para el responsable (confirmar en Railway; si agrega, un pedido aparte con un único `ipDe(req)` que lea desde la derecha para el límite de RF-05 y para `exigirIp`). La contraseña y el TOTP siguen exigiéndose detrás de la lista de IP."
+    }
+  ],
+  "notas": [
+    "Gate verde sobre 9cee3ec (el único commit de código del bloque; los siguientes solo tocan .fabrica/). Revisores: codigo, ux y ui aprobados; seguridad con cambios (2 media, 2 baja). Ningún bloqueante ni alta.",
+    "Cada Cn tiene su caso en el diff: C1–C3 en capabase_core/test/totp.test.ts:13, 27, 41; C4–C25, C29 y C30 en capabase_core/test/operadores.test.ts:212–702; C26 y C27 medidos con Grep (salida exacta: plataforma/operadores.ts; textos.ts y correo.ts); C28 con el gate (26/26 archivos, 353 casos; jurídico 3/3) y el diff de los 4 tests existentes sin salida.",
+    "Bajas que quedan como deuda: secreto TOTP del alta derivado por HMAC del token (desvío S5 declarado, dentro de lo que S5 deja al constructor); literales M_SESION/M_CREDENCIALES y limpieza del packId repetidos (rev-codigo); costo de verifyPassword desigual en primerPaso; enlace en claro con `consola` (decidido por el responsable, S10 y RF-14 · P3; para el PR: `CORREO_PROVEEDOR` configurado en qa y prd antes del primer despliegue); `CAPABASE_OPERADOR_EMAIL` y `CAPABASE_OPERADOR_IPS` sin línea en capabase_core/README.md (fuera de §4 de este bloque; candidato a criterio de INT-1, junto con las de los bloques 4 y 5)."
+  ]
+}

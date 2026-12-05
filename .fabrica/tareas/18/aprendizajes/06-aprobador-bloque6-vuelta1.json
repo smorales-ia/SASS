@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T20:05:00Z",
+  "paso": "aprobacion-bloque-6",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-14 §2, §3, §5 C19 y C23, §6 S2 y S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Desvíos · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "líneas 180-304", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "línea 286 contra origin/dev línea 60", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo se verifica en vuelta 2 un arreglo pedido por un revisor que ningún Cn mide, si el archivo de pruebas del bloque está en el candado y un test nuevo saldría de §4 (CE1)",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Candado por agente", ".claude/skills/fabrica/referencia.md §Escala de severidad"],
+        "respuesta_hallada_en": "No está escrito; se pidió un caso temporal de vitest informado en 03-construccion.md y borrado después, como ya hizo el constructor con entrarComoOperador en este bloque"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 6 vuelve: la cookie de un operador desactivado revive si su correo completa un alta nueva, porque el alta reusa el id y la sesión solo mira que el id exista y esté activo.",
+      "sintoma": "rev-seguridad media en operadores.ts:204: completarAlta hace update del registro previo; sesion() acepta un token firmado con ese uid mientras activo sea true.",
+      "causa_raiz": "S2 define la sesión de operador como token sin estado que vale «si el operador existe y está activo» y S6 manda desactivar y volver a invitar; ninguna de las dos piezas prevé que el mismo registro vuelva a estar activo, y ningún Cn prueba la sesión vieja después de un alta nueva (C23 solo mira justo después de desactivar).",
+      "solucion": "Pendiente al constructor: un dato que cambie en cada alta (altaEn o sesionVersion) dentro del token de sesión y exigido en sesion().",
+      "prevencion": "Cuando una spec define una sesión sin estado que se corta por un flag del registro (activo, bloqueado) y además permite reactivar ese registro, el redactor-spec agrega un criterio: la sesión emitida antes del corte sigue en 401 después de reactivar.",
+      "firma": "spec/sesion-sin-estado-reactivacion",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 204, "extracto": "if (previo) await this.col.update(previo.id, (x) => void Object.assign(x, datos));" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 275, "extracto": "if (!op?.activo) throw new HttpError(401, M_SESION);" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 411, "extracto": "S2 · Sesión de operador = token firmado ... vale solo si el operador existe y está activo" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso de vitest: entrar, desactivar, reinvitar, completar alta; la cookie previa debe dar 401",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Se descarta la media de x-forwarded-for: el primer valor ya se usaba en origin/dev (handler.ts:60) y la spec lo fija; confirmar el proxy de Railway va a los pendientes del PR.",
+      "sintoma": "rev-seguridad media en handler.ts:286: la lista de IP de operadores confía en el primer valor de x-forwarded-for.",
+      "causa_raiz": "La forma de leer la IP es previa a la tarea y depende de cómo el proxy del hosting arma la cabecera, dato que la factory no mide.",
+      "solucion": "Descarte con razón en 06-aprobacion.json; el director lo lleva a «Pendientes» del PR.",
+      "firma": "api/ip-x-forwarded-for-proxy",
+      "alcance": "plataforma:railway",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 286, "extracto": "const ip = req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"\";" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
