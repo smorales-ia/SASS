@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T18:41:00Z",
+  "paso": "construccion-bloque-4",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "vuelta 1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de tocar nada en una vuelta 2 se contrasta cada pendiente con el disco (FA-111 · FA-48): el ajuste de la prueba del candado ya estaba hecho por el probador-rojo en el último commit, así que la vuelta se cierra solo midiendo, sin cambios de código ni ediciones a tests del candado.",
+      "solucion": "`git show --stat` del último commit y la suite del núcleo y el typecheck corridos en el mismo turno (282/282, typecheck 0).",
+      "firma": "vuelta/pendiente-ya-atendido-se-mide",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111", "FA-48", "FA-172"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 20 passed (20) · Tests 282 passed (282)" },
+        { "comando": "pnpm typecheck", "extracto": "capabase_core typecheck: Done · EXIT=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
