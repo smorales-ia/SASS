@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 0,
+      "detalle": "Una sesión de soporte que intenta una mutación recibe «Tu rol no permite esta acción» (403). Es el literal que fija la spec de RF-17 (C6) y no culpa al usuario, pero no dice que la sesión es de solo lectura. La franja de soporte sí lo dice.",
+      "sugerencia": "Opcional, si el responsable lo decide: «Esta sesión es de solo lectura». Hoy se mantiene el literal de la spec."
+    }
+  ]
+}
