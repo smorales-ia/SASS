@@ -2,8 +2,8 @@
   "id": "18",
   "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
   "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -173,6 +173,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-05T17:58:25.993Z",
       "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T17:59:48.477Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/8 «verificación, recuperación e invitaciones»: empieza",
+      "fecha": "2026-12-05T17:59:48.500Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
     }
   ],
   "tanda": {
@@ -202,7 +214,7 @@
       "RF-17",
       "INT-1"
     ],
-    "bloque_actual": 3,
+    "bloque_actual": 4,
     "bloques": [
       {
         "k": 1,
@@ -271,8 +283,8 @@
           "RF-30"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 1,
         "causa": null,
         "commit": null,
@@ -307,12 +319,38 @@
           "RF-09"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/auth.ts",
+          "capabase_core/src/auth/tokens.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/cuentas/invitaciones.ts",
+          "capabase_core/src/cuentas/recuperacion.ts",
+          "capabase_core/src/cuentas/verificacion.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-base.ts",
+          "capabase_core/test/aislamiento/casos-invitaciones.ts",
+          "capabase_core/test/aislamiento/casos-verificacion.ts",
+          "capabase_core/test/core.test.ts",
+          "capabase_core/test/invitaciones.test.ts",
+          "capabase_core/test/privacidad.test.ts",
+          "capabase_core/test/recuperacion.test.ts",
+          "capabase_core/test/tokens.test.ts",
+          "capabase_core/test/verificacion.test.ts",
+          "capausuario_nicho_generico/components/app/settings/team-tab.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/page.tsx"
+        ]
       },
       {
         "k": 5,

@@ -1,1529 +1,1559 @@
-# Spec · bloque 3/8 · avisos y correo (tarea 18)
+# Spec · bloque 4/8 · verificación, recuperación e invitaciones (tarea 18)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-25 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-06 · C1». -->
 
-- **Bloque:** 3/8 · **RF:** RF-25, RF-26, RF-27, RF-29, RF-30 · **Base:** no
+- **Bloque:** 4/8 · **RF:** RF-06, RF-07, RF-08, RF-09 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-25.md -->
-# Spec · tarea 18 · RF-25 · Avisos: registro, canal app y reintentos de correo
+<!-- 01-spec-RF-06.md -->
+# Spec · tarea 18 · RF-06 · Verificación de correo (bloque 4 «verificación, recuperación e invitaciones»)
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Tanda:** bloque 3 «avisos y correo» (RF-25, RF-26, RF-27, RF-29, RF-30)
-- **Reescrita con las Respuestas del issue** (`issue.md:18-49`, dos rondas): INT-1 · P1, P2, P6, P7 y P8; RF-25 · P2;
-  RF-26 · P1 (segunda ronda); RF-14 · P2 (segunda ronda, para el NO); y «se acepta el supuesto» (`issue.md:35` y
-  `issue.md:49`). La numeración C1…C23 de la versión anterior se conserva (INT-1 y otras specs la citan); C24 y C25 son
-  nuevos.
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-06`, bloque 4 de 8 · reescrita entera con las dos rondas de «Respuestas» del issue)
 
 ## 1. Objetivo
-El núcleo gana el registro de avisos: `avisos.emitir(evento, datos)` deja un aviso por destinatario y canal (app y
-correo) sin duplicar y envía cada correo con su HTML, su botón y el nombre del producto; cada persona con sesión lista y
-marca como leídos sus avisos de la app; un correo que no salió se reintenta con espera creciente hasta quedar
-`fallido`, salvo los que llevan un enlace con token, que no se guardan ni se reintentan. Es la base de los correos de
-verificación, recuperación, invitación y consola de esta tanda (solo API y motor, sin pantallas).
+Crear una cuenta (`POST auth/register`) pasa a enviar a quien la crea un enlace para confirmar su correo, válido 24 h,
+y la deja entrar igual. Mientras no confirme, la persona usa la prueba pero no puede invitar (403 «Confirma tu correo
+para continuar»); confirma con `POST auth/verify` y pide otro enlace con `POST auth/verify/resend` (uno cada 60 s; el
+nuevo anula el anterior). Quien acepta una invitación queda confirmado y las personas que ya existen al desplegar quedan
+verificadas. Solo núcleo (motor, API y pruebas): las pantallas son de la tanda C.
 
 ## 2. Contexto (fuentes)
-- Spec §1.7 · **RF-25** (fila del mapa: línea 95, sin ⚠).
-- Spec §1.7 · **RF-26** («HTML mínimo: nombre del producto, párrafos y un botón con el enlace») y **RF-29**
-  (`{producto}` = `pack.branding.productName`): por qué todo correo lleva el producto.
-- Spec §1.1 · **RN-01** (un dato de otra empresa responde 404 como si no existiera) · **RN-09** (sin proveedor de correo,
-  los avisos quedan en la app y el sistema funciona igual).
-- Spec §1.2 · **RF-01** («avisos» es colección por empresa: solo por `store.paraEmpresa(orgId)`; `01-spec-RF-01.md` NO la
-  deja a esta RF) · **RF-02** (filtro de igualdad; `01-spec-RF-02.md` C11 y S5) · **RF-03** (a) matriz: toda ruta con
-  sesión tiene su caso en `capabase_core/test/aislamiento/casos-*.ts`; (b) ninguna colección por empresa se abre con
-  `store.collection` fuera de `capabase_core/src/datos/`. Las construye el bloque 1, que va antes.
-- Spec §1.3 · **RF-09** (los tokens de verificación, recuperación, invitación y alta de operador: «se guarda solo su
-  SHA-256»).
-- Vecinas del mismo bloque (se construyen juntas): **RF-26** (`Correo.enviar`, `htmlCorreo(asunto, cuerpo, boton?,
-  producto?)` y `botonCorreo(evento, enlace, producto)` en `capabase_core/src/avisos/correo.ts`, `app.correo`;
-  `01-spec-RF-26.md` §3 NO deja a esta RF «llamar a `htmlCorreo` y a `botonCorreo` al enviar cada correo») · **RF-27**
-  (preferencias; `emitir` las consulta) · **RF-29** (catálogo `catalogoAvisos`: destinatarios, canales, `apagable`,
-  `producto`) · **RF-30** (textos). Spec §1.5 **RF-16** (consola de avisos, bloque 7) y Spec §1.7 **RF-28** (tarea
-  horaria, no está en este issue).
-- Diseño de apoyo (no es la Spec; el issue lo da como supuesto): `capa_estructura_sass/01-diseno-construccion.md` §3
-  (campos de la colección `avisos`), §10 (avisos: «espera creciente»), §14 (rutas `notifications`).
+- Spec §1.3 · **RF-06** (fila del mapa: línea 56, sin ⚠). Es la fuente de todo el SÍ.
+- Spec §1.3 · **RF-09** (tokens de un solo uso: 32 bytes base64url, solo su SHA-256 guardado, consumo atómico, 410 con
+  un mensaje que ofrece pedir otro, enlaces con `CAPABASE_APP_URL`). Módulo `capabase_core/src/auth/tokens.ts` de
+  `01-spec-RF-09.md` §3: `createToken` (anula los vigentes del mismo tipo y correo), `consumeToken`, `tokenLink`; 410 con
+  M1 «Este enlace venció o ya se usó. Pide un enlace nuevo.» para `verificacion`, también para un token que no existe
+  o de otro tipo (su S9). · **RF-08** (`POST team` crea la invitación; `POST auth/invitation/:token/accept` «crea el
+  usuario verificado»; `01-spec-RF-08.md` §4: `invite` del motor cablea con `cuentas/invitaciones.ts`). Las dos son del
+  mismo bloque 4.
+- Spec §1.3 · **RF-05** (mensaje del límite: «Demasiados intentos. Espera unos minutos y vuelve a intentar.»): ver S3.
+- Spec §1.7 · **RF-25** (`app.avisos.emitir(evento, datos)` con `datos` = `{ orgId, uid, nombre, enlace, periodo }` para
+  `verificar_correo`, `app.avisos.reintentar(ahora)`: `01-spec-RF-25.md` §3 y C8), **RF-26** (`CapabaseConfig.correo`,
+  doble inyectable con `enviar({ para, asunto, texto, html })`: `01-spec-RF-26.md` §3 y C14; `htmlCorreo` y `botonCorreo`),
+  **RF-29** (`verificar_correo`: destinatario `usuario`, solo canal `correo`, `apagable: false`: `01-spec-RF-29.md` C2, C3,
+  C4), **RF-30** (texto de `verificar_correo`, tabla de Spec §1.7 línea 107: asunto «Confirma tu correo», cuerpo «Hola
+  {nombre}. Para confirmar tu correo en {producto}, usa este enlace: {enlace}. Vence en 24 horas.»). Bloque 3, anterior a
+  este. `01-spec-RF-30.md` §3 NO (línea 86) deja a RF-06 emitir `verificar_correo`: está en el SÍ.
+- Spec §1.1 · **RN-09** (sin proveedor de correo el sistema funciona igual) · **RN-06** (textos fijos sobrios).
+- Spec §1.2 · **RF-03** y `01-spec-RF-03.md` §3, C1, C4 y S6 (tabla `RUTAS` en `capabase_core/src/api/rutas.ts`; lista
+  `PUBLICAS_PERMITIDAS` en `capabase_core/test/aislamiento.test.ts`; cada bloque agrega su
+  `capabase_core/test/aislamiento/casos-<bloque>.ts`; el editor de cada empresa se siembra con inserción directa, no con
+  `POST team`).
+- Spec §1.6 · RF-19…RF-21, RF-24 (contratar y cambiar de plan, tanda B): solo para trazar el NO.
+- Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
+  §3 (`users` + `correoVerificado: boolean`; colección `tokens`), §6 (línea 177: enlace `…/acceso/verificar?t=…`;
+  línea 182: «Crear cuenta… deja entrar enseguida»), §14 (`POST auth/verify` pública; `POST auth/verify/resend` con sesión).
+- Código medido (FA-48, esta vuelta): nada de esto existe hoy (Grep de `correoVerificado`, `auth/verify`, «Confirma tu
+  correo» y `cuentas/` en `capabase_core/src`: 0 coincidencias; no existen `capabase_core/src/cuentas/`, `avisos/` ni
+  `auth/tokens.ts`). `register` → `createAccount` en `capabase_core/src/engine/capabase.ts:238-255`; la cuenta de
+  demostración también pasa por `createAccount` (`:175-178`); `invite` en `:321-332`; `publicUser` copia todo salvo
+  `passwordHash` (`:233-236`); `whenReady()` en `:161`; `MemoryStore` en `capabase_core/src/store/file-store.ts:122`;
+  `CapabaseConfig.store` en `capabase.ts:63`. Pruebas de hoy que invitan: `core.test.ts:345`, `privacidad.test.ts:74`,
+  `:193`, `:260` y `:292`.
 - ADR-002 (el cambio va en `capabase_core`) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86
-  (datos inventados) · RO-45 (`.data/` no se sube).
-- Skill `reglas-proyecto`: textos sobrios; la prueba del núcleo va en `capabase_core/test/` (gana sobre la regla de tests
-  co-ubicados de la skill `spec-factory`; se reporta); `src/api/**` y `src/engine/**` son riesgo alto.
-- `capabase_core/docs/PRIVACIDAD.md` §2 (qué se guarda) y §7 (baja): hoy no nombran la colección `avisos` (medido: la
-  palabra solo sale en §2 como ajuste de la organización y «avisos de validación» de los trabajos).
-- Premisa medida (FA-48): `capabase_core/src/avisos/`, `capabase_core/src/datos/`, `capabase_core/src/api/rutas.ts` y
-  `capabase_core/test/aislamiento/` no existen hoy; los crean este bloque y el bloque 1.
-- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`):
-  - INT-1 · P1 (`issue.md:22`): toda ruta con sesión de empresa necesita su caso en la matriz → C20, C21.
-  - INT-1 · P2 (`issue.md:23`): RF-25 lleva `casos-notificaciones.ts` en su §4 → §4, C20, C21.
-  - INT-1 · P6 (`issue.md:27`): RF-25 llama a `htmlCorreo` al enviar todo correo; botón `verificar_correo` «Confirmar mi
-    correo», `recuperar_contrasena` «Crear contraseña nueva», `invitacion` «Aceptar invitación», otro evento con enlace
-    «Abrir {producto}», sin enlace sin botón → C16, C24.
-  - INT-1 · P7 (`issue.md:28`): los correos con token no guardan el enlace ni el token en `avisos` y no se reintentan; si
-    fallan quedan `fallido` → C17, C18.
-  - INT-1 · P8 (`issue.md:29`): `capabase.ts` crece solo con cableado → C22.
-  - RF-25 · P2 (`issue.md:34`): dar de baja la empresa borra también sus `avisos` (y sus `sesiones`, `tokens`,
-    suscripción e invitaciones, cada uno en la RF que crea su colección) → C19, C23.
-  - RF-26 · P1 (`issue.md:41`, segunda ronda): `htmlCorreo(asunto, cuerpo, boton?, producto?)`; `emitir` y `reintentar`
-    de RF-25 lo llaman siempre con `pack.branding.productName`, así `pago_recibido` y `soporte_ingreso` llevan el nombre
-    del producto; los textos del botón viven en `botonCorreo` de `avisos/correo.ts` y esta RF lo adopta → C7, C16, C22,
-    C24, C25.
-  - RF-14 · P2 (`issue.md:46`): el correo `alta_operador` no deja nada en `avisos` → se mantiene en el NO.
-  - RF-05 · P1 (`issue.md:39`): RF-25 nombra `PRIVACIDAD.md` en su §4 → §4, C23 (ya estaba).
-  - `issue.md:35` y `issue.md:49` («se acepta el supuesto»): S1…S14 de esta spec.
+  (datos inventados, nunca `idea_base/`).
+- Issue #18, Notas: módulos nuevos en `capabase_core/src/cuentas/`; «capabase.ts delega en ellos y no crece»; «Correo y
+  Brevo con fetch simulado»; sin dependencias nuevas.
+- Skill `reglas-proyecto`: prueba del núcleo en `capabase_core/test/` (gana sobre la regla de tests co-ubicados de la
+  skill `spec-factory`; se reporta); `src/engine/**` y `src/api/**` son riesgo alto.
 - Pedido: sin adjuntos.
+- **Respuestas** (`issue.md` §Respuestas) que esta spec aplica. Primera ronda:
+  - RF-06 · P1: las personas que ya existen al desplegar quedan verificadas; solo las cuentas nuevas nacen sin verificar → C4, C18.
+  - RF-09 · P5: pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores → C19.
+  - INT-1 · P1: RF-03 C1 pasa a «contiene»; cada bloque que agrega una ruta pública la suma a la lista permitida de esa
+    prueba en su mismo bloque; toda ruta con sesión de empresa necesita su caso → C14 y §4.
+  - INT-1 · P4: RF-30 C11 busca solo cuerpos completos de los avisos → C15.
+  - INT-1 · P5: RF-06 cambia `core.test.ts` y `privacidad.test.ts` a propósito; basta con que pasen en verde → C17.
+  - INT-1 · P6: botón del correo `verificar_correo`: «Confirmar mi correo» → C21.
+  - INT-1 · P7: los correos con token no guardan el enlace ni el token en `avisos` y no se reintentan; si fallan quedan
+    `fallido` y la persona pide otro enlace → C11, C20.
+  - INT-1 · P8: desde el bloque 2, `capabase.ts` crece solo con cableado (líneas que crean o pasan módulos y delegan) → C16.
+  - INT-1 · P9 y RF-27 · P1 (segunda ronda): `verificar_correo` no se puede apagar (`apagable: false`) → S14 (lo construye RF-29).
+  - «Todas las demás preguntas: se acepta el supuesto»: S3, S10, S11, S12 y S13.
+  
+  Segunda ronda:
+  - RF-08 · P1: los tipos distintos de `invitacion` (entre ellos `verificacion`) siguen anulando por tipo y correo → C19, S9.
+  - RF-26 · P1: `htmlCorreo(asunto, cuerpo, boton?, producto?)`; quien emite pasa siempre `pack.branding.productName`;
+    los textos del botón viven en `botonCorreo` → C21.
+  - Ninguna otra respuesta de la segunda ronda nombra a RF-06; esta spec no tenía preguntas abiertas.
 
 ## 3. Alcance
 **SÍ**
-- `avisos.emitir(evento, datos)` crea un registro en la colección `avisos` por cada destinatario que el catálogo del
-  evento da y por cada canal del evento (`app`, `correo`), con `orgId`, `uid` (si el destinatario tiene cuenta),
-  `evento`, `canal`, `estado`, `intentos`, `asunto`, `cuerpo`, `clave` y `creado` (RF-25 · diseño §3).
-- Clave de idempotencia evento + empresa + usuario + período: emitir de nuevo con la misma clave no crea registros ni
-  vuelve a enviar el correo, también con dos llamadas simultáneas; otro período sí crea registros (RF-25).
-- Primer envío del correo al emitir, por `app.correo` de RF-26: si sale, `estado: "enviado"`; si falla, queda
-  `pendiente` con `error` y `emitir` no lanza (RF-25 · RN-09).
-- Todo envío de correo (el primero en `emitir` y cada reintento de `reintentar`) lleva `html` armado con
-  `htmlCorreo(asunto, cuerpo, boton, producto)` de RF-26, con `boton` = `botonCorreo(evento, enlace, producto)` de RF-26 y
-  `producto` = el producto con que se armó el módulo: con enlace, un botón con el texto de su evento; sin enlace, sin
-  botón; siempre el nombre del producto (Respuestas INT-1 · P6 y RF-26 · P1).
-- Un reintento de un correo con enlace sin token lleva el mismo botón que el primer envío (Respuesta RF-26 · P1:
-  `reintentar` llama a `htmlCorreo` igual que `emitir`; INT-1 · P6: todo correo con enlace lleva su botón).
-- Los textos de los botones no se escriben en `avisos.ts`: vienen de `botonCorreo` (Respuesta RF-26 · P1).
-- Correos con token (`verificar_correo`, `recuperar_contrasena`, `invitacion`): el registro del aviso no guarda el
-  enlace ni el token; si el envío falla, queda `fallido` y no se reintenta (Respuesta INT-1 · P7 · RF-09).
-- Reintentos de correo: `avisos.reintentar(ahora)` (`ahora` es un `Date`), que la tarea horaria llamará, reenvía cada
-  correo `pendiente` de toda empresa cuya espera venció, con esperas de 1, 2, 4, 8 y 16 h entre intentos; tras el 5.º
-  reintento fallido queda `fallido` y no se vuelve a intentar (RF-25).
-- Canal app por HTTP, con sesión de cualquier rol: `GET notifications` (avisos de la app de la persona y contador de no
-  leídos), `POST notifications/:id/read` y `POST notifications/read-all` (RF-25).
-- Aviso de otra empresa o de otra persona: 404 y nada cambia (RN-01 · RF-01).
-- Las tres rutas entran en `RUTAS` con `sesion: true` y tienen su caso en la matriz de aislamiento, en
-  `capabase_core/test/aislamiento/casos-notificaciones.ts` (RF-03 · Respuestas INT-1 · P1 y P2).
-- La colección `avisos` solo se abre por `store.paraEmpresa(orgId)`, nunca con `store.collection` fuera de
-  `capabase_core/src/datos/` (RF-01 · RF-03 b); las búsquedas pasan el campo como filtro de igualdad (RF-02).
-- Dar de baja la empresa (`DELETE org`) borra todos sus `avisos` y ninguno de otra empresa (Respuesta RF-25 · P2).
-- `capabase_core/docs/PRIVACIDAD.md` nombra la colección `avisos` en §2 y su borrado en la baja en §7 (Respuestas
-  RF-25 · P2 y RF-05 · P1).
-- El motor expone el módulo como `app.avisos` (armado con su store, `app.correo`, el catálogo y
-  `pack.branding.productName`); `capabase.ts` solo lo crea y delega (issue #18, «Notas» · Respuestas INT-1 · P8 y
-  RF-26 · P1).
+- Cada usuario tiene el dato `correoVerificado` (booleano); `GET auth/me` lo devuelve en `user` (diseño §3 · S1).
+- `POST auth/register` crea la cuenta con `correoVerificado: false`, responde como hoy (201 con la cookie de sesión: «deja
+  entrar») y emite `verificar_correo` a quien crea la cuenta, con un enlace `CAPABASE_APP_URL` + `/acceso/verificar?t=<token>`
+  que vence a las 24 h (RF-06 · RF-09 · RF-30 · S4).
+- El correo lleva un botón «Confirmar mi correo» con el enlace y el nombre del producto en su HTML (Respuestas INT-1 · P6
+  y RF-26 · P1).
+- Ni el token ni el enlace quedan en la colección `avisos`; si el correo falla, el registro de correo queda `fallido`, no
+  se reintenta y el registro de la cuenta no falla (Respuesta INT-1 · P7 · RN-09).
+- Sin verificar, la persona usa la prueba: las rutas de hoy siguen respondiendo como antes (RF-06 «usa la prueba»).
+- Sin verificar, `POST team` (invitar) responde 403 «Confirma tu correo para continuar» y no crea nada ni envía nada (RF-06).
+- Una sola función del núcleo, exportada desde `capabase_core/src/cuentas/verificacion.ts`, `exigirCorreoVerificado(session)`,
+  lanza ese 403 solo si `user.correoVerificado` es `false`; `invite` del motor la llama antes de crear la invitación y
+  queda lista para que contratar un plan la use (RF-06 · Respuesta RF-06 · P1).
+- Una persona que ya existía al desplegar (su registro en `users` no trae el campo) queda verificada: `GET auth/me` la
+  devuelve con `correoVerificado: true` y puede invitar si es admin (Respuesta RF-06 · P1).
+- `POST auth/verify { token }` (pública, sin sesión): un token de verificación vigente marca `correoVerificado: true` a su
+  dueño; vencido (más de 24 h) o ya usado responde 410 con M1 y no cambia nada; un token que no existe o un cuerpo sin
+  token responde 4xx y no cambia nada (RF-06 · RF-09).
+- `POST auth/verify/resend` (con sesión) emite otro `verificar_correo` a la persona de la sesión con un token nuevo de
+  24 h y deja sin valor los enlaces de verificación anteriores de esa persona; como mucho uno cada 60 s por persona; la
+  llamada que llega antes responde 429 y no envía (RF-06 · Respuestas RF-09 · P5 y RF-08 · P1 · S3).
+- Una persona que acepta una invitación por `POST auth/invitation/:token/accept` (RF-08) queda con `correoVerificado: true`
+  y puede invitar si es admin (RF-06 «quedan verificadas»).
+- `RUTAS` (RF-03) suma `POST auth/verify` con `sesion: false` y `POST auth/verify/resend` con `sesion: true`; la ruta con
+  sesión tiene su caso de la matriz de aislamiento en un archivo propio (RF-03 a); `POST auth/verify` entra en
+  `PUBLICAS_PERMITIDAS` de `capabase_core/test/aislamiento.test.ts` (Respuesta INT-1 · P1).
+- La lógica vive en `capabase_core/src/cuentas/verificacion.ts`; `capabase.ts` y `handler.ts` solo delegan (issue #18,
+  Notas · Respuesta INT-1 · P8).
+- Las pruebas existentes que invitan con un admin recién registrado lo dejan verificado antes de invitar, sin cambiar lo
+  que afirman (`core.test.ts:345`, `privacidad.test.ts:74`, `:193`, `:260`, `:292`; y la siembra o el caso `POST team` de
+  la matriz de RF-03 si dependen de que el admin pueda invitar) (Respuesta INT-1 · P5 · S10).
 
 **NO**
-- El adaptador de correo (`consola`, `brevo`, `webhook`), su log, el cuerpo de `htmlCorreo` (escape, sin imágenes) y los
-  textos de `botonCorreo` (→ #18 RF-26 · Spec §1.7, mismo bloque 3; `01-spec-RF-26.md` §3 SÍ).
-- Apagar un evento por correo, los eventos que no se apagan y las rutas `GET/PUT notifications/preferences` con su archivo
-  de casos `casos-avisos.ts` (→ #18 RF-27 · Spec §1.7, mismo bloque 3).
-- El contenido del catálogo (destinatarios, canales, `apagable` de cada evento) y los textos con sus variables (→ #18
-  RF-29 y RF-30 · Spec §1.7, mismo bloque 3).
-- El correo `alta_operador`: no pasa por `avisos.emitir` ni deja nada en `avisos`; lo envía RF-14 con `htmlCorreo` y
-  `botonCorreo` (→ #18 RF-14 · Spec §1.5, bloque 6 · Respuestas RF-14 · P2 y RF-26 · P1).
-- Emitir los avisos reales de verificación, recuperación, invitación, contraseña cambiada, soporte o pago, y armar sus
-  enlaces y tokens: lo hace la RF que dispara cada evento (→ #18 RF-06…RF-09, RF-17, RF-30 · Spec §1.3, §1.5 y §1.7,
-  otros bloques de esta tanda).
-- Borrar en la baja las `sesiones` (→ #18 RF-04 · Spec §1.3, su C22), los `tokens` y las invitaciones (→ #18 RF-09 y
-  RF-08 · Spec §1.3) y la suscripción (→ #18 RF-11 · Spec §1.4): Respuesta RF-25 · P2, cada una en su RF. Los `cobros`
-  y la bitácora de plataforma no se borran (Respuesta RF-16 · P1, `issue.md:48`; → #18 RF-16 · Spec §1.5).
-- La tarea horaria `avisos` y `POST plataforma/tareas` que la corre (Spec §1.7 RF-28: el issue #18 no la lista en
-  «Requisitos»; tanda B sin número, recepción «Pedidos hermanos»). Aquí solo la función `avisos.reintentar(ahora)`.
-- Ver los avisos `fallido` y reintentarlos a mano desde la consola (`GET plataforma/notifications`,
-  `POST plataforma/notifications/:id/retry`) (→ #18 RF-16 · Spec §1.5, bloque 7; `01-spec-RF-16.md` §4 suma esa función a
-  `avisos.ts`).
-- Pantallas: campana, contador y página de avisos (issue #18 «Solo backend»; Spec §1.9, tanda C sin número).
-- Métodos del SDK `capabase_core/src/client.ts`, `capabase_core/docs/CONTRATO-UI.md` y los avisos en `GET org/export` (§8).
-- Purgar avisos viejos por retención (§8); refactor de `capabase.ts` o del enrutador; dependencias nuevas; editar
-  `capausuario_nicho_*/app/api/[...path]/route.ts` (skill `reglas-proyecto`).
+- La mecánica común de tokens (generar 32 bytes, guardar solo el SHA-256, consumo atómico, el texto del 410, armar
+  enlaces con `CAPABASE_APP_URL`, anular los anteriores del mismo tipo y correo): → #18 RF-09 · Spec §1.3, mismo bloque 4,
+  `01-spec-RF-09.md` §3 SÍ (`capabase_core/src/auth/tokens.ts`). RF-06 la usa con su tipo `verificacion`.
+- El catálogo de `verificar_correo` (destinatario, canal, `apagable`), su texto, el registro en `avisos`, la regla de no
+  guardar el token ni reintentar los correos con token, `htmlCorreo`, `botonCorreo` y el adaptador de correo (→ #18 RF-25,
+  RF-26, RF-29, RF-30 · Spec §1.7, bloque 3). Aquí solo la llamada a `app.avisos.emitir` y los criterios que miden el
+  resultado de este evento (C1, C11, C20, C21).
+- Construir `POST team` con invitación por enlace, `GET auth/invitation/:token`, `POST auth/invitation/:token/accept`,
+  `team/invitations/:id/resend`, `DELETE team/invitations/:id` y `team/:id/reset-link` (→ #18 RF-08 · Spec §1.3, mismo
+  bloque 4, `01-spec-RF-08.md` §3 SÍ). Aquí solo: el 403 al crear la invitación sin verificar (C3) y el resultado
+  `correoVerificado: true` tras aceptar (C12).
+- Aplicar el 403 al contratar o cambiar de plan: `POST account/subscribe` y `POST account/change-plan` no existen en esta
+  tanda (RF-19…RF-21, RF-24 · Spec §1.6, tanda B sin número · recepción «Pedidos hermanos»); usarán `exigirCorreoVerificado`.
+- `POST auth/forgot` y `POST auth/reset` (→ #18 RF-07 · Spec §1.3, mismo bloque 4).
+- La franja «Confirma tu correo» de `GET account` (→ #18 RF-11 · Spec §1.4, bloque 5, `01-spec-RF-11.md` §3 SÍ); la franja
+  con «Reenviar» en pantalla y la pantalla `/acceso/verificar` (RF-36, RF-40 · Spec §1.9, tanda C sin número · recepción
+  «Pedidos hermanos»).
+- Borrar tokens vencidos (tarea `limpieza`, RF-28 · Spec §1.7, tanda B sin número).
+- La pantalla de equipo de los nichos y `app/api/[...path]/route.ts` (skill `reglas-proyecto`); lo mínimo de la pantalla de
+  equipo es de RF-08 (issue #18, Notas).
+- Métodos del SDK (`capabase_core/src/client.ts`), `capabase_core/docs/CONTRATO-UI.md`, `capabase_core/docs/PRIVACIDAD.md`
+  y `capabase_core/README.md` (ver §8); entradas de bitácora nuevas; cambios a la cuenta de demostración (`cfg.demo`,
+  S11); dependencias nuevas; refactor vecino.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/avisos/avisos.ts` | crear | el módulo: se arma con store, correo, catálogo y producto; `emitir` (registro, clave, primer envío con `htmlCorreo` y `botonCorreo` de RF-26, correos con token), `reintentar` (mismo armado del correo), listar y marcar leídos los avisos de la app, borrar los de una empresa; `avisos` solo por `paraEmpresa` |
-| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: expone `app.avisos` armado con lo real (`app.correo`, `catalogoAvisos`, `pack.branding.productName`) y `deleteOrg` llama a la función que borra los avisos de la empresa |
-| `capabase_core/src/api/handler.ts` | modificar | `GET notifications`, `POST notifications/:id/read`, `POST notifications/read-all` |
-| `capabase_core/src/api/rutas.ts` | modificar | (lo crea RF-03, bloque 1) las 3 rutas con `sesion: true` |
-| `capabase_core/src/types.ts` | modificar | tipo `Aviso` (solo si no vive en `avisos.ts`) |
-| `capabase_core/docs/PRIVACIDAD.md` | modificar | §2 fila de la colección `avisos`; §7 la baja borra los avisos |
-| `capabase_core/test/avisos-registro.test.ts` | crear | pruebas de C1…C14, C16…C20 y C24 |
-| `capabase_core/test/aislamiento/casos-notificaciones.ts` | crear | casos de la matriz de RF-03 para las 3 rutas (con `sembrar` y `fotoA` si la forma de `casos-base.ts` los pide) |
+| `capabase_core/src/cuentas/verificacion.ts` | crear | enviar la verificación (`createToken` tipo `verificacion` de RF-09 con `uid` y `oid`, `tokenLink` y `app.avisos.emitir("verificar_correo", …)`), verificar, reenviar con el tope de 60 s, `exigirCorreoVerificado(session)` y dar por verificada a la persona sin el campo |
+| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: `register` crea con `correoVerificado: false` y delega el envío; `invite` llama `exigirCorreoVerificado` antes de crear; métodos de verificar y reenviar que delegan en `cuentas/verificacion.ts` |
+| `capabase_core/src/api/handler.ts` | modificar | `POST auth/verify` (pública) y `POST auth/verify/resend` (con sesión), delegando en el motor |
+| `capabase_core/src/api/rutas.ts` | modificar | (lo crea RF-03 en el bloque 1) dos entradas: `POST auth/verify` `sesion: false`, `POST auth/verify/resend` `sesion: true` |
+| `capabase_core/src/types.ts` | modificar | `User.correoVerificado?: boolean` |
+| `capabase_core/test/verificacion.test.ts` | crear | pruebas de C1..C13 y C18..C21 |
+| `capabase_core/test/aislamiento/casos-verificacion.ts` | crear | caso de la matriz de RF-03 para `POST auth/verify/resend` (sesión de B, A queda igual) |
+| `capabase_core/test/aislamiento.test.ts` | modificar | (lo crea RF-03) solo sumar `"POST auth/verify"` a `PUBLICAS_PERMITIDAS`, y dejar verificado al admin si su siembra lo necesita para invitar |
+| `capabase_core/test/aislamiento/casos-base.ts` | modificar | (lo crea RF-03) solo si su siembra o su caso `POST team` dependen de que el admin pueda invitar: el admin queda verificado; nada más |
+| `capabase_core/test/core.test.ts` | modificar | solo el caso «roles: un lector no puede crear trabajos» (línea 345): el admin queda verificado antes de invitar |
+| `capabase_core/test/privacidad.test.ts` | modificar | solo `seedOrg` (líneas 72-78) y los casos de las líneas 193, 260 y 292: el admin queda verificado antes de invitar |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
-CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas).
-
-**Del cambio.** Datos inventados. En C1–C8, C16–C18 y C24, `avisos` = el módulo de `capabase_core/src/avisos/avisos.ts`
-armado en la prueba con el store indicado, `producto: "Producto Prueba"`, un doble de `Correo.enviar` (RF-26) que guarda
-sus llamadas (`para`, `asunto`, `texto`, `html`) y un catálogo: en C1–C7, un catálogo de prueba con solo el «evento de
-prueba», de la forma de RF-29 (destinatarios `admins`, canales `app` y `correo`, `apagable: true`, asunto «Asunto de
-prueba» y cuerpo «Texto de prueba.», ninguno con `{enlace}` ni `{producto}`); en C8, `catalogoAvisos` de RF-29 más el
-«evento de prueba»; en C16–C18 y C24, `catalogoAvisos`. La empresa «Empresa Prueba» (A) tiene las admins
-`admin1@prueba.test` (uid U1) y `admin2@prueba.test` y un editor; «Otra Empresa» (B) tiene una admin; nadie tiene
-preferencias guardadas. En C9–C14 se usa el handler (`createHandlers(app)`) con un `MemoryStore` y avisos sembrados
-directo en la colección `avisos`. «Un `<a `» se cuenta como apariciones del texto `<a ` en el `html`.
-
-- **C1** · Dado un `FileStore` en una carpeta temporal con A, y el doble de correo que responde bien · Cuando se llama
-  `await avisos.emitir("<evento de prueba>", { orgId: A, periodo: "2026-12" })` · Entonces la colección `avisos` tiene
-  exactamente 4 registros: por cada admin, uno con `canal: "app"` y uno con `canal: "correo"`, todos con `orgId` A, ese
-  `evento`, una `clave` no vacía y `creado`; ninguno con el `uid` del editor; los 2 de correo con `estado: "enviado"` y
-  el doble llamado 2 veces, una con `para: "admin1@prueba.test"` y otra con `para: "admin2@prueba.test"`
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C1 · un registro por destinatario y canal»
-- **C2** · Dado el estado final de C1 · Cuando se repite la misma llamada a `emitir` (mismo evento, empresa y
-  `periodo: "2026-12"`) · Entonces la colección sigue con 4 registros y el doble de correo sigue en 2 llamadas
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C2 · la misma clave no duplica»
-- **C3** · Dado una empresa con una admin y sin avisos, en un caso con `FileStore` y en otro con `PostgresStore` sobre
-  PGlite · Cuando se llaman dos `emitir` iguales a la vez (`Promise.all`) · Entonces en cada store quedan 2 registros
-  (app y correo), el doble de correo se llamó 1 vez y ninguna de las dos promesas rechaza
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C3 · dos emisiones simultáneas no duplican»
-- **C4** · Dado el estado final de C1 · Cuando se emite el mismo evento con `periodo: "2027-01"` · Entonces la colección
-  tiene 8 registros y el doble de correo suma 4 llamadas
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C4 · otro período crea avisos nuevos»
-- **C5** · Dado una empresa con una admin y un doble de correo que lanza `Error("falla de prueba")` · Cuando se llama
-  `await avisos.emitir("<evento de prueba>", { orgId, periodo: "2026-12" })` · Entonces la promesa se cumple sin lanzar,
-  el registro de app existe y el de correo queda con `estado: "pendiente"`, `intentos: 1` y `error` no vacío
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C5 · un correo que falla no rompe la emisión»
-- **C6** · Dado el reloj fijo en t0 = `2026-12-01T10:00:00Z` (`vi.setSystemTime`), una emisión del «evento de prueba» a
-  una empresa con una admin hecha en t0 y un doble de correo que siempre lanza · Cuando se llama
-  `avisos.reintentar(ahora)` con `ahora` = el `Date` de t0+59 min, t0+1 h, t0+2 h 59 min, t0+3 h, t0+7 h, t0+15 h,
-  t0+31 h y t0+100 h, en ese orden (el reloj movido a cada `ahora` antes de la llamada) · Entonces el doble suma una
-  llamada en t0+1 h, t0+3 h, t0+7 h, t0+15 h y t0+31 h y ninguna en las demás (6 llamadas contando la de la emisión); el
-  registro de correo sigue `pendiente` hasta t0+15 h y desde t0+31 h queda `estado: "fallido"` con `intentos: 6`
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C6 · reintentos a 1, 2, 4, 8 y 16 h y después fallido»
-- **C7** · Dado el escenario de C6 con un doble que lanza solo en la primera llamada · Cuando se llama
-  `avisos.reintentar(<t0+1 h>)` y después `avisos.reintentar(<t0+5 h>)` · Entonces tras la primera el registro de correo
-  tiene `estado: "enviado"` y la segunda no llama al doble (2 llamadas en total); la llamada del reintento lleva `para` =
-  el correo de la admin y `asunto`, `texto` y `html` iguales a los de la primera llamada; ese `html` contiene «Producto
-  Prueba» y ningún `<a `
-  · **Respuesta:** issue.md §Respuestas RF-26 · P1 (`reintentar` arma el HTML con el producto)
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C7 · un reintento que sale deja el correo enviado»
-- **C8** · Dado, en t0 y con un doble que lanza, un `emitir` del «evento de prueba» en A (`periodo: "2026-12"`) y otro en
-  B (cada uno deja sus correos `pendiente`) y un `emitir("verificar_correo", { orgId: A, uid: U1, nombre: "Persona
-  Prueba", enlace: "https://app.prueba.test/acceso/verificar?t=tokfalso0", periodo: "v-0" })` (correo `fallido`, C18); y
-  en A, con el doble respondiendo bien, otro `emitir` del «evento de prueba» con `periodo: "2027-01"` (correos `enviado` y
-  avisos de app) · Cuando se pone el doble a responder bien, se vacía su lista de llamadas y se llama
-  `avisos.reintentar(<t0+1 h>)` · Entonces el doble recibe exactamente 3 llamadas (los 2 correos pendientes de A y el de B)
-  y los registros `enviado`, `fallido` y de app quedan iguales (`toEqual`) a los de antes
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C8 · reintentar solo toca correos pendientes, de toda empresa»
-- **C9** · Dado en la colección `avisos`, para `admin1@prueba.test`: 3 avisos de app (uno con `estado: "leido"`) con
-  `creado` distintos y 1 de correo; 1 aviso de app de `admin2@prueba.test`; 1 aviso de app de la admin de B · Cuando
-  admin1 con sesión llama `GET /api/notifications` · Entonces responde 200 con `items` = los 3 avisos de app de admin1
-  (cada uno con su `id`, `evento` y `estado`), del más nuevo al más viejo por `creado`, y `unread: 2`
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C9 · GET notifications lista lo propio con no leídos»
-- **C10** · Dado el estado de C9 · Cuando admin1 llama `POST /api/notifications/<id de uno suyo no leído>/read` ·
-  Entonces responde 200 con `{ ok: true }` y un `GET /api/notifications` posterior trae ese aviso con `estado: "leido"`
-  y `unread: 1`
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C10 · marcar un aviso como leído»
-- **C11** · Dado el estado de C9 · Cuando admin1 llama `POST /api/notifications/<id>/read` con el id del aviso de
-  admin2 y después con el id del aviso de B · Entonces ambas responden 404 y los dos avisos conservan su `estado` en el
-  store
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C11 · un aviso ajeno responde 404 y no cambia»
-- **C12** · Dado el estado de C9 · Cuando admin1 llama `POST /api/notifications/read-all` · Entonces responde 200 con
-  `{ ok: true }`, un `GET /api/notifications` posterior da `unread: 0` y los avisos de admin2 y de B conservan su `estado`
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C12 · marcar todo como leído solo toca lo propio»
-- **C13** · Dado ninguna cookie de sesión ni cabecera `Authorization` · Cuando se llama `GET /api/notifications`,
-  `POST /api/notifications/<id>/read` y `POST /api/notifications/read-all` · Entonces las tres responden 401 con cuerpo
-  `{"error":"Tu sesión terminó. Vuelve a entrar."}`
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C13 · sin sesión responde 401»
-- **C14** · Dado una persona con rol `lector` y otra con rol `editor`, cada una con un aviso de app no leído · Cuando
-  cada una llama `GET /api/notifications` y después `POST /api/notifications/read-all` · Entonces las cuatro llamadas
-  responden 200 y un `GET /api/notifications` final de cada una da `unread: 0`
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C14 · editor y lector usan sus avisos»
-- **C15** · Dado el cambio construido · Cuando se corre, desde la raíz,
-  `grep -rnE "collection(<[^>]*>)?\(\s*.avisos." capabase_core/src | grep -v "^capabase_core/src/datos/"` · Entonces la
-  salida es vacía: fuera de `datos/` ninguna línea abre `avisos` pasando su nombre literal a `.collection(...)` (el módulo
-  la abre por `paraEmpresa` con el nombre en una constante o por una función de `datos/`; RF-03 b la prueba además con su
-  recorrido del código). Es grep y no vitest porque mide la forma del código. Hoy el mismo patrón con `orgs` encuentra
-  `capabase_core/src/engine/capabase.ts:123` y con `avisos` no encuentra nada
-  · **Verifica:** ese comando, salida vacía
-- **C16** · Dado `catalogoAvisos`, el doble que responde bien y A sin avisos · Cuando se emiten, uno por uno,
-  `verificar_correo` `{ orgId: A, uid: U1, nombre: "Persona Prueba", enlace: E1, periodo: "b-1" }`,
-  `recuperar_contrasena` `{ orgId: A, uid: U1, enlace: E2, periodo: "b-2" }`, `invitacion` `{ orgId: A, email:
-  "invitada@prueba.test", invitador: "Admin Prueba", empresa: "Empresa Prueba", rol: "editor", enlace: E3, periodo:
-  "b-3" }`, `prueba_terminada` `{ orgId: A, empresa: "Empresa Prueba", enlace: E4, periodo: "b-4" }`,
-  `cuenta_reactivada` `{ orgId: A, empresa: "Empresa Prueba", periodo: "b-5" }` y `pago_recibido` `{ orgId: A, monto:
-  "10000.00", plan: "Plan Prueba", empresa: "Empresa Prueba", periodo: "2026-12" }` (E1…E4 =
-  `https://app.prueba.test/x1`… `https://app.prueba.test/x4`) · Entonces el `html` de cada llamada al doble contiene
-  «Producto Prueba»; el de las llamadas de los cuatro primeros eventos tiene exactamente un `<a ` cuyo `href` es su enlace
-  y cuyo texto es, en ese orden, «Confirmar mi correo», «Crear contraseña nueva», «Aceptar invitación» y «Abrir Producto
-  Prueba»; y ningún `html` de `cuenta_reactivada` ni de `pago_recibido` contiene `<a `
-  · **Respuesta:** issue.md §Respuestas INT-1 · P6 y RF-26 · P1
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C16 · cada correo lleva el HTML con el botón de su evento y el producto»
-- **C17** · Dado `catalogoAvisos`, el doble que responde bien y A sin avisos · Cuando se emite cada uno de
-  `verificar_correo`, `recuperar_contrasena` e `invitacion` (datos como en C16, con enlace
-  `https://app.prueba.test/acceso/verificar?t=tokfalso1`, `https://app.prueba.test/acceso/restablecer?t=tokfalso2` y
-  `https://app.prueba.test/acceso/invitacion?t=tokfalso3`) · Entonces el doble recibe 3 llamadas y el `texto` de cada una
-  contiene su enlace completo; la colección `avisos` tiene 3 registros, todos `canal: "correo"` y `estado: "enviado"`; y
-  el `JSON.stringify` de la colección no contiene `tokfalso1`, `tokfalso2`, `tokfalso3` ni `?t=`
-  · **Respuesta:** issue.md §Respuestas INT-1 · P7
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C17 · un correo con token no deja el enlace en avisos»
-- **C18** · Dado el reloj en t0 (C6), `catalogoAvisos` y un doble que siempre lanza · Cuando se emite cada uno de
-  `verificar_correo`, `recuperar_contrasena` e `invitacion` (datos de C17) y después se llama `avisos.reintentar` con
-  `ahora` = t0+1 h, t0+31 h y t0+100 h · Entonces las tres emisiones se cumplen sin lanzar; los 3 registros de correo
-  quedan con `estado: "fallido"`, `intentos: 1` y `error` no vacío desde la emisión; el doble suma exactamente 3 llamadas
-  (las de la emisión) al terminar; y el `JSON.stringify` de la colección no contiene `tokfalso1`, `tokfalso2` ni
-  `tokfalso3`
-  · **Respuesta:** issue.md §Respuestas INT-1 · P7
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C18 · un correo con token que falla queda fallido y no se reintenta»
-- **C19** · Dado un `Capabase` con `MemoryStore`, sin `CORREO_PROVEEDOR`, la empresa «Empresa Prueba» creada con
-  `POST /api/auth/register` (su admin con sesión) y otra empresa también registrada, y en cada una
-  `await app.avisos.emitir("cuenta_reactivada", { orgId, empresa: <su nombre>, periodo: "2026-12" })` (cada empresa
-  queda con al menos 2 avisos: app y correo de su admin) · Cuando la admin de «Empresa Prueba» llama `DELETE /api/org`
-  con `{ "confirmacion": "Empresa Prueba" }` · Entonces responde 200; `app.store.collection("avisos").find()` no trae
-  ningún registro con el `orgId` de «Empresa Prueba»; y los avisos de la otra empresa (2 o más) son iguales (`toEqual`) a
-  los que tenía antes de la baja
-  · **Respuesta:** issue.md §Respuestas RF-25 · P2
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C19 · la baja de la empresa borra sus avisos»
-- **C20** · Dado `RUTAS` de `capabase_core/src/api/rutas.ts` y los casos que exporta
-  `capabase_core/test/aislamiento/casos-notificaciones.ts` · Cuando la prueba los importa · Entonces `RUTAS` trae
-  `{ metodo: "GET", patron: "notifications", sesion: true }`, `{ metodo: "POST", patron: "notifications/:id/read",
-  sesion: true }` y `{ metodo: "POST", patron: "notifications/read-all", sesion: true }`, ninguna con `operador: true`; y
-  las claves `"<METODO> <patron>"` de los casos de `casos-notificaciones.ts` son exactamente esas 3
-  · **Respuesta:** issue.md §Respuestas INT-1 · P1 y P2
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C20 · las rutas de avisos están en RUTAS y en la matriz»
-- **C21** · Dado el bloque 3 construido, con avisos de app sembrados en A y en B por los casos de `casos-notificaciones.ts`
-  · Cuando se corre `pnpm --filter @capabase/core exec vitest run aislamiento --reporter=verbose` desde la raíz (antes,
-  `test -d node_modules || pnpm install --frozen-lockfile`) · Entonces sale con código 0 con `FileStore` y con
-  `PostgresStore`: la completitud de la matriz no encuentra ruta con sesión sin caso; en esos casos la sesión de B recibe
-  404 en `POST notifications/<id de un aviso de A>/read`, su `GET notifications` no contiene ningún `id` de aviso de A, y
-  tras su `POST notifications/read-all` los avisos de A siguen iguales en la foto de A
-  · **Respuesta:** issue.md §Respuestas INT-1 · P1 y P2
-  · **Verifica:** ese comando, código 0
-- **C22** · Dado el cambio construido · Cuando se corre, desde la raíz,
-  `grep -cE "htmlCorreo|botonCorreo|Confirmar mi correo|Crear contraseña nueva|Aceptar invitación|\.reintentar\(" capabase_core/src/engine/capabase.ts`
-  · Entonces imprime `0` (hoy también `0`, medido): el armado del correo, los textos del botón y los reintentos no viven
-  en `capabase.ts`, que solo crea el módulo y delega (grep porque mide dónde vive la lógica)
-  · **Respuesta:** issue.md §Respuestas INT-1 · P8 y RF-26 · P1
-  · **Verifica:** ese comando, salida `0`
-- **C23** · Dado el cambio construido · Cuando se lee `capabase_core/docs/PRIVACIDAD.md` · Entonces §2 nombra la colección
-  `avisos` y §7 (baja) dice que se borran los avisos (hoy ninguno de los dos)
-  · **Respuesta:** issue.md §Respuestas RF-25 · P2
-  · **Verifica:** `git grep -n "colección .avisos." -- capabase_core/docs/PRIVACIDAD.md` con al menos una línea, y
-  `awk '/^## 7\./,/^## 8\./' capabase_core/docs/PRIVACIDAD.md | grep -c avisos` imprime 1 o más (un `.md`: no se prueba
-  con vitest)
-- **C24** · Dado el reloj en t0 (C6), `catalogoAvisos`, A sin avisos y un doble que lanza en sus 2 primeras llamadas y
-  responde bien después · Cuando se llama `await avisos.emitir("prueba_terminada", { orgId: A, empresa: "Empresa
-  Prueba", enlace: "https://app.prueba.test/configuracion/plan", periodo: "2026-12" })` y después
-  `avisos.reintentar(<t0+1 h>)` · Entonces la emisión deja los 2 registros de correo `pendiente`; el reintento hace
-  exactamente 2 llamadas nuevas al doble, una a `admin1@prueba.test` y otra a `admin2@prueba.test`; el `html` de cada
-  una es igual al de la llamada de la emisión al mismo `para`, contiene «Producto Prueba» y tiene exactamente un `<a `
-  con `href="https://app.prueba.test/configuracion/plan"` y texto «Abrir Producto Prueba»; y los 2 registros quedan
-  `estado: "enviado"`
-  · **Respuesta:** issue.md §Respuestas RF-26 · P1 e INT-1 · P6
-  · **Verifica:** `capabase_core/test/avisos-registro.test.ts` › «C24 · un reintento conserva el botón y el producto»
-- **C25** · Dado el cambio construido · Cuando se corren, desde la raíz,
-  `grep -cE "Confirmar mi correo|Crear contraseña nueva|Aceptar invitación|Crear mi acceso" capabase_core/src/avisos/avisos.ts`
-  y `grep -cE "botonCorreo|htmlCorreo" capabase_core/src/avisos/avisos.ts` · Entonces el primero imprime `0` y el
-  segundo un número de 2 o más: los textos del botón viven solo en `botonCorreo` de `capabase_core/src/avisos/correo.ts`
-  (RF-26) y `avisos.ts` usa sus dos funciones (grep porque mide dónde vive el texto; hoy `avisos.ts` no existe)
-  · **Respuesta:** issue.md §Respuestas RF-26 · P1
-  · **Verifica:** esos dos comandos, salidas `0` y `2` o más
-
-Camino de error y Regla D: los caminos de error son el 404 de C11 y C21, el 401 de C13 con su mensaje de hoy y el correo
-que falla de C5, C6, C18 y C24 (no rompe la emisión). No hay pantalla en esta RF: el feedback de progreso no aplica.
-
-## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** Toca `capabase_core/src/api/handler.ts`, `capabase_core/src/api/rutas.ts` y
-  `capabase_core/src/engine/capabase.ts` (`riesgo.reglas_proyecto` de `factory.config.json`: `api/**` y `engine/**` son
-  alto; la skill `reglas-proyecto` dice lo mismo). `capabase_core/src/avisos/**`, `capabase_core/docs/PRIVACIDAD.md` y
-  los tests no están en esa lista; el nivel ya es el máximo. Nunca auto-merge.
-- **Riesgo de datos:** escribe en la base (colección `avisos`: inserciones y cambios de `estado`), reversible. Irreversible:
-  la baja de la empresa ahora **borra** sus avisos (como el resto de la baja; C19 prueba que no toca los de otra empresa)
-  y un correo enviado. Las pruebas usan solo el doble de `Correo.enviar` o el adaptador `consola` (sin
-  `CORREO_PROVEEDOR`, RF-26), nunca Brevo ni un webhook real; en `dev`, sin `CORREO_PROVEEDOR`, no se envía nada. Sin
-  escrituras al orquestador.
-- **Riesgo de seguridad:** un enlace con token guardado en `avisos` quedaría legible en la base y en la consola (RF-16);
-  lo cubren C17 y C18. El enlace sin token que se conserve para el botón del reintento (S10) no da acceso por sí solo: es
-  una pantalla de la app que pide sesión. `asunto` y `cuerpo` guardan nombres de personas y empresas: lo documenta
-  `PRIVACIDAD.md` (C23).
-- **Coordinación en la tanda:** `01-spec-RF-07.md`, `01-spec-RF-08.md` y `01-spec-RF-09.md` dejan a esta RF que un correo
-  con token no se guarde ni se reintente (está en el SÍ: C17, C18) y sus §4 tocan `avisos.ts` solo si falta.
-  `01-spec-RF-15.md` C18 repite el grep de C15: C15 no cambia para que ambos sigan valiendo. `01-spec-RF-16.md` §4 suma a
-  `avisos.ts` el reintento manual de un aviso: conviene que use la misma función de envío que `reintentar` (S15).
-  `01-spec-INT-1.md` C4 y C6 citan C5, C6, C7, C16, C17 y C18 de esta spec, con su numeración, que se conserva.
-- **S1** · La forma del registro sigue el diseño §3: `id, orgId, uid?, evento, canal (app·correo), estado
-  (pendiente·enviado·fallido·leido), intentos, asunto, cuerpo, clave, creado, enviado?, error?`. Un aviso de app nace
-  con un estado distinto de `leido`; «no leído» = canal `app` y `estado` ≠ `leido`. Fuente: diseño §3, `issue.md:35`.
-- **S2** · El primer intento de correo ocurre al emitir y `await emitir(...)` se cumple cuando ese intento terminó: RF-25
-  habla de «reintentos de correo fallido», que presupone un primer envío (diseño §10). Fuente: `issue.md:35`.
-- **S3** · «1, 2, 4, 8 y 16 h» son las esperas entre un intento y el siguiente (diseño §10: «espera creciente»): los
-  reintentos vencen en t0+1, +3, +7, +15 y +31 h. `intentos` cuenta también el primer envío (6 al quedar `fallido`; 1 en
-  un correo con token que falla). Fuente: `issue.md:35`.
-- **S4** · `periodo` lo pone quien emite, dentro de `datos` (RF-25 lo nombra en la clave sin decir quién lo calcula); un
-  evento sin período natural pasa un valor propio de cada ocurrencia. En `pago_recibido`, la variable de texto
-  `{periodo}` (RF-30) y el período de la clave son el mismo dato. Fuente: `issue.md:35`.
-- **S5** · Respuesta de `GET notifications`: `{ items, unread }` (claves en inglés, como `{ items, total }` de
-  `GET audit`); `read` y `read-all` responden `{ ok: true }`, como las demás acciones de `handler.ts`. Fuente: `issue.md:35`.
-- **S6** · Un aviso de app es de su destinatario: el de otra persona de la misma empresa responde 404 igual que uno de
-  otra empresa (RF-25 «un registro por destinatario»; RN-01 por analogía). Fuente: `issue.md:35`.
-- **S7** · Un destinatario sin cuenta (`invitado` de RF-29) solo tiene registro de correo, sin `uid`; su dirección sale de
-  `datos.email` al emitir. Como `invitacion` lleva token, nunca se reintenta (Respuesta INT-1 · P7), así que ningún
-  reintento necesita guardar un correo sin `uid` (`01-spec-RF-29.md` S6).
-- **S8** · `reintentar` es de plataforma y recorre todas las empresas: itera `orgs` y usa `paraEmpresa` en cada una con el
-  filtro de igualdad de RF-02 (`canal`, `estado`), sin abrir `avisos` fuera de `datos/`. Para reenviar toma la dirección
-  del `uid` del registro en `users` y el `asunto` y `cuerpo` guardados. Fuente: `issue.md:35`.
-- **S9** · El módulo se puede armar con un store, un correo, un catálogo y un producto dados (así lo arma la prueba);
-  `app.avisos` es ese mismo módulo armado con `app.correo` (RF-26), `catalogoAvisos` (RF-29) y
-  `pack.branding.productName` (Respuesta RF-26 · P1). Cómo recibe esas piezas lo decide el constructor con RF-26, RF-27 y
-  RF-29.
-- **S10** · «Correo con token» = los eventos del catálogo cuyo `{enlace}` lleva un token de RF-09: `verificar_correo`,
-  `recuperar_contrasena` e `invitacion` (Respuesta INT-1 · P7; `alta_operador` no pasa por `emitir`). Qué guarda en su
-  lugar el registro (el cuerpo sin el enlace o con `{enlace}` sin reemplazar) lo decide el constructor; C17 mide que no
-  quede el token ni `?t=`. Para que el reintento de un correo **sin** token lleve su botón (C24), el registro de correo
-  conserva el enlace de ese evento (en un campo propio o dentro del `cuerpo` guardado); la forma la decide el constructor
-  y C24 mide el HTML. Fuente: Respuestas RF-26 · P1 e INT-1 · P6; `issue.md:49`.
-- **S11** · La firma es la de la Respuesta RF-26 · P1: `htmlCorreo(asunto, cuerpo, boton?, producto?)` y
-  `botonCorreo(evento, enlace, producto)` (devuelve `undefined` sin enlace), exportadas por
-  `capabase_core/src/avisos/correo.ts` (`01-spec-RF-26.md` §3 y C15, C16). Esta RF siempre pasa `producto`; C16, C24 y C7
-  miden el HTML que recibe el correo, no la llamada. Los textos del botón viven solo en `botonCorreo` (C25).
-- **S12** · La forma de `casos-notificaciones.ts` (nombre de la exportación, `sembrar`, `fotoA`) es la que fije
-  `casos-base.ts` del bloque 1 (`01-spec-RF-03.md` §3). Sus avisos se siembran directo en la colección desde la prueba.
-- **S13** · `PRIVACIDAD.md` describe lo que el núcleo guarda y lo que borra la baja; con `avisos` nueva y su borrado
-  (Respuesta RF-25 · P2) quedaría desactualizado. Como hace `01-spec-RF-04.md` con `sesiones`, se actualizan §2 y §7; el
-  plazo de §4 no se toca (§8).
-- **S14** · `GET notifications` entrega todos los avisos de app de la persona, sin paginar ni limitar, del más nuevo al más
-  viejo. Fuente: `issue.md:35`.
-- **S15** · La Respuesta RF-26 · P1 pide el producto también en «el reintento desde la consola de RF-16»: ese reintento
-  lo construye RF-16 (bloque 7) en `avisos.ts`; esta RF deja el envío de un registro (armar `htmlCorreo` con
-  `botonCorreo` y el producto) en una sola función del módulo que `emitir` y `reintentar` comparten y que RF-16 puede
-  reutilizar. No tiene criterio aquí: lo mide `01-spec-RF-16.md` C21. Fuente: `issue.md:41`, `issue.md:49`.
-
-## 7. Preguntas abiertas
-Ninguna. Las de la versión anterior quedaron resueltas (INT-1 · P7 → C17, C18; RF-25 · P2 → C19, C23; sin paginar → S14)
-y la segunda ronda fija el HTML con producto y el dueño de los textos del botón (RF-26 · P1 → C7, C16, C22, C24, C25).
-
-## 8. Fuera de la Spec
-- Un plazo de retención para los avisos y su purga: la Spec §1.7 no lo fija y la Respuesta RF-25 · P2 solo cubre la baja.
-- Los avisos dentro de `GET org/export`: ni la Spec ni las Respuestas lo piden.
-- Un método tipado del SDK por endpoint y las rutas nuevas en `capabase_core/docs/CONTRATO-UI.md`: lo pide el diseño
-  §14, no la Spec (la tanda C los necesitará); la forma `Aviso { titulo, texto, leido, href }` de
-  `capa_estructura_sass/04-prompts-v0.md` línea 76 es de esa interfaz.
-- El formato del contador en pantalla («9+») y los textos de la campana: `capa_estructura_sass/04-prompts-v0.md`, de la
-  interfaz (tanda C).
-- Que los correos con token no se guarden ni se reintenten, que la baja borre los avisos y que todo correo lleve el nombre
-  del producto aunque su texto no lo traiga salen de las Respuestas del issue, no de la Spec §1.7: conviene subirlos a
-  RF-25 (lo hace `<responsable>`; esta tarea no toca `docs/_md/`).
-
----
-
-<!-- 01-spec-RF-26.md -->
-# Spec · tarea 18 · RF-26 · Adaptador de correo (consola, Brevo, webhook) y HTML mínimo
-
-Estado: LISTA
-
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Tanda:** bloque 3 «avisos y correo» (RF-25, RF-26, RF-27, RF-29, RF-30) · **Reescrita con:** `issue.md` §Respuestas (primera y segunda ronda)
-
-## 1. Objetivo
-El núcleo gana un adaptador de correo `Correo.enviar({ para, asunto, texto, html })` que se elige por variables de
-entorno (`consola` por omisión, `brevo` o `webhook`), el armador del HTML mínimo
-`htmlCorreo(asunto, cuerpo, boton?, producto?)` y `botonCorreo`, dueño del texto del botón de cada evento. Es el canal
-por el que RF-25, RF-14 y RF-16 envían todo correo de esta tanda; sin proveedor configurado el sistema sigue funcionando
-(solo API y motor, sin pantallas).
-
-## 2. Contexto (fuentes)
-- Spec §1.7 · **RF-26** (fila del mapa: línea 96, sin ⚠): adaptador, tres proveedores y «HTML mínimo: nombre del producto,
-  párrafos y un botón con el enlace; sin imágenes remotas ni seguimiento».
-- Spec §1.1 · **RN-09** (sin proveedor de correo configurado, el sistema funciona igual) · **RN-06** (textos fijos en
-  español sobrio, sin signos de exclamación).
-- Vecinas del mismo bloque (se construyen juntas): **RF-25** (`avisos.emitir` y `reintentar` llaman a `Correo.enviar` con
-  `htmlCorreo`; su §3 NO deja a esta RF «el adaptador de correo (`consola`, `brevo`, `webhook`), su log y el cuerpo de
-  `htmlCorreo`») · **RF-29** (`{producto}` = `pack.branding.productName`) · **RF-30** (asunto y cuerpo de cada evento; su
-  §3 NO deja aquí «el HTML del correo, su botón con el enlace y el escape de caracteres», con `botonCorreo` y `htmlCorreo`).
-- Otras specs que usan este adaptador: `01-spec-RF-14.md` (correo `alta_operador` con `htmlCorreo`; con `consola`, el
-  enlace va en la respuesta) · `01-spec-RF-16.md` (reintento de un `fallido` desde la consola con `htmlCorreo`).
-- Spec §1.6 · RF-18 (analogía: «sin sus variables se usa `manual`»), citada solo para S2.
-- Diseño de apoyo (no es la Spec; el issue lo da como supuesto): `capa_estructura_sass/01-diseno-construccion.md` §10
-  (canal correo: los tres adaptadores, «elegido por variables como el almacenamiento») y su tabla de variables
-  (`CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`, `CORREO_WEBHOOK_SECRETO`).
-- Código que se reutiliza como patrón (FA-125): `capabase_core/src/storage/storage-env.ts` (`s3StorageFromEnv`),
-  `capabase_core/src/ai/gateway.ts` (`gatewayFromEnv`) y `capabase_core/src/storage/s3-storage.ts` (`fetch` sin
-  dependencias, credenciales no enumerables, error sin credenciales). Medido el 05-12 (FA-48): `capabase_core/src/avisos/`
-  no existe y `capabase.ts` no tiene nada de correo (`CapabaseConfig` en la línea 58, `whenReady()` en la 161).
-- Issue #18, «Notas»: «Sin dependencias nuevas: node:crypto y fetch» · «Correo y Brevo con fetch simulado».
-- ADR-002 (el cambio va en `capabase_core`) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86
-  (datos inventados en las pruebas).
-- Skill `stack-app` §Doppler (un secreto nunca se imprime ni va a un log) y §Sentry (un servicio caído se informa con su
-  status; nunca el cuerpo de la respuesta). Skill `reglas-proyecto`: la prueba del núcleo va en `capabase_core/test/`
-  (gana sobre la regla de tests co-ubicados de la skill `spec-factory`; se reporta).
-- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`):
-  - RF-26 · P1, segunda ronda (`issue.md:41`): se confirma `htmlCorreo(asunto, cuerpo, boton?, producto?)`: conserva los
-    tres parámetros de INT-1 · P6 y suma un 4.º opcional, `producto`, que sale escapado en todo HTML; quien llama lo pasa
-    siempre con `pack.branding.productName` (`emitir` y `reintentar` de RF-25, el reintento desde la consola de RF-16 y el
-    correo `alta_operador` de RF-14); así `pago_recibido` y `soporte_ingreso` llevan el nombre del producto (C11). Los
-    textos del botón viven en `botonCorreo` de `avisos/correo.ts`: RF-26 es la dueña → C11, C13, C15, C16, C17.
-  - INT-1 · P6 (`issue.md:27`): RF-26 exporta `htmlCorreo` y RF-25 lo llama al enviar todo correo. Texto del botón:
-    `verificar_correo` «Confirmar mi correo»; `recuperar_contrasena` «Crear contraseña nueva»; `invitacion` «Aceptar
-    invitación»; `alta_operador` «Crear mi acceso»; todo otro evento con enlace «Abrir {producto}»; sin enlace, sin botón
-    → C11, C12, C15, C16.
-  - INT-1 · P7 (`issue.md:28`): los correos con token no guardan el enlace ni el token en `avisos` y no se reintentan (es
-    de RF-25; aquí refuerza que el log de `consola` no lleve el enlace, C4).
-  - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado.
-  - RF-14 · P2 (`issue.md:46`): si `Correo.enviar` lanza, `POST plataforma/operators` responde 502. Lo construye RF-14;
-    aquí fija que `enviar` rechaza cuando el envío falla (C6, C7, C9).
-  - RF-14 · P3 (`issue.md:47`): con el proveedor `consola`, `POST plataforma/operators` devuelve el enlace en el cuerpo.
-    Lo construye RF-14; aquí fija que el adaptador del motor dice cuál quedó (`proveedor`, C1, C2, C3, C14).
-  - `issue.md:35` y `issue.md:49` («se acepta el supuesto»): RF-26 · P2 de la primera ronda → S2 (proveedor incompleto
-    cae en `consola`, C3).
-- Pedido: sin adjuntos.
-
-## 3. Alcance
-**SÍ**
-- Tipo `Correo` con `proveedor` (`"consola"`, `"brevo"` o `"webhook"`) y `enviar({ para, asunto, texto, html })`, que se
-  cumple si el envío salió y rechaza con un `Error` si no (contrato que usan RF-25 y RF-14) (RF-26 · respuesta RF-14 · P2).
-- `correoFromEnv(env)`: con `CORREO_PROVEEDOR` sin definir o vacío devuelve `consola`; con `brevo` y sus variables, el de
-  Brevo; con `webhook` y sus variables, el de webhook; con un proveedor al que le faltan variables o un valor desconocido,
-  `consola` sin lanzar (RF-26 «por omisión» · RN-09 · S2, aceptado en `issue.md:35`).
-- `consola`: no envía (no llama a `fetch`), se cumple y deja una sola línea en el log sin el token, sin el enlace y sin la
-  dirección completa del destinatario (RF-26).
-- `brevo`: `POST https://api.brevo.com/v3/smtp/email` con cabecera `api-key` = `BREVO_API_KEY` y remitente
-  `CORREO_REMITENTE` (RF-26).
-- `webhook`: `POST` JSON a `CORREO_WEBHOOK_URL` con cabecera `X-Capabase-Firma` = HMAC-SHA256 del cuerpo con
-  `CORREO_WEBHOOK_SECRETO` (RF-26).
-- Un envío que falla (respuesta no 2xx o error de red) rechaza con un mensaje que dice el status y no trae la clave, el
-  secreto, el destinatario ni el cuerpo de la respuesta (RF-26 · skill `stack-app` §Doppler y §Sentry).
-- La clave de Brevo y el secreto del webhook no aparecen al serializar o imprimir el adaptador (skill `stack-app`
-  §Doppler, mismo cuidado que `S3Storage`).
-- `htmlCorreo(asunto, cuerpo, boton?, producto?)` exportada desde `capabase_core/src/avisos/correo.ts`: HTML mínimo con el
-  nombre del producto, el asunto, un `<p>` por cada línea no vacía del cuerpo y, si llega `boton = { texto, enlace }`, un
-  solo `<a>` con ese enlace y ese texto; sin `boton`, ningún `<a>`; sin imágenes remotas, recursos externos ni
-  seguimiento; todo texto recibido, `producto` incluido, se escapa (RF-26 · respuestas INT-1 · P6 y RF-26 · P1).
-- `botonCorreo(evento, enlace, producto)` exportada desde el mismo archivo, único lugar de los textos del botón: devuelve
-  `{ texto, enlace }` con el texto de la respuesta INT-1 · P6 para cada evento («Abrir {producto}» con `{producto}`
-  reemplazado, para todo evento fuera de los cuatro nombrados), o `undefined` si el enlace falta o es vacío (respuestas
-  INT-1 · P6 y RF-26 · P1 · RN-06).
-- El motor tiene un correo: `CapabaseConfig.correo` manda; sin él, `correoFromEnv(process.env)`; queda en `app.correo`
-  (con su `proveedor`) para que RF-25, RF-14 y RF-16 lo usen. Sin variables de correo, el motor arranca igual (RN-09). En
-  `capabase.ts` solo cableado (respuesta INT-1 · P8).
-
-**NO**
-- Llamar a `htmlCorreo` y a `botonCorreo` al emitir y al reintentar cada aviso, pasando siempre `producto` =
-  `pack.branding.productName` (→ #18 RF-25 · Spec §1.7, mismo bloque 3; su SÍ: «Todo correo sale con `html` armado por
-  `htmlCorreo` de RF-26» y el módulo «armado con … el producto reales»; respuesta RF-26 · P1, `issue.md:41`).
-- Asunto, cuerpo, envío, error 502 y enlace en la respuesta del correo `alta_operador`, con `htmlCorreo` y `producto`
-  (→ #18 RF-14 · Spec §1.5, bloque 6; respuestas RF-14 · P2 y P3, `issue.md:46-47`); aquí solo su texto de botón.
-- Ver y reintentar los correos `fallido` desde la consola, con `htmlCorreo` (→ #18 RF-16 · Spec §1.5, bloque 7; respuesta
-  RF-26 · P1, `issue.md:41`).
-- Registrar el aviso, el primer envío desde `emitir`, el estado `enviado`/`pendiente`/`fallido`, los reintentos y no
-  guardar el enlace de los correos con token (→ #18 RF-25 · Spec §1.7, mismo bloque 3; respuesta INT-1 · P7): este
-  adaptador no escribe en la base.
-- Armar el asunto y el cuerpo de cada evento y decidir a quién va (→ #18 RF-29 y RF-30 · Spec §1.7, mismo bloque); aquí
-  solo el armador genérico del HTML y el texto del botón.
-- Preferencias de cada persona (→ #18 RF-27 · Spec §1.7, mismo bloque).
-- Armar los enlaces con `CAPABASE_APP_URL` y los tokens (→ #18 RF-09 · Spec §1.3, bloque 4 de esta tanda).
-- Pantallas y cambios a `capabase_core/docs/CONTRATO-UI.md` o al SDK `capabase_core/src/client.ts` (issue #18: «Solo
-  backend»).
-- Exportar el adaptador desde `capabase_core/src/server.ts` o `index.ts`, otros proveedores (SMTP, Resend…), adjuntos,
-  copia oculta, plantillas de Brevo (`templateId`), reintentos dentro del adaptador y dependencias nuevas (issue #18,
-  «Notas»).
-- Textos del botón en `avisos/textos.ts` o en otro archivo que no sea `avisos/correo.ts` (respuesta RF-26 · P1).
-- Lógica de correo en `capabase.ts` o refactor fuera de las líneas que agregan el correo (respuesta INT-1 · P8).
-
-## 4. Archivos a tocar
-| Ruta | Acción | Qué |
-|---|---|---|
-| `capabase_core/src/avisos/correo.ts` | crear | tipo `Correo`, adaptadores `consola`, `brevo` y `webhook`, `correoFromEnv(env)`, `htmlCorreo(asunto, cuerpo, boton?, producto?)` y `botonCorreo(evento, enlace, producto)` |
-| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: `CapabaseConfig.correo?: Correo` y `readonly correo` = `cfg.correo ?? correoFromEnv(process.env)`; nada más (la parte de `app.avisos` es de RF-25) |
-| `capabase_core/test/correo.test.ts` | crear | pruebas de C1..C16, con `fetch` simulado (C17 es un grep) |
-
-## 5. Criterios de aceptación
-**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
-CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas).
-
-**Del cambio** (datos inventados: destinatario `persona.prueba@ejemplo.test`, remitente `avisos@ejemplo.test`, clave de
-Brevo `clave-falsa-de-prueba`, secreto del webhook `firma-falsa-de-prueba`, URL del webhook
-`https://webhook.ejemplo.test/correo`, enlace `https://app.ejemplo.test/verificar?token=zzfalso`; «el mensaje de
-prueba» = `{ para: "persona.prueba@ejemplo.test", asunto: "Confirma tu correo", texto: "Usa este enlace: <enlace>",
-html: "<p>Usa este enlace: <enlace></p>" }`; `fetch` es un doble puesto en `globalThis.fetch` que guarda sus llamadas;
-nunca hay red):
-
-- **C1** · Dado `env = {}` y, en un segundo caso, `env = { CORREO_PROVEEDOR: "" }` · Cuando se llama `correoFromEnv(env)` ·
-  Entonces devuelve un adaptador con `proveedor === "consola"` en ambos casos
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C1 · sin proveedor, consola por omisión»
-- **C2** · Dado `env = { CORREO_PROVEEDOR: "brevo", BREVO_API_KEY: "clave-falsa-de-prueba", CORREO_REMITENTE:
-  "avisos@ejemplo.test" }` y, en un segundo caso, `env = { CORREO_PROVEEDOR: "webhook", CORREO_WEBHOOK_URL:
-  "https://webhook.ejemplo.test/correo", CORREO_WEBHOOK_SECRETO: "firma-falsa-de-prueba" }` · Cuando se llama
-  `correoFromEnv(env)` · Entonces el primero devuelve `proveedor === "brevo"` y el segundo `proveedor === "webhook"`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C2 · elige brevo o webhook por variables»
-- **C3** · Dado cuatro entornos: `brevo` sin `BREVO_API_KEY`; `brevo` sin `CORREO_REMITENTE`; `webhook` sin
-  `CORREO_WEBHOOK_SECRETO`; `CORREO_PROVEEDOR: "otro"` · Cuando se llama `correoFromEnv(env)` con cada uno · Entonces
-  ninguna llamada lanza y las cuatro devuelven `proveedor === "consola"`
-  · **Respuesta:** `issue.md` §Respuestas, línea 35 (RF-26 · P2 de la primera ronda: se acepta S2)
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C3 · proveedor incompleto o desconocido cae en consola»
-- **C4** · Dado el adaptador `consola` y espías en `console.log`, `console.info`, `console.warn` y `console.error` ·
-  Cuando se llama `await correo.enviar(<el mensaje de prueba>)` · Entonces la promesa se cumple, el doble de `fetch` no
-  se llamó, la suma de llamadas de los cuatro espías es exactamente 1 y el texto de esa llamada (sus argumentos unidos)
-  no contiene `persona.prueba@ejemplo.test`, ni `zzfalso`, ni `https://app.ejemplo.test/verificar`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C4 · consola no envía y deja una línea sin datos sensibles»
-- **C5** · Dado el adaptador `brevo` del primer entorno de C2 y el doble de `fetch` que responde 201 · Cuando se llama
-  `await correo.enviar(<el mensaje de prueba>)` · Entonces la promesa se cumple y el doble recibió una sola llamada:
-  URL `https://api.brevo.com/v3/smtp/email`, método `POST`, cabecera `api-key` = `clave-falsa-de-prueba`, cabecera
-  `content-type` que empieza con `application/json`, y un cuerpo JSON con `sender.email` = `avisos@ejemplo.test`,
-  `to` = `[{ email: "persona.prueba@ejemplo.test" }]` (puede traer más campos por elemento), `subject` =
-  `Confirma tu correo`, `textContent` = el `texto` y `htmlContent` = el `html` del mensaje
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C5 · brevo llama a la API de Brevo con clave y remitente»
-- **C6** · Dado el adaptador `brevo` de C5 y el doble de `fetch` que responde 400 con cuerpo `{"message":"detalle-del-proveedor"}` ·
-  Cuando se llama `correo.enviar(<el mensaje de prueba>)` · Entonces la promesa rechaza con un `Error` cuyo mensaje
-  contiene `respondió 400` y no contiene `clave-falsa-de-prueba`, `persona.prueba@ejemplo.test` ni
-  `detalle-del-proveedor`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C6 · brevo con error rechaza con el status y sin datos»
-- **C7** · Dado el adaptador `brevo` de C5 y el doble de `fetch` que rechaza con `TypeError("fetch failed")` · Cuando se
-  llama `correo.enviar(<el mensaje de prueba>)` · Entonces la promesa rechaza con un `Error` cuyo mensaje no contiene
-  `clave-falsa-de-prueba` ni `persona.prueba@ejemplo.test`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C7 · brevo sin red rechaza sin la clave»
-- **C8** · Dado el adaptador `webhook` del segundo entorno de C2 y el doble de `fetch` que responde 200 · Cuando se llama
-  `await correo.enviar(<el mensaje de prueba>)` · Entonces la promesa se cumple y el doble recibió una sola llamada: URL
-  `https://webhook.ejemplo.test/correo`, método `POST`, `content-type` que empieza con `application/json`, un cuerpo que
-  al parsearlo da `{ para, asunto, texto, html }` iguales a los del mensaje, y cabecera `X-Capabase-Firma` igual a
-  `createHmac("sha256", "firma-falsa-de-prueba").update(<el cuerpo exacto enviado>).digest("hex")`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C8 · webhook envía JSON firmado con HMAC-SHA256»
-- **C9** · Dado el adaptador `webhook` de C8 y el doble de `fetch` que responde 500 · Cuando se llama
-  `correo.enviar(<el mensaje de prueba>)` · Entonces la promesa rechaza con un `Error` cuyo mensaje contiene
-  `respondió 500` y no contiene `firma-falsa-de-prueba` ni `persona.prueba@ejemplo.test`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C9 · webhook con error rechaza con el status y sin el secreto»
-- **C10** · Dado los adaptadores `brevo` y `webhook` de C2 · Cuando se calcula `JSON.stringify(correo)` y
-  `inspect(correo)` (de `node:util`) de cada uno · Entonces ninguno de los cuatro textos contiene `clave-falsa-de-prueba`
-  ni `firma-falsa-de-prueba`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C10 · imprimir el adaptador no muestra la clave ni el secreto»
-- **C11** · Dado `asunto = "Confirma tu correo"`, `cuerpo = "Hola Persona Prueba.\nVence en 24 horas."`, `boton = { texto:
-  "Confirmar mi correo", enlace: "https://app.ejemplo.test/acceso/verificar?t=zzfalso&origen=correo" }` y `producto =
-  "Producto Prueba"` · Cuando se llama `htmlCorreo(asunto, cuerpo, boton, producto)` · Entonces el resultado es un
-  `string` que contiene `Producto Prueba`, `Confirma tu correo`, `<p>Hola Persona Prueba.</p>` y
-  `<p>Vence en 24 horas.</p>`, y tiene exactamente un `<a ` con
-  `href="https://app.ejemplo.test/acceso/verificar?t=zzfalso&amp;origen=correo"` cuyo texto es `Confirmar mi correo`
-  · **Respuesta:** `issue.md` §Respuestas RF-26 · P1 (`htmlCorreo(asunto, cuerpo, boton?, producto?)`) e INT-1 · P6
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C11 · HTML con producto, asunto, párrafos y un botón»
-- **C12** · Dado el resultado de C11 y el de `htmlCorreo("Tu contraseña cambió", "Sin enlace.", undefined, "Producto
-  Prueba")` · Cuando se buscan en ellos (sin distinguir mayúsculas) `<img`, `<script`, `<link`, `<iframe`, `url(` y
-  `src=`, y se extraen todas las URL que empiezan con `http://` o `https://` · Entonces ninguna de esas seis cadenas
-  aparece; en el primero toda URL extraída empieza con `https://app.ejemplo.test/acceso/verificar`; en el segundo no hay
-  ninguna URL ni ningún `<a `
-  · **Respuesta:** `issue.md` §Respuestas INT-1 · P6 («sin enlace, sin botón»)
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C12 · sin imágenes remotas, recursos externos ni seguimiento»
-- **C13** · Dado `asunto = "Asunto <marca-a>"`, `cuerpo = "Empresa <img src=\"https://x.ejemplo.test/p.png\"> & Cía"`,
-  `boton = { texto: "Abrir <marca-b>", enlace: "https://app.ejemplo.test/inicio" }` y `producto = "Producto <marca-c>"`,
-  y en un segundo caso los mismos `asunto`, `cuerpo` y `producto` sin `boton` · Cuando se llama
-  `htmlCorreo(asunto, cuerpo, boton, producto)` y `htmlCorreo(asunto, cuerpo, undefined, producto)` · Entonces el
-  primero contiene `Asunto &lt;marca-a&gt;`, `&lt;img`, `&amp; Cía`, `Abrir &lt;marca-b&gt;` y
-  `Producto &lt;marca-c&gt;`; el segundo contiene `Producto &lt;marca-c&gt;`; y ninguno de los dos contiene `<img` ni
-  `<marca-`
-  · **Respuesta:** `issue.md` §Respuestas RF-26 · P1 («`producto`, que sale escapado en todo HTML»)
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C13 · el texto recibido y el producto se escapan»
-- **C14** · Dado `CORREO_PROVEEDOR` vacío en el entorno (`vi.stubEnv`), un pack de prueba y una carpeta temporal ·
-  Cuando se crea `new Capabase({ pack, dataDir })` sin `correo` y se espera `whenReady()`, y en un segundo caso
-  `new Capabase({ pack, dataDir, correo: doble })` · Entonces en el primero `whenReady()` se cumple y
-  `app.correo.proveedor === "consola"`, y en el segundo `app.correo === doble`
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C14 · el motor arranca sin proveedor de correo y acepta uno inyectado»
-- **C15** · Dado `enlace = "https://app.ejemplo.test/x"` y `producto = "Producto Prueba"` · Cuando se llama
-  `botonCorreo(evento, enlace, producto)` con cada evento de esta lista · Entonces devuelve `{ texto, enlace }` con
-  `enlace` = el dado y `texto` exactamente: `verificar_correo` → `Confirmar mi correo`; `recuperar_contrasena` →
-  `Crear contraseña nueva`; `invitacion` → `Aceptar invitación`; `alta_operador` → `Crear mi acceso`;
-  `prueba_terminada` → `Abrir Producto Prueba`; `pago_fallido` → `Abrir Producto Prueba`; y ningún `texto` contiene `!`
-  ni `¡`
-  · **Respuesta:** `issue.md` §Respuestas INT-1 · P6 (texto del botón por evento) y RF-26 · P1 (`botonCorreo` en
-  `avisos/correo.ts`)
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C15 · texto del botón de cada evento»
-- **C16** · Dado `producto = "Producto Prueba"` · Cuando se llama `botonCorreo("contrasena_cambiada", undefined,
-  producto)`, `botonCorreo("verificar_correo", "", producto)` y `botonCorreo("pago_recibido", undefined, producto)`, y
-  se pasa cada resultado como `boton` a `htmlCorreo("Asunto Prueba", "Cuerpo Prueba.", <resultado>, producto)` ·
-  Entonces las tres llamadas a `botonCorreo` devuelven `undefined`, ninguno de los tres HTML contiene `<a ` y los tres
-  contienen `Producto Prueba`
-  · **Respuesta:** `issue.md` §Respuestas INT-1 · P6 («sin enlace, sin botón») y RF-26 · P1 («así `pago_recibido` y
-  `soporte_ingreso` llevan el nombre del producto»)
-  · **Verifica:** `capabase_core/test/correo.test.ts` › «C16 · sin enlace no hay botón y sí el producto»
-- **C17** · Dado el repositorio con el cambio · Cuando se corre en bash, desde la raíz,
-  `` grep -rlE "[\"'\`](Confirmar mi correo|Crear contraseña nueva|Aceptar invitación|Crear mi acceso)[\"'\`]" capabase_core/src ``
-  (los cuatro textos como literal de cadena entre comillas dobles, simples o invertidas; un comentario sin comillas no
-  cuenta) · Entonces la salida es exactamente una línea: `capabase_core/src/avisos/correo.ts`
-  · **Respuesta:** `issue.md` §Respuestas RF-26 · P1 («los textos del botón viven en `botonCorreo` de
-  `avisos/correo.ts`»)
-  · **Verifica:** el comando de arriba (es un grep porque mide dónde vive un texto en el código, no un comportamiento que
-  vitest observe). Medido el 05-12 con la búsqueda de los cuatro textos, sin comillas, en `capabase_core/src`: hoy no hay
-  ninguna coincidencia (salida vacía)
-
-## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** Toca `capabase_core/src/engine/capabase.ts` (`engine/**` es alto en
-  `riesgo.reglas_proyecto` de `factory.config.json` y en la skill `reglas-proyecto`). `capabase_core/src/avisos/**` no
-  está en esa lista. En la tanda ya es alto por `api/**`, `auth/**` y las carpetas nuevas de los otros bloques.
-- **Riesgo de datos (irreversible):** un correo enviado no se recupera. Las pruebas solo usan el doble de `fetch` (nunca
-  Brevo ni un webhook real). En `dev` no hay aún `BREVO_API_KEY` (llega a Doppler después de la tanda A, diseño
-  «pendientes del responsable»): sin `CORREO_PROVEEDOR` el adaptador es `consola` y no envía nada. Si un día `dev` recibe
-  `CORREO_PROVEEDOR=brevo`, los correos de las pruebas manuales en `dev` salen de verdad. Este adaptador no escribe en la
-  base ni en un orquestador.
-- **Riesgo de seguridad:** la clave de Brevo y el secreto del webhook solo por Doppler (skill `stack-app`); el log y los
-  errores sin destinatario completo, token ni cuerpo (C4, C6, C7, C9, C10). El `href` del botón lleva el token de los
-  correos de seguridad: va solo en el `html` que se entrega a `enviar`, nunca al log (C4). El seguimiento de aperturas y
-  clics de Brevo se configura en la cuenta de Brevo, fuera del código: el HTML no lo agrega (C12), pero la cuenta podría.
-  `producto` viene del pack, pero se escapa igual (C13).
-- **Riesgo de disponibilidad:** un `fetch` que no responde deja esperando a `emitir` (RF-25) y a `POST
-  plataforma/operators`, que espera el envío (respuesta RF-14 · P2). La Spec no fija un tiempo máximo; el constructor puede
-  usar `AbortSignal.timeout` como `S3Storage` (sin criterio propio).
-- **Dependencia del contrato:** RF-25, RF-14 y RF-16 llaman a `htmlCorreo` con los cuatro parámetros y a `botonCorreo`;
-  si una de sus specs aún nombra la firma de tres parámetros, manda la respuesta RF-26 · P1 (`issue.md:41`), que obliga a
-  quien llama a pasar `producto`.
-- **S1** · «guarda» en la línea de `consola` de RF-26 es el registro del aviso que hace RF-25 (con `asunto` y `cuerpo`,
-  y sin el enlace en los correos con token, respuesta INT-1 · P7); el adaptador no escribe en la base (diseño §10).
-- **S2** · Un proveedor elegido al que le faltan sus variables, o un valor desconocido de `CORREO_PROVEEDOR`, cuenta como
-  «sin proveedor configurado» y cae en `consola` sin impedir el arranque (RN-09; misma salida que RF-18 da al cobro sin
-  sus variables). Aceptado por `smorales-ia` (`issue.md:35`). El constructor puede dejar un aviso en el log al elegir,
-  sin valores de variables.
-- **S3** · El adaptador expone `proveedor` para saber cuál quedó (como `S3Storage.kind` y `gateway.provider`); RF-14 lo lee
-  para decidir si devuelve el enlace (respuesta RF-14 · P3, `issue.md:47`).
-- **S4** · Cuerpo a Brevo con los campos de su API de correo transaccional (`sender`, `to`, `subject`, `textContent`,
-  `htmlContent`); `CORREO_REMITENTE` es una dirección simple. El nombre visible del remitente no lo fija la Spec y no
-  tiene criterio.
-- **S5** · El webhook recibe `{ para, asunto, texto, html }` (la misma forma que `enviar`, diseño §10) y la firma va en
-  hexadecimal, como la de Mercado Pago en RF-21; el cuerpo firmado es exactamente el texto enviado.
-- **S6** · El éxito es una respuesta 2xx (Brevo responde 201); el adaptador no reintenta: los reintentos son de RF-25.
-- **S7** · `boton` es `{ texto, enlace }`: las respuestas INT-1 · P6 y RF-26 · P1 nombran el parámetro sin su forma; es la
-  mínima que lleva el texto y el enlace del botón que pide RF-26.
-- **S8** · En el HTML, el asunto va como título y cada línea no vacía de `cuerpo` es un `<p>` («párrafos», RF-26). Los
-  cuerpos de la tabla de RF-30 son de una línea: dan un solo `<p>`. Estilos en línea permitidos en el `<a>`; ningún
-  recurso externo (C12).
-- **S9** · Sin `producto` (el 4.º parámetro es opcional), el HTML sale sin la línea del producto y sin lanzar. Ningún
-  llamador de esta tanda lo omite (respuesta RF-26 · P1: «quien llama lo pasa siempre»), así que no tiene criterio.
-
-## 7. Preguntas abiertas
-Ninguna. La P1 de la versión anterior (producto en el HTML) la respondió `smorales-ia` en `issue.md:41` (RF-26 · P1) y
-quedó en C11, C13, C16 y C17; la P2 de la primera ronda quedó en S2 (`issue.md:35`).
-
-## 8. Fuera de la Spec
-- Un tiempo máximo por envío y un aviso a Sentry cuando un correo falla: la Spec no los pide (ver §6).
-- Las variables nuevas en la ficha de Doppler y en la config del proyecto (skill `stack-app` §Doppler: «un secreto nuevo:
-  su nombre en la ficha de la herramienta que lo usa y en la config del proyecto»): lo hace `<responsable>` al cargar
-  `BREVO_API_KEY` y `CORREO_REMITENTE` después de la tanda A.
-- Los textos de los botones y el 4.º parámetro `producto` salen de las respuestas INT-1 · P6 y RF-26 · P1, no de la Spec:
-  conviene sumar los textos a la tabla «Textos de avisos (RF-30)» de Spec §1.7 (lo hace `<responsable>`; esta tarea no
-  toca `docs/_md/`).
-
----
-
-<!-- 01-spec-RF-27.md -->
-# Spec · tarea 18 · RF-27 · Preferencias de avisos por correo (tanda A, bloque 3)
-
-Estado: LISTA
-
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Tanda:** bloque 3/8 «avisos y correo» (RF-25, RF-26, RF-27, RF-29, RF-30) · **Reescrita con:** `issue.md` §Respuestas (primera y segunda ronda)
-
-## 1. Objetivo
-Cada persona con sesión (admin, editor o lector) puede ver y cambiar qué eventos recibe por correo con
-`GET/PUT notifications/preferences`, y `avisos.emitir` deja de crear el correo de un evento que esa persona apagó. Los
-avisos de seguridad y de cobro no se pueden apagar, y nadie ve las preferencias de otro en `GET team`. Solo API y motor
-del núcleo, sin pantallas.
-
-## 2. Contexto (fuentes)
-- Spec §1.7 · **RF-27** (fila del mapa: línea 97, sin ⚠): `GET/PUT notifications/preferences`; cada persona elige qué
-  eventos recibe por correo; los de seguridad (verificar correo, recuperar contraseña, contraseña cambiada, invitación)
-  y los de cobro no se pueden apagar.
-- Spec §1.7 · **RF-25** (`avisos.emitir` crea un registro por destinatario y canal) · **RF-29** (cada evento del
-  catálogo tiene destinatarios, canales y «si se puede apagar») · **RF-30** (tabla «Textos de avisos»: los 17 eventos y
-  su columna «A quién»). Las tres son del mismo bloque 3.
-- Spec §1.6 · **RF-18** (pago confirmado → aviso; rechazo → aviso): `pago_recibido` y `pago_fallido` son de cobro.
-- Spec §1.1 · **RN-01** (un dato de otra empresa responde como si no existiera) · **RN-09** (sin proveedor de correo
-  los avisos quedan en la app).
-- Spec §1.2 · **RF-03** (matriz de aislamiento; `RUTAS` de `capabase_core/src/api/rutas.ts` y los archivos
-  `capabase_core/test/aislamiento/casos-*.ts` con `casos`, `sembrar` y `fotoA`, que la matriz junta todos: los crea el
-  bloque 1, según `01-spec-RF-03.md` §3).
-- Spec §1.3 · **RF-08** (`GET team`): en el bloque 4 cambia a `{ miembros, invitaciones }` y también omite
-  `preferenciasAvisos` (`01-spec-RF-08.md` §3 SÍ); esta RF lo omite desde el bloque 3, donde nace el campo.
-- Specs hermanas leídas: `01-spec-RF-25.md` §3 NO deja a esta RF las rutas de preferencias, apagar un evento y su archivo
-  de casos (lo llama `casos-avisos.ts`; aquí es `casos-preferencias.ts`, ver §6); `01-spec-RF-29.md` §3 NO deja a esta RF
-  rechazar el apagado y saltar el correo apagado, y su C4 fija los mismos valores `apagable` que §3 de aquí;
-  `01-spec-RF-13.md` C4 y `01-spec-RF-17.md` §3 SÍ usan el `PUT` de esta RF (S6).
-- Diseño de apoyo (no es la Spec; el issue lo da como supuesto): `capa_estructura_sass/01-diseno-construccion.md` §3
-  (`users` gana `preferenciasAvisos`), §10 («Preferencias») y §14 (rutas `GET/PUT notifications/preferences` con sesión
-  de usuario); `capa_estructura_sass/04-prompts-v0.md` línea 77 (`PreferenciaAviso { evento, …, correo, bloqueado }`).
-- Código medido (FA-48, esta vuelta): `capabase_core/src/avisos/` y `capabase_core/src/api/rutas.ts` no existen aún (los
-  crean RF-25/RF-29 en este bloque y RF-03 en el bloque 1); `publicUser` de `capabase_core/src/engine/capabase.ts`
-  (línea 233) quita solo `passwordHash` y lo usan `team` (línea 318), `session`, login, registro y la exportación (línea
-  1326); `PublicUser` = `Omit<User, "passwordHash">` (`capabase_core/src/types.ts` línea 480); el 401 sin sesión del
-  handler es «Tu sesión terminó. Vuelve a entrar.» (`capabase_core/src/api/handler.ts` línea 83); hoy ningún `.ts` de
-  `capabase_core/src/` contiene `apagable`. Nada de esta RF está hecho.
-- ADR-002 (lo común va al núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (datos
-  inventados, nunca `idea_base/`).
-- Skill `reglas-proyecto`: prueba del núcleo en `capabase_core/test/` (gana sobre los tests co-ubicados de la skill
-  `spec-factory`; se reporta); `src/api/**` y `src/engine/**` son riesgo alto.
-- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`):
-  - RF-27 · P1, segunda ronda (`issue.md:42`): regla única en `catalogo.ts`. `apagable: true` solo en `bienvenida`,
-    `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`, `cuota_100` y `trabajo_listo`; `apagable: false` en
-    `verificar_correo`, `recuperar_contrasena`, `contrasena_cambiada`, `invitacion`, `pago_recibido`, `pago_fallido`,
-    `prueba_terminada`, `cuenta_suspendida`, `cuenta_reactivada`, `soporte_ingreso` y `operador_pago_manual`.
-    `operador_pago_manual` no entra en `GET notifications/preferences` y su `false` solo deja constancia de que siempre
-    sale. Completa INT-1 · P9 → C1, C4, C5, C7, C8, C14, C15. Reemplaza el S1 y la P1 de la versión anterior.
-  - INT-1 · P9 (`issue.md:30`): no se pueden apagar los cuatro de seguridad ni los de cobro; sí `prueba_por_terminar`,
-    `cuota_80`, `cuota_100` y `trabajo_listo` → C1, C4, C7, C8.
-  - RF-27 · P3 (`issue.md:33`): `GET team` no devuelve `preferenciasAvisos` de nadie; cada persona ve las suyas en su
-    propio endpoint → C13.
-  - INT-1 · P1 (`issue.md:22`): toda ruta con sesión de empresa necesita su caso en la matriz → C12.
-  - INT-1 · P2 (`issue.md:23`): RF-25 lleva `casos-notificaciones.ts` en su §4; esta RF lleva el suyo para sus dos rutas.
-  - INT-1 · P3 (`issue.md:24`): las rutas del operador llevan `operador: true`; las de esta RF no → C11.
-  - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado → §4, C15.
-  - `issue.md:35` y `issue.md:49` («se acepta el supuesto»): RF-27 · P2 → un `PUT` inválido se ignora y responde 200
-    (C5); RF-27 · P4 → S3 (todo rol ve todos los eventos de la lista, C9); S2, S4…S7 de esta spec.
-- Pedido: sin adjuntos.
-
-## 3. Alcance
-**SÍ**
-- `GET notifications/preferences` con sesión de cualquier rol: responde 200 con `{ items }`, una entrada
-  `{ evento, correo, bloqueado }` por cada evento de `catalogoAvisos` (RF-29) que tiene `"correo"` en `canales` y
-  `destinatarios` distinto de `"operadores"`, en el orden del catálogo (16 eventos; `operador_pago_manual` no entra).
-  `correo` = la persona lo recibe por correo; `bloqueado` = `!apagable`.
-- `PUT notifications/preferences` con sesión de cualquier rol, cuerpo `{ correo: { <evento>: boolean } }`: guarda
-  solo para la persona de la sesión los eventos nombrados; los no nombrados quedan como estaban. Responde 200 con el
-  mismo cuerpo que el `GET` posterior.
-- Lo que se guarda vive en el registro de la persona en `users`, campo `preferenciasAvisos` (`Record<string, boolean>`,
-  diseño §3). Sin nada guardado, cada evento se recibe por correo (`correo: true`).
-- El valor `apagable` de cada evento en `capabase_core/src/avisos/catalogo.ts` es la regla única (respuesta RF-27 · P1):
-  `true` en `bienvenida`, `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`, `cuota_100` y `trabajo_listo`;
-  `false` en `verificar_correo`, `recuperar_contrasena`, `contrasena_cambiada`, `invitacion`, `pago_recibido`,
-  `pago_fallido`, `prueba_terminada`, `cuenta_suspendida`, `cuenta_reactivada`, `soporte_ingreso` y
-  `operador_pago_manual`. Las rutas y `emitir` leen ese valor; ni `capabase.ts` ni `handler.ts` lo leen o repiten.
-- Un `PUT` que intenta apagar un evento con `apagable: false` no cambia nada y la respuesta lo trae con `correo: true` y
-  `bloqueado: true`.
-- Un `PUT` con un evento que no está en la lista del `GET` (incluido `operador_pago_manual`), con un valor que no es
-  booleano o sin el objeto `correo` se ignora en esa parte (no se guarda) y responde 200 (supuesto aceptado de
-  RF-27 · P2).
-- `avisos.emitir` (RF-25) no crea el registro de canal `correo` (ni llama a `Correo.enviar`) para una persona que
-  apagó ese evento; el registro de canal `app` se crea igual. Para un evento con `apagable: false`, el correo sale
-  aunque en `preferenciasAvisos` hubiera un `false` guardado.
-- `GET team` no trae la clave `preferenciasAvisos` de ninguna persona, tampoco la de quien llama (respuesta RF-27 · P3).
-- Sin sesión, las dos rutas responden 401 «Tu sesión terminó. Vuelve a entrar.».
-- Las dos rutas entran en `RUTAS` con `sesion: true` (sin `operador`) y tienen su caso en la matriz de aislamiento
-  (`capabase_core/test/aislamiento/casos-preferencias.ts`): el `PUT` de la sesión de B no cambia las preferencias de
-  nadie de A y el `GET` de B no trae nada de A (RF-03 · RN-01; respuesta INT-1 · P1).
-
-**NO**
-- Crear el registro de avisos, la clave de idempotencia, los reintentos, las rutas `notifications`,
-  `notifications/:id/read` y `notifications/read-all` y sus casos de matriz en `casos-notificaciones.ts` (→ #18 RF-25 ·
-  Spec §1.7, mismo bloque 3; respuesta INT-1 · P2).
-- El adaptador `Correo.enviar` y `htmlCorreo` (→ #18 RF-26 · Spec §1.7, mismo bloque 3).
-- Crear el catálogo y el resto de sus datos: destinatarios, canales y textos de cada evento (→ #18 RF-29 y RF-30 ·
-  Spec §1.7, mismo bloque 3). Esta RF solo comprueba el valor `apagable` y lo hace cumplir.
-- Apagar el canal `app` de un evento: RF-27 habla solo del correo.
-- El ajuste de empresa `notifyByEmail` de `trabajo_listo` (`OrgSettings`): no cambia ni se mezcla con la preferencia
-  de la persona aquí.
-- La forma nueva `{ miembros, invitaciones }` de `GET team` (→ #18 RF-08 · Spec §1.3, bloque 4): aquí solo se omite el
-  campo, con la forma de hoy.
-- Quitar `preferenciasAvisos` de las demás respuestas que arman `publicUser` (`GET auth/me`, login, registro,
-  `GET org/export`): la respuesta RF-27 · P3 nombra solo `GET team`; esta RF ni lo exige ni lo prohíbe (S7).
-- Rótulos y descripciones visibles de cada evento (`etiqueta`, `descripcion` de `04-prompts-v0.md`): ver §8.
-- Pantalla «Avisos» de Configuración (Spec §1.9 RF-38, tanda C sin número: el issue #18 pide «Solo backend»).
-- Métodos del SDK `capabase_core/src/client.ts` y cambios a `capabase_core/docs/CONTRATO-UI.md` (ver §8).
-- Preferencias de los operadores (`operador_pago_manual`, `alta_operador`): RF-27 habla de «cada persona» de la app y
-  la respuesta RF-27 · P1 deja `operador_pago_manual` fuera del `GET`.
-- La regla de solo lectura de la cuenta suspendida (→ #18 RF-13 · Spec §1.4, bloque 5) y de la sesión de soporte
-  (→ #18 RF-17 · Spec §1.5, bloque 7) sobre el `PUT`.
-- Dependencias nuevas; refactor de `capabase.ts` o del enrutador; lógica propia en `capabase.ts` (respuesta INT-1 · P8).
-- Editar `capausuario_nicho_*/app/api/[...path]/route.ts` (skill `reglas-proyecto`) o las pruebas existentes de
-  `capabase_core/test/` (`api`, `core`, `privacidad`, `plantillas`, `postgres-store`, `s3-storage`).
-
-## 4. Archivos a tocar
-| Ruta | Acción | Qué |
-|---|---|---|
-| `capabase_core/src/avisos/preferencias.ts` | crear | leer y guardar `preferenciasAvisos` de la persona; lista para el `GET`; «recibe por correo» para `emitir`, con `apagable` del catálogo |
-| `capabase_core/src/avisos/avisos.ts` | modificar | (lo crea RF-25 en este bloque) `emitir` consulta la preferencia antes de crear el registro de correo |
-| `capabase_core/src/avisos/catalogo.ts` | modificar | (lo crea RF-29 en este bloque) solo si hace falta: valor `apagable` de cada evento según §3 |
-| `capabase_core/src/api/handler.ts` | modificar | `GET notifications/preferences` y `PUT notifications/preferences` en la zona con sesión, delegando en el módulo |
-| `capabase_core/src/api/rutas.ts` | modificar | (lo crea RF-03, bloque 1) dos entradas con `sesion: true` |
-| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado de las preferencias en `app.avisos`; `publicUser` omite `preferenciasAvisos` (o `team` lo omite), sin crecer con lógica propia |
-| `capabase_core/src/types.ts` | modificar | `User.preferenciasAvisos?: Record<string, boolean>`; `PublicUser` sin ese campo si `publicUser` lo omite |
-| `capabase_core/test/avisos-preferencias.test.ts` | crear | pruebas de C1…C11, C13 y C14 |
-| `capabase_core/test/aislamiento/casos-preferencias.ts` | crear | casos, `sembrar` y `fotoA` de la matriz para las dos rutas de esta RF (C12) |
-
-## 5. Criterios de aceptación
-**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/18/` · CE2 ninguna línea agregada con un
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio.** Datos inventados. En `capabase_core/test/avisos-preferencias.test.ts`: un `Capabase` con `MemoryStore`
-y `createHandlers`; «Empresa Prueba» (A) creada con `POST /api/auth/register` por `admin1@prueba.test`;
-`admin2@prueba.test` (admin), `editor@prueba.test` (editor) y `lector@prueba.test` (lector) insertados directo en
-`users` de esa empresa con `hashPassword("secreta123")`; «Otra Empresa» creada con `POST /api/auth/register` por
-`otro@prueba.test`; cada sesión por `POST /api/auth/login`. «Catálogo» = `catalogoAvisos` de
-`capabase_core/src/avisos/catalogo.ts`. En C7 y C8, `avisos` = el módulo de `capabase_core/src/avisos/avisos.ts`
-armado en la prueba con un `MemoryStore`, el catálogo real, `producto: "Producto Prueba"` y un doble de `Correo.enviar`
-(RF-26) que responde bien y guarda sus llamadas; la empresa A tiene `admin1@prueba.test` y `admin2@prueba.test`
-(admins) en `users`.
+**Del cambio.** Datos de prueba comunes (inventados): `Capabase` con `store: new MemoryStore()`, `secret: "s"`, un pack de
+prueba con `branding.productName: "Producto Prueba"` y una plantilla, y `correo:` un doble de `Correo` (`proveedor:
+"consola"`) cuyo `enviar` guarda cada mensaje `{ para, asunto, texto, html }` (inyección de `01-spec-RF-26.md` C14);
+`CAPABASE_APP_URL` = `https://app.prueba.test` (`vi.stubEnv`); reloj fijo con `vi.setSystemTime` en
+T = `2026-12-01T12:00:00.000Z`. Llamadas por `createHandlers(app)` con `Request` estándar. «Registrar a Carla» =
+`POST /api/auth/register { orgName: "Empresa Prueba", name: "Carla", email: "carla@example.com", password: "secreta789" }`
+a la hora T; «token de un mensaje» = el valor del parámetro `t` del enlace que trae su `texto`
+(`https://app.prueba.test/acceso/verificar?t=…` en la verificación). M1 = «Este enlace venció o ya se usó. Pide un
+enlace nuevo.» (`01-spec-RF-09.md` §3).
 
-- **C1** · Dado `admin1@prueba.test` con sesión y sin `preferenciasAvisos` en su registro de `users` · Cuando llama
-  `GET /api/notifications/preferences` · Entonces responde 200; `items.map(i => i.evento)` es igual (`toEqual`) a
-  `Object.keys(catalogoAvisos)` filtrado por `"correo"` en `canales` y `destinatarios !== "operadores"`, y ese conjunto
-  son exactamente estos 16: `bienvenida`, `verificar_correo`, `invitacion`, `recuperar_contrasena`,
-  `contrasena_cambiada`, `bienvenida_recordatorio`, `prueba_por_terminar`, `prueba_terminada`, `pago_recibido`,
-  `pago_fallido`, `cuenta_suspendida`, `cuenta_reactivada`, `cuota_80`, `cuota_100`, `trabajo_listo`,
-  `soporte_ingreso`; todas las entradas traen `correo: true`; traen `bloqueado: true` `verificar_correo`,
-  `recuperar_contrasena`, `contrasena_cambiada`, `invitacion`, `pago_recibido`, `pago_fallido`, `prueba_terminada`,
-  `cuenta_suspendida`, `cuenta_reactivada` y `soporte_ingreso` (10), y `bloqueado: false` `bienvenida`,
-  `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`, `cuota_100` y `trabajo_listo` (6); en cada entrada
-  `bloqueado === !catalogoAvisos[evento].apagable`; ninguna tiene `evento: "operador_pago_manual"`
-  · **Respuesta:** issue.md §Respuestas RF-27 · P1 (segunda ronda) e INT-1 · P9
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C1 · GET lista los eventos con lo que se puede apagar»
-- **C2** · Dado el estado de C1 · Cuando admin1 llama `PUT /api/notifications/preferences` con
-  `{ "correo": { "trabajo_listo": false } }` · Entonces responde 200 con `trabajo_listo` en `correo: false`, un
-  `GET /api/notifications/preferences` posterior trae el mismo `items` y el registro de admin1 en `users` tiene
-  `preferenciasAvisos.trabajo_listo === false`
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C2 · apagar un evento por correo»
-- **C3** · Dado el estado de C2 · Cuando admin1 llama `PUT` con `{ "correo": { "cuota_80": false } }` y después con
-  `{ "correo": { "trabajo_listo": true } }` · Entonces tras el primero `trabajo_listo` y `cuota_80` están en
-  `correo: false`; tras el segundo `trabajo_listo` vuelve a `correo: true` y `cuota_80` sigue en `correo: false`
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C3 · un PUT solo cambia los eventos que nombra»
-- **C4** · Dado admin1 sin preferencias guardadas · Cuando llama `PUT` con `{ "correo": { "verificar_correo": false,
-  "recuperar_contrasena": false, "contrasena_cambiada": false, "invitacion": false, "pago_recibido": false,
-  "pago_fallido": false, "prueba_terminada": false, "cuenta_suspendida": false, "cuenta_reactivada": false,
-  "soporte_ingreso": false } }` · Entonces responde 200, esos 10 eventos vienen con `correo: true` y `bloqueado: true`,
-  y `preferenciasAvisos` de admin1 en `users` no tiene ninguno de ellos en `false`
-  · **Respuesta:** issue.md §Respuestas RF-27 · P1 (segunda ronda: `pago_recibido` es de cobro y no se apaga) e INT-1 · P9
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C4 · los de seguridad y cobro no se apagan»
-- **C5** · Dado admin1 sin preferencias guardadas · Cuando llama `PUT` con
-  `{ "correo": { "evento_inexistente": false, "trabajo_listo": "no", "operador_pago_manual": false } }`, después con
-  `{}` y después con `{ "correo": "nada" }` · Entonces las tres responden 200, el `items` de cada respuesta es igual
-  (`toEqual`) al del `GET` de C1 y `preferenciasAvisos` de admin1 no tiene la clave `evento_inexistente`, ni
-  `trabajo_listo`, ni `operador_pago_manual`
-  · **Respuesta:** issue.md §Respuestas, supuesto aceptado de RF-27 · P2; RF-27 · P1 (segunda ronda: `operador_pago_manual`
-  no entra en las preferencias)
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C5 · lo que no es un evento de la lista ni un booleano se ignora»
-- **C6** · Dado admin1 con `trabajo_listo` apagado (C2) · Cuando `admin2@prueba.test` y `otro@prueba.test` llaman
-  `GET /api/notifications/preferences` · Entonces ambos reciben `trabajo_listo` con `correo: true` y sus registros de
-  `users` no cambiaron (`toEqual` con los de antes)
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C6 · la preferencia es de cada persona»
-- **C7** · Dado `avisos` sin registros, admin1 con `preferenciasAvisos: { cuota_80: false }` en `users` y admin2 sin
-  preferencias · Cuando se llama `await avisos.emitir("cuota_80", { orgId: <A>, periodo: "2026-12", empresa: "Empresa
-  Prueba", usados: "24", limite: "30", plan: "Inicial", porcentaje: "80", enlace: "https://app.prueba.test/cuenta" })` ·
-  Entonces la colección `avisos` tiene exactamente 3 registros: `canal: "app"` de admin1, `canal: "app"` de admin2 y
-  `canal: "correo"` de admin2; ninguno `canal: "correo"` con el `uid` de admin1; el doble de correo se llamó 1 vez, con
-  `para: "admin2@prueba.test"`
-  · **Respuesta:** issue.md §Respuestas INT-1 · P9 y RF-27 · P1 (segunda ronda: `cuota_80` se puede apagar)
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C7 · emitir no crea el correo que la persona apagó»
-- **C8** · Dado `avisos` sin registros y `preferenciasAvisos: { pago_fallido: false }` de admin1 escrito directo en
-  `users` · Cuando se llama `await avisos.emitir("pago_fallido", { orgId: <A>, periodo: "2026-12", empresa: "Empresa
-  Prueba", plan: "Inicial", motivo: "tarjeta rechazada", fecha: "10-12-2026", enlace: "https://app.prueba.test/cuenta" })`
-  · Entonces la colección `avisos` tiene exactamente 4 registros (`app` y `correo` de admin1 y de admin2) y el doble de
-  correo se llamó 2 veces, una con `para: "admin1@prueba.test"`
-  · **Respuesta:** issue.md §Respuestas INT-1 · P9 y RF-27 · P1 (segunda ronda: `pago_fallido` no se puede apagar)
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C8 · un evento que no se apaga sale igual por correo»
-- **C9** · Dado `editor@prueba.test` y `lector@prueba.test` con sesión · Cuando cada uno llama `GET` y después `PUT` con
-  `{ "correo": { "trabajo_listo": false } }` · Entonces las cuatro respuestas son 200, cada `GET` trae los mismos 16
-  eventos de C1 y cada uno termina con `trabajo_listo` en `correo: false`
-  · **Respuesta:** issue.md §Respuestas, supuesto S3 aceptado de RF-27 · P4
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C9 · editor y lector eligen sus avisos»
-- **C10** · Dado ninguna cookie de sesión ni cabecera `Authorization` · Cuando se llama
-  `GET /api/notifications/preferences` y `PUT /api/notifications/preferences` con `{ "correo": { "trabajo_listo": false } }`
-  · Entonces ambas responden 401 con `error` = «Tu sesión terminó. Vuelve a entrar.» en el cuerpo JSON (como las demás
-  401 del handler) y ningún registro de `users` cambió
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C10 · sin sesión responde 401»
-- **C11** · Dado `RUTAS` de `capabase_core/src/api/rutas.ts` · Cuando la prueba la importa · Entonces trae
-  `{ metodo: "GET", patron: "notifications/preferences", sesion: true }` y
-  `{ metodo: "PUT", patron: "notifications/preferences", sesion: true }`, ninguna de las dos con `operador: true`
-  · **Respuesta:** issue.md §Respuestas INT-1 · P3
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C11 · las rutas de preferencias están en RUTAS con sesión»
-- **C12** · Dado las empresas A y B de la matriz de aislamiento y una persona de A con `trabajo_listo` apagado (sembrada
-  por `sembrar` de `capabase_core/test/aislamiento/casos-preferencias.ts`) · Cuando la sesión de B corre los casos de
-  ese archivo (`GET` y `PUT` de `notifications/preferences`, el `PUT` con
-  `{ "correo": { "trabajo_listo": true, "cuota_80": false } }`) · Entonces la respuesta del `GET` de B no contiene los
-  marcadores de A de la matriz, los registros de `users` de A son iguales (`toEqual`, vía `fotoA`) a los de antes, y
-  `rutasSinCaso` no devuelve ninguna de las dos rutas de esta RF
+- **C1** · Dado ningún usuario · Cuando se registra a Carla · Entonces responde 201 con cabecera `Set-Cookie`; el doble
+  guardó exactamente 1 mensaje, con `para` = `carla@example.com`, `asunto` = «Confirma tu correo» y `texto` que contiene
+  «Hola Carla. Para confirmar tu correo en Producto Prueba, usa este enlace: https://app.prueba.test/acceso/verificar?t=»
+  y «Vence en 24 horas.»; y `GET /api/auth/me` con la cookie responde 200 con `user.correoVerificado` = `false`
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C1 · crear cuenta envía el enlace y deja entrar sin verificar»
+- **C2** · Dado Carla registrada y sin verificar · Cuando con su cookie llama `POST /api/jobs { templateId: <id de la
+  plantilla del pack>, name: "Trabajo Prueba" }` · Entonces responde 201 (usa la prueba)
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C2 · sin verificar se usa la prueba»
+- **C3** · Dado Carla registrada y sin verificar · Cuando con su cookie llama `POST /api/team { email: "dario@example.com",
+  role: "editor" }` · Entonces responde 403 con cuerpo `error` = «Confirma tu correo para continuar»; la colección `users`
+  no tiene a `dario@example.com`, la colección `tokens` no tiene ningún registro con `email` = `dario@example.com` y el
+  doble no guardó ningún mensaje con `para` = `dario@example.com`
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C3 · sin verificar no se puede invitar»
+- **C4** · Dado `exigirCorreoVerificado` importada de `capabase_core/src/cuentas/verificacion.ts` y tres sesiones cuyo
+  `user` tiene `correoVerificado: false`, `correoVerificado: true` y no tiene el campo · Cuando se llama con cada una ·
+  Entonces con la primera lanza un `HttpError` con `status` 403 y mensaje «Confirma tu correo para continuar», y con la
+  segunda y la tercera no lanza · **Respuesta:** issue.md §Respuestas RF-06 · P1
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C4 · una sola regla para lo que exige correo verificado»
+- **C5** · Dado Carla registrada y el token del mensaje de C1 · Cuando a T + 1 h se llama `POST /api/auth/verify { token }`
+  sin cookie ni `Authorization` · Entonces responde 200; `GET /api/auth/me` con la cookie de Carla trae
+  `user.correoVerificado` = `true`; y `POST /api/team { email: "dario@example.com", role: "editor" }` con esa cookie responde 201
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C5 · el enlace confirma el correo y habilita invitar»
+- **C6** · Dado Carla y Beto (`beto@example.com`, «Empresa Prueba B») registrados a la hora T, cada uno con el token de su
+  mensaje · Cuando a T + 24 h − 1 min se verifica con el token de Carla y a T + 24 h + 1 min con el de Beto · Entonces la
+  primera responde 200 y la segunda 410 con cuerpo `error` = M1; `GET /api/auth/me` con la cookie de Beto sigue con
+  `user.correoVerificado` = `false`
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C6 · el enlace vence a las 24 horas»
+- **C7** · Dado el estado final de C5 · Cuando se llama otra vez `POST /api/auth/verify` con el mismo token, después con
+  `{ token: "no-existe" }` y después con `{}` · Entonces la primera responde 410 con cuerpo `error` = M1 y las otras dos con
+  un status entre 400 y 499; ningún registro de `users` cambia (la colección es igual, `toEqual`, a la de antes de las tres
+  llamadas)
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C7 · token usado, inexistente o ausente no verifica»
+- **C8** · Dado Carla registrada a la hora T y sin verificar · Cuando a T + 61 s llama con su cookie
+  `POST /api/auth/verify/resend` · Entonces responde 200; el doble guardó un 2.º mensaje a `carla@example.com` con
+  `asunto` «Confirma tu correo» y un token distinto del de C1; y `POST /api/auth/verify` con ese token nuevo responde 200 y
+  deja `user.correoVerificado` = `true`
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C8 · reenviar manda un enlace nuevo que sirve»
+- **C9** · Dado Carla registrada a la hora T y sin verificar · Cuando con su cookie llama `POST /api/auth/verify/resend`
+  a T + 61 s, a T + 91 s y a T + 122 s · Entonces la primera responde 200, la segunda 429 con cuerpo `error` = «Demasiados
+  intentos. Espera unos minutos y vuelve a intentar.» y la tercera 200; el doble guardó 3 mensajes a `carla@example.com` en
+  total (el del registro y los de la primera y la tercera llamada)
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C9 · reenviar como mucho una vez cada 60 segundos»
+- **C10** · Dado ninguna cookie ni cabecera `Authorization` · Cuando se llama `POST /api/auth/verify/resend` · Entonces
+  responde 401 con cuerpo `error` = «Tu sesión terminó. Vuelve a entrar.» y el doble no guarda ningún mensaje
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C10 · reenviar exige sesión»
+- **C11** · Dado el doble de correo reemplazado por uno que lanza `Error("falla de prueba")` y cuenta sus llamadas ·
+  Cuando se registra a Carla y después se llama `await app.avisos.reintentar(new Date(T + 2 h))` · Entonces el registro
+  responde 201 con cabecera `Set-Cookie`; `GET /api/auth/me` con la cookie responde 200 con `user.correoVerificado` =
+  `false` (RN-09); la colección `avisos` tiene exactamente un registro cuyo `evento` es `"verificar_correo"`, y ese
+  registro tiene `canal` = `"correo"` y `estado` = `"fallido"`; y el doble recibió 1 llamada en total (el reintento no lo
+  llamó) · **Respuesta:** issue.md §Respuestas INT-1 · P7
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C11 · un correo que falla no frena el registro ni se reintenta»
+- **C12** · Dado Carla verificada como en C5 · Cuando con su cookie llama `POST /api/team { email: "dario@example.com",
+  role: "admin" }`, se toma el valor de `t` del enlace del mensaje que el doble guardó para `dario@example.com`, se llama
+  `POST /api/auth/invitation/<ese valor>/accept { name: "Dario", password: "secreta456" }` (RF-08) y, con la cookie que
+  abre, `GET /api/auth/me` y `POST /api/team { email: "elena@example.com", role: "lector" }` · Entonces `GET /api/auth/me`
+  trae `user.correoVerificado` = `true` y el `POST /api/team` de Dario responde 201 (no 403)
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C12 · quien acepta una invitación queda verificado»
+- **C13** · Dado `RUTAS` de `capabase_core/src/api/rutas.ts` · Cuando la prueba la importa · Entonces tiene una entrada
+  `{ metodo: "POST", patron: "auth/verify", sesion: false }` y una `{ metodo: "POST", patron: "auth/verify/resend",
+  sesion: true }`, ninguna de las dos con `operador: true`
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C13 · las rutas de verificación están en la tabla»
+- **C14** · Dado el cambio construido · Cuando corre `pnpm --filter @capabase/core exec vitest run aislamiento` desde la
+  raíz · Entonces sale con código 0: el C1 de RF-03 acepta `POST auth/verify` como ruta pública (está en
+  `PUBLICAS_PERMITIDAS`) y la ruta con sesión `POST auth/verify/resend` tiene su caso en
+  `capabase_core/test/aislamiento/casos-verificacion.ts`, así que la completitud de RF-03 (su C4) no la marca
   · **Respuesta:** issue.md §Respuestas INT-1 · P1
-  · **Verifica:** `capabase_core/test/aislamiento.test.ts` › los casos de «notifications/preferences» con «FileStore» y
-  con «PostgresStore» en su título (`pnpm --filter @capabase/core exec vitest run aislamiento --reporter=verbose`, código 0)
-- **C13** · Dado admin1 con `trabajo_listo` apagado (C2) y `editor@prueba.test` con `cuota_80` apagado, ambos con
-  sesión · Cuando cada uno llama `GET /api/team` · Entonces las dos responden 200 y `JSON.stringify` del cuerpo de cada
-  una no contiene el texto `preferenciasAvisos` (vale igual para la lista de hoy y para `{ miembros, invitaciones }` de
-  RF-08)
-  · **Respuesta:** issue.md §Respuestas RF-27 · P3
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C13 · GET team no muestra las preferencias de nadie»
-- **C14** · Dado el catálogo · Cuando la prueba lee `apagable` de sus 17 eventos · Entonces es `true` en exactamente
-  `bienvenida`, `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`, `cuota_100` y `trabajo_listo`, y `false`
-  en los otros 11: `verificar_correo`, `recuperar_contrasena`, `contrasena_cambiada`, `invitacion`, `pago_recibido`,
-  `pago_fallido`, `prueba_terminada`, `cuenta_suspendida`, `cuenta_reactivada`, `soporte_ingreso` y
-  `operador_pago_manual`
-  · **Respuesta:** issue.md §Respuestas RF-27 · P1 (segunda ronda)
-  · **Verifica:** `capabase_core/test/avisos-preferencias.test.ts` › «C14 · apagable de cada evento según la regla única»
-- **C15** · Dado la rama del bloque 3 construida · Cuando se corre `grep -rlE "apagable" capabase_core/src --include=*.ts`
-  · Entonces cada ruta que imprime empieza con `capabase_core/src/avisos/` (ni `capabase_core/src/engine/capabase.ts` ni
-  `capabase_core/src/api/handler.ts` aparecen): la regla vive en el catálogo y en lo que lo lee dentro de `avisos/`
-  · **Respuesta:** issue.md §Respuestas RF-27 · P1 (segunda ronda: «regla única en `catalogo.ts`») e INT-1 · P8
-  · **Verifica:** el comando de «Cuando», sin vitest porque mide dónde vive el código y no un comportamiento; salida
-  esperada: una o más rutas, todas bajo `capabase_core/src/avisos/` (hoy, sin construir, no imprime nada)
-
-Camino de error y Regla D: el camino de error es el 401 de C10 con su mensaje de hoy; un cuerpo inválido no da error
-(C5, supuesto aceptado de P2). No hay pantalla en esta RF: el feedback de progreso no aplica.
-
-## 6. Riesgos y supuestos
-- **Nivel esperado: alto.** Toca `capabase_core/src/api/handler.ts`, `capabase_core/src/api/rutas.ts` y
-  `capabase_core/src/engine/capabase.ts` (`riesgo.reglas_proyecto` de `factory.config.json` y la skill
-  `reglas-proyecto`: `api/**` y `engine/**` son alto). Ya es el máximo; nada lo baja. Nunca auto-merge.
-- **Riesgo de datos:** escribe en la base solo el campo `preferenciasAvisos` del registro de la persona en `users`
-  (reversible con otro `PUT`). Las personas que ya existen al desplegar no tienen el campo: reciben todo por correo (S2).
-  Nada irreversible: no envía correos (el doble de `Correo.enviar` en las pruebas; en `dev` sin `CORREO_PROVEEDOR` el
-  adaptador es `consola`, RF-26). Pruebas con `MemoryStore`, carpeta temporal y PGlite, datos inventados (RO-86, RO-45).
-  Sin escrituras al orquestador.
-- **Riesgo de seguridad:** un evento de seguridad apagado por error dejaría a una persona sin el enlace de recuperar o
-  verificar; lo cubren C4 (el `PUT` no lo apaga) y C8 (`emitir` no obedece un `false` guardado). Las preferencias de
-  una persona no salen en `GET team` (C13). El `PUT` es una mutación con cookie: pasa por la comprobación de origen que
-  el handler ya hace para toda ruta no `GET`.
-- **Coordinación en el bloque:** `01-spec-RF-29.md` crea `catalogo.ts` y su C4 fija los mismos valores `apagable` que
-  C14 de aquí (respuesta RF-27 · P1); `01-spec-INT-1.md` C7 (`bloqueado === !apagable`) une ambas. `01-spec-RF-25.md`
-  §3 NO llama `casos-avisos.ts` al archivo de casos de esta RF; aquí es
-  `capabase_core/test/aislamiento/casos-preferencias.ts`: la matriz de RF-03 junta todo `casos-*.ts`, así que el nombre
-  no cambia lo que se prueba.
-- **C15 y los comentarios:** si alguien nombra `apagable` en un comentario de `capabase.ts` o `handler.ts`, C15 falla;
-  basta con no nombrarlo ahí (el cableado de INT-1 · P8 no lo necesita).
-- **S1** · Ya no es supuesto: `pago_recibido` no se apaga y `operador_pago_manual` queda fuera del `GET` por la respuesta
-  RF-27 · P1 de la segunda ronda (`issue.md:42`). El número se conserva para no mover las citas de otras specs.
-- **S2** · Sin nada guardado, la persona recibe por correo cada evento (`correo: true`): RF-27 dice que cada persona
-  «elige qué eventos recibe», sin un valor de partida; el diseño §10 tampoco lo fija (supuesto aceptado, `issue.md:35`).
-- **S3** · La lista del `GET` muestra a todo rol los 16 eventos (también los que solo van a admins), en el orden del
-  catálogo (supuesto aceptado de RF-27 · P4, `issue.md:35`).
-- **S4** · Forma del `GET`: `{ items: [{ evento, correo, bloqueado }] }`, como `{ items, unread }` de `GET notifications`
-  (`01-spec-RF-25.md`) y `PreferenciaAviso` de `04-prompts-v0.md` línea 77 sin `etiqueta` ni `descripcion` (§8).
-  Forma del `PUT`: `{ correo: { <evento>: boolean } }`, parcial (`04-prompts-v0.md` línea 179 pide «guardado
-  inmediato» por interruptor). Supuesto aceptado (`issue.md:35`).
-- **S5** · `preferenciasAvisos` va en `users` (diseño §3): es colección global, no por empresa, así que no cae en la
-  lista blanca de RF-03 (b). La persona solo puede tocar su propio registro (el `uid` de la sesión).
-- **S6** · Con la cuenta suspendida (RF-13, bloque 5) las preferencias siguen editables: RF-13 deja disponibles
-  «ajustes» (`01-spec-RF-13.md` C4 lo mide). En una sesión de soporte (RF-17, bloque 7) el `PUT` responde como lo fije
-  ese bloque (`01-spec-RF-17.md` §3 SÍ: 403 «Tu rol no permite esta acción»).
-- **S7** · Si el constructor omite el campo en `publicUser`, también deja de salir en `GET auth/me`, login, registro y la
-  exportación: es coherente con «cada persona ve las suyas en su propio endpoint» (respuesta RF-27 · P3), y ningún
-  criterio de esta RF lo pide ahí.
-
-## 7. Preguntas abiertas
-- Ninguna. La P1 de la versión anterior (`pago_recibido`) la respondió `issue.md:42` (RF-27 · P1, segunda ronda) y está
-  aplicada en C1, C4, C5, C14 y C15.
-
-## 8. Fuera de la Spec
-- Rótulo y descripción visibles de cada evento en la lista de preferencias (`etiqueta`, `descripcion` de
-  `capa_estructura_sass/04-prompts-v0.md` línea 77) y el texto «Siempre se envía: es de seguridad o de cobro» (línea
-  178): la Spec no trae esos textos; son de la pantalla de la tanda C (Spec §1.9 RF-38).
-- Un método tipado del SDK por endpoint y las rutas nuevas en `capabase_core/docs/CONTRATO-UI.md`: los pide el diseño
-  §14, no la Spec.
-- Las columnas «Canales» y «Se apaga» en la tabla «Textos de avisos» de Spec §1.7: hoy la regla vive en las respuestas
-  del issue (INT-1 · P9 y RF-27 · P1), no en la Spec.
-
----
-
-<!-- 01-spec-RF-29.md -->
-# Spec · tarea 18 · RF-29 · Catálogo de eventos de aviso
-
-Estado: LISTA
-
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Tanda:** bloque 3 «avisos y correo» (RF-25, RF-26, RF-27, RF-29, RF-30)
-- **Reescrita con las Respuestas del issue** (`issue.md:18-49`, dos rondas): INT-1 · P4, P7, P8 y P9; RF-27 · P1
-  (segunda ronda, responde también RF-29 · P1); RF-26 · P1 (segunda ronda); RF-14 · P2 y P3 (segunda ronda, para el NO);
-  y «se acepta el supuesto» (`issue.md:35` y `issue.md:49`). La numeración C1…C11 de la versión anterior se conserva
-  (`01-spec-INT-1.md` la cita); C12 es nuevo.
-
-## 1. Objetivo
-El núcleo gana un catálogo cerrado de eventos de aviso: por cada evento de la tabla «Textos de avisos», a quién va,
-por qué canales (app, correo), si la persona lo puede apagar y su texto fijo (el de RF-30), con `{producto}` tomado del
-pack del nicho. `avisos.emitir` (RF-25) lo usa para saber a quién y por dónde avisar, y RF-27 lee de él qué se puede
-apagar; las RF que emiten (verificación, recuperación, invitación, soporte) solo nombran el evento. Solo API y motor,
-sin pantallas.
-
-## 2. Contexto (fuentes)
-- Spec §1.7 · **RF-29** (fila del mapa: línea 99, sin ⚠).
-- Spec §1.7 · tabla «Textos de avisos (RF-30)»: los 16 renglones (17 eventos: `cuota_80` · `cuota_100` comparten uno) y
-  su columna «A quién», de donde salen los destinatarios.
-- Spec §1.7 · **RF-25** (un registro «por destinatario y canal (app, correo)») · **RF-27** (no se apagan los de
-  seguridad: verificar correo, recuperar contraseña, contraseña cambiada, invitación; ni los de cobro) · **RF-30**.
-- Spec §1.6 · **RF-18** (pago confirmado → aviso) · **RF-20** (avisa a los operadores): `pago_recibido` es de cobro;
-  `operador_pago_manual` va a los operadores (los confirma la Respuesta RF-27 · P1).
-- Spec §1.3 · **RF-09** (de un token se guarda solo su SHA-256): los eventos con enlace de token no van por la app (S2).
-- Spec §1.5 · **RF-14** (operadores separados de los usuarios) · **RF-17** (ingreso de soporte).
-- Spec §1.1 · **RN-06** (textos fijos en español sobrio, sin signos de exclamación ni nombres de modelos o proveedores
-  de IA) · **RN-01** (un dato de otra empresa no existe para quien no es de ella).
-- Diseño de apoyo (no es la Spec; el issue lo da como supuesto): `capa_estructura_sass/01-diseno-construccion.md` §10
-  («Catálogo de eventos (`avisos/catalogo.ts`): por cada evento, a quién va (usuario, admins, todos), canales (app,
-  correo), si se puede apagar y su texto fijo»).
-- Specs hermanas del mismo bloque: `01-spec-RF-25.md` (deja a RF-29 «el contenido del catálogo (destinatarios, canales,
-  `apagable` de cada evento)»; S9: arma el módulo con store, correo, catálogo y producto); `01-spec-RF-30.md` (crea
-  `TEXTOS_AVISOS` y `textoAviso(evento, vars)` en `capabase_core/src/avisos/textos.ts`, y deja a RF-29 «la forma del
-  catálogo (destinatarios, canales, si se apaga) y el relleno de `{producto}` desde `pack.branding.productName`»);
-  `01-spec-RF-27.md` (usa `apagable` del catálogo); `01-spec-RF-26.md` (deja a RF-29 y RF-30 «decidir a quién va»).
-  Otras specs de la tanda que dejan algo aquí (Grep `→ #18 RF-29`): `01-spec-RF-17.md` §3 NO («que `soporte_ingreso` no
-  se pueda apagar»), `01-spec-RF-07.md` §3 NO (el catálogo con canales y destinatarios). `01-spec-INT-1.md` C7 une
-  RF-29 C1, C3, C4 y C5.
-- Código medido (FA-48): `capabase_core/src/avisos/` no existe; `branding.productName` está en
-  `capabase_core/src/types.ts:246`; `MemoryStore` en `capabase_core/src/store/file-store.ts:122`; Grep de `apagable` en
-  `capabase_core`: sin resultados.
-- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`), cada una manda sobre lo que traía la spec anterior:
-  - RF-27 · P1 (`issue.md:42`, segunda ronda; «Responde también RF-29 · P1»): regla única en `catalogo.ts`;
-    `apagable: true` solo en `bienvenida`, `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`, `cuota_100` y
-    `trabajo_listo`; `apagable: false` en `verificar_correo`, `recuperar_contrasena`, `contrasena_cambiada`, `invitacion`,
-    `pago_recibido`, `pago_fallido`, `prueba_terminada`, `cuenta_suspendida`, `cuenta_reactivada`, `soporte_ingreso` y
-    `operador_pago_manual`; el `false` de `operador_pago_manual` solo deja constancia de que siempre sale → C4, C12. El
-    antiguo S3 sale de §6 y la antigua P1 de §7.
-  - INT-1 · P9 (`issue.md:30`, responde RF-29 · P1, P2 y P3 de la primera versión): la misma lista para los de seguridad
-    y cobro; la completa RF-27 · P1 → C4.
-  - RF-26 · P1 (`issue.md:41`, segunda ronda): quien arma el correo pasa siempre `pack.branding.productName`; aquí, el
-    `producto` con que se arma el módulo de avisos es ese mismo valor → C8, C11.
-  - INT-1 · P7 (`issue.md:28`): los correos con token no guardan el enlace ni el token en `avisos` y no se reintentan
-    (es de RF-25; aquí refuerza S2: esos eventos no van por la app).
-  - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado → §4.
-  - INT-1 · P4 (`issue.md:25`): los cuerpos completos de los avisos viven solo en `avisos/textos.ts` → C5 (el catálogo
-    los toma de ahí, no los copia).
-  - RF-14 (`issue.md:21`) y RF-14 · P2 (`issue.md:46`): el correo `alta_operador` existe, pero no pasa por `avisos` ni
-    deja nada ahí; `01-spec-RF-14.md` §3 NO lo deja fuera del catálogo y de `TEXTOS_AVISOS` → C1 sigue en 17 eventos.
-  - `issue.md:35` y `issue.md:49` («se acepta el supuesto»): S1 y S2 (canales, C3), S4 (`trabajo_listo` por app y
-    correo; la condición `notifyByEmail` es de quien lo emita) y S5…S7.
-- ADR-002 (el cambio va en `capabase_core`) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86
-  (datos inventados).
-- Skill `reglas-proyecto`: prueba del núcleo en `capabase_core/test/` (gana sobre la regla de tests co-ubicados de la
-  skill `spec-factory`; se reporta); textos sin signos de exclamación; `src/engine/**` es riesgo alto.
-- Pedido: sin adjuntos.
-
-## 3. Alcance
-**SÍ**
-- Un catálogo `catalogoAvisos` en `capabase_core/src/avisos/catalogo.ts` con exactamente los 17 eventos de la tabla de
-  RF-30, y por cada uno: `destinatarios`, `canales`, `apagable`, `asunto` y `cuerpo` (RF-29).
-- `destinatarios` de cada evento según la columna «A quién» de la tabla de RF-30: `usuario` (una persona dada),
-  `admins` (los admins de la empresa), `invitado` (un correo sin cuenta) u `operadores` (RF-29 · RF-30 · RF-14).
-- `canales` de cada evento: `app` y `correo`, salvo los eventos con enlace de token (`verificar_correo`,
-  `recuperar_contrasena`, `invitacion`) y el de operadores (`operador_pago_manual`), que van solo por `correo`
-  (RF-25 · RF-09 · RF-14; S1, S2, aceptados en `issue.md:35`).
-- `apagable` de cada evento: `true` solo en `bienvenida`, `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`,
-  `cuota_100` y `trabajo_listo`; `false` en los otros 11 (RF-27 · Respuestas RF-27 · P1 e INT-1 · P9).
-- El valor `apagable` de cada evento se escribe solo en `capabase_core/src/avisos/catalogo.ts`: ningún otro archivo de
-  `capabase_core/src` le asigna un valor (Respuesta RF-27 · P1, «regla única en `catalogo.ts`»).
-- `asunto` y `cuerpo` de cada evento son los de `TEXTOS_AVISOS` de RF-30, sin armar (con sus `{variables}`), tomados de
-  ese módulo y no copiados (RF-29 «el texto fijo de RF-30» · Respuesta INT-1 · P4).
-- Ningún `asunto` ni `cuerpo` del catálogo vacío, con `!` o `¡`, ni con nombres de modelos o proveedores de IA (RN-06).
-- El módulo de avisos se arma con un `producto` y lo usa como `{producto}` al armar el texto de cada registro, por encima
-  de un `producto` que traiga `datos`; el motor lo arma con `pack.branding.productName` (RF-29 · Respuesta RF-26 · P1).
-- `avisos.emitir` resuelve cada clase de destinatario del catálogo: `admins` (ya en RF-25), `usuario` = `datos.uid`
-  si es una persona de `datos.orgId`, `invitado` = `datos.email` (registro de correo sin `uid`); y solo crea registros
-  por los `canales` del evento (RF-29 · RF-25).
-- `avisos.emitir` con un evento que no está en el catálogo, o con un `datos.uid` que no es de `datos.orgId`, no crea
-  registros ni llama al correo (RF-29 · RN-01).
-
-**NO**
-- Los textos literales de cada `asunto` y `cuerpo`, el reemplazo de las demás variables (`{nombre}`, `{empresa}`,
-  `{enlace}`, `{dias}`…), `______` para una variable ausente y a qué pantalla lleva cada enlace (→ #18 RF-30 · Spec §1.7,
-  mismo bloque 3; `01-spec-RF-30.md` §3 SÍ). Aquí solo que el catálogo use esos textos y que `{producto}` sea el del pack.
-- Las preferencias por persona (`GET/PUT notifications/preferences`), rechazar que se apague un evento con
-  `apagable: false`, dejar `operador_pago_manual` fuera de esa lista y saltar el correo de un evento apagado (→ #18 RF-27
-  · Spec §1.7, mismo bloque 3; `01-spec-RF-27.md` §3 SÍ). Aquí solo el dato `apagable` de cada evento.
-- El registro, la idempotencia, el primer envío, los reintentos, no guardar el enlace ni reintentar los correos con
-  token, el canal app por HTTP y pasar el producto a `htmlCorreo` (→ #18 RF-25 · Spec §1.7, mismo bloque 3; Respuestas
-  INT-1 · P7 y RF-26 · P1).
-- El adaptador `Correo.enviar`, `htmlCorreo` y `botonCorreo` con el texto del botón de cada evento (→ #18 RF-26 · Spec
-  §1.7, mismo bloque 3; Respuestas INT-1 · P6 y RF-26 · P1).
-- El correo `alta_operador` y su texto (→ #18 RF-14 · Spec §1.5, bloque 6; `01-spec-RF-14.md` §3 NO lo deja fuera del
-  catálogo · Respuestas RF-14 y RF-14 · P2).
-- Resolver `operadores` a correos concretos: la colección `operadores` nace con RF-14 (Spec §1.5, bloque 6 de esta
-  tanda) y el único evento que la usa, `operador_pago_manual`, lo emite RF-20 (Spec §1.6), que el issue #18 no lista
-  en «Requisitos» (`issue.md:14`; tanda B sin número, recepción «Pedidos hermanos»). Aquí solo su entrada en el catálogo.
-- Emitir cada evento desde su flujo: `contrasena_cambiada` (→ #18 RF-30), verificación, recuperación e invitación
-  (→ #18 RF-06, RF-07, RF-08 · Spec §1.3, bloque 4), `cuenta_suspendida` y `cuenta_reactivada` por el operador y
-  `soporte_ingreso` (→ #18 RF-16 y RF-17 · Spec §1.5, bloque 7); bienvenida, prueba, cuota y cobro son de la tanda B sin
-  número (Spec §1.6 y §1.8; recepción «Pedidos hermanos»); y la condición `notifyByEmail` de `trabajo_listo` (S4).
-- Pantallas (campana, página de avisos, sección de preferencias): el issue pide «Solo backend» (`issue.md:16`; Spec §1.9).
-- Métodos del SDK `capabase_core/src/client.ts` y `capabase_core/docs/CONTRATO-UI.md`; lógica de avisos en
-  `capabase.ts` (Respuesta INT-1 · P8); dependencias nuevas; una segunda función `textoAviso` (ya la crea RF-30 en
-  `avisos/textos.ts`).
-
-## 4. Archivos a tocar
-| Ruta | Acción | Qué |
-|---|---|---|
-| `capabase_core/src/avisos/catalogo.ts` | crear | `catalogoAvisos`: 17 eventos con `destinatarios`, `canales`, `apagable` (único lugar donde se fija), y `asunto`/`cuerpo` tomados de `TEXTOS_AVISOS` (`avisos/textos.ts`, de RF-30) |
-| `capabase_core/src/avisos/avisos.ts` | modificar | (lo crea RF-25 en este bloque) se arma con `producto`; resuelve `usuario` e `invitado`; crea registros solo por los `canales` del evento; rechaza eventos fuera del catálogo y un `uid` de otra empresa |
-| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: arma `app.avisos` con `this.pack.branding.productName` (Respuestas INT-1 · P8 y RF-26 · P1) |
-| `capabase_core/test/avisos-catalogo.test.ts` | crear | pruebas de C1..C11 (C12 es grep) |
-
-## 5. Criterios de aceptación
-**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
-CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas).
-
-**Del cambio.** Datos inventados. «Catálogo» = `catalogoAvisos` de `capabase_core/src/avisos/catalogo.ts`. En C7–C10,
-`avisos` = el módulo de `capabase_core/src/avisos/avisos.ts` armado en la prueba con un `MemoryStore`, el catálogo
-real, `producto: "Producto Prueba"` y un doble de `Correo.enviar` (RF-26) que guarda cada llamada; la empresa
-«Empresa Prueba» (`orgId` A) tiene una admin `admin1@prueba.test` y un editor `editor1@prueba.test` (uid E), y otra
-empresa B tiene un editor (uid F).
-
-- **C1** · Dado el catálogo · Cuando se leen sus claves con `Object.keys(...).sort()` · Entonces son exactamente
-  `bienvenida`, `bienvenida_recordatorio`, `contrasena_cambiada`, `cuenta_reactivada`, `cuenta_suspendida`,
-  `cuota_100`, `cuota_80`, `invitacion`, `operador_pago_manual`, `pago_fallido`, `pago_recibido`,
-  `prueba_por_terminar`, `prueba_terminada`, `recuperar_contrasena`, `soporte_ingreso`, `trabajo_listo`,
-  `verificar_correo` (17; sin `alta_operador`)
-  · **Respuesta:** issue.md §Respuestas RF-14 · P2 (`alta_operador` no deja nada en `avisos`)
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C1 · el catálogo trae los 17 eventos de RF-30»
-- **C2** · Dado el catálogo · Cuando se lee `destinatarios` de cada evento · Entonces es `usuario` en `bienvenida`,
-  `verificar_correo`, `recuperar_contrasena`, `contrasena_cambiada` y `trabajo_listo`; `invitado` en `invitacion`;
-  `operadores` en `operador_pago_manual`; y `admins` en los otros 10
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C2 · destinatarios según la columna A quién»
-- **C3** · Dado el catálogo · Cuando se lee `canales` de cada evento · Entonces es `["correo"]` en `verificar_correo`,
-  `recuperar_contrasena`, `invitacion` y `operador_pago_manual`, y `["app", "correo"]` en los otros 13
-  · **Respuesta:** issue.md §Respuestas, línea 35 (se aceptan S1 y S2)
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C3 · canales de cada evento»
-- **C4** · Dado el catálogo · Cuando se lee `apagable` de cada evento · Entonces es `true` exactamente en `bienvenida`,
-  `bienvenida_recordatorio`, `prueba_por_terminar`, `cuota_80`, `cuota_100` y `trabajo_listo` (6), y `false` en
-  `verificar_correo`, `recuperar_contrasena`, `contrasena_cambiada`, `invitacion`, `pago_recibido`, `pago_fallido`,
-  `prueba_terminada`, `cuenta_suspendida`, `cuenta_reactivada`, `soporte_ingreso` y `operador_pago_manual` (11); en los
-  17 el valor es un booleano (`typeof === "boolean"`)
-  · **Respuesta:** issue.md §Respuestas RF-27 · P1 (responde también RF-29 · P1) e INT-1 · P9
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C4 · seguridad y cobro no se apagan»
-- **C5** · Dado el catálogo y `TEXTOS_AVISOS` de `capabase_core/src/avisos/textos.ts` (RF-30) · Cuando se comparan
-  evento por evento · Entonces los dos tienen las mismas 17 claves y, para cada evento `e`,
-  `catalogoAvisos[e].asunto === TEXTOS_AVISOS[e].asunto` y `catalogoAvisos[e].cuerpo === TEXTOS_AVISOS[e].cuerpo`
-  · **Respuesta:** issue.md §Respuestas INT-1 · P4 (los cuerpos completos viven solo en `avisos/textos.ts`)
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C5 · el texto de cada evento es el de RF-30»
-- **C6** · Dado el catálogo · Cuando se revisan `asunto` y `cuerpo` de los 17 eventos · Entonces ninguno es vacío,
-  ninguno contiene `!` ni `¡` y ninguno coincide con `/\b(openai|anthropic|claude|chatgpt|gpt|gemini|mistral)\b/i`
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C6 · textos sobrios según RN-06»
-- **C7** · Dado el módulo de prueba sin avisos · Cuando se llama
-  `await avisos.emitir("evento_inexistente", { orgId: A, periodo: "2026-12" })` · Entonces la promesa rechaza, la
-  colección `avisos` queda sin registros y el doble de correo tiene 0 llamadas
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C7 · un evento fuera del catálogo no emite nada»
-- **C8** · Dado el módulo de prueba sin avisos · Cuando se llama `await avisos.emitir("contrasena_cambiada", { orgId: A,
-  uid: E, fecha: "1 de diciembre de 2026", periodo: "2026-12-01T10:00", producto: "Otro Producto" })` · Entonces la
-  colección `avisos` tiene exactamente 2 registros, uno con `canal: "app"` y otro con `canal: "correo"`, ambos con `uid`
-  E y `evento: "contrasena_cambiada"`, y el `cuerpo` de ambos contiene «Producto Prueba» y no contiene «Otro Producto» ni
-  `{producto}`; el doble de correo tiene 1 llamada con `para: "editor1@prueba.test"`; ningún registro tiene el `uid` de
-  la admin
-  · **Respuesta:** issue.md §Respuestas RF-26 · P1 (el producto es siempre el del pack, no uno que traiga quien emite)
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C8 · usuario: la persona dada, por app y correo, con el producto del módulo»
-- **C9** · Dado el módulo de prueba sin avisos · Cuando se llama `await avisos.emitir("invitacion", { orgId: A, email:
-  "invitada@prueba.test", invitador: "Admin Prueba", empresa: "Empresa Prueba", rol: "editor", enlace:
-  "https://app.prueba.test/x", periodo: "inv-1" })` · Entonces la colección `avisos` tiene exactamente 1 registro, con
-  `canal: "correo"` y sin `uid`, y el doble de correo tiene 1 llamada con `para: "invitada@prueba.test"`
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C9 · invitado: solo correo, sin uid»
-- **C10** · Dado el módulo de prueba sin avisos · Cuando se llama `avisos.emitir("contrasena_cambiada", { orgId: A,
-  uid: F, fecha: "1 de diciembre de 2026", periodo: "p-1" })` (F es de la empresa B) · Entonces la colección `avisos`
-  queda sin registros (de A ni de B) y el doble de correo tiene 0 llamadas (la promesa puede cumplirse o rechazar)
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C10 · un uid de otra empresa no recibe el aviso»
-- **C11** · Dado un `Capabase` armado con un `MemoryStore`, sin `CORREO_PROVEEDOR` y con un pack cuyo
-  `branding.productName` es «Producto Prueba», y una empresa con una admin · Cuando se llama
-  `await app.avisos.emitir("cuenta_reactivada", { orgId, empresa: "Empresa Prueba", periodo: "2026-12" })` · Entonces la
-  colección `avisos` tiene 2 registros (app y correo) de la admin y el `cuerpo` de ambos contiene «Producto Prueba» y no
-  contiene `{producto}`
-  · **Respuesta:** issue.md §Respuestas RF-26 · P1 (el motor arma con `pack.branding.productName`)
-  · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` › «C11 · el motor usa el nombre de producto del pack»
-- **C12** · Dado el cambio construido · Cuando se corre, desde la raíz,
-  `grep -rnE "apagable\s*(:\s*(true|false)|=[^=])" capabase_core/src | grep -v "^capabase_core/src/avisos/catalogo.ts:"`
-  · Entonces la salida es vacía: fuera de `catalogo.ts` ninguna línea de `capabase_core/src` asigna un valor a
-  `apagable` (leerlo, `!apagable` o compararlo con `===` sí se puede). Es grep y no vitest porque mide dónde vive la
-  regla; hoy el mismo comando también da salida vacía (Grep de `apagable` en `capabase_core`: sin resultados)
-  · **Respuesta:** issue.md §Respuestas RF-27 · P1 («regla única en `catalogo.ts`»)
-  · **Verifica:** ese comando, salida vacía
-
-Camino de error: C7 (evento desconocido) y C10 (persona de otra empresa). Esta RF no tiene pantalla ni mensaje visible
-nuevo: el feedback de progreso y los mensajes canónicos no aplican.
-
-## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** Toca `capabase_core/src/engine/capabase.ts` (`riesgo.reglas_proyecto` de
-  `factory.config.json`: `engine/**` es alto; la skill `reglas-proyecto` dice lo mismo). `capabase_core/src/avisos/**`
-  no está en esa lista; ya no puede subir más. Nunca auto-merge.
-- **Riesgo de datos:** esta RF no escribe en la base por sí misma (el catálogo es código); las pruebas escriben en un
-  `MemoryStore`. Lo irreversible sería un correo enviado: las pruebas usan el doble de `Correo.enviar` y, en C11, el
-  adaptador `consola` de RF-26 (sin `CORREO_PROVEEDOR`), que no envía nada. Sin escrituras al orquestador.
-- **Riesgo de seguridad:** un evento con enlace de token por el canal app dejaría el token legible en
-  `GET notifications` para cualquier sesión de esa persona; por eso S2 (C3). Un `uid` de otra empresa que recibiera el
-  aviso filtraría datos de A (C10, RN-01). Un evento de seguridad o cobro con `apagable: true` dejaría a una persona sin
-  ese correo: lo cubren C4 y C12 (un solo lugar que fija el valor).
-- **Coordinación en el bloque:** `catalogo.ts` lo crea esta RF; `01-spec-RF-27.md` §4 lo nombra «solo si hace falta»
-  para `apagable`: con la Respuesta RF-27 · P1 sus valores son los de C4 y no hace falta otro cambio; RF-27 lee el valor
-  sin asignarlo (C12). `avisos.ts` lo crea RF-25 y lo modifican esta RF y RF-27; `catalogo.ts` importa de
-  `avisos/textos.ts` (RF-30), que debe existir antes. `01-spec-RF-30.md` §6 (versión anterior) menciona un
-  `textoAviso(evento, variables, producto)` propio de `catalogo.ts`: esta spec no lo crea; `avisos.ts` arma el texto con
-  `textoAviso` de `textos.ts` pasando `producto` (S6). `01-spec-INT-1.md` C7 compara catálogo, textos y preferencias.
-- **S1** · Canales: RF-25 dice «un registro por destinatario y canal (app, correo)» y el diseño §10 «canales (app,
-  correo)»; se leen como «los dos» por omisión. Un `invitado` no tiene cuenta y los `operadores` no son usuarios (RF-14):
-  no tienen bandeja de la app, así que van solo por correo. Aceptado en `issue.md:35`.
-- **S2** · `verificar_correo`, `recuperar_contrasena` e `invitacion` llevan en `{enlace}` un token de un solo uso
-  (RF-09: «se guarda solo su SHA-256»): van solo por correo para que el token no quede legible en la app. Aceptado en
-  `issue.md:35` y coherente con la Respuesta INT-1 · P7.
-- **S3** · (retirado en esta versión: `apagable` de `pago_recibido`, `operador_pago_manual`, `bienvenida` y
-  `bienvenida_recordatorio` lo fija la Respuesta RF-27 · P1, `issue.md:42`; C4).
-- **S4** · `trabajo_listo` va por `app` y `correo`; la condición `notifyByEmail` la aplica quien lo emita (ninguna RF de
-  este issue lo emite). Aceptado en `issue.md:35`.
-- **S5** · Nombres del código que fijan las pruebas: `catalogoAvisos`, los campos `destinatarios`, `canales`,
-  `apagable`, `asunto`, `cuerpo`, y los valores `usuario`, `admins`, `invitado`, `operadores` (el diseño §10 dice
-  «usuario, admins, todos»; `todos` no lo usa ningún evento de la tabla de RF-30 y no entra). En español, como
-  `avisos.emitir` y `paraEmpresa` de la Spec, aunque la skill `reglas-proyecto` pide código en inglés: mandan los
-  nombres que fija la Spec y su vecindario; se reporta. Aceptado en `issue.md:35`.
-- **S6** · El módulo de avisos se arma también con `producto` (`01-spec-RF-25.md` S9 deja al constructor cómo recibe sus
-  piezas); el texto de cada registro se arma con `textoAviso` de RF-30 pasando `producto` del módulo; `datos.uid` y
-  `datos.email` son las claves con que quien emite nombra a la persona o al invitado, como `datos.periodo` en RF-25 S4.
-  Aceptado en `issue.md:35`.
-- **S7** · La dirección del correo de un `invitado` se toma de `datos.email` para el envío (C9); como `invitacion` lleva
-  token, no se reintenta (Respuesta INT-1 · P7), así que no hace falta guardarla para un reintento
-  (`01-spec-RF-25.md` S7 dice lo mismo).
-
-## 7. Preguntas abiertas
-Ninguna. La única de la versión anterior (P1: si `pago_recibido` y `operador_pago_manual` se pueden apagar) quedó
-respondida por RF-27 · P1 (`issue.md:42`) y aplicada en C4 y C12.
-
-## 8. Fuera de la Spec
-- El valor `todos` de destinatarios que nombra el diseño §10: ningún evento de la Spec lo usa.
-- Textos de la sección de preferencias («Siempre se envía: es de seguridad o de cobro»,
-  `capa_estructura_sass/04-prompts-v0.md` §5): son de la interfaz (tanda C).
-- Las columnas «Canales» y «Se apaga» en la tabla «Textos de avisos» de Spec §1.7: hoy salen de RF-25, RF-09 y de las
-  Respuestas INT-1 · P9 y RF-27 · P1, no de la tabla. Subirlas a la Spec lo hace `<responsable>` (esta tarea no toca
-  `docs/_md/`).
-
----
-
-<!-- 01-spec-RF-30.md -->
-# Spec · tarea 18 · RF-30 · Textos fijos de los avisos y aviso de contraseña cambiada
-
-Estado: LISTA
-
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 · **Tanda:** bloque 3 «avisos y correo» (RF-25, RF-26, RF-27, RF-29, RF-30) · **Reescrita con:** `issue.md` §Respuestas (primera y segunda ronda)
-
-## 1. Objetivo
-El núcleo gana los textos fijos de los 17 eventos de aviso (asunto y cuerpo de la tabla «Textos de avisos» de la Spec),
-en un solo archivo y armados con sus variables, sin IA y sin signos de exclamación. Además, cambiar la propia contraseña
-con sesión emite el aviso `contrasena_cambiada` con ese texto, que el bloque 2 (RF-04) dejó a esta spec. Solo motor y
-pruebas del núcleo; sin pantallas.
-
-## 2. Contexto (fuentes)
-- Spec §1.7 · **RF-30** y su tabla «Textos de avisos» (filas `bienvenida` … `operador_pago_manual`; `cuota_80` y
-  `cuota_100` comparten fila). Fila del mapa: línea 100, sin ⚠.
-- Spec §1.1 · **RN-06** (textos fijos en español sobrio, sin signos de exclamación ni nombres de modelos o proveedores de
-  IA) · **RN-09** (sin proveedor de correo el sistema funciona igual).
-- Spec §1.7 · **RF-29** (cada evento del catálogo lleva el texto fijo de RF-30, con `{producto}` =
-  `pack.branding.productName`) · **RF-25** (`avisos.emitir(evento, datos)`, clave evento + empresa + usuario + período) ·
-  **RF-26** (adaptador de correo, `htmlCorreo`) · **RF-27** («contraseña cambiada» no se puede apagar). Mismo bloque 3.
-- Spec §1.3 · **RF-04** (`POST auth/password { current, next }`; cambiar la contraseña revoca las demás sesiones).
-  `01-spec-RF-04.md` §3 NO (líneas 97–98) deja a esta spec emitir `contrasena_cambiada` con la llamada en `capabase.ts`
-  tras `updateProfile` y `POST auth/password`; su §4 (línea 118) pone el cambio de `POST auth/password` en `capabase.ts`,
-  que delega la revocación en `capabase_core/src/auth/sesiones.ts`. Bloque 2: está construido cuando corre este.
-- Specs hermanas leídas (Grep `→ #18` y `RF-30` en `01-spec-*.md`):
-  - `01-spec-RF-29.md`: `catalogo.ts` toma `asunto` y `cuerpo` de `TEXTOS_AVISOS` sin copiarlos (C5); su NO (línea 99)
-    descarta «una segunda función `textoAviso` (ya la crea RF-30)» y su S6 arma el texto de cada registro con el
-    `textoAviso` de esta spec pasando `producto` del módulo; C8: `contrasena_cambiada` va a `usuario` por app y correo.
-  - `01-spec-RF-25.md`: S4 (`periodo` lo pone quien emite; un evento sin período natural pasa un valor propio de cada
-    ocurrencia) y su SÍ (un correo que falla queda `pendiente` y `emitir` no lanza; `app.avisos` lo arma el motor).
-  - `01-spec-RF-26.md`: C14 (`new Capabase({ …, correo: doble })`); los textos de los botones viven en `botonCorreo` de
-    `avisos/correo.ts` y su NO (línea 109) prohíbe ponerlos en `avisos/textos.ts`.
-  - `01-spec-RF-14.md` (S12, §4 línea 132): el texto de `alta_operador` va en `textos.ts`, fuera de `TEXTOS_AVISOS`.
-  - `01-spec-RF-06.md`, `01-spec-RF-07.md`, `01-spec-RF-08.md`, `01-spec-RF-16.md`, `01-spec-RF-17.md`: emiten los eventos
-    que el NO de aquí les deja (cada uno lo tiene en su SÍ o en su §4).
-  - `01-spec-INT-1.md`: C7 compara `catalogoAvisos[e]` con `TEXTOS_AVISOS[e]` y cita RF-30 C1, C2, C8, C11, C12 y C13
-    con esta numeración, que se conserva.
-- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`), cada una manda sobre lo que traía la spec anterior:
-  - INT-1 · P4 (`issue.md:25`): la búsqueda de unicidad mide solo cuerpos completos de los avisos; los mensajes de error y
-    las franjas pueden repetir frases cortas fuera de `avisos/textos.ts` → C12.
-  - INT-1 · P6 (`issue.md:27`) y RF-26 · P1 (`issue.md:41`): los textos del botón viven en `botonCorreo` de
-    `avisos/correo.ts` (RF-26 es la dueña) y `htmlCorreo` recibe `producto` → NO.
-  - INT-1 · P7 (`issue.md:28`): los correos con token no guardan enlace ni token → `contrasena_cambiada` no lleva enlace;
-    lo demás es de RF-25 (NO).
-  - INT-1 · P8 (`issue.md:29`): `capabase.ts` crece solo con cableado → la emisión vive en `avisos/contrasena.ts` (§4), C13.
-  - RF-14 (`issue.md:21`): asunto y cuerpo de `alta_operador` → los agrega RF-14 fuera de `TEXTOS_AVISOS` (NO); C1 sigue
-    en 17 eventos.
-  - RF-27 · P1 (`issue.md:42`): `contrasena_cambiada` lleva `apagable: false` en `catalogo.ts` → nadie lo apaga; C8 no
-    depende de preferencias (el dato es de RF-27 y RF-29, NO).
-  - RF-05 · P1 (`issue.md:39`): `PRIVACIDAD.md` lo tocan RF-04, RF-05 y RF-25 → esta spec no lo toca (NO).
-  - `issue.md:35` y `issue.md:49` («se acepta el supuesto»): S1 (formato de `{fecha}`) → C8; S2 (un período por
-    cambio) → C9; S6 (los enlaces los arma quien emite), S7 (`trabajo_listo` no se emite en esta tanda) y los avisos del
-    operador emitidos por RF-16 y RF-17 → NO; RF-04 · P2 (esta spec conecta el aviso) → C8–C11.
-- ADR-034 (avisos con textos fijos, app y correo) · ADR-010 y skill `reglas-proyecto` («datos ausentes salen `______`») ·
-  ADR-002 (el cambio va en `capabase_core`).
-- Diseño de apoyo (no es la Spec; el issue lo da como supuesto, `issue.md:16`): `capa_estructura_sass/01-diseno-construccion.md`
-  §2 (`avisos/`: «catálogo de eventos, plantillas fijas») y §10 (texto fijo con variables).
-- Código medido (FA-48, 5-dic-2026): no existe `capabase_core/src/avisos/` (Glob); `updateProfile` cambia la contraseña en
-  `capabase_core/src/engine/capabase.ts:299-314` con los mensajes de las líneas 304–305; `formatDateLong` en
-  `capabase_core/src/util/chile.ts:264` («2026-01-23» → «23 de enero de 2026»); Grep de `contrasena_cambiada` en
-  `capabase_core/src`: sin resultados; Grep de las tres oraciones de C12 en `capabase_core`: sin resultados.
-- RO-26 (pnpm desde la raíz) · RO-86 (datos inventados, nunca `idea_base/`).
-- Skill `reglas-proyecto`: la prueba del núcleo va en `capabase_core/test/` (gana sobre los tests co-ubicados de la
-  skill `spec-factory`; se reporta).
-- Pedido: sin adjuntos.
-
-## 3. Alcance
-**SÍ**
-- Un módulo de textos con el asunto y el cuerpo de cada uno de los 17 eventos de la tabla de RF-30, literales, y una
-  función que los arma reemplazando cada `{variable}` por su valor (RF-30 · RF-29).
-- Una variable sin valor (ausente, `null` o cadena vacía) sale `______` (skill `reglas-proyecto` · ADR-010).
-- Los valores se insertan una sola vez: un valor que trae `{…}` queda literal y no se vuelve a reemplazar (RF-30 «texto
-  fijo» · RN-06).
-- Ningún texto del módulo tiene `!` ni `¡` ni nombres de modelos o proveedores de IA (RN-06).
-- Un evento que no está en la tabla hace lanzar un `Error` que nombra el evento (no se inventa un texto: ADR-010).
-- Los cuerpos completos de los avisos viven en un solo archivo de `capabase_core/src`, `avisos/textos.ts`; el catálogo
-  de RF-29 los toma de ahí (RF-29 «el texto fijo de RF-30» · Respuesta INT-1 · P4).
-- `POST auth/password` y `PATCH auth/profile` con `password`, cuando cambian la contraseña, emiten `contrasena_cambiada`
-  para la persona, con `{fecha}` = el día del cambio en America/Santiago escrito «4 de diciembre de 2026» (RF-30 fila
-  `contrasena_cambiada` · RF-04 · S1, aceptado en `issue.md:35`).
-- Cada cambio de contraseña da su propio aviso: dos cambios seguidos dan dos (RF-25 clave con período · S2).
-- Un cambio rechazado (contraseña actual errada o nueva de menos de 8 caracteres) no emite el aviso; un correo que falla
-  no hace fallar el cambio (RN-09).
-- La emisión (evento, `fecha`, `periodo`, captura del error) vive en `capabase_core/src/avisos/contrasena.ts`;
-  `capabase.ts` solo la llama tras cada cambio (Respuesta INT-1 · P8).
-
-**NO**
-- La forma del catálogo (destinatarios, canales, `apagable`) y el relleno de `{producto}` desde
-  `pack.branding.productName` (→ #18 RF-29 · Spec §1.7, mismo bloque 3; está en su SÍ). El valor `apagable: false` de
-  `contrasena_cambiada` y las preferencias (→ #18 RF-27 · Spec §1.7, mismo bloque 3 · Respuesta RF-27 · P1).
-- El HTML del correo, su botón con el enlace, el texto de cada botón («Confirmar mi correo», «Abrir {producto}»…),
-  `botonCorreo`, el parámetro `producto` de `htmlCorreo` y el escape de caracteres (→ #18 RF-26 · Spec §1.7, mismo
-  bloque 3; en su SÍ · Respuestas INT-1 · P6 y RF-26 · P1). Ningún texto de botón entra en `avisos/textos.ts`.
-- El registro, la idempotencia, los reintentos y no guardar enlace ni token de los correos con token (→ #18 RF-25 ·
-  Spec §1.7, mismo bloque 3; en su SÍ · Respuesta INT-1 · P7).
-- El asunto y el cuerpo de `alta_operador` (→ #18 RF-14 · Spec §1.5, bloque 6: su §4 los agrega a
-  `capabase_core/src/avisos/textos.ts` en una exportación propia, fuera de `TEXTOS_AVISOS` · Respuesta RF-14).
-- Emitir `verificar_correo` (→ #18 RF-06 · Spec §1.3), `recuperar_contrasena` y `contrasena_cambiada` tras
-  `POST auth/reset` (→ #18 RF-07 · Spec §1.3) e `invitacion` (→ #18 RF-08 · Spec §1.3): bloque 4, en el SÍ de cada spec.
-- Emitir `cuenta_suspendida` y `cuenta_reactivada` por acción del operador (→ #18 RF-16 · Spec §1.5) y `soporte_ingreso`
-  (→ #18 RF-17 · Spec §1.5): bloque 7, en el SÍ de cada spec.
-- Emitir `bienvenida`, `bienvenida_recordatorio`, `prueba_por_terminar`, `prueba_terminada`, `cuota_80`, `cuota_100`,
-  `pago_recibido`, `pago_fallido`, `operador_pago_manual` y los de morosidad: tanda B sin número (Spec §1.6 RF-18, RF-20,
-  RF-23 · §1.7 RF-28 · §1.8 RF-31…RF-33; recepción «Pedidos hermanos»).
-- Emitir `trabajo_listo` desde el flujo del trabajo: la Spec no dice en qué paso (S7).
-- Elegir a qué pantalla lleva cada `{enlace}`: lo arma la RF que emite (S6).
-- Formatear montos, períodos, porcentajes o roles dentro de los textos: llegan ya escritos en las variables (S4).
-- `capabase_core/docs/PRIVACIDAD.md` (→ #18 RF-04 y RF-25 · Spec §1.3 y §1.7; en su §4 · Respuesta RF-05 · P1).
-- Pantallas, SDK (`capabase_core/src/client.ts`), `capabase_core/docs/CONTRATO-UI.md`, `capabase_core/src/api/handler.ts`,
-  textos por nicho, dependencias nuevas y refactor de `capabase.ts` fuera de las dos llamadas.
-
-## 4. Archivos a tocar
-| Ruta | Acción | Qué |
-|---|---|---|
-| `capabase_core/src/avisos/textos.ts` | crear | `TEXTOS_AVISOS` (evento → `{ asunto, cuerpo }` sin armar, los 17 de la tabla) y `textoAviso(evento, vars)` → `{ asunto, cuerpo }` |
-| `capabase_core/src/avisos/contrasena.ts` | crear | función que emite `contrasena_cambiada` con `app.avisos`: `uid`, `orgId`, `fecha` (America/Santiago, `formatDateLong`), un `periodo` propio de cada cambio; captura y registra con `console.error` un error al emitir |
-| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: una llamada a la función de `avisos/contrasena.ts` tras el cambio de `updateProfile` y tras el de `POST auth/password` (RF-04) |
-| `capabase_core/test/avisos-textos.test.ts` | crear | pruebas de C1..C11 (C12 y C13 son grep) |
-
-## 5. Criterios de aceptación
-**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
-CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas).
-
-**Del cambio** (datos inventados). «V» = `{ producto: "Producto Prueba", nombre: "Persona Prueba", empresa: "Empresa
-Prueba", enlace: "https://app.prueba.test/x", dias: "3", invitador: "Admin Prueba", rol: "editor", fecha: "5 de diciembre
-de 2026", plan: "Profesional", monto: "12.000", periodo: "diciembre de 2026", motivo: "Motivo Prueba", porcentaje: "80",
-usados: "24", limite: "30", trabajo: "Trabajo Prueba", operador: "Operador Prueba" }`. «Escenario E» = un `Capabase` con
-`MemoryStore`, un pack de prueba con `branding.productName: "Producto Prueba"`, sin `CORREO_PROVEEDOR`, el reloj fijado
-con `vi.setSystemTime` en `2026-12-05T02:30:00Z` (aún 4 de diciembre en America/Santiago), una empresa con
-`persona1@prueba.test` (registrada con `POST /api/auth/register`, contraseña `clave-vieja-1`, con su cookie de sesión) y
-`persona2@prueba.test` insertada en la misma empresa directo en el store (no por `POST team`, que cambia en el bloque 4).
-
-- **C1** · Dado el módulo `capabase_core/src/avisos/textos.ts` · Cuando se leen las claves de `TEXTOS_AVISOS` con
-  `Object.keys(...).sort()` · Entonces son exactamente, sin otras: `bienvenida`, `bienvenida_recordatorio`,
-  `contrasena_cambiada`, `cuenta_reactivada`, `cuenta_suspendida`, `cuota_100`, `cuota_80`, `invitacion`,
-  `operador_pago_manual`, `pago_fallido`, `pago_recibido`, `prueba_por_terminar`, `prueba_terminada`,
-  `recuperar_contrasena`, `soporte_ingreso`, `trabajo_listo`, `verificar_correo` (17; sin `alta_operador`)
-  · **Respuesta:** issue.md §Respuestas RF-14 (`alta_operador` fuera de `TEXTOS_AVISOS`)
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C1 · los 17 eventos de la tabla»
-- **C2** · Dado V · Cuando se llama `textoAviso(evento, V)` para cada uno de los 17 eventos · Entonces `asunto` y `cuerpo`
-  son, carácter por carácter, el Asunto y el Cuerpo de la fila de ese evento en la tabla «Textos de avisos» de Spec §1.7
-  con cada `{variable}` reemplazada por su valor en V (para `cuota_80` y `cuota_100`, la fila compartida); por ejemplo
-  `textoAviso("contrasena_cambiada", V)` da asunto «Tu contraseña cambió» y cuerpo «La contraseña de tu cuenta en
-  Producto Prueba cambió el 5 de diciembre de 2026. Cerramos tus demás sesiones. Si no fuiste tú, escríbenos respondiendo
-  este correo.», y `textoAviso("invitacion", V)` da asunto «Admin Prueba te invitó a Empresa Prueba»
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C2 · cada texto es el de la tabla con sus variables» (una
-  expectativa literal por evento)
-- **C3** · Dado V · Cuando se arma cada uno de los 17 eventos con `textoAviso` · Entonces ningún `asunto` ni `cuerpo`
-  contiene `{` ni `}`
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C3 · sin variables sin reemplazar»
-- **C4** · Dado `{ producto: "Producto Prueba", enlace: "https://app.prueba.test/v" }` (sin `nombre`) y, en un segundo
-  caso, el mismo objeto con `nombre: ""` · Cuando se llama `textoAviso("verificar_correo", …)` · Entonces en ambos casos
-  el cuerpo es «Hola ______. Para confirmar tu correo en Producto Prueba, usa este enlace: https://app.prueba.test/v.
-  Vence en 24 horas.»
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C4 · una variable sin valor sale ______»
-- **C5** · Dado V con `nombre: "{empresa}"` · Cuando se llama `textoAviso("bienvenida", …)` · Entonces el cuerpo empieza
-  con «Hola {empresa}. Creaste la cuenta de Empresa Prueba.» (el valor no se vuelve a reemplazar)
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C5 · un valor con llaves queda literal»
-- **C6** · Dado `TEXTOS_AVISOS` · Cuando se recorren el asunto y el cuerpo sin armar de los 17 eventos · Entonces ninguno
-  es vacío, ninguno contiene `!` ni `¡` y ninguno coincide con `/\b(openai|anthropic|claude|chatgpt|gpt|gemini|mistral)\b/i`
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C6 · RN-06 sin exclamaciones ni proveedores de IA»
-- **C7** · Dado V · Cuando se llama `textoAviso("evento_inexistente", V)` · Entonces lanza un `Error` cuyo mensaje
-  contiene `evento_inexistente`
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C7 · un evento sin texto lanza»
-- **C8** · Dado el escenario E · Cuando persona1 llama `POST /api/auth/password` con `{ current: "clave-vieja-1", next:
-  "clave-nueva-1" }` y, en un segundo caso con un escenario E nuevo, `PATCH /api/auth/profile` con `{ currentPassword:
-  "clave-vieja-1", password: "clave-nueva-1" }` · Entonces en cada caso la llamada responde 200 y la colección `avisos`
-  tiene exactamente un registro con `evento: "contrasena_cambiada"` y `canal: "correo"`, con el `uid` de persona1,
-  `asunto` «Tu contraseña cambió» y `cuerpo` «La contraseña de tu cuenta en Producto Prueba cambió el 4 de diciembre de
-  2026. Cerramos tus demás sesiones. Si no fuiste tú, escríbenos respondiendo este correo.»; ningún registro
-  `contrasena_cambiada` tiene el `uid` de persona2
-  · **Respuesta:** issue.md §Respuestas, línea 35 (se acepta S1: fecha en America/Santiago con `formatDateLong`) y
-  RF-04 · P2 (esta spec conecta el aviso)
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C8 · cambiar la contraseña emite contrasena_cambiada»
-- **C9** · Dado el escenario E · Cuando persona1 llama `POST /api/auth/password` con `{ current: "clave-vieja-1", next:
-  "clave-nueva-1" }`, el reloj pasa a `2026-12-05T02:30:01Z` y llama otra vez con `{ current: "clave-nueva-1", next:
-  "clave-nueva-2" }` · Entonces ambas responden 200 y la colección `avisos` tiene exactamente 2 registros con `evento:
-  "contrasena_cambiada"`, `canal: "correo"` y el `uid` de persona1, con `clave` distinta
-  · **Respuesta:** issue.md §Respuestas, línea 35 (se acepta S2: un período propio de cada cambio)
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C9 · dos cambios dan dos avisos»
-- **C10** · Dado el escenario E · Cuando persona1 llama `POST /api/auth/password` con `{ current: "otra-clave-1", next:
-  "clave-nueva-1" }`, después `PATCH /api/auth/profile` con `{ currentPassword: "otra-clave-1", password:
-  "clave-nueva-1" }` y después `POST /api/auth/password` con `{ current: "clave-vieja-1", next: "corta" }` · Entonces las
-  dos primeras responden 400 con `{"error":"La contraseña actual no coincide"}`, la tercera 400 con
-  `{"error":"La contraseña debe tener al menos 8 caracteres"}`, y la colección `avisos` no tiene ningún registro
-  `contrasena_cambiada`
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C10 · un cambio rechazado no emite aviso»
-- **C11** · Dado el escenario E armado con `new Capabase({ …, correo: doble })`, donde `doble.enviar` rechaza con
-  `Error("falla de prueba")` · Cuando persona1 llama `POST /api/auth/password` con `{ current: "clave-vieja-1", next:
-  "clave-nueva-1" }` · Entonces responde 200, un `POST /api/auth/login` con `persona1@prueba.test` y `clave-nueva-1`
-  responde 200, y la colección `avisos` tiene el registro `contrasena_cambiada` de canal `correo` de persona1 con
-  `estado: "pendiente"`
-  · **Verifica:** `capabase_core/test/avisos-textos.test.ts` › «C11 · un correo que falla no frena el cambio»
-- **C12** · Dado el código del cambio · Cuando se corre desde la raíz
-  `grep -rlF -e "Cerramos tus demás sesiones. Si no fuiste tú, escríbenos respondiendo este correo." -e "Si no lo pediste, ignora este correo." -e "Coordina el pago y regístralo en la consola" capabase_core/src`
-  · Entonces la salida es exactamente la línea `capabase_core/src/avisos/textos.ts`: los cuerpos completos de los avisos
-  viven en un solo archivo y el catálogo los importa (grep porque mide la forma del código; las frases cortas de errores,
-  franjas y botones no entran al patrón; hoy la misma búsqueda sobre `capabase_core` no da coincidencias)
-  · **Respuesta:** issue.md §Respuestas INT-1 · P4
-  · **Verifica:** ese comando, salida de una sola línea
-- **C13** · Dado el código del cambio · Cuando se corre desde la raíz
-  `grep -n -e "contrasena_cambiada" -e "formatDateLong" capabase_core/src/engine/capabase.ts` · Entonces la salida es
-  vacía: el evento, la fecha y el período se arman en `capabase_core/src/avisos/contrasena.ts` y `capabase.ts` solo llama
-  (grep porque mide la forma del código; hoy la salida es vacía)
+  · **Verifica:** ese comando, código de salida 0
+- **C15** · Dado el cambio construido · Cuando se corre desde la raíz `git grep -n "Confirma tu correo para continuar" -- capabase_core/src`
+  · Entonces imprime exactamente una línea y es de `capabase_core/src/cuentas/verificacion.ts` (la regla en un solo lugar;
+  grep porque es una regla de forma del código; hoy no imprime nada: Grep sobre `capabase_core/src` sin coincidencias)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P4 (el C11 de RF-30 busca solo cuerpos completos y no choca con esta línea)
+  · **Verifica:** ese comando, una sola línea con ese archivo
+- **C16** · Dado el cambio construido · Cuando se corren desde la raíz `git grep -n "correoVerificado" -- capabase_core/src/api/handler.ts`
+  y `git grep -c "correoVerificado" -- capabase_core/src/engine/capabase.ts` · Entonces el primero no imprime nada y el
+  segundo no imprime nada o imprime `capabase_core/src/engine/capabase.ts:1` (a lo más el valor inicial al crear la cuenta):
+  leer, marcar y exigir la verificación vive en `cuentas/verificacion.ts` y el motor y el handler solo delegan (issue #18,
+  Notas; hoy ninguno imprime nada; la búsqueda distingue mayúsculas, así que `exigirCorreoVerificado` no cuenta)
   · **Respuesta:** issue.md §Respuestas INT-1 · P8
-  · **Verifica:** ese comando, salida vacía
+  · **Verifica:** esos dos comandos, con esas salidas
+- **C17** · Dado el cambio construido · Cuando corre `pnpm --filter @capabase/core test` desde la raíz · Entonces sale con
+  código 0, con `core.test.ts` y `privacidad.test.ts` en verde · **Respuesta:** issue.md §Respuestas INT-1 · P5
+  · **Verifica:** ese comando, código de salida 0
+- **C18** · Dado un `store = new MemoryStore()`, una primera `Capabase` con ese `store` (datos comunes) en la que se
+  registró a Carla, y después quitado el campo de su registro con
+  `store.collection("users").update(<id de Carla>, (u) => { delete u.correoVerificado })` (cuenta creada antes del
+  cambio) · Cuando se crea una segunda `Capabase` con el mismo `store` y los mismos datos comunes, se espera su
+  `whenReady()` y, por su handler, se entra con `POST /api/auth/login { email: "carla@example.com", password: "secreta789" }`
+  y con esa cookie se llaman `GET /api/auth/me` y `POST /api/team { email: "dario@example.com", role: "editor" }` ·
+  Entonces `GET /api/auth/me` trae `user.correoVerificado` = `true` y el `POST /api/team` responde 201 (no 403)
+  · **Respuesta:** issue.md §Respuestas RF-06 · P1
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C18 · quien ya existía al desplegar queda verificado»
+- **C19** · Dado Carla registrada a la hora T, sin verificar, con el token del mensaje de C1 (el primero) · Cuando a
+  T + 61 s llama con su cookie `POST /api/auth/verify/resend` y después se llama `POST /api/auth/verify` con el primer
+  token y luego con el token del mensaje nuevo · Entonces la llamada con el primer token responde con un status entre 400
+  y 499 y, justo después, `GET /api/auth/me` sigue con `user.correoVerificado` = `false`; la llamada con el token nuevo
+  responde 200 · **Respuesta:** issue.md §Respuestas RF-09 · P5 y RF-08 · P1 (`verificacion` anula por tipo y correo)
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C19 · reenviar anula el enlace anterior»
+- **C20** · Dado el estado final de C1 · Cuando se lee `JSON.stringify(await app.store.collection("avisos").find())` ·
+  Entonces no contiene el token del mensaje de C1 ni el texto `/acceso/verificar?t=`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P7
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C20 · el enlace con token no queda en avisos»
+- **C21** · Dado el estado final de C1 · Cuando se lee el `html` del mensaje que guardó el doble · Entonces contiene los
+  textos «Confirmar mi correo» y «Producto Prueba» y tiene exactamente un `<a ` cuyo `href` es el mismo enlace
+  `https://app.prueba.test/acceso/verificar?t=<token>` que trae el `texto`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P6 (texto del botón) y RF-26 · P1 (el HTML lleva el producto)
+  · **Verifica:** `capabase_core/test/verificacion.test.ts` › «C21 · el correo trae el botón Confirmar mi correo»
 
-Camino de error: C7 (evento sin texto), C10 (cambio rechazado, con los mensajes literales de hoy, `capabase.ts:304-305`)
-y C11 (correo que falla). Sin pantalla ni mutación desde la UI en esta RF: el feedback de progreso no aplica.
+Camino de error y Regla D: el camino de error son el 403 de C3 y C4, el 410 con M1 y los 4xx de C6, C7 y C19, el 429 de
+C9, el 401 de C10 y el correo fallido de C11, con sus mensajes. No hay pantalla en esta RF: el feedback de progreso no aplica.
 
 ## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** Toca `capabase_core/src/engine/capabase.ts` (`riesgo.reglas_proyecto` de
-  `factory.config.json` y skill `reglas-proyecto`: `engine/**` es alto). `capabase_core/src/avisos/**` no está en esa
-  lista; ya no puede subir más. Nunca auto-merge.
-- **Riesgo de datos:** inserta registros en la colección `avisos` (por RF-25), reversible. Lo irreversible es un correo
-  enviado: las pruebas usan `MemoryStore` y el adaptador `consola` o un doble, nunca Brevo ni un webhook real; en `dev`,
-  sin `CORREO_PROVEEDOR`, el adaptador es `consola` (RF-26) y no envía nada. Ninguna escritura al orquestador.
-- **Riesgo de seguridad:** `contrasena_cambiada` no lleva enlace ni token; un aviso que no llega deja a la persona sin
-  saber que su contraseña cambió: C9 impide que la clave de idempotencia trague un segundo cambio. El `console.error` de
-  `avisos/contrasena.ts` no lleva la contraseña ni el correo completo.
-- **Choque aparente con la skill `reglas-proyecto`** («nada se envía sin confirmación humana», ADR-010): ADR-010 trata de
-  los documentos que genera un trabajo; los avisos automáticos con texto fijo los decide ADR-034 (vigente, posterior) y
-  Spec §1.7. Esta spec no envía documentos. Se reporta; no bloquea.
-- **Nombres en español** (`TEXTOS_AVISOS`, `textoAviso`, `avisos/contrasena.ts`) aunque la skill `reglas-proyecto` pide
-  código en inglés: mandan los nombres que fija la Spec (`avisos.emitir`, `paraEmpresa`) y los que ya usan las specs
-  hermanas del bloque (`01-spec-RF-29.md` S5, `01-spec-INT-1.md` C7). Se reporta.
-- **Coordinación en el bloque:** `textos.ts` debe existir antes de `catalogo.ts` (RF-29 lo importa) y es el único
-  `textoAviso` del núcleo: `01-spec-RF-29.md` (NO línea 99, S6) lo usa pasando `producto` del módulo de avisos, que manda
-  sobre un `producto` que traiga `datos` (su SÍ). RF-14 (bloque 6) suma a `textos.ts` una exportación propia para
-  `alta_operador`, sin tocar `TEXTOS_AVISOS`. RF-07 (bloque 4) emite `contrasena_cambiada` tras `POST auth/reset` desde
-  `cuentas/recuperacion.ts` (su §4) y puede reutilizar `avisos/contrasena.ts`.
-- **S1** · `{fecha}` de `contrasena_cambiada` = fecha del cambio en America/Santiago escrita con `formatDateLong` de
-  `capabase_core/src/util/chile.ts` («4 de diciembre de 2026»). Fuente: la util existente; aceptado en `issue.md:35` y
-  citado por `01-spec-RF-17.md` S4 y `01-spec-INT-1.md`.
-- **S2** · `periodo` de la clave de idempotencia (RF-25) para `contrasena_cambiada`: un valor propio de cada cambio (p. ej.
-  el instante en ISO con milisegundos), para que dos cambios den dos avisos (`01-spec-RF-25.md` S4 · aceptado en
-  `issue.md:35`).
-- **S3** · Los canales y destinatarios de `contrasena_cambiada` salen del catálogo de RF-29 (`usuario`, app y correo);
-  C8 solo exige el registro de correo de la persona, porque el cuerpo dice «respondiendo este correo». Aceptado en
-  `issue.md:35`.
-- **S4** · `{porcentaje}`, `{monto}`, `{periodo}`, `{rol}` y `{enlace}` llegan ya escritos en las variables; el módulo no los
-  formatea (RN-05 y la RF que emite deciden su forma). Aceptado en `issue.md:35`.
-- **S5** · Una variable vale como ausente si es `undefined`, `null` o `""`. Aceptado en `issue.md:35`.
-- **S6** · Esta spec no arma enlaces: cada RF que emite un evento con `{enlace}` lo pasa armado (RF-06, RF-07, RF-08 ya
-  fijan sus rutas `…/acceso/verificar?t=…`, `…/acceso/restablecer?t=…`). Aceptado en `issue.md:35`.
-- **S7** · `trabajo_listo` tiene su texto en `TEXTOS_AVISOS`, pero ninguna RF de esta tanda lo emite. Aceptado en
-  `issue.md:35`.
-- **S8** · Tras el bloque 2, el cambio de contraseña de `POST auth/password` es un método de `capabase.ts` que delega la
-  revocación en `auth/sesiones.ts` (`01-spec-RF-04.md` §4, línea 118, y su NO, líneas 97–98, que pone la llamada en
-  `capabase.ts`); por eso `handler.ts` no está en §4. Si el bloque 2 lo dejara en otro archivo, el constructor lo avisa
-  antes de tocarlo (FA-128).
+- **Riesgo de datos:** escribe en la base el campo `correoVerificado` de `users` y registros de verificación en la
+  colección `tokens` de RF-09 (reversibles). Si el constructor resuelve C18 escribiendo `correoVerificado: true` a los
+  usuarios sin el campo al arrancar, esa escritura toca a todas las personas existentes de todas las empresas en el primer
+  arranque: es idempotente, pero el PR lo dice. Lo irreversible es un correo enviado: las pruebas usan solo el doble de
+  `Correo.enviar`; en `dev`, sin `CORREO_PROVEEDOR`, el adaptador es `consola` (RF-26) y no envía nada. Sin escrituras al
+  orquestador.
+- **Riesgo operativo:** la pantalla `/acceso/verificar` llega con la tanda C, así que entre la tanda A y la C el enlace del
+  correo no abre una pantalla de la app: las cuentas nuevas no pueden confirmar desde el navegador y no pueden invitar.
+  Las personas que ya existían quedan verificadas (Respuesta RF-06 · P1). El PR debe decirlo.
+- **Riesgo de seguridad:** el token viaja solo en el correo (`verificar_correo` va solo por correo: `01-spec-RF-29.md` C3),
+  se guarda solo su SHA-256 (RF-09) y no queda en `avisos` (C20); `POST auth/verify` es pública pero solo cambia el dato
+  del dueño del token; reenviar deja un solo enlace vigente (C19).
+- **Nivel esperado: alto.** Toca `capabase_core/src/engine/capabase.ts`, `capabase_core/src/api/handler.ts`,
+  `capabase_core/src/api/rutas.ts` y `capabase_core/src/cuentas/verificacion.ts` (`riesgo.reglas_proyecto` de
+  `factory.config.json` y skill `reglas-proyecto`). Ya es el máximo; nunca auto-merge.
+- **S1** · El campo se llama `correoVerificado` (diseño §3). `GET auth/me` lo devuelve porque `publicUser` copia todo salvo
+  `passwordHash` (`capabase.ts:233-236`); la franja de RF-11 (bloque 5, `01-spec-RF-11.md` C8 y S5) y la de la tanda C
+  (RF-40) lo leen.
+- **S2** · Cómo queda verificada una persona sin el campo (leerlo como `true` al servirlo, o escribir `true` al arrancar)
+  lo elige el constructor dentro de `cuentas/verificacion.ts`; C4 y C18 miden el resultado con las dos formas. Toda cuenta
+  nueva nace con `correoVerificado: false` explícito (Respuesta RF-06 · P1).
+- **S3** · La llamada a `resend` antes de 60 s responde 429 con el mensaje de límite que ya existe (RF-05) y no envía: RF-06
+  fija «1 cada 60 s» pero no la respuesta (Respuesta: se acepta el supuesto). `01-spec-RF-05.md` §3 NO deja este límite a RF-06.
+- **S4** · Ruta del enlace: `/acceso/verificar?t=<token>` (diseño §6 línea 177; `tokenLink("verificacion", …)` de
+  `01-spec-RF-09.md` C10).
+- **S5** · `POST auth/verify` es pública (el enlace puede abrirse en otro navegador) y `resend` va con sesión (diseño §14).
+  Ambas responden 200 con `{ ok: true }`, como las demás acciones de `handler.ts`; `verify` no abre sesión.
+- **S6** · El 410 lo responde la mecánica de RF-09 con M1; un token de otro tipo (recuperación, invitación) no verifica el
+  correo. Un token anulado por un reenvío responde como uno usado (`01-spec-RF-09.md` §3); C19 acepta cualquier 4xx y C7
+  acepta cualquier 4xx para un token que no existe o un cuerpo sin token (el handler puede rechazarlos antes con 400).
+- **S7** · La clave de idempotencia de cada `verificar_correo` lleva un `periodo` propio de cada envío (p. ej. el id del
+  token): así un reenvío no queda suprimido por RF-25 (`01-spec-RF-25.md` S4).
+- **S8** · El tope de 60 s es por persona. Si el correo del registro cuenta para el tope no lo fija la Spec; ningún
+  criterio depende de eso (C8, C9 y C19 parten en T + 61 s). Dónde se guarda el instante del último envío (p. ej. el
+  `creado` del último token `verificacion`) lo elige el constructor.
+- **S9** · La anulación de los enlaces anteriores al reenviar la hace `createToken` de RF-09 al crear el token nuevo
+  (Respuestas RF-09 · P5 y RF-08 · P1: fuera de `invitacion`, un solo token vigente por tipo y correo); RF-06 la usa.
+- **S10** · Si la siembra o un caso de la matriz de RF-03, u otra prueba de un bloque anterior, crea miembros con
+  `POST team` desde un admin recién registrado, ese admin se deja verificado antes de invitar (§4); lo que afirman esas
+  pruebas no cambia (Respuesta: se acepta el supuesto). Hoy RF-03 siembra al editor con inserción directa
+  (`01-spec-RF-03.md` S6), así que probablemente basta con sumar `POST auth/verify` a `PUBLICAS_PERMITIDAS`.
+- **S11** · La cuenta de demostración (`cfg.demo`, creada por `createAccount`) es una cuenta nueva: nace sin verificar y
+  no puede invitar en desarrollo; esta spec no la cambia y ningún criterio la mide (Respuesta: se acepta el supuesto).
+- **S12** · El 403 de correo sin verificar va solo al crear la invitación (`POST team`), no al reenviarla
+  (`POST team/invitations/:id/resend`, RF-08) (Respuesta: se acepta el supuesto).
+- **S13** · Qué responde `resend` si la persona ya está verificada no lo fija la Spec; ningún criterio lo mide (Respuesta:
+  se acepta el supuesto).
+- **S14** · `verificar_correo` no se puede apagar en las preferencias (`apagable: false`, Respuestas INT-1 · P9 y RF-27 ·
+  P1); lo construye y lo mide RF-29 (`01-spec-RF-29.md` C4) en el bloque 3. Aquí ningún criterio lo repite.
+- **S15** · El orden entre el 403 de esta RF y el 403 de rol (`requireRole`) de un no admin sin verificar no lo fija la
+  Spec; ningún criterio lo mide (C3 usa a la admin). RF-12 tampoco fija su orden frente al 402 (`01-spec-RF-12.md` S6).
 
 ## 7. Preguntas abiertas
-Ninguna. Las de la spec original quedaron respondidas en `issue.md` §Respuestas (línea 35, primera ronda; línea 49,
-segunda) y aplicadas en S1–S7, C8, C9 y el NO; esta spec no dejó preguntas en la segunda ronda.
+Ninguna: las ocho de la primera versión quedaron respondidas en `issue.md` §Respuestas (RF-06 · P1, INT-1 · P1 y P4, y
+las demás aceptando su supuesto: S3, S10, S11, S12, S13), y la segunda ronda no trae preguntas de RF-06; sus respuestas
+RF-08 · P1 y RF-26 · P1 están aplicadas en C19 y C21.
 
 ## 8. Fuera de la Spec
-- Textos por nicho (que un pack cambie el asunto o el cuerpo): el diseño §11 lo permite solo para los pasos de la
-  bienvenida; la Spec no lo pide para los avisos.
-- Traducciones a otro idioma: la Spec fija español (RN-06).
-- El texto de `alta_operador` (Respuesta RF-14) y los textos de los botones (Respuestas INT-1 · P6 y RF-26 · P1) no están
-  en la tabla de Spec §1.7: subirlos a la Spec lo hace `<responsable>` (RF-14 y RF-26 los construyen; esta tarea no toca
-  `docs/_md/`).
+- Métodos del SDK (`capabase_core/src/client.ts`) para `auth/verify` y `auth/verify/resend` y su entrada en
+  `capabase_core/docs/CONTRATO-UI.md`: los pide el diseño §14, no la Spec; el issue acota la tanda a «API, motor y pruebas».
+- Una entrada de bitácora «correo verificado»: ni la Spec ni el diseño la piden.
+- Que las personas existentes queden verificadas (Respuesta RF-06 · P1) y que reenviar anule el enlace anterior
+  (Respuestas RF-09 · P5 y RF-08 · P1) son decisiones del responsable escritas en el issue, todavía sin línea en Spec §1.3
+  RF-06 / RF-09: conviene sumarlas a la Spec (no lo hace esta tarea).
+
+---
+
+<!-- 01-spec-RF-07.md -->
+# Spec · tarea 18 · RF-07 · Recuperar contraseña (bloque 4 «verificación, recuperación e invitaciones»)
+
+Estado: LISTA
+
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-07`,
+  reescrita entera con `· respuestas: issue.md`, primera y segunda ronda). La numeración C1..C15 de la versión anterior
+  se conserva (`01-spec-INT-1.md` cita RF-07 C5, C6, C7 y C15); la segunda ronda suma C16 y C17.
+
+## 1. Objetivo
+Quien olvidó su contraseña pide por la API un enlace de 1 hora (`POST auth/forgot`) y con él crea una contraseña nueva
+(`POST auth/reset`). La respuesta del pedido no revela si el correo existe; hay como mucho 3 enlaces por correo por hora;
+un enlace nuevo anula los anteriores; restablecer cierra todas las sesiones de la persona y le avisa por correo. Solo
+núcleo (motor, API y pruebas): las pantallas son de la tanda C.
+
+## 2. Contexto (fuentes)
+- Spec §1.3 · **RF-07** (fila 57 de la Spec, leída por el mapa; sin ⚠).
+- Spec §1.3 · **RF-09** (tokens de un solo uso: 32 bytes en base64url, solo su SHA-256 guardado, consumo único en un
+  `update` atómico, vencido o usado → 410 con un mensaje que ofrece pedir otro, enlaces con `CAPABASE_APP_URL`): lo usa
+  esta RF; lo construye `01-spec-RF-09.md` en el mismo bloque 4 (`createToken` con la anulación de los anteriores,
+  `consumeToken`, `tokenLink`, mensaje M1; su C13: solo `capabase_core/src/auth/tokens.ts` abre la colección `tokens`).
+- Spec §1.3 · **RF-04** (sesiones en servidor; «restablecer la contraseña … revoca sus demás sesiones»; la función que
+  revoca todas las de un usuario la crea `01-spec-RF-04.md` §4 en `capabase_core/src/auth/sesiones.ts`) · **RF-05**
+  (mensaje del login, no cambia) · **RF-06** (correo de verificación, solo dato de partida en C11).
+- Spec §1.7 · **RF-25** (`avisos.emitir`, registro y reintentos) · **RF-26** (adaptador `brevo`, `htmlCorreo` y
+  `botonCorreo`, pruebas con `fetch` simulado) · **RF-27** (recuperar contraseña y contraseña cambiada no se apagan) ·
+  **RF-29** (catálogo: `recuperar_contrasena` solo por correo, `contrasena_cambiada` por app y correo) · **RF-30**, tabla
+  «Textos de avisos»: filas `recuperar_contrasena` y `contrasena_cambiada` (líneas 109–110 de la Spec; aquí solo los
+  fragmentos que miden los criterios).
+- Spec §1.1 · **RN-06** (textos fijos, español sobrio) · **RN-08** (un correo, una sola cuenta) · **RN-09** (sin
+  proveedor de correo el sistema funciona igual).
+- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`); cada una manda sobre lo que traía la spec anterior:
+  - Segunda ronda · **RF-07 · P1** (`issue.md:43`): el máximo de 3 por correo por hora cuenta los tokens `recuperacion`
+    creados para ese correo normalizado en la hora móvil previa, sea cual sea el resultado del envío (enviado, `fallido`
+    o anulado después); no cuentan los pedidos que el propio límite rechaza ni los de correos sin cuenta → C16, C17 y la
+    fila de `tokens.ts` en §4; reemplaza el S5 anterior y la P1 anterior sale de §7.
+  - Segunda ronda · RF-08 · P1 (`issue.md:44`): `recuperacion` sigue anulando por tipo y correo (solo `invitacion` mira
+    además la empresa) → C13 y S8.
+  - Segunda ronda · RF-26 · P1 (`issue.md:41`): `htmlCorreo(asunto, cuerpo, boton?, producto?)`; `emitir` pasa siempre
+    `pack.branding.productName`; los textos del botón viven en `botonCorreo` de `avisos/correo.ts` → C1 y el NO.
+  - INT-1 · P1 (`issue.md:22`): RF-03 C1 pasa a «contiene»; cada bloque que agrega una ruta pública la suma a la lista
+    permitida de esa prueba en su mismo bloque → C15 y la fila de `aislamiento.test.ts` en §4.
+  - INT-1 · P4 (`issue.md:25`): los cuerpos completos de los avisos viven solo en `avisos/textos.ts` → NO.
+  - INT-1 · P6 (`issue.md:27`): el botón del correo `recuperar_contrasena` dice «Crear contraseña nueva» → C1.
+  - INT-1 · P7 (`issue.md:28`): los correos con token no guardan el enlace ni el token en `avisos` y no se reintentan; si
+    fallan quedan `fallido` y la persona pide otro enlace; del token se guarda solo su SHA-256 → C5, C14.
+  - INT-1 · P8 (`issue.md:29`): `capabase.ts` crece solo con cableado → §4.
+  - RF-25 · P2 (`issue.md:34`): la baja de la empresa borra sus `tokens` → C5 (el token lleva `uid` y `oid`).
+  - RF-09 · P5 (`issue.md:31`): pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores; queda un
+    solo token vigente → C13.
+  - `issue.md:35` y `issue.md:49` («se acepta el supuesto»): M1 como texto del 410 (RF-09 S1) → C9–C11; token
+    inexistente o de otro tipo → el mismo 410 (RF-09 S9) → C11; los demás supuestos de §6.
+- Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
+  §2 (recuperación vive en `cuentas/`), §3 (colección `tokens` con `tipo` y `creado`), §6 (filas «Olvidé mi contraseña» y
+  «Restablecer»; enlace `…/acceso/restablecer?t=…`), §14 (rutas `POST auth/forgot`, `POST auth/reset`).
+- `capa_estructura_sass/04-prompts-v0.md` líneas 117–118 (tras restablecer, la pantalla dice «Tu contraseña cambió.
+  Cerramos tus demás sesiones.» con botón «Entrar»: no se abre sesión).
+- Specs hermanas leídas (5-dic-2026, tras la segunda ronda): `01-spec-RF-03.md` (SÍ: `PUBLICAS_PERMITIDAS` en
+  `capabase_core/test/aislamiento.test.ts`, C1; NO deja a RF-07 sus rutas públicas), `01-spec-RF-04.md` (NO deja aquí
+  «`POST auth/reset` que cierra todas las sesiones»; §4: «revocar todas de un usuario»), `01-spec-RF-05.md` (NO deja a
+  RF-07 su propio límite), `01-spec-RF-09.md` (NO deja aquí `POST auth/forgot` con su respuesta fija y su límite, y
+  guardar la contraseña y cerrar las sesiones; C13, C14; S7), `01-spec-RF-02.md` (S5: el conteo de RF-07 · P1 va con el
+  filtro `{ tipo, email }` y la hora móvil en el predicado), `01-spec-RF-25.md` (SÍ y C17, C18: un correo con token no
+  guarda el enlace y no se reintenta; `avisos.reintentar(ahora: Date)`; S2), `01-spec-RF-26.md` (`botonCorreo`; su grep
+  de la línea 226: el texto del botón solo en `correo.ts`), `01-spec-RF-29.md` (C2, C3), `01-spec-RF-30.md` (NO deja aquí
+  emitir `recuperar_contrasena` y el aviso tras `POST auth/reset`), `01-spec-RF-08.md` (S5: `reset-link` crea un token
+  `recuperacion` y lo consume `POST auth/reset`), `01-spec-INT-1.md` (C3, C4: campos `to[0].email`, `subject`,
+  `textContent` y `htmlContent` del correo de Brevo). Lo que las demás specs dejan a RF-07 está en el SÍ.
+- Código medido (FA-48, 5-dic-2026): no existen `auth/forgot`, `auth/reset`, `capabase_core/src/cuentas/`,
+  `capabase_core/src/auth/tokens.ts` ni `capabase_core/src/api/rutas.ts` (Grep `forgot|auth/reset|recuperacion` en
+  `capabase_core`: sin resultados). Mensaje de largo mínimo hoy: `capabase.ts:246` y `:304`. 401 de sesión:
+  `handler.ts:83`. 401 de login: `capabase.ts:273`. Normalización del correo en el login: `capabase.ts:263`.
+- ADR-002 (todo en el núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (datos
+  inventados, nunca `idea_base/`).
+- Skill `reglas-proyecto`: `src/api/**`, `src/engine/**` y `src/auth/**` (y `src/cuentas/**` en `factory.config.json`)
+  son riesgo alto; la prueba del núcleo va en `capabase_core/test/` (gana sobre los tests co-ubicados de `spec-factory`;
+  se reporta).
+- Pedido: sin adjuntos.
+
+## 3. Alcance
+**SÍ**
+- `POST auth/forgot { email }`, sin sesión: responde siempre 200 con el mismo cuerpo, que contiene el texto literal de
+  RF-07 «Si el correo está registrado, te enviamos un enlace para crear una contraseña nueva.», exista o no el correo,
+  aunque el correo venga vacío o mal escrito y aunque el límite rechace el pedido.
+- Si el correo (normalizado sin espacios y en minúsculas, como el login) es de una cuenta y el límite lo permite: crea un
+  token `recuperacion` de 1 hora (RF-09) con el `uid` y el `oid` de la persona, y emite el aviso `recuperar_contrasena` a
+  esa persona con el enlace `<CAPABASE_APP_URL>/acceso/restablecer?t=<token>`. Si no es de una cuenta: no crea token ni
+  envía nada.
+- Límite: si para ese correo normalizado ya hay 3 o más tokens `recuperacion` con `creado` dentro de la hora móvil
+  previa, sean vigentes, usados, anulados o vencidos, y cualquiera haya sido el resultado de su envío, el pedido
+  responde igual, no crea token y no envía nada (respuesta RF-07 · P1). Un pedido rechazado no deja rastro que cuente.
+- El conteo se hace con una función de `capabase_core/src/auth/tokens.ts` (único módulo que abre `tokens`, RF-09 C13),
+  con el filtro de igualdad `{ tipo, email }` de RF-02 y la hora en el predicado (`01-spec-RF-02.md` S5).
+- Un enlace de recuperación nuevo para el mismo correo anula los tokens `recuperacion` anteriores aún vigentes: queda uno
+  solo (respuesta RF-09 · P5; lo hace `createToken` de RF-09).
+- El token en claro no queda en ningún dato guardado (ni en `tokens` ni en `avisos`): solo su SHA-256. El registro del
+  aviso `recuperar_contrasena` no guarda el enlace.
+- Si el correo de recuperación falla, su aviso queda `fallido` y no se reintenta; un pedido nuevo (si el límite lo
+  permite) envía otro enlace (respuesta INT-1 · P7).
+- `POST auth/reset { token, password }`, sin sesión: con un token `recuperacion` vigente y una contraseña de 8 caracteres
+  o más, guarda la contraseña nueva, consume el token, revoca todas las sesiones de la persona, emite el aviso
+  `contrasena_cambiada` y responde 200 sin abrir sesión (sin `Set-Cookie`).
+- Contraseña de menos de 8 caracteres: 400 «La contraseña debe tener al menos 8 caracteres»; no cambia nada y el token
+  sigue sirviendo.
+- Token vencido (más de 1 h), ya usado, anulado, inexistente o de otro tipo (p. ej. de verificación): 410 con M1; la
+  contraseña y las sesiones no cambian.
+- Dos `POST auth/reset` simultáneos con el mismo token: uno responde 200 y el otro 410.
+- Las dos rutas entran a `RUTAS` (`capabase_core/src/api/rutas.ts`, de RF-03) con `sesion: false` y sin `operador`, y se
+  suman a `PUBLICAS_PERMITIDAS` de `capabase_core/test/aislamiento.test.ts` (respuesta INT-1 · P1). La lógica vive en
+  `capabase_core/src/cuentas/recuperacion.ts`; `handler.ts` y `capabase.ts` solo delegan o cablean.
+
+**NO**
+- Generar el token, guardar su SHA-256, anular los anteriores al crear, consumirlo de forma atómica, `tokenLink` y el
+  texto M1 del 410: `capabase_core/src/auth/tokens.ts` (→ #18 RF-09 · Spec §1.3, mismo bloque 4; está en su SÍ). De ese
+  módulo, esta RF solo suma la función de conteo (§4) y no abre `tokens` desde `cuentas/`.
+- La función que revoca las sesiones de un usuario (→ #18 RF-04 · Spec §1.3, bloque 2: su §4 la crea en
+  `capabase_core/src/auth/sesiones.ts`). Aquí solo se llama.
+- `POST team/:id/reset-link` (el enlace que el admin manda a un miembro) (→ #18 RF-08 · Spec §1.3, mismo bloque 4) y
+  `POST auth/verify` (→ #18 RF-06 · Spec §1.3, mismo bloque 4): ambos en el SÍ de sus specs.
+- El adaptador de correo, `htmlCorreo` y `botonCorreo` (→ #18 RF-26 · Spec §1.7, bloque 3), el catálogo con canales y
+  destinatarios (→ #18 RF-29 · Spec §1.7, bloque 3), los textos de los eventos (→ #18 RF-30 · Spec §1.7, bloque 3) y que
+  estos dos eventos no se puedan apagar (→ #18 RF-27 · Spec §1.7, bloque 3). Este módulo no copia ningún cuerpo de aviso
+  ni el texto del botón (respuestas INT-1 · P4 y RF-26 · P1).
+- El registro de `avisos`, que un correo con token no guarde su enlace ni se reintente, y los reintentos genéricos
+  (→ #18 RF-25 · Spec §1.7, bloque 3; su SÍ y sus C17, C18). Aquí no se toca `capabase_core/src/avisos/avisos.ts`.
+- Borrar los tokens de una empresa dada de baja (→ #18 RF-09 · Spec §1.3, su C16, C17) y borrar tokens vencidos (tarea
+  `limpieza`, Spec §1.7 RF-28 → tanda B sin número · recepción «Pedidos hermanos»).
+- Las pantallas «olvidé mi contraseña» y «crear contraseña nueva» (Spec §1.9 RF-36 → tanda C sin número · recepción
+  «Pedidos hermanos»).
+- Un límite por IP o de intentos en `auth/reset` (la Spec no lo pide); cambiar los mensajes del login o de RF-05.
+- De `capabase_core/test/aislamiento.test.ts`, todo lo que no sean las 2 claves nuevas de `PUBLICAS_PERMITIDAS`; los
+  demás tests de bloques anteriores.
+- Métodos del SDK (`capabase_core/src/client.ts`), `capabase_core/docs/CONTRATO-UI.md`,
+  `capabase_core/docs/PRIVACIDAD.md`, `app/api/[...path]/route.ts` de los nichos y dependencias nuevas.
+
+## 4. Archivos a tocar
+| Ruta | Acción | Qué |
+|---|---|---|
+| `capabase_core/src/cuentas/recuperacion.ts` | crear | pedir enlace (respuesta única, normalización, límite de 3 por correo por hora con la función de conteo, token con `uid` y `oid`, aviso `recuperar_contrasena` con `tokenLink`) y restablecer (largo mínimo antes de consumir, `consumeToken` de RF-09, guardar el hash de la contraseña, revocar todas las sesiones, aviso `contrasena_cambiada`) |
+| `capabase_core/src/auth/tokens.ts` | modificar | (lo crea RF-09 en este bloque) sumar una función que cuenta los tokens de un `tipo` y un `email` con `creado` posterior a una hora dada, sin mirar `usado`, `anulado` ni `expira` (respuesta RF-07 · P1) |
+| `capabase_core/src/api/rutas.ts` | modificar | `POST auth/forgot` y `POST auth/reset` con `sesion: false` |
+| `capabase_core/src/api/handler.ts` | modificar | las dos rutas públicas delegan en el módulo |
+| `capabase_core/src/engine/capabase.ts` | modificar | solo cableado: crear o pasar el módulo y delegar (respuesta INT-1 · P8); sin lógica de recuperación |
+| `capabase_core/test/aislamiento.test.ts` | modificar | sumar `"POST auth/forgot"` y `"POST auth/reset"` a `PUBLICAS_PERMITIDAS`; nada más (C15) |
+| `capabase_core/test/recuperacion.test.ts` | crear | pruebas de C1..C17 |
+
+## 5. Criterios de aceptación
+**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
+`brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+
+**Del cambio** (solo RF-07). Datos comunes, todos inventados: `Capabase` con `FileStore` en `<tmp>/db` (carpeta
+temporal), un pack de prueba con `branding.productName` = «Producto Prueba» y `secret: "s"`; antes de crear el motor,
+`vi.stubEnv` con `CAPABASE_APP_URL=https://app.prueba.test`, `CORREO_PROVEEDOR=brevo`, `BREVO_API_KEY=clave-falsa-de-prueba`
+y `CORREO_REMITENTE=avisos@prueba.test`; `fetch` simulado con `vi.stubGlobal` que responde 201 `{"messageId":"m-1"}`
+salvo donde se dice, y anota cada llamada. **Correo** = llamada a `https://api.brevo.com/v3/smtp/email`, con su cuerpo
+leído con `JSON.parse`. **Correo de recuperación** = correo con `subject` = «Crea una contraseña nueva»; **correo de
+cambio** = correo con `subject` = «Tu contraseña cambió». **ENLACE** = la expresión
+`https://app\.prueba\.test/acceso/restablecer\?t=([A-Za-z0-9_-]{43})` sobre `textContent` (el grupo es el token).
+**M1** = «Este enlace venció o ya se usó. Pide un enlace nuevo.» (`01-spec-RF-09.md`). **TEXTO** = el texto de la
+respuesta 200 de C1. **Tokens de X** = los registros de `app.store.collection("tokens").find()` con `tipo:
+"recuperacion"` y `email` = X. Reloj con `vi.useFakeTimers({ toFake: ["Date"] })` y `vi.setSystemTime`, con T =
+`2026-12-01T12:00:00.000Z`. Ana se registra a la hora T con `POST auth/register { orgName: "Estudio Prueba", name: "Ana",
+email: "ana@example.com", password: "secreta123" }`; Beto (`beto@example.com`, misma empresa) se inserta directo en
+`users` con `hashPassword("secreta456")`. Las llamadas van por `createHandlers(app)` con `Request` estándar, sin cookie
+salvo que se diga; «esperar el envío» = `vi.waitFor` sobre el `fetch` simulado (hasta 1 s).
+
+- **C1** · Dado la cuenta de Ana a la hora T · Cuando `POST auth/forgot { email: "ana@example.com" }` · Entonces
+  responde 200, el texto de la respuesta contiene «Si el correo está registrado, te enviamos un enlace para crear una
+  contraseña nueva.» y, tras esperar el envío, hay exactamente 1 correo de recuperación, con `to[0].email` =
+  `ana@example.com`, `textContent` que contiene «Vence en 1 hora.» y una coincidencia de ENLACE, y `htmlContent` que
+  contiene «Crear contraseña nueva» y «Producto Prueba»
+  · **Respuesta:** issue.md §Respuestas INT-1 · P6 (texto del botón) y RF-26 · P1 (producto en el HTML)
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C1 · pedir el enlace envía el correo de recuperación»
+- **C2** · Dado la cuenta de Ana y ningún correo de recuperación · Cuando `POST auth/forgot` con
+  `{ email: "nadie@example.com" }`, con `{ email: "no-es-correo" }` y con `{}` · Entonces las tres responden 200 con un
+  texto de respuesta idéntico, carácter por carácter, a TEXTO; tras 1 s no hay ningún correo de recuperación; y los
+  tokens de `nadie@example.com` son 0
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C2 · la respuesta no revela si el correo existe»
+- **C3** · Dado la cuenta de Ana · Cuando `POST auth/forgot { email: "  ANA@Example.COM " }` · Entonces tras esperar el
+  envío hay 1 correo de recuperación con `to[0].email` = `ana@example.com`
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C3 · el correo se normaliza como en el login»
+- **C4** · Dado Ana y Beto · Cuando se pide `POST auth/forgot` para Ana a T, T+10 min, T+20 min y T+30 min, para Beto a
+  T+30 min y otra vez para Ana a T+2 h · Entonces las seis responden 200 con TEXTO; los correos de recuperación con
+  `to[0].email` = `ana@example.com` son 3 tras el pedido de T+30 min y 4 tras el de T+2 h; y hay 1 con `to[0].email` =
+  `beto@example.com`
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C4 · máximo 3 enlaces por correo por hora»
+- **C5** · Dado el correo de recuperación de C1 y su token `t` (grupo de ENLACE) · Cuando se leen todos los archivos de
+  `<tmp>/db` y los tokens de `ana@example.com` · Entonces ningún archivo contiene `t` ni `acceso/restablecer`; al menos
+  uno contiene el SHA-256 en hexadecimal de `t` (`createHash("sha256").update(t).digest("hex")`); y hay exactamente 1
+  token de `ana@example.com`, con `uid` = el `id` de Ana y `oid` = su empresa (los de `GET auth/me` con su cookie)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P7 (ni el enlace ni el token en `avisos`) y RF-25 · P2 (`uid` y `oid`
+  para la baja)
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C5 · ni el token ni el enlace quedan guardados»
+- **C6** · Dado Ana con dos sesiones S1 y S2 (dos `POST auth/login` con `secreta123`) y el token `t` de C1 · Cuando
+  `POST auth/reset { token: t, password: "clave-nueva-1" }` · Entonces responde 200 sin cabecera `set-cookie`;
+  `GET auth/me` con la cookie de S1 y con la de S2 responde 401 con `error` = «Tu sesión terminó. Vuelve a entrar.»;
+  `POST auth/login` con `secreta123` responde 401 con `error` = «El correo o la contraseña no coinciden» y con
+  `clave-nueva-1` responde 200
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C6 · restablecer cambia la contraseña y cierra todas las sesiones»
+- **C7** · Dado el estado de C6 justo antes del `POST auth/reset` y ningún correo de cambio · Cuando se hace ese
+  `POST auth/reset` · Entonces tras esperar el envío hay exactamente 1 correo de cambio, con `to[0].email` =
+  `ana@example.com` y `textContent` que contiene «Cerramos tus demás sesiones.»; y la colección `avisos`
+  (`app.store.collection("avisos").find()`) tiene un registro con `evento: "contrasena_cambiada"`, `canal: "app"` y el
+  `uid` de Ana
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C7 · restablecer avisa por correo y en la app»
+- **C8** · Dado Ana con la sesión S1 y el token `t` de C1 · Cuando `POST auth/reset { token: t, password: "corta12" }`
+  (7 caracteres) y después `POST auth/reset { token: t, password: "clave-nueva-1" }` · Entonces el primero responde 400
+  con `error` = «La contraseña debe tener al menos 8 caracteres» y, entre los dos, `GET auth/me` con S1 responde 200,
+  `POST auth/login` con `secreta123` responde 200 y no hay correo de cambio; el segundo responde 200
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C8 · contraseña corta no consume el token»
+- **C9** · Dado el estado final de C6 (token `t` ya usado) · Cuando `POST auth/reset { token: t, password:
+  "otra-clave-2" }` · Entonces responde 410 con `error` = M1, y `POST auth/login` con `clave-nueva-1` sigue respondiendo
+  200 y con `otra-clave-2` responde 401
+  · **Respuesta:** issue.md §Respuestas (línea «se acepta el supuesto»: M1 de `01-spec-RF-09.md` S1)
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C9 · un token usado responde 410»
+- **C10** · Dado, en dos casos aparte (cada uno con la cuenta de Ana recién creada), el token `t` de un
+  `POST auth/forgot` hecho a la hora T · Cuando en el caso A se llama `POST auth/reset { token: t, password:
+  "clave-nueva-1" }` a T+60 min+1 s, y en el caso B la misma llamada a T+59 min · Entonces A responde 410 con `error` = M1
+  y `POST auth/login` con `secreta123` sigue en 200; B responde 200
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C10 · el enlace vence a la hora»
+- **C11** · Dado la cuenta de Ana con su sesión S1 y el token de su correo de verificación (el correo con `subject` =
+  «Confirma tu correo», grupo de `\?t=([A-Za-z0-9_-]{43})` sobre su `textContent`) · Cuando `POST auth/reset` con ese
+  token y `password: "clave-nueva-1"`, y luego con `token: "x".repeat(43)` y la misma contraseña · Entonces ambas
+  responden 410 con `error` = M1, `GET auth/me` con S1 sigue en 200 y `POST auth/login` con `secreta123` sigue en 200
+  · **Respuesta:** issue.md §Respuestas (línea «se acepta el supuesto»: `01-spec-RF-09.md` S9)
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C11 · un token inexistente o de otro tipo no restablece»
+- **C12** · Dado un `Capabase` con `new PostgresStore(db)` sobre PGlite, la cuenta de Ana y el token `t` de un
+  `POST auth/forgot` · Cuando se envían a la vez (`Promise.all`) `POST auth/reset { token: t, password:
+  "clave-nueva-A" }` y `POST auth/reset { token: t, password: "clave-nueva-B" }` · Entonces los estados son exactamente
+  un 200 y un 410; `POST auth/login` responde 200 con la contraseña de la llamada que respondió 200 y 401 con la otra; y
+  tras esperar el envío hay exactamente 1 correo de cambio
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C12 · el mismo token no sirve dos veces a la vez»
+- **C13** · Dado la cuenta de Ana, el token `t1` de un `POST auth/forgot` a la hora T y el token `t2` de otro
+  `POST auth/forgot` para el mismo correo a T+5 min · Cuando a T+6 min se llama `POST auth/reset { token: t1, password:
+  "clave-nueva-1" }` y después `POST auth/reset { token: t2, password: "clave-nueva-2" }` · Entonces `t1` ≠ `t2`; la
+  primera responde 410 con `error` = M1 y, entre las dos, `POST auth/login` con `secreta123` responde 200; la segunda
+  responde 200 y `POST auth/login` con `clave-nueva-2` responde 200
+  · **Respuesta:** issue.md §Respuestas RF-09 · P5 y RF-08 · P1 (segunda ronda: `recuperacion` anula por tipo y correo)
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C13 · un enlace nuevo anula los anteriores»
+- **C14** · Dado la cuenta de Ana y el `fetch` simulado respondiendo 500 a toda llamada · Cuando `POST auth/forgot
+  { email: "ana@example.com" }` a la hora T; después el `fetch` pasa a responder 201 y se llama
+  `await app.avisos.reintentar(new Date(<T + 2 h>))`; y a T+2 h+1 min otro `POST auth/forgot` para el mismo correo ·
+  Entonces el primer pedido responde 200 con TEXTO; antes del reintento la colección `avisos` tiene exactamente 1 registro
+  con `evento: "recuperar_contrasena"`, con `estado: "fallido"`, y su `JSON.stringify` no contiene `acceso/restablecer`
+  ni el token del primer correo de recuperación (grupo de ENLACE de esa llamada al `fetch`); el reintento no agrega
+  ninguna llamada al `fetch`; y el segundo pedido agrega exactamente 1 correo de recuperación cuyo token es distinto del
+  primero y con el que `POST auth/reset { token, password: "clave-nueva-1" }` responde 200
+  · **Respuesta:** issue.md §Respuestas INT-1 · P7
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C14 · un correo de recuperación fallido no se reintenta»
+- **C15** · Dado `RUTAS` de `capabase_core/src/api/rutas.ts` y `PUBLICAS_PERMITIDAS` de
+  `capabase_core/test/aislamiento.test.ts` · Cuando la prueba busca en `RUTAS` y se corre la prueba de aislamiento ·
+  Entonces `RUTAS` trae `{ metodo: "POST", patron: "auth/forgot", sesion: false }` y `{ metodo: "POST", patron:
+  "auth/reset", sesion: false }`, ninguna de las dos con `operador: true`; en C1 y C6 ninguna de las dos respondió 401
+  sin cookie; y `capabase_core/test/aislamiento.test.ts` › «C1 · RUTAS contiene las rutas de hoy y ninguna pública
+  fuera de la lista» pasa en verde en sus dos variantes (FileStore y PostgresStore)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C15 · las rutas de recuperación son públicas y están en la lista permitida»
+  y `pnpm --filter @capabase/core exec vitest run test/aislamiento.test.ts` con código de salida 0
+- **C16** · Dado la cuenta de Ana y el `fetch` simulado que responde 500 al primer correo de recuperación y 201 a todo lo
+  demás · Cuando se pide `POST auth/forgot { email: "ana@example.com" }` a T (su correo falla), T+10 min, T+20 min,
+  T+30 min, T+50 min y T+60 min+1 s · Entonces las seis responden 200 con TEXTO; tras esperar el envío de cada una, el
+  `fetch` suma un correo de recuperación por cada pedido de T, T+10 min, T+20 min y T+60 min+1 s, y ninguno por los de
+  T+30 min y T+50 min (4 correos de recuperación en total, contando el que falló); justo después del pedido de T+50 min
+  los tokens de `ana@example.com` son exactamente 3 (los de T y T+10 min con `anulado` verdadero); y el token del correo
+  de T+60 min+1 s responde 200 en `POST auth/reset { token, password: "clave-nueva-1" }`
+  · **Respuesta:** issue.md §Respuestas RF-07 · P1 (segunda ronda: cuentan el fallido y los anulados; no cuentan los
+  pedidos que el límite rechaza)
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C16 · el límite cuenta los tokens creados en la hora, también fallidos y anulados»
+- **C17** · Dado la cuenta de Ana y ninguna cuenta con `carla@example.com` · Cuando se pide `POST auth/forgot { email:
+  "carla@example.com" }` a T, T+1 min y T+2 min; a T+5 min se registra `POST auth/register { orgName: "Estudio Otro",
+  name: "Carla", email: "carla@example.com", password: "secreta789" }`; y se pide otra vez `POST auth/forgot` para
+  `carla@example.com` a T+10 min, T+15 min y T+20 min · Entonces los seis pedidos responden 200 con TEXTO; antes del
+  registro no hay ningún correo de recuperación y los tokens de `carla@example.com` son 0; y tras esperar el envío de los
+  tres últimos hay exactamente 3 correos de recuperación con `to[0].email` = `carla@example.com`
+  · **Respuesta:** issue.md §Respuestas RF-07 · P1 (segunda ronda: los pedidos de correos sin cuenta no crean token y no
+  cuentan)
+  · **Verifica:** `capabase_core/test/recuperacion.test.ts` › «C17 · los pedidos para un correo sin cuenta no cuentan»
+
+Camino de error: el 400 de C8 y el 410 con M1 de C9, C10, C11, C12 y C13, siempre sin cambiar la contraseña ni las
+sesiones; el correo que falla de C14 y C16 no cambia la respuesta. No hay pantalla en esta RF: la Regla D no aplica.
+
+## 6. Riesgos y supuestos
+- **Riesgo de datos:** escribe en la base registros en `tokens` (RF-09; anular un token vigente es irreversible),
+  avisos en `avisos`, el `passwordHash` de un usuario y la revocación de sus sesiones (irreversible: la persona vuelve a
+  entrar). Lo irreversible fuera de la base es el correo enviado: las pruebas usan solo `fetch` simulado; en `dev`, sin
+  `CORREO_PROVEEDOR`, el adaptador es `consola` y no envía (RF-26, RN-09). Ninguna escritura al orquestador.
+- **Riesgo de seguridad:** la respuesta única (C2, C16, C17) evita revelar qué correos tienen cuenta y cuándo se llegó
+  al límite; el token en claro solo viaja en el correo (C5, C14); un enlace filtrado deja de valer al pedir otro (C13);
+  el límite de C16 frena el envío masivo a una casilla; el log y Sentry nunca llevan el token ni el correo completo
+  (RF-26, skill `stack-app` §Sentry). Tiempo de respuesta distinto según exista o no el correo: no lo fija la Spec (§8).
+- **Nivel esperado: alto.** `capabase_core/src/api/**`, `capabase_core/src/engine/**`, `capabase_core/src/auth/**` y
+  `capabase_core/src/cuentas/**` están en `riesgo.reglas_proyecto` de `factory.config.json` (skill `reglas-proyecto`
+  §revisor-riesgo). Ya es el máximo; nunca auto-merge.
+- **S1** · El enlace es `<CAPABASE_APP_URL>/acceso/restablecer?t=<token>`: RF-09 fija `CAPABASE_APP_URL`; la ruta sale del
+  diseño §6 y de `tokenLink` de `01-spec-RF-09.md` (C10). Fuente: `issue.md:35`.
+- **S2** · El token tiene 43 caracteres base64url sin relleno (32 bytes, RF-09).
+- **S3** · Restablecer no abre sesión: RF-07 no lo pide (RF-08 sí lo dice para aceptar una invitación) y la pantalla
+  termina con el botón «Entrar» (`04-prompts-v0.md` línea 118). La respuesta 200 es `{ ok: true }`, como las demás
+  acciones de `handler.ts`. Fuente: `issue.md:35`.
+- **S4** · Una contraseña corta se rechaza antes de consumir el token (C8): RF-09 consume el token al usarlo y el diseño §6
+  pide «mínimo 8 caracteres, como hoy» (`capabase.ts:246`, mismo literal). Fuente: `issue.md:35`.
+- **S5** · «Hora móvil previa» = `creado` estrictamente posterior a ahora − 1 h. C16 no mide el borde exacto (usa
+  T+60 min+1 s). Fuente: respuesta RF-07 · P1 (`issue.md:43`).
+- **S6** · El aviso de cambio va por `avisos.emitir` (RF-25) con el texto de `contrasena_cambiada` (RF-30) y los canales
+  del catálogo (RF-29 C3: app y correo); cada pedido de enlace es una ocurrencia propia para la clave de idempotencia
+  (`01-spec-RF-25.md`). El texto dice «Cerramos tus demás sesiones.» aunque RF-07 cierra todas: al restablecer sin
+  sesión, todas son «las demás». Fuente: `issue.md:35`.
+- **S7** · RF-09, RF-06 (mismo bloque 4) y RF-25, RF-26, RF-29 y RF-30 (bloque 3) están construidos cuando corre esta
+  prueba; `app.avisos` existe en el motor (`01-spec-RF-29.md` C11) y `avisos.reintentar` recibe un `Date`
+  (`01-spec-RF-25.md` SÍ).
+- **S8** · La anulación de C13 vale por `tipo` y `email`: también anula un token `recuperacion` que haya enviado
+  `POST team/:id/reset-link` (`01-spec-RF-08.md` S5) al mismo correo. Fuente: respuestas RF-09 · P5 y RF-08 · P1
+  (segunda ronda: «los demás tipos … siguen anulando por tipo y correo»).
+- **S9** · Por la letra de la respuesta RF-07 · P1 («los tokens `recuperacion` creados para ese correo»), los tokens
+  `recuperacion` que crea `POST team/:id/reset-link` (RF-08) para ese correo también cuentan para el máximo de 3 por
+  hora de `POST auth/forgot`. Ningún criterio de esta spec lo mide; `reset-link` no consulta este límite (la Spec no lo
+  pide en RF-08). Fuente: `issue.md:43`.
+
+## 7. Preguntas abiertas
+Ninguna. La P1 de la versión anterior (¿cuenta un correo fallido para el límite?) quedó respondida por RF-07 · P1 de la
+segunda ronda (`issue.md:43`) y aplicada en C16, C17 y S5; las de la primera ronda, en C1, C5, C9–C11, C13–C15.
+
+## 8. Fuera de la Spec
+- Una entrada en la bitácora de la empresa al restablecer (hoy `updateProfile` anota «contraseña cambiada»): RF-07 no la
+  pide.
+- Igualar el tiempo de respuesta de `auth/forgot` exista o no el correo.
+- Marcar el correo como verificado al restablecer, o liberar el bloqueo de intentos de RF-05: la Spec no lo dice.
+- Métodos del SDK y su entrada en `capabase_core/docs/CONTRATO-UI.md` (diseño §14; el issue acota a «API, motor y pruebas»).
+- Las reglas que fijaron las Respuestas y aún no están en Spec §1.3 RF-07 (qué cuenta para el máximo de 3 por hora,
+  RF-07 · P1; la anulación del enlace anterior, RF-09 · P5): conviene sumarlas a la Spec (no lo hace esta tarea).
+
+---
+
+<!-- 01-spec-RF-08.md -->
+# Spec · tarea 18 · RF-08 Invitaciones por enlace (bloque 4 · verificación, recuperación e invitaciones)
+
+Estado: LISTA
+
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-08`)
+- **Reescrita con las Respuestas del issue, primera y segunda ronda** (`issue.md:18-49`). Lo que cambia frente a la
+  versión anterior: RF-08 · P1 (`issue.md:44`: la anulación de invitaciones vale solo dentro de la misma empresa → §3,
+  C25, C29, C30, S14; la antigua P1 sale de §7) y RF-08 · PRIVACIDAD (`issue.md:40`: `capabase_core/docs/PRIVACIDAD.md`
+  entra a §4 → §3, C31). El resto sigue igual, con las citas de la segunda ronda que lo confirman (RF-26 · P1, RF-27 · P1,
+  RF-07 · P1).
+
+## 1. Objetivo
+Invitar a una persona deja de crear su usuario con una contraseña temporal: el admin crea una invitación de 7 días, el
+núcleo envía el enlace por correo y la persona invitada lo abre, ve empresa, quién invita, rol y correo, y al aceptar
+crea su usuario verificado con su propia contraseña y entra. El admin ve, reenvía y anula invitaciones pendientes, y
+«restablecer acceso» pasa a enviar un enlace. Núcleo (motor, API, pruebas y el aviso de privacidad) y lo mínimo de la
+pantalla de equipo de cada nicho para que no se rompa.
+
+## 2. Contexto (fuentes)
+- Spec §1.3 · **RF-08** (fila del mapa: línea 58, 1 línea; sin ⚠).
+- Spec §1.1 · **RN-08** (un correo pertenece a una sola cuenta por SaaS) · **RN-01** (dato de otra empresa: 404 como si
+  no existiera) · **RN-06** (textos fijos, sobrios, sin signos de exclamación) · **RN-09** (sin proveedor de correo el
+  sistema funciona igual).
+- Spec §1.3 · **RF-09** (tokens de un solo uso, solo su SHA-256, 410 vencido o usado, enlaces con `CAPABASE_APP_URL`) ·
+  **RF-06** («las personas que aceptan una invitación quedan verificadas»; sin verificar no se puede invitar) · **RF-07**
+  (recuperación: token de 1 h y `POST auth/reset`) · **RF-04** (sesión en servidor: aceptar abre una sesión). RF-06, RF-07
+  y RF-09 son del mismo bloque 4; RF-04 del bloque 2.
+- Spec §1.7 · **RF-30** tabla «Textos de avisos», filas `invitacion` (línea 108 de la Spec: asunto «{invitador} te invitó
+  a {empresa}», cuerpo con «Vence en 7 días.») y `recuperar_contrasena` (línea 109: asunto «Crea una contraseña nueva») ·
+  **RF-25** (`avisos.emitir`, `avisos.reintentar`, expuesto como `app.avisos`) · **RF-26** (`Correo.enviar({ para, asunto,
+  texto, html })`, inyectable por `CapabaseConfig.correo`; `htmlCorreo` y `botonCorreo`). Bloque 3.
+- Specs hermanas que dejan algo a esta (Grep `→ #18` y `RF-08` en `01-spec-*.md`): `01-spec-RF-30.md` §3 NO (emitir
+  `invitacion` → RF-08) · `01-spec-RF-07.md` §3 NO (`POST team/:id/reset-link` → RF-08) · `01-spec-RF-04.md` §3 NO (no toca
+  `team/:id/reset-password` ni `POST team`; y el punto de `PRIVACIDAD.md` §3 sobre contraseñas temporales → RF-08) ·
+  `01-spec-RF-09.md` §3 NO (crear, listar, reenviar y anular invitaciones, aceptar, `reset-link`) · `01-spec-RF-06.md` §3
+  NO (construir `POST team` por enlace y las rutas de invitación; la pantalla de equipo mínima) · `01-spec-RF-25.md` §3 NO
+  (borrar en la baja `tokens` e invitaciones → RF-09 y RF-08) · `01-spec-RF-16.md` §3 NO (que los correos con token no
+  guarden el enlace ni se reintenten → RF-08 y RF-25). Todo está en el SÍ.
+- `01-spec-RF-09.md`: el módulo `capabase_core/src/auth/tokens.ts` (`createToken`, `consumeToken`, `readToken`,
+  `listTokens`, `revokeTokens`, `deleteOrgTokens`, `tokenLink`) es el único que abre la colección `tokens` (su C13); los
+  enlaces `…/acceso/invitacion?t=` y `…/acceso/restablecer?t=` los arma `tokenLink` (su C10). Su S11 (anular sin mirar la
+  empresa) lo corrige su reescritura por la Respuesta RF-08 · P1 (`issue.md:44`).
+- `01-spec-RF-25.md` §3 SÍ (líneas 82-83): los correos con token (`verificar_correo`, `recuperar_contrasena`,
+  `invitacion`) no guardan el enlace ni el token en `avisos`; si fallan quedan `fallido` sin reintento.
+- `01-spec-RF-02.md` S5: la anulación de invitaciones vigentes va con un filtro de igualdad con `tipo`, `email` y `oid`
+  (Respuesta RF-08 · P1).
+- `01-spec-RF-03.md`: `RUTAS` en `capabase_core/src/api/rutas.ts`, `PUBLICAS_PERMITIDAS` y la lista de 43 rutas con sesión
+  en `capabase_core/test/aislamiento.test.ts` (C1), casos en `capabase_core/test/aislamiento/casos-*.ts` con `casos`,
+  `sembrar` y `fotoA`, y completitud (C4). Su S3 ya prevé que esta spec quite `POST team/:id/reset-password` de C1 y de
+  `casos-base.ts`.
+- `01-spec-RF-04.md` §4 y C24: RF-04 reescribe en `PRIVACIDAD.md` §3 solo el punto «Tokens de sesión» (bloque 2); el
+  punto «Contraseñas en claro» queda para esta spec.
+- `01-spec-RF-12.md` S7 (`Capabase.invite` sigue siendo la entrada de `POST team`) y `01-spec-RF-13.md` §4 (ruta
+  `capabase_core/src/cuentas/invitaciones.ts`).
+- Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
+  §2 (`cuentas/` lleva las invitaciones), §3 (colección global `tokens`, tipo `invitacion`), §6 (enlaces y tablas
+  «Invitar», «Aceptar invitación», «Restablecer el acceso de un miembro»), §14 (rutas; línea 558: `POST team/:id/reset-link`
+  reemplaza `reset-password`).
+- `capa_estructura_sass/04-prompts-v0.md` línea 74 (`Invitacion { id, email, rol, enviada, vence }`) y línea 81
+  (`DatosInvitacion { empresa, invitador, rol, email }`).
+- `capa_estructura_sass/02-plan-construccion-tandas.md` §4 «Tanda A», líneas 88–90: la pantalla de equipo muestra
+  «Invitación enviada» en vez de la contraseña.
+- Código medido (FA-48, 5-dic-2026): no existen `capabase_core/src/cuentas/` ni `capabase_core/src/auth/tokens.ts`; la
+  contraseña temporal sigue en `capabase.ts:321-331` (`invite`) y `:346-354` (`resetMemberPassword`), `auth.ts:54`
+  (`randomPassword`), `handler.ts:102` (`reset-password`), `client.ts:170` y `:173`, `CONTRATO-UI.md:65`,
+  `PRIVACIDAD.md:47-48`, `team-tab.tsx:79-80` y `:283`, `configuracion/page.tsx:216`, `:240-241`, `:402-430` y `:458`; y en
+  las pruebas `core.test.ts:345-346` y `privacidad.test.ts:74-77`, `:117`, `:180` (`app.team(...)` leído como lista),
+  `:193-197`, `:227-228`, `:260`, `:292-294` y `:314`.
+- ADR-002 (todo en el núcleo) · ADR-034 (capa estructural propia) · ADR-010 (nada se envía sin una persona: el correo lo
+  dispara el admin) · RO-26 · RO-86.
+- Skill `reglas-proyecto`: `src/engine/**`, `src/auth/**`, `src/api/**` son riesgo alto; la prueba del núcleo va en
+  `capabase_core/test/` (gana sobre los tests co-ubicados de la skill `spec-factory`; se reporta).
+- Issue #18, Notas: «de las pantallas actuales, solo lo mínimo para que la invitación sin contraseña temporal no rompa la
+  pantalla de equipo de cada nicho» · «Sin dependencias nuevas».
+- **Respuestas** (`issue.md` §Respuestas, de `smorales-ia`):
+  - Primera ronda:
+    - INT-1 · P1 (`issue.md:22`): RF-03 C1 pasa a «contiene»; este bloque suma sus rutas públicas a la lista permitida
+      de esa prueba; toda ruta con sesión de empresa sigue con su caso en la matriz → §3, C20.
+    - INT-1 · P5 (`issue.md:26`): `core.test.ts` y `privacidad.test.ts` los cambia RF-08 a propósito → §3, C24.
+    - INT-1 · P6 (`issue.md:27`): botón `invitacion` «Aceptar invitación», `recuperar_contrasena` «Crear contraseña
+      nueva» → C2, C17.
+    - INT-1 · P7 (`issue.md:28`): los correos con token no guardan el enlace ni el token en `avisos` y no se reintentan:
+      si fallan quedan `fallido` y el admin reenvía la invitación; del token se guarda solo su SHA-256 → C3, C26.
+    - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado → §3, §4.
+    - RF-09 · P5 (`issue.md:31`): un enlace nuevo del mismo tipo para el mismo correo anula los anteriores → C13, C25,
+      C28; para `invitacion` lo precisa RF-08 · P1 de la segunda ronda.
+    - RF-27 · P3 (`issue.md:33`): `GET team` no devuelve `preferenciasAvisos` de nadie → C12.
+    - RF-25 · P2 (`issue.md:34`): dar de baja la empresa borra también sus tokens e invitaciones → C27.
+    - `issue.md:35` («se acepta el supuesto»): S8 (`GET team` a todo rol) y S11 (textos provisorios de las pantallas).
+  - Segunda ronda:
+    - RF-08 · PRIVACIDAD (`issue.md:40`): `PRIVACIDAD.md` entra a §4; de §3 sale lo de las contraseñas temporales que
+      «se muestran una sola vez al admin»: ahora son enlaces de un solo uso que solo recibe la persona por correo y de los
+      que se guarda solo el SHA-256 → §3, §4, C31.
+    - RF-08 · P1 (`issue.md:44`): para `invitacion`, crear un token anula solo los vigentes con el mismo correo y la misma
+      empresa (`oid`); una invitación de otra empresa nunca anula ni cambia la de A; aceptada una, aceptar la otra
+      responde 409 «Ya existe una cuenta con ese correo» (RN-08); los demás tipos siguen anulando por tipo y correo →
+      §3, C25, C29, C30, S14.
+    - RF-26 · P1 (`issue.md:41`): los textos del botón viven en `botonCorreo` de `avisos/correo.ts` y quien emite pasa
+      `producto`; aquí no se escribe ningún texto de botón → §3 NO, S10.
+    - RF-27 · P1 (`issue.md:42`): `invitacion` y `recuperar_contrasena` son `apagable: false` → S16.
+    - RF-07 · P1 (`issue.md:43`): el máximo de 3 por hora de `POST auth/forgot` cuenta los tokens `recuperacion` creados
+      para ese correo → S17.
+    - `issue.md:49` («se acepta el supuesto»): esta spec no tenía preguntas abiertas en la segunda ronda fuera de P1.
+- Pedido: sin adjuntos.
+
+## 3. Alcance
+**SÍ**
+- `POST team { email, name?, role }` (solo admin) crea una invitación que vence a los 7 días, envía el enlace por correo
+  y responde 201 con la invitación; no crea usuario ni devuelve contraseña temporal. Deja en la bitácora «persona
+  invitada» con `<correo> (<rol>)`, como hoy.
+- El correo es el evento `invitacion` de RF-30 (asunto y cuerpo de su fila), emitido por `avisos.emitir`, con el enlace
+  `<CAPABASE_APP_URL>/acceso/invitacion?t=<token>` armado con `tokenLink` de RF-09; su HTML lleva el botón «Aceptar
+  invitación» (Respuestas INT-1 · P6 y RF-26 · P1).
+- El token en claro y el enlace no quedan guardados en ningún registro del store, tampoco en `avisos` (RF-09; Respuesta
+  INT-1 · P7).
+- Un correo de invitación que falla queda `fallido`, no se reintenta y la invitación sigue pendiente para reenviarla
+  (Respuesta INT-1 · P7).
+- Invitar de nuevo, desde la misma empresa, un correo con una invitación pendiente de esa empresa, o reenviarla, anula el
+  enlace anterior: queda un solo enlace vigente y una sola invitación pendiente de ese correo en esa empresa (Respuestas
+  RF-09 · P5 y RF-08 · P1).
+- Una invitación de otra empresa al mismo correo no anula ni cambia la de A: el enlace de A sigue respondiendo 200 y A la
+  sigue viendo en `GET team`. Aceptada una de las dos, aceptar la otra responde 409 «Ya existe una cuenta con ese correo»
+  (Respuesta RF-08 · P1 · RN-08).
+- `POST team` con un correo que ya tiene cuenta en esta base (de cualquier empresa) responde 409 «Ya existe una cuenta
+  con ese correo» sin crear invitación ni enviar correo (RN-08). Correo inválido y rol inválido: los 400 de hoy.
+- `GET team` responde `{ miembros, invitaciones }`: los miembros como hoy, sin `passwordHash` ni `preferenciasAvisos`
+  (Respuesta RF-27 · P3), y las invitaciones pendientes (no aceptadas, no anuladas, no vencidas) de la empresa.
+- `POST team/invitations/:id/resend` (solo admin): envía un enlace nuevo, anula el anterior y la invitación vence 7 días
+  después del reenvío.
+- `DELETE team/invitations/:id` (solo admin): anula la invitación; su enlace deja de valer (410).
+- `GET auth/invitation/:token` (sin sesión) responde `{ empresa, invitador, rol, email }`.
+- `POST auth/invitation/:token/accept { name, password }` (sin sesión) crea el usuario en la empresa y con el rol de la
+  invitación, con el correo verificado, abre su sesión (cookie, registro en `sesiones`) y consume el token: un segundo
+  uso, un enlace vencido o anulado responden 410 sin crear usuario. Contraseña de menos de 8 caracteres: 400 y el token
+  sigue sirviendo. Si el correo ya tiene cuenta al aceptar: 409 «Ya existe una cuenta con ese correo» (RN-08).
+- `POST team/:id/reset-link` (solo admin) reemplaza a `POST team/:id/reset-password`: envía al miembro el correo
+  `recuperar_contrasena` de RF-30 con `<CAPABASE_APP_URL>/acceso/restablecer?t=<token>` y el botón «Crear contraseña
+  nueva», no cambia su contraseña, anula el enlace de restablecimiento anterior de ese correo y deja «acceso
+  restablecido» en la bitácora, como hoy. `POST team/:id/reset-password` deja de existir (404).
+- Rol distinto de admin en las cuatro rutas de admin: 403 «Tu rol no permite esta acción». Invitación o miembro de otra
+  empresa: 404 y nada cambia (RN-01).
+- Dar de baja la empresa (`DELETE org`) borra también sus invitaciones y los tokens de sus personas (Respuesta RF-25 · P2);
+  los de otras empresas quedan.
+- La lógica vive en `capabase_core/src/cuentas/invitaciones.ts`; `capabase.ts` y `handler.ts` solo cablean (Respuesta
+  INT-1 · P8). La colección `tokens` se sigue abriendo solo en `capabase_core/src/auth/tokens.ts` (RF-09 C13): lo que
+  falte (anular las invitaciones vigentes por `tipo`, `email` y `oid`; listar, anular, borrar por empresa) se agrega ahí.
+- `randomPassword` sale de `capabase_core/src/auth/auth.ts` (queda sin uso; `01-spec-RF-09.md` §3 NO lo deja a RF-08).
+- `RUTAS` gana las 5 rutas nuevas y pierde `POST team/:id/reset-password`; las 2 públicas se suman a
+  `PUBLICAS_PERMITIDAS` y `POST team/:id/reset-password` sale de la lista de rutas con sesión de RF-03 C1 (Respuesta
+  INT-1 · P1; `01-spec-RF-03.md` S3); los casos de las 3 rutas nuevas con sesión van en un archivo nuevo
+  `casos-invitaciones.ts`.
+- SDK (`capabase_core/src/client.ts`): `team` con la forma nueva, `invite` sin contraseña temporal y `resetMemberPassword`
+  reemplazado por un método que llama a `reset-link` (lo usan las dos pantallas de equipo).
+- Pantalla de equipo de cada nicho, solo lo mínimo: lee `miembros` de la respuesta nueva; tras invitar cierra el diálogo
+  y muestra «Invitación enviada» (sin contraseña); «restablecer» llama al método nuevo y avisa que se envió el enlace; los
+  textos que hablan de contraseña temporal en el diálogo de invitar y en el de restablecer se reemplazan (S11) y los
+  diálogos que muestran la contraseña temporal se quitan.
+- Las pruebas existentes que entraban con la contraseña temporal (`core.test.ts`, `privacidad.test.ts`) pasan a entrar
+  con una invitación aceptada, conservando sus aserciones de bitácora, exportación y baja; la de `privacidad.test.ts:180`
+  lee `miembros` (Respuesta INT-1 · P5).
+- `capabase_core/docs/CONTRATO-UI.md`: la fila de equipo (línea 65) deja de nombrar `reset-password` y `temporaryPassword`.
+- `capabase_core/docs/PRIVACIDAD.md` §3, punto «Contraseñas en claro» (líneas 47-48): sigue diciendo que solo se guarda la
+  huella irreversible, y la frase de las contraseñas temporales que «se muestran una sola vez al admin» se reemplaza por:
+  invitar y restablecer el acceso envían enlaces de un solo uso que solo recibe la persona por correo, y de cada enlace
+  se guarda solo su SHA-256 (Respuesta RF-08 · PRIVACIDAD).
+
+**NO**
+- El módulo de tokens en sí (32 bytes, base64url, solo el SHA-256, consumo atómico, textos del 410, `tokenLink`)
+  (→ #18 RF-09 · Spec §1.3, mismo bloque 4; `01-spec-RF-09.md` §3 SÍ). Aquí se usa y se le agregan las funciones que
+  RF-08 necesita si RF-09 no las trae.
+- El 403 «Confirma tu correo para continuar» al invitar sin correo verificado (→ #18 RF-06 · Spec §1.3, mismo bloque 4;
+  `01-spec-RF-06.md` §3 SÍ). Aquí las pruebas parten de admins verificados.
+- `POST auth/reset`, que consume el enlace de `reset-link` y cierra las sesiones, y su límite de 3 por hora (→ #18 RF-07 ·
+  Spec §1.3, mismo bloque 4; `01-spec-RF-07.md` §3 SÍ).
+- El 402 `limite_miembros` contando invitaciones pendientes (→ #18 RF-12 · Spec §1.4, bloque 5) y el 402
+  `cuenta_suspendida` en mutaciones de equipo (→ #18 RF-13 · Spec §1.4, bloque 5).
+- Registro, reintentos, catálogo, textos, preferencias, HTML y textos de botón de los avisos, incluida la regla general de
+  que un correo con token no guarda su enlace ni se reintenta (→ #18 RF-25, RF-26, RF-27, RF-29, RF-30 · Spec §1.7,
+  bloque 3; `01-spec-RF-25.md` §3 SÍ líneas 82-83): aquí solo se emiten y se mide lo que deja cada envío.
+- Borrar en la baja los `avisos`, `sesiones` y la suscripción de la empresa (→ #18 RF-25, RF-04, RF-11 · Respuesta
+  RF-25 · P2): aquí solo tokens e invitaciones.
+- Otras partes de `capabase_core/docs/PRIVACIDAD.md`: §2 fila de `sesiones`, §3 «Tokens de sesión» y §7 (→ #18 RF-04 ·
+  Spec §1.3, bloque 2; `01-spec-RF-04.md` §4), el párrafo de `intentos` (→ #18 RF-05 · Spec §1.3), la fila de `avisos`
+  (→ #18 RF-25 · Spec §1.7) y los cobros y la bitácora de plataforma (→ #18 RF-16 · Spec §1.5).
+- Pantalla de aceptar invitación y de invitación vencida (Spec §1.9 RF-36) y sección Equipo con invitaciones pendientes,
+  reenviar, anular y contador (Spec §1.9 RF-38): tanda C sin número (recepción «Pedidos hermanos»).
+- Métodos del SDK para `resend`, `DELETE team/invitations/:id`, `GET auth/invitation/:token` y `accept` (ver §8).
+- Cambiar otros textos de las pantallas: títulos, botones, estados vacíos, quitar persona, cambiar rol; la ayuda del perfil
+  jurídico «Si entraste con una contraseña temporal, cámbiala aquí.» (`configuracion/page.tsx:174`) y la ayuda de la
+  entrada jurídica (`capausuario_nicho_juridico/app/page.tsx:236`): son de la tanda C (Spec §1.9 RF-36, RF-38).
+- Revocar sesiones al quitar a alguien (RF-04, bloque 2), `PATCH team/:id` y `DELETE team/:id`: quedan como están.
+- Editar `capausuario_nicho_*/app/api/[...path]/route.ts`; dependencias nuevas; refactor de otras funciones de `capabase.ts`.
+
+## 4. Archivos a tocar
+| Ruta | Acción | Qué |
+|---|---|---|
+| `capabase_core/src/cuentas/invitaciones.ts` | crear | invitar, listar pendientes, reenviar, anular, datos por token, aceptar, enlace de restablecimiento, borrar en la baja; emite `invitacion` y `recuperar_contrasena`; sin abrir `tokens` directo |
+| `capabase_core/src/auth/tokens.ts` | modificar | (lo crea RF-09 en este bloque) solo si RF-09 no lo trae: al crear un token `invitacion`, anular los vigentes con el mismo `email` y el mismo `oid` (los demás tipos, por `tipo` y `email`); listar las invitaciones de una empresa; anular un token por id; borrar los de una empresa y sus personas |
+| `capabase_core/src/auth/auth.ts` | modificar | solo quitar `randomPassword` |
+| `capabase_core/src/engine/capabase.ts` | modificar | `team`, `invite`, el restablecimiento y la baja (`deleteOrg`) cablean con `cuentas/invitaciones.ts`; se quita la contraseña temporal |
+| `capabase_core/src/api/handler.ts` | modificar | las 5 rutas nuevas; aceptar pone la cookie de sesión como `auth/register`; se quita `reset-password` |
+| `capabase_core/src/api/rutas.ts` | modificar | `RUTAS`: + `GET auth/invitation/:token` y `POST auth/invitation/:token/accept` (`sesion: false`), + `POST team/invitations/:id/resend`, `DELETE team/invitations/:id`, `POST team/:id/reset-link` (`sesion: true`); − `POST team/:id/reset-password` |
+| `capabase_core/src/types.ts` | modificar | tipos de la invitación, de `GET team` y de los datos por token |
+| `capabase_core/src/client.ts` | modificar | `team`, `invite` y el método de `reset-link` (reemplaza a `resetMemberPassword`) |
+| `capabase_core/src/avisos/avisos.ts` | modificar | solo si RF-25 no lo trae: que un correo con token no guarde el enlace y quede `fallido` sin reintento (C3, C26) |
+| `capabase_core/docs/CONTRATO-UI.md` | modificar | fila de equipo (línea 65) |
+| `capabase_core/docs/PRIVACIDAD.md` | modificar | solo §3, punto «Contraseñas en claro» (líneas 47-48) |
+| `capabase_core/test/invitaciones.test.ts` | crear | pruebas de C1..C19 y C25..C30 |
+| `capabase_core/test/aislamiento/casos-invitaciones.ts` | crear | `casos`, `sembrar` y `fotoA` de las 3 rutas nuevas con sesión |
+| `capabase_core/test/aislamiento/casos-base.ts` | modificar | solo quitar el caso de `POST team/:id/reset-password` y, si el caso de `GET team` lee la respuesta como lista, que lea `miembros` e `invitaciones` |
+| `capabase_core/test/aislamiento.test.ts` | modificar | solo C1 de RF-03: + las 2 públicas en `PUBLICAS_PERMITIDAS` y − `POST team/:id/reset-password` de la lista de rutas con sesión |
+| `capabase_core/test/core.test.ts` | modificar | «roles: un lector no puede crear trabajos» entra con invitación aceptada |
+| `capabase_core/test/privacidad.test.ts` | modificar | `seedOrg`, bitácora y API HTTP entran con invitación aceptada y `reset-link`; la línea 180 lee `miembros`; mismas aserciones de bitácora, exportación y baja |
+| `capausuario_nicho_generico/components/app/settings/team-tab.tsx` | modificar | lo mínimo (§3 SÍ, S11) |
+| `capausuario_nicho_juridico/app/(app)/configuracion/page.tsx` | modificar | lo mínimo (§3 SÍ, S11) |
+
+## 5. Criterios de aceptación
+**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+
+**Del cambio** (solo RF-08). Datos de prueba comunes (inventados): `Capabase` con `MemoryStore`, `secret: "s"`, pack de
+prueba con `branding.productName: "Producto Prueba"`, `correo` = un doble de `Correo.enviar` que guarda sus llamadas
+`{ para, asunto, texto, html }` y responde bien salvo donde se dice (inyectado por `CapabaseConfig.correo`, RF-26),
+`vi.stubEnv("CAPABASE_APP_URL", "https://app.prueba.test")`, reloj fijo con `vi.setSystemTime` en
+T = `2026-12-01T12:00:00.000Z`. Empresa A «Empresa Prueba» creada con `POST auth/register` (admin «Admin Prueba»,
+`admin@prueba.test`, `secreta123`) y su usuario marcado `correoVerificado: true` directo en `users` (S9). Empresa B
+«Empresa Otra» igual, con admin «Admin Otra», `otra@prueba.test`, también marcado `correoVerificado: true`. Un editor y
+un lector de A (`editor@prueba.test`, `lector@prueba.test`, contraseña `secreta456`) se insertan directo en `users`.
+Llamadas por `createHandlers(app)` con `Request` estándar. «Token de la última llamada» = el grupo 1 de
+`/\/acceso\/(?:invitacion|restablecer)\?t=([A-Za-z0-9_-]{43})/` sobre el `texto` de la última llamada al doble.
+
+- **C1** · Dado el admin de A con sesión y ninguna invitación · Cuando `POST team { email: "nueva@prueba.test", name: "Nueva Persona", role: "editor" }`
+  · Entonces responde 201 con un cuerpo de claves exactas `email`, `enviada`, `id`, `rol`, `vence`, con `email` =
+  `"nueva@prueba.test"`, `rol` = `"editor"`, `new Date(enviada).getTime()` = T y `new Date(vence).getTime()` = T + 604800000;
+  la colección `users` no tiene ningún registro con ese correo; y `GET audit` del admin trae una entrada «persona invitada»
+  con detalle `nueva@prueba.test (editor)`
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C1 · invitar crea una invitación de 7 días sin usuario»
+- **C2** · Dado la invitación de C1 · Cuando se mira el doble de correo · Entonces tiene exactamente 1 llamada, con
+  `para` = `"nueva@prueba.test"`, `asunto` = «Admin Prueba te invitó a Empresa Prueba», un `texto` que contiene
+  `https://app.prueba.test/acceso/invitacion?t=` seguido de 43 caracteres base64url y que contiene «Vence en 7 días.», y un
+  `html` que contiene «Aceptar invitación» y ese mismo enlace; y la colección `avisos` tiene un registro con
+  `evento: "invitacion"`, `canal: "correo"` y el `orgId` de A
+  · **Respuesta:** issue.md §Respuestas INT-1 · P6 y RF-26 · P1
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C2 · el enlace sale en el correo invitacion»
+- **C3** · Dado la invitación de C1 y su token de la última llamada · Cuando se serializa con `JSON.stringify` todo lo que
+  devuelve `find()` de las colecciones `tokens`, `avisos`, `users`, `orgs` y `org_audit` · Entonces ninguna serialización
+  contiene el token, y la de `avisos` no contiene `acceso/invitacion?t=`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P7
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C3 · ni el token ni el enlace quedan en el store»
+- **C4** · Dado el token de C2 · Cuando `GET auth/invitation/<token>` sin cookie · Entonces responde 200 con exactamente
+  `{ empresa: "Empresa Prueba", invitador: "Admin Prueba", rol: "editor", email: "nueva@prueba.test" }`
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C4 · ver la invitación por su enlace»
+- **C5** · Dado el token de C2 · Cuando `POST auth/invitation/<token>/accept { name: "Nueva Persona", password: "clave-nueva-1" }`
+  sin cookie · Entonces responde 201 con `Set-Cookie` de la cookie de sesión del pack; `GET auth/me` con esa cookie responde
+  200 con `user.email` = `"nueva@prueba.test"`, `user.role` = `"editor"`, `user.name` = `"Nueva Persona"` y `org.id` = id
+  de A; el registro de `users` de ese correo tiene `correoVerificado: true`; `sesiones` tiene un registro con su `uid`; y
+  `POST auth/login { email: "nueva@prueba.test", password: "clave-nueva-1" }` responde 200
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C5 · aceptar crea el usuario verificado y abre su sesión»
+- **C6** · Dado la aceptación de C5 · Cuando se repite `POST auth/invitation/<token>/accept` con `password: "otra-clave-2"`,
+  luego `GET auth/invitation/<token>` y luego `GET team` como admin de A · Entonces las dos primeras responden 410 con
+  `error` no vacío; `users` sigue con 1 registro de `nueva@prueba.test`; y `GET team` responde 200 con `miembros` que
+  contiene `nueva@prueba.test` e `invitaciones` = `[]`
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C6 · el enlace se usa una sola vez»
+- **C7** · Dado una invitación creada en T para `tarde@prueba.test` · Cuando `GET auth/invitation/<token>` a
+  T + 7 días − 1 minuto, y luego, a T + 7 días + 1 minuto, `GET auth/invitation/<token>` y
+  `POST auth/invitation/<token>/accept { name: "Tarde", password: "clave-nueva-1" }` · Entonces la primera responde 200,
+  las otras dos 410, y `users` no tiene `tarde@prueba.test`
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C7 · la invitación vence a los 7 días»
+- **C8** · Dado una invitación vigente para `corta@prueba.test` · Cuando `POST auth/invitation/<token>/accept { name: "Corta", password: "corta" }`
+  · Entonces responde 400 «La contraseña debe tener al menos 8 caracteres», `users` no tiene `corta@prueba.test`, y luego
+  `GET auth/invitation/<token>` responde 200
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C8 · contraseña corta no consume el enlace»
+- **C9** · Dado el admin de A con sesión · Cuando `POST team` con `{ email: "admin@prueba.test", role: "editor" }` y con
+  `{ email: "OTRA@prueba.test", role: "lector" }` (admin de B, en mayúsculas) · Entonces ambas responden 409 «Ya existe
+  una cuenta con ese correo», `GET team` trae `invitaciones` = `[]` y el doble de correo tiene 0 llamadas
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C9 · correo con cuenta en esta base responde 409»
+- **C10** · Dado una invitación vigente para `doble@prueba.test` y después `POST auth/register { orgName: "Empresa Tercera", name: "Doble", email: "doble@prueba.test", password: "secreta789" }` con respuesta 201
+  · Cuando `POST auth/invitation/<token>/accept { name: "Doble", password: "clave-nueva-1" }` · Entonces responde 409
+  «Ya existe una cuenta con ese correo» y `users` tiene 1 solo registro de `doble@prueba.test`, de «Empresa Tercera»
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C10 · aceptar con un correo que ya tiene cuenta responde 409»
+- **C11** · Dado el admin de A con sesión · Cuando `POST team { email: "no-es-correo", role: "editor" }` y
+  `POST team { email: "rol@prueba.test", role: "jefe" }` · Entonces la primera responde 400 «Revisa el correo: no parece
+  válido», la segunda 400 «Rol no válido», y el doble de correo tiene 0 llamadas
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C11 · correo o rol inválidos no invitan»
+- **C12** · Dado en A: una invitación a `vieja@prueba.test` creada en T; el reloj movido a T + 8 días; invitaciones a
+  `uno@prueba.test`, `dos@prueba.test`, `tres@prueba.test` y `cuatro@prueba.test`; la de `tres` aceptada y la de `cuatro`
+  anulada con `DELETE team/invitations/:id` · Cuando el admin de A llama `GET team` · Entonces responde 200 con un objeto de
+  claves exactas `invitaciones` y `miembros`; `invitaciones` tiene 2 ítems, los de `uno@prueba.test` y `dos@prueba.test`,
+  cada uno con claves exactas `email`, `enviada`, `id`, `rol`, `vence`; `miembros` tiene los correos del admin, del editor,
+  del lector y de `tres@prueba.test`, y ningún miembro tiene la clave `passwordHash` ni la clave `preferenciasAvisos`
+  · **Respuesta:** issue.md §Respuestas RF-27 · P3
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C12 · GET team lista miembros e invitaciones pendientes»
+- **C13** · Dado una invitación a `reenvio@prueba.test` creada en T con su token t1 · Cuando a T + 2 días el admin llama
+  `POST team/invitations/<id>/resend` · Entonces responde 200; el doble de correo suma 1 llamada con `para` =
+  `"reenvio@prueba.test"` y un token t2 distinto de t1; `GET auth/invitation/<t2>` responde 200;
+  `GET auth/invitation/<t1>` responde 410; y `GET team` trae en `invitaciones` exactamente 1 ítem con `email` =
+  `"reenvio@prueba.test"`, con `new Date(vence).getTime()` = T + 2 días + 604800000
+  · **Respuesta:** issue.md §Respuestas RF-09 · P5
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C13 · reenviar manda un enlace nuevo por 7 días y anula el anterior»
+- **C14** · Dado una invitación vigente a `anulada@prueba.test` con su token · Cuando el admin llama
+  `DELETE team/invitations/<id>` y después se llama `GET auth/invitation/<token>` y
+  `POST auth/invitation/<token>/accept { name: "Anulada", password: "clave-nueva-1" }` · Entonces el `DELETE` responde
+  200, `GET team` ya no la lista, las otras dos responden 410 y `users` no tiene `anulada@prueba.test`
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C14 · anular deja el enlace sin efecto»
+- **C15** · Dado una invitación vigente de A (id I) y el editor y el lector de A con sesión · Cuando cada uno llama
+  `POST team { email: "x@prueba.test", role: "lector" }`, `POST team/invitations/<I>/resend`, `DELETE team/invitations/<I>`
+  y `POST team/<id del admin>/reset-link`, y además se llaman las cuatro sin cookie · Entonces con sesión las ocho
+  responden 403 «Tu rol no permite esta acción», sin cookie las cuatro responden 401 «Tu sesión terminó. Vuelve a entrar.»,
+  la invitación I sigue en `GET team` del admin y el doble de correo no suma llamadas
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C15 · solo un admin gestiona invitaciones»
+- **C16** · Dado una invitación vigente de A a `secreta@prueba.test` (id I) y el admin de B con sesión · Cuando B llama
+  `POST team/invitations/<I>/resend`, `DELETE team/invitations/<I>`, `POST team/<id del editor de A>/reset-link` y
+  `GET team` · Entonces las tres primeras responden 404 sin `secreta@prueba.test` ni `editor@prueba.test` en el cuerpo,
+  el `GET team` de B no contiene `secreta@prueba.test`, la invitación I sigue en `GET team` de A y el doble de correo no
+  suma llamadas (RN-01)
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C16 · invitaciones y miembros de otra empresa responden 404»
+- **C17** · Dado el editor de A (contraseña `secreta456`) · Cuando el admin de A llama `POST team/<id del editor>/reset-link`
+  · Entonces responde 200 con un cuerpo sin la clave `temporaryPassword`; el doble de correo suma 1 llamada con `para` =
+  `"editor@prueba.test"`, `asunto` = «Crea una contraseña nueva», un `texto` con
+  `https://app.prueba.test/acceso/restablecer?t=` seguido de 43 caracteres base64url y un `html` que contiene «Crear
+  contraseña nueva»; `POST auth/login` del editor con `secreta456` sigue respondiendo 200; y `GET audit` del admin trae
+  «acceso restablecido» con detalle `editor@prueba.test`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P6 y RF-26 · P1
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C17 · reset-link envía el enlace sin cambiar la contraseña»
+- **C18** · Dado el editor de A · Cuando el admin de A llama `POST team/<id del editor>/reset-password` · Entonces responde
+  404 «Ruta no encontrada» y `POST auth/login` del editor con `secreta456` sigue respondiendo 200
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C18 · reset-password ya no existe»
+- **C19** · Dado una invitación de A creada con `POST team` sin `name` para `sinnombre@prueba.test` · Cuando se acepta con
+  `{ name: "", password: "clave-nueva-1" }` · Entonces responde 201 y el usuario creado tiene `name` = `"sinnombre"` (la
+  parte antes de la arroba, como hoy al invitar)
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C19 · aceptar sin nombre usa el del correo»
+- **C20** · Dado `RUTAS` con las rutas nuevas, `PUBLICAS_PERMITIDAS` con `GET auth/invitation/:token` y
+  `POST auth/invitation/:token/accept`, y los casos de `capabase_core/test/aislamiento/casos-invitaciones.ts` (B contra la
+  invitación y el editor de A en las 3 rutas nuevas con sesión) · Cuando se corre, desde la raíz (antes,
+  `test -d node_modules || pnpm install --frozen-lockfile`),
+  `pnpm --filter @capabase/core exec vitest run aislamiento --reporter=verbose` · Entonces sale con código 0 con
+  `FileStore` y con `PostgresStore` (RF-03 C1 no encuentra públicas fuera de la lista y C4 no encuentra rutas sin caso ni
+  casos sin ruta)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1
+  · **Verifica:** ese comando, código 0
+- **C21** · Dado el cambio construido · Cuando se corren desde la raíz
+  `grep -rn "temporaryPassword\|resetMemberPassword\|reset-password\|randomPassword" capabase_core/src capabase_core/docs capausuario_nicho_generico/components capausuario_nicho_juridico/app`
+  y `grep -n "temporaryPassword\|resetMemberPassword" capabase_core/test/core.test.ts capabase_core/test/privacidad.test.ts`
+  · Entonces las dos salidas son vacías (hoy el primero encuentra, entre otras, `capabase_core/src/engine/capabase.ts:321`,
+  `capabase_core/src/auth/auth.ts:54` y `capausuario_nicho_generico/components/app/settings/team-tab.tsx:79`; el segundo,
+  `core.test.ts:345` y `privacidad.test.ts:75`). `capabase_core/test/invitaciones.test.ts` queda fuera porque C17 y C18
+  nombran esas palabras
+  · **Verifica:** los dos comandos, salida vacía (grep porque mide que ninguna capa quedó con la contraseña temporal)
+- **C22** · Dado el cambio construido · Cuando se corren desde la raíz `grep -l "Invitación enviada" capausuario_nicho_generico/components/app/settings/team-tab.tsx "capausuario_nicho_juridico/app/(app)/configuracion/page.tsx"`
+  y `pnpm typecheck` · Entonces el grep imprime las dos rutas (texto del plan `capa_estructura_sass/02-plan-construccion-tandas.md`
+  §4, línea 90) y `pnpm typecheck` sale con código 0 (las dos pantallas compilan con `{ miembros, invitaciones }` y el
+  método nuevo del SDK)
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta S11)
+  · **Verifica:** los dos comandos (grep y typecheck porque los nichos no tienen pruebas de componentes)
+- **C23** · Dado el cambio construido · Cuando se corre desde la raíz
+  `grep -rln "acceso/invitacion\|acceso/restablecer" capabase_core/src` · Entonces la salida es exactamente la línea
+  `capabase_core/src/auth/tokens.ts` (los enlaces los arma solo `tokenLink` de RF-09; `cuentas/invitaciones.ts` lo llama;
+  hoy la búsqueda con Grep sobre `capabase_core` no da coincidencias)
+  · **Verifica:** ese comando, una sola línea
+- **C24** · Dado el cambio construido · Cuando se corren desde la raíz `pnpm --filter @capabase/core test` y
+  `grep -c "persona invitada\|acceso restablecido" capabase_core/test/privacidad.test.ts` · Entonces el primero sale con
+  código 0, con `core.test.ts` y `privacidad.test.ts` en verde (sus casos entran con una invitación aceptada en vez de la
+  contraseña temporal), y el segundo imprime un número ≥ 3 (hoy 3: la lista de acciones de bitácora, el detalle
+  `editor@tres.cl (editor)` y el `arrayContaining` de la API siguen)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P5
+  · **Verifica:** los dos comandos: código 0 y un número ≥ 3
+- **C25** · Dado una invitación de A a `repetida@prueba.test` creada en T con su token t1 · Cuando a T + 1 hora el admin
+  de A (la misma empresa) llama otra vez `POST team { email: "repetida@prueba.test", role: "lector" }` · Entonces responde
+  201; el doble de correo suma 1 llamada con un token t2 distinto de t1; `GET auth/invitation/<t1>` responde 410;
+  `GET auth/invitation/<t2>` responde 200 con `rol` = `"lector"`; y `GET team` de A trae en `invitaciones` exactamente 1
+  ítem con `email` = `"repetida@prueba.test"`
+  · **Respuesta:** issue.md §Respuestas RF-09 · P5 y RF-08 · P1
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C25 · invitar de nuevo desde la misma empresa deja un solo enlace vigente»
+- **C26** · Dado el doble de correo cambiado por uno que lanza `Error("falla de prueba")` en toda llamada · Cuando el
+  admin de A llama `POST team { email: "falla@prueba.test", role: "lector" }` y después se llama
+  `app.avisos.reintentar` con `ahora` = T + 100 horas (en la forma de `01-spec-RF-25.md` C6) · Entonces `POST team`
+  responde 201; la colección `avisos` tiene un registro con `evento: "invitacion"`, `canal: "correo"` y
+  `estado: "fallido"`, y su `JSON.stringify` no contiene `acceso/invitacion?t=`; el doble recibió 1 sola llamada en total
+  (el reintento no envía); `GET team` sigue trayendo la invitación de `falla@prueba.test`; y con el doble vuelto a
+  responder bien, `POST team/invitations/<id>/resend` responde 200 y el doble suma 1 llamada con `para` =
+  `"falla@prueba.test"` y `https://app.prueba.test/acceso/invitacion?t=` en el `texto`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P7
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C26 · un correo de invitación fallido no se reintenta y se reenvía»
+- **C27** · Dado en A una invitación pendiente a `pendiente@prueba.test` (token tp) y un `reset-link` enviado al editor;
+  y en B una invitación pendiente a `de-b@prueba.test` · Cuando el admin de A llama
+  `DELETE org { confirmacion: "Empresa Prueba" }` · Entonces responde 200; el `JSON.stringify` de `find()` de `tokens` no
+  contiene el id de A, `pendiente@prueba.test` ni `editor@prueba.test`; `GET auth/invitation/<tp>` responde un código
+  ≥ 400; y `GET team` del admin de B sigue trayendo la invitación de `de-b@prueba.test`
+  · **Respuesta:** issue.md §Respuestas RF-25 · P2
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C27 · la baja borra las invitaciones y tokens de la empresa»
+- **C28** · Dado el editor de A (contraseña `secreta456`) · Cuando el admin de A llama `POST team/<id del editor>/reset-link`
+  en T (token r1) y otra vez en T + 1 minuto (token r2), y luego, sin cookie,
+  `POST auth/reset { token: r1, password: "clave-nueva-2" }` · Entonces r2 es distinto de r1, `POST auth/reset` con r1
+  responde 410 y `POST auth/login` del editor con `secreta456` sigue respondiendo 200
+  · **Respuesta:** issue.md §Respuestas RF-09 · P5
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C28 · un reset-link nuevo anula el anterior»
+- **C29** · Dado una invitación de A a `compartida@prueba.test` con rol `editor` creada en T (token ta) · Cuando a
+  T + 1 hora el admin de B llama `POST team { email: "compartida@prueba.test", role: "lector" }` (token tb, el de la última
+  llamada) · Entonces responde 201; tb es distinto de ta; `GET auth/invitation/<ta>` responde 200 con `empresa` =
+  `"Empresa Prueba"` y `rol` = `"editor"`; `GET auth/invitation/<tb>` responde 200 con `empresa` = `"Empresa Otra"` y
+  `rol` = `"lector"`; y tanto `GET team` de A como `GET team` de B traen en `invitaciones` exactamente 1 ítem con `email` =
+  `"compartida@prueba.test"`, el de A con el mismo `id` que tenía antes de la llamada de B
+  · **Respuesta:** issue.md §Respuestas RF-08 · P1
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C29 · la invitación de otra empresa no anula la de A»
+- **C30** · Dado las invitaciones de C29 (ta de A, tb de B) · Cuando se llama, sin cookie,
+  `POST auth/invitation/<tb>/accept { name: "Compartida", password: "clave-nueva-1" }` y después
+  `POST auth/invitation/<ta>/accept { name: "Compartida", password: "clave-nueva-2" }` · Entonces la primera responde 201,
+  la segunda responde 409 «Ya existe una cuenta con ese correo», y `users` tiene 1 solo registro de
+  `compartida@prueba.test`, con el `orgId` de B y `role` = `"lector"`
+  · **Respuesta:** issue.md §Respuestas RF-08 · P1
+  · **Verifica:** `capabase_core/test/invitaciones.test.ts` › «C30 · aceptada una invitación, la de otra empresa responde 409»
+- **C31** · Dado el cambio construido · Cuando se corren desde la raíz
+  `git grep -n -i "contraseñas temporales\|una sola vez al admin" -- capabase_core/docs/PRIVACIDAD.md`,
+  `awk '/^## 3\./,/^## 4\./' capabase_core/docs/PRIVACIDAD.md | tr -s '\n ' ' ' | grep -c "un solo uso"`,
+  `awk '/^## 3\./,/^## 4\./' capabase_core/docs/PRIVACIDAD.md | tr -s '\n ' ' ' | grep -c "SHA-256"` y
+  `awk '/^## 3\./,/^## 4\./' capabase_core/docs/PRIVACIDAD.md | tr -s '\n ' ' ' | grep -c "huella irreversible"`
+  · Entonces el primero no imprime nada (hoy imprime la línea 47) y los otros tres imprimen `1` (hoy, `0`, `0` y `1`)
+  · **Respuesta:** issue.md §Respuestas RF-08 · PRIVACIDAD
+  · **Verifica:** los cuatro comandos (un `.md`: no se prueba con vitest)
+
+Camino de error: los 400, 403, 404, 409 y 410 de C6–C11, C13–C18, C25, C28 y C30 con sus mensajes literales de hoy. Regla D
+en las pantallas: se conservan el botón deshabilitado y los gerundios que ya tienen («Invitando…» en las dos,
+«Restableciendo…» en el genérico).
+
+## 6. Riesgos y supuestos
+- **Riesgo de datos:** escribe en la base registros de `tokens` (invitación y restablecimiento) y, al aceptar, en `users`
+  y `sesiones`; inserta avisos (RF-25); anula tokens al reenviar o invitar de nuevo desde la misma empresa (irreversible:
+  un enlace anulado no vuelve a valer) y, en la baja, borra los tokens de la empresa (irreversible, como el resto de la
+  baja). Lo irreversible hacia afuera es un correo enviado: las pruebas usan el doble de `Correo.enviar`, nunca Brevo; en
+  `dev`, sin `CORREO_PROVEEDOR`, el adaptador es `consola` y no envía. Sin escrituras al orquestador.
+- **Riesgo operativo:** cambia la forma de `GET team` y quita `POST team/:id/reset-password`: cualquier cliente que no sea
+  las dos pantallas de §4 se rompe. Medido: solo las dos pantallas y el SDK los usan (Grep de `api.team(`,
+  `api.invite(`, `api.resetMemberPassword(`). Las personas invitadas antes del cambio ya tienen usuario y no cambian.
+- **Riesgo funcional entre tandas:** los enlaces llevan a `/acceso/invitacion` y `/acceso/restablecer`, pantallas de la
+  tanda C (Spec §1.9 RF-36): hasta entonces un enlace no tiene página. Lo dice el plan §4 («Solo backend»).
+- **Seguridad:** el token en claro solo viaja en el correo (C3); invitaciones ajenas responden 404 (C16); las rutas
+  públicas de aceptar no revelan nada sin un token válido; un correo fallido no deja el enlace en `avisos` (C26); una
+  empresa no puede anular la invitación de otra invitando el mismo correo (C29).
+- **Nivel esperado: alto.** Toca `capabase_core/src/api/**`, `capabase_core/src/engine/**`, `capabase_core/src/auth/**` y
+  `capabase_core/src/cuentas/**` (`riesgo.reglas_proyecto` de `factory.config.json`, recepción §Riesgo, skill
+  `reglas-proyecto`). Ya es el máximo; nunca auto-merge.
+- **S1** · La invitación es un registro de la colección global `tokens` con `tipo: "invitacion"`, `email`, `oid`, `rol`,
+  `invitadoPor`, `expira`, `usado?`, `anulado?`, `creado` (diseño §3; `01-spec-RF-09.md` S4); el token lo genera y consume
+  el módulo de RF-09, que es el único archivo que abre `tokens` (`01-spec-RF-09.md` C13). Los criterios solo miden el 410
+  y que no aparezca en `GET team`.
+- **S2** · Enlaces: `tokenLink("invitacion", t)` y `tokenLink("recuperacion", t)` de RF-09 (diseño §6, líneas 177–178;
+  `01-spec-RF-09.md` C10).
+- **S3** · Formas: `GET auth/invitation/:token` → `{ empresa, invitador, rol, email }` (`04-prompts-v0.md` línea 81); ítem
+  de invitación `{ id, email, rol, enviada, vence }` (línea 74); `GET team` → `{ miembros, invitaciones }` con los
+  miembros como hoy (`publicUser`, sin `preferenciasAvisos`). `POST team` responde 201 con el ítem; `resend`, `DELETE` y
+  `reset-link` con `{ ok: true }`.
+- **S4** · Aceptar responde 201 con la sesión y la cookie, igual que `POST auth/register` (`handler.ts:71-75`); el nombre
+  vacío cae al de la invitación y si no, a la parte antes de la arroba (`capabase.ts:328`).
+- **S5** · `reset-link` usa un token `recuperacion` de 1 h (RF-07, `01-spec-RF-09.md` C3) y el evento
+  `recuperar_contrasena` (RF-30); lo consume `POST auth/reset` (RF-07). La contraseña actual sigue valiendo hasta
+  entonces. La bitácora conserva «acceso restablecido».
+- **S6** · Mensajes reutilizados de `capabase.ts` (líneas 246, 296, 324–326 y 349) y `handler.ts` (líneas 83 y 226). El
+  texto del 410 lo fija RF-09 (`01-spec-RF-09.md` M2 para la invitación); los criterios solo exigen el código 410 y un
+  `error` no vacío.
+- **S7** · Una invitación anulada responde 410 como una usada (`04-prompts-v0.md` línea 121: «Esta invitación venció o fue
+  anulada»).
+- **S8** · `GET team` responde lo mismo a todo rol con sesión, como hoy (RF-08 «Solo admins, como hoy» se lee sobre las
+  acciones). Fuente: Respuesta `issue.md:35` (se acepta el supuesto).
+- **S9** · Las pruebas marcan a los admins de A y B `correoVerificado: true` directo en `users` porque RF-06 (mismo bloque)
+  exige correo verificado para invitar y una cuenta nueva nace sin verificar (Respuesta RF-06 · P1, `issue.md:32`); el
+  editor y el lector insertados sin el campo cuentan como verificados (`01-spec-RF-06.md` §3 SÍ). El nombre del campo
+  sale del diseño §3.
+- **S10** · `{rol}` del correo `invitacion` lo escribe quien emite; los criterios no fijan su forma. Los textos de los
+  botones y el nombre del producto en el HTML los ponen `botonCorreo` y `htmlCorreo` de RF-26 al emitir (Respuesta
+  RF-26 · P1, `issue.md:41`): `cuentas/invitaciones.ts` no escribe ningún texto de botón.
+- **S11** · Textos provisorios de las pantallas (los reemplaza la tanda C, Spec §1.9 RF-38): aviso tras invitar
+  «Invitación enviada» (plan §4); descripción del diálogo de invitar «Le enviaremos un enlace para aceptar la invitación.
+  Vence en 7 días.» (RF-08 «envía el enlace», RF-30 fila `invitacion`); aviso tras restablecer «Enviamos el enlace para
+  crear una contraseña nueva a {correo}.» y, en el genérico, descripción de la confirmación «Enviaremos a {nombre}
+  ({correo}) un enlace para crear una contraseña nueva.» (RF-30 fila `recuperar_contrasena`). Fuente: Respuesta
+  `issue.md:35` (se acepta el supuesto). No repiten un cuerpo completo de aviso (Respuesta INT-1 · P4).
+- **S12** · RF-08 «crea el usuario verificado» y RF-06 «quedan verificadas» dicen lo mismo: C5 lo prueba aquí.
+- **S13** · Con el correo caído, `POST team` responde 201: `avisos.emitir` no lanza (`01-spec-RF-25.md` §3 SÍ) y RN-09 dice
+  que el sistema funciona igual sin correo; la invitación queda pendiente para reenviarla (Respuesta INT-1 · P7).
+- **S14** · Un solo enlace vigente: para `invitacion`, por `tipo`, `email` y `oid` (Respuesta RF-08 · P1, `issue.md:44`;
+  C25 y C29); para `recuperacion` (el de `reset-link`), por `tipo` y `email` (Respuesta RF-09 · P5; C28). La búsqueda va con
+  filtro de igualdad, no con predicado (`01-spec-RF-02.md` S5).
+- **S15** · La baja borra los tokens de la empresa por su `oid` y por el `uid` de cada persona que tenía al darse de baja
+  (Respuesta RF-25 · P2: «sus tokens»; `01-spec-RF-09.md` S7 y C16); la función vive en `auth/tokens.ts` y `deleteOrg`
+  solo la llama (cableado, Respuesta INT-1 · P8). Si RF-09 ya la llama en `deleteOrg`, queda una sola llamada
+  (`01-spec-RF-09.md` S13).
+- **S16** · `invitacion` y `recuperar_contrasena` no se pueden apagar (`apagable: false`, Respuesta RF-27 · P1,
+  `issue.md:42`): el correo sale aunque la persona tenga preferencias guardadas. Ningún criterio de esta spec lo mide; es
+  de RF-27.
+- **S17** · Un `reset-link` crea un token `recuperacion` para el correo del miembro: cuenta para el máximo de 3 por hora de
+  `POST auth/forgot` (Respuesta RF-07 · P1, `issue.md:43`: «cuenta los tokens `recuperacion` creados para ese correo»), y
+  un `POST auth/forgot` posterior anula el enlace de `reset-link` (`01-spec-RF-07.md` S8). Lo miden las pruebas de RF-07,
+  no esta spec.
+- **S18** · Aceptada la invitación de una empresa, la invitación de la otra al mismo correo sigue en su `GET team` hasta
+  vencer o anularse (pendiente = no aceptada, no anulada, no vencida, §3); aceptarla responde 409 (C30). Ningún criterio
+  fija ese listado.
+
+## 7. Preguntas abiertas
+Ninguna. La antigua P1 (si la anulación de invitaciones vale entre empresas) la respondió `smorales-ia` en la segunda
+ronda (Respuesta RF-08 · P1, `issue.md:44`): solo dentro de la misma empresa → §3, C25, C29, C30, S14.
+
+## 8. Fuera de la Spec
+- Métodos del SDK para `resend`, `DELETE team/invitations/:id`, `GET auth/invitation/:token` y `accept`, y las filas nuevas
+  de `capabase_core/docs/CONTRATO-UI.md`: los pide el diseño §14, no la Spec; los necesitará la tanda C.
+- Eventos de bitácora para reenviar, anular y aceptar una invitación: la Spec no los pide.
+- Límite de reenvíos por invitación: la Spec no lo fija.
+- Una fila de la colección `tokens` en `PRIVACIDAD.md` §2 (guarda el correo del destinatario mientras el registro exista):
+  la Respuesta RF-08 · PRIVACIDAD solo pide §3 y ninguna spec de la tanda la toma.
+- La anulación de invitaciones solo dentro de la misma empresa (Respuesta RF-08 · P1) y el 409 al aceptar la segunda son
+  decisiones de `smorales-ia` en el issue, todavía sin línea en Spec §1.3 RF-08: conviene sumarlas a la Spec (no lo hace
+  esta tarea).
+
+---
+
+<!-- 01-spec-RF-09.md -->
+# Spec · tarea 18 · RF-09 Tokens de un solo uso (bloque 4 · verificación, recuperación e invitaciones)
+
+Estado: LISTA
+
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #18 (tanda, `· solo RF-09`, bloque 4 de 8 · reescrita con las dos rondas de «Respuestas» del issue)
+
+## 1. Objetivo
+Un módulo común del núcleo crea, guarda (solo su SHA-256), lee, lista, cuenta, anula, borra y consume una sola vez los
+tokens de los enlaces de verificación de correo, recuperación de contraseña, invitación y alta de operador, y arma sus
+enlaces con `CAPABASE_APP_URL`. Pedir un enlace nuevo deja un solo token vigente por tipo y correo (la invitación, además,
+por empresa); un enlace vencido, usado, anulado o que no existe responde 410 con un mensaje que ofrece pedir otro; la baja
+de una empresa borra sus tokens. Es la base de RF-06, RF-07, RF-08 (este bloque) y RF-14 (bloque 6). Solo núcleo.
+
+## 2. Contexto (fuentes)
+- Spec §1.3 · **RF-09** (línea 59 de la Spec, leída por el mapa: fila `| RF-09 |`, «Def.» 59 (§1.3); sin ⚠).
+  Ojo: el texto fijo del mapa (`docs/brain/spec-mapa.md` líneas 41–42) atribuye «RF-09» a otro sentido (acceso del
+  tasador); manda la fila 59 de la Spec (lo anotó la recepción, Dudas).
+- Spec §1.3 · RF-06 (enlace de 24 h, `POST auth/verify { token }`), RF-07 (enlace de 1 h, «máximo 3 por correo por
+  hora», `POST auth/reset { token, password }`), RF-08 (invitación de 7 días, `GET team` con invitaciones pendientes,
+  `DELETE team/invitations/:id`, `GET auth/invitation/:token`, `POST auth/invitation/:token/accept`; 409 por RN-08):
+  vencimientos por tipo y quién consume el token. Spec §1.1 · RN-08 (un correo, una cuenta).
+- Spec §1.5 · RF-14 (enlace de alta de operador): solo para trazar el NO.
+- Spec §1.7 · RF-25 (registro de avisos y reintentos) y RF-29 (eventos con token solo por correo): para trazar el NO.
+- Diseño de apoyo (el issue lo da como supuesto; si choca, manda la Spec): `capa_estructura_sass/01-diseno-construccion.md`
+  §3 línea 94 (colección `tokens` global y sus campos), §6 líneas 173–178 («Base común: tokens de un solo uso
+  (`auth/tokens.ts`)», 32 bytes, solo SHA-256, `usado` dentro de un `update` atómico, vencimientos, rutas de los
+  enlaces) y línea 183 («Token vencido o usado → mensaje claro y botón para pedir otro»), §15 línea 592
+  (`CAPABASE_APP_URL`, «sí, en producción»).
+- Textos de los estados «vencido» de las pantallas de acceso: `capa_estructura_sass/04-prompts-v0.md` líneas 113, 117
+  y 121–122 (fuente visual que Spec §1.9 RF-36 nombra como `v0/acceso`). De ahí salen los mensajes del 410 (S1).
+- Código actual (FA-48, medido otra vez el 5-dic-2026, tras la segunda ronda): no existe `capabase_core/src/auth/tokens.ts`
+  ni la colección `tokens` (Grep de `["']tokens["']` en `capabase_core`: sin resultados); `Collection.update` serializa
+  lectura-modificación-escritura (`store.ts:15`; `FOR UPDATE` en `postgres-store.ts`; cadena serial en `file-store.ts`);
+  `Collection.remove(id)` en `store.ts:16`; `HttpError(status, message, code?)` en `util/misc.ts:76` y el handler lo
+  responde como `{ error, code }` con su status; `sha256()` hex en `util/misc.ts:13`; la baja de la empresa es
+  `deleteOrg` en `capabase_core/src/engine/capabase.ts:1363` y hoy no conoce `tokens`. Pruebas del núcleo en
+  `capabase_core/test/` (`api.test.ts`, `core.test.ts`, `postgres-store.test.ts`…).
+- ADR-002 (todo en el núcleo) · ADR-034 (capa estructural propia) · RO-26 (pnpm desde la raíz) · RO-86 (sin `idea_base/`).
+- Skill `reglas-proyecto`: `src/auth/**` y `src/engine/**` son riesgo alto; la prueba del núcleo va en
+  `capabase_core/test/` (gana sobre los tests co-ubicados de la skill `spec-factory`; se reporta); código en inglés.
+- Issue #18, Notas (`issue.md:16`): «Sin dependencias nuevas: node:crypto y fetch» · «capabase.ts delega … y no crece».
+  Pedido sin adjuntos.
+- Specs hermanas leídas (versión anterior a la segunda ronda; se reescriben en paralelo): `01-spec-RF-06.md` (S6 y S9
+  esperan de este módulo el 410 y la anulación al crear), `01-spec-RF-07.md` (S4: un token inexistente o de otro tipo
+  responde el mismo 410 que uno usado; §4 lo deja modificar `tokens.ts`), `01-spec-RF-08.md` (S1: la invitación es un
+  registro de `tokens`; S14 y P1, que la segunda ronda responde), `01-spec-RF-02.md` (S5: búsquedas con filtro, no con
+  predicado), `01-spec-RF-14.md` (NO: no abre `tokens` por fuera de este módulo; usa `listTokens` y `revokeTokens`),
+  `01-spec-RF-25.md` (deja a RF-09 los `tokens` en la baja). Grep `→ #18 RF-09` en las demás specs: RF-07 (§3 NO, la
+  mecánica del token), RF-08 (§3 NO, el módulo), RF-11 (§3 NO, tokens e invitaciones en la baja), RF-25 (§3 NO, tokens
+  en la baja), RF-26 (§3 NO, armar los enlaces): todo está en el SÍ de abajo.
+- **Respuestas** (`issue.md` §Respuestas) que esta spec aplica:
+  - RF-09 · P5 (`issue.md:31`): pedir un enlace nuevo del mismo tipo para el mismo correo anula los anteriores; queda un
+    solo token vigente → C14.
+  - RF-08 · P1 (`issue.md:44`, segunda ronda, «precisa RF-09 · P5» y «corrige su S11»): para `invitacion`, crear un token
+    anula solo los vigentes con el mismo correo y la misma empresa (`oid`); una invitación de otra empresa nunca anula ni
+    cambia la de A; los demás tipos siguen anulando por tipo y correo → C18 y S11 reescrito.
+  - RF-07 · P1 (`issue.md:43`, segunda ronda): el máximo de 3 por correo por hora cuenta los tokens `recuperacion` creados
+    para ese correo en la hora móvil previa, sea cual sea el resultado (enviado, `fallido` o anulado después) → C19
+    (`countTokens`, para que RF-07 cuente sin abrir `tokens`, C13).
+  - RF-14 · P2 (`issue.md:46`, segunda ronda): si el correo de alta de operador falla, se anula el token recién creado →
+    lo cubre `revokeTokens` por `id` (C15); la ruta es de RF-14 (S15).
+  - INT-1 · P7 (`issue.md:28`): los correos con token no guardan el enlace ni el token en `avisos` y no se reintentan;
+    del token se guarda solo su SHA-256 → C2 aquí; lo de `avisos` va al NO.
+  - RF-25 · P2 (`issue.md:34`): dar de baja la empresa borra también sus `tokens` e invitaciones → C16, C17.
+  - INT-1 · P8 (`issue.md:29`): desde el bloque 2, `capabase.ts` crece solo con cableado → C17 y §4 (una llamada en `deleteOrg`).
+  - «Todas las demás preguntas: se acepta el supuesto» (`issue.md:35` y `issue.md:49`): la primera ronda acepta S1
+    (mensajes M1 y M2), S9 (inexistente o de otro tipo: el mismo 410) en C7, C8, y S8; RF-09 no tenía preguntas en la
+    segunda ronda.
+
+## 3. Alcance
+**SÍ**
+- Módulo nuevo `capabase_core/src/auth/tokens.ts`, único lugar del núcleo que abre la colección global `tokens`.
+- `createToken(store, { tipo, email, uid?, oid?, rol?, invitadoPor? })`: genera 32 bytes con `randomBytes` en base64url
+  (43 caracteres), inserta en `tokens` un registro `{ id, tipo, hash, email, …, expira, creado }` con `hash` = SHA-256
+  hex del token y devuelve `{ token, record }`. El token en claro no se guarda en ningún campo del registro.
+- `tipo` ∈ `verificacion` · `recuperacion` · `invitacion` · `alta_operador`, con `expira` = `creado` + 24 h · 1 h ·
+  7 días · 24 h.
+- Un solo token vigente: al crear, `createToken` anula los tokens vigentes (sin usar, sin anular, sin vencer) con el
+  mismo `tipo` y el mismo `email`; si el `tipo` es `invitacion`, solo los que además tienen el mismo `oid`. Un anulado
+  queda en `tokens` con `anulado` verdadero y responde como uno usado. Los de otro tipo, otro correo o (invitación) otra
+  empresa no cambian (Respuestas RF-09 · P5 y RF-08 · P1).
+- `consumeToken(store, tipo, token)`: busca por el SHA-256 y, **dentro del `mutate` de un solo `update`**, comprueba que
+  no esté usado, anulado ni vencido y lo marca `usado`; devuelve el registro. Dos consumos simultáneos del mismo token:
+  solo uno sale bien.
+- `readToken(store, tipo, token)`: la misma comprobación sin consumir (la usa `GET auth/invitation/:token`).
+- Token vencido, usado, anulado, de otro tipo o que no existe → `HttpError` 410 con el mensaje del `tipo` pedido:
+  M1 «Este enlace venció o ya se usó. Pide un enlace nuevo.» (`verificacion`, `recuperacion`, `alta_operador`) o
+  M2 «Esta invitación venció o fue anulada. Pide a quien te invitó que la envíe de nuevo.» (`invitacion`) (S1, S9); sin
+  marcar nada como usado.
+- `listTokens(store, filtro)`: los registros vigentes que cumplen un filtro de igualdad (p. ej. `{ tipo: "invitacion",
+  oid }`, para las invitaciones pendientes de RF-08 y RF-12) sin el campo `hash`.
+- `countTokens(store, filtro, desde)`: cuántos registros cumplen el filtro de igualdad y se crearon en `desde` o después,
+  estén vigentes, usados, anulados o vencidos (para el máximo de 3 por hora de RF-07; Respuesta RF-07 · P1). No cambia nada.
+- `revokeTokens(store, filtro)`: anula los vigentes que cumplen el filtro (p. ej. `{ id }`, para
+  `DELETE team/invitations/:id` de RF-08 y para el token recién creado cuyo correo falló en RF-14) y devuelve cuántos anuló.
+- `deleteOrgTokens(store, oid, uids)`: borra de `tokens` todo registro con `oid` = esa empresa o con `uid` en `uids`.
+- La baja de la empresa (`DELETE org`, `deleteOrg` del motor) llama a `deleteOrgTokens` con la empresa y los ids de
+  sus personas, antes de borrarlas (Respuesta RF-25 · P2); la llamada es la única línea que este cambio agrega a
+  `capabase.ts` (Respuesta INT-1 · P8).
+- `tokenLink(tipo, token)`: `<CAPABASE_APP_URL sin "/" final>` + `/acceso/verificar?t=` · `/acceso/restablecer?t=` ·
+  `/acceso/invitacion?t=` · `/plataforma/alta?t=` + token (S3).
+- Las rutas de este bloque que reciben un token (`POST auth/verify`, `POST auth/reset`, `GET auth/invitation/:token`,
+  `POST auth/invitation/:token/accept`) responden ese 410 con un token vencido o usado, sin efectos.
+
+**NO**
+- El camino que sale bien de cada flujo: marcar `correoVerificado`, reenviar con 1 cada 60 s y el 403 «Confirma tu correo
+  para continuar» (→ #18 RF-06 · Spec §1.3, `01-spec-RF-06.md` SÍ), `POST auth/forgot` con su respuesta fija y la
+  aplicación del límite de 3 por hora con `countTokens`, guardar la contraseña y cerrar las sesiones en `POST auth/reset`
+  (→ #18 RF-07 · Spec §1.3, `01-spec-RF-07.md` SÍ), crear, listar, reenviar y anular invitaciones con sus rutas, aceptar
+  una invitación (y su 409 si el correo ya tiene cuenta, Respuesta RF-08 · P1) y `POST team/:id/reset-link` (→ #18 RF-08
+  · Spec §1.3, `01-spec-RF-08.md` SÍ): misma tanda, bloque 4. Esas rutas **usan** las funciones de este módulo; no abren
+  `tokens` (C13).
+- Emitir los correos `verificar_correo`, `recuperar_contrasena` e `invitacion` con el enlace: los arman RF-06…RF-08 con
+  `tokenLink` (Spec §1.3; `01-spec-RF-06.md` SÍ, «emite `verificar_correo`»).
+- Que el registro del aviso en `avisos` no guarde el enlace ni el token y que esos correos no se reintenten (→ #18 RF-25 ·
+  Spec §1.7 · Respuesta INT-1 · P7, `issue.md:28`; `01-spec-RF-25.md` SÍ, línea 83). Este módulo solo no entrega el
+  token a nadie más que a quien llama `createToken` (C2).
+- Borrar `sesiones`, `avisos`, la suscripción y los demás datos de la baja (Respuesta RF-25 · P2: cada uno con la RF que
+  crea su colección, RF-04, RF-25 y RF-11 de esta tanda). Aquí solo `tokens`, que incluye las invitaciones (`01-spec-RF-08.md` S1).
+- `capabase_core/docs/PRIVACIDAD.md` (enlaces de un solo uso en vez de contraseñas temporales; solo el SHA-256): lo
+  corrige RF-08 en su §4 (→ #18 RF-08 · Spec §1.3; el issue lo pide con palabras, `issue.md:40`).
+- Las rutas del alta de operador (`plataforma/auth/setup/:token`, `POST plataforma/operators` con su 502 si el correo falla
+  y el campo `enlace` con el proveedor `consola`) y el enlace que se envía al arrancar (→ #18 RF-14 · Spec §1.5, bloque 6,
+  `01-spec-RF-14.md` SÍ; Respuestas RF-14 · P2 y P3, `issue.md:46-47`): ahí se usan `createToken`, `consumeToken`,
+  `listTokens` y `revokeTokens` con `tipo: "alta_operador"` de este módulo.
+- Borrar tokens vencidos (tarea `limpieza`, Spec §1.7 RF-28 → tanda B sin número · recepción «Pedidos hermanos»).
+- Casos de `auth/verify…`, `auth/reset` y `auth/invitation…` en la matriz de aislamiento (RF-03 a) y en su lista de
+  rutas públicas (Respuesta INT-1 · P1): los agregan las specs que crean esas rutas (RF-06…RF-08, bloque 4). Este módulo
+  no agrega rutas.
+- Pantallas (estado «vencido», botón «Enviar un enlace nuevo»: Spec §1.9 RF-36 → tanda C sin número · recepción
+  «Pedidos hermanos»), el SDK `capabase_core/src/client.ts`, `capabase_core/docs/CONTRATO-UI.md` y `capabase_core/README.md`.
+- Cambiar `auth/auth.ts` (token de sesión: RF-04, bloque 2), `handler.ts` (ya responde `HttpError` con su status), otra
+  función de `capabase.ts` que no sea `deleteOrg`, o `capausuario_nicho_*/app/api/[...path]/route.ts` (skill `reglas-proyecto`).
+- Normalizar el correo (minúsculas, espacios): lo hace quien llama (RF-07 «correo normalizado», Respuesta RF-07 · P1);
+  este módulo compara el `email` tal como lo recibe.
+- Dependencias nuevas (solo `node:crypto`), un índice nuevo para `hash` en Postgres (`01-spec-RF-02.md` NO).
+
+## 4. Archivos a tocar
+| Ruta | Acción | Qué |
+|---|---|---|
+| `capabase_core/src/auth/tokens.ts` | crear | `createToken` (con la anulación de los anteriores: por tipo y correo; la invitación, además por `oid`), `consumeToken`, `readToken`, `listTokens`, `countTokens`, `revokeTokens`, `deleteOrgTokens`, `tokenLink`, vencimientos por tipo, M1 y M2 y el tipo del registro |
+| `capabase_core/src/engine/capabase.ts` | modificar | solo `deleteOrg`: una llamada a `deleteOrgTokens(…)` con la empresa y los ids de sus personas, antes de borrarlas |
+| `capabase_core/test/tokens.test.ts` | crear | pruebas de C1..C12 y C14..C19 (C13 es un comando) |
+
+## 5. Criterios de aceptación
+**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 18`; no se repiten abajo):
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+
+**Del cambio** (solo RF-09). Datos de prueba comunes (inventados): `MemoryStore` salvo donde se dice; hora fijada con
+`vi.setSystemTime` en T = `2026-12-01T12:00:00.000Z`; M1 = «Este enlace venció o ya se usó. Pide un enlace nuevo.»;
+M2 = «Esta invitación venció o fue anulada. Pide a quien te invitó que la envíe de nuevo.». Cada token de un mismo
+criterio que no debe anular a otro lleva un correo distinto (C14 y C18 miden la anulación). Para las rutas: `Capabase` con
+`MemoryStore`, `secret: "s"`, cuenta registrada «Estudio Prueba» con `ana@example.com` / `secreta123` (y, donde se dice,
+«Estudio Otro» con `beto@example.com` / `secreta456`), llamadas por `createHandlers(app)` con `Request` estándar (como
+`capabase_core/test/api.test.ts`); el id de una persona y de su empresa se leen de `GET auth/me`. Los tokens de las
+rutas se crean con `createToken(app.store, …)`: la prueba no depende del correo.
+
+- **C1** · Dado un `MemoryStore` vacío · Cuando se llama `createToken(store, { tipo: "verificacion", email: "ana@example.com" })`
+  y `createToken(store, { tipo: "verificacion", email: "beto@example.com" })` · Entonces cada `token` cumple
+  `/^[A-Za-z0-9_-]{43}$/`, `Buffer.from(token, "base64url").length` = 32 y los dos tokens son distintos
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C1 · 32 bytes aleatorios en base64url»
+- **C2** · Dado el `createToken(store, { tipo: "invitacion", email: "nuevo@example.com", oid: "org_a", rol: "editor", invitadoPor: "usr_a" })` a la hora T
+  · Cuando se lee `store.collection("tokens").find()` · Entonces hay exactamente un registro con `tipo` = `"invitacion"`,
+  `email` = `"nuevo@example.com"`, `oid` = `"org_a"`, `rol` = `"editor"`, `invitadoPor` = `"usr_a"`, `hash` =
+  `createHash("sha256").update(token).digest("hex")`, `new Date(creado).getTime()` = T, sin `usado` ni `anulado` verdaderos;
+  y ni `JSON.stringify` de la colección completa ni el del `record` devuelto contienen el `token`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P7 («del token se guarda solo su SHA-256»)
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C2 · se guarda solo el SHA-256»
+- **C3** · Dado un token de cada tipo creado a la hora T · Cuando se leen sus registros · Entonces `new Date(expira).getTime() - T` es
+  `86400000` (`verificacion`), `3600000` (`recuperacion`), `604800000` (`invitacion`) y `86400000` (`alta_operador`)
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C3 · vencimiento por tipo»
+- **C4** · Dado, para cada tipo, dos tokens creados a la hora T, uno para `uno@example.com` y otro para `dos@example.com` ·
+  Cuando se llama `consumeToken(store, <tipo>, <el de uno>)` a T + duración − 1 minuto y `consumeToken(store, <tipo>, <el de dos>)`
+  a T + duración + 1 minuto · Entonces el primero resuelve con un registro de ese `tipo` y su `email`, y el segundo rechaza con
+  `{ status: 410, message: M2 }` si el tipo es `invitacion` y `{ status: 410, message: M1 }` en los otros tres; y el
+  registro del segundo sigue sin `usado` verdadero
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C4 · un token vencido responde 410»
+- **C5** · Dado un token `recuperacion` creado a la hora T · Cuando se llama `consumeToken(store, "recuperacion", token)` dos veces seguidas a T + 1 minuto
+  · Entonces la primera resuelve, el registro en `tokens` queda con `usado` verdadero, y la segunda rechaza con `{ status: 410, message: M1 }`
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C5 · un token usado responde 410»
+- **C6** · Dado un token `verificacion` recién creado, en cada store: `MemoryStore`, `FileStore` (carpeta temporal) y `PostgresStore` (PGlite)
+  · Cuando se lanzan a la vez dos `consumeToken(store, "verificacion", token)` y se espera con `Promise.allSettled`
+  · Entonces exactamente uno queda `fulfilled` y el otro `rejected` con `status` 410, en los tres stores
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C6 · se consume una sola vez dentro de un update atómico»
+- **C7** · Dado un token `verificacion` sin usar · Cuando se llama `consumeToken(store, "recuperacion", token)`, luego
+  `readToken(store, "invitacion", token)` y después `consumeToken(store, "verificacion", token)` · Entonces la primera
+  rechaza con `{ status: 410, message: M1 }`, la segunda con `{ status: 410, message: M2 }` y la tercera resuelve: un
+  token de otro tipo no se acepta ni se gasta
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta el supuesto; RF-09 · P2 de la primera ronda, con `01-spec-RF-07.md` S4)
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C7 · un token de otro tipo no vale»
+- **C8** · Dado un `tokens` con un token creado y una copia de `JSON.stringify(await store.collection("tokens").find())` · Cuando se llama
+  `consumeToken(store, "verificacion", "A".repeat(43))` · Entonces rechaza con `{ status: 410, message: M1 }` y el
+  `JSON.stringify` de la colección es igual a la copia
+  · **Respuesta:** issue.md §Respuestas (línea 35: se acepta el supuesto; RF-09 · P2 de la primera ronda, con `01-spec-RF-07.md` S4)
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C8 · un token que no existe no cambia nada»
+- **C9** · Dado un token `invitacion` para `uno@example.com` creado a la hora T · Cuando se llama `readToken(store, "invitacion", token)`
+  dos veces a T + 1 hora, luego `consumeToken(store, "invitacion", token)` y luego `readToken(store, "invitacion", token)` ·
+  Entonces las dos primeras lecturas resuelven con `email` y `rol` del registro y lo dejan sin `usado` verdadero, el
+  consumo resuelve, y la última lectura rechaza con `{ status: 410, message: M2 }`; un `readToken` de otro token
+  `invitacion` (para `dos@example.com`, creado a T) a T + 7 días + 1 minuto también rechaza con `{ status: 410, message: M2 }`
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C9 · leer sin consumir»
+- **C10** · Dado `vi.stubEnv("CAPABASE_APP_URL", "https://app.example.com")` y el token `tok_prueba` · Cuando se llama `tokenLink` con cada tipo,
+  y luego con `vi.stubEnv("CAPABASE_APP_URL", "https://app.example.com/")` · Entonces devuelve exactamente
+  `https://app.example.com/acceso/verificar?t=tok_prueba` (`verificacion`), `https://app.example.com/acceso/restablecer?t=tok_prueba` (`recuperacion`),
+  `https://app.example.com/acceso/invitacion?t=tok_prueba` (`invitacion`) y `https://app.example.com/plataforma/alta?t=tok_prueba` (`alta_operador`),
+  igual con y sin la barra final
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C10 · enlaces con CAPABASE_APP_URL»
+- **C11** · Dado la cuenta de Ana, un token `verificacion` de Ana (`email`, `uid` y `oid` de Ana) ya consumido con
+  `consumeToken(app.store, "verificacion", token)`, y un token `recuperacion` de Ana creado a la hora T · Cuando
+  `POST auth/verify { token: <el de verificación> }` con la cookie de Ana, y `POST auth/reset { token: <el de recuperación>,
+  password: "clave-nueva-1" }` sin cookie a T + 61 minutos · Entonces ambas responden 410 con cuerpo `error` = M1, y
+  `POST auth/login { email: "ana@example.com", password: "secreta123" }` responde 200 (la contraseña no cambió)
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C11 · verificar y restablecer con enlace vencido o usado»
+- **C12** · Dado un token `invitacion` (`email: "nuevo@example.com"`, `oid` = empresa de Ana, `rol: "editor"`, `invitadoPor` = id de Ana) ya consumido
+  con `consumeToken`, y otro con `email: "otro@example.com"` y los mismos `oid`, `rol` e `invitadoPor` creado a la hora T ·
+  Cuando `GET auth/invitation/<el consumido>` y, a T + 7 días + 1 minuto, `POST auth/invitation/<el otro>/accept { name:
+  "Otro Prueba", password: "secreta456" }`, ambas sin cookie · Entonces las dos responden 410 con cuerpo `error` = M2, y
+  `app.store.collection("users").find()` no trae ningún usuario con `email` = `"nuevo@example.com"` ni `"otro@example.com"`
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C12 · invitación vencida o usada»
+- **C13** · Dado el bloque 4 construido · Cuando se corre `grep -rlE "[\"']tokens[\"']" capabase_core/src` desde la raíz · Entonces la salida es
+  exactamente la línea `capabase_core/src/auth/tokens.ts` (la colección se abre en un solo módulo; RF-06…RF-08, la baja y
+  luego RF-14 llaman a sus funciones)
+  · **Verifica:** el comando, con salida de una sola línea (hoy la búsqueda equivalente con Grep sobre `capabase_core` no da
+  resultados). No es vitest porque mide dónde vive el acceso, no un comportamiento.
+- **C14** · Dado, a la hora T, `a1 = createToken(store, { tipo: "verificacion", email: "ana@example.com" })`,
+  `b1 = createToken(store, { tipo: "verificacion", email: "beto@example.com" })`,
+  `r1 = createToken(store, { tipo: "recuperacion", email: "ana@example.com" })` e
+  `i1 = createToken(store, { tipo: "invitacion", email: "nuevo@example.com", oid: "org_a" })` · Cuando a T + 1 minuto se
+  crean `a2 = createToken(store, { tipo: "verificacion", email: "ana@example.com" })` e
+  `i2 = createToken(store, { tipo: "invitacion", email: "nuevo@example.com", oid: "org_a" })` y después se consumen, en este
+  orden, `a1`, `i1`, `a2`, `i2`, `b1` y `r1` con su tipo · Entonces `a1` rechaza con `{ status: 410, message: M1 }`, `i1`
+  con `{ status: 410, message: M2 }` y los otros cuatro resuelven; antes de esos consumos, los registros de `a1` e `i1`
+  siguen en `tokens` con `anulado` verdadero y sin `usado` verdadero, y los de `b1` y `r1` sin `anulado` verdadero
+  · **Respuesta:** issue.md §Respuestas RF-09 · P5
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C14 · un enlace nuevo anula los anteriores del mismo tipo y correo»
+- **C15** · Dado, a la hora T, tres tokens `invitacion` de `oid: "org_a"` (para `uno@`, `dos@` y `tres@example.com`), uno de
+  `oid: "org_b"` (`cuatro@example.com`) y uno `recuperacion` de `oid: "org_a"` (`cinco@example.com`), con el de `uno@` ya
+  consumido · Cuando a T + 1 minuto se llama `listTokens(store, { tipo: "invitacion", oid: "org_a" })`, luego
+  `revokeTokens(store, { id: <id del de dos@> })` y otra vez `listTokens` con el mismo filtro, y a T + 7 días + 1 minuto
+  una tercera vez · Entonces la primera lista trae solo los `email` `dos@` y `tres@example.com` y ninguno de sus registros
+  tiene el campo `hash`; `revokeTokens` devuelve 1; la segunda lista trae solo `tres@example.com`;
+  `readToken(store, "invitacion", <el de dos@>)` rechaza con `{ status: 410, message: M2 }`; y la tercera lista es `[]`
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C15 · listar los vigentes y anular a mano»
+- **C16** · Dado un `tokens` con: `invitacion` `{ email: "uno@example.com", oid: "org_a" }`, `verificacion`
+  `{ email: "ana@example.com", uid: "usr_a" }` (sin `oid`), `recuperacion` `{ email: "carla@example.com", uid: "usr_c",
+  oid: "org_a" }`, `invitacion` `{ email: "dos@example.com", oid: "org_b" }` y `verificacion` `{ email: "beto@example.com",
+  uid: "usr_b", oid: "org_b" }` · Cuando se llama `deleteOrgTokens(store, "org_a", ["usr_a"])` · Entonces `tokens` queda con
+  exactamente 2 registros, los de `dos@example.com` y `beto@example.com`
+  · **Respuesta:** issue.md §Respuestas RF-25 · P2
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C16 · borrar los tokens de una empresa»
+- **C17** · Dado las cuentas de Ana («Estudio Prueba») y de Beto («Estudio Otro») y, creados con `createToken(app.store, …)`,
+  un `invitacion` `{ email: "nuevo@example.com", oid: <empresa de Ana>, rol: "editor", invitadoPor: <id de Ana> }`, un
+  `recuperacion` `{ email: "ana@example.com", uid: <id de Ana>, oid: <empresa de Ana> }` y un `invitacion`
+  `{ email: "otro@example.com", oid: <empresa de Beto>, rol: "lector", invitadoPor: <id de Beto> }` · Cuando Ana llama con
+  su cookie `DELETE /api/org { confirmacion: "Estudio Prueba" }` · Entonces responde 200; `app.store.collection("tokens").find()`
+  no trae ningún registro con `oid` = empresa de Ana ni `uid` = id de Ana; el `invitacion` de `otro@example.com` sigue ahí
+  con el mismo `id`; y `GET auth/invitation/<el de nuevo@>` sin cookie responde 410 con cuerpo `error` = M2
+  · **Respuesta:** issue.md §Respuestas RF-25 · P2 e INT-1 · P8
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C17 · la baja de la empresa borra sus tokens»
+- **C18** · Dado, a la hora T, `iA = createToken(store, { tipo: "invitacion", email: "nuevo@example.com", oid: "org_a" })` y
+  `rA = createToken(store, { tipo: "recuperacion", email: "carla@example.com", uid: "usr_c", oid: "org_a" })` · Cuando a
+  T + 1 minuto se crean `iB = createToken(store, { tipo: "invitacion", email: "nuevo@example.com", oid: "org_b" })` y
+  `rB = createToken(store, { tipo: "recuperacion", email: "carla@example.com", uid: "usr_c2", oid: "org_b" })` · Entonces
+  el registro de `iA` sigue sin `anulado` ni `usado` verdaderos y con los mismos `id`, `oid`, `expira` y `hash` que antes;
+  el de `rA` queda con `anulado` verdadero; `listTokens(store, { tipo: "invitacion", oid: "org_a" })` trae un solo
+  registro, el de `iA`; `consumeToken(store, "invitacion", iB)` resuelve con `oid` = `"org_b"` y después
+  `readToken(store, "invitacion", iA)` resuelve con `oid` = `"org_a"`; `consumeToken(store, "recuperacion", rA)` rechaza
+  con `{ status: 410, message: M1 }` y `consumeToken(store, "recuperacion", rB)` resuelve
+  · **Respuesta:** issue.md §Respuestas RF-08 · P1 (segunda ronda: la invitación anula solo dentro de la misma empresa; los
+  demás tipos, por tipo y correo)
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C18 · una invitación de otra empresa no anula la de A»
+- **C19** · Dado, con `carla@example.com`: `r1` `recuperacion` creado a T, `r2` `recuperacion` creado a T + 10 minutos (anula
+  `r1`) y consumido a T + 11 minutos, `r3` `recuperacion` creado a T + 20 minutos; y además, a T + 20 minutos, un
+  `recuperacion` para `otra@example.com` y un `verificacion` para `carla@example.com`, y una copia de
+  `JSON.stringify(await store.collection("tokens").find())` · Cuando se llama
+  `countTokens(store, { tipo: "recuperacion", email: "carla@example.com" }, new Date(Date.now() - 3600000))` a T + 30
+  minutos y otra vez a T + 65 minutos, y a T + 65 minutos con `email: "otra@example.com"` · Entonces devuelve 3, luego 2
+  (`r1`, creado antes de T + 5 minutos, ya no cuenta) y luego 1; y el `JSON.stringify` de la colección sigue igual a la copia
+  · **Respuesta:** issue.md §Respuestas RF-07 · P1 (cuenta los creados en la hora móvil previa, sea cual sea su resultado)
+  · **Verifica:** `capabase_core/test/tokens.test.ts` › «C19 · contar los tokens creados desde una hora»
+
+Camino de error: el 410 con M1 o M2 de C4, C5, C7, C8, C9, C11, C12, C14, C15, C17 y C18 (vencido, usado, de otro tipo,
+que no existe, anulado o de una empresa dada de baja), siempre sin efectos. No hay pantalla en esta RF: la Regla D no aplica.
+
+## 6. Riesgos y supuestos
+- **Riesgo de datos:** escribe en la base una colección nueva `tokens` (un `insert` por enlace; un `update` que marca
+  `usado` o `anulado`, irreversible: un token consumido o anulado no vuelve a valer). Borra registros de `tokens` en la
+  baja de una empresa, que ya es irreversible hoy (`deleteOrg`). No modifica datos existentes de otras colecciones.
+  Guarda el correo del destinatario (dato personal) mientras el registro exista; su borrado por vencimiento es la tarea
+  `limpieza` de la tanda B (Spec §1.7 RF-28). Sin escrituras al orquestador.
+- **Seguridad:** el token en claro solo sale en el valor de retorno y en el enlace (C2); el consumo es atómico (C6); un
+  token de otro tipo no abre otro flujo y no revela si existe (C7, C8: el mismo 410); un enlace nuevo deja sin valor
+  los anteriores (C14), así que un correo viejo filtrado no sirve; una empresa no puede anular la invitación de otra (C18).
+  El token y el enlace no van a logs ni a avisos a Sentry (skill `stack-app` §Sentry). Que el registro de `avisos` no
+  guarde el enlace es de RF-25 (Respuesta INT-1 · P7, `01-spec-RF-25.md` SÍ).
+- **Nivel esperado: alto.** Lo suben `capabase_core/src/auth/tokens.ts` (`src/auth/**`) y `capabase_core/src/engine/capabase.ts`
+  (`src/engine/**`), ambos en `riesgo.reglas_proyecto` de `factory.config.json` y en la skill `reglas-proyecto`. Ya es el
+  máximo; nunca auto-merge.
+- **S1** · Mensajes del 410: M2 es literal de `04-prompts-v0.md` líneas 121–122 (estado vencido de la invitación); M1 une
+  el estado vencido de verificación («Este enlace venció o ya se usó», línea 113) con «Pedir un enlace nuevo» (línea 117)
+  para cumplir «un mensaje que ofrece pedir otro» (RF-09) en el texto de la API (aceptado, `issue.md:35`).
+- **S2** · Vencimientos: 24 h (RF-06), 1 h (RF-07), 7 días (RF-08); el alta de operador, 24 h, sale del diseño §6 línea 176
+  (RF-14 no lo fija; la Respuesta RF-14 · BLOQUEADA, `issue.md:21`, dice «Vence en 24 horas» en el correo de alta).
+- **S3** · Rutas de los enlaces (`/acceso/verificar`, `/acceso/restablecer`, `/acceso/invitacion`, `/plataforma/alta`, parámetro `t`): diseño §6 líneas 177–178.
+- **S4** · Campos del registro (`id, tipo, hash, email, oid?, uid?, rol?, invitadoPor?, expira, usado?, creado`): diseño §3
+  línea 94, más `anulado?` para la anulación (Respuesta RF-09 · P5; el diseño no la tenía). `hash` en hexadecimal con
+  `sha256()` de `util/misc.ts:13` (se reutiliza, FA-125). El formato de fecha (ISO o milisegundos) lo elige el
+  constructor; los criterios lo leen con `new Date(...)`.
+- **S5** · Nombres de funciones en inglés (`createToken`, `consumeToken`, `readToken`, `listTokens`, `countTokens`,
+  `revokeTokens`, `deleteOrgTokens`, `tokenLink`), como `signToken` y `verifyToken` de `auth/auth.ts` (skill
+  `reglas-proyecto`: código en inglés); los valores de `tipo` y los campos son los del diseño §3 en español.
+- **S6** · `tokens` es global (diseño §3), no una colección por empresa: la lista blanca de RF-03 (b) no la alcanza
+  (`01-spec-RF-03.md` S1 nombra `jobs`, `catalog_items`, `org_audit`); C13 la acota a un módulo. Por eso `listTokens`,
+  `countTokens`, `revokeTokens` y `deleteOrgTokens` viven aquí: RF-07 (contar), RF-08 (pendientes y anular), RF-12
+  (contar pendientes), RF-14 (anular el recién creado) y la baja no abren la colección (diseño §6: «Base común … `auth/tokens.ts`»).
+- **S7** · Quien crea un token `verificacion` o `recuperacion` pasa el `uid` y el `oid` de la persona (RF-06, RF-07 y
+  `reset-link` de RF-08 lo crean para una persona que ya existe); `invitacion` lleva `oid`. Así `deleteOrgTokens` alcanza
+  todos los tokens de la empresa: por `oid`, y por `uid` los que no lo traigan (C16).
+- **S8** · `CAPABASE_APP_URL` se lee de `process.env` cada vez que se arma un enlace (así C10 lo cambia con `vi.stubEnv`).
+  Sin la variable, la Spec no fija la base del enlace y ningún criterio la mide (aceptado, `issue.md:35`; ver §8).
+- **S9** · Un token que no existe o de otro tipo responde el mismo 410 con el mensaje del `tipo` pedido, sin efectos:
+  así lo espera `01-spec-RF-07.md` S4 (aceptado, `issue.md:35`), no revela qué tokens existen y cabe en el «4xx» de
+  `01-spec-RF-06.md` C19.
+- **S10** · Las búsquedas por `email` y `oid` (anular al crear), por `oid`/`uid` (baja) y por `tipo`/`email` (contar) van
+  con el filtro de igualdad de RF-02 (`find({ tipo, email })`), no con un predicado `(t) => t.email === …`: lo exige
+  `01-spec-RF-02.md` S5 y su C11 lo mide sobre todo `capabase_core/src`. La búsqueda por `hash` también puede ir con
+  filtro; la condición de fecha de `countTokens` se aplica sobre lo que devuelve el filtro.
+- **S11** · (Corregido por la Respuesta RF-08 · P1, `issue.md:44`.) La anulación al crear una `invitacion` mira el correo y
+  el `oid`: dos invitaciones al mismo correo desde empresas distintas siguen vigentes las dos, y la segunda que se acepte
+  responde 409 en la ruta de RF-08 (RN-08). `verificacion`, `recuperacion` y `alta_operador` anulan por tipo y correo,
+  aunque traigan otro `oid` (C18, `rA` y `rB`).
+- **S12** · `POST auth/verify` se prueba con la cookie de Ana: vale tanto si RF-06 la deja pública como si exige sesión.
+- **S13** · Si la reescritura de `01-spec-RF-08.md` también toma las invitaciones en la baja (Respuesta RF-25 · P2), es la
+  misma llamada a `deleteOrgTokens` de C17: el constructor del bloque 4 deja una sola.
+- **S14** · `countTokens` recibe `desde` como `Date` y cuenta `creado` ≥ `desde`; RF-07 lo llama con su hora móvil
+  (`Date.now() − 1 h`) y decide el 3. Si la reescritura de `01-spec-RF-07.md` en paralelo nombra otra función o firma para
+  contar, el constructor del bloque 4 deja una sola en `auth/tokens.ts` (sin abrir `tokens` desde `cuentas/`, C13) y C19
+  se cumple con ella.
+- **S15** · El 502 de `POST plataforma/operators` cuando el correo falla (Respuesta RF-14 · P2, `issue.md:46`) anula el
+  token recién creado con `revokeTokens(store, { id })` (C15); no hace falta otra función.
+
+## 7. Preguntas abiertas
+Ninguna. Las cinco de la primera versión quedaron respondidas en `issue.md` §Respuestas (P4 por INT-1 · P7; P5 por
+RF-09 · P5; P1, P2 y P3 aceptando el supuesto: S1, S9 y S8). La segunda ronda precisó P5 (RF-08 · P1 → C18, S11) y sumó
+el conteo de RF-07 · P1 (C19, S14).
+
+## 8. Fuera de la Spec
+- Variable `CAPABASE_APP_URL` en `capabase_core/README.md` (lista de variables) y su valor por ambiente en Doppler: el
+  diseño §15 la lista; la Spec solo la nombra.
+- Qué base usa el enlace sin `CAPABASE_APP_URL` (desarrollo): ni la Spec ni el diseño lo dicen (S8).
+- Índice de expresión sobre `hash` en Postgres: RF-02 solo pide los de `orgId` y `email`.
+- La anulación al crear un enlace nuevo (Respuestas RF-09 · P5 y RF-08 · P1: por tipo y correo; la invitación, además por
+  empresa), el 410 de un token inexistente y el conteo por hora que incluye los anulados y fallidos (Respuesta RF-07 · P1)
+  son decisiones de `smorales-ia` en el issue, todavía sin línea en Spec §1.3 RF-07 / RF-09: conviene sumarlas a la Spec
+  (no lo hace esta tarea).
