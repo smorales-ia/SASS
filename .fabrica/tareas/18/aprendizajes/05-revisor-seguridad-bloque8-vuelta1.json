@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T21:55:00.000Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, FA-111, FA-135, FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base, muestras)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "§3 NO, §4, C5, C10, C12, C14, C18, C20, §6 riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Candado y diferencias spec/código", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Archivos (ninguno), Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "seccion": "sha probado", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "seccion": "RO-45, RO-86", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "seccion": "entrarComoOperador: flujo real por handlers, sin red", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una tanda, el diff que revisa el bloque sale del commit que cerró el bloque anterior, no de origin/<integración>...HEAD, que trae la tanda entera; el barrido de secretos y rutas sensibles sí va sobre toda la tanda.",
+      "sintoma": "git diff origin/dev...HEAD --stat dio 76 archivos y ~14.000 líneas (bloques 1-7 ya revisados); git diff abace8d...HEAD (cierre del bloque 7, 'feat: cierra el bloque 7/8') dio los 2 tests del bloque 8.",
+      "causa_raiz": "La referencia §Tanda dice que los informes de bloques anteriores no se tocan, pero la receta general del diff es contra la rama de integración; en el bloque de integración ambos diffs difieren en dos órdenes de magnitud.",
+      "solucion": "Dos comandos: `git log --oneline` para ubicar el commit de cierre del bloque anterior (mensaje «cierra el bloque k/n»), `git diff <ese>...HEAD --name-status` para lo propio del bloque, y `git diff origin/<integración>...HEAD --name-only | grep` de rutas sensibles para toda la tanda.",
+      "prevencion": "Anotar en el informe cuál fue la base del diff del bloque (sha y mensaje) para que el aprobador y el auditor sepan qué se leyó entero.",
+      "firma": "metodo/diff-por-bloque-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --stat ':(exclude).fabrica' | tail -1", "extracto": "76 files changed, 13996 insertions(+), 508 deletions(-)" },
+        { "comando": "git diff abace8d...HEAD --stat ':(exclude).fabrica'", "extracto": "integracion-consola.test.ts | 403 · integracion-cuentas.test.ts | 652 · 2 files changed, 1055 insertions(+)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un test que afirma el valor de una cabecera api-key no es un secreto expuesto si ese valor nace en el mismo archivo por vi.stubEnv con nombre de prueba; el barrido lo distingue por la declaración, no por la forma.",
+      "sintoma": "El grep de secretos sobre las líneas agregadas marcó `expect(c.headers.get(\"api-key\")).toBe(\"clave-falsa-de-prueba\")` y `authorization: Bearer ${init.bearer}`; ambos son valores de prueba o interpolaciones de un token recién creado por el motor doble.",
+      "causa_raiz": "Un patrón de secretos por forma (api-key, Bearer, token) da positivos en tests de correo y de sesión, que por definición manipulan esos campos.",
+      "solucion": "Para cada positivo: buscar en el mismo archivo la línea que declara el valor (vi.stubEnv / const) y confirmar que es un literal de prueba obvio (nombre con 'falsa', 'prueba', dominio .test) o un valor producido por el doble; solo entonces se descarta.",
+      "prevencion": "Excluir del grep los nombres que el propio test stubea (`vi.stubEnv(\"X\", …)`) y revisar a mano el resto, en vez de bajar la sensibilidad del patrón.",
+      "firma": "secretos/falso-positivo-stubenv-en-test",
+      "alcance": "plataforma:vitest",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 81, "extracto": "vi.stubEnv(\"BREVO_API_KEY\", \"clave-falsa-de-prueba\");" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 318, "extracto": "expect(c.headers.get(\"api-key\")).toBe(\"clave-falsa-de-prueba\");" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'vi.stubEnv(\"BREVO_API_KEY\"' <test> debe devolver la declaración del mismo literal que el expect; si el literal no está declarado en el archivo ni en un fixture de prueba, es hallazgo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Lista de comprobación para un bloque que solo agrega tests de integración: el doble de red se instala antes de crear el motor, la base vive en tmp o memoria, afterEach deshace stubs y borra carpetas, y ningún test lee process.env ni imprime.",
+      "sintoma": "Los dos tests cumplen los cuatro puntos: vi.stubGlobal('fetch') y vi.stubEnv antes de new Capabase; mkdtemp(os.tmpdir()) o MemoryStore; vi.unstubAllEnvs/unstubAllGlobals + fs.rm en afterEach; grep de console./process.env sin coincidencias.",
+      "causa_raiz": "Un test de integración que crea el motor antes de sustituir fetch o que usa dataDir fijo podría mandar un correo real o escribir fuera de tmp si una variable real estuviera en el entorno de la nube.",
+      "solucion": "Revisar el orden de las líneas de la función que arma el mundo (stub → motor) y el afterEach; grep -n 'console\\.|process\\.env|\\.data/|idea_base' sobre los tests.",
+      "prevencion": "Hacer esta lista parte fija de la revisión de seguridad cuando §4 solo trae tests.",
+      "firma": "tests/integracion-sin-red-ni-disco-real",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-45", "RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 89, "extracto": "vi.stubGlobal(\"fetch\", vi.fn(async (url, init) => { llamadas.push(...); return new Response(...) }))" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 99, "extracto": "const app = new Capabase({ pack, dataDir: tmp, storage: new LocalStorage(path.join(tmp, \"f\")), gateway: new LocalGateway(), secret: \"s\", demo: false });" },
+        { "ruta": "capabase_core/test/integracion-consola.test.ts", "linea": 103, "extracto": "const store = new MemoryStore();" },
+        { "comando": "grep -n -iE 'console\\.(log|error|warn)|process\\.env|idea_base|muestras|\\.data/' capabase_core/test/integracion-*.test.ts", "extracto": "(sin coincidencias)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada test nuevo que haga `new Capabase(`: la línea de `vi.stubGlobal(\"fetch\"` debe tener número menor dentro de la misma función; y debe existir `vi.unstubAllGlobals()` en un afterEach.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

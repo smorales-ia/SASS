@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T20:00:00Z",
+  "paso": "revision",
+  "issue": 18,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "Alcance y §4", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

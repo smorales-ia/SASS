@@ -1,0 +1,3 @@
+{ "revisor": "codigo", "veredicto": "aprobado", "hallazgos": [
+ { "severidad": "baja", "archivo": "capabase_core/test/integracion-cuentas.test.ts", "linea": 477, "detalle": "Esperas fijas de 50 ms (también en lineas 538 y integracion-consola.test.ts:336) para comprobar que un correo no salió; funcionan pero pueden ser frágiles.", "sugerencia": "Opcional: vaciar la cola con vi.waitFor o con un ayudante común en lugar de un setTimeout fijo." }
+] }

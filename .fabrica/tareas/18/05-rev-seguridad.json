@@ -1,0 +1,23 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [],
+  "alcance": {
+    "tarea": 18,
+    "bloque": "8/8 · integración (INT-1)",
+    "vuelta": 1,
+    "diff_revisado": "git diff abace8d...HEAD ':(exclude).fabrica' (cierre del bloque 7 → HEAD): capabase_core/test/integracion-cuentas.test.ts (+652) y capabase_core/test/integracion-consola.test.ts (+403); capabase_core/src/api/rutas.ts (§4, condicional) no se tocó",
+    "gate": "04-gate.json sha 43efc0b = commit de los tests; git diff 43efc0b..HEAD --name-only solo trae .fabrica/",
+    "verificado": [
+      "Secretos: ningún valor real en código, tests, informes ni capturas del bloque; los únicos valores con forma de credencial son de prueba y nacen en el mismo archivo (vi.stubEnv BREVO_API_KEY en integracion-cuentas.test.ts:81 e integracion-consola.test.ts:85; secret: \"s\" en :99 y :104; contraseñas secretaNNN / clave-nueva-N; correos @prueba.test). Ningún .env* agregado.",
+      "Red: fetch sustituido con vi.stubGlobal antes de new Capabase (cuentas :89-95 y :99; consola :93-99 y :104); vi.unstubAllGlobals en afterEach; el ayudante entrarComoOperador (test/ayudantes/operador.ts) pasa por los handlers sin red.",
+      "Datos: FileStore en fs.mkdtemp(os.tmpdir()) (cuentas :97) o MemoryStore (consola :103); carpetas borradas en afterEach (:217 / :136). Sin IDs de base fijos ni variables de ambiente reales (CAPABASE_* y CORREO_* se stubean vacías o con valores de prueba; vi.unstubAllEnvs). Sin .data/, idea_base/ ni muestras/.",
+      "Fugas: los tests miden que los tokens no quedan en claro en disco ni en respuestas (C5 :345-357, C14 :262-266, C18 :289-294, C20 :355-358) y que la consola rechaza cookie y Bearer de una sesión de empresa en las 22 rutas con sesion (C12 :154-169). Sin console.* ni lectura de process.env en los tests.",
+      "Permisos de la factory: el diff de toda la tanda no toca .claude/, .github/, hooks ni *.check.mjs.",
+      "Adjuntos (FA-147): el pedido no trae adjuntos (01-spec.md:79); no existe <T>/adjuntos/. Los informes 02 y 03 solo nombran datos inventados."
+    ],
+    "notas": [
+      "C12 toma el token de Ana del valor de la cookie de sesión (consola :143) y lo manda como Authorization: Bearer; el servidor responde 401 en las 44 llamadas, así que es una comprobación a favor, no un hueco. El constructor lo anota como desvío de redacción de la spec (03-construccion.md), no de código."
+    ]
+  }
+}
