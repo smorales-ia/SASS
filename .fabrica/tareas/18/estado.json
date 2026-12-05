@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 7/8 «consola y soporte»",
-    "desde": "2026-12-05T20:16:41.635Z",
-    "ultima": "2026-12-05T20:16:41.635Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -363,6 +359,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 7/8 «consola y soporte»",
       "fecha": "2026-12-05T20:16:41.635Z",
       "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T20:17:14.901Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
     }
   ],
   "tanda": {
