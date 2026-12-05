@@ -1,0 +1,102 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T20:35:00.000Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, FA-111, FA-135, FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-14 §3, §5 C13-C17, C22-C24, §6 S2 y S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2) y Desvíos (versionAlta)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "seccion": "sha probado", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "seccion": "la vuelta 1: hallazgos a cerrar o arrastrar", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "seccion": "pendiente y descarte de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45, RO-86 (únicas RO que nombran datos)", "util": "parcial" },
+      { "ruta": "capabase_core/src/auth/auth.ts", "seccion": "signToken/verifyToken: el payload se serializa entero, así que un claim nuevo (alta) viaja firmado", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cuando un hallazgo media de una vuelta anterior fue descartado por el aprobador con razón escrita y verificada, ¿el revisor lo vuelve a poner como media (y fuerza otro descarte) o lo baja a seguimiento?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/agents/revisor-seguridad.md"],
+        "respuesta_hallada_en": "No está escrito. Apliqué: contrastar la razón con el disco (FA-111) y, si es verdadera, dejarlo como baja de seguimiento con la referencia al descarte, para que viaje a los Pendientes del PR sin forzar otra vuelta."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El fix de la sesión ligada al alta (versionAlta en el token firmado y comparada en sesion()) cierra el hallazgo de la vuelta 1; se verificó que el claim sobrevive a la firma leyendo signToken/verifyToken.",
+      "sintoma": "Vuelta 1: una cookie emitida antes de desactivar volvía a valer tras un re-alta del mismo correo porque el registro reusaba su id y la sesión solo llevaba uid, oid y exp.",
+      "causa_raiz": "Sesión firmada sin estado que vale «mientras el registro esté activo»; el re-alta reactiva el mismo registro.",
+      "solucion": "Entero `versionAlta` en el registro (1 al insertar, +1 en el update del desactivado), en el payload de la sesión (`alta`) y exigido en `sesion()` con comparación estricta; un token sin el claim también cae en 401.",
+      "prevencion": "Al revisar un fix de sesión firmada, leer la función que firma y la que verifica: si serializa el payload entero, cualquier claim nuevo viaja protegido; si elige campos, el claim se pierde y el fix es ilusorio.",
+      "firma": "api/sesion-firmada-invalida-al-cambiar-credencial",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 208, "extracto": "if (previo) await this.col.update(previo.id, (x) => void Object.assign(x, datos, { versionAlta: (x.versionAlta ?? 0) + 1 }));" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 272, "extracto": "const payload = { uid: op.id, oid: PLATAFORMA, exp: Date.now() + SESION_OPERADOR_S * 1000, alta: op.versionAlta ?? 0 };" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 283, "extracto": "if (!p || !op?.activo || p.alta !== (op.versionAlta ?? 0)) throw new HttpError(401, M_SESION);" },
+        { "ruta": "capabase_core/src/auth/auth.ts", "linea": 36, "extracto": "const body = b64url(JSON.stringify(payload));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test permanente propuesto en el informe (desactivar → reinvitar → alta → cookie vieja 401 M5); hoy solo existió como caso temporal borrado.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un fix de seguridad pedido por el aprobador con «caso temporal borrado después» queda sin prueba permanente porque el candado del constructor no abre los tests de la etapa 2.",
+      "sintoma": "El pendiente de la vuelta 1 se verificó con `tmp-realta-operador.test.ts`, borrado por CE1; ningún Cn ni test del diff mide hoy la regresión.",
+      "causa_raiz": "El aprobador pide la evidencia como caso temporal para no violar CE1 ni el candado; nadie tiene el encargo de volverlo permanente.",
+      "solucion": "Hallazgo baja: que el probador-rojo de INT-1 sume el caso; anotarlo en Pendientes del PR.",
+      "prevencion": "Cuando un pendiente del aprobador nace de un hallazgo de seguridad, el aprobador debería además dejar un pendiente para el probador-rojo del siguiente bloque (o de INT-1) con el test permanente, no solo el caso temporal.",
+      "firma": "factory/fix-seguridad-sin-test-permanente",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "linea": 6, "extracto": "un caso temporal de vitest (…) con su salida en 03-construccion.md y borrado después (no entra al diff: CE1)" },
+        { "ruta": ".fabrica/tareas/18/03-construccion.md", "linea": 60, "extracto": "Caso temporal de vitest (`capabase_core/test/tmp-realta-operador.test.ts`, borrado después: no está en el diff)" },
+        { "comando": "ls capabase_core/test/ | grep -i tmp", "extracto": "sin tmp" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111 evitó repetir un hallazgo ya decidido: el descarte del aprobador sobre x-forwarded-for se contrastó con origin/dev y resultó verdadero; quedó como seguimiento baja.",
+      "sintoma": "El hallazgo media de la vuelta 1 seguía siendo cierto en el código, pero el aprobador lo descartó como preexistente.",
+      "solucion": "`git show origin/dev:capabase_core/src/api/handler.ts | grep -n x-forwarded-for` → línea 60 con el mismo `split(\",\")[0]`; se baja a seguimiento con referencia al descarte.",
+      "prevencion": "Antes de reabrir un hallazgo descartado, contrastar la razón con el disco; si es verdadera, arrastrarlo como baja para que llegue al PR sin forzar otra vuelta.",
+      "firma": "metodo/descarte-del-aprobador-contrastado",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git show origin/dev:capabase_core/src/api/handler.ts | grep -n x-forwarded-for", "extracto": "60:      const ip = req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"\";" },
+        { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "linea": 12 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep anterior sobre la rama de integración.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

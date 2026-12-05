@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T20:30:00Z",
+  "paso": "revision",
+  "issue": 18,
+  "vuelta": 2,
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": []
+}
