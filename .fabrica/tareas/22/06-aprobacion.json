@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/historial-cobros.test.ts:192 — RF-22 · C7: decodificar el cuerpo como UTF-8 (`.toString(\"utf8\")` o `await res.text()`) en vez de `.toString(\"latin1\")`; el handler responde `application/json; charset=utf-8` (capabase_core/src/api/handler.ts:25) con el cuerpo exacto que fija la spec C7 «{\"error\":\"Tu rol no permite esta acción\"}», y en latin1 la «ó» llega como «Ã³»; el resto del caso (403, sin cob_a1, F-1001 ni %PDF-) no cambia — verifica: `grep -n 'latin1' capabase_core/test/historial-cobros.test.ts` vacío y `pnpm --filter @capabase/core exec vitest run test/historial-cobros.test.ts` con 9 de 9 en verde (C7 recorre editor, lector y soporte)"
+  ],
+  "descartes": []
+}
