@@ -2,7 +2,7 @@
   "id": "22",
   "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
   "rama": "fabrica/22-capa-estructural-b-cobro",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -330,6 +330,12 @@
       "resultado": "verde",
       "fecha": "2026-12-06T19:01:00.553Z",
       "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-06T19:06:12.851Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
     }
   ],
   "tanda": {
@@ -515,7 +521,7 @@
           "RF-33"
         ],
         "base": false,
-        "etapa": "revision",
+        "etapa": "aprobacion",
         "resultado": null,
         "vueltas": 2,
         "causa": null,

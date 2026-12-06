@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 253,
+      "detalle": "La línea de `GET team` quedó sin espacio tras los dos puntos (`\"GET team\":async`); el resto del archivo usa `\": async\"`. Es un cambio de formato accidental sobre una línea que la tarea no debía tocar.",
+      "sugerencia": "Restaurar `\"GET team\": async ({ s }) => json(await app.team(s)),`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/bienvenida/secuencia.ts",
+      "linea": 50,
+      "detalle": "`diaEnSantiago` es la cuarta copia de la misma función (avisos/contrasena.ts:10, cobro/morosidad.ts:74, cobro/mercadopago.ts:251). Ya estaba anotada por el constructor como fuera de alcance (FA-128); el patrón existía antes del bloque.",
+      "sugerencia": "En un cambio aparte, exportar una sola vez desde `capabase_core/src/util/chile.ts` y reemplazar las cuatro copias."
+    }
+  ]
+}

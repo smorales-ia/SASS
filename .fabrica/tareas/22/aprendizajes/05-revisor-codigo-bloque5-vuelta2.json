@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 22,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T19:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "Una utilidad privada copiada en cada módulo (diaEnSantiago, ya cuatro veces) se detecta con grep del nombre y conviene exportarla desde util/chile.ts.",
+      "sintoma": "grep de `diaEnSantiago` en capabase_core/src da cuatro definiciones locales.",
+      "causa_raiz": "Cada bloque de la tanda copia la función privada del bloque anterior en vez de exportarla.",
+      "solucion": "Exportarla una sola vez desde util/chile.ts y reemplazar las copias en un cambio aparte.",
+      "firma": "reutilizacion/util-privada-copiada",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rn diaEnSantiago capabase_core/src", "extracto": "4 definiciones function diaEnSantiago en contrasena.ts, morosidad.ts, mercadopago.ts, secuencia.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
