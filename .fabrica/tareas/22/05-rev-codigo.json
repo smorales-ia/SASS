@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 81,
+      "detalle": "La variable `importe` solo renombra `ev.monto` y su comentario repite lo que dice la cabecera; se lee como código sobrante.",
+      "sugerencia": "Usar `formatNumber(ev.monto)` directo y dejar el comentario sobre la línea del aviso."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 7,
+      "detalle": "El párrafo de la cabecera queda cortado a mitad de frase («Como el registro va» en la línea 9) por un salto de línea de más.",
+      "sugerencia": "Reflujar el párrafo de las líneas 7 a 11."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 64,
+      "detalle": "`registrar` deduplica con `get` antes de `insert` porque `MemoryStore.insert` no lanza «Duplicado»; con MemoryStore dos llamadas simultáneas pasan ambas el `get`. Producción (FileStore y PostgresStore) sí queda cubierta por el catch de «Duplicado». El constructor ya lo anotó como fuera de alcance.",
+      "sugerencia": "Alinear `MemoryStore.insert` en una tarea propia, como dice 03-construccion.md; no se toca aquí."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 164,
+      "detalle": "`req.headers.forEach((v, k) => void (cabeceras[k.toLowerCase()] = v))` usa `void` para tapar el valor de una asignación; es poco claro (los nombres de cabecera ya vienen en minúsculas).",
+      "sugerencia": "Reemplazar por `const cabeceras = Object.fromEntries(req.headers)`, que además deja las claves en minúsculas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cuentas.test.ts",
+      "linea": 1,
+      "detalle": "Archivo tocado por el commit de la etapa 2 (e625c00, `test(...)`, correcto frente al candado) pero ausente de §4 del bloque; CE1 lo marcará.",
+      "sugerencia": "El director lo suma a la reserva y a la lista de archivos del bloque, como anota 03-construccion.md."
+    }
+  ]
+}
