@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T18:00:00Z",
+  "paso": "pruebas-bloque-4",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad.test.ts", "seccion": "molde con import dinámico y mundo()", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-consola.test.ts", "seccion": "C12", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "init, purgeExpired", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Con el reloj del motor igual al ahora de las pruebas, la corrida del arranque deja el candado y las tareas del caso salen saltadas; el reloj del motor va en otro día.",
+      "sintoma": "La spec fija ahora=2026-11-20 en C22 y el arranque corre las diarias con el reloj del motor; chocarían en el candado.",
+      "solucion": "Pruebas de cuerpos: reloj del motor en 2026-10-01 y CAPABASE_DIAS_PRUEBA=400; pruebas de ruta y arranque: reloj en 2026-11-20.",
+      "firma": "tests/reloj-motor-vs-candado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run test/tareas.test.ts test/integracion-consola.test.ts",
+          "extracto": "Test Files 2 failed (2) · Tests 25 failed | 6 passed (31)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una aserción de ausencia como C9 (404 sin el secreto) ya pasa hoy; hace falta el gemelo de presencia (con el secreto, 200) para que quede en rojo.",
+      "firma": "tests/gemelo-de-presencia",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run test/tareas.test.ts -t C9",
+          "extracto": "AssertionError: valor undefined: expected 401 to be 404"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
