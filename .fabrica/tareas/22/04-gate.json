@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "9b4fc68d07508d597cc5782b9112710fb01c66cd",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico ni capausuario_nicho_juridico (pnpm -r typecheck, código 0)." },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en ambos nichos (código 0)." },
+    { "nombre": "test", "ok": false, "resumen": "508/510 pasan; 2 fallan: C7 en capabase_core/test/cobro-manual.test.ts:254 (el editor recibe un aviso «Ingreso de soporte»); C10 en capabase_core/test/integracion-cuentas.test.ts:490 (RUTAS trae 3 rutas cobro/:proveedor/* que la prueba no espera)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "931 pruebas: 905 pasan, 0 fallan, 26 omitidas (código 0)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores, 159 avisos (tamaño de agentes de la fábrica, no cuentan)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos; spec-mapa al día." },
+    { "nombre": "build", "ok": true, "resumen": "build de ambos nichos terminó sin error (código 0)." }
+  ],
+  "fecha": "2026-12-06T03:41:02Z"
+}

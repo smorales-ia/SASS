@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-06T03:41:02Z",
+  "paso": "gate-bloque-1",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-18 · §4 y §5 (C1–C27)", "util": "parcial" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-135, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El paso test del gate del bloque 1 falla: 2 de 510 pruebas de capabase_core.",
+      "sintoma": "pnpm run test (TZ=UTC) termina con «Tests 2 failed | 508 passed (510)» y ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL.",
+      "causa_raiz": "C10 (integracion-cuentas): RUTAS suma GET/POST cobro/:proveedor/* del bloque 1 y la lista esperada de la prueba no las trae. C7 (cobro-manual): el editor recibe un aviso «Ingreso de soporte en tu cuenta». No se verificó cuál cambio lo produce.",
+      "solucion": "Lo corrige el constructor del bloque 1: ajustar la lista de rutas de integracion-cuentas (si el bloque la cambia a propósito) y revisar el destinatario del aviso de soporte en cobro-manual.",
+      "prevencion": "Correr test (no solo typecheck) antes de cerrar la vuelta del constructor.",
+      "firma": "tests/rojo-rutas-cobro-y-avisos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-36"],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-cuentas.test.ts",
+          "linea": 490,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/integracion-cuentas.test.ts > INT-1 > C10 · RUTAS trae las rutas de toda la tanda con su marca. AssertionError: expected [ 'GET auth/invitation/:token', …(13) ] to deeply equal [ 'GET auth/invitation/:token', …(10) ]; + GET cobro/:proveedor/vuelta"
+        },
+        {
+          "ruta": "capabase_core/test/cobro-manual.test.ts",
+          "linea": 254,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/cobro-manual.test.ts > RF-20 · cobro manual > C7 · solo un admin contrata. AssertionError: editor: expected \"vi.fn()\" to not be called at all, but actually been called 1 times (asunto «Ingreso de soporte en tu cuenta»)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "TZ=UTC pnpm --filter @capabase/core exec vitest run integracion-cuentas cobro-manual",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}
