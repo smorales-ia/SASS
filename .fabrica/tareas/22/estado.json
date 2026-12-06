@@ -2,7 +2,7 @@
   "id": "22",
   "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
   "rama": "fabrica/22-capa-estructural-b-cobro",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -420,10 +420,16 @@
       "resultado": "PASA",
       "fecha": "2026-12-06T21:44:42.777Z",
       "sesion": "cse_012gisQMHn6jjtT8o42HZ1RR"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/23",
+      "fecha": "2026-12-06T21:48:16.516Z",
+      "sesion": "cse_012gisQMHn6jjtT8o42HZ1RR"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-18",
       "RF-19",
