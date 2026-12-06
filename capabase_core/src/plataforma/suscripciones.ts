@@ -7,7 +7,7 @@
  * Una empresa tiene una sola suscripción: su id sale de la empresa, así dos lecturas a la vez (o dos servidores) que la
  * crean chocan en el mismo id y la segunda lee la que quedó. Leer no escribe el estado: lo cambian las acciones del
  * operador desde la consola (suspender, reactivar, cambiar plan, extender la prueba; RF-16), con los métodos de abajo, y
- * el cobro (otra tarea).
+ * el cobro (pago confirmado o rechazado desde `cobro/aplicar.ts`, plan pedido al contratar; RF-18, RF-20).
  */
 import type { Store } from "../store/store";
 import type { MotivoSuspension, Suscripcion } from "../types";
@@ -29,6 +29,16 @@ function planPrueba(): string {
 }
 
 const idDe = (orgId: string) => `sus_${orgId}`;
+
+/** El mismo día y hora UTC del mes siguiente; si ese día no existe, el último día de ese mes */
+function unMesDespues(d: Date): Date {
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  const ultimo = new Date(Date.UTC(y, m + 2, 0)).getUTCDate();
+  const r = new Date(d.getTime());
+  r.setUTCFullYear(y, m + 1, Math.min(d.getUTCDate(), ultimo));
+  return r;
+}
 
 export class Suscripciones {
   /** Creaciones en curso por empresa en este proceso: dos lecturas a la vez esperan la misma */
@@ -101,6 +111,53 @@ export class Suscripciones {
       if (x.estado !== "prueba") throw new HttpError(409, "Solo se puede extender una cuenta en prueba");
       x.pruebaHasta = sumar(x.pruebaHasta);
       x.periodoFin = sumar(x.periodoFin);
+    });
+  }
+
+  // ───────────── cobro (RF-18, RF-20): también aquí la regla y el cambio van en un solo `update` ─────────────
+
+  /**
+   * Pago confirmado por `proveedorId` (lo llama solo `cobro/aplicar.ts`). Período nuevo de un mes calendario desde el
+   * instante `ahora` (respuesta RF-18 · P1); con `manual`, desde el más tardío entre `ahora` y el fin vigente (en prueba,
+   * `pruebaHasta`). Anota el proveedor, pasa `planProximo` a `planId` y deja la cuenta `activa`, salvo que la haya
+   * suspendido el operador: esa suspensión manda (respuesta RF-18 · P3). Devuelve el motivo de la suspensión de la que salió.
+   */
+  async pagoConfirmado(orgId: string, proveedorId: string, ahora: Date): Promise<{ sus: Suscripcion; salioDe?: MotivoSuspension }> {
+    let salioDe: MotivoSuspension | undefined;
+    const sus = await this.cambiar(orgId, (x) => {
+      const finVigente = Date.parse(x.estado === "prueba" ? x.pruebaHasta : x.periodoFin);
+      const inicio = proveedorId === "manual" && finVigente > ahora.getTime() ? new Date(finVigente) : ahora;
+      x.periodoInicio = inicio.toISOString();
+      x.periodoFin = unMesDespues(inicio).toISOString();
+      x.proveedor = proveedorId;
+      if (x.planProximo) {
+        x.planId = x.planProximo;
+        delete x.planProximo;
+      }
+      if (x.estado === "suspendida" && x.suspendidaPor === "operador") return;
+      if (x.estado === "suspendida") salioDe = x.suspendidaPor;
+      x.estado = "activa";
+      delete x.suspendidaPor;
+    });
+    return { sus, salioDe };
+  }
+
+  /** Pago rechazado: la cuenta queda `pago_pendiente`; una `suspendida` no cambia (respuesta RF-18 · P3). `null` si no cambió */
+  async pagoRechazado(orgId: string): Promise<Suscripcion | null> {
+    let cambio = false;
+    const sus = await this.cambiar(orgId, (x) => {
+      if (x.estado === "suspendida") return;
+      x.estado = "pago_pendiente";
+      cambio = true;
+    });
+    return cambio ? sus : null;
+  }
+
+  /** El plan pedido al contratar (RF-20); si es el plan actual, la suscripción queda sin `planProximo` */
+  async fijarPlanProximo(orgId: string, planId: string): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      if (planId === x.planId) delete x.planProximo;
+      else x.planProximo = planId;
     });
   }
 

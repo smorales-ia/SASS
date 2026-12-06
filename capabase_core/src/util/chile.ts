@@ -268,6 +268,14 @@ export function formatDateLong(isoDate: string | null | undefined): string {
   return `${+m[3]} de ${MONTHS[+m[2] - 1]} de ${m[1]}`;
 }
 
+/** Período "2026-12" → "diciembre de 2026"; un texto que no es AAAA-MM vuelve tal cual */
+export function formatMonthLong(periodo: string | null | undefined): string {
+  if (!periodo) return "";
+  const m = periodo.match(/^(\d{4})-(\d{2})$/);
+  if (!m || +m[2] < 1 || +m[2] > 12) return periodo;
+  return `${MONTHS[+m[2] - 1]} de ${m[1]}`;
+}
+
 /** "2026-01-23" → "veintitrés de enero de dos mil veintiséis" */
 export function formatDateWords(isoDate: string | null | undefined): string {
   if (!isoDate) return "";

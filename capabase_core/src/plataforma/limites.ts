@@ -53,6 +53,14 @@ export async function exigirCupoTrabajos(deps: DepsLimites, orgId: string): Prom
   }
 }
 
+/**
+ * Regla de miembros para pasar a un plan (contratar, RF-20; cambiar de plan, RF-24): 409 si el plan admite menos
+ * personas que las que la empresa tiene hoy, contando las invitaciones pendientes (respuesta RF-20 · P1)
+ */
+export async function exigirMiembrosParaPlan(store: Store, orgId: string, plan: Pick<Plan, "limites">): Promise<void> {
+  if (plan.limites.miembros < (await miembrosDe(store, orgId))) throw new HttpError(409, "Quita personas antes de cambiar a este plan");
+}
+
 /** 402 `limite_miembros` si personas + invitaciones pendientes ya suman `miembros` */
 export async function exigirCupoMiembros(deps: DepsLimites, orgId: string): Promise<void> {
   const limites = await limitesDe(deps, orgId);

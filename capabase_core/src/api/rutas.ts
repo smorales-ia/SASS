@@ -33,9 +33,16 @@ export const RUTAS: Ruta[] = [
   pub("GET", "auth/invitation/:token"),
   pub("POST", "auth/invitation/:token/accept"),
   pub("GET", "plans"),
+  // cobro (RF-18): la notificación del proveedor y la vuelta del navegador desde la pasarela, sin sesión ni origen
+  pub("POST", "cobro/:proveedor/notificacion"),
+  pub("GET", "cobro/:proveedor/vuelta"),
+  pub("POST", "cobro/:proveedor/vuelta"),
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("GET", "account"),
+  emp("POST", "account/subscribe"),
+  emp("GET", "account/billing-profile"),
+  emp("PUT", "account/billing-profile"),
   emp("POST", "auth/verify/resend"),
   emp("PATCH", "auth/profile"),
   emp("POST", "auth/password"),

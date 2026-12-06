@@ -13,7 +13,7 @@ import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
 import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
 import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../plataforma/operadores";
-import type { AccionEmpresa } from "../plataforma/acciones";
+import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
@@ -108,6 +108,18 @@ function tokenDe(req: Request, cookie: string): string | null {
 export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PATCH: Handler; PUT: Handler; DELETE: Handler } {
   const COOKIE = sessionCookieName(app.pack.id);
 
+  /** Las rutas `cobro/:proveedor/*` existen solo para el proveedor elegido, y nunca para `manual`: si no, 404 */
+  const proveedorDeRuta = (id: string) => {
+    const elegido = app.cobro.proveedor;
+    if (id !== elegido.id || elegido.id === "manual") throw new HttpError(404, "Ruta no encontrada");
+    return elegido;
+  };
+  /** Vuelta del navegador desde la pasarela: a la pantalla del plan, sin cambiar nada (lo confirma la notificación) */
+  const vueltaDePago = (id: string) => {
+    proveedorDeRuta(id);
+    return new Response(null, { status: 303, headers: { Location: enlaceApp(`${PANTALLA_PLAN}?pago=confirmando`), "Cache-Control": "no-store" } });
+  };
+
   // ── públicas (las de `RUTAS` con `sesion: false`) ──
   const publicas: Record<string, Accion<Peticion>> = {
     "GET health": () => json({ ok: true, pack: app.pack.id, ai: app.gateway.provider }),
@@ -143,6 +155,18 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados
     "GET plans": async () => json({ items: await planesVisibles(app.store) }),
+    // Notificación del proveedor de cobro (RF-18): la valida y consulta su adaptador; lo que confirma se aplica una vez.
+    // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
+    "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {
+      const proveedor = proveedorDeRuta(p.proveedor);
+      const cabeceras: Record<string, string> = {};
+      req.headers.forEach((v, k) => void (cabeceras[k.toLowerCase()] = v));
+      const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo: await req.text() });
+      await app.cobro.aplicar(proveedor.id, eventos);
+      return json({ ok: true });
+    },
+    "GET cobro/:proveedor/vuelta": ({ p }) => vueltaDePago(p.proveedor),
+    "POST cobro/:proveedor/vuelta": ({ p }) => vueltaDePago(p.proveedor),
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
@@ -158,6 +182,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   const conSesion: Record<string, Accion<ConSesion>> = {
     "GET auth/me": ({ s }) => json(s),
     "GET account": async ({ s }) => json(await app.account(s)),
+    "POST account/subscribe": async ({ req, s }) => json(await app.subscribe(s, await body(req))),
+    "GET account/billing-profile": async ({ s }) => json(await app.billingProfile(s)),
+    "PUT account/billing-profile": async ({ req, s }) => json(await app.saveBillingProfile(s, await body(req))),
     "POST auth/verify/resend": async ({ s }) => (await app.verificacion.reenviar(s), json({ ok: true })),
     "PATCH auth/profile": async ({ req, s, sid }) => json(await app.updateProfile(s, await body(req), sid)),
     "POST auth/password": async ({ req, s, sid }) => {

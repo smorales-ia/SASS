@@ -455,6 +455,8 @@ export interface Org {
   packId: string;
   settings: OrgSettings;
   createdAt: string;
+  /** Datos de facturación (RF-19): solo en el registro de `orgs`; ninguna sesión los entrega (`cuentas/facturacion.ts`) */
+  perfilFacturacion?: PerfilFacturacion;
 }
 
 export interface OrgSettings {
@@ -587,6 +589,10 @@ export interface Suscripcion {
   periodoFin: string;
   /** Solo con `estado` suspendida */
   suspendidaPor?: MotivoSuspension;
+  /** Proveedor de cobro que confirmó el último pago (RF-18); sin valor se lee `manual` (RN-09) */
+  proveedor?: string;
+  /** Plan pedido al contratar (RF-20): pasa a `planId` cuando se confirma el pago */
+  planProximo?: string;
 }
 
 /** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */
@@ -632,6 +638,8 @@ export interface Cobro {
   /** Id del operador que lo registró */
   registradoPor?: string;
   factura?: { folio: string; archivo: string };
+  /** Id del pago en el proveedor de cobro (RF-18) */
+  idExterno?: string;
 }
 
 /** Un registro de la bitácora de plataforma (RN-04): ids, nunca correos ni nombres de personas de una empresa */
@@ -666,8 +674,15 @@ export interface EmpresaResumen {
   alta: string;
 }
 
-/** Perfil de facturación de una empresa (lo escribe RF-19; la consola solo lo lee) */
-export type PerfilFacturacion = Record<string, string>;
+/** Perfil de facturación de una empresa (lo escribe RF-19 en `orgs`; la consola solo lo lee). Campo sin dato: `""` */
+export interface PerfilFacturacion {
+  razonSocial: string;
+  rut: string;
+  giro: string;
+  direccion: string;
+  comuna: string;
+  correoFacturacion: string;
+}
 
 /** Un aviso como lo ve el operador: el registro del envío, nunca su asunto ni su cuerpo */
 export interface AvisoConsola {
