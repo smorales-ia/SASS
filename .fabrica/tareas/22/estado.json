@@ -2,8 +2,8 @@
   "id": "22",
   "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
   "rama": "fabrica/22-capa-estructural-b-cobro",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -276,6 +276,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-06T18:19:27.874Z",
       "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T18:20:57.300Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/6 «bienvenida»: empieza",
+      "fecha": "2026-12-06T18:20:57.312Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
     }
   ],
   "tanda": {
@@ -294,7 +306,7 @@
       "RF-33",
       "INT-1"
     ],
-    "bloque_actual": 4,
+    "bloque_actual": 5,
     "bloques": [
       {
         "k": 1,
@@ -429,8 +441,8 @@
           "RF-28"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 1,
         "causa": null,
         "commit": null,
@@ -461,12 +473,33 @@
           "RF-33"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/bienvenida/estado.ts",
+          "capabase_core/src/bienvenida/muestra.ts",
+          "capabase_core/src/bienvenida/secuencia.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-bienvenida.ts",
+          "capabase_core/test/aislamiento/casos-muestra.ts",
+          "capabase_core/test/bienvenida-secuencia.test.ts",
+          "capabase_core/test/bienvenida.test.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/muestra.test.ts",
+          "capabase_core/test/verificacion.test.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/tests/muestra.test.ts"
+        ]
       },
       {
         "k": 6,

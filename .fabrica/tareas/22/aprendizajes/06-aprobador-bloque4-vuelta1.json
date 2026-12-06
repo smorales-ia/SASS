@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T18:30:00Z",
+  "paso": "aprobacion-bloque-4",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§3, §4, §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "RUTA_TAREAS antes de exigirIp", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Bloque 4 listo en la vuelta 1: gate verde en el mismo sha que HEAD (sin código posterior), dos revisores aprobados solo con bajas y C1–C28 visibles en el diff; 31/31 repetido por el aprobador.",
+      "sintoma": "El revisor de seguridad dejó dos bajas para «Pendientes» del PR: el Bearer de POST plataforma/tareas sin límite de intentos y GET health esperando whenReady() mientras corren las diarias del arranque (cobros con proveedor real consulta la red).",
+      "causa_raiz": "Son consecuencias de las respuestas RF-28 · P1 y P4 (ruta fuera de la lista de IP; diarias esperadas en init()), no defectos del constructor.",
+      "solucion": "Quedan como deuda baja; el director las lleva a «Pendientes» del PR (largo mínimo de CAPABASE_CRON_SECRET; espera inicial del chequeo de salud en Railway o decisión del responsable sobre health antes de whenReady()).",
+      "prevencion": "Una spec que mete trabajo con red dentro de init() debería decir qué pasa con el chequeo de salud del despliegue.",
+      "firma": "arranque/health-espera-tareas-del-arranque",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 302, "extracto": "await this.tareas.correr(new Date(), { solo: \"diarias\" }).catch(" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 437, "extracto": "if (ruta && claveRuta(ruta.ruta) === RUTA_TAREAS) return await operadorSinSesion[RUTA_TAREAS](pet);" },
+        { "comando": "TZ=UTC pnpm exec vitest run test/tareas.test.ts test/integracion-consola.test.ts", "extracto": "Tests  31 passed (31)" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'whenReady' capabase_core/src/api/handler.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
