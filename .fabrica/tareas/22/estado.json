@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 4/6 «tareas programadas»",
-    "desde": "2026-12-06T17:42:29.027Z",
-    "ultima": "2026-12-06T17:42:29.027Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -250,6 +246,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 4/6 «tareas programadas»",
       "fecha": "2026-12-06T17:42:29.027Z",
       "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-06T17:52:59.073Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
     }
   ],
   "tanda": {
