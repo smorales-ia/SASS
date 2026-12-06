@@ -9,6 +9,7 @@ import { s3StorageFromEnv } from "./storage/storage-env";
 
 export { Capabase, UserFacingError, type CapabaseConfig } from "./engine/capabase";
 export { createHandlers } from "./api/handler";
+export { emisorDteManual, type EmisorDte } from "./cobro/emisor-dte";
 export { FileStore, MemoryStore } from "./store/file-store";
 export { PostgresStore, POSTGRES_TABLE, type SqlClient } from "./store/postgres-store";
 export { postgresStoreFromEnv, postgresSslFromEnv } from "./store/postgres-env";

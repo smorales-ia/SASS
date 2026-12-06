@@ -591,8 +591,14 @@ export interface Suscripcion {
   suspendidaPor?: MotivoSuspension;
   /** Proveedor de cobro que confirmó el último pago (RF-18); sin valor se lee `manual` (RN-09) */
   proveedor?: string;
-  /** Plan pedido al contratar (RF-20): pasa a `planId` cuando se confirma el pago */
+  /** Plan pedido al contratar (RF-20) o al cambiar de plan (RF-24): pasa a `planId` cuando se confirma el pago */
   planProximo?: string;
+  /** Inicio de la mora (RF-23): instante ISO en que la cuenta pasó a `pago_pendiente`; se borra al salir de la mora */
+  morosaDesde?: string;
+  /** Por qué entró en mora (RF-23): el motivo del rechazo o el del período manual vencido */
+  motivoMora?: string;
+  /** Cancelación pedida por el admin (RF-24): la cuenta se suspende al llegar a `periodoFin` */
+  cancelarAlFinal?: boolean;
 }
 
 /** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */
@@ -617,6 +623,10 @@ export interface Cuenta {
   /** Los del plan; `null` sin plan */
   limites: Plan["limites"] | null;
   franjas: Franja[];
+  /** La cancelación pedida al final del período (RF-24); siempre presente */
+  cancelarAlFinal: boolean;
+  /** El plan que rige desde el próximo período (RF-20, RF-24); solo si la suscripción lo tiene */
+  planProximo?: Plan;
 }
 
 // ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────
@@ -640,6 +650,16 @@ export interface Cobro {
   factura?: { folio: string; archivo: string };
   /** Id del pago en el proveedor de cobro (RF-18) */
   idExterno?: string;
+}
+
+/** Un ítem de `GET account/payments` (RF-22): `folio` solo si el cobro tiene factura */
+export interface CobroHistorial {
+  id: string;
+  fecha: string;
+  periodo?: string;
+  monto: string;
+  estado: Cobro["estado"];
+  folio?: string;
 }
 
 /** Un registro de la bitácora de plataforma (RN-04): ids, nunca correos ni nombres de personas de una empresa */

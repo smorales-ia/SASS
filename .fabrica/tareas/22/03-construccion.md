@@ -1,0 +1,51 @@
+# Construcción · tarea 22 · bloque 3/6 (RF-22, RF-23, RF-24 · historial, morosidad y cambios) · vuelta 1
+Estado: LISTA
+
+## Archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| capabase_core/src/cobro/historial.ts | A | RF-22: `historialDe` mapea `CobrosPlataforma.deEmpresa` (ya ordena del más nuevo al más viejo) a `id`, `fecha`, `periodo`, `monto`, `estado` y `folio` (solo con factura); `facturaDe` lee el cobro por `paraEmpresa(orgId)` y el PDF con `storage.get`. Textos de los dos 404 («El cobro no existe», el mismo para ajeno e inexistente; «El cobro no tiene factura»). |
+| capabase_core/src/cobro/emisor-dte.ts | A | RF-22: interfaz `EmisorDte.emitir(cobro, perfil) → Promise<{ folio, pdf } \| null>` y `emisorDteManual`, que resuelve `null` sin escribir nada. No se conecta al motor (spec NO). |
+| capabase_core/src/cobro/morosidad.ts | A | RF-23: `moraPorRechazo` (la usa `aplicar.ts`), `morosidad(deps, ahora)` (avisos de los días 3 y 7 con la clave `<morosaDesde>:dia<n>`, suspensión por impago con `cuenta_suspendida` «falta de pago» y período `morosaDesde`), `cobros(deps, ahora)` (por empresa: 1. cierre de la cancelación vencida de `cambios.ts`, 2. mora del período manual vencido con «no recibimos el pago del período», 3. `sincronizar` del proveedor elegido para `activa`, `pago_pendiente` y `prueba` con plan próximo), `sincronizarEmpresa` (la función única de la tarea y de la consola: 502 «No pudimos consultar al proveedor de cobro…» si el proveedor falla, sin su mensaje) y `diasGracia` (`CAPABASE_DIAS_GRACIA`, 10 por omisión). `deps = { store, suscripciones, avisos, cobro }`, como fija 02-pruebas.md. |
+| capabase_core/src/cobro/cambios.ts | A | RF-24: `cambiarPlan`, `cancelarPlan`, `reanudarPlan` con el orden fijo de comprobaciones (plan → estado → cancelación pendiente → miembros → plan a convenir → proveedor → cambio local) y `cerrarCancelacionVencida` (proveedor primero; después `suspendida (cancelacion)` y `cuenta_suspendida` «plan cancelado» con período = `periodoFin` cerrado). Las reglas del estado se pasan también al `update`. |
+| capabase_core/src/cobro/aplicar.ts | M | RF-23: `pago_rechazado` entra en mora por `moraPorRechazo` (se fue el método privado `rechazado`); `aplicar` devuelve cuántos eventos eran nuevos; comentario de `suscripcion_cancelada` (solo registro, no corta la mora). El paso `planProximo → planId` ya lo dejó el bloque 1: no se tocó. |
+| capabase_core/src/cobro/proveedor.ts | M | RF-24 S7: miembro opcional `cerrarCancelacion?(sus)` de `ProveedorCobro`. |
+| capabase_core/src/cobro/mercadopago.ts | M | RF-24: `cerrarCancelacion` = el mismo `cambiar` de los otros métodos con `{ status: "canceled" }` (un `PUT`). |
+| capabase_core/src/plataforma/suscripciones.ts | M | RF-23/RF-24: `entrarEnMora(orgId, motivo, ahora, puede)`, `suspenderPorImpago` (solo si sigue `pago_pendiente`), `pagoConfirmado` borra `morosaDesde` y `motivoMora`, `fijarPlanProximo` con regla opcional, `marcarCancelacion`, `deshacerCancelacion`, `cerrarCancelacion` y la función `cancelacionVencida`; cada cambio en un solo `update` con la regla adentro. Sale `pagoRechazado` (su único uso era `aplicar.ts`). |
+| capabase_core/src/plataforma/acciones.ts | M | RF-23: acción `sync` con `sincronizarCobro` (opción nueva que el motor llena con `sincronizarEmpresa`): con pasarela, «<proveedor>: <n> eventos nuevos» en las dos bitácoras; con `manual`, «cobro manual: sin cambios»; si el proveedor falla, 502 antes de las bitácoras. `aplicarCobro` pasa a `Promise<unknown>`. |
+| capabase_core/src/plataforma/cuenta.ts | M | RF-24 · P5: `GET account` entrega `cancelarAlFinal` (siempre) y `planProximo` (el plan completo, solo si existe). |
+| capabase_core/src/types.ts | M | `Suscripcion.morosaDesde?`, `motivoMora?`, `cancelarAlFinal?`; `Cuenta.cancelarAlFinal` y `Cuenta.planProximo?`; `CobroHistorial`. |
+| capabase_core/src/api/rutas.ts | M | `emp("POST", "account/change-plan")`, `emp("POST", "account/cancel")`, `emp("POST", "account/resume")`, `emp("GET", "account/payments")`, `emp("GET", "account/payments/:id/invoice")`. |
+| capabase_core/src/api/handler.ts | M | Las 5 acciones en `conSesion`: las de RF-24 llaman al motor y responden `{"ok":true}`; las de RF-22 hacen `app.requireRole(s, "admin")` primero y después JSON o el PDF (`application/pdf`, `attachment;`, `private, no-store`). |
+| capabase_core/src/engine/capabase.ts | M | `CobroMotor.aplicar` devuelve `Promise<number>`; `AccionesConsola` recibe `sincronizarCobro`; `changePlan`, `cancelPlan`, `resumePlan` con `requireRole(s, "admin")` y sin exigir correo ni cuenta activa. |
+| capabase_core/src/server.ts | M | Exporta `emisorDteManual` y el tipo `EmisorDte`. |
+| capabase_core/test/aislamiento/casos-historial-cobros.ts | A | RF-22 C10: caso `propio` + `lectura` de `GET account/payments` y caso `ajeno` de `GET account/payments/:id/invoice` con un cobro de A con factura que siembra `sembrar` (subido con `guardarFactura`); `fotoA` con los cobros y el PDF de A. |
+| capabase_core/test/aislamiento/casos-cambios-plan.ts | A | RF-24 C18: un caso `propio` por cada una de las tres rutas; `fotoA` con la suscripción de A. |
+
+## Criterios → test que lo cubre
+Comando: `pnpm --filter @capabase/core exec vitest run test/historial-cobros.test.ts test/cobro-morosidad.test.ts test/cobro-cambios.test.ts` → **49 de 50 en verde**; el rojo es RF-22 C7 (ver «Tests que creo mal»).
+- **RF-22** · C1–C9 → `capabase_core/test/historial-cobros.test.ts` › «C1…C9» (verdes salvo C7, que falla en la comparación del texto, no en el status 403). C9 parte typecheck: `pnpm --filter @capabase/core typecheck` → código 0. C10 → `pnpm --filter @capabase/core exec vitest run test/aislamiento.test.ts` → 18 passed (FileStore y PostgresStore).
+- **RF-23** · C1–C17 → `capabase_core/test/cobro-morosidad.test.ts` › «C1…C17», todos verdes.
+- **RF-24** · C1–C17 y C19–C23 → `capabase_core/test/cobro-cambios.test.ts`, todos verdes. C18 → el caso de vitest y la matriz (18 passed); `git diff -- capabase_core/src/api/rutas.ts` muestra las tres líneas `emp("POST", "account/change-plan"),`, `emp("POST", "account/cancel"),`, `emp("POST", "account/resume"),`. C24 → caso de vitest verde y `grep -rn "Quita personas antes de cambiar a este plan" capabase_core/src | wc -l` → `1` (el texto sigue solo en `plataforma/limites.ts`, que usan `contratar.ts` y `cambios.ts`).
+- Suite del núcleo: `pnpm --filter @capabase/core test` → 40 archivos, 591 de 592 (el único rojo, RF-22 C7). `consola-acciones.test.ts` («C13 · sincronizar con cobro manual…»), `cobro-mercadopago.test.ts`, `cobro-proveedor.test.ts` y `aislamiento.test.ts` en verde.
+- `pnpm typecheck` (núcleo y los dos nichos) → sin errores. Pruebas del jurídico: 3 de 3 en verde.
+- `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/22/01-spec.md` → «SIN PLANTILLAS», código 0. `node scripts/fabrica/alcance.mjs verificar 22` → CE1, CE2 y CE3 OK.
+
+## Pendientes del aprobador
+- Ninguno (vuelta 1).
+
+## Desvíos
+- **RF-24 · plan a convenir:** el 409 «Este plan es a convenir…» sale con cualquier proveedor de pasarela de la suscripción (`proveedor` distinto de `manual`), no solo con `mercadopago`. Hoy la única pasarela es Mercado Pago, así que el comportamiento es el mismo que pide la spec (C21, C22 e); la causa es RN-07 (un plan sin precio se cobra siempre a mano) y que Flow o Lemon Squeezy tampoco pueden cobrar un monto vacío.
+- **RF-24 · proveedor de la suscripción:** si su `proveedor` es una pasarela que ya no es la elegida (se quitaron sus variables), cambiar, cancelar, reanudar y el cierre no llaman a nadie: no hay adaptador con que hacerlo. La spec no fija este caso.
+- **RF-23 · sync en la consola:** la función por empresa llega a `AccionesConsola` como opción (`sincronizarCobro`), igual que `aplicarCobro`, en vez de importarla de `cobro/morosidad.ts`: así no queda un ciclo de import entre `plataforma/acciones.ts` y `cobro/morosidad.ts` (que usa `enlaceApp` y `PANTALLA_PLAN` de acciones). Es la misma función que usa la tarea `cobros`.
+- **RF-23 · avisos de mora:** si la tarea no corrió el día 3 y corre ya pasado el día 7, sale solo el aviso del día 7 (el más reciente), no los dos juntos. La spec no fija ese caso. El aviso del día 0 usa la clave `<morosaDesde>:dia0` (antes, el id del evento): así el día 0 del rechazo y el de la mora manual quedan iguales.
+- **RF-23 · `diaEnSantiago`:** quedó una tercera copia local en `cobro/morosidad.ts` (las otras dos, en `avisos/contrasena.ts` y `cobro/mercadopago.ts`, no se exportan y esos archivos no están en §4 para esto).
+
+## Notas fuera de alcance (FA-128)
+- Una cuenta `pago_pendiente` sin `morosaDesde` (de antes de este bloque) no avanza en la tarea `morosidad`: hoy ninguna ruta deja ese estado sin `morosaDesde`, pero si hubiera datos así, haría falta una migración o una regla.
+- Un pago confirmado con `cancelarAlFinal: true` (p. ej. el operador registra un pago manual) renueva el período y la cancelación sigue pedida: se cierra al fin del período nuevo. Una cuenta `suspendida (operador)` con `cancelarAlFinal` no se cierra hasta que el operador la reactiva. La spec no regula estos casos.
+- La matriz de RF-24 corre con B en prueba (las tres rutas responden su 409): `sembrar` no activa a B para no cambiar lo que mide el caso de `POST account/subscribe` del bloque 1, que corre después.
+- `diaEnSantiago` repetida tres veces en el núcleo: candidata a `util/chile.ts` en una tarea propia.
+
+## Tests que creo mal (no los toqué: decide el aprobador)
+- `capabase_core/test/historial-cobros.test.ts` › «C7 · editor, lector y soporte reciben 403 en el historial y la factura» (línea 192): lee el cuerpo con `Buffer.from(await res.arrayBuffer()).toString("latin1")` y lo compara con `'{"error":"Tu rol no permite esta acción"}'`. El cuerpo es JSON en UTF-8 (el `json()` del handler, `charset=utf-8`, el mismo de todas las rutas): «ó» son dos bytes (C3 B3) y en latin1 se leen «Ã³». Falla con `Received: "{"error":"Tu rol no permite esta acciÃ³n"}"`; el status 403 sí pasa (línea 193). Ninguna respuesta UTF-8 correcta lo pone en verde, y cambiar la codificación del 403 rompería todas las demás rutas. Propongo leer con `.toString("utf8")`: la búsqueda de `cob_a1`, `F-1001` y `%PDF-` funciona igual (son ASCII) y la comparación con `M403` pasa.

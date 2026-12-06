@@ -6,8 +6,8 @@
  * - La notificación se acepta solo con firma válida (`x-signature`, HMAC-SHA256 con `MP_WEBHOOK_SECRET`, comparada en
  *   tiempo constante y con `ts` de menos de 10 minutos) y se aplica lo que dice la consulta al proveedor, nunca el aviso.
  * - La vuelta del navegador consulta la suscripción y nunca activa sola; `sincronizar` recupera los cobros autorizados.
- * - Cambiar, cancelar y reanudar ubican la suscripción por `external_reference` (el id de la empresa: no se guarda el
- *   de Mercado Pago) y hacen un solo `PUT`.
+ * - Cambiar, cancelar, reanudar y cerrar la cancelación al fin del período (RF-24) ubican la suscripción por
+ *   `external_reference` (el id de la empresa: no se guarda el de Mercado Pago) y hacen un solo `PUT`.
  *
  * Cada llamada lleva `AbortSignal.timeout(10_000)`. Un error dice solo el status o el corte, nunca el token, el secreto ni
  * el cuerpo de la respuesta. El token y el secreto viven solo en el cierre del adaptador: el objeto no tiene propiedades
@@ -192,6 +192,8 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
     cambiarPlan: (sus, plan) => cambiar(sus, { auto_recurring: { transaction_amount: montoJson(plan.precioMensual), currency_id: "CLP" } }),
     cancelar: (sus) => cambiar(sus, { status: "paused" }),
     reanudar: (sus) => cambiar(sus, { status: "authorized" }),
+    // al fin del período de una cancelación (tarea `cobros`, RF-24): no se deshace en Mercado Pago
+    cerrarCancelacion: (sus) => cambiar(sus, { status: "canceled" }),
 
     async procesarNotificacion(n) {
       const dataId = exigirFirma(n);

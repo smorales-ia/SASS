@@ -46,6 +46,11 @@ export interface ProveedorCobro {
    * que sale de esa consulta; nunca confirma un pago por sí sola (lo confirma la notificación)
    */
   procesarVuelta?(query: Record<string, string>): Promise<EventoCobro[]>;
+  /**
+   * Cierre de una cancelación al fin del período (opcional, RF-24): lo llama la tarea `cobros` antes de suspender la
+   * cuenta. Solo lo trae la pasarela que debe dejar de cobrar en ese momento (Mercado Pago); `manual` no lo necesita
+   */
+  cerrarCancelacion?(sus: Suscripcion): Promise<void>;
 }
 
 /**

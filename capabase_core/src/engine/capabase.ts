@@ -82,6 +82,8 @@ import { type EventoCobro, type InicioCobro, type ProveedorCobro, cobroFromEnv, 
 import { cobroManual } from "../cobro/manual";
 import { AplicadorCobro } from "../cobro/aplicar";
 import { contratar } from "../cobro/contratar";
+import { type DepsCambios, cambiarPlan, cancelarPlan, reanudarPlan } from "../cobro/cambios";
+import { sincronizarEmpresa } from "../cobro/morosidad";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -110,7 +112,8 @@ export interface CapabaseConfig {
 export interface CobroMotor {
   readonly proveedor: ProveedorCobro;
   proveedorPara(plan: Plan): ProveedorCobro;
-  aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<void>;
+  /** Devuelve cuántos eventos eran nuevos */
+  aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number>;
 }
 
 const DEFAULT_SETTINGS: OrgSettings = { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 };
@@ -201,7 +204,15 @@ export class Capabase {
     const manual = proveedor.id === "manual" ? proveedor : cobroManual();
     const aplicador = new AplicadorCobro({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos });
     this.cobro = { proveedor, proveedorPara: (plan) => proveedorPara(proveedor, manual, plan), aplicar: (id, eventos) => aplicador.aplicar(id, eventos) };
-    this.accionesConsola = new AccionesConsola({ store: this.store, suscripciones: this.suscripciones, bitacora: this.bitacoraPlataforma, avisos: this.avisos, cobros: this.cobrosPlataforma, aplicarCobro: this.cobro.aplicar });
+    this.accionesConsola = new AccionesConsola({
+      store: this.store,
+      suscripciones: this.suscripciones,
+      bitacora: this.bitacoraPlataforma,
+      avisos: this.avisos,
+      cobros: this.cobrosPlataforma,
+      aplicarCobro: this.cobro.aplicar,
+      sincronizarCobro: (sus) => sincronizarEmpresa(this.cobro, sus),
+    });
     this.ready = this.init();
   }
 
@@ -436,6 +447,29 @@ export class Capabase {
   async subscribe(s: Session, input: { planId?: unknown }): Promise<InicioCobro> {
     this.requireRole(s, "admin");
     return contratar({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, proveedorPara: (plan) => this.cobro.proveedorPara(plan) }, s, input);
+  }
+
+  /** Lo que usan cambiar, cancelar y reanudar el plan (`cobro/cambios.ts`) */
+  private get cambios(): DepsCambios {
+    return { store: this.store, suscripciones: this.suscripciones, cobro: this.cobro };
+  }
+
+  /** `POST account/change-plan` (`cobro/cambios.ts`): solo un admin; rige desde el próximo período */
+  async changePlan(s: Session, input: { planId?: unknown }): Promise<void> {
+    this.requireRole(s, "admin");
+    await cambiarPlan(this.cambios, s, input);
+  }
+
+  /** `POST account/cancel` (`cobro/cambios.ts`): solo un admin; el acceso sigue hasta el fin del período */
+  async cancelPlan(s: Session): Promise<void> {
+    this.requireRole(s, "admin");
+    await cancelarPlan(this.cambios, s);
+  }
+
+  /** `POST account/resume` (`cobro/cambios.ts`): solo un admin, antes de que venza el período */
+  async resumePlan(s: Session): Promise<void> {
+    this.requireRole(s, "admin");
+    await reanudarPlan(this.cambios, s);
   }
 
   /** `GET account/billing-profile` (`cuentas/facturacion.ts`): solo un admin, también con la cuenta suspendida */

@@ -11,21 +11,24 @@
  * o la sincronización con el proveedor.
  *
  * - `pago_confirmado`: un cobro `pagado` en la empresa (salvo que ya exista el cobro con ese id, el que registró el
- *   operador), período nuevo, proveedor, plan próximo y estado (`plataforma/suscripciones.ts`), aviso `pago_recibido` y,
- *   si la cuenta salió de una suspensión por impago o cancelación, `cuenta_reactivada`.
- * - `pago_rechazado`: la cuenta queda `pago_pendiente` y avisa `pago_fallido`; una cuenta suspendida no cambia ni avisa.
- * - `suscripcion_cancelada`: por ahora solo queda registrado.
+ *   operador), período nuevo, proveedor, plan próximo, estado y salida de la mora (`plataforma/suscripciones.ts`), aviso
+ *   `pago_recibido` y, si la cuenta salió de una suspensión por impago o cancelación, `cuenta_reactivada`.
+ * - `pago_rechazado`: desde `activa` o `prueba` la cuenta entra en mora (`cobro/morosidad.ts`: `pago_pendiente` con
+ *   `morosaDesde` y `motivoMora`, y el `pago_fallido` del día 0); ya en mora o suspendida, no cambia ni avisa.
+ * - `suscripcion_cancelada`: solo queda registrado; no cambia el estado ni corta una mora (respuesta RF-23 · P5).
+ *
+ * Devuelve cuántos eventos fueron nuevos (los que no estaban en `eventos_cobro`): lo anota la sincronización de la consola.
  *
  * Montos como texto: el del evento se guarda tal cual y solo se escribe con separador de miles para el aviso.
  */
 import type { Avisos } from "../avisos/avisos";
-import { PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { planPorId } from "../plataforma/planes";
 import type { Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Cobro, Org } from "../types";
 import { formatMonthLong, formatNumber } from "../util/chile";
 import { newId, nowIso } from "../util/misc";
+import { moraPorRechazo } from "./morosidad";
 import type { EventoCobro } from "./proveedor";
 
 /** Un registro de `eventos_cobro`: qué evento llegó, de qué proveedor y de qué empresa (sin montos ni datos de personas) */
@@ -39,23 +42,26 @@ interface RegistroEventoCobro {
 
 export interface DepsAplicar {
   store: Store;
-  suscripciones: Pick<Suscripciones, "pagoConfirmado" | "pagoRechazado">;
+  suscripciones: Pick<Suscripciones, "pagoConfirmado" | "entrarEnMora">;
   avisos: Pick<Avisos, "emitir">;
 }
 
 export class AplicadorCobro {
   constructor(private o: DepsAplicar) {}
 
-  /** Aplica cada evento una sola vez, en orden */
-  async aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<void> {
+  /** Aplica cada evento una sola vez, en orden; devuelve cuántos eran nuevos */
+  async aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number> {
+    let nuevos = 0;
     for (const ev of eventos) {
       const id = `${proveedorId}:${ev.idExterno ?? newId("cancelada_")}`;
       if (!(await this.registrar({ id, proveedor: proveedorId, tipo: ev.tipo, orgId: ev.orgId, recibido: nowIso() }))) continue;
+      nuevos += 1;
       const org = await this.o.store.collection<Org>("orgs").get(ev.orgId);
       if (!org) continue; // una empresa que ya no existe: el evento queda registrado y nada más
       if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev);
-      else if (ev.tipo === "pago_rechazado") await this.rechazado(id, org, ev);
+      else if (ev.tipo === "pago_rechazado") await moraPorRechazo(this.o, org, ev.motivo, new Date());
     }
+    return nuevos;
   }
 
   /** `false` si el evento ya estaba registrado (también si otra llamada igual lo registró al mismo tiempo) */
@@ -90,12 +96,5 @@ export class AplicadorCobro {
     });
     // el período de la clave es el registro del evento: cada reactivación por un pago distinto avisa una vez
     if (salioDe === "impago" || salioDe === "cancelacion") await this.o.avisos.emitir("cuenta_reactivada", { orgId: org.id, periodo: registro, empresa: org.name });
-  }
-
-  private async rechazado(registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>): Promise<void> {
-    const sus = await this.o.suscripciones.pagoRechazado(org.id);
-    if (!sus) return; // suspendida: no cambia ni avisa
-    const plan = await planPorId(this.o.store, sus.planProximo ?? sus.planId);
-    await this.o.avisos.emitir("pago_fallido", { orgId: org.id, periodo: registro, plan: plan?.nombre, empresa: org.name, motivo: ev.motivo, enlace: enlaceApp(PANTALLA_PLAN) });
   }
 }

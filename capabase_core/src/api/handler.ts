@@ -15,6 +15,7 @@ import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
 import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../plataforma/operadores";
 import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
+import { facturaDe, historialDe } from "../cobro/historial";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -199,6 +200,20 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET auth/me": ({ s }) => json(s),
     "GET account": async ({ s }) => json(await app.account(s)),
     "POST account/subscribe": async ({ req, s }) => json(await app.subscribe(s, await body(req))),
+    // Cambiar, cancelar y reanudar el plan (RF-24): solo un admin, sin exigir el correo confirmado (`cobro/cambios.ts`)
+    "POST account/change-plan": async ({ req, s }) => (await app.changePlan(s, await body(req)), json({ ok: true })),
+    "POST account/cancel": async ({ s }) => (await app.cancelPlan(s), json({ ok: true })),
+    "POST account/resume": async ({ s }) => (await app.resumePlan(s), json({ ok: true })),
+    // Historial de cobros y factura (RF-22): solo un admin, el rol antes de buscar el cobro; también con la cuenta suspendida
+    "GET account/payments": async ({ s }) => {
+      app.requireRole(s, "admin");
+      return json({ items: await historialDe(app.cobrosPlataforma, s.org.id) });
+    },
+    "GET account/payments/:id/invoice": async ({ s, p }) => {
+      app.requireRole(s, "admin");
+      const f = await facturaDe(app.store, app.storage, s.org.id, p.id);
+      return new Response(new Uint8Array(f.data), { headers: { "Content-Type": "application/pdf", "Content-Disposition": contentDisposition(f.fileName, false), "Cache-Control": "private, no-store" } });
+    },
     "GET account/billing-profile": async ({ s }) => json(await app.billingProfile(s)),
     "PUT account/billing-profile": async ({ req, s }) => json(await app.saveBillingProfile(s, await body(req))),
     "POST auth/verify/resend": async ({ s }) => (await app.verificacion.reenviar(s), json({ ok: true })),
