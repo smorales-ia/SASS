@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T18:55:00Z",
+  "paso": "aprobacion-bloque-5",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-31 · C19, RF-33 §4, C26 y S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/test/verificacion.test.ts", "seccion": "C19, líneas 336-349", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C22, líneas 614-625; ultimoA línea 123", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un correo nuevo tras el registro rompió dos pruebas existentes que leían el mensaje por posición o por «último»; la spec las había medido solo con grep de algunas líneas.",
+      "sintoma": "Gate rojo 665/667: verificacion.test.ts C19 toma el reenvío en llamadas[1] y encuentra la bienvenida; integracion-cuentas.test.ts C22 toma el último correo de Olga y es la bienvenida, sin ?t=.",
+      "causa_raiz": "S6 de RF-33 listó las pruebas que cuentan correos tras el registro, pero no las que leen un correo por índice (llamadas[n]) o por «el último a X», que también cambian cuando se agrega un correo al registro.",
+      "solucion": "Relanzar la etapa 2 solo para esos dos casos: elegir el correo por asunto o por el enlace con ?t=, no por posición, y subir los conteos de espera; el código no cambia.",
+      "prevencion": "Una spec que agrega un correo a un flujo existente mide también las pruebas que eligen el correo por índice o por «último a X» (grep de `llamadas\\[`, `ultimoA(`), no solo las que cuentan mensajes; y las pruebas eligen un correo por su asunto o su enlace.",
+      "firma": "tests/correo-por-posicion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 344, "extracto": "const nuevo = tokenDe(estado.llamadas[1].texto);" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 625, "extracto": "token: tokenDe(ultimoA(m, \"olga@prueba.test\"))" }
+      ],
+      "costo": { "vueltas_aprobador": 1, "reintentos_gate": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test sale 0 tras el ajuste; grep -n 'llamadas\\[[1-9]\\]' capabase_core/test/verificacion.test.ts sin lecturas por posición posteriores a un registro",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
