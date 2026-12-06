@@ -2,8 +2,8 @@
   "id": "22",
   "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
   "rama": "fabrica/22-capa-estructural-b-cobro",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -168,6 +168,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-06T16:53:05.052Z",
       "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T16:53:53.078Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/6 «historial, morosidad y cambios»: empieza",
+      "fecha": "2026-12-06T16:53:53.095Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
     }
   ],
   "tanda": {
@@ -186,7 +198,7 @@
       "RF-33",
       "INT-1"
     ],
-    "bloque_actual": 2,
+    "bloque_actual": 3,
     "bloques": [
       {
         "k": 1,
@@ -239,8 +251,8 @@
           "RF-21"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -262,12 +274,34 @@
           "RF-24"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/cambios.ts",
+          "capabase_core/src/cobro/emisor-dte.ts",
+          "capabase_core/src/cobro/historial.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/morosidad.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/acciones.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/plataforma/limites.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/server.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-cambios-plan.ts",
+          "capabase_core/test/aislamiento/casos-historial-cobros.ts",
+          "capabase_core/test/cobro-cambios.test.ts",
+          "capabase_core/test/cobro-morosidad.test.ts",
+          "capabase_core/test/historial-cobros.test.ts"
+        ]
       },
       {
         "k": 4,

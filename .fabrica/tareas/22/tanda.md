@@ -2,15 +2,15 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 2/6 «Mercado Pago»
-- **Bloques:** 6 · listos 1 · parciales 0 · bloqueados 0 · por hacer 5
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 3/6 «historial, morosidad y cambios»
+- **Bloques:** 6 · listos 2 · parciales 0 · bloqueados 0 · por hacer 4
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
 | 1 | proveedor, contrato y facturación | RF-18, RF-19, RF-20 | sí | cerrada | listo | 2 | — |
-| 2 | Mercado Pago | RF-21 | no | aprobacion | — | 2 | — |
-| 3 | historial, morosidad y cambios | RF-22, RF-23, RF-24 | no | spec | — | 0 | — |
+| 2 | Mercado Pago | RF-21 | no | cerrada | listo | 2 | — |
+| 3 | historial, morosidad y cambios | RF-22, RF-23, RF-24 | no | pruebas | — | 0 | — |
 | 4 | tareas programadas | RF-28 | no | spec | — | 0 | — |
 | 5 | bienvenida | RF-31, RF-32, RF-33 | no | spec | — | 0 | — |
 | 6 | integración | INT-1 | no | spec | — | 0 | — |
