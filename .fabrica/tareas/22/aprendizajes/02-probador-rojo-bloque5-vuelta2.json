@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T19:30:00Z",
+  "paso": "pruebas-bloque-5-vuelta2",
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".fabrica/tareas/22/01-spec.md",
+        "seccion": "RF-31, RF-32, RF-33",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/test/tareas.test.ts",
+        "seccion": "cargarTareas (import dinámico)",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/test/integracion-cuentas.test.ts",
+        "seccion": "C4, C5, C6",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Al reescribir un correo nuevo en el registro, los ayudantes que toman el 'último correo' o llamadas[i] por posición se rompen; filtrar por asunto.",
+      "causa_raiz": "C19 y C22 tomaban el correo por índice o como último al destinatario, y la bienvenida (RF-33) se interpone.",
+      "prevencion": "Al cambiar tests por un correo nuevo del registro, grep de llamadas[ y ultimoA en todos los tests que llaman auth/register y filtrar por asunto.",
+      "firma": "proyecto/correo-por-asunto-no-por-indice",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run test/verificacion.test.ts test/integracion-cuentas.test.ts",
+          "extracto": "2 failed (C19, C22) antes; 31 passed despues"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

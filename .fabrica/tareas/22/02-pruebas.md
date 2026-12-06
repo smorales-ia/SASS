@@ -87,3 +87,11 @@ Archivos de test creados o tocados (el constructor no puede editarlos):
 - `capabase_core/test/verificacion.test.ts`
 - `capabase_core/test/integracion-cuentas.test.ts`
 - `capabase_core/test/integracion-consola.test.ts`
+
+## Vuelta 2 · pendientes del aprobador (solo tests, sin cambiar código)
+- `capabase_core/test/verificacion.test.ts` «C19 · reenviar anula el enlace anterior»: espera 2 mensajes tras el registro (confirmación y bienvenida), toma `primero` y `nuevo` del primero y el segundo con asunto «Confirma tu correo» y espera 3 tras el reenvío. Mismo nombre y mismas aserciones.
+- `capabase_core/test/integracion-cuentas.test.ts` «C22 · …»: nuevo ayudante `ultimoConfirma` (último correo al destinatario con asunto «Confirma tu correo») para el token de `auth/verify` de Olga; cada `m.esperar(n)` del caso sube en 1 (3, 4, 5, 6).
+- Comando: `pnpm --filter @capabase/core exec vitest run test/verificacion.test.ts test/integracion-cuentas.test.ts` → 31 pasados / 0 fallidos (antes: 2 fallidos, C19 y C22).
+- `pnpm --filter @capabase/core test` → 667 pasados / 0 fallidos (44 archivos); `git diff origin/dev...HEAD -- <3 tests> ':(exclude).fabrica' | grep -c '^-.*it("'` imprime 0; `pnpm typecheck` sin errores.
+- Estos casos quedan en verde porque el código (RF-33 · C1) ya está; no hay rojo que mostrar: es un ajuste de aserciones.
+- Candado: sin cambios a la lista (`verificacion.test.ts` e `integracion-cuentas.test.ts` ya figuran).

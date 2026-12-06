@@ -336,12 +336,13 @@ describe("RF-06 · verificación de correo", () => {
   it("C19 · reenviar anula el enlace anterior", async () => {
     const { h, estado } = await armar();
     const { cookie } = await registrar(h);
-    await esperarMensajes(estado, 1);
-    const primero = tokenDe(estado.llamadas[0].texto);
+    await esperarMensajes(estado, 2); // el enlace de confirmación y la bienvenida
+    const confirma = () => estado.llamadas.filter((m) => m.asunto === "Confirma tu correo");
+    const primero = tokenDe(confirma()[0].texto);
     enT(T + 61 * SEG);
     expect((await llamar(h, "POST", "auth/verify/resend", { cookie })).status).toBe(200);
-    await esperarMensajes(estado, 2);
-    const nuevo = tokenDe(estado.llamadas[1].texto);
+    await esperarMensajes(estado, 3);
+    const nuevo = tokenDe(confirma()[1].texto);
     const viejo = await llamar(h, "POST", "auth/verify", { body: { token: primero } });
     expect(viejo.status).toBeGreaterThanOrEqual(400);
     expect(viejo.status).toBeLessThan(500);

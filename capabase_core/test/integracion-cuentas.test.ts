@@ -120,6 +120,7 @@ async function mundo(plan?: string): Promise<Mundo> {
 }
 
 const tokenDe = (c: Correo) => /\?t=([A-Za-z0-9_-]{43})/.exec(c.texto)![1];
+const ultimoConfirma = (m: Mundo, email: string) => [...m.correos()].reverse().find((c) => c.to === email && c.subject === "Confirma tu correo")!;
 const ultimoA = (m: Mundo, email: string) => [...m.correos()].reverse().find((c) => c.to === email)!;
 const botones = (c: Correo) => [...c.html.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((x) => ({ href: x[1].replace(/&amp;/g, "&"), texto: x[2] }));
 
@@ -614,24 +615,24 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
   it("C22 · la invitación de otra empresa al mismo correo sobrevive a la baja de A", async () => {
     const m = await mundo();
     const o = await base(m);
-    await m.esperar(2);
+    await m.esperar(3);
     m.paso();
     const ro = await llamar(m.h, "POST", "auth/register", { body: { orgName: "Otra Empresa", name: "Olga", email: "olga@prueba.test", password: "secreta321" } });
     expect(ro.status).toBe(201);
     const O1 = cookieDe(ro);
     const orgOlga = (await ro.json()).org.id;
-    await m.esperar(3);
+    await m.esperar(4);
     m.paso();
-    expect((await llamar(m.h, "POST", "auth/verify", { body: { token: tokenDe(ultimoA(m, "olga@prueba.test")) } })).status).toBe(200);
+    expect((await llamar(m.h, "POST", "auth/verify", { body: { token: tokenDe(ultimoConfirma(m, "olga@prueba.test")) } })).status).toBe(200);
     m.paso();
     const ia = await llamar(m.h, "POST", "team", { cookie: o.A1, body: { email: "carla@prueba.test", role: "lector" } });
     expect(ia.status).toBe(201);
-    await m.esperar(4);
+    await m.esperar(5);
     const ta = tokenDe(m.correos().filter((c) => c.subject === "Ana te invitó a Empresa Prueba" && c.to === "carla@prueba.test")[0]);
     m.paso();
     const io = await llamar(m.h, "POST", "team", { cookie: O1, body: { email: "carla@prueba.test", role: "editor" } });
     expect(io.status).toBe(201);
-    await m.esperar(5);
+    await m.esperar(6);
     const to = tokenDe(m.correos().filter((c) => c.subject === "Olga te invitó a Otra Empresa" && c.to === "carla@prueba.test")[0]);
     const va = await llamar(m.h, "GET", `auth/invitation/${ta}`);
     expect(va.status).toBe(200);
