@@ -2,8 +2,8 @@
   "id": "22",
   "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
   "rama": "fabrica/22-capa-estructural-b-cobro",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -228,6 +228,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-06T17:41:14.983Z",
       "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T17:42:21.465Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/6 «tareas programadas»: empieza",
+      "fecha": "2026-12-06T17:42:21.479Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
     }
   ],
   "tanda": {
@@ -246,7 +258,7 @@
       "RF-33",
       "INT-1"
     ],
-    "bloque_actual": 3,
+    "bloque_actual": 4,
     "bloques": [
       {
         "k": 1,
@@ -322,12 +334,16 @@
           "RF-24"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
         "archivos": [
+          ".claude/agents/bibliotecario.md",
+          ".claude/hooks/CLAUDE.md",
+          ".claude/hooks/guardia-comandos.check.mjs",
+          ".claude/hooks/guardia-comandos.mjs",
           "capabase_core/src/api/handler.ts",
           "capabase_core/src/api/rutas.ts",
           "capabase_core/src/cobro/aplicar.ts",
@@ -348,7 +364,26 @@
           "capabase_core/test/aislamiento/casos-historial-cobros.ts",
           "capabase_core/test/cobro-cambios.test.ts",
           "capabase_core/test/cobro-morosidad.test.ts",
-          "capabase_core/test/historial-cobros.test.ts"
+          "capabase_core/test/historial-cobros.test.ts",
+          "docs/brain/puesta-en-marcha.md",
+          "scripts/fabrica/carril-registro.check.mjs",
+          "scripts/fabrica/carril-registro.mjs",
+          "scripts/fabrica/config.mjs",
+          "scripts/fabrica/crear-issues.check.mjs",
+          "scripts/fabrica/crear-issues.mjs",
+          "scripts/fabrica/entradas.mjs",
+          "scripts/fabrica/estado-en-fuente.check.mjs",
+          "scripts/fabrica/frenos.mjs",
+          "scripts/fabrica/issues-pedidos.mjs",
+          "scripts/fabrica/parte-diario.mjs",
+          "scripts/fabrica/proyecto-minimo.mjs",
+          "scripts/fabrica/recoger.check.mjs",
+          "scripts/fabrica/recoger.mjs",
+          "scripts/fabrica/recolectar-senales.mjs",
+          "scripts/fabrica/respuestas-fabrica.check.mjs",
+          "scripts/fabrica/respuestas-fabrica.mjs",
+          "scripts/fabrica/sembrar-registro.mjs",
+          "scripts/fabrica/vuelta-fabrica.check.mjs"
         ]
       },
       {
@@ -358,12 +393,28 @@
           "RF-28"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/intentos.ts",
+          "capabase_core/src/auth/sesiones.ts",
+          "capabase_core/src/auth/tokens.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/operadores.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/tareas/cuota.ts",
+          "capabase_core/src/tareas/limpieza.ts",
+          "capabase_core/src/tareas/prueba.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/tareas.test.ts"
+        ]
       },
       {
         "k": 5,

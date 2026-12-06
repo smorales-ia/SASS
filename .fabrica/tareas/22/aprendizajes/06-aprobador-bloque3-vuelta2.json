@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T17:45:00Z",
+  "paso": "aprobacion-bloque-3",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Vuelta 2 · corrección del pendiente [probador-rojo]", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/test/historial-cobros.test.ts", "seccion": "C7, línea 192", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pendiente [probador-rojo] (test que decodificaba en latin1) se cerró relanzando solo la etapa 2: el constructor no tocó código y la suite quedó 592/592.",
+      "sintoma": "Vuelta 1 del bloque 3: gate rojo 591/592 por RF-22 · C7, que comparaba el 403 con un cuerpo decodificado en latin1.",
+      "causa_raiz": "El test estaba mal frente a la Spec y al handler (application/json; charset=utf-8), no el código.",
+      "solucion": "Pendiente con prefijo [probador-rojo]; el probador corrigió la línea 192 en d4859fd, gate verde en 56e933a y los dos revisores aprobaron solo con bajas.",
+      "prevencion": "Al leer un cuerpo de Response en un test, usar res.text() o UTF-8; nunca latin1.",
+      "firma": "tests/cuerpo-response-utf8",
+      "alcance": "factory",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-22"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/historial-cobros.test.ts", "linea": 192, "extracto": "const texto = Buffer.from(await res.arrayBuffer()).toString(\"utf8\");" },
+        { "comando": "grep -n latin1 capabase_core/test/historial-cobros.test.ts", "extracto": "(vacío)" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'toString(\"latin1\")' capabase_core/test",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
