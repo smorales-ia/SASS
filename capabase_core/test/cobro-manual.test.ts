@@ -256,6 +256,7 @@ describe("RF-20 · cobro manual", () => {
     const antes = structuredClone(await subDe(w));
     const sop = await llamar(w.h, "POST", `plataforma/orgs/${w.oid}/impersonate`, { cookie: w.op1.cookie, body: { motivo: "Revisión de prueba" } });
     expect(sop.status).toBe(200);
+    w.enviar.mockClear();
     for (const [quien, cookie] of [["editor", w.editor.cookie], ["lector", w.lector.cookie], ["soporte", cookieDe(sop)]]) {
       await esperar(w, await contratar(w, "inicial", cookie), 403, "Tu rol no permite esta acción", quien);
       await sinEfectos(w, antes, quien);

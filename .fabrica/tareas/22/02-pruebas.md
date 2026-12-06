@@ -87,3 +87,10 @@ Archivos de test creados o tocados (el constructor no puede editarlos):
 - `capabase_core/test/aislamiento.test.ts` (modificado: `PUBLICAS_PERMITIDAS` suma las tres rutas `cobro/:proveedor/*`)
 - `capabase_core/test/consola-acciones.test.ts` (modificado: C9 espera `activa`)
 - `capabase_core/test/integracion-consola.test.ts` (modificado: C21 hace `extend-trial` antes del pago)
+
+## Vuelta 2 · ajustes pedidos por el aprobador
+Comando: `pnpm --filter @capabase/core exec vitest run cobro-manual integracion-cuentas` → 2 archivos, 36 pasados / 0 fallidos. Luego `pnpm --filter @capabase/core test` → 36 archivos, 510 pasados, código 0; `pnpm typecheck` en verde.
+- `cobro-manual.test.ts` · «C7 · solo un admin contrata»: `w.enviar.mockClear()` tras el ingreso de soporte (el correo es de RF-17, no del contratar).
+- `integracion-cuentas.test.ts` · «C10 · RUTAS trae las rutas de toda la tanda»: la lista exacta de públicas suma `POST cobro/:proveedor/notificacion`, `GET cobro/:proveedor/vuelta`, `POST cobro/:proveedor/vuelta`.
+- Son correcciones de pruebas mal armadas: pasan en verde porque el código ya existe.
+- Candado suma: `capabase_core/test/integracion-cuentas.test.ts` (modificado).
