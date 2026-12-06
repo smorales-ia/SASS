@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 4/6 «tareas programadas»",
+    "desde": "2026-12-06T17:42:29.027Z",
+    "ultima": "2026-12-06T17:42:29.027Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -240,6 +244,12 @@
       "resultado": "bloque 4/6 «tareas programadas»: empieza",
       "fecha": "2026-12-06T17:42:21.479Z",
       "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/6 «tareas programadas»",
+      "fecha": "2026-12-06T17:42:29.027Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
     }
   ],
   "tanda": {
@@ -338,7 +348,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "47c9b84f240f7dda5e231e85c6f7671434ada942",
         "archivos": [
           ".claude/agents/bibliotecario.md",
           ".claude/hooks/CLAUDE.md",
