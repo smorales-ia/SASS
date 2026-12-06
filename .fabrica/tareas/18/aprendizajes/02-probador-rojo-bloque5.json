@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T21:00:00Z",
+  "paso": "pruebas-bloque-5",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "PUBLICAS_PERMITIDAS, packPrueba, armarMundo", "util": "si" },
+      { "ruta": "capabase_core/test/invitaciones.test.ts", "seccion": "armar, llamar, correo doble", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/bloques/4/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una prueba con el reloj movido semanas o meses (límites del mes, invitaciones vencidas) debe crear el `Capabase` con `sessionDays` grande, o la cookie del registro deja de valer.",
+      "sintoma": "Con `vi.setSystemTime` más de 14 días después del registro, `GET` con la cookie original respondería 401 y el caso fallaría por la sesión, no por el comportamiento medido.",
+      "causa_raiz": "La sesión del servidor vence a los `sessionDays` (14 por omisión) contados con `Date.now()`, que el reloj simulado mueve.",
+      "solucion": "`new Capabase({ ..., sessionDays: 400 })` en los casos que saltan el reloj (limites.test.ts, suscripcion.test.ts).",
+      "prevencion": "Anotar en las specs con reloj simulado que la sesión debe durar más que el salto más largo.",
+      "firma": "tests/reloj-simulado-vence-la-sesion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n \"sessionDays\" capabase_core/test/limites.test.ts capabase_core/test/suscripcion.test.ts", "extracto": "limites.test.ts: ... secret: \"s\", correo, sessionDays: 400 })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "La spec de RF-13 pide `POST jobs` con solo `templateId` sobre una plantilla fija, pero la plantilla del molde de aislamiento exige un mantenedor (`requires`), que daría 400 antes del 201 de C6.",
+      "sintoma": "Con `requires` en la plantilla, `POST /api/jobs { templateId }` responde 400 «Elige proyecto» en los estados que deben dar 201.",
+      "causa_raiz": "El molde de la matriz de aislamiento arma la plantilla con un mantenedor obligatorio y la spec de RF-13 no lo dice.",
+      "solucion": "El pack de `solo-lectura.test.ts` tiene el mantenedor con su semilla pero la plantilla sin `requires`.",
+      "prevencion": "La spec debe nombrar la forma del pack cuando el cuerpo de la llamada es mínimo.",
+      "firma": "spec/cuerpo-minimo-sin-forma-del-pack",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n \"requires\" capabase_core/test/aislamiento.test.ts capabase_core/test/solo-lectura.test.ts", "extracto": "aislamiento.test.ts: requires: [{ catalog: \"proyectos\", label: \"Proyecto\" }]" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

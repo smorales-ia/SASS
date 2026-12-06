@@ -1,0 +1,780 @@
+{
+  "id": "18",
+  "titulo": "Tanda: capa estructural A · base de cuentas y plataforma",
+  "rama": "fabrica/18-capa-estructural-cuentas-plataforma",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-05T04:15:00.471Z",
+      "sesion": "cse_019NUuk9bDrf1XAWGEcQ61RZ"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T04:17:21.830Z",
+      "sesion": "cse_019NUuk9bDrf1XAWGEcQ61RZ"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "retomada",
+      "fecha": "2026-12-05T07:52:48.794Z",
+      "sesion": "cse_019NUuk8DpyHePiUfYts28Z5"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica",
+      "fecha": "2026-12-05T08:31:23.454Z",
+      "sesion": "cse_019NUuk8DpyHePiUfYts28Z5"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "desbloqueada: RF-01 C9 reescrito: mide líneas con wc y git show rev:ruta, sin la mención de git diff que disparaba FA-137; las 23 specs pasan el validador de ceguera. Respuestas del responsable en el issue #18.",
+      "fecha": "2026-12-05T10:00:01.082Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T10:10:04.619Z",
+      "sesion": "cse_019NUukA8hhRRM12Y7TLMLdN"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "en espera: relevo de sesión · cupo de la cuenta principal: la sesión de las 10:09 UTC se cortó por el límite de 5 h a las 10:32, antes de cerrar la fase specs; sus specs reescritas no alcanzaron a subirse",
+      "fecha": "2026-12-05T11:53:49.889Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T11:54:46.750Z",
+      "sesion": "cse_019NUuk7k67L8np8LEDJrRSe"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-05T12:31:00.990Z",
+      "sesion": "cse_019NUuk7k67L8np8LEDJrRSe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-05T14:05:57.069Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (8 bloques)",
+      "fecha": "2026-12-05T14:38:17.188Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/8 «aislamiento por empresa»: empieza",
+      "fecha": "2026-12-05T14:38:17.194Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T14:43:38.314Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T14:52:55.970Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T15:01:23.749Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T16:59:47.146Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T17:01:27.195Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/8 «sesiones»: empieza",
+      "fecha": "2026-12-05T17:01:27.215Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T17:04:34.979Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T17:13:07.955Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T17:22:32.739Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-05T17:28:25.617Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T17:30:05.413Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/8 «avisos y correo»: empieza",
+      "fecha": "2026-12-05T17:30:05.440Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T17:35:46.901Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T17:46:03.306Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T17:53:47.378Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T17:58:25.993Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T17:59:48.477Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/8 «verificación, recuperación e invitaciones»: empieza",
+      "fecha": "2026-12-05T17:59:48.500Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/8 «verificación, recuperación e invitaciones»",
+      "fecha": "2026-12-05T17:59:54.901Z",
+      "sesion": "cse_019NUukBdDiEE62BnpWsfF1S"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T18:05:13.190Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T18:15:15.781Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T18:28:24.331Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T18:36:41.386Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-05T18:36:43.425Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-05T18:38:03.398Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T18:40:18.643Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T18:49:12.253Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T18:57:08.734Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T18:58:09.517Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/8 «planes, límites y estado»: empieza",
+      "fecha": "2026-12-05T18:58:09.537Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T19:03:54.823Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T19:11:18.195Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T19:19:48.749Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T19:26:23.120Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T19:27:27.895Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/8 «operadores y acceso»: empieza",
+      "fecha": "2026-12-05T19:27:27.910Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T19:31:24.694Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T19:39:42.468Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T19:47:28.382Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-05T19:56:57.848Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-05T19:58:52.585Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T20:02:01.888Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T20:09:57.112Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T20:15:32.195Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T20:16:31.027Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/8 «consola y soporte»: empieza",
+      "fecha": "2026-12-05T20:16:31.073Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 7/8 «consola y soporte»",
+      "fecha": "2026-12-05T20:16:41.635Z",
+      "sesion": "cse_019NUukBE6vE9K6yE8PJEezB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T20:17:14.901Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T20:25:11.144Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T20:36:19.385Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T20:44:38.634Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-05T20:51:51.540Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-05T20:53:24.144Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T20:56:24.914Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T21:05:12.814Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T21:10:20.128Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T21:11:12.585Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/8 «integración»: empieza",
+      "fecha": "2026-12-05T21:11:12.603Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T21:29:08.063Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T21:31:31.945Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T21:40:08.984Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T21:43:41.198Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T21:44:57.580Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-05T21:44:57.593Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-05T21:47:24.550Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-05T22:02:52.905Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/19",
+      "fecha": "2026-12-05T22:04:35.351Z",
+      "sesion": "cse_019NUukA8Nr8t1fQ4XAWm6Lc"
+    }
+  ],
+  "tanda": {
+    "fase": "cerrada",
+    "rfs": [
+      "RF-01",
+      "RF-02",
+      "RF-03",
+      "RF-04",
+      "RF-05",
+      "RF-25",
+      "RF-26",
+      "RF-27",
+      "RF-29",
+      "RF-30",
+      "RF-06",
+      "RF-07",
+      "RF-08",
+      "RF-09",
+      "RF-10",
+      "RF-11",
+      "RF-12",
+      "RF-13",
+      "RF-14",
+      "RF-15",
+      "RF-16",
+      "RF-17",
+      "INT-1"
+    ],
+    "bloque_actual": 8,
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "aislamiento por empresa",
+        "rfs": [
+          "RF-01",
+          "RF-02",
+          "RF-03"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "09b9fd388f72c1e4cc5c4edb4bf804d719e149a2",
+        "archivos": [
+          "capabase_core/README.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/datos/para-empresa.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/store/file-store.ts",
+          "capabase_core/src/store/postgres-store.ts",
+          "capabase_core/src/store/store.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-base.ts",
+          "capabase_core/test/para-empresa.test.ts",
+          "capabase_core/test/store-filtro.test.ts"
+        ]
+      },
+      {
+        "k": 2,
+        "nombre": "sesiones",
+        "rfs": [
+          "RF-04",
+          "RF-05"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "1c80bc999855dc8bb93784f9b16a11fbf6945288",
+        "archivos": [
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/auth.ts",
+          "capabase_core/src/auth/intentos.ts",
+          "capabase_core/src/auth/sesiones.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-sesiones.ts",
+          "capabase_core/test/intentos.test.ts",
+          "capabase_core/test/sesiones.test.ts"
+        ]
+      },
+      {
+        "k": 3,
+        "nombre": "avisos y correo",
+        "rfs": [
+          "RF-25",
+          "RF-26",
+          "RF-27",
+          "RF-29",
+          "RF-30"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "2d00cafea50f50d74f687aabdaf1d4cc8afaa8a3",
+        "archivos": [
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/contrasena.ts",
+          "capabase_core/src/avisos/correo.ts",
+          "capabase_core/src/avisos/preferencias.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-notificaciones.ts",
+          "capabase_core/test/aislamiento/casos-preferencias.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-registro.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/correo.test.ts"
+        ]
+      },
+      {
+        "k": 4,
+        "nombre": "verificación, recuperación e invitaciones",
+        "rfs": [
+          "RF-06",
+          "RF-07",
+          "RF-08",
+          "RF-09"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "5e43ae1b89e0f0eaca9bc0367b8f12a1441f8030",
+        "archivos": [
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/auth.ts",
+          "capabase_core/src/auth/tokens.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/cuentas/invitaciones.ts",
+          "capabase_core/src/cuentas/recuperacion.ts",
+          "capabase_core/src/cuentas/verificacion.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-base.ts",
+          "capabase_core/test/aislamiento/casos-invitaciones.ts",
+          "capabase_core/test/aislamiento/casos-verificacion.ts",
+          "capabase_core/test/core.test.ts",
+          "capabase_core/test/invitaciones.test.ts",
+          "capabase_core/test/privacidad.test.ts",
+          "capabase_core/test/recuperacion.test.ts",
+          "capabase_core/test/store-filtro.test.ts",
+          "capabase_core/test/tokens.test.ts",
+          "capabase_core/test/verificacion.test.ts",
+          "capausuario_nicho_generico/components/app/settings/team-tab.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/page.tsx"
+        ]
+      },
+      {
+        "k": 5,
+        "nombre": "planes, límites y estado",
+        "rfs": [
+          "RF-10",
+          "RF-11",
+          "RF-12",
+          "RF-13"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "851323244499a9ba94b3375e77799f2edfead4e7",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/cuentas/invitaciones.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/plataforma/limites.ts",
+          "capabase_core/src/plataforma/planes.ts",
+          "capabase_core/src/plataforma/solo-lectura.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/src/util/chile.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-cuenta.ts",
+          "capabase_core/test/limites.test.ts",
+          "capabase_core/test/planes.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capabase_core/test/suscripcion.test.ts"
+        ]
+      },
+      {
+        "k": 6,
+        "nombre": "operadores y acceso",
+        "rfs": [
+          "RF-14"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "eaca5f9d6b5100be679ab6f14cce884e5574b298",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/intentos.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/operadores.ts",
+          "capabase_core/src/plataforma/totp.ts",
+          "capabase_core/test/ayudantes/operador.ts",
+          "capabase_core/test/operadores.test.ts",
+          "capabase_core/test/totp.test.ts"
+        ]
+      },
+      {
+        "k": 7,
+        "nombre": "consola y soporte",
+        "rfs": [
+          "RF-15",
+          "RF-16",
+          "RF-17"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "abace8d54655550801b2bb9356e345c495694cf3",
+        "archivos": [
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/sesiones.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/datos/cobros-plataforma.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/acciones.ts",
+          "capabase_core/src/plataforma/bitacora.ts",
+          "capabase_core/src/plataforma/cobros.ts",
+          "capabase_core/src/plataforma/consola.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/plataforma/operadores.ts",
+          "capabase_core/src/plataforma/planes.ts",
+          "capabase_core/src/plataforma/soporte.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/consola-acciones.test.ts",
+          "capabase_core/test/consola-catalogo.test.ts",
+          "capabase_core/test/consola.test.ts",
+          "capabase_core/test/soporte.test.ts"
+        ]
+      },
+      {
+        "k": 8,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "a3bb14506713ee641d715bcc41c34fcd783d7413",
+        "archivos": [
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts"
+        ]
+      }
+    ]
+  },
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-05T10:00:01.082Z",
+      "arreglo": "RF-01 C9 reescrito: mide líneas con wc y git show rev:ruta, sin la mención de git diff que disparaba FA-137; las 23 specs pasan el validador de ceguera. Respuestas del responsable en el issue #18.",
+      "bloqueo": {
+        "etapa": "spec",
+        "motivo": "spec: 01-spec-RF-01.md C9 rechazado 2 veces seguidas por formato (FA-137): el validador toma la mención «git diff» del paréntesis como comando sin exclusión de .fabrica",
+        "fecha": "2026-12-05T08:31:23.454Z"
+      }
+    }
+  ],
+  "issue_huella": "efe19b0a415994f0"
+}

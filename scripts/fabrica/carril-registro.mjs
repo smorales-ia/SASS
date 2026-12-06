@@ -12,13 +12,16 @@
 //
 // Lo usa `.github/workflows/auto-merge.yml` desde la rama BASE (no desde el PR). Cambiar esta tabla es
 // riesgo alto: la decide el responsable.
+// El libro mayor y las entradas son estado de la fábrica: con `rutas.fuente` en la config (el repo de la fábrica) el
+// carril los acepta solo bajo esa carpeta (`<fuente>/.fabrica/aprendizajes/…`); sin la clave, en la raíz, como siempre.
+// La bitácora, los temas del brain, el puntaje de la batería y el buzón de salida son del repo: siguen en la raíz.
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { BUZON, RE_FIRMA, revisarBuzon, SIN_FIRMA } from './buzon.mjs'
 import { filtrarPedidos } from './buzon-seguro.mjs'
-import { configFactory } from './config.mjs'
+import { carpetaDeLaFabrica, configFactory } from './config.mjs'
 import { cambiosDesdeGit, elegirGit } from './riesgo.mjs' // elegirGit: en Windows sin git en el PATH, el de GitHub Desktop
 
 // Archivos que el carril registro puede tocar y cómo.
@@ -34,6 +37,20 @@ export const METRICA_BATERIA = /^\.fabrica\/metricas\/bateria-\d{4}-\d{2}-\d{2}\
 export const MAX_LINEAS_TEMA = 30
 // Lo recogido del buzón de cada proyecto (FB-10, recoger.mjs): `entradas/<nombre>.json`, sin subcarpeta ni «..».
 export const ENTRADAS = /^\.fabrica\/aprendizajes\/entradas\/(?!.*\.\.)[A-Za-z0-9_.-]+\.json$/
+
+const escaparRe = (t) => t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+/**
+ * Rutas del carril que son estado de la fábrica, bajo `carpeta` (la de `rutas.fuente`; '' = la raíz):
+ * { registro: texto, entradas: RegExp }. Sin carpeta son REGISTRO y ENTRADAS tal cual.
+ */
+export function rutasDelCarril(carpeta = '') {
+  if (!carpeta) return { registro: REGISTRO, entradas: ENTRADAS }
+  return { registro: `${carpeta}/${REGISTRO}`, entradas: new RegExp(`^${escaparRe(`${carpeta}/`)}${ENTRADAS.source.slice(1)}`) }
+}
+/** La carpeta del estado de la fábrica según la config de este repo; si no se puede leer, la raíz (el resto falla cerrado). */
+function carpetaPorDefecto() {
+  try { return carpetaDeLaFabrica(configFactory()) } catch { return '' }
+}
 
 const normalizar = (ruta) => String(ruta || '').replace(/\\/g, '/').replace(/^\.\//, '')
 
@@ -175,7 +192,8 @@ function revisarBuzonDelCarril(ruta, estado, estadoOriginal, textos, no) {
  * bitácora se rechaza, y todo cambio del libro mayor también (falla cerrado).
  * Devuelve { ok, motivos, archivos }.
  */
-export function evaluarRegistro(cambios, { textos } = {}) {
+export function evaluarRegistro(cambios, { textos, carpeta = carpetaPorDefecto() } = {}) {
+  const { registro: rutaRegistro, entradas: reEntradas } = rutasDelCarril(carpeta)
   const motivos = []
   const no = (archivo, regla) => motivos.push({ archivo, regla })
   if (!cambios.length) no('*', 'el PR no trae cambios')
@@ -192,7 +210,7 @@ export function evaluarRegistro(cambios, { textos } = {}) {
       revisarBuzonDelCarril(ruta, estado, c.estado, textos, no)
       continue
     }
-    if (ENTRADAS.test(ruta)) {
+    if (reEntradas.test(ruta)) {
       revisarEntradaDelCarril(ruta, estado, c.estado, textos, no)
       continue
     }
@@ -208,7 +226,7 @@ export function evaluarRegistro(cambios, { textos } = {}) {
         if (!t || !soloAgregaAlFinal(t.antes, t.despues))
           no(ruta, `la bitácora es de solo agregar y el PR borra ${borradas} línea(s)`)
       }
-    } else if (ruta === REGISTRO) {
+    } else if (ruta === rutaRegistro) {
       // el libro mayor se reescribe entero por diseño (sin límite de líneas), pero solo puede SUMAR (AA3)
       let t = null
       try { t = textos ? textos(ruta) : null } catch { t = null }
@@ -225,7 +243,7 @@ export function evaluarRegistro(cambios, { textos } = {}) {
 }
 
 // ── CLI ─────────────────────────────────────────────────────────────────────────────────────────
-export function principal(argv, { cwd = process.cwd() } = {}) {
+export function principal(argv, { cwd = process.cwd(), carpeta = carpetaPorDefecto() } = {}) {
   const posicionales = []
   let git
   for (let i = 0; i < argv.length; i++) {
@@ -243,13 +261,13 @@ export function principal(argv, { cwd = process.cwd() } = {}) {
     const comun = correr(['merge-base', base, head]).trim()
     // El buzón de salida (FB-08) y una entrada recogida (FB-10) pueden ser nuevos: si no existen en el ancestro común,
     // solo se leen desde head.
-    if ((ruta === BUZON || ENTRADAS.test(ruta)) && !existeEn(comun, ruta)) return { antes: null, despues: correr(['show', `${head}:${ruta}`]) }
+    if ((ruta === BUZON || rutasDelCarril(carpeta).entradas.test(ruta)) && !existeEn(comun, ruta)) return { antes: null, despues: correr(['show', `${head}:${ruta}`]) }
     return { antes: correr(['show', `${comun}:${ruta}`]), despues: correr(['show', `${head}:${ruta}`]) }
   }
   const existeEn = (commit, ruta) => {
     try { correr(['cat-file', '-e', `${commit}:${ruta}`]); return true } catch { return false }
   }
-  return evaluarRegistro(cambiosDesdeGit(base, head, gitBin, cwd), { textos })
+  return evaluarRegistro(cambiosDesdeGit(base, head, gitBin, cwd), { textos, carpeta })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

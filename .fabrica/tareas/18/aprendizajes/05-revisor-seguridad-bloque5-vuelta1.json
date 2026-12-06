@@ -1,0 +1,157 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T19:25:00.000Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carpeta de una tarea, FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-10 §3-§6, RF-11 §3-§6 (S3, S11), RF-12 §3-§6, RF-13 §3-§6 (S5)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Archivos, Desvíos (plan inexistente → sin límites; orden de las llamadas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/tanda.md", "seccion": "estado de los bloques; pregunta RF-11 · P1", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "cabecera (sin adjuntos ni llave)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/bloques/4/05-rev-seguridad.json", "seccion": "formato y hallazgo 4 (variable sin documentar) para ver si se repite", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler (nombre de la variable en la ficha)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 (único RO que nombra la capa de servidor o datos)", "util": "parcial" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "listTokens filtra vigentes (no usado, no anulado, no vencido)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto (plataforma/** alto), plataformas.secretos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay una regla del proyecto sobre qué hacer cuando un dato de configuración del que dependen los límites (plan de prueba, catálogo) falta o no calza: cerrar (límite más restrictivo), abrir (sin límite) o fallar al arrancar?",
+        "donde_busco": [".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/stack-app/SKILL.md", "docs/brain/reglas/comandos.md", ".fabrica/tareas/18/01-spec.md"],
+        "respuesta_hallada_en": "No hay regla; la spec RF-11 S11 lo deja sin fijar y el constructor eligió abrir citando RN-07. Quedó como hallazgo baja."
+      },
+      {
+        "pregunta": "¿Dónde se registran los nombres de las variables de entorno nuevas del núcleo por ambiente (README, ficha, factory.config.json)?",
+        "donde_busco": ["capabase_core/README.md", "factory.config.json", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "En ninguno: ni `CAPABASE_APP_URL` (bloque 4) ni `CAPABASE_PLAN_PRUEBA` / `CAPABASE_DIAS_PRUEBA` (bloque 5) están en el README; la spec RF-11 §8 dejó el README fuera."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una comprobación de límites que depende de un dato de configuración (plan de prueba, catálogo) debe decir en la spec qué hace si el dato falta; aquí quedó «abre si falla» y una variable mal escrita deja a todas las empresas sin límite.",
+      "sintoma": "`exigirCupoTrabajos` y `exigirCupoMiembros` devuelven sin comprobar cuando `limitesDe` da `null` (plan de la suscripción fuera de `planes`); `GET account` entrega `plan: null, limites: null`. Ningún aviso en el log.",
+      "causa_raiz": "RF-11 S11 dejó sin fijar «`CAPABASE_PLAN_PRUEBA` inexistente»; el constructor eligió no aplicar límites citando RN-07 (el código no inventa números) y lo documentó en Desvíos.",
+      "solucion": "Hallazgo baja; propuesto un `console.error` al arrancar si el plan de prueba no está en el catálogo, confirmar que RF-16 impide quitar un plan con suscripciones, o cerrar con el plan más restrictivo. Pendiente del PR.",
+      "prevencion": "En el redactor-spec, §6 «Riesgo de seguridad»: cuando un límite o un permiso lee un dato de configuración o de la base, la spec dice si falta → cerrar, abrir o fallar al arrancar, y un Cn lo mide.",
+      "firma": "spec/limite-con-dato-ausente-dice-si-abre-o-cierra",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-11", "RF-12", "RN-07"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/limites.ts", "linea": 49, "extracto": "if (!limites) return;" },
+        { "ruta": "capabase_core/src/plataforma/limites.ts", "linea": 43, "extracto": "return (await planPorId(deps.store, sus.planId))?.limites ?? null;" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 554, "extracto": "S11 · `GET org/export` no incluye la suscripción; ningún criterio fija qué pasa con `CAPABASE_PLAN_PRUEBA` inexistente o `CAPABASE_DIAS_PRUEBA` no entero" },
+        { "ruta": ".fabrica/tareas/18/03-construccion.md", "linea": 48, "extracto": "Un plan que ya no está en el catálogo … `GET account` entrega `plan: null` y `limites: null`, y los límites de RF-12 no se aplican" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: con `CAPABASE_PLAN_PRUEBA=\"no-existe\"`, `POST auth/register` y el arranque dejan una línea de `console.error` que nombra el plan; o la spec trae un Cn para ese Dado.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una comprobación de estado que puede escribir (crear la suscripción faltante) se puso antes de la comprobación de rol: un rol sin permiso para la acción dispara una escritura antes de su 403.",
+      "sintoma": "En las 22 mutaciones `exigirCuentaActiva` (que llama a `deEmpresa`, que crea la suscripción `prueba` si falta) va antes de `requireRole`; cada mutación paga una o dos lecturas antes de la comprobación local de rol.",
+      "causa_raiz": "La spec dejó el orden libre (RF-13 S5, RF-12 S6) y RF-13 pide la llamada «al empezar cada método»; el constructor la puso literalmente en la primera línea.",
+      "solucion": "Hallazgo baja; propuesto `requireRole` primero cuando se vuelva a tocar `capabase.ts`. Ningún Cn fija el orden.",
+      "prevencion": "Regla de orden en el motor: autorización local (sesión, rol) antes de cualquier comprobación que lea o escriba el store; una spec que diga «al empezar» debe decir «tras la comprobación de rol».",
+      "firma": "api/autorizar-antes-de-leer-o-escribir-estado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RF-12", "RF-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 389, "extracto": "await exigirCuentaActiva(this.suscripciones, s);\n    this.requireRole(s, \"admin\");" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 64, "extracto": "p = this.crearPrueba(orgId).finally(() => this.enCurso.delete(orgId));" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 1145, "extracto": "S5 · El orden entre el 402 `cuenta_suspendida`, el 403 de rol, el 403 de correo sin verificar y los 402 de RF-12 no se fija" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep sobre `capabase.ts`: ninguna línea `await exigir…(` inmediatamente antes de `this.requireRole(`; o test: un `lector` que llama `POST jobs` en una empresa sin suscripción recibe 403 y `suscripciones` sigue vacía.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Segunda vez en la tanda (bloque 4: `CAPABASE_APP_URL`; bloque 5: `CAPABASE_PLAN_PRUEBA`, `CAPABASE_DIAS_PRUEBA`): variables de entorno nuevas llegan al código sin su nombre en el README ni en la config por ambiente porque la spec dejó el README en §8.",
+      "sintoma": "`grep CAPABASE_PLAN_PRUEBA capabase_core/README.md` sin coincidencias; la spec RF-11 §8 las nombra como «fuera de la Spec».",
+      "causa_raiz": "El redactor-spec acota §4 para no ampliar el carril y el README cae en §8; el constructor no puede tocarlo (CE1) y nadie recoge el pendiente hasta INT-1.",
+      "solucion": "Hallazgo baja con las tres variables para los «Pendientes» del PR (README + Doppler dev/qa/prd).",
+      "prevencion": "Cuando una spec lee `process.env.X` nueva, §4 incluye la lista de variables del README (una fila, sin valores) aunque el valor viva en Doppler; o INT-1 trae un Cn de grep: todo `process.env.X` de `capabase_core/src` aparece en el README.",
+      "firma": "secretos/variable-nueva-con-nombre-documentado",
+      "alcance": "plataforma:doppler",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 20, "extracto": "const n = Number((process.env.CAPABASE_DIAS_PRUEBA ?? \"\").trim());" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 26, "extracto": "return (process.env.CAPABASE_PLAN_PRUEBA ?? \"\").trim() || PLAN_PRUEBA;" },
+        { "comando": "grep -n 'CAPABASE_PLAN_PRUEBA\\|CAPABASE_DIAS_PRUEBA' capabase_core/README.md", "extracto": "(sin salida)" },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 570, "extracto": "Métodos del SDK … y las variables en `capabase_core/README.md`: los pide el diseño §14 y §15, no la Spec" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check: todo `process.env.X` de `capabase_core/src` (salvo NODE_ENV) aparece en la lista de variables del README.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Una ruta pública nueva salió bien cerrada: la lista permitida de la prueba de aislamiento obligó a declararla, y la respuesta copia los campos con nombre (`planPublico`) en vez de devolver el registro entero, así un campo interno futuro no se filtra.",
+      "firma": "api/ruta-publica-declarada-y-campos-explicitos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10", "RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/planes.ts", "linea": 36, "extracto": "export function planPublico(p: Plan): Plan {" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 347, "extracto": "\"GET plans\"," },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 235, "extracto": "const descuadre = [ ...RUTAS.filter((r) => !(claveRuta(r) in (r.sesion ? conSesion : publicas)))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-10 C5 (claves exactas del ítem) y C11 (`publicasFueraDeLista` vacía) de capabase_core/test/planes.test.ts y aislamiento.test.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "El bloque no toca pantallas ni nichos, los tests corren solo con MemoryStore, carpeta temporal y PGlite con datos inventados, y el diff no trae `.env*`, `.data/` ni `idea_base/`: DF-004, DF-005, RO-45 y RO-86 cumplidas sin hallazgo.",
+      "firma": "tests/stores-en-memoria-y-datos-inventados",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-45", "RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -E '(^|/)\\.env|(^|/)\\.data/|idea_base'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/test/planes.test.ts", "linea": 147, "extracto": "const db = await PGlite.create();" },
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 18, "extracto": "const ARCHIVO = \"Nombre: Persona Inventada\";" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo grep sobre el diff, más `grep -rn 'DATABASE_URL\\|idea_base' capabase_core/test` sin salida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

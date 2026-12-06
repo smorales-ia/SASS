@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T23:00:00Z",
+  "paso": "pruebas-bloque-7",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "armado, doble de correo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "En un test que usa `store.collection<T>`, el tipo de los registros debe traer `id: string` (Entity); un `Record<string, any>` solo rompe `pnpm typecheck`, no vitest.",
+      "sintoma": "vitest corre, pero `pnpm typecheck` da TS2741 «Property 'id' is missing in type 'Reg'» en cada `collection<Reg>`.",
+      "causa_raiz": "vitest no revisa tipos; `Collection<T extends Entity>` exige `id`.",
+      "solucion": "Dos alias: `Reg = Record<string, any>` para cuerpos y `Ent = { id: string } & Record<string, any>` para `collection<Ent>`.",
+      "prevencion": "Correr `pnpm typecheck` después del primer vitest, antes de dar el rojo por bueno (FA-134).",
+      "firma": "tests/collection-sin-id-typecheck",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "test/consola.test.ts(132,44): error TS2741: Property 'id' is missing in type 'Reg' but required in type 'Entity'." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio que dice «trae los 2 avisos» tras `POST auth/register` no cuenta con los avisos de verificación que el registro ya deja; el caso los borra antes.",
+      "sintoma": "RF-16 · C20 espera exactamente 2 avisos, pero cada empresa registrada ya tiene avisos de RF-06.",
+      "causa_raiz": "La spec arma la empresa por el registro real y cuenta avisos sin descontar los de verificación.",
+      "solucion": "El caso quita los avisos de preparación por `paraEmpresa(...).collection(\"avisos\").remove` antes de insertar los suyos.",
+      "prevencion": "Que el redactor-spec diga «además de los de verificación» o filtre por evento.",
+      "firma": "spec/conteo-ignora-avisos-de-registro",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/consola-catalogo.test.ts", "extracto": "C20 · avisos de todas las empresas sin cuerpo: expected 404 to be 200" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

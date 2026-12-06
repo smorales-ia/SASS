@@ -1,0 +1,38 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "3/8 · avisos y correo (RF-25, RF-26, RF-27, RF-29, RF-30)",
+  "vuelta": 1,
+  "sha_revisado": "ba5cad2",
+  "revisado": {
+    "secretos": "Ninguna clave, token, URL de webhook ni cabecera con valor en el diff del bloque (git diff 1c80bc9...HEAD -- . ':(exclude).fabrica'). Los únicos valores de BREVO_API_KEY y CORREO_WEBHOOK_SECRETO están en capabase_core/test/correo.test.ts:22-27 y son de prueba evidentes («clave-falsa-de-prueba», «firma-falsa-de-prueba»); el código los lee solo de env y los retiene en el cierre de `enviar` (correo.ts:60-79), lo que C10 comprueba con JSON.stringify e inspect. Ningún `.env*`, `.data/` ni `idea_base/` en la tanda.",
+    "capa_servidor": "Las 5 rutas nuevas van en RUTAS con `sesion: true` (rutas.ts:35-39) y el handler solo las ejecuta tras `sessionWithId` (handler.ts:239-250); orgId y uid salen de la sesión, nunca del body ni de la URL (handler.ts:111-115). El PUT con cookie pasa por la comprobación de origen (handler.ts:244-247). El body de PUT preferences se valida en preferencias.ts:56-63 (solo eventos del catálogo, apagables y booleanos; `Object.hasOwn`/`includes` evitan claves como __proto__). Errores al usuario con mensaje fijo (404 «No encontramos lo que buscas», 401 canónico).",
+    "aislamiento": "La colección `avisos` solo se abre por `paraEmpresa(orgId)` (avisos.ts:93-95); `marcarLeido` corre dentro del update del store y lanza 404 antes de escribir si el aviso es de otra persona o canal (avisos.ts:264), y paraEmpresa lanza el mismo 404 si es de otra empresa (para-empresa.ts:47) en FileStore y PostgresStore (ambos aplican el callback dentro de la lectura-modificación-escritura). `reintentar` comprueba `u.orgId === org.id` antes de usar el correo de la persona (avisos.ts:238-242). Matriz RF-03 cubierta: casos-notificaciones.ts y casos-preferencias.ts.",
+    "inyeccion": "htmlCorreo escapa asunto, cuerpo, producto, texto del botón y href (correo.ts:122-147); el botón solo se arma con `http(s)://` (correo.ts:135), así un `javascript:` no llega al href. Sin dangerouslySetInnerHTML, rutas de archivo ni comandos. Las consultas al store son filtros de objeto, sin texto interpolado.",
+    "datos": "Correos con token: el registro guarda `{enlace}` literal y nunca el enlace (avisos.ts:117-118, 139); C17/C18 lo comprueban. `preferenciasAvisos` sale de `publicUser` (capabase.ts:253) y por eso de login, auth/me, GET team y personas.json de org/export. La baja borra los avisos (capabase.ts:1407). Sin IDs de base fijos ni escritura posible a producción: los tests usan MemoryStore, FileStore en mkdtemp y PGlite en memoria; `fetch` siempre doble. DF-004 y DF-005 respetados. Firma HMAC-SHA256 del webhook saliente sobre el cuerpo exacto (correo.ts:75).",
+    "fabrica": "El diff del bloque no toca .claude/, .github/, hooks ni el guardia. Sin adjuntos en el pedido (no existe <T>/adjuntos/); el diff y la carpeta de la tarea no traen datos de personas reales (solo dominios .test y nombres «Prueba»)."
+  },
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/avisos/correo.ts",
+      "linea": 55,
+      "detalle": "La línea de `consola` lleva el asunto completo del aviso. Para `invitacion` el asunto es «{invitador} te invitó a {empresa}» y para `bienvenida`/`cuota` lleva el nombre de la empresa: nombres de personas y de empresas quedan en el log del hosting cuando el proveedor no está configurado (que es el valor por omisión, también si en producción falta una variable). RF-26 C4 solo prohíbe la dirección, el token y el enlace, así que el criterio se cumple; es dato personal en un log, no un secreto.",
+      "sugerencia": "Registrar el nombre del evento y el destinatario enmascarado en lugar del asunto (`emitir` ya lo conoce; `MensajeCorreo` podría llevar `evento` opcional), o dejarlo así y anotarlo en PRIVACIDAD.md como dato que el log puede contener."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/avisos/avisos.ts",
+      "linea": 171,
+      "detalle": "Para el destinatario `invitado` el correo se toma de `datos.email` con `String(...).trim()` y va tal cual al proveedor (`to[0].email` en Brevo, `para` en el webhook) sin comprobar que tenga forma de correo. Hoy nadie emite `invitacion` por HTTP (RF-08 llega en el bloque 4), así que no hay entrada del usuario que llegue aquí; es una condición para el bloque siguiente.",
+      "sugerencia": "Que RF-08 (bloque 4) valide el formato del correo antes de llamar a `emitir`, o que `destinatarios` rechace un `email` sin `@` con el mismo error que ya lanza cuando falta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/avisos/avisos.ts",
+      "linea": 194,
+      "detalle": "El mensaje de error del proveedor se guarda en `avisos.error` (hasta 300 caracteres) y `GET notifications` no lo expone (solo registros de canal app, y `AvisoApp` no incluye `error`). Correcto hoy; si una ruta futura lista los correos de la persona, ese campo lleva el texto de `Correo.enviar`, que por contrato no trae clave ni cuerpo de respuesta pero sí el nombre del proveedor.",
+      "sugerencia": "Mantener `AvisoApp` como la única forma pública del registro; ninguna ruta devuelve `Aviso` entero."
+    }
+  ]
+}

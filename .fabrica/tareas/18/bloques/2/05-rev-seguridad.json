@@ -1,0 +1,38 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "bloque": 2,
+  "vuelta": 1,
+  "sha_revisado": "440ec682afd5c920f035e0128785e5ef7d4bb914",
+  "resumen": "Bloque 2/8 (RF-04 sesiones en servidor, RF-05 límite de intentos). Diff del bloque (09b9fd3..HEAD sin .fabrica): 11 archivos de capabase_core (8 de código y docs, 3 tests); el diff completo contra origin/dev no toca nada fuera de capabase_core/ y .fabrica/tareas/18/ (ni .claude/, .github/, hooks, .gitleaksignore, .env*, .data/, idea_base/). HEAD difiere del sha del gate solo en archivos de .fabrica/. Secretos: grep de claves, tokens, Bearer con valor, x-api-key, URLs con credenciales, cadenas de Doppler, Sentry, AWS, GitHub y JWT sobre las líneas agregadas: sin coincidencias; el único 'secret' es el de prueba literal 's' en tests y las contraseñas de prueba 'secreta123/456/789' y 'clave-nueva-*'. Datos de prueba inventados (@example.com, IPs de documentación 203.0.113.x y 198.51.100.x, UA genéricos). Sin adjuntos en el pedido (sin carpeta adjuntos/, sin llave de tanda). Capa de servidor: las 4 rutas nuevas están en RUTAS con sesion:true y el enrutador valida la sesión (handler.ts:234-236) antes de cualquier acción, con el 401 canónico (C17); POST auth/password coacciona el body a String y changePassword valida largo y contraseña actual contra el usuario de la sesión (capabase.ts:317-320); DELETE auth/sessions/:id responde 404 'La sesión no existe' igual para ajena, de otra empresa o inexistente sin escribir nada (sesiones.ts:87-91, C10, RN-01); listar y revocarOtras filtran por uid y oid de la sesión; errores al usuario sin stack (handler.ts:247-249). Token: el registro no guarda el token (C1); payload {sid,uid,oid,exp} firmado HMAC con comparación en tiempo constante; validar exige sid, registro vigente y uid/oid iguales a los del token, y sessionWithId revalida que la persona exista y siga en esa empresa (capabase.ts:296-297). Inyección: get/update/remove de PostgresStore van con $1/$2 (postgres-store.ts:166,197,209); el filtro find({uid, oid}) usa claves literales (medido en el bloque 1); el sid viene del token firmado y el :id de la URL solo llega a get(id) parametrizado. Datos: colecciones globales sesiones e intentos abiertas en auth/ (S5, S7; la lista blanca POR_EMPRESA no las incluye, aislamiento.test.ts:41); intentos guarda solo sha256(correo|ip) (C6); el borrado de sesiones en la baja va dentro de deleteOrg con requireRole(admin), confirmación por nombre y constancia sin datos personales (capabase.ts:1378-1399, C22); tests sobre MemoryStore, carpetas temporales y PGlite en memoria; ningún id fijo de base ni cadena de conexión. Los tres stores lanzan HttpError 404 en update, de lo que depende Intentos.fallo (file-store.ts:78,149; postgres-store.ts:198). PRIVACIDAD.md documenta IP y dispositivo de sesiones y la huella de intentos. Un hallazgo media (preexistente en origin/dev y fijado por la Spec: la IP que alimenta el límite de intentos es el primer valor de x-forwarded-for, que el cliente controla) y tres bajas.",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 225,
+      "detalle": "La IP que alimenta el límite de intentos de RF-05 es el primer valor de la cabecera `x-forwarded-for` (`req.headers.get(\"x-forwarded-for\")?.split(\",\")[0]`), que el cliente puede escribir: detrás del proxy del hosting, el valor que agrega el proxy queda al final y el primero es el que mandó el cliente. Como la clave del conteo es sha256(correo|ip) (`capabase_core/src/auth/intentos.ts:35`), un atacante que cambie ese valor en cada petición obtiene una clave nueva por intento y nunca acumula los 8 fallos: el bloqueo de 15 minutos no lo frena. La misma IP se guarda en `sesiones.ip` (`capabase_core/src/auth/sesiones.ts:52`) y se muestra al usuario en `GET auth/sessions`, así que puede ser falsa (solo informativo). Es preexistente en origin/dev (handler.ts:60 y la clave `${email}|${ip}` de capabase.ts:264 del `Map` en memoria) y la Spec RF-05 fija 'correo + IP' y la spec RF-04 'primer valor de x-forwarded-for': RF-05 persiste el diseño sin empeorarlo, pero tampoco cierra la evasión. No hay un test que mida qué pasa si la cabecera cambia entre intentos.",
+      "sugerencia": "No bloquea este bloque (preexistente y fijado por la Spec; el aprobador puede descartarlo con esa razón). Dejar en 'Pendientes' del PR: (1) tomar la IP del salto que pone el proxy (en Railway, el último valor de `x-forwarded-for` o la cabecera que el hosting documente como confiable) en un solo lugar del handler, con un test que mande dos valores en la cabecera y compruebe cuál se usa; (2) mientras tanto, un segundo límite solo por correo (p. ej. 20 fallos en 15 minutos, independiente de la IP) en `auth/intentos.ts`, que RF-07 o RF-14 (que reusan el módulo) pueden aprovechar. Va como issue aparte o en el bloque de integración, no en RF-05."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 85,
+      "detalle": "`POST auth/logout` es pública (sesion: false, como pide la spec) y ahora tiene efecto en la base: revoca la sesión del token que trae la cookie (`app.sesiones.revocarToken(tokenDe(req, COOKIE))`). La protección CSRF de origen (líneas 239-242) vive solo en la rama con sesión, así que un POST desde otro sitio no pasa por ella. Lo mitiga la cookie `SameSite=Lax` (línea 34): el navegador no la manda en un POST entre sitios, y el peor caso sería cerrarle la sesión a alguien (sin leer ni cambiar datos).",
+      "sugerencia": "Opcional: aplicar la misma comprobación de origen cuando el token de logout viene de la cookie (no cuando viene por `Authorization: Bearer`), o dejarlo así anotando en el código que SameSite=Lax es la defensa. Spec S3 lo acepta; no requiere vuelta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/sesiones.ts",
+      "linea": 109,
+      "detalle": "`revocarToken` comprueba `r.uid === p.uid` pero no `r.oid === p.oid`, mientras que `validar` (línea 69) y `revocar` (línea 89) exigen persona y empresa. Hoy no tiene efecto (el payload va firmado y el registro lo creó este módulo con el mismo par uid/oid), pero las tres comprobaciones del mismo módulo deberían ser la misma.",
+      "sugerencia": "Usar la misma condición en los tres lugares (p. ej. una función `esDe(r, p)` que compare uid y oid). Puede ir en la vuelta 2 si la hay, o quedar como deuda."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/intentos.ts",
+      "linea": 65,
+      "detalle": "Cada ingreso fallido con un par (correo, IP) nuevo inserta un registro en `intentos`, también cuando el correo no existe (S3), y nada los borra hasta la tarea `limpieza` (RF-28, tanda B sin número): un cliente sin autenticar puede hacer crecer la tabla `capabase_entities` de producción sin tope. La spec RF-05 §6 lo acepta y PRIVACIDAD.md lo documenta; antes el conteo vivía en memoria y se vaciaba con cada reinicio.",
+      "sugerencia": "Dejar en 'Pendientes' del PR que RF-28 (`limpieza`) debe borrar los `intentos` con `desde` de más de 15 minutos y sin bloqueo vigente, y que mientras no exista conviene vigilar el tamaño de la colección en producción. Sin cambio de código en este bloque."
+    }
+  ]
+}

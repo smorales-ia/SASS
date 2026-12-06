@@ -62,7 +62,7 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `GET catalogs/:catalogId` · `POST` · `PATCH :itemId` · `DELETE :itemId` | `listCatalog` · `createCatalogItem` · `updateCatalogItem` · `deleteCatalogItem` | lector · editor | `CatalogItem[]` / `CatalogItem` |
 | `GET templates` · `GET/PUT/DELETE templates/:id/docx` | `listTemplates` · `templateDocxUrl` · `uploadTemplateDocx` · `resetTemplateDocx` | lector · admin para subir/restaurar | plantillas Word propias de la organización |
 | `GET folder?path=` | `browseFolder` | lector | árbol de la carpeta de la organización |
-| `GET team` · `POST team` · `PATCH team/:id {role}` · `DELETE team/:id` · `POST team/:id/reset-password` | `team` · `invite` · `setRole` · `removeMember` · `resetMemberPassword` | lector · admin | miembros; `invite` y `reset-password` devuelven `temporaryPassword` **una sola vez** |
+| `GET team` · `POST team {email,name?,role}` · `PATCH team/:id {role}` · `DELETE team/:id` · `POST team/:id/reset-link` | `team` · `invite` · `setRole` · `removeMember` · `sendResetLink` | lector · admin | `{ miembros, invitaciones }`; `invite` devuelve la invitación `{ id, email, rol, enviada, vence }` y envía el enlace por correo; `reset-link` envía al miembro un enlace para crear una contraseña nueva (`{ ok: true }`) |
 | `GET settings` · `PATCH settings` | `settings` · `updateSettings` | lector · admin | `Org` (language, defaultFormat, defaultLevel, notifyByEmail, retentionDays, orgName) |
 
 Roles: `lector` < `editor` < `admin`. La UI puede ocultar acciones según `session.user.role`, pero la API las valida igual.

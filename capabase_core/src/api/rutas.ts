@@ -1,0 +1,147 @@
+/**
+ * Tabla de rutas de la API del núcleo: la única lista de endpoints (Spec RF-03). El enrutador (`handler.ts`)
+ * resuelve cada petición contra ella y la prueba de aislamiento (`capabase_core/test/aislamiento.test.ts`) la
+ * recorre: una ruta con sesión de empresa sin caso, o una pública fuera de la lista permitida, la hace fallar.
+ */
+export type Metodo = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+export interface Ruta {
+  metodo: Metodo;
+  /** Segmentos separados por `/`, sin `/` inicial; `:nombre` es un segmento variable */
+  patron: string;
+  /** true: exige la sesión de una persona de una empresa (con `operador`, la sesión del operador) */
+  sesion: boolean;
+  /** true: ruta del operador de la plataforma (ni pública ni de sesión de empresa) */
+  operador?: boolean;
+}
+
+const pub = (metodo: Metodo, patron: string): Ruta => ({ metodo, patron, sesion: false });
+const emp = (metodo: Metodo, patron: string): Ruta => ({ metodo, patron, sesion: true });
+/** Ruta del operador (RF-14): `sesion` aquí es la sesión de operador, nunca la de una empresa */
+const opr = (metodo: Metodo, patron: string, sesion: boolean): Ruta => ({ metodo, patron, sesion, operador: true });
+
+export const RUTAS: Ruta[] = [
+  // públicas
+  pub("GET", "health"),
+  pub("GET", "pack"),
+  pub("POST", "auth/login"),
+  pub("POST", "auth/register"),
+  pub("POST", "auth/logout"),
+  pub("POST", "auth/verify"),
+  pub("POST", "auth/forgot"),
+  pub("POST", "auth/reset"),
+  pub("GET", "auth/invitation/:token"),
+  pub("POST", "auth/invitation/:token/accept"),
+  pub("GET", "plans"),
+  // con sesión de empresa
+  emp("GET", "auth/me"),
+  emp("GET", "account"),
+  emp("POST", "auth/verify/resend"),
+  emp("PATCH", "auth/profile"),
+  emp("POST", "auth/password"),
+  emp("GET", "auth/sessions"),
+  emp("DELETE", "auth/sessions/:id"),
+  emp("POST", "auth/sessions/close-others"),
+  emp("GET", "notifications"),
+  emp("POST", "notifications/:id/read"),
+  emp("POST", "notifications/read-all"),
+  emp("GET", "notifications/preferences"),
+  emp("PUT", "notifications/preferences"),
+  emp("GET", "stats"),
+  emp("GET", "team"),
+  emp("POST", "team"),
+  emp("POST", "team/:id/reset-link"),
+  emp("POST", "team/invitations/:id/resend"),
+  emp("DELETE", "team/invitations/:id"),
+  emp("PATCH", "team/:id"),
+  emp("DELETE", "team/:id"),
+  emp("GET", "org/export"),
+  emp("DELETE", "org"),
+  emp("GET", "audit"),
+  emp("GET", "settings"),
+  emp("PATCH", "settings"),
+  emp("GET", "templates"),
+  emp("GET", "templates/:id/docx"),
+  emp("PUT", "templates/:id/docx"),
+  emp("POST", "templates/:id/docx"),
+  emp("DELETE", "templates/:id/docx"),
+  emp("GET", "folder"),
+  emp("GET", "catalogs/:catalogo"),
+  emp("POST", "catalogs/:catalogo"),
+  emp("PATCH", "catalogs/:catalogo/:id"),
+  emp("PUT", "catalogs/:catalogo/:id"),
+  emp("DELETE", "catalogs/:catalogo/:id"),
+  emp("GET", "jobs"),
+  emp("POST", "jobs"),
+  emp("GET", "jobs/:id"),
+  emp("PATCH", "jobs/:id"),
+  emp("DELETE", "jobs/:id"),
+  emp("POST", "jobs/:id/files"),
+  emp("GET", "jobs/:id/files/:archivo"),
+  emp("GET", "jobs/:id/files/:archivo/text"),
+  emp("DELETE", "jobs/:id/files/:archivo"),
+  emp("GET", "jobs/:id/folder"),
+  emp("POST", "jobs/:id/folder/import"),
+  emp("POST", "jobs/:id/process"),
+  emp("PATCH", "jobs/:id/fields"),
+  emp("POST", "jobs/:id/approve"),
+  emp("POST", "jobs/:id/regenerate"),
+  emp("POST", "jobs/:id/cancel"),
+  emp("POST", "jobs/:id/feedback"),
+  emp("POST", "jobs/:id/compare"),
+  emp("GET", "jobs/:id/outputs/:salida"),
+  // del operador de la plataforma (RF-14): sin sesión, el alta y la entrada en dos pasos; con su sesión, el resto
+  opr("GET", "plataforma/auth/setup/:token", false),
+  opr("POST", "plataforma/auth/setup/:token", false),
+  opr("POST", "plataforma/auth/login", false),
+  opr("POST", "plataforma/auth/totp", false),
+  opr("POST", "plataforma/auth/logout", false),
+  opr("GET", "plataforma/operators", true),
+  opr("POST", "plataforma/operators", true),
+  opr("DELETE", "plataforma/operators/:id", true),
+  // consola: empresas (RF-15), acciones, planes, cobros, avisos y bitácora (RF-16), entrar como soporte (RF-17)
+  opr("GET", "plataforma/summary", true),
+  opr("GET", "plataforma/orgs", true),
+  opr("GET", "plataforma/orgs/:id", true),
+  opr("POST", "plataforma/orgs/:id/suspend", true),
+  opr("POST", "plataforma/orgs/:id/reactivate", true),
+  opr("POST", "plataforma/orgs/:id/change-plan", true),
+  opr("POST", "plataforma/orgs/:id/extend-trial", true),
+  opr("POST", "plataforma/orgs/:id/payments", true),
+  opr("POST", "plataforma/orgs/:id/sync", true),
+  opr("POST", "plataforma/orgs/:id/impersonate", true),
+  opr("GET", "plataforma/plans", true),
+  opr("POST", "plataforma/plans", true),
+  opr("PATCH", "plataforma/plans/:id", true),
+  opr("GET", "plataforma/payments", true),
+  opr("PATCH", "plataforma/payments/:id", true),
+  opr("PUT", "plataforma/payments/:id/invoice", true),
+  opr("GET", "plataforma/notifications", true),
+  opr("POST", "plataforma/notifications/:id/retry", true),
+  opr("GET", "plataforma/audit", true),
+];
+
+/** Clave de una ruta: `"<METODO> <patron>"` */
+export const claveRuta = (r: Pick<Ruta, "metodo" | "patron">) => `${r.metodo} ${r.patron}`;
+
+/**
+ * La ruta de la tabla que corresponde a un método y sus segmentos, con los valores de sus segmentos variables.
+ * Si dos patrones calzan, gana el que tiene más segmentos fijos. `null` = la ruta no existe.
+ */
+export function resolverRuta(metodo: string, segs: string[], rutas: Ruta[] = RUTAS): { ruta: Ruta; params: Record<string, string> } | null {
+  let mejor: { ruta: Ruta; params: Record<string, string>; fijos: number } | null = null;
+  for (const ruta of rutas) {
+    if (ruta.metodo !== metodo) continue;
+    const partes = ruta.patron.split("/");
+    if (partes.length !== segs.length) continue;
+    const params: Record<string, string> = {};
+    let fijos = 0;
+    const calza = partes.every((p, i) => {
+      if (p.startsWith(":")) return segs[i] !== "" && ((params[p.slice(1)] = segs[i]), true);
+      fijos++;
+      return p === segs[i];
+    });
+    if (calza && (!mejor || fijos > mejor.fijos)) mejor = { ruta, params, fijos };
+  }
+  return mejor && { ruta: mejor.ruta, params: mejor.params };
+}

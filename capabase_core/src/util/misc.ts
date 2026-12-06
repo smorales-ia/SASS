@@ -73,6 +73,11 @@ export function mimeFromName(name: string): string {
   )[ext] ?? "application/octet-stream";
 }
 
+/** Texto del tope de tamaño de un archivo; lo usan el motor, la factura y el corte previo de la API */
+export function textoTope(maxBytes: number): string {
+  return `Supera el máximo de ${Math.round(maxBytes / 1024 / 1024)} MB por archivo`;
+}
+
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string) {
     super(message);

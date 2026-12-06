@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T15:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas, primera y segunda ronda (RF-16 · P1, RF-14 · P1–P3, RF-26 · P1, RF-27 · P1)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.5 (RF-14…RF-17), §1.6, §1.7 (RF-25…RF-29)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "seccion": "S8 (lector de cobros de todas las empresas en datos/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-01.md", "seccion": "§3 NO líneas 39–40", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-11.md", "seccion": "§2 segunda ronda, §3 NO, C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§3 SÍ/NO, S15", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3 SÍ, C20–C25, S1", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-15.md", "seccion": "cobros", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "§3 NO PRIVACIDAD.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-08.md", "seccion": "§3 NO PRIVACIDAD.md", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "register, createAccount, deleteOrg", "util": "si" },
+      { "ruta": "capabase_core/test/privacidad.test.ts", "seccion": "deleteOrg", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3 líneas 98 y 101, §8.3, §16", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cuánto tiempo se conserva la bitácora de plataforma?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.5, §1.7 RF-28", ".fabrica/tareas/18/issue.md:48", "capa_estructura_sass/01-diseno-construccion.md §16"],
+        "respuesta_hallada_en": "ninguna: issue.md:48 da el plazo de los cobros (hasta 6 años) y deja el borrado a RF-28 (tanda B)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija el plazo de conservación de bitacora_plataforma; la respuesta RF-16 P1 solo da el de los cobros (hasta 6 años) y deja el borrado a RF-28.",
+      "firma": "spec/plazo-bitacora-plataforma",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-16", "RF-28"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 48, "extracto": "los cobros se conservan mientras dure la obligación tributaria de guardar respaldos (hasta 6 años) ... En esta tanda nada los borra: el plazo y la tarea de borrado son de RF-28 (tanda B)." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un plazo en Spec §1.7 RF-28 (limpieza) y su línea en PRIVACIDAD.md §4, medida con grep.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-04 exige motivo pero la Spec no fija el texto del 400 por motivo vacío; RF-16 y RF-17 solo pueden exigir un error no vacío.",
+      "firma": "spec/rn04-texto-motivo-vacio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-16", "RF-17"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 35, "extracto": "Toda acción de un operador sobre una empresa exige motivo y queda en la bitácora de plataforma y en la bitácora de esa empresa." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un literal en Spec §1.1 RN-04; RF-16 C11 y RF-17 C13 lo comparan exacto.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Conservar datos de una empresa tras su baja obliga a leerlos sin recorrer orgs: el lector entre empresas va en datos/ por la lista blanca de RF-03, y la spec debe nombrarlo en §4.",
+      "firma": "spec/conservar-tras-baja-lector-datos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-03", "RF-16"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-03.md", "linea": 248, "extracto": "S8 · La respuesta RF-16 · P1 ... conserva los cobros de una empresa dada de baja ... recorrer orgs con paraEmpresa ya no los alcanza ... solo puede vivir en capabase_core/src/datos/" }
+      ],
+      "solucion": "RF-16 §4 crea capabase_core/src/datos/cobros-plataforma.ts y C25 prueba GET plataforma/payments tras la baja con empresa vacía.",
+      "prevencion": "Cuando una respuesta cambia qué borra la baja, buscar quién lista ese dato recorriendo orgs (FA-51) y si la lista blanca de colecciones lo permite.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "aislamiento.test.ts (lista blanca de RF-03) en verde con el lector en datos/; C25 de RF-16.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Bash: los greps de «Verifica» no se pueden correr como pide spec-factory; se midió el estado de hoy con la herramienta Grep.",
+      "firma": "factory/redactor-sin-bash-verifica",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-16"],
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Verifica dice cómo se comprueba. Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "solucion": "C27 y C28 citan el conteo de hoy hecho con Grep sobre el mismo archivo; el comando exacto lo corre el auditor.",
+      "prevencion": "Que spec-factory diga «córrelo o mide su estado de hoy con Grep si no tienes Bash», o dar al redactor un Bash de solo lectura.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

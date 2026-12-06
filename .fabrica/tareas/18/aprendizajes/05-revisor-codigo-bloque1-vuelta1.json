@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T15:30:00Z",
+  "paso": "revision-bloque-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "§4 Archivos a tocar", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Informe de construccion con una afirmacion inexacta («no toque api») cuando handler.ts y rutas.ts estan en el diff por la spec.",
+      "firma": "factory/informe-contradice-diff",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat origin/dev...HEAD", "extracto": "capabase_core/src/api/handler.ts | 303 ; capabase_core/src/api/rutas.ts | 97" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

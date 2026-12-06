@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/cobros.ts",
+      "linea": 114,
+      "detalle": "El pendiente de la vuelta 1 (tope de tamaño de la factura) quedó resuelto: exigirTamanoFactura es la única fuente del tope y la usan la ruta (handler.ts:297, con f.size antes de leer el archivo) y guardarFactura (antes del chequeo %PDF-, de cobroPorId y de storage.put), con el texto del motor. El cableado en capabase.ts:180 es solo cableado. Ningún test del candado cambió y el caso temporal se borró. Quedan como deuda las tres bajas de la vuelta 1 ya descartadas con razón: día en Santiago repetido en soporte.ts, enlaceApp frente a tokenLink y doble validación en editarPlan.",
+      "sugerencia": "Sin acción en esta tarea: exportar los ayudantes comunes de util/chile.ts y auth/tokens.ts en INT-1 u otra tarea que pueda tocarlos."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T18:00:00Z",
+  "paso": "aprobacion-bloque-3",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "§5 de RF-25, RF-26, RF-27, RF-29, RF-30 (criterios por grep)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Criterios · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-codigo.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 3 listo en la vuelta 1. Gate verde en a051718 (HEAD difiere solo en .fabrica). Revisores aprobado con 5 bajas, que quedan como deuda. Criterios de grep y vitest medidos de nuevo en disco.",
+      "firma": "factory/aprobacion-medida-en-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/correo.test.ts test/avisos-registro.test.ts test/avisos-preferencias.test.ts test/avisos-catalogo.test.ts test/avisos-textos.test.ts aislamiento", "extracto": "Test Files 6 passed (6) · Tests 89 passed (89)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 18", "extracto": "Criterios estándar: CUMPLE" },
+        { "comando": "git diff --stat 64f6816 a051718 -- capabase_core/test/", "extracto": "solo casos-notificaciones.ts y casos-preferencias.ts (los tests del candado intactos)" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El candado del aprobador bloquea un Bash con un grep cuya regex lleva '<' y '>' (p. ej. collection(<[^>]*>)?): lo lee como redirección hacia una carpeta. Los criterios de grep con esos caracteres se miden con la herramienta Grep.",
+      "sintoma": "Bash rechazado: «capabase_core/src es una carpeta: aprobador no borra ni mueve carpetas» al correr el grep de RF-25 C15 entre comillas.",
+      "causa_raiz": "El candado analiza el texto del comando sin respetar las comillas de la regex.",
+      "solucion": "Medir RF-25 C15, RF-26 C17, RF-27 C15, RF-29 C12 y RF-30 C12 con la herramienta Grep; el resto con Bash.",
+      "prevencion": "Los agentes que verifican criterios de grep usan la herramienta Grep cuando la regex lleva '<' o '>'.",
+      "firma": "factory/candado-regex-con-angulos",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rnE \"collection(<[^>]*>)?\\(\\s*.avisos.\" capabase_core/src", "extracto": "Bloqueado por el candado de aprobador: «capabase_core/src» es una carpeta" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

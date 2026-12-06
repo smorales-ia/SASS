@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T21:15:00Z",
+  "paso": "aprobacion-bloque-7",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 7 listo en la vuelta 2: el tope de la factura vive en exigirTamanoFactura (cobros.ts:47) y lo usan la ruta y guardarFactura; gate verde en 6697f17, nada fuera de .fabrica después; cuatro revisores en aprobado, solo bajas.",
+      "firma": "factory/aprobacion-medida-en-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff 989f81e..6697f17 -- . ':(exclude).fabrica'", "extracto": "3 archivos: cobros.ts (maxFileBytes + exigirTamanoFactura), capabase.ts:180 (cableado), handler.ts:297 (exigirTamanoFactura(f.size) antes de arrayBuffer)" },
+        { "comando": "git diff --name-only 6697f17..HEAD -- . ':(exclude).fabrica'", "extracto": "sin salida" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 18", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Un tope de tamaño puesto con f.size después de req.formData() no evita el parseo en memoria; el corte real va antes, con content-length, y se pide en todas las rutas multipart a la vez.",
+      "sintoma": "rev-seguridad marca como baja que el rechazo por tamaño de la factura llega después de que formData() ya leyó el cuerpo completo.",
+      "causa_raiz": "El pendiente de la vuelta 1 pidió mirar f.size antes de arrayBuffer(), sin nombrar el parseo previo del multipart; las rutas anteriores con formData() tienen el mismo patrón.",
+      "solucion": "Se aprobó (el tope cubre almacenamiento y escritura) y el corte por content-length quedó como deuda para INT-1 u otra tarea.",
+      "prevencion": "Al pedir un tope de subida en un Route Handler, pedir el chequeo de content-length antes de req.formData() y la comprobación con f.size como autoritativa.",
+      "firma": "api/tope-subida-antes-de-formdata",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 294, "extracto": "const form = await req.formData().catch(() => null);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T22:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b8v1-01",
+      "tipo": "observacion",
+      "resumen": "Bloque de integración sin código nuevo: solo dos tests del candado, aprobado",
+      "sintoma": "Esperas fijas de 50 ms para afirmar que un correo no salió.",
+      "causa_raiz": "No hay evento al que esperar cuando algo no ocurre.",
+      "solucion": "Un ayudante común que vacíe la cola de correos en lugar de setTimeout fijo.",
+      "firma": "test/espera-fija",
+      "alcance": "proyecto",
+      "evidencia": [ { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 477 } ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "confirmada"
+    }
+  ]
+}

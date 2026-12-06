@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T19:00:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-06", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-b4-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las dos pantallas de equipo reaccionan distinto tras invitar",
+      "sintoma": "El genérico solo muestra un aviso; el jurídico además recarga la lista de miembros.",
+      "causa_raiz": "Cada nicho trae su propia pantalla de equipo y el cambio de invitación por enlace se adaptó por separado.",
+      "solucion": "Unificar el comportamiento cuando se muestren invitaciones pendientes.",
+      "firma": "ui/equipo-invitar-divergente",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_generico/components/app/settings/team-tab.tsx", "linea": 270 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

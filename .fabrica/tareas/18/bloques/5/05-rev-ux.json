@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/limites.ts",
+      "linea": 52,
+      "detalle": "Con un límite de 1 el texto sale «Llegaste al límite de 1 trabajos»: plural fijo. Es el literal que fijan RF-12 C y el brain, así que no se cambia aquí.",
+      "sugerencia": "Si el responsable lo pide en la Spec: «Llegaste al límite de 1 trabajo de tu plan este mes. Puedes cambiar de plan o esperar al próximo mes.»"
+    }
+  ]
+}

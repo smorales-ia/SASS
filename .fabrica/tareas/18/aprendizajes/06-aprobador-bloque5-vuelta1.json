@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T19:30:00Z",
+  "paso": "aprobacion-bloque-5",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "§5 de RF-10, RF-11, RF-12, RF-13 (lista de criterios)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Criterios · Desvíos · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 5 listo en la vuelta 1. Gate verde en 96b8cc1; entre ese sha y HEAD no cambia nada fuera de .fabrica. Cuatro revisores en aprobado con 6 bajas (orden rol/cuenta activa, plan inexistente abre límites, variables sin documentar, DIA_MS triplicada, respaldo find(), plural fijo): quedan como deuda para los Pendientes del PR. Criterios de grep y vitest medidos de nuevo en disco.",
+      "firma": "factory/aprobacion-medida-en-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/planes.test.ts test/suscripcion.test.ts test/limites.test.ts test/solo-lectura.test.ts test/aislamiento.test.ts", "extracto": "Test Files 5 passed (5) · Tests 62 passed (62)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 18", "extracto": "Criterios estándar: CUMPLE" },
+        { "comando": "git diff --stat 96b8cc1 HEAD -- . ':(exclude).fabrica'", "extracto": "sin salida" },
+        { "comando": "grep -cE \"HttpError\\(402|[\\\"']suspendida[\\\"']\" capabase_core/src/engine/capabase.ts", "extracto": "0" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

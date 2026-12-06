@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "cf13dd92312a18429a25caa4143282f356cbf1ad",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico con tsc --noEmit sin errores (exit 0)." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: eslint en capausuario_nicho_generico y capausuario_nicho_juridico sin errores (exit 0)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC pnpm run test: capabase_core 106/106 en 9 archivos; capausuario_nicho_juridico 3/3 en 2 archivos (exit 0). Incluye para-empresa.test.ts y aislamiento.test.ts." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test de .claude/hooks/*.check.mjs y scripts/fabrica/*.check.mjs: 931 pruebas, 905 pass, 0 fail, 26 skipped (exit 0)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain.mjs: ERRORES (0). Hay avisos de tamaño en .claude/agents y .claude/hooks/CLAUDE.md; no cuentan para el gate." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check: docs/brain/spec-mapa.md al día; 113 archivos revisados, 0 errores, 0 avisos (exit 0)." },
+    { "nombre": "build", "ok": true, "resumen": "TZ=UTC pnpm run build (pnpm -r build): capausuario_nicho_generico y capausuario_nicho_juridico compilan sin error (exit 0). Corrida en el entorno de la nube (Linux)." }
+  ],
+  "fecha": "2026-12-05T15:10:00Z"
+}

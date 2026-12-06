@@ -5,10 +5,13 @@ import { test } from 'node:test'
 
 import { BUZON } from './buzon.mjs'
 import * as carril from './carril-registro.mjs'
-import { evaluarRegistro, MAX_LINEAS_TEMA, principal, revisarRegistro, soloAgregaAlFinal } from './carril-registro.mjs'
+import { evaluarRegistro as evaluarDelModulo, MAX_LINEAS_TEMA, principal, revisarRegistro, soloAgregaAlFinal } from './carril-registro.mjs'
 
 // FB-10: lo nuevo del módulo se lee del espacio de nombres, para que su falta rompa solo C11 y C12.
 const { ENTRADAS, revisarEntradas } = carril
+// Estas pruebas son las de un repo sin `rutas.fuente` (el estado de la fábrica en la raíz), corran donde corran: en el
+// repo de la fábrica la config sí la trae. Con la clave: estado-en-fuente.check.mjs.
+const evaluarRegistro = (cambios, opciones = {}) => evaluarDelModulo(cambios, { carpeta: '', ...opciones })
 
 const m = (ruta, agregadas = 1, borradas = 0) => ({ estado: 'M', ruta, agregadas, borradas })
 const REG = '.fabrica/aprendizajes/registro.json'

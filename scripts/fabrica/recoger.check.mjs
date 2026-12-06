@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { BUZON } from './buzon.mjs'
+import { raizDeLaFabrica } from './config.mjs'
 import { bajar, fundir, principal, validarPedido, validarProyectos } from './recoger.mjs'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -245,13 +246,16 @@ test('C10 · sin nada nuevo no toca las entradas', async () => {
   assert.match(despues.pedidos[1].recogido, /^\d{4}-\d{2}-\d{2}$/)
 })
 
-const LISTA_REAL = path.join(RAIZ, '.fabrica', 'proyectos.json')
+// La lista es estado de la fábrica: en su repo vive bajo rutas.fuente (raizDeLaFabrica).
+const LISTA_REAL = path.join(raizDeLaFabrica(RAIZ), '.fabrica', 'proyectos.json')
 test('C13 · la lista de proyectos es válida y una mala se rechaza', {
   skip: !fs.existsSync(LISTA_REAL) && 'no aplica · falta .fabrica/proyectos.json: la lista de proyectos es de la fábrica y no viaja en el manifiesto',
 }, () => {
   const real = JSON.parse(fs.readFileSync(LISTA_REAL, 'utf8'))
   assert.deepEqual(validarProyectos(real), [])
-  assert.equal(real.length, 2)
+  // La lista crece con cada proyecto que se da de alta: se exige el mínimo, no un número fijo.
+  assert.ok(real.length >= 2, `la lista trae ${real.length} proyectos`)
+  assert.equal(new Set(real.map((p) => p.repo)).size, real.length, "un repo repetido en la lista")
   assert.ok(real.every((p) => p.rama === 'dev'))
 })
 

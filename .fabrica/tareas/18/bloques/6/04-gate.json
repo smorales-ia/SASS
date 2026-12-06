@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "3d170d502bc117294619c82307b31edb0cf6ba38",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico (exit 0; 0 errores TS)" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico (exit 0)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core: 26/26 archivos, 353/353 tests. capausuario_nicho_juridico: 2/2 archivos, 3/3 tests (exit 0)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 931 tests, 905 pass, 0 fail, 26 skipped (exit 0, 335 s)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Solo avisos: tamaño de .claude/agents/*.md y .claude/hooks/CLAUDE.md (exit 0)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha e0eda7ea98033e9a); 113 archivos revisados · 0 errores · 0 avisos (exit 0)" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: capausuario_nicho_generico y capausuario_nicho_juridico compilan, rutas generadas (exit 0)" }
+  ],
+  "fecha": "2026-12-05T20:20:00Z"
+}

@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T18:30:00Z",
+  "paso": "construccion-bloque-4",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Contrato que fijan las pruebas · Avisos para el constructor", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/bloques/3/03-construccion.md", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos, ModuloCasos, armarMundo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Consumo de un solo uso sin carrera: la comprobación de vigencia y la marca `usado` van dentro del `mutate` de un único `update` (lanzar dentro aborta la escritura en MemoryStore, FileStore y PostgresStore).",
+      "solucion": "`consumeToken` en capabase_core/src/auth/tokens.ts; un 404 del update en paralelo se traduce al mismo 410.",
+      "firma": "store/consumo-atomico-en-mutate",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-09"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/tokens.test.ts", "extracto": "C6 · se consume una sola vez dentro de un update atómico ✓ (3 stores)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-09 C6 y RF-07 C12",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un test que vuelve a simular `fetch` con `vi.stubGlobal` en un segundo mundo captura los envíos en segundo plano del primero: un correo disparado con `void` tras responder cae en el doble equivocado. Si la prueba arma varios mundos seguidos, el envío se espera antes de responder.",
+      "solucion": "`Recuperacion.pedir` espera `enviarEnlaceRecuperacion` (con try/catch) en vez de dispararlo con `void`.",
+      "firma": "tests/stubglobal-fetch-y-envio-en-segundo-plano",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RF-07"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/recuperacion.test.ts", "extracto": "C2 · la respuesta no revela si el correo existe: expected [ { …(5) } ] to deeply equal [] (con void); ✓ con await" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una regla de forma medida con grep sobre `capabase.ts` (C16: a lo más una mención de `correoVerificado`) se cumple dejando la lógica en el módulo y delegando con funciones de otro nombre (`conCorreoVerificado`, `exigirCorreoVerificado`; el grep distingue mayúsculas).",
+      "solucion": "`publicUser` devuelve `conCorreoVerificado(rest)`; `invite` llama `exigirCorreoVerificado(s)`; solo `createAccount` escribe `correoVerificado: false`.",
+      "firma": "nucleo/regla-en-modulo-motor-delega",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-06"],
+      "evidencia": [
+        { "comando": "grep -c \"correoVerificado\" capabase_core/src/engine/capabase.ts", "extracto": "1" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Cambiar la forma de lo que devuelve un método del motor rompe pruebas de bloques anteriores fuera de la §4 (aquí `store-filtro.test.ts:202` con `app.team` como lista). Medirlo con Grep de `.team(` en `capabase_core/test` al redactar la spec evita un gate rojo que el constructor no puede arreglar.",
+      "firma": "spec/cambio-de-forma-busca-usos-en-tests",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128", "FA-48"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Tests 1 failed | 281 passed (282) · store-filtro.test.ts C10: equipo.map is not a function" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "redactor-spec: Grep del método cuya respuesta cambia en todas las carpetas de pruebas antes de cerrar la §4",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

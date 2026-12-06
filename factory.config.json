@@ -167,6 +167,36 @@
       },
       {
         "nivel": "alto",
+        "patron": "capabase_core/src/datos/**",
+        "motivo": "aislamiento entre empresas: un error deja ver datos de otra empresa",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/cuentas/**",
+        "motivo": "registro, verificación, recuperación e invitaciones de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/plataforma/**",
+        "motivo": "operadores, planes, límites y estado de cuenta de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/cobro/**",
+        "motivo": "cobro y notificaciones de pago de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/tareas/**",
+        "motivo": "tareas programadas: suspensiones, avisos y purga de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
         "patron": "capausuario_nicho_juridico/plantillas/**",
         "motivo": "plantilla fija de la escritura: texto legal que llega a notaría",
         "excepto_tests": false
@@ -306,6 +336,17 @@
           "motivo": "arranque de Sentry en el servidor y en el navegador",
           "excepto_tests": true
         }
+      ]
+    },
+    {
+      "clave": "correo",
+      "nombre": "Correo",
+      "hosts_api": [
+        "api.brevo.com"
+      ],
+      "secretos": [
+        "BREVO_API_KEY",
+        "CORREO_WEBHOOK_SECRETO"
       ]
     }
   ]

@@ -1,0 +1,99 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T14:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas, dos rondas (líneas 18-49)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.7, RF-29", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 (líneas 91-122)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "reescrita con la segunda ronda", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-30.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-07.md", "seccion": "§3 NO", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§3 NO (alta_operador fuera del catálogo)", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "branding.productName (línea 246)", "util": "parcial" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "MemoryStore (línea 122)", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-29 dice que cada evento tiene canales y si se puede apagar, pero la tabla de RF-30 no trae esas columnas; hoy salen de RF-25, RF-09 y de las Respuestas INT-1 · P9 y RF-27 · P1 del issue #18.",
+      "sintoma": "Los canales y el valor apagable de 17 eventos viven en respuestas de un issue y en supuestos aceptados, no en la Spec.",
+      "causa_raiz": "La Spec enumera los atributos del catálogo (destinatarios, canales, si se apaga) pero solo da destinatarios y textos.",
+      "solucion": "Agregar a la tabla «Textos de avisos» de Spec §1.7 las columnas «Canales» y «Se apaga», con los valores de 01-spec-RF-29.md C3 y C4.",
+      "firma": "spec/avisos-canales-por-evento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29", "RF-25", "RF-27", "RF-30", "RF-09"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 99, "extracto": "Cada evento del catálogo tiene destinatarios, canales, si se puede apagar y el texto fijo de RF-30" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 104, "extracto": "| Evento | A quién | Asunto | Cuerpo |" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 42, "extracto": "RF-27 · P1: regla única en `catalogo.ts`. `apagable: true` solo en ..." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C3, C4 y C12 de 01-spec-RF-29.md",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "La segunda ronda (RF-27 · P1) confirmó el supuesto S3: pago_recibido y operador_pago_manual no se apagan, bienvenida y bienvenida_recordatorio sí; S3 y P1 salen de la spec y C4 cita la respuesta.",
+      "firma": "spec/avisos-eventos-de-cobro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-27", "RF-18", "RF-20", "RF-29"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 42, "extracto": "`pago_recibido` es de cobro y no se apaga. `operador_pago_manual` va a los operadores ... (Responde también RF-29 · P1.)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C4 de 01-spec-RF-29.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una respuesta del responsable que fija «regla única en X» se vuelve un criterio de grep (dónde se asigna el valor), no solo un criterio de valores; sin él, otra RF del bloque podía repetir la lista.",
+      "sintoma": "RF-27 §4 nombraba catalogo.ts «solo si hace falta» y su §3 repetía la lista de eventos bloqueados: dos lugares podían fijar apagable.",
+      "causa_raiz": "Los criterios medían el valor de cada evento, no el lugar donde se decide.",
+      "solucion": "C12 de RF-29: grep de asignaciones a apagable fuera de catalogo.ts, salida vacía.",
+      "firma": "spec/regla-unica-como-grep",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-27.md", "linea": 107, "extracto": "| `capabase_core/src/avisos/catalogo.ts` | modificar | (lo crea RF-29 en este bloque) solo si hace falta: valor `apagable` de cada evento según §3 |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "reglas-proyecto pide código en inglés, pero la Spec y el diseño nombran en español las piezas de la capa estructural (avisos.emitir, paraEmpresa, catalogo.ts); la spec siguió a la Spec y lo reporta.",
+      "firma": "spec/nombres-codigo-espanol-capa-estructural",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "extracto": "Textos visibles en español sobrio sin signos de exclamación; código en inglés." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 95, "extracto": "`avisos.emitir(evento, datos)`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

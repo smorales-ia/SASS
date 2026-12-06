@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T20:00:00Z",
+  "paso": "revision",
+  "issue": 18,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Reglas que todo agente cumple", "util": "parcial" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "TEXTOS_AVISOS", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Lista de mensajes literales y Regla D que el agente revisor-ux manda leer en reglas-proyecto",
+        "donde_busco": [".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "no encontrada; se contrastó con los literales de la spec"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ux-bloque7-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "reglas-proyecto sigue sin §Mensajes ni §Regla D que el revisor-ux cita",
+      "firma": "brain/regla-d-ausente",
+      "alcance": "proyecto",
+      "evidencia": [{ "comando": "grep -n \"Regla D\" .claude/skills/reglas-proyecto/SKILL.md", "extracto": "sin coincidencias" }],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep \"Regla D\" en la skill reglas-proyecto",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

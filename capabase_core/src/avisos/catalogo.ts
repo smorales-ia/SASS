@@ -1,0 +1,58 @@
+/**
+ * Catálogo de eventos de aviso (Spec RF-29): por cada evento de la tabla de RF-30, a quién va, por qué canales, si la
+ * persona lo puede apagar y su texto fijo (tomado de `avisos/textos.ts`, sin copiarlo). Es la regla única de
+ * `apagable` (respuesta RF-27 · P1): ningún otro archivo le asigna un valor. `{producto}` lo pone el módulo de avisos
+ * con `pack.branding.productName`.
+ */
+import { type EventoAviso, TEXTOS_AVISOS } from "./textos";
+
+/**
+ * `usuario`: la persona `datos.uid` de la empresa · `admins`: los admins de la empresa · `invitado`: el correo
+ * `datos.email`, sin cuenta · `operadores`: los operadores de la plataforma (RF-14)
+ */
+export type DestinatariosAviso = "usuario" | "admins" | "invitado" | "operadores";
+export type CanalAviso = "app" | "correo";
+
+export interface EntradaCatalogo {
+  destinatarios: DestinatariosAviso;
+  canales: CanalAviso[];
+  /** true: la persona puede dejar de recibirlo por correo (RF-27) */
+  apagable: boolean;
+  asunto: string;
+  cuerpo: string;
+}
+
+export type CatalogoAvisos = Record<string, EntradaCatalogo>;
+
+const APP_Y_CORREO: CanalAviso[] = ["app", "correo"];
+/** Los que llevan un enlace con token (RF-09) y los de operadores no tienen bandeja de la app */
+const SOLO_CORREO: CanalAviso[] = ["correo"];
+
+/** La entrada de un evento: sus reglas y su texto de `TEXTOS_AVISOS` */
+const entrada = (evento: EventoAviso, reglas: Pick<EntradaCatalogo, "destinatarios" | "canales" | "apagable">): EntradaCatalogo => ({
+  ...reglas,
+  canales: [...reglas.canales],
+  ...TEXTOS_AVISOS[evento],
+});
+
+/** Los 17 eventos, en el orden de la tabla de RF-30 */
+export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
+  bienvenida: entrada("bienvenida", { destinatarios: "usuario", canales: APP_Y_CORREO, apagable: true }),
+  verificar_correo: entrada("verificar_correo", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
+  invitacion: entrada("invitacion", { destinatarios: "invitado", canales: SOLO_CORREO, apagable: false }),
+  recuperar_contrasena: entrada("recuperar_contrasena", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
+  contrasena_cambiada: entrada("contrasena_cambiada", { destinatarios: "usuario", canales: APP_Y_CORREO, apagable: false }),
+  bienvenida_recordatorio: entrada("bienvenida_recordatorio", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
+  prueba_por_terminar: entrada("prueba_por_terminar", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
+  prueba_terminada: entrada("prueba_terminada", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: false }),
+  pago_recibido: entrada("pago_recibido", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: false }),
+  pago_fallido: entrada("pago_fallido", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: false }),
+  cuenta_suspendida: entrada("cuenta_suspendida", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: false }),
+  cuenta_reactivada: entrada("cuenta_reactivada", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: false }),
+  cuota_80: entrada("cuota_80", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
+  cuota_100: entrada("cuota_100", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
+  trabajo_listo: entrada("trabajo_listo", { destinatarios: "usuario", canales: APP_Y_CORREO, apagable: true }),
+  soporte_ingreso: entrada("soporte_ingreso", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: false }),
+  // su `false` solo deja constancia de que siempre sale: no está en las preferencias de nadie
+  operador_pago_manual: entrada("operador_pago_manual", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
+};

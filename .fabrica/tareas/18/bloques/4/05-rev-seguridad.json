@@ -1,0 +1,63 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "4/8 · verificación, recuperación e invitaciones (RF-06, RF-07, RF-08, RF-09)",
+  "vuelta": 2,
+  "sha_revisado": "38abbe2",
+  "sha_gate": "a636ab190e12d172d8d7326e3002eecb91230242",
+  "revisado": {
+    "secretos": "Ninguna clave, token, URL de webhook, `Bearer` ni cabecera con valor en las líneas agregadas del bloque (git diff 2d00caf...HEAD -- . ':(exclude).fabrica', grep de patrones). Las únicas contraseñas literales son de prueba evidentes (`secreta123`, `clave-nueva-1`…) en tests y en la spec; `BREVO_API_KEY` sigue solo con `clave-falsa-de-prueba` en tests (bloque 3). Ningún `.env*`, `.data/` ni `idea_base/` en toda la tanda (git diff origin/dev...HEAD --name-only). `tokens.ts` guarda solo el SHA-256 (tokens.ts:116) y el token en claro sale únicamente en el valor de retorno y en el enlace del correo; `avisos` guarda `{enlace}` en lugar del enlace (avisos.ts:118, bloque 3); C3 de RF-08, C5 de RF-07 y C2/C20 de RF-06/RF-09 lo miden sobre tokens, avisos, users, orgs y org_audit.",
+    "cliente": "Las dos pantallas (`team-tab.tsx`, `configuracion/page.tsx`) son `use client` y solo importan `@capabase/core/client`; ningún cliente de la base, del orquestador ni `process.env`; ningún fetch del navegador fuera del SDK (`/api/team`, `/api/team/:id/reset-link`). Ya no reciben ni muestran `temporaryPassword` (C21 de RF-08: grep vacío). El `CAPABASE_APP_URL` se lee solo en el servidor (tokens.ts:190).",
+    "capa_servidor": "Las 5 rutas públicas nuevas están en RUTAS con `sesion: false` (rutas.ts:28-32) y las 4 con sesión con `sesion: true` (rutas.ts:35, 49-51); el handler exige `sessionWithId` antes de toda ruta con sesión (handler.ts:255-256), que relee la persona del store en cada petición (capabase.ts:324-332), así `correoVerificado` y el rol se evalúan frescos. Rol: `invite`, `resendInvitation`, `cancelInvitation` y `sendResetLink` pasan por `requireRole(s, \"admin\")` (capabase.ts:371, 378, 383, 412) y `invite` además por `exigirCorreoVerificado` (capabase.ts:372); RF-08 C15 mide 403 con editor/lector y 401 sin cookie. orgId y uid salen de la sesión, nunca del body (invitaciones.ts:58, 73, 80, 113). Body y params: `token` y `password` se comprueban con `typeof === \"string\"` antes de usarse (tokens.ts:132, recuperacion.ts:50, 70, invitaciones.ts:98), el correo con regex y normalizado (invitaciones.ts:52-53), el rol contra la lista fija (invitaciones.ts:56), el `id` de la URL con `String()` (invitaciones.ts:121); un body que no es JSON vale `{}` (handler.ts:37-43). Errores al usuario con mensajes fijos sin detalle técnico (410 M1/M2, 404 «La invitación no existe», 409, 400; 500 genérico en handler.ts:270). Las mutaciones con cookie pasan por la comprobación de origen (handler.ts:260-263).",
+    "aislamiento": "Una invitación o un miembro de otra empresa responden 404 con el mismo texto que «no existe»: `pendiente` filtra `{ tipo, oid: s.org.id, id }` (invitaciones.ts:121), `anular` revoca con `{ tipo, oid: s.org.id, id }` (invitaciones.ts:80) y `enlaceRestablecer` comprueba `u.orgId !== s.org.id` (invitaciones.ts:113); RF-08 C16 y los 3 casos `ajeno` de `casos-invitaciones.ts` lo miden con FileStore y PostgresStore. Crear una `invitacion` anula solo las de la misma empresa (tokens.ts:106-109; C18 de RF-09, C29 de RF-08). `deleteOrg` borra los tokens por `oid` y por `uid` de cada persona antes de borrarlas (capabase.ts:1434-1436, tokens.ts:181-186; C17 de RF-09, C27 de RF-08).",
+    "tokens": "32 bytes de `randomBytes` en base64url (tokens.ts:112), búsqueda por hash con filtro de igualdad (tokens.ts:132), consumo atómico dentro del `update` del store (tokens.ts:147-150; C6 de RF-09 en los 3 stores y C12 de RF-07 en PGlite), 410 idéntico para inexistente, usado, anulado, vencido o de otro tipo (tokens.ts:133; C7, C8), un solo vigente por tipo y correo (tokens.ts:109-110). `restablecer` revoca todas las sesiones (recuperacion.ts:79; C6 de RF-07) y una contraseña corta no gasta el enlace (recuperacion.ts:71, invitaciones.ts:99). `forgot` responde siempre lo mismo y limita a 3 por correo por hora contando también fallidos y anulados (recuperacion.ts:53-54, 62). `resend` de verificación limita a 1 cada 60 s (verificacion.ts:73-74).",
+    "inyeccion": "Las consultas al store son filtros de igualdad con claves fijas y valores parametrizados (`data->>$n = $m`, postgres-store.ts:158); ningún valor del usuario entra en una clave de filtro ni en texto SQL. Sin `dangerouslySetInnerHTML`, rutas de archivo ni comandos. Los nombres de persona y empresa que van al correo los escapa `htmlCorreo` (bloque 3). `tokenLink` solo concatena la base de env, una ruta fija y el token base64url (tokens.ts:189-191).",
+    "datos": "Tests solo con `MemoryStore`, `FileStore` en `mkdtemp` y `PostgresStore` sobre PGlite en memoria; ninguna `DATABASE_URL` ni ID de base fijo; correo siempre con doble o `fetch` simulado. DF-004 y DF-005 respetados. Escrituras irreversibles con su auditoría: «persona invitada» y «acceso restablecido» siguen en la bitácora (invitaciones.ts:59, 115); reenviar, anular y aceptar no la llevan por decisión de la spec (RF-08 §8). No hay webhooks en el bloque.",
+    "fabrica_y_adjuntos": "El diff del bloque no toca `.claude/`, `.github/`, hooks ni el guardia (36 archivos: núcleo, tests, 2 pantallas, 2 docs y la carpeta de la tarea). El pedido no trae adjuntos (no existe `.fabrica/tareas/18/adjuntos/`; `issue.md` no los nombra). Los datos de prueba del diff son inventados: correos en `example.com`, `prueba.test`, `ejemplo.cl` y dominios de fantasía (`tres.cl`, `cuatro.cl`, `http.cl`), nombres genéricos, sin RUT, teléfonos ni montos.",
+    "skills_vs_spec": "Ningún choque entre las skills de proyecto y la spec del bloque. Las sugerencias de abajo que tocan la spec se dejan como pendientes para el responsable, no se aplican."
+  },
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/invitaciones.ts",
+      "linea": 70,
+      "detalle": "`reenviar` (y también `invitar` sobre el mismo correo, línea 51, y `enlaceRestablecer`, línea 111) crea un token y envía un correo a la dirección que indica el admin sin ningún tope por correo ni por hora. Los dos flujos públicos sí lo tienen (`forgot`: 3/h por correo; `verify/resend`: 1 cada 60 s), pero un admin con sesión puede mandar correos sin límite a una casilla ajena desde el remitente del producto (abuso del envío y daño a la reputación del remitente). La spec no lo pide (RF-07 S9: «`reset-link` no consulta este límite»; RF-08 §8) y ningún Cn falla: es deuda, no incumplimiento.",
+      "sugerencia": "Cuando una RF lo recoja: reutilizar `countTokens(store, { tipo: \"invitacion\", email, oid }, hace1h)` antes de crear el token en `invitar`/`reenviar` y el mismo conteo de `recuperacion` en `enlaceRestablecer`, respondiendo 429 con el texto de límite que ya existe. Anotarlo en los «Pendientes» del PR como propuesta de línea para la Spec §1.3."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 97,
+      "detalle": "`GET auth/invitation/:token` y `POST auth/invitation/:token/accept` (línea 98) llevan el token de un solo uso en el path de la URL, mientras `auth/verify` y `auth/reset` lo reciben en el cuerpo (líneas 90-94). Un path queda en el log de acceso del hosting y en los proxies intermedios; una invitación vale 7 días, así que un token vivo puede quedar legible en esos logs hasta que se acepte. Son las rutas que fija la spec (RF-08 S3, diseño §14), así que no es un desvío del constructor; el 410 uniforme y la anulación al reenviar acotan el daño.",
+      "sugerencia": "Para la tanda C (pantalla `/acceso/invitacion`) o una RF futura: aceptar además el token en el cuerpo (`POST auth/invitation { token }` y `POST auth/invitation/accept { token, … }`) como hacen verify y reset, y que la pantalla use esa forma; o documentar en `PRIVACIDAD.md` que el log del hosting puede contener el token hasta que se use. Decisión de la spec: va a los «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/recuperacion.ts",
+      "linea": 52,
+      "detalle": "`pedir` responde el mismo texto exista o no el correo (C2 de RF-07 lo mide), pero cuando existe espera `createToken` + `avisos.emitir` (incluido el `fetch` al proveedor) antes de responder, y cuando no existe responde de inmediato. La diferencia de tiempo permite saber qué correos tienen cuenta, lo que el texto único quiere evitar. La spec lo reconoce y lo deja fuera (RF-07 §6 «Tiempo de respuesta distinto según exista o no el correo: no lo fija la Spec (§8)»); el constructor lo anotó como desvío consciente (03-construccion.md, Desvíos).",
+      "sugerencia": "En una RF posterior: lanzar el envío sin esperarlo (`void`) y responder al mismo tiempo en ambos caminos, o igualar el tiempo con un trabajo constante; hoy C1 y C4 esperan el `fetch` con `vi.waitFor`, así que el test ya tolera un envío asíncrono. Pendiente para el responsable, no para esta vuelta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/invitaciones.ts",
+      "linea": 100,
+      "detalle": "`aceptar` comprueba que el correo no tenga cuenta (`findOne({ email })`, línea 100), después gasta el token (103) e inserta la persona (106). Entre la comprobación y la inserción no hay bloqueo: dos aceptaciones simultáneas de dos invitaciones al mismo correo desde empresas distintas (C29/C30 las prueban en serie) o una aceptación en paralelo con un `register` del mismo correo pueden crear dos usuarios con el mismo `email`, rompiendo RN-08. El índice de `email` en Postgres no es único (postgres-store.ts:78) y `createAccount` tiene el mismo patrón desde antes (capabase.ts:288-293): no es nuevo en este bloque.",
+      "sugerencia": "Cuando se toque el store: índice único `(collection, data->>'email')` para `users` en `ensureSchema()` y traducir el error de duplicado al 409 «Ya existe una cuenta con ese correo» en `insert`; en MemoryStore/FileStore, una comprobación dentro del mismo `insert`. Sirve a la vez para `register` y `aceptar`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/PRIVACIDAD.md",
+      "linea": 31,
+      "detalle": "La tabla de §2 «Qué datos se guardan» (líneas 21-38) no tiene fila para la colección nueva `tokens`, que guarda datos personales: correo de la persona invitada o dueña del enlace, nombre que escribió el admin (`nombre`), rol, quién invitó, `uid`/`oid`, fechas y la huella SHA-256 del enlace (tokens.ts:22-42). Tampoco §7 (línea 121, paso 2 de la baja) dice que se borran los tokens e invitaciones, aunque `deleteOrg` sí lo hace (capabase.ts:1435). La spec acotó el cambio a §3 (RF-08 §4: «solo §3»), así que el constructor no podía tocar §2 (CE1), y el diff cumple C31.",
+      "sugerencia": "Sumar en INT-1 (o como pendiente para el responsable, junto a la pregunta RF-11 · P1 de tanda.md que ya trata PRIVACIDAD.md): una fila `Enlaces de un solo uso | tipo, correo, nombre si lo hubo, rol, quién invitó, fechas, huella SHA-256 del enlace (nunca el enlace) | colección tokens` en §2, y «sus enlaces de un solo uso e invitaciones» en el paso 2 de §7."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/tokens.ts",
+      "linea": 190,
+      "detalle": "`tokenLink` lee `CAPABASE_APP_URL` y, si falta, arma un enlace relativo (`/acceso/verificar?t=…`) que en el correo no abre nada. La variable es nueva en este bloque y no está en la lista de variables de `capabase_core/README.md` (línea 42) ni documentada para las configs de Doppler (`dev`, `qa`, `prd`); la skill `stack-app` §Doppler pide que toda variable nueva tenga su nombre en la config del proyecto o la ficha. La spec lo deja fuera a propósito (RF-09 §8, primera viñeta), así que no es desvío del constructor. No es un secreto: solo su nombre y su valor público por ambiente.",
+      "sugerencia": "Pendiente del PR para el responsable: agregar `CAPABASE_APP_URL` a la lista del README y fijar su valor en las tres configs de Doppler antes de desplegar el bloque (en producción, el dominio propio verificado; nunca el `*.up.railway.app` provisorio). Opcional: que `tokenLink` registre un `console.error` una sola vez si la variable falta en un ambiente que no es test."
+    }
+  ]
+}

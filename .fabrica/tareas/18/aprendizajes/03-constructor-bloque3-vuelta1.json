@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T17:55:00Z",
+  "paso": "construccion-bloque-3",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Contrato que fijan las pruebas", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/bloques/2/03-construccion.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36, RO-86", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 tabla Textos de avisos", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos, ModuloCasos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una colección por empresa (`avisos`) se abre con `paraEmpresa(orgId).collection(CONSTANTE)` en la misma expresión: la lista blanca de RF-03 la acepta y el grep de RF-25 C15 no la ve como literal.",
+      "solucion": "`private col(orgId) { return this.store.paraEmpresa(orgId).collection<Aviso>(AVISOS); }` en avisos.ts; nada abre `avisos` con `store.collection` fuera de `datos/`.",
+      "firma": "aislamiento/coleccion-por-empresa-por-paraempresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-03"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run aislamiento --reporter=verbose", "extracto": "Tests  18 passed (18)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-03 C10 de la matriz y el grep de RF-25 C15",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Idempotencia con dos emisiones simultáneas sobre el Store: id determinista (hash de la clave + canal) e insert; FileStore y PostgresStore rechazan el segundo con «Duplicado» y esa emisión no reenvía.",
+      "solucion": "`Avisos.crear` en capabase_core/src/avisos/avisos.ts: `get` previo (MemoryStore no rechaza duplicados) y `insert` que trata «Duplicado» como ya emitido.",
+      "firma": "store/idempotencia-id-determinista",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/avisos-registro.test.ts", "extracto": "C3 · dos emisiones simultáneas no duplican ✓ (FileStore y PostgresStore)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-25 C3",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un adaptador con secretos los guarda solo en el cierre de su función `enviar`, no como propiedades: `JSON.stringify` e `inspect` no los muestran, sin depender de propiedades no enumerables.",
+      "solucion": "`correoBrevo(clave, remitente)` y `correoWebhook(url, secreto)` devuelven `{ proveedor, enviar }`; los errores dicen «<quién> respondió <status>».",
+      "firma": "secretos/clave-en-cierre-no-en-propiedad",
+      "alcance": "plataforma:doppler",
+      "reglas_relacionadas": ["RF-26"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/correo.test.ts", "extracto": "C10 · imprimir el adaptador no muestra la clave ni el secreto ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-26 C10",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "decision_tomada",
+      "resumen": "El aviso de contraseña cambiada se llama una sola vez en `changePassword`: `updateProfile` ya delega ahí desde el bloque 2, así las dos rutas avisan sin duplicar.",
+      "firma": "api/aviso-contrasena-en-un-solo-punto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-04"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/avisos-textos.test.ts", "extracto": "C8 · cambiar la contraseña emite contrasena_cambiada ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

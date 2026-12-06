@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T17:20:00Z",
+  "paso": "construccion-bloque-2",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "ModuloCasos, aperturasFueraDeDatos", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Dónde está casos-base.ts, que la spec RF-04 S9 da como forma de los casos de la matriz?", "donde_busco": "capabase_core/test/aislamiento/ (no existe; los casos del bloque 1 viven dentro de aislamiento.test.ts)" }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La lista blanca de RF-03 (aperturasFueraDeDatos) marca toda `.collection(` cuyo argumento no sea un literal: una colección global nueva se abre con el nombre literal, nunca con una constante.",
+      "solucion": "`this.store.collection<RegistroSesion>(\"sesiones\")` y `collection<RegistroIntento>(\"intentos\")` con literal; el C10 de la matriz sigue verde.",
+      "firma": "aislamiento/coleccion-global-con-literal",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run aislamiento --reporter=verbose", "extracto": "Tests  18 passed (18)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-03 C10 de la matriz",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Contar fallos compartidos entre servidores sobre el Store: update primero (FOR UPDATE en Postgres serializa), insert si no existe y, si otro servidor lo creó (`Duplicado`), update de nuevo; así 8 fallos simultáneos en dos instancias no se pierden.",
+      "solucion": "`Intentos.fallo` en capabase_core/src/auth/intentos.ts.",
+      "firma": "store/contador-compartido-update-insert-update",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-05"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/intentos.test.ts", "extracto": "C8 · fallos simultáneos en dos servidores no se pierden ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "RF-05 C8",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "decision_tomada",
+      "resumen": "El handler recibe el sid de la sesión actual por un método nuevo del motor (`sessionWithId`) en vez de agregarlo a `Session`, para no cambiar la respuesta de `GET auth/me` ni el tipo que usan los nichos.",
+      "firma": "sesiones/sid-fuera-de-session",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04"],
+      "evidencia": [
+        { "comando": "pnpm test", "extracto": "capabase_core 134 passed · capausuario_nicho_juridico 3 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

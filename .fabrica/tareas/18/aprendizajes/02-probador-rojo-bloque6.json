@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T22:00:00Z",
+  "paso": "pruebas-bloque-6",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "createToken, listTokens, revokeTokens, tokenLink", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "Correo, correoFromEnv, botonCorreo", "util": "si" },
+      { "ruta": "capabase_core/test/recuperacion.test.ts", "seccion": "llamar, armar, reloj simulado", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Si el ayudante de prueba de la spec no es un `.test.ts`, el probador-rojo no puede escribirlo; conviene que sus pruebas traigan el flujo propio y que la spec lo diga.",
+      "sintoma": "La spec §4 manda crear `capabase_core/test/ayudantes/operador.ts`, fuera de lo que el candado deja escribir al probador.",
+      "causa_raiz": "El candado del probador-rojo solo abre `.test.ts` y `.test.tsx`.",
+      "solucion": "El flujo de alta, login y totp va inline en operadores.test.ts, con un TOTP local de node:crypto; el ayudante queda para el constructor.",
+      "prevencion": "Que la spec marque los archivos de apoyo de tests como del constructor, o que no los exija a las pruebas del bloque.",
+      "firma": "spec/ayudante-de-test-fuera-del-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/totp.test.ts test/operadores.test.ts", "extracto": "Test Files 2 failed (2) · Tests 24 failed (24)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

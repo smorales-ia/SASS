@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T20:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-10", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -1,0 +1,19 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "bloque": "6/8 · operadores y acceso (RF-14)",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/api/handler.ts:286 — la IP sale del primer valor de `x-forwarded-for`, que el cliente puede forjar si el proxy del hosting agrega en vez de reemplazar; decide el 404 de `plataforma/…` y la clave del límite del operador",
+      "razon": "Se mantiene el descarte de la vuelta 1 (rev-seguridad ya lo bajó a baja de seguimiento en la vuelta 2): ya existía en la rama de integración (`origin/dev:capabase_core/src/api/handler.ts:60`, mismo `split(\",\")[0]`) y la spec lo fija como fuente (§2, C19 se cumple como está escrito). Confirmar si Railway reemplaza o agrega la cabecera va a «Pendientes» del PR para el responsable."
+    }
+  ],
+  "notas": [
+    "Pendiente de la vuelta 1 atendido y visto en el diff (3d170d5, solo `capabase_core/src/plataforma/operadores.ts`, +24/−9): `versionAlta` en el registro (1 en el `insert`, +1 en el `update` del alta de un desactivado), el token de sesión lleva `alta` y `sesion()` responde 401 M5 con `p.alta !== (op.versionAlta ?? 0)`; `publico` sigue con 5 claves (C22). El constructor midió el agujero con un caso temporal (falla sin la comprobación, pasa con ella) y lo borró: `capabase_core/test` no tiene archivo tmp.",
+    "Gate verde sobre 3d170d5 (typecheck, lint, test 26/26 archivos y 353 casos, jurídico 3/3, test:hooks, brain:check, spec:check, build). Entre ese sha y HEAD (740bb7e) no cambia nada fuera de `.fabrica/`. `alcance.mjs verificar 18` → CE1, CE2 y CE3 OK, «Criterios estándar: CUMPLE».",
+    "Revisores: seguridad, codigo, ux y ui en aprobado; ningún alta ni media. Cada Cn sigue con su caso de la vuelta 1 (C1–C3 en test/totp.test.ts; C4–C25, C29 y C30 en test/operadores.test.ts; C26 y C27 por grep; C28 por el gate).",
+    "Bajas que quedan como deuda, para «Pendientes» del PR: (1) la regresión «desactivar, reinvitar, completar alta → la cookie vieja da 401 M5» no tiene test en el repo (rev-seguridad y rev-codigo): que el probador-rojo de INT-1 (bloque 8) sume el caso a `capabase_core/test/operadores.test.ts`, con `versionAlta` ausente en la lista; (2) cast `payload as TokenPayload` en `operadores.ts:272`/`sesion()`: un tipo local `PayloadOperador`; (3) literales M_SESION/M_CREDENCIALES repetidos y M_CREDENCIALES sin punto final (rev-codigo, rev-ux); (4) costo desigual de `verifyPassword` en `primerPaso`; (5) enlace en claro con `consola` (decidido por el responsable): `CORREO_PROVEEDOR` configurado en qa y prd antes del primer despliegue; (6) `CAPABASE_OPERADOR_EMAIL` y `CAPABASE_OPERADOR_IPS` sin línea en `capabase_core/README.md` (candidato a criterio de INT-1, junto con las de los bloques 4 y 5)."
+  ]
+}

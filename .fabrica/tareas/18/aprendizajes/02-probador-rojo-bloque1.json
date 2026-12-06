@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T15:30:00Z",
+  "paso": "pruebas-bloque-1",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/postgres-store.test.ts", "seccion": "molde PGlite", "util": "si" },
+      { "ruta": "capabase_core/test/core.test.ts", "seccion": "pack de prueba y flujo de plantilla fija", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec pide un archivo de apoyo de la prueba (casos-base.ts) que el candado del probador no deja escribir; los casos van inline en el .test.ts.",
+      "sintoma": "Write de capabase_core/test/aislamiento/casos-base.ts negado por candado.mjs: solo deja *.test.ts.",
+      "causa_raiz": "La spec RF-03 §4 lista un helper no-.test.ts dentro de test/ y el candado solo abre *.test.ts y *.test.tsx al probador.",
+      "solucion": "Casos y tipos inline en aislamiento.test.ts; la prueba descubre y carga además casos-*.ts de los bloques siguientes.",
+      "prevencion": "El redactor de spec debe pedir helpers de prueba dentro de un *.test.ts, o dejarlos al constructor con su candado.",
+      "firma": "factory/spec-pide-helper-de-test-fuera-del-candado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "Write capabase_core/test/aislamiento/casos-base.ts", "extracto": "Bloqueado por el candado de probador-rojo: fuera de lo que probador-rojo puede escribir (… tests (*.test.ts, *.test.tsx))." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Los criterios de RF-03 C6 a C9 ya pasan hoy: la matriz y la función de la lista blanca nacen en verde y solo C1, C3, C4, C5 y C10 miden lo nuevo.",
+      "sintoma": "12 casos pasan en rojo: RF-01 C7, RF-02 C5 por store, RF-03 C6 a C9.",
+      "causa_raiz": "El motor ya comprueba orgId a mano y devuelve 404; el criterio es de regresión, no de comportamiento nuevo.",
+      "solucion": "Se dejan como red de regresión con gemelos de presencia; el rojo lo dan los casos que miden paraEmpresa, el filtro, RUTAS y la lista blanca.",
+      "prevencion": "Declarar en la spec qué criterios son de regresión para no esperar rojo en todos.",
+      "firma": "tests/criterios-de-regresion-pasan-en-rojo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run para-empresa store-filtro aislamiento", "extracto": "Tests  47 failed | 12 passed (59)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

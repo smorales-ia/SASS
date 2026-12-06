@@ -1,0 +1,119 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T18:10:00.000Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-25 §5 (C11, C13, C17, C18, C21), RF-26 §5 (C4-C10), RF-27 §6 (S7)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "seccion": "Archivos, Desvíos, Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "cabecera (sin «Llave de tanda») y respuestas INT-1 P6, P7, P9", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/aprendizajes/05-revisor-seguridad-bloque2-vuelta1.json", "seccion": "formato y lección git/pathspec", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "no" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "seccion": "update dentro de la lectura-modificación-escritura", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "update/insert", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "update con FOR UPDATE", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué datos personales puede llevar un log del hosting (Railway) según el proyecto: solo lo que PRIVACIDAD.md declara, o hay una regla general para nombres de persona en logs?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "capabase_core/docs/PRIVACIDAD.md", "docs/brain/reglas/comandos.md"],
+        "respuesta_hallada_en": "No se halló una regla; el hallazgo quedó baja apoyado en RF-26 C4 (prohíbe dirección, token y enlace, no el asunto)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Las credenciales de un adaptador viven solo en el cierre de la función de envío y una prueba lo mide con JSON.stringify e inspect: ni un log del objeto ni un volcado las muestra.",
+      "firma": "secretos/credencial-en-cierre-no-en-propiedad",
+      "alcance": "plataforma:brevo",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 48, "extracto": "// La clave y el secreto viven solo en el cierre de `enviar`: el adaptador no tiene propiedades con ellos" },
+        { "ruta": "capabase_core/test/correo.test.ts", "linea": 176, "extracto": "for (const texto of [JSON.stringify(correo), inspect(correo), inspect(correo, { depth: null })]) { expect(texto).not.toContain(\"clave-falsa-de-prueba\");" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En todo adaptador que reciba una clave: un test que serialice el objeto con JSON.stringify e inspect(depth: null) y afirme que no contiene el valor de prueba de la clave.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un correo con enlace de un solo uso se guarda con el marcador «{enlace}» en lugar del enlace, y no se reintenta: la base nunca retiene el token aunque el envío falle.",
+      "firma": "secretos/token-de-un-solo-uso-no-se-persiste",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-09"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 118, "extracto": "const guardado = conToken ? armarTexto(entrada, { ...vars, enlace: \"{enlace}\" }) : texto;" },
+        { "ruta": "capabase_core/test/avisos-registro.test.ts", "linea": 463, "extracto": "for (const prohibido of [\"tokfalso1\", \"tokfalso2\", \"tokfalso3\", \"?t=\"]) expect(json).not.toContain(prohibido);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C17 y C18 de capabase_core/test/avisos-registro.test.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un criterio que dice qué NO puede llevar una línea de log (dirección, token, enlace) deja pasar nombres de personas y empresas en el asunto; el criterio debería nombrar lo permitido, no solo lo prohibido.",
+      "sintoma": "correo.ts:55 escribe «${m.asunto}» en console.info; el asunto de `invitacion` es «{invitador} te invitó a {empresa}». RF-26 C4 pasa porque solo mide tres cadenas ausentes.",
+      "causa_raiz": "La spec definió el camino de error del log por lista negra de tres valores de prueba, no por lo que la línea puede contener.",
+      "solucion": "Hallazgo baja; sugerido registrar el nombre del evento en lugar del asunto o declararlo en PRIVACIDAD.md.",
+      "prevencion": "Cuando una spec defina una línea de log, que el criterio enumere los campos que lleva (lista blanca) y el test compare la línea entera con un patrón, no solo la ausencia de tres valores.",
+      "firma": "spec/log-por-lista-blanca-no-negra",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 55, "extracto": "console.info(`[capabase] correo sin proveedor (consola), no se envía: «${m.asunto}» para ${enmascarar(m.para)}`);" },
+        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 36, "extracto": "asunto: \"{invitador} te invitó a {empresa}\"," },
+        { "ruta": ".fabrica/tareas/18/01-spec.md", "linea": 551, "extracto": "C4 … no contiene `persona.prueba@ejemplo.test`, ni `zzfalso`, ni `https://app.ejemplo.test/verificar`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: la línea de consola cumple /^\\[capabase\\] correo sin proveedor \\(consola\\), no se envía: «[a-z_]+» para [^@\\s]{0,2}\\*\\*\\*@\\S+$/ con el nombre del evento en lugar del asunto.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El 404 de un aviso ajeno se decide dentro del callback de update del store (para-empresa y avisos), así que en FileStore y PostgresStore nada se escribe antes de rechazar; el mismo texto para «ajeno» y «no existe».",
+      "firma": "api/404-uniforme-para-lo-ajeno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-01", "RF-25", "RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 264, "extracto": "if (x.uid !== uid || x.canal !== \"app\") throw new HttpError(404, NO_EXISTE);" },
+        { "ruta": "capabase_core/src/datos/para-empresa.ts", "linea": 47, "extracto": "if (orgDe(item) !== orgId) throw new HttpError(404, NO_EXISTE);" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 197, "extracto": "select data from ${T} where collection = $1 and id = $2 for update" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C11 de capabase_core/test/avisos-registro.test.ts y el caso «POST notifications/:id/read» de la matriz de aislamiento.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

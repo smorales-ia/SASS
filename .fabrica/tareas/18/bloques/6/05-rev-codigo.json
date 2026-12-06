@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/operadores.test.ts",
+      "linea": 0,
+      "detalle": "La vuelta 2 agrega versionAlta (la sesion emitida antes de desactivar no vuelve a valer tras una nueva alta del mismo correo) y su caso se probo solo con un test temporal ya borrado: ninguna prueba del repo mide ese agujero. El constructor no puede tocar el candado, asi que no es un cambio suyo; los 353 casos pasan sin cubrirlo.",
+      "sugerencia": "Pedir a la etapa 2 (commit test(fabrica-saas-documental): ...) un caso: Op desactiva a Otro, lo invita de nuevo, Otro completa el alta, y la cookie vieja de Otro da 401 mientras la nueva da 200."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 272,
+      "detalle": "El payload se firma con un cast (payload as TokenPayload) y sesion() castea el resultado de verifyToken a TokenPayload & { alta?: number }: el campo alta viaja fuera del tipo de TokenPayload.",
+      "sugerencia": "Declarar un tipo local PayloadOperador extends TokenPayload { alta: number } y usarlo en segundoPaso y sesion, sin casts."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 55,
+      "detalle": "M_SESION y M_CREDENCIALES repiten literales que ya existen en handler.ts y capabase.ts (dos fuentes del mismo rotulo, FA-05/FA-55). Sigue abierto desde la vuelta 1.",
+      "sugerencia": "Exportar una constante comun e importarla en los tres sitios."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 215,
+      "detalle": "En primerPaso, un correo inexistente o desactivado no ejecuta verifyPassword: el tiempo de respuesta distingue cuentas existentes. Sigue abierto desde la vuelta 1.",
+      "sugerencia": "Verificar contra un hash ficticio cuando no hay operador activo para igualar el costo."
+    }
+  ]
+}

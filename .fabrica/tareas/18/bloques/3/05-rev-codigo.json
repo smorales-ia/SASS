@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/avisos/avisos.ts",
+      "linea": 243,
+      "detalle": "reintentar reenvia un correo pendiente sin volver a consultar la preferencia de la persona: si apago el evento despues de la emision, el reintento igual sale (el correo solo se omite al emitir, linea 124).",
+      "sugerencia": "Antes de enviarRegistro, comprobar recibeCorreo(this.catalogo, r.evento, u.preferenciasAvisos) y, si ya no lo recibe, dejar el registro fallido con un error legible (descartar) en vez de enviarlo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/avisos/avisos.ts",
+      "linea": 269,
+      "detalle": "marcarTodosLeidos hace un update por aviso no leido: N escrituras y una ventana donde un aviso borrado entre el find y el update lanza 404 a mitad del bucle.",
+      "sugerencia": "Tolerar el 404 por registro dentro del bucle o usar una sola pasada de escritura si el store lo permite; hoy no es critico por el volumen de avisos de una persona."
+    }
+  ]
+}

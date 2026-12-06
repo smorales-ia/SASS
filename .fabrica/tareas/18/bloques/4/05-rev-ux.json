@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/configuracion/page.tsx",
+      "linea": 237,
+      "detalle": "resetPassword (Restablecer acceso del menú de la persona) no tiene estado de envío ni confirmación previa; ahora envía un correo, así que una segunda selección antes de la respuesta enviaría otro enlace (el último anula al anterior). El menú se cierra al elegir, por eso el riesgo es bajo, y el patrón ya existía en la rama de integración.",
+      "sugerencia": "Guardar el id de la persona en un estado 'enviando' y deshabilitar el ítem del menú mientras dura la llamada; o pedir confirmación como en nicho_generico (ConfirmDialog con 'Restableciendo…')."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/components/app/settings/team-tab.tsx",
+      "linea": 193,
+      "detalle": "Tras invitar, onInvited solo muestra el aviso 'Invitación enviada' y no recarga la lista; la persona invitada no aparece en pantalla y quien invita no ve qué quedó pendiente. La Spec del bloque deja las invitaciones pendientes en pantalla fuera de alcance (RF-08).",
+      "sugerencia": "Cuando exista la lista de invitaciones pendientes, llamar a load() en onInvited."
+    }
+  ]
+}

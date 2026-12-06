@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "96b8cc1c06c51e0890c0d20e47a6952d1506269d",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core y los dos nichos (exit 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en los nichos sin errores (exit 0); 0 avisos en el log" },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core: 24 archivos, 326/326 pruebas; capausuario_nicho_juridico: 2 archivos, 3/3 (TZ=UTC)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "931 pruebas: 905 pass, 0 fail, 26 skipped (exit 0)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0, 0 errores; 159 avisos: ro-salto 82, adr-salto 35, excepcion-nucleo 31, tamano 11" },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "build de capausuario_nicho_generico y _juridico completado (exit 0)" }
+  ],
+  "fecha": "2026-12-05T19:30:00Z"
+}

@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/cuenta.ts",
+      "linea": 14,
+      "detalle": "La constante DIA_MS (86_400_000) se define igual en cuenta.ts, suscripciones.ts (linea 14) y auth/tokens.ts (linea 50): tres fuentes para el mismo valor.",
+      "sugerencia": "Exportarla desde un solo lugar (p. ej. util/misc.ts) e importarla en los tres archivos cuando un bloque toque el modulo comun."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 66,
+      "detalle": "`buscar` hace `get` y, si falla, `find()` completo; deEmpresa se llama en cada mutacion (22 metodos) y en cada GET account, con dos lecturas del store por llamada cuando la suscripcion no tiene el id derivado.",
+      "sugerencia": "Dejar solo `get(idDe(orgId))` si todas las suscripciones se crean por esta clase, o documentar por que el respaldo `find()[0]` es necesario."
+    }
+  ]
+}

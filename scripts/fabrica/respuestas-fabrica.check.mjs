@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
+import { raizDeLaFabrica } from './config.mjs'
 import { tmpLimpio } from './tmp-limpio.mjs'
 import { principal } from './respuestas-fabrica.mjs'
 
@@ -57,7 +58,8 @@ test('FB-12 · C1 · el respuestas.json del repo es válido', () => {
   const r = correr(['validar', '--raiz', REPO])
   assert.equal(r.codigo, 0, r.texto)
   assert.match(r.salida.trim().split('\n')[0], /^OK/)
-  const j = JSON.parse(readFileSync(join(REPO, '.fabrica', 'brain', 'respuestas.json'), 'utf8'))
+  // estado de la fábrica: en su repo, bajo rutas.fuente (lo mismo que acaba de validar)
+  const j = JSON.parse(readFileSync(join(raizDeLaFabrica(REPO), '.fabrica', 'brain', 'respuestas.json'), 'utf8'))
   assert.equal(j.version, 1)
   assert.equal(typeof j._leeme, 'string')
   assert.equal(typeof j.respuestas, 'object')

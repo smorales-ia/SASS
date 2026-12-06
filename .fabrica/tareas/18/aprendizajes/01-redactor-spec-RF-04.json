@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T14:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.3 RF-04 (línea 54)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "Respuestas (dos rondas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-04.md", "seccion": "versión anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-05.md", "seccion": "§3, §4, C12, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "§4 PRIVACIDAD.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "une RF-04 Cn", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §3, §7", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "auth, equipo, deleteOrg (Grep)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "logout, 401, IP (Grep)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "El responsable fijó el texto de PRIVACIDAD.md §3 para las sesiones en servidor y que lo corrige RF-04, no INT-1.",
+      "firma": "spec/privacidad-tokens-de-sesion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04", "RF-05"],
+      "evidencia": [
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 50, "extracto": "El servidor no guarda una lista de tokens" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 39, "extracto": "RF-05 · P1: lo corrige RF-04 en su bloque ... el servidor guarda un registro por sesión en `sesiones`, sin el token" }
+      ],
+      "solucion": "01-spec-RF-04.md §3 SÍ y C24 miden las frases «un registro por sesión» y «no esté revocada ni vencida».",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C24 de 01-spec-RF-04.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec §1.3 RF-04 no dice que la baja de la empresa borre sus sesiones; lo decidió la Respuesta RF-25 · P2 y falta llevarlo a la Spec.",
+      "firma": "spec/sesiones-baja-empresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04", "RF-25", "RF-28"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 54, "extracto": "RF-04 Sesiones en servidor: no menciona la baja de la empresa" },
+        { "ruta": ".fabrica/tareas/18/issue.md", "linea": 34, "extracto": "RF-25 · P2: dar de baja la empresa borra también sus avisos, sesiones, tokens, suscripción e invitaciones" }
+      ],
+      "solucion": "01-spec-RF-04.md C22; sumar la frase a RF-04 o a la regla de baja en la Spec.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/sesiones.test.ts C22",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un criterio que busca una frase en un .md con saltos de línea a 120 columnas falla con grep si la frase cae partida; se junta el archivo con tr antes de buscar.",
+      "firma": "factory/grep-frase-md-envuelto",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 50, "extracto": "El servidor no guarda una lista de tokens: un token vale mientras (la frase sigue en la línea 51)" }
+      ],
+      "solucion": "C24 usa tr -s '\\n ' ' ' < archivo | grep -c \"<frase>\".",
+      "prevencion": "skill spec-factory §Criterios: un grep de una frase de varias palabras en un .md se corre sobre el archivo juntado en una línea.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

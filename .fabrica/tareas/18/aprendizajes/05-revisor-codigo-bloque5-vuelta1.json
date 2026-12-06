@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 18,
+  "fecha": "2026-12-05T20:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-10 a RF-13", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b5-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Constante de milisegundos por dia repetida en varios modulos del nucleo",
+      "sintoma": "DIA_MS aparece definida en cuenta.ts, suscripciones.ts y auth/tokens.ts.",
+      "causa_raiz": "Cada modulo nuevo declara su constante local en vez de importar una comun.",
+      "solucion": "Exportar la constante desde util/misc.ts e importarla en los modulos que la usan.",
+      "firma": "util/constantes-duplicadas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/cuenta.ts", "linea": 14 },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 14 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

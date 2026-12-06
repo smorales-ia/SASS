@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 18,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T20:58:00Z",
+  "paso": "aprobacion-bloque-7",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec.md", "seccion": "RF-16 §2 Cobros (factura), C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cobros.ts", "seccion": "guardarFactura, líneas 98-115", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 285-307", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/aprendizajes/06-aprobador-bloque6-vuelta1.json", "seccion": "no_encontrado (verificación sin Cn)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 7 vuelve: la subida de la factura del operador no tiene tope de tamaño, aunque el motor ya limita toda subida con maxFileBytes.",
+      "sintoma": "rev-codigo media y rev-seguridad baja en handler.ts:294-296: el PDF se lee entero a memoria y guardarFactura solo mira los 5 bytes de %PDF- antes de storage.put.",
+      "causa_raiz": "La spec de RF-16 define para la factura solo «no PDF o sin folio → 400» y no cita el tope que el motor ya aplica a los archivos de un trabajo (capabase.ts:748); el constructor siguió la spec literal y ningún Cn mide el tamaño.",
+      "solucion": "Pendiente al constructor: pasar maxFileBytes a CobrosPlataforma y rechazar con el texto existente del motor antes de storage.put y antes de leer el archivo en la ruta.",
+      "prevencion": "Cuando una spec agrega una ruta que recibe un archivo, el redactor-spec cita el tope de tamaño del motor (maxFileBytes y su texto) y agrega un criterio con un archivo de un byte más que el tope.",
+      "firma": "spec/subida-sin-tope-de-tamano",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 296, "extracto": "const data = f && typeof f !== \"string\" ? Buffer.from(await f.arrayBuffer()) : null;" },
+        { "ruta": "capabase_core/src/plataforma/cobros.ts", "linea": 105, "extracto": "if (!data || data.subarray(0, 5).toString(\"latin1\") !== \"%PDF-\") throw new HttpError(400, \"La factura debe ser un PDF\");" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 748, "extracto": "if (f.data.length > this.maxFileBytes) {" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de rutas con formData() en capabase_core/src/api/handler.ts cuyo módulo no compara contra maxFileBytes",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Verificación de un arreglo de revisor sin Cn: caso temporal de vitest informado en 03-construccion.md y borrado, como en el bloque 6.",
+      "sintoma": "El pendiente no tiene criterio en la spec y el archivo de pruebas del bloque está bajo el candado del constructor.",
+      "causa_raiz": "La referencia no dice cómo se verifica en la vuelta siguiente un arreglo que ningún Cn mide.",
+      "solucion": "Se repite la salida usada en el bloque 6: caso temporal con su salida en el informe, más grep y la suite completa en verde.",
+      "firma": "factory/verificar-arreglo-sin-criterio",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/aprendizajes/06-aprobador-bloque6-vuelta1.json", "extracto": "se pidió un caso temporal de vitest informado en 03-construccion.md y borrado después" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

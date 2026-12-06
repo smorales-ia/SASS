@@ -182,7 +182,9 @@ if (!DENTRO && !ES_COPIA) {
       escribir(p.dir, BUZON, buzonTexto)
       escribir(p.dir, REGISTRO_REL, libroDespues)
       const textos = (ruta) => (ruta === BUZON ? { antes: null, despues: buzonTexto } : { antes: libroAntes, despues: libroDespues })
-      const evaluacion = M.carril.evaluarRegistro([{ estado: 'A', ruta: BUZON, agregadas: 20, borradas: 0 }, { estado: 'M', ruta: REGISTRO, agregadas: 2, borradas: 2 }], { textos })
+      // El carril lo corre la copia del proyecto con su config (sin rutas.fuente: su libro mayor va en su raíz).
+      const carpeta = M.config.carpetaDeLaFabrica(p.config)
+      const evaluacion = M.carril.evaluarRegistro([{ estado: 'A', ruta: BUZON, agregadas: 20, borradas: 0 }, { estado: 'M', ruta: REGISTRO, agregadas: 2, borradas: 2 }], { textos, carpeta })
       r[nombre] = { buzonTexto, libroAntes, libroDespues, evaluacion, rutaBuzon: join(p.dir, BUZON) }
     }
     return r
@@ -326,7 +328,9 @@ if (!DENTRO && !ES_COPIA) {
       assert.equal(bajado.repo, REPOS[nombre])
       assert.equal(bajado.pedidos.length, 2)
       const ruta = `${ENTRADAS}/${nombre}.json`
-      const ev = M.carril.evaluarRegistro([{ estado: 'A', ruta, agregadas: 30, borradas: 0 }], { textos: () => ({ antes: null, despues: r.tras1[nombre] }) })
+      // el carril de la fábrica de juguete, con su config (el proyecto mínimo no trae rutas.fuente)
+      const carpeta = M.config.carpetaDeLaFabrica(M.config.leerConfig({ raiz: (await carpetas()).fabrica }).config)
+      const ev = M.carril.evaluarRegistro([{ estado: 'A', ruta, agregadas: 30, borradas: 0 }], { textos: () => ({ antes: null, despues: r.tras1[nombre] }), carpeta })
       assert.equal(ev.ok, true, JSON.stringify(ev.motivos))
     }
     const salida = `${r.primera.bajar.salida}\n${r.primera.fundir.salida}`
