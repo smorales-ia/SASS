@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 4/6 «tareas programadas»
+- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 4/6 «tareas programadas»
 - **Bloques:** 6 · listos 3 · parciales 0 · bloqueados 0 · por hacer 3
 
 ## Bloques
@@ -11,7 +11,7 @@
 | 1 | proveedor, contrato y facturación | RF-18, RF-19, RF-20 | sí | cerrada | listo | 2 | — |
 | 2 | Mercado Pago | RF-21 | no | cerrada | listo | 2 | — |
 | 3 | historial, morosidad y cambios | RF-22, RF-23, RF-24 | no | cerrada | listo | 2 | — |
-| 4 | tareas programadas | RF-28 | no | gate | — | 1 | — |
+| 4 | tareas programadas | RF-28 | no | revision | — | 1 | — |
 | 5 | bienvenida | RF-31, RF-32, RF-33 | no | spec | — | 0 | — |
 | 6 | integración | INT-1 | no | spec | — | 0 | — |
 
