@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T16:00:00Z",
+  "paso": "pruebas-bloque-3",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-22 C1..C10, RF-23 C1..C17, RF-24 C1..C24", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-proveedor.test.ts", "seccion": "mundo y simulado ensayo", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "doble de fetch", "util": "si" },
+      { "ruta": "capabase_core/test/soporte.test.ts", "seccion": "sesion de soporte", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "matriz y casos-*.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Como se llaman y que reciben las funciones de las tareas cobros y morosidad de RF-23",
+        "donde_busco": [".fabrica/tareas/22/01-spec.md", ".fabrica/tareas/22/01-spec-RF-28.md"],
+        "respuesta_hallada_en": "ninguna: la prueba fija morosidad(deps, ahora) y cobros(deps, ahora) y lo documenta en 02-pruebas.md"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una spec que pide funciones sin fijar nombre ni firma obliga al probador a fijarlos en la cabecera del test y en 02-pruebas.md para que el constructor no diverja.",
+      "causa_raiz": "RF-23 y RF-28 dicen solo que las tareas viven en cobro/morosidad.ts con ahora como parametro.",
+      "prevencion": "El redactor de la spec deberia nombrar la exportacion y su firma cuando otra RF la llama.",
+      "firma": "spec/funcion-sin-firma-fijada",
+      "alcance": "proyecto",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/historial-cobros.test.ts test/cobro-morosidad.test.ts test/cobro-cambios.test.ts", "extracto": "Tests 47 failed | 3 passed (50)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "El candado del probador no deja escribir test/aislamiento/casos-*.ts aunque la spec los liste: esos Cn de matriz quedan para el constructor con su comando.",
+      "causa_raiz": "El candado solo permite *.test.ts y *.test.tsx; los casos de la matriz son .ts sueltos.",
+      "prevencion": "Una spec que quiere casos de matriz bajo candado debe pedirlos dentro de un *.test.ts o declararlos del constructor.",
+      "firma": "factory/candado-casos-aislamiento",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "Write capabase_core/test/aislamiento/casos-historial-cobros.ts", "extracto": "Bloqueado por el candado de probador-rojo: fuera de lo que puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
