@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-seguridad] capabase_core/src/api/handler.ts:171-175 — en la acción de `POST cobro/:proveedor/notificacion`, después de `proveedorDeRuta(p.proveedor)` y antes de `await req.text()`, cortar por `content-length` con un tope propio de notificación (p. ej. `const TOPE_NOTIFICACION = 64 * 1024;` junto a `MARGEN_MULTIPART`; si `Number(req.headers.get(\"content-length\"))` es finito y lo supera → `throw new HttpError(400, \"La notificación es demasiado grande\")`, sin signos de exclamación); sin la cabecera se lee igual. No usar `exigirLargo(req, 0)`: su texto (`textoTope(0)`) habla de un archivo. Sin tocar tests ni archivos fuera de §4 — verifica: `grep -n \"TOPE_NOTIFICACION\" capabase_core/src/api/handler.ts` muestra la constante y su uso antes de `req.text()` en la ruta de notificación; `pnpm --filter @capabase/core test` y `pnpm --filter @capabase/core typecheck` en verde (cobro-mercadopago 32/32)"
+  ],
+  "descartes": []
+}

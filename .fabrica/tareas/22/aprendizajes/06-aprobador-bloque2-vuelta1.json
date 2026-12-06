@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T16:45:00Z",
+  "paso": "aprobacion-bloque-2",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§4 Archivos a tocar, RF-21 firma y notificación", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/bloques/1/05-rev-seguridad.json", "seccion": "baja diferida «la paga el bloque 2»", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/bloques/1/06-aprobacion.json", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una deuda de seguridad diferida por el revisor del bloque 1 «al bloque 2» no entró en la spec del bloque 2 y el constructor no la pagó.",
+      "sintoma": "La ruta pública cobro/:proveedor/notificacion, que con mercadopago ya responde desde internet, lee el cuerpo entero con req.text() sin tope antes de validar la firma.",
+      "causa_raiz": "La baja del bloque 1 quedó solo en bloques/1/05-rev-seguridad.json; el aprobador del bloque 1 la dejó como deuda sin llevarla a la spec ni al contexto del bloque 2, y la spec de RF-21 se escribió antes en la fase specs.",
+      "solucion": "Tope por content-length (64 KiB) en la acción de la notificación antes de req.text().",
+      "prevencion": "En una tanda, una deuda que un revisor asigna a un bloque posterior se copia como pendiente en el 06-aprobacion del bloque que cierra (o en tanda.md) para que el probador y el constructor del bloque siguiente la vean.",
+      "firma": "factory/deuda-diferida-entre-bloques-de-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-18", "RF-21"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 175, "extracto": "const eventos = await proveedor.procesarNotificacion({ cabeceras, query: ..., cuerpo: await req.text() });" },
+        { "ruta": ".fabrica/tareas/22/bloques/1/05-rev-seguridad.json", "linea": 9, "extracto": "La deuda la paga el bloque 2 (RF-21), cuando la ruta empiece a leer cuerpos de internet sin sesión." }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"TOPE_NOTIFICACION\" capabase_core/src/api/handler.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
