@@ -6,11 +6,7 @@
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: la factory pasó a la cuenta Pro y la sesión de la cuenta anterior quedó cortada",
-    "desde": "2026-12-06T15:58:01.901Z",
-    "ultima": "2026-12-06T15:58:01.901Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -94,6 +90,12 @@
       "etapa": "gate",
       "resultado": "en espera: relevo de sesión: la factory pasó a la cuenta Pro y la sesión de la cuenta anterior quedó cortada",
       "fecha": "2026-12-06T15:58:01.901Z"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2026-12-06T15:58:35.201Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
     }
   ],
   "tanda": {
