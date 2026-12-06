@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-06T18:45:42Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "issue": 22,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de gate y carril", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El paso test (TZ=UTC pnpm run test) falla en capabase_core: 2 de 667 pruebas rojas en verificacion y en integracion-cuentas.",
+      "sintoma": "pnpm -r test sale con ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL en capabase_core@0.1.0; vitest: Tests 2 failed | 665 passed (667).",
+      "causa_raiz": "No determinada: las pruebas fallan al buscar el enlace de verificacion en el texto del correo (la url con ?t= no aparece). No se investigo si viene de cambios previos a la tarea 22.",
+      "solucion": "Lo arregla el constructor o el responsable; el probador no edita codigo ni pruebas.",
+      "prevencion": "Correr pnpm run test antes de abrir el PR; ver si el fallo ya estaba en la rama de integracion.",
+      "firma": "tests/verificacion-enlace-correo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-36"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/verificacion.test.ts",
+          "linea": 67,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/verificacion.test.ts > RF-06 · verificación de correo > C19 · reenviar anula el enlace anterior. AssertionError: el texto no trae https://app.prueba.test/acceso/verificar?t="
+        },
+        {
+          "ruta": "capabase_core/test/integracion-cuentas.test.ts",
+          "linea": 122,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/integracion-cuentas.test.ts > INT-1 · cuentas, invitaciones, correos y baja > C22 · la invitación de otra empresa al mismo correo sobrevive a la baja de A. TypeError: Cannot read properties of null (reading '1') en tokenDe"
+        }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "TZ=UTC pnpm --filter @capabase/core exec vitest run test/verificacion.test.ts test/integracion-cuentas.test.ts",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "e138d755912ede29520c96f87f7be212af5a57bd",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico (3 de 4 proyectos del workspace)." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico." },
+    { "nombre": "test", "ok": false, "resumen": "capabase_core vitest (TZ=UTC): 665/667; fallan 2: test/verificacion.test.ts:67 (C19 «reenviar anula el enlace anterior», falta el enlace en el texto) y test/integracion-cuentas.test.ts:122 (C22, tokenDe sobre null). pnpm -r corta en el primer rojo." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test (.claude/hooks/*.check.mjs y scripts/fabrica/*.check.mjs): 924 pass, 0 fail, 26 skipped de 950." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: 0 errores, 159 avisos (adr-salto, tamano, excepcion-nucleo; van al resumen)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha e0eda7ea98033e9a); 113 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: capausuario_nicho_generico y capausuario_nicho_juridico terminan en Done, sin errores de compilación." }
+  ],
+  "fecha": "2026-12-06T18:45:42Z"
+}
