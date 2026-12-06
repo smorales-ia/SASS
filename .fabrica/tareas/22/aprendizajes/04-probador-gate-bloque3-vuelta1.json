@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-06T17:25:00Z",
+  "paso": "gate-bloque-3",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril, §Dónde se compila, §Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo y gate.liviano", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-22 · §5 (C1–C10)", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "test: C7 de historial-cobros falla porque el cuerpo UTF-8 de un 403 se decodifica como latin1",
+      "sintoma": "pnpm run test: 591/592; AssertionError en test/historial-cobros.test.ts:194 («editor account/payments»): recibido «acciÃ³n», esperado «acción».",
+      "causa_raiz": "La prueba lee el cuerpo con Buffer.toString(\"latin1\") y lo compara con el texto en español del mensaje; el servidor responde bien en UTF-8. La respuesta no tiene error de codificación.",
+      "solucion": "En la prueba, decodificar el cuerpo como UTF-8 (toString(\"utf8\") o res.text()). Lo corrige el constructor del bloque 3: el probador no edita tests.",
+      "prevencion": "Las pruebas de respuestas HTTP con texto en español decodifican el cuerpo como UTF-8; nunca latin1.",
+      "firma": "tests/cuerpo-latin1",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/historial-cobros.test.ts",
+          "linea": 192,
+          "comando": "pnpm run test",
+          "extracto": "AssertionError: editor account/payments: expected '{\"error\":\"Tu rol no permite esta acci…' to be '{\"error\":\"Tu rol no permite esta acci…' // Object.is equality. Received: \"{\"error\":\"Tu rol no permite esta acciÃ³n\"}\""
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'toString(\"latin1\")' capabase_core/test/*.ts debe quedar vacío",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

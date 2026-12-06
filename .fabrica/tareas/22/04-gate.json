@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "c60c3610038fdbcd6e27eedf379b4b80b0180ab4",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: exit 0, sin errores" },
+    { "nombre": "test", "ok": false, "resumen": "591/592 tests (1 falla, 39/40 archivos); falla C7 en capabase_core/test/historial-cobros.test.ts:194: AssertionError «editor account/payments»: el cuerpo 403 se lee como latin1 y llega «acciÃ³n» en vez de «acción»" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "950 pruebas: 924 pass, 0 fail, 26 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check: exit 0" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check: exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: exit 0, ambos nichos compilan" }
+  ],
+  "fecha": "2026-12-06T17:25:00Z"
+}
