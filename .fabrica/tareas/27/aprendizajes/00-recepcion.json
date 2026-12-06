@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T22:30:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Capa estructural / Especificación", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9 y RF-34…RF-42", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 (líneas 131–144)", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4 Tanda C", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§13", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Existe ya el código fuente del paquete capa_estructura_sass/src/?",
+        "donde_busco": ["docs/brain/INDICE.md", "Glob capa_estructura_sass/**"],
+        "respuesta_hallada_en": "Glob: no existe src/; solo v0/ y los .md"
+      }
+    ]
+  },
+  "items": []
+}
