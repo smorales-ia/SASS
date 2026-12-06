@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 175,
+      "detalle": "`POST cobro/:proveedor/notificacion` es pública (rutas.ts:37, sin sesión ni origen) y con `CAPABASE_COBRO=mercadopago` ya responde desde internet (`proveedorDeRuta`, línea 112-116, antes devolvía 404 con `manual`). Lee el cuerpo entero con `await req.text()` ANTES de que el adaptador valide la firma (la firma se valida dentro de `procesarNotificacion`, mercadopago.ts:197, cuando el cuerpo ya está en memoria), sin tope de tamaño, aunque el mismo archivo tiene `exigirLargo(req, maxBytes)` (línea 70) y lo usa en las demás rutas que leen cuerpos grandes (líneas 184, 297, 363). El adaptador de Mercado Pago nunca usa `n.cuerpo` (mercadopago.ts:196-202 lee solo `n.query` y `n.cabeceras`). Cualquier tercero sin firma puede mandar cuerpos de cientos de MB a la ruta y cargarlos en la memoria del proceso antes del 401. El revisor de seguridad del bloque 1 lo dejó como baja porque la ruta no existía con `manual` y escribió «la deuda la paga el bloque 2 (RF-21)» (bloques/1/05-rev-seguridad.json); este bloque modificó `handler.ts` (§4 de la spec) y no la pagó.",
+      "sugerencia": "En la acción de la notificación (línea 171-178), antes de `req.text()`: cortar por `content-length` con un tope chico propio de una notificación de pasarela (p. ej. `const TOPE_NOTIFICACION = 64 * 1024;` y `if (Number(req.headers.get(\"content-length\")) > TOPE_NOTIFICACION) throw new HttpError(400, \"Notificación demasiado grande\")`), o reutilizar `exigirLargo(req, 0)` (su margen ya es 64 KiB). Sin `content-length`, leer con `req.text()` igual (Mercado Pago siempre la manda). Ningún criterio C1..C27 cambia; cabe en `handler.ts`, que está en §4."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 126,
+      "detalle": "`GET/POST cobro/mercadopago/vuelta?preapproval_id=<lo que sea>` es pública, sin sesión, sin origen y sin límite de intentos; cada visita hace que el servidor llame `GET /preapproval/{id}` a Mercado Pago con el token de la plataforma (mercadopago.ts:204-208 → 117) y, si falla, escribe una línea en `console.error`. Un tercero puede disparar tantas consultas salientes como quiera (gasta la cuota de la API de Mercado Pago sobre la cuenta de la plataforma y llena el log con 404). No hay escritura indebida: el id va con `encodeURIComponent` (sin salto de ruta), de la consulta solo sale `suscripcion_cancelada` cuando la propia API lo dice (mercadopago.ts:145-149) y `aplicar` solo lo registra con dedupe `<id>:cancelada` (aplicar.ts:52-57). El núcleo ya tiene un limitador por huella de IP (`auth/intentos.ts`, colección `intentos`).",
+      "sugerencia": "Decisión del responsable, no bloquea: (a) un tope por IP en la vuelta reutilizando `Intentos` (o un contador simple por IP y minuto) antes de llamar a `procesarVuelta`; o (b) dejar la vuelta sin consulta (la spec RF-21 dice que la vuelta nunca activa sola y la notificación o `sincronizar` recuperan todo: la consulta de la vuelta hoy solo detecta una cancelación, que la notificación `subscription_preapproval` también trae). Si se deja como está, anotarlo en «Pendientes» del PR."
+    }
+  ]
+}

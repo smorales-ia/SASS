@@ -1,0 +1,21 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/mercadopago.ts",
+      "linea": 247,
+      "detalle": "diaEnSantiago es la tercera copia en el nucleo (tambien en avisos/contrasena.ts y plataforma/soporte.ts). El constructor lo declaro como desvio porque moverla sale de la seccion 4 (FA-128); es una fuente duplicada (FA-05).",
+      "sugerencia": "Abrir una tarea propia que exporte una sola diaEnSantiago desde util/chile.ts (junto a santiagoMonth) y la use en los tres lugares."
+    },
+    {
+      "id": "texto-error-json",
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/mercadopago.ts",
+      "linea": 113,
+      "detalle": "Una respuesta 2xx sin JSON valido lanza 'Mercado Pago respondio <status> sin un JSON valido': no es el mensaje canonico 'Mercado Pago respondio <status>' de la spec ni de la regla de Sentry para servicios caidos. No filtra secretos ni cuerpo.",
+      "sugerencia": "Dejar el mensaje como 'Mercado Pago respondio <status>' si se quiere un solo texto de error por status, o documentar la variante."
+    }
+  ]
+}
