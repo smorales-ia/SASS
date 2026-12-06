@@ -34,13 +34,16 @@
 //
 // Salida: 0 = bien · 1 = error (config o libro mayor ilegible) · 2 = uso incorrecto. Sin --escribir no escribe nada.
 // Sin libro mayor (un repo que aún no lo tiene) se lee como vacío; con --escribir y algo que sumar, es error 1.
+// Libro mayor, entradas y reglas FA son estado de la fábrica: con `rutas.fuente` en la config viven bajo esa carpeta
+// (raizDeLaFabrica de config.mjs: `<raíz>/<fuente>/.fabrica/…`) y la «FA nueva» apunta a `<fuente>/.fabrica/brain/reglas.md`.
+// Sin la clave, todo en la raíz.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
 import { RE_FIRMA } from './buzon.mjs'
-import { leerConfig } from './config.mjs'
+import { leerConfig, raizDeLaFabrica, rutaDeLaFabrica } from './config.mjs'
 
 export const REGISTRO = '.fabrica/aprendizajes/registro.json'
 export const ENTRADAS = '.fabrica/aprendizajes/entradas'
@@ -210,8 +213,11 @@ export function aplicarAlTexto(texto, esperado, { nuevas, sumadas }) {
   return salida
 }
 
-/** Propuestas y lo que es del proyecto, según el libro mayor (sin escribir nada). */
-export function proponer(grupos, firmas = {}) {
+/**
+ * Propuestas y lo que es del proyecto, según el libro mayor (sin escribir nada). `reglas` = dónde va una «FA nueva»,
+ * relativo a la raíz (por defecto REGLAS_FABRICA; bajo `rutas.fuente` en el repo de la fábrica).
+ */
+export function proponer(grupos, firmas = {}, { reglas = REGLAS_FABRICA } = {}) {
   const candidatas = [], delProyecto = []
   for (const [nombre, g] of grupos) {
     const f = firmas[nombre]
@@ -225,7 +231,7 @@ export function proponer(grupos, firmas = {}) {
     const candidata = g.repos.size >= 2 || [...g.repos.values()].some((r) => r.caras.size >= 2)
     if (!candidata) continue
     if (alcance.startsWith('plataforma:')) candidatas.push({ tipo: 'ficha', ...base, destino: `plataformas/${alcance.slice('plataforma:'.length)}/` })
-    else if (alcance === 'factory' && ESCALONES_FA.has(f?.escalon)) candidatas.push({ tipo: 'FA nueva', ...base, destino: REGLAS_FABRICA })
+    else if (alcance === 'factory' && ESCALONES_FA.has(f?.escalon)) candidatas.push({ tipo: 'FA nueva', ...base, destino: reglas })
   }
   const orden = (a, b) => b.proyectos - a.proyectos || b.tareas - a.tareas || (a.firma < b.firma ? -1 : a.firma > b.firma ? 1 : 0)
   candidatas.sort(orden)
@@ -283,27 +289,29 @@ export function principal(argv, { cwd = process.cwd(), hoy = new Date().toISOStr
     const r = { aplica: false, motivo, ...vacio, cuerpo: '', libro: { escrito: false, nuevas: [], sumadas: [] } }
     return { codigo: 0, salida: o.json ? JSON.stringify(r, null, 2) : `${motivo}. No leo entradas ni escribo nada.` }
   }
-  const rutaLibro = path.join(raiz, REGISTRO)
+  const datos = raizDeLaFabrica(raiz, config)
+  const rutaLibro = path.join(datos, REGISTRO)
+  const libroRel = rutaDeLaFabrica(REGISTRO, config)
   let texto = null, registro
   try {
     try { texto = fs.readFileSync(rutaLibro, 'utf8') } catch (e) { if (e?.code !== 'ENOENT') throw e }
     registro = texto === null ? { firmas: {} } : leerJson(texto)
     if (!esObjeto(registro) || (registro.firmas !== undefined && !esObjeto(registro.firmas))) throw new Error('sin «firmas»')
-  } catch (e) { return fallo(`no pude leer el libro mayor (${REGISTRO}): ${e?.code ?? e?.message ?? e}`) }
+  } catch (e) { return fallo(`no pude leer el libro mayor (${libroRel}): ${e?.code ?? e?.message ?? e}`) }
 
-  const { pedidos, avisos } = leerEntradas(path.join(raiz, ENTRADAS))
+  const { pedidos, avisos } = leerEntradas(path.join(datos, ENTRADAS))
   const grupos = agrupar(pedidos, registro.firmas ?? {})
   const suma = sumarProyectos(registro, grupos, { fecha })
   let escrito = false
   if (o.escribir && (suma.nuevas.length || suma.sumadas.length)) {
     // El carril registro no acepta un libro mayor creado de cero (carril-registro.mjs): sin él no se escribe.
-    if (texto === null) return fallo(`no existe el libro mayor (${REGISTRO}): no lo creo de cero`)
+    if (texto === null) return fallo(`no existe el libro mayor (${libroRel}): no lo creo de cero`)
     let nuevo
-    try { nuevo = aplicarAlTexto(texto, suma.libro, suma) } catch (e) { return fallo(`${e.message} (${REGISTRO})`) }
+    try { nuevo = aplicarAlTexto(texto, suma.libro, suma) } catch (e) { return fallo(`${e.message} (${libroRel})`) }
     fs.writeFileSync(rutaLibro, nuevo)
     escrito = true
   }
-  const prop = proponer(grupos, registro.firmas ?? {})
+  const prop = proponer(grupos, registro.firmas ?? {}, { reglas: rutaDeLaFabrica(REGLAS_FABRICA, config) })
   const r = { aplica: true, ...vacio, ...prop, cuerpo: cuerpoDe(prop, { fecha }), avisos, libro: { escrito, nuevas: suma.nuevas, sumadas: suma.sumadas } }
   if (o.json) return { codigo: 0, salida: JSON.stringify(r, null, 2) }
   const resumenLibro = o.escribir

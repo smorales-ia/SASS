@@ -8,13 +8,15 @@
 //   node scripts/fabrica/recolectar-senales.mjs todas [--desde AAAA-MM-DD]    todas + totales (JSON)
 //   node scripts/fabrica/recolectar-senales.mjs salud [--fecha AAAA-MM-DD]    `salud` nueva del libro mayor, con flechas y `fabrica` (FB-12) (JSON)
 //   node scripts/fabrica/recolectar-senales.mjs firmas [--fecha AAAA-MM-DD]   decisión por firma: reforzar · control · mantener · archivar
-// Opciones: --raiz <dir> (raíz del repo) · --registro <archivo> (por defecto .fabrica/aprendizajes/registro.json)
+// Opciones: --raiz <dir> (raíz del repo) · --registro <archivo> (por defecto .fabrica/aprendizajes/registro.json, bajo
+// `rutas.fuente` si la config de --raiz la trae: el libro mayor es estado de la fábrica; las tareas son del repo)
 //           · --bateria <archivo> (salud: puntaje de bateria.mjs calificar).
 // Código de salida: 0 = bien · 1 = error · 2 = uso incorrecto. Los avisos (captura inválida…) van en «avisos».
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { raizDeLaFabrica } from './config.mjs'
 import { archivosDeSpec } from './frenos.mjs'
 
 export const VENTANA_TAREAS = 10
@@ -335,7 +337,7 @@ export function principal(argv) {
   const [sub, id, ...resto] = args
   if (resto.length) throw new ErrorUso(`argumentos de más: ${resto.join(' ')}`)
   const raiz = path.resolve(op.raiz)
-  const rutaReg = op.registro ? path.resolve(op.registro) : path.join(raiz, '.fabrica', 'aprendizajes', 'registro.json')
+  const rutaReg = op.registro ? path.resolve(op.registro) : path.join(raizDeLaFabrica(raiz), '.fabrica', 'aprendizajes', 'registro.json')
   const reg = leerJson(rutaReg)
   if (!reg.ok && ['salud', 'firmas'].includes(sub)) throw new Error(`no pude leer el libro mayor «${rutaReg}»: ${reg.error}`)
   const registro = reg.ok ? reg.valor : null

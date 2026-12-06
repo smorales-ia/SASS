@@ -18,6 +18,7 @@
 // `rutas.fuente` (1.1.0) es la única clave opcional dentro de `rutas`: solo la trae el repo de la fábrica, donde dice
 // en qué carpeta vive la fuente (el producto que se publica) aparte de la copia instalada que corre en la raíz. Es una
 // ruta relativa sin «..» (erroresDeFuente); sin ella, `ver --clave rutas.fuente` dice que no existe y nada cambia.
+// Con ella, el estado de aprendizaje de la fábrica se lee y escribe bajo esa carpeta: raizDeLaFabrica(raiz).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -310,6 +311,30 @@ function erroresDeFuente(v, errores) {
   const partes = v.replace(/\/$/, '').split('/')
   if (v !== v.trim() || /^[A-Za-z]:|^\/|\\/.test(v) || partes.some((p) => p === '' || p === '.' || p === '..'))
     errores.push(`${donde}: ruta relativa a la raíz, con «/», sin «..» ni «.» (vino «${v}»)`)
+}
+
+// ── Dónde vive el estado de aprendizaje de la fábrica (1.1.0) ───────────────────────────────────
+// En el repo de la fábrica, lo que la fábrica aprende y publica (la lista `.fabrica/proyectos.json`, el libro mayor y
+// las entradas de `.fabrica/aprendizajes/`, y su cerebro `.fabrica/brain/`) vive en la fuente, no en la copia que corre
+// en la raíz. Lo del proyecto donde corre (`.fabrica/tareas/**`, el buzón de salida de una copia, `.fabrica/VERSION` y
+// `.fabrica/manifiesto.json` de la raíz) sigue en la raíz. Sin `rutas.fuente` (los proyectos), todo queda en la raíz.
+/** Carpeta de `rutas.fuente` relativa a la raíz, con «/» y sin «/» final; '' sin la clave (el estado va en la raíz). */
+export function carpetaDeLaFabrica(config) {
+  const f = config?.rutas?.[CLAVE_FUENTE]
+  return typeof f === 'string' && f.trim() ? f.trim().replace(/\\/g, '/').replace(/\/+$/, '') : ''
+}
+/** Ruta relativa a la raíz, con «/», de un archivo de estado de la fábrica: «.fabrica/x» → «<rutas.fuente>/.fabrica/x». */
+export function rutaDeLaFabrica(rel, config) {
+  const c = carpetaDeLaFabrica(config)
+  return c ? `${c}/${rel}` : rel
+}
+/**
+ * Raíz del estado de aprendizaje de la fábrica: `join(raiz, rutas.fuente)` si la config la trae; si no, `raiz`. Sin
+ * `config`, lee la de `raiz` (inválida → lanza ErrorConfig, como leerConfig: nunca cae a la raíz en silencio).
+ */
+export function raizDeLaFabrica(raiz, config = leerConfig({ raiz }).config) {
+  const c = carpetaDeLaFabrica(config)
+  return c ? path.join(raiz, c) : raiz
 }
 
 // ── Palabras de la propia fábrica y origen de los valores por defecto (1.1.0) ───────────────────────

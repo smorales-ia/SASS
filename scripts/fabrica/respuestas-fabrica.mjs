@@ -24,11 +24,15 @@
 // firmas cerradas, cada una en el estilo que ya tenía (una línea o bloque); si eso no calza, el archivo entero. Respuestas inválidas o
 // .fabrica/VERSION ausente o inválida → 1 sin escribir. Sin archivo de respuestas = ninguna respuesta.
 // Salida: 0 = bien · 1 = error · 2 = uso incorrecto.
+// Respuestas, reglas FA y libro mayor son estado de la fábrica: con `rutas.fuente` en la config de --raiz se leen y
+// escriben bajo esa carpeta (raizDeLaFabrica de config.mjs); `.fabrica/VERSION` es la de la copia que corre (la raíz).
+// Sin la clave, todo en la raíz.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
+import { raizDeLaFabrica } from './config.mjs'
 import { leerVersion } from './manifiesto.mjs'
 
 export const ARCHIVO = '.fabrica/brain/respuestas.json'
@@ -210,7 +214,9 @@ export function principal(argv, { cwd = process.cwd(), hoy = new Date().toISOStr
   if (!o) return { codigo: 2, salida: USO }
   const raiz = path.resolve(cwd, o.raiz ?? '.')
   const fallo = (texto) => ({ codigo: 1, salida: `ERROR: ${texto}` })
-  const resp = leerRespuestas(raiz)
+  let datos
+  try { datos = raizDeLaFabrica(raiz) } catch (e) { return fallo(`no pude leer la config: ${e?.message ?? e}`) }
+  const resp = leerRespuestas(datos)
   const malas = resp.problemas.length ? `${ARCHIVO} inválido: ${resp.problemas.join(' · ')}` : null
 
   if (o.orden === 'validar') {
@@ -222,7 +228,7 @@ export function principal(argv, { cwd = process.cwd(), hoy = new Date().toISOStr
   if (malas) return fallo(`${malas}. No escribo nada.`)
   let version
   try { version = leerVersion(raiz) } catch (e) { return fallo(`${e.message}. No escribo nada.`) }
-  const rutaLibro = o.registro ? path.resolve(cwd, o.registro) : path.join(raiz, REGISTRO)
+  const rutaLibro = o.registro ? path.resolve(cwd, o.registro) : path.join(datos, REGISTRO)
   let libro, texto
   try { texto = fs.readFileSync(rutaLibro, 'utf8'); libro = JSON.parse(texto.replace(/^﻿/, '')) } catch (e) { return fallo(`no pude leer el libro mayor «${rutaLibro}»: ${e?.code ?? e?.message ?? e}`) }
   if (!esObjeto(libro) || (libro.firmas !== undefined && !esObjeto(libro.firmas))) return fallo(`el libro mayor «${rutaLibro}» no es un objeto con «firmas»`)
