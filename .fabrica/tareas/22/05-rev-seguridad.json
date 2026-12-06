@@ -1,0 +1,18 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "6/6",
+  "vuelta": 1,
+  "sha_revisado": "822bae1",
+  "sha_gate": "b719b1b32ccd2f8cd7f1573236a06503be016bc7",
+  "resumen": "Bloque 6 (INT-1, integración). Diff del bloque: 2facfeb...HEAD; fuera de .fabrica solo agrega dos pruebas, capabase_core/test/integracion-cobro.test.ts (727 líneas) e integracion-bienvenida.test.ts (314 líneas), leídas enteras; ningún archivo de src cambió (03-construccion.md lo dice y git lo confirma). Entre el sha del gate y HEAD solo cambian informes de .fabrica/tareas/22/. Barrido de secretos sobre las líneas agregadas de todo el PR frente a origin/dev (sin .fabrica): ninguna clave, token, webhook ni Bearer con valor real; los valores de las pruebas son inventados y obvios (MP_ACCESS_TOKEN «token-falso-de-prueba», MP_WEBHOOK_SECRET «secreto-falso-de-prueba», CAPABASE_CRON_SECRET «cron-prueba-0000-0000», secret «s», claves «secreta123/456/789», RUT 11.111.111-1, IP 198.51.100.9 de TEST-NET-2, correos *.test). Sin .env*, idea_base/, .data/, .claude/, .github/, *.check.mjs, railway.json, doppler.yaml ni package.json en el PR; el pedido no trae adjuntos (no existe <T>/adjuntos/). Datos: las dos pruebas corren sobre MemoryStore y carpetas mkdtemp en os.tmpdir() que afterEach borra; fetch está sustituido (en bienvenida, cualquier fetch lanza) y Correo.enviar es un doble: ninguna escritura posible a producción ni a la red. Lo que INT-1 verifica de seguridad y pasa en el gate (681/681): C6 y C7 miden las 12 rutas con sesión por rol (editor, lector, soporte y sin sesión → 403/401 con los textos canónicos) y que esas llamadas no cambian la suscripción, el perfil de facturación, la bienvenida ni mandan correo; C8 fija RUTAS (14 públicas exactas, plataforma/tareas con operador: true) y mide que la ruta de tareas rechaza una cookie y el token de sesión como Bearer con 401 sin registrar corridas, que cobro/manual/notificacion no existe (404) y que una notificación de Mercado Pago sin firma responde 401 sin llamar al proveedor ni escribir eventos_cobro; C10 mide timingSafeEqual en cobro/mercadopago.ts y tareas/tareas.ts, un solo «No autorizado» y ningún import de vitest o test-kit en el código de producción; C5 mide que el aviso operador_pago_manual no expone el correo del operador. Un hallazgo bajo, ninguno bloquea.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cobro.test.ts",
+      "linea": 83,
+      "detalle": "El ayudante `llamar` (líneas 78-93; igual en integracion-bienvenida.test.ts:52-65) manda cookie y x-forwarded-for pero nunca la cabecera Origin, aunque los datos comunes de la spec (01-spec.md:169-170) dicen «las mutaciones con cookie llevan el Origin que exige el handler». Pasa igual porque `exigirMismoOrigen` (capabase_core/src/api/handler.ts:50-53) solo compara cuando la cabecera viene: sin Origin no hay rechazo. Consecuencia: INT-1 ejercita las 12 rutas con cookie (C1-C7) sin pasar por la guarda CSRF, así que la integración no prueba que un Origin ajeno reciba 403 en las rutas nuevas (los bloques 1-5 lo cubren en sus pruebas unitarias; la conducta del handler es la de dev y es la habitual, por eso queda baja). El desvío no está en 02-pruebas.md.",
+      "sugerencia": "En una vuelta futura (no bloquea): que `llamar` agregue `origin: \"http://localhost\"` cuando hay cookie y método distinto de GET, y un paso en C6 con `origin: \"https://otro.test\"` esperando 403 «Origen no permitido» en una ruta de la tabla. Anotar el desvío en 02-pruebas.md."
+    }
+  ]
+}

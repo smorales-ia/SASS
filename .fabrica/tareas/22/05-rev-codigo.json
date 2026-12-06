@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cobro.test.ts",
+      "linea": 44,
+      "detalle": "Los tipos auxiliares y el ayudante json usan any (Ent, Llamada.cuerpo, Entrada.detalle, json en la linea 235). Lo mismo en integracion-bienvenida.test.ts lineas 25, 36, 67 y 145. Es un test con respuestas JSON sin esquema, pero pierde chequeo de tipos.",
+      "sugerencia": "Cambiar any por unknown en los tipos de las respuestas y estrechar donde se lee, o declarar interfaces minimas de la respuesta. Opcional."
+    }
+  ]
+}
