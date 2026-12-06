@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 22,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T18:18:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro · idea_base fuera de git", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-28 §3 SÍ/NO · C9-C16 · §6 Riesgo de seguridad y de datos · §8", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Archivos · Desvíos · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "seccion": "sha d561538 (= commit de código del bloque)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Railway (chequeo de salud) · §Doppler (secreto nuevo: nombre en la ficha) · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "tabla de variables (línea 595: CAPABASE_CRON_SECRET)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde se registra el nombre de un secreto nuevo del núcleo (la «ficha de la herramienta» que nombra la skill stack-app §Doppler)? El README del núcleo no tiene tabla de variables.",
+        "donde_busco": ["capabase_core/README.md", ".claude/skills/stack-app/SKILL.md", "factory.config.json"],
+        "respuesta_hallada_en": "capa_estructura_sass/01-diseno-construccion.md:595 (tabla de variables; MP_WEBHOOK_SECRET se registra igual)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una ruta de máquina con Bearer de un secreto: comparar huellas SHA-256 con timingSafeEqual (largo igual siempre), 404 sin la variable, 401 con texto fijo en una sola constante y nunca el valor en un log.",
+      "sintoma": "RF-28 pedía comparación en tiempo constante y que un Bearer de otro largo no diera 500; el constructor la hizo sobre `createHash('sha256')` de ambos lados, así `timingSafeEqual` nunca recibe largos distintos.",
+      "causa_raiz": "`timingSafeEqual` lanza con buffers de largo distinto; comparar el texto crudo obliga a una rama por largo que filtra tiempo o da 500.",
+      "solucion": "Patrón de `capabase_core/src/tareas/tareas.ts:70-82`, verificado con C10 (cuatro Bearer distintos → 401 fijo, ninguno 500) y C9 (sin variable → 404).",
+      "prevencion": "Reutilizar `exigirSecretoCron` (o su patrón) para cualquier otra ruta que una máquina llame con un secreto compartido; no comparar con `===`.",
+      "firma": "api/bearer-secreto-tiempo-constante",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/tareas.ts", "linea": 81, "extracto": "if (!timingSafeEqual(huella(bearer), huella(secreto))) throw new HttpError(401, NO_AUTORIZADO);" },
+        { "comando": "grep -rn '\"No autorizado\"' capabase_core/src", "extracto": "1 línea: capabase_core/src/tareas/tareas.ts:35" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c timingSafeEqual capabase_core/src/tareas/tareas.ts ≥ 1 (ya es C14)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Cuando una RF saca una ruta de la lista de IP y la deja solo con un secreto, el revisor debe mirar también la ausencia de límite de intentos: el único freno queda en la entropía del secreto.",
+      "sintoma": "`POST plataforma/tareas` se atiende antes de `exigirIp` (respuesta RF-28 · P1) y ni el handler ni `exigirSecretoCron` cuentan los 401; `Intentos` solo cubre los ingresos.",
+      "causa_raiz": "La spec documentó el riesgo («un secreto corto o filtrado expone la ruta») pero no fijó un largo mínimo del secreto ni dónde anotarlo; la skill stack-app §Doppler solo dice que el nombre va a la ficha.",
+      "solucion": "Hallazgo baja con sugerencia: generar `CAPABASE_CRON_SECRET` con ≥ 32 bytes aleatorios y anotar el largo mínimo en la tabla de variables del diseño.",
+      "prevencion": "Toda spec que abra una ruta de máquina con secreto compartido debería fijar el largo mínimo del secreto como supuesto (S) y nombrar dónde se anota.",
+      "firma": "secretos/largo-minimo-secreto-de-maquina",
+      "alcance": "plataforma:doppler",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-28", "RF-14"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 437, "extracto": "if (ruta && claveRuta(ruta.ruta) === RUTA_TAREAS) return await operadorSinSesion[RUTA_TAREAS](pet);" },
+        { "comando": "grep -n 'createLimiter\\|limiter\\|intentos' capabase_core/src/api/handler.ts", "extracto": "54: * IP del cliente para el límite de intentos, la lista de IP de operadores y el registro de sesión…" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Cuando `init()` suma trabajo que llama a la red (tarea `cobros` con proveedor) y toda ruta espera `whenReady()`, el chequeo de salud deja de ser «sin datos y respuesta fija» en el primer arranque.",
+      "sintoma": "`capabase.ts:302` espera `tareas.correr(…, { solo: 'diarias' })` dentro de `init()`; `handler.ts:423` espera `whenReady()` antes de `GET health`; `cobros` sincroniza con el proveedor cuando `CAPABASE_COBRO` no es `manual` (`cobro/morosidad.ts:199`).",
+      "causa_raiz": "La respuesta RF-28 · P4 pide esperar las diarias en `init()`; la skill stack-app §Railway pide un chequeo de salud sin datos. Las dos valen y chocan solo en el primer arranque del día.",
+      "solucion": "Hallazgo baja para «Pendientes» del PR: tiempo de espera inicial del chequeo de salud en Railway, o decidir si `GET health` responde antes de `whenReady()`.",
+      "prevencion": "Al revisar un cambio en `init()` del motor, mirar qué rutas esperan `whenReady()` y si el chequeo de salud sigue siendo fijo.",
+      "firma": "api/health-depende-de-init",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 302 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 423, "extracto": "await app.whenReady();" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba que mida que `GET /api/health` responde 200 aunque un cuerpo del arranque no termine (hoy C18 solo cubre un cuerpo que falla rápido).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El diff del bloque 4 no trae secretos, `.env*`, `idea_base/`, `.data/`, cambios en `.claude/` o `.github/`, ni datos de un cliente: los valores de prueba son inventados y evidentes.",
+      "firma": "secretos/diff-limpio-bloque",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-86", "RO-45"],
+      "evidencia": [
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -E '\\.env|idea_base|\\.data/'", "extracto": "(sin resultados)" },
+        { "comando": "git diff --name-status origin/dev...HEAD -- .claude .github scripts/fabrica", "extracto": "(sin resultados)" },
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 24, "extracto": "const SECRETO = \"cron-prueba-0000-0000\"; (valor de prueba evidente, el que fija la spec §5)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El paso `secretos` del gate y CE2 de alcance.mjs ya lo miden.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

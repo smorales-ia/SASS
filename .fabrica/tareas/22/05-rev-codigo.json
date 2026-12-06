@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/tareas.ts",
+      "linea": 63,
+      "detalle": "claveCandado arma su propio Intl.DateTimeFormat de America/Santiago; el núcleo ya tiene helpers de día de Santiago (util/chile.ts, diaEnSantiago en cobro/morosidad.ts). La spec prohíbe tocar util/chile.ts en este bloque, así que es una tercera copia aceptada, pero es deuda.",
+      "sugerencia": "En una tarea posterior, mover el cálculo del día y la hora de Santiago a util/chile.ts y que claveCandado y morosidad.ts lo importen."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/tareas.ts",
+      "linea": 149,
+      "detalle": "inicio y fin del candado usan el reloj del servidor y no el ahora recibido (desvío ya declarado en 03-construccion.md). No afecta a los Cn.",
+      "sugerencia": "Dejarlo así o documentarlo en el comentario de RegistroCorrida para que no se lea como un error."
+    }
+  ]
+}
