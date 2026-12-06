@@ -197,7 +197,7 @@ export class Capabase {
     this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
     this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
-    const proveedor = cfg.cobro ?? cobroFromEnv(process.env);
+    const proveedor = cfg.cobro ?? cobroFromEnv(process.env, { producto: this.pack.branding.productName });
     const manual = proveedor.id === "manual" ? proveedor : cobroManual();
     const aplicador = new AplicadorCobro({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos });
     this.cobro = { proveedor, proveedorPara: (plan) => proveedorPara(proveedor, manual, plan), aplicar: (id, eventos) => aplicador.aplicar(id, eventos) };

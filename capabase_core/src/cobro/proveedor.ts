@@ -1,12 +1,13 @@
 /**
- * Proveedor de cobro (Spec RF-18 · RN-07 · RN-09). La interfaz que cumple todo adaptador de pasarela (`manual` hoy; Mercado
- * Pago, Flow y Lemon Squeezy se enchufan después pasando la batería de contrato, sin tocar el núcleo), los eventos de pago
+ * Proveedor de cobro (Spec RF-18 · RN-07 · RN-09). La interfaz que cumple todo adaptador de pasarela (`manual` y `mercadopago`
+ * hoy; Flow y Lemon Squeezy se enchufan después pasando la batería de contrato, sin tocar el núcleo), los eventos de pago
  * que devuelven y la elección del proveedor por `CAPABASE_COBRO`: sin valor o con `manual`, el cobro es manual; con un
  * proveedor que no existe o no tiene sus variables, también, y el log lo avisa una sola vez nombrando la variable, nunca
  * un valor. Un plan sin precio se cobra siempre a mano. Los eventos los aplica un solo lugar: `cobro/aplicar.ts`.
  */
 import type { Org, Plan, Suscripcion } from "../types";
 import { cobroManual } from "./manual";
+import { faltantesMercadoPago, mercadoPagoFromEnv } from "./mercadopago";
 
 type Env = Record<string, string | undefined>;
 
@@ -40,15 +41,25 @@ export interface ProveedorCobro {
   procesarNotificacion(n: NotificacionCobro): Promise<EventoCobro[]>;
   /** Los eventos de la suscripción que el proveedor informa, notificados o no */
   sincronizar(sus: Suscripcion): Promise<EventoCobro[]>;
+  /**
+   * Vuelta del navegador desde la pasarela (opcional): consulta al proveedor con lo que trae la query y devuelve solo lo
+   * que sale de esa consulta; nunca confirma un pago por sí sola (lo confirma la notificación)
+   */
+  procesarVuelta?(query: Record<string, string>): Promise<EventoCobro[]>;
 }
 
 /**
- * El proveedor de `CAPABASE_COBRO`. Sin valor o `manual` → manual, sin log. Otro valor: ningún adaptador existe aún en el
- * núcleo (RF-21 suma `mercadopago` con sus variables), así que es manual con una línea de aviso.
+ * El proveedor de `CAPABASE_COBRO`. Sin valor o `manual` → manual, sin log. `mercadopago` con sus variables → el
+ * adaptador de Mercado Pago (`producto` va en el concepto de la suscripción). Otro valor, o `mercadopago` sin sus
+ * variables: manual con una línea de aviso que nombra solo variables.
  */
-export function cobroFromEnv(env: Env = process.env): ProveedorCobro {
+export function cobroFromEnv(env: Env = process.env, o: { producto?: string } = {}): ProveedorCobro {
   const pedido = (env.CAPABASE_COBRO ?? "").trim().toLowerCase();
-  if (pedido && pedido !== "manual") {
+  if (pedido === "mercadopago") {
+    const mp = mercadoPagoFromEnv(env, o);
+    if (mp) return mp;
+    console.warn(`[capabase] CAPABASE_COBRO pide mercadopago pero faltan ${faltantesMercadoPago(env).join(", ")}: se usa el cobro manual`);
+  } else if (pedido && pedido !== "manual") {
     console.warn("[capabase] CAPABASE_COBRO pide un proveedor de cobro que no existe o no tiene sus variables: se usa el cobro manual");
   }
   return cobroManual(env);

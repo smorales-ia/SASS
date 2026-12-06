@@ -114,9 +114,20 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     if (id !== elegido.id || elegido.id === "manual") throw new HttpError(404, "Ruta no encontrada");
     return elegido;
   };
-  /** Vuelta del navegador desde la pasarela: a la pantalla del plan, sin cambiar nada (lo confirma la notificación) */
-  const vueltaDePago = (id: string) => {
-    proveedorDeRuta(id);
+  /**
+   * Vuelta del navegador desde la pasarela: si el adaptador sabe consultarla (`procesarVuelta`), aplica solo lo que sale
+   * de esa consulta (nunca un pago: lo confirma la notificación) y redirige a la pantalla del plan. Una consulta fallida
+   * no cambia nada ni impide la redirección: la notificación o la sincronización recuperan el pago.
+   */
+  const vueltaDePago = async (id: string, url: URL) => {
+    const proveedor = proveedorDeRuta(id);
+    if (proveedor.procesarVuelta) {
+      try {
+        await app.cobro.aplicar(proveedor.id, await proveedor.procesarVuelta(Object.fromEntries(url.searchParams)));
+      } catch (e) {
+        console.error(`[capabase] la vuelta de ${proveedor.id} no pudo consultar al proveedor: ${(e as Error)?.message ?? e}`);
+      }
+    }
     return new Response(null, { status: 303, headers: { Location: enlaceApp(`${PANTALLA_PLAN}?pago=confirmando`), "Cache-Control": "no-store" } });
   };
 
@@ -165,8 +176,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       await app.cobro.aplicar(proveedor.id, eventos);
       return json({ ok: true });
     },
-    "GET cobro/:proveedor/vuelta": ({ p }) => vueltaDePago(p.proveedor),
-    "POST cobro/:proveedor/vuelta": ({ p }) => vueltaDePago(p.proveedor),
+    "GET cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
+    "POST cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
