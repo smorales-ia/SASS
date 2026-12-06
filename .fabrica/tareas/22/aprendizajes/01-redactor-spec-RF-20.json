@@ -3,26 +3,29 @@
   "issue": 22,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T23:40:00Z",
+  "fecha": "2026-12-06T01:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": ".fabrica/tareas/22/00-recepcion.md", "seccion": "Requisitos, Bloques, Dudas", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.3 RF-06, §1.4 RF-13, §1.6, §1.7 RF-25/RF-30", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3, §9.1, §9.2, §14, §15", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-29.md", "seccion": "§3 NO (operadores → RF-20)", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-RF-16.md", "seccion": "§6 supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 RF-18..RF-24", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "seccion": "§3, §4, S11", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-19.md", "seccion": "§3, C9-C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "seccion": "§3 iniciar(org, plan), NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "seccion": "§3, S5, S6", "util": "si" },
       { "ruta": "capabase_core/src/avisos/avisos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "cabecera, listar", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "util": "si" },
       { "ruta": "capabase_core/src/plataforma/acciones.ts", "util": "si" },
-      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "C1, C4, C5, cargarModulos", "util": "si" }
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "casos-*.ts se descubren solos", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Con cobro manual, cómo llega el plan pedido a la suscripción cuando el operador registra el pago?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-18/RF-20", "capa_estructura_sass/01-diseno-construccion.md §9.2"],
-        "respuesta_hallada_en": "Sin respuesta normativa: el diseño §9.2 dice «deja la suscripción en espera», la Spec no; P1 de la spec"
+        "pregunta": "¿Contratar el plan actual borra un planProximo pedido antes?",
+        "donde_busco": ["issue.md §Respuestas RF-20 · P1", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-20"],
+        "respuesta_hallada_en": "Sin respuesta explícita: la spec lo supone (S10) y lo deja en P1, sin bloquear"
       }
     ]
   },
@@ -30,16 +33,15 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-20 no dice cómo el plan pedido con cobro manual queda en la suscripción al registrar el pago (pago_confirmado no lleva planId).",
-      "sintoma": "POST plataforma/orgs/:id/payments recibe monto, fecha, medio y período, sin plan; RF-20 lo aplica como pago_confirmado.",
-      "causa_raiz": "La Spec no recoge el «deja la suscripción en espera» del diseño §9.2.",
-      "solucion": "Spec supone que el operador usa change-plan (RF-16) antes de registrar el pago; P1 para el responsable.",
-      "firma": "spec/cobro-manual-plan-pedido",
+      "resumen": "Las respuestas del 06-12 fijan reglas de contratar (planProximo, 409 doble suscripción, plan oculto, reintento a operadores) que la Spec RF-20 no tiene.",
+      "sintoma": "Spec §1.6 RF-20 solo nombra la respuesta de instrucciones, el aviso y el pago del operador; las reglas nuevas viven solo en issue.md §Respuestas.",
+      "solucion": "La spec de tarea las aplica con cita **Respuesta:**; la Spec del producto debería recogerlas para que no se pierdan en la próxima RF.",
+      "firma": "spec/respuestas-sin-volver-a-la-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-20", "RF-16", "RF-18"],
+      "reglas_relacionadas": ["RF-20", "RF-21", "RF-24", "RF-25"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 85 },
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 320, "extracto": "`iniciar` deja la suscripción en espera y entrega instrucciones" }
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 31, "extracto": "RF-20 · P1: sí se guarda ... planProximo ..." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
@@ -49,33 +51,33 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Los correos a operadores no se pueden reintentar: avisos.reintentar busca a la persona por uid y un operador no tiene (RF-25 pide reintentos).",
-      "firma": "spec/avisos-operadores-reintento",
+      "resumen": "No está dicho si contratar el plan actual borra un planProximo anterior; la spec supone que sí (S10, P1 sin bloquear).",
+      "firma": "spec/contratar-plan-actual-plan-proximo",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-25", "RF-20", "RF-14"],
+      "reglas_relacionadas": ["RF-20", "RF-24"],
       "evidencia": [
-        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 250, "extracto": "const u = r.uid ? await this.users.get(r.uid) : undefined; if (!u ...) descartar" }
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 31, "extracto": "(si es el planId actual, sin planProximo)" }
       ],
       "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Prueba: un correo operador_pago_manual pendiente y reintentar(ahora) → hoy queda fallido «La persona ya no está en la empresa».",
+      "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "medida"
+      "confianza": "inferida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Un cambio de regla que una tanda anterior dejó fijado en pruebas (el pago no cambia la suscripción) obliga a listar esas pruebas en §4 como modificar.",
-      "sintoma": "consola-acciones.test.ts C9 espera estado prueba tras el pago e integracion-consola.test.ts C21 extiende la prueba después del pago.",
-      "solucion": "§4 de RF-20 lista ambas pruebas con la línea y el ajuste.",
-      "prevencion": "Al medir la premisa, buscar en capabase_core/test/ las aserciones del comportamiento que la RF cambia.",
-      "firma": "spec/pruebas-previas-que-fijan-lo-que-cambia",
+      "resumen": "Una respuesta que reparte trabajo por bloque («nace en el bloque 1», «el orden de contratar») sin decir qué spec lo toma arriesga que dos specs rehechas en paralelo lo dupliquen o lo dejen.",
+      "sintoma": "RF-21 · P4 (409 doble suscripción) va rotulada RF-21 pero vive en contratar.ts, que construye RF-20 en el bloque 1; planProximo y el paso de aplicar van rotulados RF-20 pero tocan cobro/aplicar.ts de RF-18.",
+      "solucion": "La spec de RF-20 los toma en su SÍ (dueña de contratar.ts) y lo dice en §2 y §4; la de RF-21 y la de RF-18 deberían dejarlos en su NO con → #22 RF-20.",
+      "prevencion": "En el modo respuestas, antes de escribir, buscar en issue.md §Respuestas las líneas de otras RF que nombran archivos o rutas de esta spec.",
+      "firma": "factory/respuestas-reparten-alcance-entre-specs",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": "capabase_core/test/consola-acciones.test.ts", "linea": 343 },
-        { "ruta": "capabase_core/test/integracion-consola.test.ts", "linea": 378 }
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 30, "extracto": "Orden fijo de contratar: rol → correo → plan → datos → plan ya contratado (409, RF-21 · P4) → miembros → proveedor y aviso" },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 37 }
       ],
       "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
       "severidad": "media",
       "confianza": "medida"

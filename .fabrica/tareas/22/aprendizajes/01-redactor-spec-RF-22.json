@@ -3,56 +3,52 @@
   "issue": 22,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T23:40:00Z",
+  "fecha": "2026-12-06T01:20:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo, §Candado", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.4 RF-13, §1.5 RF-16, §1.6 RF-18…RF-24", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-22, RF-13, RN-01, RN-05", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "seccion": "Consecuencias", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§9.9 y tabla de rutas de §14", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "Respuestas RF-22 · P1, P2", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.4 RF-13, §1.5 RF-16 y RF-17, §1.6 RF-18…RF-24", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§9.9", "util": "si" },
       { "ruta": "capabase_core/src/plataforma/cobros.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/soporte.ts", "seccion": "sesionDeSoporte", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "requireRole, sessionWithId", "util": "si" },
       { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
       { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
-      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "rutasSinCaso, casos-*.ts", "util": "si" },
-      { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/historial-de-cobros.tsx", "util": "parcial" }
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "Caso, cargarModulos, armarMundo", "util": "si" },
+      { "ruta": "capabase_core/test/soporte.test.ts", "seccion": "entrar, C6", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-INT-1.md", "seccion": "C6 tabla de permisos", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Qué roles pueden ver GET account/payments y descargar la factura?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6", "capa_estructura_sass/01-diseno-construccion.md §9.9", "docs/brain/decisiones/ADR-034-capa-estructural-propia.md"],
-        "respuesta_hallada_en": "No está: RF-22 no restringe el rol; la spec supone los tres roles (S1, P1)"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-22 no dice si el historial de cobros y la factura son solo para admins (RF-19 sí lo dice para los datos de facturación).",
+      "resumen": "La Spec RF-22 no dice «Solo admins»; el responsable lo fijó en issue #22 §Respuestas RF-22 · P1 (403 a editor, lector y soporte). Conviene llevarlo a la Spec para que la próxima RF que lea RF-22 no vuelva a preguntar.",
       "firma": "spec/rol-historial-cobros",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-22", "RF-19", "RF-13"],
+      "reglas_relacionadas": ["RF-22", "RF-19", "RF-17"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 87, "extracto": "RF-22 · GET account/payments (fecha, período, monto, estado, folio) y GET account/payments/:id/invoice ... sin mención de rol" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 84, "extracto": "RF-19 · ... Solo admins." }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 87, "extracto": "RF-22 · Historial y facturas. GET account/payments ... sin mención de rol" },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 38, "extracto": "RF-22 · P1: solo admins. ... 403 «Tu rol no permite esta acción» a editor, lector y sesión de soporte" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "C7 de 01-spec-RF-22.md: editor y lector reciben 200 (o 403 si se decide «Solo admins»)",
-      "severidad": "media",
+      "propuesta_verificacion": "C7 de 01-spec-RF-22.md (nueve respuestas 403)",
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-22 no fija el texto del 404 de un cobro sin factura ni el de un cobro inexistente; la spec usa «El cobro no existe» (ya en el núcleo) y «El cobro no tiene factura».",
+      "resumen": "Los textos de los 404 de la factura («El cobro no tiene factura», «El cobro no existe») los fijó el responsable en issue #22 §Respuestas RF-22 · P2; la Spec RF-22 no los tiene.",
       "firma": "spec/textos-error-factura",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-22", "RN-01"],
       "evidencia": [
-        { "ruta": "capabase_core/src/plataforma/cobros.ts", "linea": 20, "extracto": "const COBRO_NO_EXISTE = \"El cobro no existe\";" }
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 39, "extracto": "RF-22 · P2: sí: cobro propio sin factura → 404 «El cobro no tiene factura»; cobro ajeno o inexistente → 404 «El cobro no existe»" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
@@ -63,19 +59,19 @@
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Una ruta nueva con sesión de empresa exige su caso en la matriz de aislamiento (capabase_core/test/aislamiento/casos-*.ts) o falla RF-03 C4; va en §4 de la spec.",
-      "firma": "tests/matriz-aislamiento-ruta-nueva",
+      "resumen": "La sesión de soporte (RF-17) tiene rol efectivo lector: un control requireRole(s, \"admin\") ya le da 403 también en rutas GET, sin tocar la regla de solo lectura del handler.",
+      "firma": "auth/soporte-rol-lector",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-03"],
+      "reglas_relacionadas": ["RF-17"],
       "evidencia": [
-        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 421, "extracto": "C4 · una ruta con sesión sin caso hace fallar la matriz" },
-        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 3, "extracto": "el candado del probador solo deja escribir *.test.ts; los bloques siguientes pueden sumar los suyos en capabase_core/test/aislamiento/casos-*.ts" }
+        { "ruta": "capabase_core/src/plataforma/soporte.ts", "linea": 74, "extracto": "role: \"lector\"," },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 379, "extracto": "if (ROLE_RANK[s.user.role] < ROLE_RANK[role]) throw new HttpError(403, \"Tu rol no permite esta acción\");" }
       ],
       "destino_sugerido": "claude_carpeta",
       "destino_ruta": "capabase_core/CLAUDE.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/aislamiento.test.ts",
-      "severidad": "media",
+      "propuesta_verificacion": "C7 de 01-spec-RF-22.md con la cookie de impersonate",
+      "severidad": "baja",
       "confianza": "medida"
     }
   ]

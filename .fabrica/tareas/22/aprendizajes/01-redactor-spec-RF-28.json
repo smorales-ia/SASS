@@ -3,30 +3,29 @@
   "issue": 22,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-06T00:30:00Z",
+  "fecha": "2026-12-06T12:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-28", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.4–§1.8", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§11, §12", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
-      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor, init, purgeExpired", "util": "si" },
-      { "ruta": "capabase_core/src/auth/tokens.ts", "util": "si" },
-      { "ruta": "capabase_core/src/auth/intentos.ts", "util": "si" },
-      { "ruta": "capabase_core/src/auth/sesiones.ts", "util": "parcial" },
-      { "ruta": "capabase_core/src/avisos/avisos.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas RF-28 · P1–P5, RF-33 · P1–P2, INT-1 · P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/tanda.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-28, RF-30, §1.7", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "RF-14 (línea 74), RF-28 (línea 98)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "279-399", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "1-140", "util": "si" },
       { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "init, purgeExpired", "util": "si" },
       { "ruta": "capabase_core/test/integracion-consola.test.ts", "seccion": "C12", "util": "si" },
-      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "util": "si" },
-      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §4", "util": "si" }
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "C19, C25", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "seccion": "§3, §4, S", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "seccion": "§3 SÍ, §4", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "seccion": "§3 SÍ, §4", "util": "parcial" }
     ],
     "no_encontrado": [
       {
         "pregunta": "¿Qué plazo de conservación tienen los cobros y la bitácora de plataforma, que la tanda A dejó a la tarea limpieza?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-28", "capabase_core/docs/PRIVACIDAD.md §4", ".fabrica/tareas/18/01-spec-RF-16.md"]
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-28", "capabase_core/docs/PRIVACIDAD.md §4"]
       }
     ]
   },
@@ -39,8 +38,7 @@
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-28", "RF-16"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 98, "extracto": "limpieza (diaria: tokens vencidos, intentos viejos, sesiones vencidas hace más de 30 días)" },
-        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 82, "extracto": "Bitácora de plataforma | por ahora no se borra: su plazo lo fijará la tarea de limpieza" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 98, "extracto": "limpieza (diaria: tokens vencidos, intentos viejos, sesiones vencidas hace más de 30 días)" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
@@ -50,38 +48,23 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-28 no dice si POST plataforma/tareas queda bajo CAPABASE_OPERADOR_IPS; el código aplica la lista a toda ruta plataforma/ y n8n llama desde otra IP.",
-      "firma": "spec/tareas-lista-ip",
+      "resumen": "La respuesta RF-28 · P1 saca POST plataforma/tareas de CAPABASE_OPERADOR_IPS, pero la Spec (RF-14 «Con CAPABASE_OPERADOR_IPS, solo esas IP», RF-28) no recoge la excepción: conviene llevarla al texto de RF-28.",
+      "firma": "spec/tareas-fuera-de-lista-ip",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-28", "RF-14"],
       "evidencia": [
-        { "ruta": "capabase_core/src/api/handler.ts", "linea": 369, "extracto": "app.operadores.exigirIp(ip);" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "Con CAPABASE_OPERADOR_IPS, solo esas IP." }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-28 no fija si una tarea diaria con error se reintenta en la próxima llamada ni si las diarias del arranque bloquean el inicio del servidor.",
-      "firma": "spec/tareas-error-y-arranque",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-28"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 98, "extracto": "se salta si ya corrió; responde un resumen por tarea. Al arrancar el servidor corren las diarias pendientes." }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 74, "extracto": "Con `CAPABASE_OPERADOR_IPS`, solo esas IP." },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 51, "extracto": "POST plataforma/tareas queda fuera de CAPABASE_OPERADOR_IPS (solo esa ruta" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     },
     {
-      "id": "redactor-spec-04",
+      "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Una ruta nueva bajo plataforma/ rompe pruebas existentes que cuentan las rutas de la consola; hay que listar ese test en §4.",
+      "resumen": "Una ruta nueva bajo plataforma/ rompe pruebas que cuentan las rutas de la consola y toman como «con sesión» toda la que no es plataforma/auth/; hay que listar ese test en §4.",
       "firma": "spec/ruta-nueva-cuentas-en-tests",
       "alcance": "proyecto",
       "evidencia": [
@@ -95,16 +78,32 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-05",
+      "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "En una tanda, un bloque anterior deja cuerpos a un bloque posterior sin spec (RF-24, RF-33): se citan issue.md y el texto de la Spec en el NO.",
-      "firma": "factory/tanda-no-hacia-bloque-sin-spec",
+      "resumen": "Al rehacer las specs de una tanda con respuestas, las hermanas se reescriben a la vez: una línea del NO no puede citar números de línea de una spec hermana que está cambiando; se cita su § y la línea de issue.md.",
+      "firma": "factory/tanda-respuestas-citas-hermanas",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/22/tanda.md", "linea": 27, "extracto": "| RF-24 | 3 | falta | — |" }
+        { "ruta": ".fabrica/tareas/22/tanda.md", "linea": 9, "extracto": "se están rehaciendo todas las specs antes de construir." }
       ],
-      "solucion": "Línea del NO con → #22 RF-33, bloque 5 · Spec §1.8 e issue.md:14-15.",
-      "prevencion": "Que la skill spec-factory diga cómo citar un hermano de la misma tanda sin spec (hoy solo habla de series N/M).",
+      "solucion": "El NO de RF-28 cita `01-spec-RF-33.md` §3 SÍ y §4 por nombre de sección más `issue.md:64,70`.",
+      "prevencion": "Que la skill spec-factory §Respuestas diga citar la sección de la hermana, no su línea, durante la reescritura de una tanda.",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El agente redactor-spec no tiene la herramienta Edit: una corrección menor obliga a reescribir la spec entera con Write.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "linea": 1, "extracto": "# Spec · tarea 22 · RF-28" }
+      ],
+      "solucion": "Se reescribió el archivo completo para cambiar dos referencias «(§9)» por «(§8)».",
+      "prevencion": "Agregar Edit a las herramientas del agente redactor-spec (cambio de cabecera: lo decide el responsable, FA-03).",
       "destino_sugerido": "ampliar_regla",
       "verificable_con_codigo": false,
       "severidad": "baja",

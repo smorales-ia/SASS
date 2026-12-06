@@ -3,24 +3,28 @@
   "issue": 22,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-05T23:40:00Z",
+  "fecha": "2026-12-06T12:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-23 y RN-01…RN-09", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1, §1.4, §1.6, §1.7 (RF-30)", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§7.2, §9.1, §9.2, §9.7, §12", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas (RF-18 P3-P4, RF-20 P1, RF-23 P1-P5, RF-24 P4, INT-1 P3)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.5 RF-16, §1.6, §1.7 (RF-30)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-14, RF-16, §1.5", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "seccion": "§3 SÍ y NO, C4-C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "seccion": "§3, §4, §6", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "seccion": "sync y cuenta_suspendida del operador", "util": "si" },
       { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
-      { "ruta": "capabase_core/src/plataforma/acciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir y clave de idempotencia", "util": "si" },
       { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
-      { "ruta": "capabase_core/src/types.ts", "seccion": "Suscripcion, Cuenta, Cobro", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/bitacora.ts", "util": "si" },
+      { "ruta": "capabase_core/test/consola-acciones.test.ts", "seccion": "C13 sync manual", "util": "si" },
       { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué texto va en {motivo} de pago_fallido cuando la mora la abre un período manual vencido (no hay rechazo del proveedor)?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 y §1.7", "capa_estructura_sass/01-diseno-construccion.md §9.2 y §9.7"]
+        "pregunta": "¿«Cobro manual» de RF-23 (período vencido) se mide por el proveedor elegido o por el proveedor de cada suscripción (plan sin precio con pasarela elegida)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-18 y RF-23", ".fabrica/tareas/22/issue.md §Respuestas RF-23 · P4"]
       }
     ]
   },
@@ -28,76 +32,49 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-23 no dice si la suspensión por impago del día 10 emite cuenta_suspendida ni qué texto va en su {motivo}.",
-      "firma": "spec/morosidad-aviso-suspension",
+      "resumen": "RF-23 «con cobro manual, un período vencido…» no dice si se mide por el proveedor elegido o por el de la suscripción (plan sin precio con pasarela elegida).",
+      "firma": "spec/morosidad-manual-por-suscripcion",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-23", "RF-30"],
+      "reglas_relacionadas": ["RF-23", "RF-18", "RN-07", "RN-09"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "al día CAPABASE_DIAS_GRACIA (10 por omisión) sin pago pasa a suspendida (impago)" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 116, "extracto": "cuenta_suspendida | admins | Tu cuenta quedó suspendida | … quedó suspendida ({motivo}) …" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "Con cobro manual, un período vencido sin pago pasa a pago_pendiente." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 83, "extracto": "un plan sin precio usa siempre manual (RN-07, RN-09)" }
       ],
+      "solucion": "S5 y P1 (no bloquea) en 01-spec-RF-23.md: por el campo proveedor de la suscripción (manual si falta).",
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
+      "severidad": "baja",
+      "confianza": "inferida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "pago_fallido lleva {motivo}; con cobro manual (período vencido) no hay motivo de rechazo y saldría ______.",
-      "firma": "spec/morosidad-motivo-manual",
+      "resumen": "La Spec no recoge las respuestas de la tanda: cuenta_suspendida por impago («falta de pago»), motivo manual, sync de consola con sincronizar y su 502.",
+      "firma": "spec/morosidad-respuestas-sin-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-23", "RF-30", "ADR-010"],
+      "reglas_relacionadas": ["RF-23", "RF-16", "RF-18", "RF-30"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 115, "extracto": "No pudimos cobrar el plan {plan} de {empresa}: {motivo}." },
-        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 18, "extracto": "export const SIN_DATO = \"______\";" }
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 40, "extracto": "RF-23 · P1: sí. Al pasar a suspendida (impago) la tarea morosidad emite cuenta_suspendida…" },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 25, "extracto": "RF-18 · P4: sí. POST plataforma/orgs/:id/sync llama a sincronizar del proveedor elegido…" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 76, "extracto": "POST plataforma/orgs/:id/{…, sync}, todas con motivo obligatorio (RN-04)" }
       ],
+      "solucion": "Aplicadas en la spec con «Respuesta:»; la Spec del producto debería sumar esos textos en RF-23 y RF-16.",
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "baja",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-23: la tarea cobros sincroniza «cada suscripción activa»; no dice si incluye pago_pendiente (pago perdido en la gracia).",
-      "firma": "spec/morosidad-sincronizar-pendientes",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-23", "RF-18"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "La tarea diaria cobros corre sincronizar de cada suscripción activa." }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "inferida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-23 no fija el estado tras suscripcion_cancelada en mora; la spec supone que la mora sigue hasta suspendida (impago).",
-      "firma": "spec/morosidad-cancelacion-proveedor",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-23", "RF-18"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "se aplica suscripcion_cancelada y el admin debe volver a contratar" }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "baja",
-      "confianza": "inferida"
-    },
-    {
-      "id": "redactor-spec-05",
       "tipo": "leccion",
-      "resumen": "En una tanda, la spec de un bloque posterior depende de nombres de archivo que fija la spec de un bloque anterior aún no escrita.",
-      "firma": "factory/tanda-dependencia-entre-bloques",
+      "resumen": "Una respuesta de una RF (RF-18 · P4) asignó trabajo a un bloque sin nombrar la RF dueña; la spec de RF-23 lo tomó para que no quede sin dueño.",
+      "firma": "factory/respuesta-sin-rf-duena",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/22/tanda.md", "linea": 21, "extracto": "| RF-18 | 1 | falta | — |" }
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 25, "extracto": "Se construye en el bloque 3 con la misma función por empresa que usa la tarea cobros." }
       ],
-      "solucion": "Supuesto S1 y pregunta P3 en la spec de RF-23; la fila de §4 se corrige si RF-18 elige otro archivo.",
-      "prevencion": "Escribir primero las specs del bloque base o leerlas antes de fijar rutas que ellas crean.",
+      "solucion": "SÍ de 01-spec-RF-23.md (C17) con cita a la respuesta; el director debe confirmar que la spec rehecha de RF-18 lo manda a RF-23 y no lo duplica.",
+      "prevencion": "Al rehacer specs con respuestas en paralelo, una respuesta que nombra un bloque y no una RF necesita una RF dueña explícita antes de repartir.",
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
       "severidad": "baja",
