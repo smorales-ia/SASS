@@ -107,10 +107,12 @@ function valor(v: unknown): string {
 
 /**
  * Reemplaza cada `{variable}` de un texto por su valor, en una sola pasada: un valor que trae `{…}` queda literal y no
- * se vuelve a reemplazar. Sirve para los textos de la tabla y para el de cualquier entrada del catálogo.
+ * se vuelve a reemplazar. Sirve para los textos de la tabla y para el de cualquier entrada del catálogo. Con `dias` = 1,
+ * «{dias} días» sale «1 día» (respuesta RF-33 · P6): la plantilla no cambia.
  */
 export function armarTexto(plantilla: TextoAviso, vars: VariablesAviso): TextoAviso {
-  const rellenar = (t: string) => t.replace(/\{(\w+)\}/g, (_m, k: string) => valor(Object.hasOwn(vars, k) ? vars[k] : undefined));
+  const unDia = Object.hasOwn(vars, "dias") && valor(vars.dias) === "1";
+  const rellenar = (t: string) => (unDia ? t.replace(/\{dias\} días/g, "{dias} día") : t).replace(/\{(\w+)\}/g, (_m, k: string) => valor(Object.hasOwn(vars, k) ? vars[k] : undefined));
   return { asunto: rellenar(plantilla.asunto), cuerpo: rellenar(plantilla.cuerpo) };
 }
 

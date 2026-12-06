@@ -85,8 +85,9 @@ import { contratar } from "../cobro/contratar";
 import { type DepsCambios, cambiarPlan, cancelarPlan, reanudarPlan } from "../cobro/cambios";
 import { cobros, morosidad, sincronizarEmpresa } from "../cobro/morosidad";
 import { Tareas } from "../tareas/tareas";
-import { cerrarPruebas } from "../tareas/prueba";
 import { avisarCuota } from "../tareas/cuota";
+import { NOMBRE_POR_OMISION } from "../bienvenida/estado";
+import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/secuencia";
 import { limpiar } from "../tareas/limpieza";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
@@ -225,12 +226,11 @@ export class Capabase {
       store: this.store,
       cuerpos: {
         purga: () => this.purgeExpired(),
-        prueba: (ahora) => cerrarPruebas(deps, ahora),
+        prueba: (ahora) => tareaPrueba(deps, ahora),
         cobros: (ahora) => cobros({ ...deps, cobro: this.cobro }, ahora),
         morosidad: (ahora) => morosidad(deps, ahora),
         cuota: (ahora) => avisarCuota(deps, ahora),
-        // su cuerpo llega con la bienvenida (RF-33); aquí solo toma su candado
-        bienvenida: async () => undefined,
+        bienvenida: (ahora) => tareaBienvenida(deps, ahora),
         avisos: (ahora) => this.avisos.reintentar(ahora),
         limpieza: (ahora) => limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora),
       },
@@ -366,6 +366,8 @@ export class Capabase {
     await this.ready;
     const { user, org } = await this.createAccount(input);
     await this.verificacion.enviar(user);
+    // el aviso `bienvenida` (RF-33), después del enlace de verificación; no lanza
+    await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
     return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
 
@@ -374,7 +376,7 @@ export class Capabase {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if ((input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
-    const org: Org = { id: newId("org_"), name: input.orgName.trim() || "Mi organización", packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
+    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
     const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso(), correoVerificado: false };

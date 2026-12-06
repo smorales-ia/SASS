@@ -60,7 +60,8 @@ const vistaConsola = (r: Aviso): AvisoConsola => ({
 
 /**
  * Datos de una emisión: `orgId` y `periodo` (lo pone quien emite; un evento sin período natural pasa uno propio de
- * cada ocurrencia) siempre; `uid` (destinatario `usuario`) o `email` (`invitado`); `enlace` y el resto son las
+ * cada ocurrencia) siempre; `uid` (destinatario `usuario`, o un solo admin de un evento de `admins`) o `email`
+ * (`invitado`); `enlace` y el resto son las
  * variables del texto. `periodo` es a la vez el período de la clave y la variable `{periodo}` del texto, salvo que
  * venga `periodoTexto`: entonces esa es la variable y `periodo` queda solo para la clave (respuesta RF-18 · P2).
  * `producto` no se toma de aquí: es el del módulo.
@@ -194,8 +195,14 @@ export class Avisos {
   private async destinatarios(entrada: EntradaCatalogo, datos: DatosAviso, orgId: string): Promise<Destinatario[]> {
     const deUsuario = (u: User): Destinatario => ({ uid: u.id, email: u.email, preferencias: u.preferenciasAvisos });
     switch (entrada.destinatarios) {
-      case "admins":
-        return (await this.users.find({ orgId, role: "admin" })).map(deUsuario);
+      case "admins": {
+        const admins = await this.users.find({ orgId, role: "admin" });
+        if (datos.uid === undefined) return admins.map(deUsuario);
+        // con `uid`, solo ese admin (respuesta RF-33 · P4); si no es admin de esa empresa, nada se crea
+        const uno = admins.find((u) => u.id === String(datos.uid));
+        if (!uno) throw new Error("La persona del aviso no es admin de esa empresa");
+        return [deUsuario(uno)];
+      }
       case "usuario": {
         const u = datos.uid ? await this.users.get(String(datos.uid)) : undefined;
         if (!u || u.orgId !== orgId) throw new Error("La persona del aviso no es de esa empresa");

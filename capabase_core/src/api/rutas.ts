@@ -60,6 +60,11 @@ export const RUTAS: Ruta[] = [
   emp("GET", "notifications/preferences"),
   emp("PUT", "notifications/preferences"),
   emp("GET", "stats"),
+  // bienvenida (RF-31, RF-32): el estado de la empresa, omitir `equipo`, ocultar la lista y el trabajo de muestra
+  emp("GET", "onboarding"),
+  emp("POST", "onboarding/skip"),
+  emp("POST", "onboarding/hide"),
+  emp("POST", "onboarding/sample-job"),
   emp("GET", "team"),
   emp("POST", "team"),
   emp("POST", "team/:id/reset-link"),

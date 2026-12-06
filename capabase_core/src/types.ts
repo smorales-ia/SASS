@@ -262,6 +262,11 @@ export interface Pack {
   compare?: CompareConfig[];
   /** Instrucciones de dominio comunes para el lector de IA */
   extractionInstructions?: string;
+  /**
+   * Documentos de muestra (RF-32, `bienvenida/muestra.ts`): la plantilla del trabajo de muestra y las rutas absolutas de
+   * sus archivos ficticios del repo. Sin este campo, `POST onboarding/sample-job` responde 404. No sale en `PackInfo`
+   */
+  muestras?: { templateId: string; files: string[] };
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -457,6 +462,11 @@ export interface Org {
   createdAt: string;
   /** Datos de facturación (RF-19): solo en el registro de `orgs`; ninguna sesión los entrega (`cuentas/facturacion.ts`) */
   perfilFacturacion?: PerfilFacturacion;
+  /**
+   * Bienvenida de la empresa (RF-31, `bienvenida/estado.ts`): `equipoOmitido` y `oculta` los deja un admin; las marcas
+   * `equipoHecho` y `primerTrabajoHecho` solo la tarea diaria `bienvenida` (RF-33), y no se borran
+   */
+  bienvenida?: { equipoOmitido?: true; oculta?: true; equipoHecho?: true; primerTrabajoHecho?: true };
 }
 
 export interface OrgSettings {

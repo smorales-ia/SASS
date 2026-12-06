@@ -17,6 +17,8 @@ import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acci
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
 import { facturaDe, historialDe } from "../cobro/historial";
 import { exigirSecretoCron } from "../tareas/tareas";
+import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
+import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
 const RUTA_TAREAS = "POST plataforma/tareas";
@@ -236,7 +238,19 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET notifications/preferences": async ({ s }) => json(await app.avisos.preferencias.listar(s.user.id)),
     "PUT notifications/preferences": async ({ req, s }) => json(await app.avisos.preferencias.guardar(s.user.id, await body(req))),
     "GET stats": async ({ s }) => json(await app.stats(s)),
-    "GET team": async ({ s }) => json(await app.team(s)),
+    // Bienvenida (RF-31): cualquier rol lee; omitir y ocultar, solo un admin. También con la cuenta suspendida (RF-13)
+    "GET onboarding": async ({ s }) => json(await estadoBienvenida(app.store, s.org.id)),
+    "POST onboarding/skip": async ({ req, s }) => {
+      app.requireRole(s, "admin");
+      return json(await omitirPaso(app.store, s.org.id, (await body<{ paso?: unknown }>(req)).paso));
+    },
+    "POST onboarding/hide": async ({ s }) => {
+      app.requireRole(s, "admin");
+      return json(await ocultarLista(app.store, s.org.id));
+    },
+    // Trabajo de muestra (RF-32): los roles, la cuenta activa y el cupo los exige `createJob`
+    "POST onboarding/sample-job": async ({ s }) => json(await crearTrabajoDeMuestra(app, s), 201),
+    "GET team":async ({ s }) => json(await app.team(s)),
     "POST team": async ({ req, s }) => json(await app.invite(s, await body(req)), 201),
     "POST team/:id/reset-link": async ({ s, p }) => json(await app.sendResetLink(s, p.id)),
     "POST team/invitations/:id/resend": async ({ s, p }) => json(await app.resendInvitation(s, p.id)),
