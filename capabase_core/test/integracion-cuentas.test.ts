@@ -304,11 +304,12 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
   it("C4 · los correos de la tanda salen por Brevo con su texto y su botón", async () => {
     const m = await mundo();
     const o = await recorrer(m, 12);
-    await m.esperar(4);
+    await m.esperar(5);
     const cs = m.correos();
-    expect(cs).toHaveLength(4);
+    expect(cs).toHaveLength(5);
     expect(cs.map((c) => [c.to, c.subject])).toEqual([
       ["ana@prueba.test", "Confirma tu correo"],
+      ["ana@prueba.test", "Tu cuenta en Producto Prueba está lista"],
       ["beto@prueba.test", "Ana te invitó a Empresa Prueba"],
       ["beto@prueba.test", "Crea una contraseña nueva"],
       ["beto@prueba.test", "Tu contraseña cambió"],
@@ -318,7 +319,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
       expect(c.headers.get("api-key")).toBe("clave-falsa-de-prueba");
       expect(c.sender).toBe("avisos@prueba.test");
     }
-    const [c1, c2, c3, c4] = cs;
+    const [c1, cb, c2, c3, c4] = cs;
     const e1 = `https://app.prueba.test/acceso/verificar?t=${tokenDe(c1)}`;
     const e2 = `https://app.prueba.test/acceso/invitacion?t=${tokenDe(c2)}`;
     const e3 = `https://app.prueba.test/acceso/restablecer?t=${tokenDe(c3)}`;
@@ -329,6 +330,8 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     expect(c3.texto).toContain("Vence en 1 hora.");
     expect(c4.texto).toContain("La contraseña de tu cuenta en Producto Prueba cambió el 1 de diciembre de 2026. Cerramos tus demás sesiones. Si no fuiste tú, escríbenos respondiendo este correo.");
     expect(botones(c1)).toEqual([{ href: e1, texto: "Confirmar mi correo" }]);
+    expect(cb.texto).toContain("Te dejamos los primeros pasos en https://app.prueba.test/bienvenida.");
+    expect(botones(cb)).toEqual([{ href: "https://app.prueba.test/bienvenida", texto: "Abrir Producto Prueba" }]);
     expect(botones(c2)).toEqual([{ href: e2, texto: "Aceptar invitación" }]);
     expect(botones(c3)).toEqual([{ href: e3, texto: "Crear contraseña nueva" }]);
     expect(botones(c4)).toEqual([]);
@@ -345,8 +348,10 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
   it("C5 · ningún token en claro queda en la base", async () => {
     const m = await mundo();
     await recorrer(m, 12);
-    await m.esperar(4);
-    const tokens = m.correos().slice(0, 3).map(tokenDe);
+    await m.esperar(5);
+    const conToken = m.correos().filter((c) => /\?t=/.test(c.texto));
+    expect(conToken).toHaveLength(3);
+    const tokens = conToken.map(tokenDe);
     const todos = await Promise.all((await archivos(m.tmp)).map((f) => fs.readFile(f, "utf8")));
     expect(todos.length).toBeGreaterThan(0);
     for (const t of tokens) {
@@ -367,7 +372,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     vi.setSystemTime(T + 2 * MIN);
     const pw = await llamar(m.h, "POST", "auth/password", { cookie: A1, body: { current: "secreta123", next: "clave-nueva-2" } });
     expect(pw.status).toBe(200);
-    await m.esperar(2);
+    await m.esperar(3);
     const avisos = () => m.app.store.collection<Reg>("avisos").find();
     await vi.waitFor(async () => {
       const a = await avisos();
@@ -379,6 +384,8 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     const c = antes.find((x) => x.evento === "contrasena_cambiada" && x.canal === "correo")!;
     expect(v).toMatchObject({ estado: "fallido", intentos: 1 });
     expect(c).toMatchObject({ estado: "pendiente", intentos: 1 });
+    const b = antes.find((x) => x.evento === "bienvenida" && x.canal === "correo")!;
+    expect(b).toMatchObject({ estado: "pendiente", intentos: 1 });
     for (const x of [v, c]) {
       expect(String(x.error)).toContain("respondió 500");
       expect(String(x.error)).not.toContain("clave-falsa-de-prueba");
@@ -391,16 +398,18 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     const n0 = m.correos().length;
     await m.app.avisos.reintentar(new Date());
     const tras = m.correos();
-    expect(tras.length - n0).toBe(1);
-    expect(tras[tras.length - 1].to).toBe("ana@prueba.test");
-    expect(tras[tras.length - 1].subject).toBe("Tu contraseña cambió");
+    expect(tras.length - n0).toBe(2);
+    const reenviados = tras.slice(n0);
+    for (const r of reenviados) expect(r.to).toBe("ana@prueba.test");
+    expect(reenviados.map((r) => r.subject).sort()).toEqual(["Tu contraseña cambió", "Tu cuenta en Producto Prueba está lista"].sort());
     const despues = await avisos();
     expect(despues.find((x) => x.id === c.id)?.estado).toBe("enviado");
+    expect(despues.find((x) => x.id === b.id)?.estado).toBe("enviado");
     expect(despues.find((x) => x.id === v.id)?.estado).toBe("fallido");
 
     const rs = await llamar(m.h, "POST", "auth/verify/resend", { cookie: A1 });
     expect(rs.status).toBe(200);
-    await m.esperar(n0 + 2);
+    await m.esperar(n0 + 3);
     const ult = m.correos()[m.correos().length - 1];
     expect(ult.to).toBe("ana@prueba.test");
     expect(ult.subject).toBe("Confirma tu correo");

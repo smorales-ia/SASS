@@ -218,7 +218,8 @@ describe("INT-1 · consola, soporte y baja", () => {
     const plat: Reg[] = (await (await llamar(m.h, "GET", "plataforma/audit", { cookie: m.OP })).json()).items;
     for (const a of ["suspend", "reactivate"]) expect(plat.some((e) => e.accion === a && e.orgId === m.orgId), a).toBe(true);
     await m.esperar(n0 + 2);
-    const nuevos = m.de("ana@prueba.test").slice(1);
+    const delRegistro = ["Confirma tu correo", "Tu cuenta en Producto Prueba está lista"];
+    const nuevos = m.de("ana@prueba.test").filter((c) => !delRegistro.includes(c.subject));
     expect(nuevos.map((c) => c.subject)).toEqual(["Tu cuenta quedó suspendida", "Tu cuenta está activa"]);
     expect(nuevos[0].texto).toContain("quedó suspendida (Motivo de prueba)");
     expect(botones(nuevos[0])).toEqual([{ href: "https://app.prueba.test/configuracion/plan", texto: "Abrir Producto Prueba" }]);
