@@ -6,7 +6,8 @@
 //   node scripts/fabrica/issues-pedidos.mjs estado --issues <archivo> [--registro <archivo>] [--json] [--git <ruta>] [--sin-fetch]
 //        qué pasó con cada pedido. --issues = la salida de
 //        `gh api "repos/<repo.github>/issues?labels=<etiquetas.origen_bibliotecario>&state=all&per_page=100"` guardada FUERA del repo.
-// Por defecto --registro es `.fabrica/aprendizajes/registro.json` de la carpeta actual.
+// Por defecto --registro es `.fabrica/aprendizajes/registro.json` de la carpeta actual (bajo `rutas.fuente` si la config de
+// la carpeta actual la trae: el libro mayor es estado de la fábrica, raizDeLaFabrica de config.mjs).
 // Salida: 0 = bien · 1 = error (o pedidos mal escritos en «revisar») · 2 = uso incorrecto.
 //
 // El bibliotecario no puede crear issues (el guardia solo le deja abrir un PR y poner la etiqueta de revisión, DF-021).
@@ -21,7 +22,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { lineaBloqueo } from './bloqueo.mjs'
-import { configFactory } from './config.mjs'
+import { configFactory, raizDeLaFabrica } from './config.mjs'
 import { limpiarDatosPersonales } from './recolector-sentry.mjs'
 import { elegirGit } from './riesgo.mjs'
 
@@ -365,7 +366,7 @@ function leerJson(archivo, que) {
 
 export function principal(argv, { git: gitInyectado, cwd = process.cwd() } = {}) {
   const [orden, ...resto] = argv
-  const o = { registro: path.join(cwd, REGISTRO), issues: null, json: false, git: null, fetch: true }
+  const o = { registro: null, issues: null, json: false, git: null, fetch: true }
   for (let k = 0; k < resto.length; k++) {
     const a = resto[k]
     if (a === '--json') o.json = true
@@ -377,6 +378,7 @@ export function principal(argv, { git: gitInyectado, cwd = process.cwd() } = {})
     } else throw new ErrorUso(`opción desconocida «${a}»`)
   }
   if (!['revisar', 'estado'].includes(orden)) throw new ErrorUso('uso: issues-pedidos.mjs revisar|estado [--registro <archivo>] [--issues <archivo>] [--json]')
+  o.registro ??= path.join(raizDeLaFabrica(cwd), REGISTRO)
   const { validos, invalidos } = leerPedidos(leerJson(o.registro, 'el libro mayor'))
 
   if (orden === 'revisar') {

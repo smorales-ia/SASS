@@ -7,20 +7,24 @@
 // las entradas de ese proyecto (`.fabrica/aprendizajes/entradas/<nombre>.json`), que solo agregan: un pedido ya
 // recogido no cambia ni se duplica. Las sube el workflow fabrica-recoger.yml por el carril registro.
 //
-//   node scripts/fabrica/recoger.mjs bajar --proyectos <archivo> --carpeta <dir>
-//   node scripts/fabrica/recoger.mjs fundir --carpeta <dir> --entradas <dir>
+//   node scripts/fabrica/recoger.mjs bajar [--proyectos <archivo>] --carpeta <dir>
+//   node scripts/fabrica/recoger.mjs fundir --carpeta <dir> [--entradas <dir> | --raiz <dir>]
 //
+// La lista y las entradas son estado de la fábrica: sin --proyectos ni --entradas van bajo raizDeLaFabrica (config.mjs),
+// `<raíz>/<rutas.fuente>/.fabrica/…` en el repo de la fábrica y `<raíz>/.fabrica/…` sin esa clave. La raíz es la carpeta
+// actual (en fundir, --raiz si viene).
 // bajar: sin pase (FABRICA_ADJUNTOS_PAT) o fuera de la fábrica avisa y sale 0 sin escribir; un proyecto que falla
 // (404 = sin buzón, otro código, red o un buzón que no es JSON) se avisa y no detiene a los demás. Sale 1 solo si la
 // lista de proyectos está mal (es de la fábrica: un error de configuración). Nunca imprime el pase ni el valor de un
 // campo descartado: cada descarte sale como «descartado · <repo> · <firma> · <motivo>» y el motivo nombra el campo.
-// fundir: sale 0; sin nada nuevo no reescribe la entrada. 2 = uso incorrecto.
+// fundir: sale 0; sin nada nuevo no reescribe la entrada. 1 = sin --entradas y con una config inválida. 2 = uso incorrecto.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { BUZON, RE_FIRMA, RE_NOMBRE_CLAVE, validarBuzon } from './buzon.mjs'
 import { filtrarPedidos } from './buzon-seguro.mjs'
+import { raizDeLaFabrica } from './config.mjs'
 
 const API = 'https://api.github.com'
 const RE_REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/
@@ -29,6 +33,9 @@ const CLAVES_PROYECTO = ['repo', 'rama']
 // Un buzón es una lista de lecciones cortas: uno más grande que esto no se lee (no es un buzón).
 export const MAX_BUZON = 1_000_000
 const SIN_CLAVE = 'sin-clave'
+// Estado de la fábrica, relativo a raizDeLaFabrica: la lista de proyectos y las entradas recogidas.
+export const PROYECTOS = '.fabrica/proyectos.json'
+export const ENTRADAS = '.fabrica/aprendizajes/entradas'
 
 const esObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const leerJson = (texto) => JSON.parse(String(texto).replace(/^﻿/, ''))
@@ -148,18 +155,22 @@ export function fundir(entradaAntes, repo, pedidos, { hoy } = {}) {
 }
 
 // ── línea de comandos ────────────────────────────────────────────────────────
-const USO = 'uso: recoger.mjs bajar --proyectos <archivo> --carpeta <dir> | recoger.mjs fundir --carpeta <dir> --entradas <dir>'
+const USO = 'uso: recoger.mjs bajar [--proyectos <archivo>] --carpeta <dir> | recoger.mjs fundir --carpeta <dir> [--entradas <dir> | --raiz <dir>]'
 const RE_ARCHIVO = /^(?!.*\.\.)[A-Za-z0-9_.-]+\.json$/
 
-function opciones(resto, permitidas) {
+function opciones(resto, obligatorias, opcionales = []) {
+  const permitidas = [...obligatorias, ...opcionales]
   const o = {}
   for (let i = 0; i < resto.length; i += 2) {
     const k = resto[i]?.replace(/^--/, '')
     if (!permitidas.includes(k) || !resto[i].startsWith('--') || o[k] !== undefined || !resto[i + 1]) return null
     o[k] = resto[i + 1]
   }
-  return permitidas.every((k) => o[k] !== undefined) ? o : null
+  return obligatorias.every((k) => o[k] !== undefined) ? o : null
 }
+
+/** Ruta por defecto de un archivo de estado de la fábrica bajo `raiz` (config.mjs: rutas.fuente). Config inválida → lanza. */
+export const rutaPorDefecto = (raiz, rel) => path.join(raizDeLaFabrica(raiz), rel)
 
 function leerConfig(cwd) {
   try { return leerJson(fs.readFileSync(path.join(cwd, 'factory.config.json'), 'utf8')) } catch { return null }
@@ -172,9 +183,14 @@ async function ordenBajar(o, { env, fetch, cwd }) {
     console.log('Este repo no es el repo de la fábrica (proyecto.es_fabrica no es true): no recojo nada.')
     return 0
   }
+  let rutaLista
+  try { rutaLista = o.proyectos ? path.resolve(cwd, o.proyectos) : rutaPorDefecto(cwd, PROYECTOS) } catch (e) {
+    console.error(`no pude leer la config para hallar la lista de proyectos: ${e?.message ?? e}`)
+    return 1
+  }
   let proyectos
-  try { proyectos = leerJson(fs.readFileSync(path.resolve(cwd, o.proyectos), 'utf8')) } catch {
-    console.error(`no pude leer la lista de proyectos (${o.proyectos}) como JSON`)
+  try { proyectos = leerJson(fs.readFileSync(rutaLista, 'utf8')) } catch {
+    console.error(`no pude leer la lista de proyectos (${o.proyectos ?? path.relative(cwd, rutaLista)}) como JSON`)
     return 1
   }
   const errores = validarProyectos(proyectos)
@@ -202,7 +218,11 @@ async function ordenBajar(o, { env, fetch, cwd }) {
 
 function ordenFundir(o, { cwd }) {
   const carpeta = path.resolve(cwd, o.carpeta)
-  const entradas = path.resolve(cwd, o.entradas)
+  let entradas
+  try { entradas = o.entradas ? path.resolve(cwd, o.entradas) : rutaPorDefecto(path.resolve(cwd, o.raiz ?? '.'), ENTRADAS) } catch (e) {
+    console.error(`no pude leer la config para hallar las entradas: ${e?.message ?? e}`)
+    return 1
+  }
   const config = leerConfig(cwd)
   const hoy = new Date().toISOString().slice(0, 10)
   let lista = []
@@ -249,13 +269,13 @@ function ordenFundir(o, { cwd }) {
 export async function principal(argv, { env = {}, fetch = globalThis.fetch, cwd = process.cwd() } = {}) {
   const [orden, ...resto] = argv
   if (orden === 'bajar') {
-    const o = opciones(resto, ['proyectos', 'carpeta'])
+    const o = opciones(resto, ['carpeta'], ['proyectos'])
     if (!o) { console.error(USO); return 2 }
     return ordenBajar(o, { env, fetch, cwd })
   }
   if (orden === 'fundir') {
-    const o = opciones(resto, ['carpeta', 'entradas'])
-    if (!o) { console.error(USO); return 2 }
+    const o = opciones(resto, ['carpeta'], ['entradas', 'raiz'])
+    if (!o || (o.entradas && o.raiz)) { console.error(USO); return 2 }
     return ordenFundir(o, { cwd })
   }
   console.error(USO)

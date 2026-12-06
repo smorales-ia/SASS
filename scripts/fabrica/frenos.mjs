@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
 
 import { huellasDe } from '../../.claude/hooks/llave.mjs'
 import { declaraBloqueo } from './bloqueo.mjs'
-import { configFactory } from './config.mjs'
+import { configFactory, leerConfig, rutaDeLaFabrica } from './config.mjs'
 import { permisoDeTarea } from './llave.mjs'
 import { elegirGit } from './riesgo.mjs'
 
@@ -430,7 +430,7 @@ export function senalConstruir(eventos, etiqueta = ETIQUETA_REVISION) {
 }
 
 // ── barrido del bibliotecario (AA1 · AM4 · DF-022) ───────────────────────────
-export const REGISTRO = '.fabrica/aprendizajes/registro.json'
+export const REGISTRO = '.fabrica/aprendizajes/registro.json' // bajo rutas.fuente en el repo de la fábrica (barrido)
 const RAMA_BITACORA = `origin/${CFG.repo.ramas_bibliotecario.registro}`
 // Lo que cambia el brain: si nada de esto cambió en dev después del día del último barrido completo, no hace
 // falta otro. Sin la bitácora: la escribe el propio barrido (su PR entra el mismo día y no debe pedir otro).
@@ -441,11 +441,11 @@ export const DIAS_COMPLETO_FORZADO = 7
  * Libro mayor más nuevo: el de la rama del bibliotecario mientras su PR no entra a dev (así dos corridas
  * seguidas no procesan dos veces la misma tarea); si no, el de dev. { ref, registro } (registro null si no se lee).
  */
-export function leerRegistro(git, base = BASE) {
+export function leerRegistro(git, base = BASE, ruta = REGISTRO) {
   const hayBitacora = intentar(() => git(['rev-parse', '--verify', '--quiet', RAMA_BITACORA]).trim())
   const yaEnDev = hayBitacora && intentar(() => (git(['merge-base', '--is-ancestor', RAMA_BITACORA, base]), true)) === true
   const ref = hayBitacora && !yaEnDev ? RAMA_BITACORA : base
-  const registro = intentar(() => JSON.parse(git(['show', `${ref}:${REGISTRO}`]).replace(/^﻿/, '')))
+  const registro = intentar(() => JSON.parse(git(['show', `${ref}:${ruta}`]).replace(/^﻿/, '')))
   return { ref, registro }
 }
 
@@ -577,8 +577,10 @@ export function principal(argv, { git: gitInyectado } = {}) {
 
   if (sub === 'barrido') {
     pide(0)
-    const { ref, registro } = leerRegistro(git)
-    if (!registro) throw new Error(`no pude leer ${REGISTRO} en ${ref}`)
+    // El libro mayor es estado de la fábrica: bajo `rutas.fuente` si la config de --raiz la trae (las tareas, del repo).
+    const ruta = rutaDeLaFabrica(REGISTRO, leerConfig({ raiz: op.raiz }).config)
+    const { ref, registro } = leerRegistro(git, BASE, ruta)
+    if (!registro) throw new Error(`no pude leer ${ruta} en ${ref}`)
     const hoy = op.hoy ?? new Date().toISOString().slice(0, 10)
     const d = decidirBarrido({ conCapturas: tareasConCapturas(git), sesiones: sesionesConCapturas(git), registro, hoy, cambioBrain: ultimoCambioBrain(git) })
     const codigo = d.tipo === 'nada' ? ESPERA : SIGUE
