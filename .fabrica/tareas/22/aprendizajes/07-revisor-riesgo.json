@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T20:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo · §Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/bloques/", "seccion": "03-construccion, 05-rev-*, 06-aprobacion de los 6 bloques", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "capabase_core/src/avisos/** y bienvenida/** mandan correos a personas reales y ninguna regla de riesgo los marca",
+      "sintoma": "El script dejó fuera de sus motivos avisos/avisos.ts, avisos/textos.ts y bienvenida/secuencia.ts, que agregan correos de bienvenida, recordatorios y avisos de cobro; la tanda ya era alta por otras rutas",
+      "causa_raiz": "riesgo.reglas_proyecto cubre engine, auth, api, datos, cuentas, plataforma, cobro, tareas y plantillas, pero no la capa de avisos ni la de bienvenida",
+      "solucion": "Juicio alto en 07-riesgo.json; el nivel no cambió porque el script ya daba alto",
+      "prevencion": "Sumar capabase_core/src/avisos/** (alto: envío irreversible a personas) y capabase_core/src/bienvenida/** (medio o alto) a riesgo.reglas_proyecto",
+      "firma": "factory/riesgo-avisos-sin-regla",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/bienvenida/secuencia.ts", "extracto": "secuencia de correos de bienvenida conectada a la tarea diaria `bienvenida`" },
+        { "ruta": "factory.config.json", "extracto": "riesgo.reglas_proyecto sin patrón para capabase_core/src/avisos/** ni capabase_core/src/bienvenida/**" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Regla en riesgo.reglas_proyecto: { nivel: alto, patron: capabase_core/src/avisos/**, motivo: «correos y avisos a personas de todos los SaaS», excepto_tests: true } y otra igual para capabase_core/src/bienvenida/**",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El chequeo de salud pasó a esperar las tareas diarias del arranque, con llamadas al proveedor de pago, y el gate no lo puede ver",
+      "sintoma": "handler.ts:437 espera app.whenReady() antes de atender cualquier ruta, incluida GET health; init() ahora corre tareas.correr(..., { solo: diarias }), que incluye `cobros` y consulta a Mercado Pago empresa por empresa",
+      "causa_raiz": "Ninguna regla mira si una ruta de salud depende de trabajo pesado o de la red; el script solo ve que api/** y engine/** cambiaron",
+      "solucion": "Juicio alto anotado en 07-riesgo.json; queda para Pendientes del PR (tiempo de espera inicial del chequeo en Railway o health antes de whenReady)",
+      "prevencion": "Un test del núcleo que afirme que GET health responde sin esperar whenReady (o con un tope de tiempo) cuando init está bloqueado",
+      "firma": "api/health-espera-arranque",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 437, "extracto": "await app.whenReady();" },
+        { "ruta": ".fabrica/tareas/22/bloques/4/05-rev-seguridad.json", "extracto": "la primera respuesta de /api/health tras un despliegue depende de la red hacia el proveedor y del tamaño de la base" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test vitest: Capabase con un cuerpo de tarea diaria que nunca resuelve; GET health debe responder 200 en menos de 1 s",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las variables de entorno nuevas con nombre de secreto (MP_*, *_SECRET) no suben el riesgo por sí solas aunque el gate no puede comprobar que existan en Doppler",
+      "sintoma": "El diff lee MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET y CAPABASE_CRON_SECRET por primera vez; el script no tiene una regla para variables de entorno nuevas",
+      "causa_raiz": "riesgo.mjs mira rutas de archivo, no el contenido de las líneas agregadas",
+      "solucion": "Juicio alto anotado en 07-riesgo.json",
+      "prevencion": "Que riesgo.mjs marque medio (o alto) un process.env.<NOMBRE> agregado que no esté en origin/<integración>, con el nombre de la variable en el motivo para la lista de Doppler",
+      "firma": "secretos/env-nueva-sin-regla",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- capabase_core/src | grep -o 'env\\.[A-Z_]*' | sort -u", "extracto": "env.CAPABASE_COBRO env.CAPABASE_CRON_SECRET env.CAPABASE_DIAS_GRACIA env.MP_ACCESS_TOKEN env.MP_API_URL env.MP_WEBHOOK_SECRET" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.mjs: por cada línea agregada fuera de tests con /process\\.env\\.([A-Z0-9_]+)/ cuyo nombre no aparece en git grep de origin/<integración>, motivo medio «variable de entorno nueva: <NOMBRE>»; alto si el nombre termina en _SECRET, _TOKEN o _KEY",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
