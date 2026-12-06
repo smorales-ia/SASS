@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "15758fd414d89cb23264a08d8a715efda7377d3c",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck sin errores: capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico (tsc --noEmit)." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint sin errores en las dos apps; los avisos son deuda conocida y no cuentan." },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core: 37 archivos, 542/542 pruebas; capausuario_nicho_juridico: 2 archivos, 3/3 (TZ=UTC)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 905 pasan, 0 fallan, 26 omitidas." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain.mjs salió con código 0: 0 ERRORES; 77 avisos (adr-salto, excepcion-nucleo, tamano) no cuentan." },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos; spec-mapa al día." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build terminó sin errores: tsc de capabase_core y next build de ambas apps." }
+  ],
+  "fecha": "2026-12-06T16:48:29Z"
+}

@@ -22,6 +22,8 @@ export interface Aviso {
   orgId: string;
   /** La persona destinataria; un invitado sin cuenta no tiene */
   uid?: string;
+  /** El operador destinatario (destinatario `operadores`): su id, nunca su correo (respuesta RF-20 · P2) */
+  operadorId?: string;
   evento: string;
   canal: CanalAviso;
   /** app: `enviado` hasta que se lee (`leido`) · correo: `pendiente`, `enviado` o `fallido` */
@@ -58,10 +60,16 @@ const vistaConsola = (r: Aviso): AvisoConsola => ({
 
 /**
  * Datos de una emisión: `orgId` y `periodo` (lo pone quien emite; un evento sin período natural pasa uno propio de
- * cada ocurrencia) siempre; `uid` (destinatario `usuario`) o `email` (`invitado`); `enlace` y el resto son las
- * variables del texto. `producto` no se toma de aquí: es el del módulo.
+ * cada ocurrencia) siempre; `uid` (destinatario `usuario`, o un solo admin de un evento de `admins`) o `email`
+ * (`invitado`); `enlace` y el resto son las
+ * variables del texto. `periodo` es a la vez el período de la clave y la variable `{periodo}` del texto, salvo que
+ * venga `periodoTexto`: entonces esa es la variable y `periodo` queda solo para la clave (respuesta RF-18 · P2).
+ * `producto` no se toma de aquí: es el del módulo.
  */
 export type DatosAviso = Record<string, unknown>;
+
+/** Un operador de la plataforma como lo necesita el destinatario `operadores` (de `Operadores.listar()`) */
+export type OperadorAviso = { id: string; email: string; activo: boolean };
 
 export interface OpcionesAvisos {
   store: Store;
@@ -69,6 +77,8 @@ export interface OpcionesAvisos {
   catalogo: CatalogoAvisos;
   /** `{producto}` de todo texto y del HTML del correo (`pack.branding.productName`) */
   producto: string;
+  /** Los operadores de la plataforma (el motor pasa `Operadores.listar`, único que abre su colección); sin ella, ninguno */
+  operadores?: () => Promise<OperadorAviso[]>;
 }
 
 const AVISOS = "avisos";
@@ -79,9 +89,12 @@ const MAX_INTENTOS = 6;
 const HORA_MS = 3_600_000;
 /** Mismo 404 que da un registro inexistente: un aviso ajeno no se distingue de uno que no existe */
 const NO_EXISTE = "No encontramos lo que buscas";
+/** Reintento de un correo a un operador que ya no existe o está inactivo (respuesta RF-20 · P2) */
+const OPERADOR_INACTIVO = "El operador ya no está activo";
 
 interface Destinatario {
   uid?: string;
+  operadorId?: string;
   email: string;
   preferencias?: Record<string, boolean>;
 }
@@ -92,13 +105,21 @@ export class Avisos {
   private correo: Correo;
   private catalogo: CatalogoAvisos;
   private producto: string;
+  private operadores: () => Promise<OperadorAviso[]>;
 
   constructor(o: OpcionesAvisos) {
     this.store = o.store;
     this.correo = o.correo;
     this.catalogo = o.catalogo;
     this.producto = o.producto;
+    this.operadores = o.operadores ?? (async () => []);
     this.preferencias = new Preferencias(o.store, o.catalogo);
+  }
+
+  /** El correo actual de un operador activo, por su id; `undefined` si ya no existe o está inactivo */
+  private async correoDeOperador(id: string): Promise<string | undefined> {
+    const op = (await this.operadores()).find((x) => x.id === id);
+    return op?.activo ? op.email : undefined;
   }
 
   private col(orgId: string) {
@@ -121,7 +142,8 @@ export class Avisos {
     if (!orgId || !periodo) throw new Error("Un aviso necesita la empresa (orgId) y su período (periodo)");
     const destinatarios = await this.destinatarios(entrada, datos, orgId);
 
-    const vars = { ...datos, producto: this.producto };
+    const { periodoTexto, ...resto } = datos;
+    const vars = { ...resto, ...(periodoTexto !== undefined ? { periodo: periodoTexto } : {}), producto: this.producto };
     const texto = armarTexto(entrada, vars);
     const conToken = CON_TOKEN.has(evento);
     const enlace = typeof datos.enlace === "string" && datos.enlace ? datos.enlace : undefined;
@@ -129,7 +151,8 @@ export class Avisos {
     const guardado = conToken ? armarTexto(entrada, { ...vars, enlace: "{enlace}" }) : texto;
 
     for (const d of destinatarios) {
-      const clave = sha256(`${evento}|${orgId}|${d.uid ?? `correo:${d.email.toLowerCase()}`}|${periodo}`);
+      const quien = d.uid ?? (d.operadorId ? `operador:${d.operadorId}` : `correo:${d.email.toLowerCase()}`);
+      const clave = sha256(`${evento}|${orgId}|${quien}|${periodo}`);
       for (const canal of entrada.canales) {
         if (canal === "app" && !d.uid) continue;
         if (canal === "correo" && !recibeCorreo(this.catalogo, evento, d.preferencias)) continue;
@@ -138,6 +161,7 @@ export class Avisos {
           id: `av_${sha256(`${clave}|${canal}`).slice(0, 32)}`,
           orgId,
           ...(d.uid ? { uid: d.uid } : {}),
+          ...(d.operadorId ? { operadorId: d.operadorId } : {}),
           evento,
           canal,
           estado: canal === "app" ? "enviado" : "pendiente",
@@ -171,8 +195,14 @@ export class Avisos {
   private async destinatarios(entrada: EntradaCatalogo, datos: DatosAviso, orgId: string): Promise<Destinatario[]> {
     const deUsuario = (u: User): Destinatario => ({ uid: u.id, email: u.email, preferencias: u.preferenciasAvisos });
     switch (entrada.destinatarios) {
-      case "admins":
-        return (await this.users.find({ orgId, role: "admin" })).map(deUsuario);
+      case "admins": {
+        const admins = await this.users.find({ orgId, role: "admin" });
+        if (datos.uid === undefined) return admins.map(deUsuario);
+        // con `uid`, solo ese admin (respuesta RF-33 · P4); si no es admin de esa empresa, nada se crea
+        const uno = admins.find((u) => u.id === String(datos.uid));
+        if (!uno) throw new Error("La persona del aviso no es admin de esa empresa");
+        return [deUsuario(uno)];
+      }
       case "usuario": {
         const u = datos.uid ? await this.users.get(String(datos.uid)) : undefined;
         if (!u || u.orgId !== orgId) throw new Error("La persona del aviso no es de esa empresa");
@@ -183,9 +213,9 @@ export class Avisos {
         if (!email) throw new Error("El aviso a un invitado necesita su correo");
         return [{ email }];
       }
-      // los operadores de la plataforma llegan con RF-14
+      // los operadores activos de la plataforma; el registro guarda su id, nunca su correo (respuesta RF-20 · P2)
       case "operadores":
-        return [];
+        return (await this.operadores()).filter((o) => o.activo).map((o) => ({ operadorId: o.id, email: o.email }));
     }
   }
 
@@ -245,6 +275,16 @@ export class Avisos {
         // un correo con token que no alcanzó su primer envío no tiene el enlace: no se puede reenviar
         if (CON_TOKEN.has(r.evento)) {
           await this.descartar(r, "El enlace de un solo uso no se guarda: no se reintenta");
+          continue;
+        }
+        // un correo a un operador va a su correo actual, por su id; si ya no está activo, no se envía
+        if (r.operadorId) {
+          const para = await this.correoDeOperador(r.operadorId);
+          if (!para) await this.descartar(r, OPERADOR_INACTIVO);
+          else {
+            await this.enviarRegistro(r, para, ahora);
+            intentados++;
+          }
           continue;
         }
         const u = r.uid ? await this.users.get(r.uid) : undefined;
@@ -316,9 +356,20 @@ export class Avisos {
     if (!reg) throw new HttpError(404, "El aviso no existe");
     if (reg.canal !== "correo" || reg.estado !== "fallido") throw new HttpError(409, "Solo se reintenta un correo fallido");
     if (CON_TOKEN.has(reg.evento) || reg.evento === "alta_operador") throw new HttpError(409, "Un correo con enlace de un solo uso no se reintenta: se pide de nuevo");
-    const u = reg.uid ? await this.users.get(reg.uid) : undefined;
-    if (!u || u.orgId !== reg.orgId) throw new HttpError(409, "La persona ya no está en la empresa");
-    await this.enviarRegistro(reg, u.email, new Date(), undefined, true);
+    let para: string | undefined;
+    if (reg.operadorId) {
+      para = await this.correoDeOperador(reg.operadorId);
+      if (!para) {
+        // queda `fallido` con el motivo y responde lo mismo (respuesta RF-20 · P2)
+        await this.descartar(reg, OPERADOR_INACTIVO);
+        throw new HttpError(409, OPERADOR_INACTIVO);
+      }
+    } else {
+      const u = reg.uid ? await this.users.get(reg.uid) : undefined;
+      if (!u || u.orgId !== reg.orgId) throw new HttpError(409, "La persona ya no está en la empresa");
+      para = u.email;
+    }
+    await this.enviarRegistro(reg, para, new Date(), undefined, true);
     const despues = await this.col(reg.orgId).get(reg.id);
     return { orgId: reg.orgId, estado: despues?.estado ?? reg.estado };
   }

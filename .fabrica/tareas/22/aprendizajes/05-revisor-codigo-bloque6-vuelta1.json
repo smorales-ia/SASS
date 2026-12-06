@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 22,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T19:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§4 y criterios C1..C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "En el bloque de integracion de una tanda el diff contra la rama de integracion trae toda la tanda; para revisar el bloque basta el git log de sus archivos de test (un solo commit test) y confirmar que el commit feat no toca src.",
+      "sintoma": "git diff --stat origin/<integracion>...HEAD muestra 64 archivos de los 6 bloques.",
+      "causa_raiz": "El diff de referencia es contra la integracion, no contra el bloque anterior.",
+      "solucion": "Acotar con git log --format sobre los archivos del bloque y leer 03-construccion para ver que no hubo cambios de codigo.",
+      "firma": "revision/bloque-integracion-acotar-por-log",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git log --format='%h %s' -- capabase_core/test/integracion-cobro.test.ts", "extracto": "un solo commit test(...) de la etapa 2 y el feat sin cambios de src" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

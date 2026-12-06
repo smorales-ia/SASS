@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T02:00:00Z",
+  "paso": "spec-respuestas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas (líneas 21, 40, 57, 64-70, 73)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-33, §1.8", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.8 líneas 123-130", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "seccion": "§3 SÍ/NO y §4 (rehecha: cerrarPruebas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "seccion": "§3 SÍ/NO y §4 (rehecha: tieneTrabajoGenerado, marcarPasosHechos)", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir, destinatarios", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "armarTexto", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "botonCorreo", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "init, register, createAccount", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/verificacion.ts", "seccion": "enviar", "util": "si" },
+      { "ruta": "capabase_core/test/verificacion.test.ts", "seccion": "C1, C8, C9", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C4, C5, C6", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-consola.test.ts", "seccion": "C13 línea 220", "util": "si" },
+      { "ruta": "capabase_core/test/avisos-registro.test.ts", "seccion": "sembrarAvisos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Un admin que entra entre el día 3 y el día 7 sin documentos, ¿recibe el recordatorio si la empresa ya lo recibió?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.8", ".fabrica/tareas/22/issue.md §Respuestas RF-33 · P4 y P5"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Una vez por empresa» (RF-33 · P5) choca con la clave por admin (P4): un admin nuevo dentro de los 7 días recibiría el recordatorio.",
+      "firma": "spec/bienvenida-recordatorio-admin-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RF-25"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 67, "extracto": "la tarea llama a emitir(\"bienvenida_recordatorio\", …) una vez por admin con su uid y nombre" },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 68, "extracto": "una vez por empresa (clave con período fijo «dia3»)" },
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 132, "extracto": "const clave = sha256(`${evento}|${orgId}|${d.uid ?? …}|${periodo}`);" }
+      ],
+      "solucion": "Spec RF-33 S4 y P1 (Bloquea: no): cada admin lo recibe a lo más una vez.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "La spec anterior de RF-33 vio solo los conteos de correos; un correo nuevo también rompe índices (slice, [1]) y reintentos en 3 archivos más.",
+      "firma": "factory/spec-aviso-nuevo-rompe-indices",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 228, "extracto": "expect(estado.llamadas[1].para).toBe(\"carla@example.com\");" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 349, "extracto": "const tokens = m.correos().slice(0, 3).map(tokenDe);" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 394, "extracto": "expect(tras.length - n0).toBe(1);" },
+        { "ruta": "capabase_core/test/integracion-consola.test.ts", "linea": 220, "extracto": "const nuevos = m.de(\"ana@prueba.test\").slice(1);" }
+      ],
+      "solucion": "§4 de RF-33 suma esas líneas; S6 deja medido qué archivos vacían el doble o la colección antes de contar.",
+      "prevencion": "Al agregar un efecto a un flujo existente, buscar además de toHaveLength los accesos por posición (correos()[n], slice(n)) y los conteos tras reintentar.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En la fase «respuestas» las specs hermanas se rehacen en paralelo: releer su versión actual antes de fijar nombres que ellas crean.",
+      "firma": "factory/tanda-respuestas-hermanas-en-paralelo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "linea": 62, "extracto": "Una función exportada de capabase_core/src/bienvenida/estado.ts, marcarPasosHechos(store, orgId)" },
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "linea": 78, "extracto": "la función exportada cerrarPruebas(deps, ahora) de tareas/prueba.ts" }
+      ],
+      "solucion": "La primera lectura de RF-31 dio la versión vieja; un Grep posterior mostró la rehecha y RF-33 usa sus nombres.",
+      "prevencion": "Leer las specs hermanas justo antes de escribir §3 y §4, no al empezar.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_tomada",
+      "resumen": "RF-33 no toca suscripciones.ts (Respuesta P1): {dias} de la bienvenida sale de la suscripción recién creada, porque diasPrueba() no está exportada.",
+      "firma": "spec/bienvenida-dias-sin-suscripciones",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RF-11"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 21, "extracto": "function diasPrueba(): number {" },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 64, "extracto": "RF-33 no crea otro método en suscripciones.ts (sale de su §4)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C1 y C2 de 01-spec-RF-33.md (14 y 7 días en el cuerpo de bienvenida)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

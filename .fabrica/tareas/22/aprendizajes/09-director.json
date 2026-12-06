@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQMHn6jjtT8o42HZ1RR",
+  "fecha": "2026-12-06T22:30:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 35,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Una tanda cortada por el límite de uso durante la auditoría se retomó con «reanudar» sin perder nada: la auditoría no había dejado archivo, así que se relanzó entera desde el estado final y el cierre siguió con el borrador existente.",
+      "firma": "tanda/relevo-en-auditoria",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-042", "DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs reanudar 22", "extracto": "OK · tarea 22 reanudada · etapa: auditoria" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "tabla-tanda.mjs busca .fabrica/tareas/<N>/estado.json relativo al directorio actual: corrido desde la carpeta de la tarea falla con «no encontré»; hay que correrlo desde la raíz del repo.",
+      "firma": "scripts/tabla-tanda-cwd",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node ../../../scripts/fabrica/tabla-tanda.mjs 22 (desde .fabrica/tareas/22)", "extracto": "tabla-tanda: no encontré .fabrica/tareas/22/estado.json" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

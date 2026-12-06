@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 164,
+      "detalle": "`POST cobro/:proveedor/notificacion` es pública y lee el cuerpo entero con `await req.text()` sin tope de tamaño, aunque el mismo archivo ya tiene `exigirLargo(req, maxBytes)` (línea 70) para cortar por `content-length` antes de leer. Hoy no hay exposición: `proveedorDeRuta` (línea 161) responde 404 antes de leer el cuerpo mientras el único proveedor es `manual` (C20). La deuda la paga el bloque 2 (RF-21), cuando la ruta empiece a leer cuerpos de internet sin sesión.",
+      "sugerencia": "En la spec o la construcción de RF-21 (bloque 2): llamar `exigirLargo(req, <tope chico, p. ej. 64 KiB>)` antes de `req.text()` en la acción de la notificación. Una notificación de pasarela cabe en pocos KB; con el tope, un cuerpo enorme responde 400 sin cargarse en memoria."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/facturacion.ts",
+      "linea": 41,
+      "detalle": "`guardarPerfil` recorta espacios pero no acota el largo de los seis textos del perfil, mientras que los otros textos libres que escribe el núcleo sí lo hacen (`plataforma/cobros.ts:73` `medio` → 120, `:113` `folio` → 60). Un admin autenticado podría guardar textos de cualquier tamaño en el registro de `orgs` de su propia empresa (el registro que leen toda sesión, el login y la consola). Riesgo bajo: solo el admin, solo su empresa, sin escape a otra.",
+      "sugerencia": "Aplicar un tope por campo al leer el cuerpo (p. ej. `.slice(0, 200)` para razón social, giro, dirección y comuna; el RUT y el correo ya pasan por `isValidRut` y la expresión de correo). Mantiene el patrón de `cobros.ts` y no cambia ningún criterio de RF-19."
+    }
+  ]
+}

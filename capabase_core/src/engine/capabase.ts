@@ -35,6 +35,8 @@ import type {
   OutputTemplate,
   Pack,
   PackInfo,
+  PerfilFacturacion,
+  Plan,
   PublicUser,
   RenderContext,
   Role,
@@ -75,6 +77,18 @@ import { CobrosPlataforma } from "../plataforma/cobros";
 import { AccionesConsola } from "../plataforma/acciones";
 import { Consola } from "../plataforma/consola";
 import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
+import { guardarPerfil, leerPerfil, sinPerfil } from "../cuentas/facturacion";
+import { type EventoCobro, type InicioCobro, type ProveedorCobro, cobroFromEnv, proveedorPara } from "../cobro/proveedor";
+import { cobroManual } from "../cobro/manual";
+import { AplicadorCobro } from "../cobro/aplicar";
+import { contratar } from "../cobro/contratar";
+import { type DepsCambios, cambiarPlan, cancelarPlan, reanudarPlan } from "../cobro/cambios";
+import { cobros, morosidad, sincronizarEmpresa } from "../cobro/morosidad";
+import { Tareas } from "../tareas/tareas";
+import { avisarCuota } from "../tareas/cuota";
+import { NOMBRE_POR_OMISION } from "../bienvenida/estado";
+import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/secuencia";
+import { limpiar } from "../tareas/limpieza";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -95,6 +109,16 @@ export interface CapabaseConfig {
   sessionDays?: number;
   /** Adaptador de correo; si falta, el de las variables `CORREO_*` (`consola` sin ellas) */
   correo?: Correo;
+  /** Proveedor de cobro; si viene, manda sobre `CAPABASE_COBRO` (sin ninguno de los dos, `manual`) */
+  cobro?: ProveedorCobro;
+}
+
+/** `app.cobro` (RF-18): el proveedor elegido, el de cada plan y el punto único que aplica los eventos de pago */
+export interface CobroMotor {
+  readonly proveedor: ProveedorCobro;
+  proveedorPara(plan: Plan): ProveedorCobro;
+  /** Devuelve cuántos eventos eran nuevos */
+  aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number>;
 }
 
 const DEFAULT_SETTINGS: OrgSettings = { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 };
@@ -154,6 +178,10 @@ export class Capabase {
   readonly consola: Consola;
   /** Acciones de la consola (`plataforma/acciones.ts`) */
   readonly accionesConsola: AccionesConsola;
+  /** Cobro (`cobro/`): proveedor elegido, el de cada plan y el punto único de los eventos de pago */
+  readonly cobro: CobroMotor;
+  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las 8 de la lista con su candado; las dispara `POST plataforma/tareas` */
+  readonly tareas: Tareas;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -170,7 +198,7 @@ export class Capabase {
     this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs);
     this.intentos = new Intentos(this.store);
     this.correo = cfg.correo ?? correoFromEnv(process.env);
-    this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName });
+    this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
     this.verificacion = new Verificacion(this.store, this.avisos);
     this.recuperacion = new Recuperacion({ store: this.store, avisos: this.avisos, sesiones: this.sesiones });
     this.invitaciones = new Invitaciones({ store: this.store, avisos: this.avisos, sesiones: this.sesiones, bitacora: (...a) => this.logOrg(...a), publico: (u) => this.publicUser(u) });
@@ -179,7 +207,34 @@ export class Capabase {
     this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
     this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
-    this.accionesConsola = new AccionesConsola({ store: this.store, suscripciones: this.suscripciones, bitacora: this.bitacoraPlataforma, avisos: this.avisos, cobros: this.cobrosPlataforma });
+    const proveedor = cfg.cobro ?? cobroFromEnv(process.env, { producto: this.pack.branding.productName });
+    const manual = proveedor.id === "manual" ? proveedor : cobroManual();
+    const aplicador = new AplicadorCobro({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos });
+    this.cobro = { proveedor, proveedorPara: (plan) => proveedorPara(proveedor, manual, plan), aplicar: (id, eventos) => aplicador.aplicar(id, eventos) };
+    this.accionesConsola = new AccionesConsola({
+      store: this.store,
+      suscripciones: this.suscripciones,
+      bitacora: this.bitacoraPlataforma,
+      avisos: this.avisos,
+      cobros: this.cobrosPlataforma,
+      aplicarCobro: this.cobro.aplicar,
+      sincronizarCobro: (sus) => sincronizarEmpresa(this.cobro, sus),
+    });
+    // Los cuerpos no esperan `whenReady()`: las diarias corren dentro de `init()`
+    const deps = { store: this.store, suscripciones: this.suscripciones, avisos: this.avisos };
+    this.tareas = new Tareas({
+      store: this.store,
+      cuerpos: {
+        purga: () => this.purgeExpired(),
+        prueba: (ahora) => tareaPrueba(deps, ahora),
+        cobros: (ahora) => cobros({ ...deps, cobro: this.cobro }, ahora),
+        morosidad: (ahora) => morosidad(deps, ahora),
+        cuota: (ahora) => avisarCuota(deps, ahora),
+        bienvenida: (ahora) => tareaBienvenida(deps, ahora),
+        avisos: (ahora) => this.avisos.reintentar(ahora),
+        limpieza: (ahora) => limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora),
+      },
+    });
     this.ready = this.init();
   }
 
@@ -243,7 +298,8 @@ export class Capabase {
     if (demo && !(await this.users.findOne({ email: demo.email.toLowerCase() }))) {
       await this.createAccount({ orgName: demo.orgName, name: demo.name, email: demo.email, password: demo.password });
     }
-    await this.purgeExpired().catch(() => undefined);
+    // Las diarias pendientes (RF-28 · P4), con el mismo candado: una que falla queda en el log y el motor queda listo
+    await this.tareas.correr(new Date(), { solo: "diarias" }).catch((e: unknown) => console.error("[capabase] tareas del arranque:", e instanceof Error ? e.message : e));
   }
 
   private async loadOrCreateSecret(): Promise<string> {
@@ -310,7 +366,9 @@ export class Capabase {
     await this.ready;
     const { user, org } = await this.createAccount(input);
     await this.verificacion.enviar(user);
-    return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org } };
+    // el aviso `bienvenida` (RF-33), después del enlace de verificación; no lanza
+    await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
+    return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
 
   private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ user: User; org: Org }> {
@@ -318,7 +376,7 @@ export class Capabase {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if ((input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
-    const org: Org = { id: newId("org_"), name: input.orgName.trim() || "Mi organización", packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
+    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
     const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso(), correoVerificado: false };
@@ -346,7 +404,7 @@ export class Capabase {
     });
     const org = (await this.orgs.get(user.orgId))!;
     await this.logOrg(org.id, email, "inicio de sesión");
-    return { token: await this.sesiones.crear(user, { ip, agente }), session: { user: this.publicUser(user), org } };
+    return { token: await this.sesiones.crear(user, { ip, agente }), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
 
   async session(token: string | null | undefined): Promise<Session | null> {
@@ -361,13 +419,14 @@ export class Capabase {
     if (p.soporte) {
       // sesión de soporte (`plataforma/soporte.ts`): sin persona de la empresa; vale mientras la empresa exista
       const org = await this.orgs.get(p.oid);
-      return org ? { session: sesionDeSoporte(org, { ...p, soporte: p.soporte }), sid: p.sid } : null;
+      return org ? { session: sesionDeSoporte(sinPerfil(org), { ...p, soporte: p.soporte }), sid: p.sid } : null;
     }
     const user = await this.users.get(p.uid);
     if (!user || user.orgId !== p.oid) return null;
     const org = await this.orgs.get(user.orgId);
     if (!org) return null;
-    return { session: { user: this.publicUser(user), org }, sid: p.sid };
+    // ninguna sesión trae el perfil de facturación: el admin lo lee por `GET account/billing-profile`
+    return { session: { user: this.publicUser(user), org: sinPerfil(org) }, sid: p.sid };
   }
 
   /** `POST plataforma/orgs/:id/impersonate` (`plataforma/soporte.ts`): la sesión de soporte de un operador en una empresa */
@@ -407,6 +466,47 @@ export class Capabase {
   /** `GET account` (`plataforma/cuenta.ts`): estado, plan, uso, límites y franjas de la cuenta de la empresa */
   async account(s: Session): Promise<Cuenta> {
     return cuentaDe({ store: this.store, suscripciones: this.suscripciones }, s);
+  }
+
+  /** `POST account/subscribe` (`cobro/contratar.ts`): solo un admin contrata */
+  async subscribe(s: Session, input: { planId?: unknown }): Promise<InicioCobro> {
+    this.requireRole(s, "admin");
+    return contratar({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, proveedorPara: (plan) => this.cobro.proveedorPara(plan) }, s, input);
+  }
+
+  /** Lo que usan cambiar, cancelar y reanudar el plan (`cobro/cambios.ts`) */
+  private get cambios(): DepsCambios {
+    return { store: this.store, suscripciones: this.suscripciones, cobro: this.cobro };
+  }
+
+  /** `POST account/change-plan` (`cobro/cambios.ts`): solo un admin; rige desde el próximo período */
+  async changePlan(s: Session, input: { planId?: unknown }): Promise<void> {
+    this.requireRole(s, "admin");
+    await cambiarPlan(this.cambios, s, input);
+  }
+
+  /** `POST account/cancel` (`cobro/cambios.ts`): solo un admin; el acceso sigue hasta el fin del período */
+  async cancelPlan(s: Session): Promise<void> {
+    this.requireRole(s, "admin");
+    await cancelarPlan(this.cambios, s);
+  }
+
+  /** `POST account/resume` (`cobro/cambios.ts`): solo un admin, antes de que venza el período */
+  async resumePlan(s: Session): Promise<void> {
+    this.requireRole(s, "admin");
+    await reanudarPlan(this.cambios, s);
+  }
+
+  /** `GET account/billing-profile` (`cuentas/facturacion.ts`): solo un admin, también con la cuenta suspendida */
+  async billingProfile(s: Session): Promise<PerfilFacturacion> {
+    this.requireRole(s, "admin");
+    return leerPerfil(this.store, s.org.id);
+  }
+
+  /** `PUT account/billing-profile` (`cuentas/facturacion.ts`): solo un admin, también con la cuenta suspendida */
+  async saveBillingProfile(s: Session, input: unknown): Promise<PerfilFacturacion> {
+    this.requireRole(s, "admin");
+    return guardarPerfil(this.store, s.org.id, input);
   }
 
   // ───────────────────────── equipo y ajustes ─────────────────────────
@@ -493,7 +593,7 @@ export class Capabase {
       if (a !== b) changes.push(`${SETTING_LABELS[k] ?? k}: ${a ?? "—"} → ${b}`);
     }
     if (changes.length) await this.logOrg(s.org.id, s.user.email, "ajustes cambiados", changes.join("; "));
-    return org;
+    return sinPerfil(org);
   }
 
   // ───────────────────────── mantenedores ─────────────────────────

@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T18:40:00Z",
+  "paso": "pruebas-bloque-5",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-31, RF-32, RF-33", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "cargarTareas (import dinámico)", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C4, C5, C6", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una spec que agrega un correo al registro obliga a revisar las pruebas existentes que cuentan correos o ponen un tope exacto de reintentos (verificacion C11 asumía 1 intento total), no solo las que la spec lista.",
+      "causa_raiz": "La spec listaba C1, C8 y C9 de verificacion.test.ts, pero C11 afirma `estado.intentos` igual a 1 tras reintentar y con el aviso nuevo pendiente ese contador subiría.",
+      "prevencion": "Buscar con Grep las aserciones de conteo (`intentos`, `toHaveLength` sobre correos) en todos los tests que llaman `auth/register` y cambiarlas a conteo por asunto cuando el efecto nuevo las altera.",
+      "firma": "proyecto/conteo-correos-tras-register",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/verificacion.test.ts", "extracto": "FAIL C1, C8, C9 (rojo por el correo bienvenida que aún no se emite)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una spec con dos criterios que se contradicen (RF-31 C12 pide equipo sin hacer con un editor en users, y C4 dice que otra persona lo hace) se prueba por la regla común y se reporta; no se afirma el literal imposible.",
+      "causa_raiz": "C12 pide que los hecho sigan iguales a los del cuerpo de C1 con una editora insertada en la empresa, pero la regla de equipo cuenta más de una persona.",
+      "prevencion": "Antes de escribir cada aserción de cuerpo, comprobar el estado de datos del caso contra las reglas del alcance; si chocan, afirmar la propiedad que el criterio nombra (ocultar no cambia ningún hecho) y avisarlo en 02-pruebas.md.",
+      "firma": "proyecto/spec-criterio-contradice-regla",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/bienvenida.test.ts", "extracto": "Tests 16 failed | 1 passed (17); C12 afirma hecho antes y después de ocultar, no el cuerpo literal de C1" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T17:20:00Z",
+  "paso": "construccion-bloque-3",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-22, RF-23, RF-24 completas", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Forma que fijan las pruebas", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "AplicadorCobro", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "cambiar, pagoConfirmado, fijarPlanProximo", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "seccion": "exigirMiembrosParaPlan", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos, cargarModulos, C6-C8", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/bloques/2/03-construccion.md", "seccion": "notas y desvíos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de escribir la regla de miembros de RF-24, buscar si un bloque anterior ya la dejó (FA-125, FA-51): exigirMiembrosParaPlan ya estaba en plataforma/limites.ts con el texto, y reutilizarla mantuvo el texto en un solo lugar (C24).",
+      "causa_raiz": "La spec de RF-24 decía «solo si el bloque 1 no la dejó»; crear otra copia habría roto C24 (grep → 2).",
+      "solucion": "Grep del texto literal antes de construir y reutilizar la función existente desde cobro/cambios.ts.",
+      "firma": "proyecto/regla-de-miembros-un-lugar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rn \"Quita personas antes de cambiar a este plan\" capabase_core/src | wc -l", "extracto": "1" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una regla de estado que se comprueba antes de llamar al proveedor externo se vuelve a mirar dentro del update del store, pasándola como callback: el mismo texto de 409 en los dos lugares y sin carrera entre la lectura y la escritura.",
+      "causa_raiz": "Cambiar, cancelar y reanudar leen la suscripción, llaman a Mercado Pago y después escriben; un cambio entre medio dejaba escribir sobre un estado que ya no cumple la regla.",
+      "solucion": "Suscripciones.marcarCancelacion/deshacerCancelacion/fijarPlanProximo reciben `exigir(x)` y lo corren dentro de `update`; cobro/cambios.ts pasa la misma función que usó antes del proveedor.",
+      "firma": "proyecto/regla-dentro-del-update",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/cobro-cambios.test.ts", "extracto": "C8, C9, C10, C11, C20, C22 en verde (la suscripción queda igual en cada rechazo)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un test que lee el cuerpo de la respuesta con toString(\"latin1\") y lo compara con un texto con tildes no puede pasar con un JSON UTF-8: se reporta en «Tests que creo mal» en vez de cambiar la codificación del handler.",
+      "causa_raiz": "historial-cobros.test.ts C7 decodifica en latin1 para buscar bytes %PDF-; «ó» en UTF-8 son dos bytes y se leen «Ã³».",
+      "solucion": "No tocar el test (candado) ni el json() común; proponer .toString(\"utf8\") al aprobador.",
+      "firma": "plataforma:vitest/decodificar-cuerpo-utf8",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/historial-cobros.test.ts", "extracto": "Expected: \"{\"error\":\"Tu rol no permite esta acción\"}\" Received: \"{\"error\":\"Tu rol no permite esta acciÃ³n\"}\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Para no crear un ciclo de import entre plataforma/acciones.ts y cobro/morosidad.ts, la función compartida llega a AccionesConsola como opción desde el motor (como aplicarCobro), no por import.",
+      "causa_raiz": "morosidad.ts usa enlaceApp y PANTALLA_PLAN de acciones.ts; importar sincronizarEmpresa en acciones.ts cerraba el ciclo.",
+      "solucion": "OpcionesAcciones.sincronizarCobro = (sus) => sincronizarEmpresa(this.cobro, sus) en engine/capabase.ts.",
+      "firma": "proyecto/inyectar-funcion-compartida",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/cobro-morosidad.test.ts", "extracto": "C17 · la consola sincroniza una empresa con la misma función: verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

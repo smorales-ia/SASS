@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T18:30:00Z",
+  "paso": "revision-bloque-4",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-28 §3, §4 y C1..C28", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Candado", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El bloque 4 cumple la spec: candado por insert, ruta de cron con timingSafeEqual y fuera de la lista de IP solo para esa ruta, cuerpos idempotentes y borrados en el módulo dueño de cada colección. Solo queda el Intl de Santiago copiado otra vez en claveCandado.",
+      "firma": "duplicacion/dia-en-santiago",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/tareas.ts", "linea": 63 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

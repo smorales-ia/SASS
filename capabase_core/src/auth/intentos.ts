@@ -70,6 +70,20 @@ export class Intentos {
     }
   }
 
+  /**
+   * Tarea `limpieza` (RF-28): borra los registros que `fallo()` ya reiniciaría (ventana vencida, `ahora − desde` ≥ 15
+   * min) y sin bloqueo vigente (`bloqueadoHasta` nulo o ≤ `ahora`), así borrarlos no cambia ningún bloqueo; devuelve
+   * cuántos borró
+   */
+  async borrarViejos(ahora: Date): Promise<number> {
+    const t = ahora.getTime();
+    let n = 0;
+    for (const r of await this.col.find((x) => t - x.desde >= VENTANA_MS && (x.bloqueadoHasta === null || x.bloqueadoHasta <= t))) {
+      if (await this.col.remove(r.id)) n++;
+    }
+    return n;
+  }
+
   /** Un ingreso exitoso deja la clave sin fallos acumulados */
   async limpiar(email: string, ip: string): Promise<void> {
     await this.col.remove(this.clave(email, ip));

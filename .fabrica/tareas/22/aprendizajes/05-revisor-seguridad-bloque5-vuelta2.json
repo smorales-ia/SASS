@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 22,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T19:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro · idea_base fuera de git", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-31 §3 y §6 · RF-32 §3, §6 (S6) y §8 · RF-33 §3 y §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "seccion": "sha 79ef1d9 (= HEAD menos el commit del gate)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (solo tests)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "auditoría de cada escritura (el hallazgo 2 sale de aquí)", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad (sesión y roles en cada ruta nueva; nada de .data/, .env*, idea_base/)", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler · §Sentry (ids en logs) · Qué mira cada agente", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/README.md", "seccion": "## Muestras (documentos 100 % ficticios)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque4-vuelta1.json", "seccion": "continuidad entre bloques", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué regla del proyecto dice qué escrituras de una empresa llevan fila de bitácora (logOrg) y cuáles no? La spec RF-31 deja fuera la bitácora de omitir/ocultar; DF-001 pide auditoría por acción pero es de la fábrica, no del producto.",
+        "donde_busco": ["docs/brain/reglas/comandos.md", ".claude/skills/reglas-proyecto/SKILL.md", "capabase_core/README.md", ".fabrica/tareas/22/01-spec.md"],
+        "respuesta_hallada_en": "Sin regla: en el código la decisión es caso a caso (grep logOrg en capabase_core/src/engine/capabase.ts); quedó como hallazgo baja para el responsable"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una ruta que delega la autorización a una función del motor (createJob) puede hacer I/O antes de ese chequeo: mirar qué pasa entre la entrada de la acción y la primera guarda.",
+      "sintoma": "crearTrabajoDeMuestra lee los 4 archivos de muestra del disco y lista mantenedores antes de que createJob compruebe cuenta activa, rol y cupo; un lector o una cuenta suspendida provoca esa lectura en cada llamada y recibe el 403/402 después.",
+      "causa_raiz": "La spec RF-32 (S6) resolvió «no hace falta un chequeo de rol nuevo» porque createJob ya lo hace, y C7 pide leer todos los archivos antes de crear; las dos cosas juntas ponen la lectura delante de la guarda.",
+      "solucion": "Hallazgo baja con sugerencia: repetir exigirCuentaActiva y requireRole(s, 'editor') al entrar, antes de leer; C7 se mantiene.",
+      "prevencion": "Cuando una spec diga «la autorización la hace X» para una ruta nueva, el revisor de seguridad recorre lo que la acción ejecuta antes de llamar a X (archivos, red, consultas) y lo anota si no es trivial.",
+      "firma": "api/trabajo-antes-de-la-guarda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-32", "RF-03"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/bienvenida/muestra.ts", "linea": 27, "extracto": "const archivos = await Promise.all(muestras.files.map(async (ruta) => ({ name: path.basename(ruta), data: await fs.readFile(ruta) })));" },
+        { "ruta": "capabase_core/src/bienvenida/muestra.ts", "linea": 34, "extracto": "const job = await app.createJob(s, { templateId: muestras.templateId, selections });" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 738, "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); await exigirCupoTrabajos(…)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Sesión y rol en cada ruta nueva del handler (skill reglas-proyecto): las 4 rutas onboarding/* están en RUTAS con sesion: true; skip y hide exigen admin antes de escribir; sample-job hereda las guardas de createJob y el 403 de soporte.",
+      "firma": "api/sesion-y-rol-en-ruta-nueva",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RF-13", "RF-17", "RF-31", "RF-32"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 64, "extracto": "emp(\"GET\", \"onboarding\") … emp(\"POST\", \"onboarding/sample-job\")" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 244, "extracto": "app.requireRole(s, \"admin\"); return json(await omitirPaso(app.store, s.org.id, (await body<{ paso?: unknown }>(req)).paso));" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 471, "extracto": "if (s.soporte && method !== \"GET\") throw new HttpError(403, \"Tu rol no permite esta acción\");" },
+        { "ruta": "capabase_core/test/bienvenida.test.ts", "linea": 331, "extracto": "C13 · cualquier rol lee y solo el admin omite u oculta (403 para editor y lector; orgs sin bienvenida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/aislamiento.test.ts C4 (ruta con sesión sin caso) + bienvenida.test.ts C13/C14 + muestra.test.ts C1/C4/C11; ya en la suite",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un aviso a `admins` acotado por `uid` se valida contra la lista de admins de esa empresa (no contra `users.get`): un uid de otra empresa o de otro rol rechaza sin crear nada (RN-01).",
+      "firma": "api/aviso-acotado-a-un-admin",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RN-01"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 202, "extracto": "const uno = admins.find((u) => u.id === String(datos.uid)); if (!uno) throw new Error(\"La persona del aviso no es admin de esa empresa\");" },
+        { "ruta": "capabase_core/test/bienvenida-secuencia.test.ts", "linea": 340, "extracto": "emitir(… datos(\"usr_beto\" …)) rejects · emitir(… datos(B.uid …)) rejects · avisos de A siguen en 2 y B en 0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "bienvenida-secuencia.test.ts C13 (ya en la suite)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El diff del bloque 5 no trae secretos, .env*, idea_base/, .data/, cambios en .claude/ o .github/, ni datos de un cliente: los nombres de archivo del pack jurídico son los ficticios de muestras/ que ya están en dev.",
+      "firma": "secretos/diff-limpio-bloque",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-86", "RO-45"],
+      "evidencia": [
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -E '\\.env|idea_base|\\.data/|adjuntos|\\.claude/|\\.github/|scripts/fabrica|check\\.mjs'", "extracto": "(sin resultados)" },
+        { "comando": "git diff 227dedb...HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -iE 'bearer|x-api-key|secret|token|password|webhook|sk_live|AKIA|BEGIN (RSA|PRIVATE)'", "extracto": "solo valores de prueba evidentes: SECRETO = \"cron-prueba-0000-0000\", password: \"secreta123\", secret: \"s\", passwordHash: \"x\"" },
+        { "comando": "git grep -n 'Rojas Muñoz' origin/dev -- capausuario_nicho_juridico", "extracto": "scripts/generar-muestras.mjs:84,104,126,145,166 · tests/flujo-escritura.test.ts:33 · tests/informe-final.test.ts:16-17 (nombres ficticios ya en dev)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El paso `secretos` del gate y CE2 de alcance.mjs ya lo miden.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

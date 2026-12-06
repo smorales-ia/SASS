@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T16:25:00Z",
+  "paso": "construccion-bloque-2",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Forma que fija la prueba", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "enviarPost (fetch, timeout, error con status)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "seccion": "casosContrato", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "rutas cobro/:proveedor/*", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Correr la suite completa del núcleo, no solo el archivo de la tarea, destapó una prueba de otro bloque que exige un texto en un único archivo.",
+      "causa_raiz": "Reutilicé el mensaje «Completa los datos de facturación de tu empresa» en el adaptador; facturacion.test.ts › C18 cuenta ese literal en todo src/ y exige que viva solo en cuentas/facturacion.ts.",
+      "solucion": "Tras el verde de la tarea, correr `pnpm --filter @capabase/core test` completo; el caso imposible pasó a un Error genérico (500) sin duplicar el texto canónico.",
+      "firma": "metodo/suite-completa-antes-de-cerrar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "FAIL test/facturacion.test.ts > C18 · un solo texto … expected [ 'cuentas/facturacion.ts', …(1) ] → tras el cambio: 37 passed, 542 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El adaptador de pasarela reutiliza la forma de avisos/correo.ts (FA-125): fetch global resuelto en cada llamada, AbortSignal.timeout por llamada, error con solo el status y secretos solo en el cierre.",
+      "causa_raiz": "La batería de contrato reemplaza globalThis.fetch por caso y C25 serializa el adaptador con inspect(showHidden): capturar fetch o guardar el token en una propiedad rompe ambos.",
+      "solucion": "Llamar `fetch(...)` sin capturarlo y dejar token y secreto como variables del cierre; el objeto devuelto solo tiene `id` y funciones.",
+      "firma": "proyecto/adaptador-externo-forma-correo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run cobro-mercadopago", "extracto": "Tests  32 passed (32)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

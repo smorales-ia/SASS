@@ -39,11 +39,12 @@ interface Mensaje {
 }
 
 function crearDoble(falla = false) {
-  const estado = { llamadas: [] as Mensaje[], intentos: 0 };
+  const estado = { llamadas: [] as Mensaje[], intentos: 0, asuntos: [] as string[] };
   const correo = {
     proveedor: "consola" as const,
     enviar: async (m: Mensaje) => {
       estado.intentos++;
+      estado.asuntos.push(m.asunto);
       if (falla) throw new Error("falla de prueba");
       estado.llamadas.push(m);
     },
@@ -117,11 +118,14 @@ describe("RF-06 · verificación de correo", () => {
     const { res, cookie } = await registrar(h);
     expect(res.status).toBe(201);
     expect(res.headers.get("set-cookie")).toBeTruthy();
-    await esperarMensajes(estado, 1);
-    expect(estado.llamadas).toHaveLength(1);
+    await esperarMensajes(estado, 2);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(estado.llamadas).toHaveLength(2);
     const m = estado.llamadas[0];
     expect(m.para).toBe("carla@example.com");
     expect(m.asunto).toBe("Confirma tu correo");
+    expect(estado.llamadas[1].para).toBe("carla@example.com");
+    expect(estado.llamadas[1].asunto).toBe("Tu cuenta en Producto Prueba está lista");
     expect(m.texto).toContain(`Hola Carla. Para confirmar tu correo en Producto Prueba, usa este enlace: ${BASE}`);
     expect(m.texto).toContain("Vence en 24 horas.");
     const info = await me(h, cookie);
@@ -218,16 +222,16 @@ describe("RF-06 · verificación de correo", () => {
   it("C8 · reenviar manda un enlace nuevo que sirve", async () => {
     const { h, estado } = await armar();
     const { cookie } = await registrar(h);
-    await esperarMensajes(estado, 1);
+    await esperarMensajes(estado, 2); // el enlace de confirmación y la bienvenida
     const primero = tokenDe(estado.llamadas[0].texto);
     enT(T + 61 * SEG);
     const res = await llamar(h, "POST", "auth/verify/resend", { cookie });
     expect(res.status).toBe(200);
-    await esperarMensajes(estado, 2);
-    expect(estado.llamadas).toHaveLength(2);
-    expect(estado.llamadas[1].para).toBe("carla@example.com");
-    expect(estado.llamadas[1].asunto).toBe("Confirma tu correo");
-    const nuevo = tokenDe(estado.llamadas[1].texto);
+    await esperarMensajes(estado, 3);
+    expect(estado.llamadas).toHaveLength(3);
+    expect(estado.llamadas[2].para).toBe("carla@example.com");
+    expect(estado.llamadas[2].asunto).toBe("Confirma tu correo");
+    const nuevo = tokenDe(estado.llamadas[2].texto);
     expect(nuevo).not.toBe(primero);
     expect((await llamar(h, "POST", "auth/verify", { body: { token: nuevo } })).status).toBe(200);
     expect((await me(h, cookie)).json.user.correoVerificado).toBe(true);
@@ -236,7 +240,7 @@ describe("RF-06 · verificación de correo", () => {
   it("C9 · reenviar como mucho una vez cada 60 segundos", async () => {
     const { h, estado } = await armar();
     const { cookie } = await registrar(h);
-    await esperarMensajes(estado, 1);
+    await esperarMensajes(estado, 2);
     const estados: number[] = [];
     let limite: any;
     for (const seg of [61, 91, 122]) {
@@ -248,9 +252,10 @@ describe("RF-06 · verificación de correo", () => {
     }
     expect(estados).toEqual([200, 429, 200]);
     expect(limite.error).toBe(LIMITE);
-    await esperarMensajes(estado, 3);
+    await esperarMensajes(estado, 4);
     await new Promise((r) => setTimeout(r, 50));
-    expect(estado.llamadas.filter((m) => m.para === "carla@example.com")).toHaveLength(3);
+    expect(estado.llamadas.filter((m) => m.para === "carla@example.com")).toHaveLength(4);
+    expect(estado.llamadas.filter((m) => m.asunto === "Confirma tu correo")).toHaveLength(3);
   });
 
   it("C10 · reenviar exige sesión", async () => {
@@ -278,7 +283,7 @@ describe("RF-06 · verificación de correo", () => {
     expect(regs[0].canal).toBe("correo");
     expect(regs[0].estado).toBe("fallido");
     await app.avisos.reintentar(new Date(T + 2 * HORA));
-    expect(estado.intentos).toBe(1);
+    expect(estado.asuntos.filter((a) => a === "Confirma tu correo")).toEqual(["Confirma tu correo"]);
   });
 
   it("C12 · quien acepta una invitación queda verificado", async () => {
@@ -331,12 +336,13 @@ describe("RF-06 · verificación de correo", () => {
   it("C19 · reenviar anula el enlace anterior", async () => {
     const { h, estado } = await armar();
     const { cookie } = await registrar(h);
-    await esperarMensajes(estado, 1);
-    const primero = tokenDe(estado.llamadas[0].texto);
+    await esperarMensajes(estado, 2); // el enlace de confirmación y la bienvenida
+    const confirma = () => estado.llamadas.filter((m) => m.asunto === "Confirma tu correo");
+    const primero = tokenDe(confirma()[0].texto);
     enT(T + 61 * SEG);
     expect((await llamar(h, "POST", "auth/verify/resend", { cookie })).status).toBe(200);
-    await esperarMensajes(estado, 2);
-    const nuevo = tokenDe(estado.llamadas[1].texto);
+    await esperarMensajes(estado, 3);
+    const nuevo = tokenDe(confirma()[1].texto);
     const viejo = await llamar(h, "POST", "auth/verify", { body: { token: primero } });
     expect(viejo.status).toBeGreaterThanOrEqual(400);
     expect(viejo.status).toBeLessThan(500);

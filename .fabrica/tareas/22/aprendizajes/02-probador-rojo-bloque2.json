@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T14:00:00Z",
+  "paso": "pruebas-bloque-2",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "C1..C27", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-contrato.test.ts", "seccion": "arnes", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-proveedor.test.ts", "seccion": "mundo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Cuando la spec crea un módulo cuya tabla de constantes no fija los nombres de sus claves, la prueba debe fijar la forma en su cabecera y en 02-pruebas.md, e importar el módulo de forma diferida para que cada caso falle por su aserción y no toda la colección por el import.",
+      "causa_raiz": "La spec nombra la tabla POR_CONFIRMAR_MP y su contenido, pero no sus claves; sin fijarlas, probador y constructor podrían divergir.",
+      "prevencion": "Documentar la forma de la tabla y de las respuestas simuladas en la cabecera del test y repetirla en 02-pruebas.md.",
+      "firma": "proyecto/forma-de-tabla-fijada-por-la-prueba",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run cobro-mercadopago", "extracto": "32 tests | 29 failed (C5, C6, C7 pasan: el 409 ya lo construyó el bloque 1)" },
+        { "comando": "pnpm --filter @capabase/core typecheck", "extracto": "tsc --noEmit sin errores" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

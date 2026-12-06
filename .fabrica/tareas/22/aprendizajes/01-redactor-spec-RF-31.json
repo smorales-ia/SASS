@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T01:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "Respuestas RF-31 · P1–P6, RF-33 · P3, INT-1 · P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "seccion": "versión anterior a las respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "seccion": "§3 SÍ/NO, §4, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "seccion": "tarea limpieza (línea 80)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.8 RF-31…RF-33", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "listTokens, countTokens, deleteOrgTokens", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Org, JobStatus, outputs", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "sesión de soporte, línea 388", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "C4, C7, C8, C10", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién escribe las marcas equipoHecho y primerTrabajoHecho: una función de RF-31 o la tarea de RF-33 por su cuenta?",
+        "donde_busco": [".fabrica/tareas/22/issue.md Respuestas RF-31 · P2 e INT-1 · P1", ".fabrica/tareas/22/01-spec-RF-33.md"],
+        "respuesta_hallada_en": "el issue dice que las escribe solo la tarea diaria bienvenida y que el cálculo vive en bienvenida/estado.ts; la spec pone la función de escritura en estado.ts y deja la llamada a RF-33 (S4, P1)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "El responsable fijó en el issue lo que la Spec RF-31 no dice: nombre «Mi organización» no cuenta, trabajo generado = outputs en cualquier estado o marca, toda invitación cuenta, GET para todos y skip/hide solo admin, texto «Este paso no se puede omitir» y marcas persistentes. La Spec RF-31 debería absorberlo para que no viva solo en el issue #22.",
+      "firma": "spec/rf-31-respuestas-fuera-de-la-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 127 },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 56 },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 70 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/bienvenida.test.ts › C2, C5, C6, C11, C13",
+      "reglas_relacionadas": ["RF-31", "RF-33"],
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las marcas equipoHecho y primerTrabajoHecho las escribe solo la tarea bienvenida (RF-33), pero el cálculo es de RF-31: la spec deja marcarPasosHechos en bienvenida/estado.ts y la llamada a RF-33; si la spec rehecha de RF-33 escribe las marcas por su cuenta, el bloque 5 las duplica.",
+      "firma": "spec/rf-31-marcas-bienvenida-dueno",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 57 },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 70 },
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "linea": 93 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/bienvenida.test.ts › C7, C8",
+      "reglas_relacionadas": ["RF-31", "RF-33"],
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Al reescribir una spec con respuestas, las citas issue.md:<n> de la versión anterior se corren (el cuerpo cercado empieza una línea después): hay que volver a medir las líneas del issue, no copiarlas.",
+      "firma": "spec/citas-issue-se-corren-al-rehacer",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 15, "extracto": "Requisitos: RF-18, RF-19, ..." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

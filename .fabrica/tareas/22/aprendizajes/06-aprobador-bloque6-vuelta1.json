@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T19:40:00Z",
+  "paso": "aprobacion-bloque-6",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§3, §4, §5 (C1–C15, datos comunes)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-bienvenida.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Bloque de integración de la tanda listo en la vuelta 1: solo agrega dos pruebas (C1–C14), sin cambios en capabase_core/src; gate verde en un sha sin código posterior y C15 cubierto por el paso test (681/681 núcleo, 4/4 jurídico) y typecheck.",
+      "sintoma": "Las 14 pruebas pasaron desde la etapa 2 (sin rojo). Se contrastó cada Cn con su caso: cada aserción de la spec está en el test, no es un mock vacío.",
+      "causa_raiz": "Una spec de integración que no agrega comportamiento: si los bloques 1 a 5 conectaron bien, no hay rojo posible; las filas condicionales de §4 quedan sin tocar.",
+      "solucion": "Aprobar con la verificación criterio a criterio del test en vez de exigir rojo. Las dos bajas (any en tipos de respuesta; ayudante llamar sin cabecera Origin, que el handler solo compara si viene) quedan como deuda para «Pendientes» del PR.",
+      "prevencion": "En una spec de integración, el aprobador lee el test contra cada Cn: el «verde a la primera» es lo esperado y el riesgo es un test que afirma menos que la spec.",
+      "firma": "tanda/integracion-sin-rojo-se-verifica-por-asercion",
+      "alcance": "factory",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["DF-043", "FA-111"],
+      "evidencia": [
+        { "comando": "git diff --stat 2facfeb..HEAD -- capabase_core/src", "extracto": "(vacío)" },
+        { "comando": "git diff --stat b719b1b..HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 78, "extracto": "async function llamar(h: Handlers, metodo: string, ruta: string, init" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat 2facfeb..HEAD -- capabase_core/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

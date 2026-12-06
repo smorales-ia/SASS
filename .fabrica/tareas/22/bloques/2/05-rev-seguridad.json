@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 176,
+      "detalle": "Pendiente de la vuelta 1 atendido: `TOPE_NOTIFICACION = 64 * 1024` (línea 67) y el corte por `content-length` (líneas 176-177) van después de `proveedorDeRuta` y antes de `await req.text()` (línea 180), con `HttpError(400, \"La notificación es demasiado grande\")` sin detalle técnico. Queda un resto, el mismo que ya acepta `exigirLargo` (líneas 73-76) en las demás rutas: una petición sin `content-length` (`Transfer-Encoding: chunked`) da `Number(null) = 0`, pasa el corte y `req.text()` carga el cuerpo entero igual. Mercado Pago siempre manda `content-length`, y el aprobador fijó «sin la cabecera se lee igual»; no cambia ningún criterio C1..C27.",
+      "sugerencia": "Opcional, para una tarea propia del núcleo: leer el cuerpo de las rutas públicas con un lector acotado (recorrer `req.body` con `getReader()` y cortar con el mismo 400 al pasar `TOPE_NOTIFICACION`) en vez de `req.text()`, y acompañarlo de un test del 400 (hoy el tope no tiene prueba: el pendiente pedía no tocar tests)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 125,
+      "detalle": "Sin cambios desde la vuelta 1 y ya anotado por el constructor para «Pendientes» del PR (03-construccion.md línea 26): `GET/POST cobro/mercadopago/vuelta?preapproval_id=…` es pública (rutas.ts:38-39), sin sesión ni límite de intentos, y cada visita dispara `GET /preapproval/{id}` a Mercado Pago con el token de la plataforma (mercadopago.ts:204-209 → 117) y, si falla, una línea en `console.error` (línea 131). No hay escritura indebida: el id va con `encodeURIComponent`, de la consulta solo sale `suscripcion_cancelada` cuando la API lo dice, y `aplicar` lo deduplica por `<id>:cancelada`. La respuesta es un 303 fijo sin datos de la empresa (línea 134), como pide la spec §6.",
+      "sugerencia": "Decisión del responsable (no bloquea): tope por IP con `auth/intentos.ts` antes de `procesarVuelta`, o una vuelta sin consulta (la notificación `subscription_preapproval` y `sincronizar` ya traen la cancelación). Mantener en «Pendientes» del PR."
+    }
+  ]
+}

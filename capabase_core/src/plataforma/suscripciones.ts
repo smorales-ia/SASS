@@ -7,7 +7,9 @@
  * Una empresa tiene una sola suscripción: su id sale de la empresa, así dos lecturas a la vez (o dos servidores) que la
  * crean chocan en el mismo id y la segunda lee la que quedó. Leer no escribe el estado: lo cambian las acciones del
  * operador desde la consola (suspender, reactivar, cambiar plan, extender la prueba; RF-16), con los métodos de abajo, y
- * el cobro (otra tarea).
+ * el cobro (pago confirmado desde `cobro/aplicar.ts`, plan pedido al contratar; RF-18, RF-20), la mora
+ * (`cobro/morosidad.ts`, RF-23), cambiar, cancelar y reanudar el plan (`cobro/cambios.ts`, RF-24) y el fin de la prueba
+ * (`tareas/prueba.ts`, RF-28).
  */
 import type { Store } from "../store/store";
 import type { MotivoSuspension, Suscripcion } from "../types";
@@ -29,6 +31,21 @@ function planPrueba(): string {
 }
 
 const idDe = (orgId: string) => `sus_${orgId}`;
+
+/** Una cancelación pedida (RF-24) cuyo período ya terminó, con la cuenta aún en curso (`activa` o `pago_pendiente`) */
+export function cancelacionVencida(x: Suscripcion, ahora: Date): boolean {
+  return !!x.cancelarAlFinal && (x.estado === "activa" || x.estado === "pago_pendiente") && Date.parse(x.periodoFin) <= ahora.getTime();
+}
+
+/** El mismo día y hora UTC del mes siguiente; si ese día no existe, el último día de ese mes */
+function unMesDespues(d: Date): Date {
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  const ultimo = new Date(Date.UTC(y, m + 2, 0)).getUTCDate();
+  const r = new Date(d.getTime());
+  r.setUTCFullYear(y, m + 1, Math.min(d.getUTCDate(), ultimo));
+  return r;
+}
 
 export class Suscripciones {
   /** Creaciones en curso por empresa en este proceso: dos lecturas a la vez esperan la misma */
@@ -102,6 +119,131 @@ export class Suscripciones {
       x.pruebaHasta = sumar(x.pruebaHasta);
       x.periodoFin = sumar(x.periodoFin);
     });
+  }
+
+  // ───────────── cobro (RF-18, RF-20): también aquí la regla y el cambio van en un solo `update` ─────────────
+
+  /**
+   * Pago confirmado por `proveedorId` (lo llama solo `cobro/aplicar.ts`). Período nuevo de un mes calendario desde el
+   * instante `ahora` (respuesta RF-18 · P1); con `manual`, desde el más tardío entre `ahora` y el fin vigente (en prueba,
+   * `pruebaHasta`). Anota el proveedor, pasa `planProximo` a `planId` y deja la cuenta `activa`, salvo que la haya
+   * suspendido el operador: esa suspensión manda (respuesta RF-18 · P3). Devuelve el motivo de la suspensión de la que salió.
+   */
+  async pagoConfirmado(orgId: string, proveedorId: string, ahora: Date): Promise<{ sus: Suscripcion; salioDe?: MotivoSuspension }> {
+    let salioDe: MotivoSuspension | undefined;
+    const sus = await this.cambiar(orgId, (x) => {
+      const finVigente = Date.parse(x.estado === "prueba" ? x.pruebaHasta : x.periodoFin);
+      const inicio = proveedorId === "manual" && finVigente > ahora.getTime() ? new Date(finVigente) : ahora;
+      x.periodoInicio = inicio.toISOString();
+      x.periodoFin = unMesDespues(inicio).toISOString();
+      x.proveedor = proveedorId;
+      if (x.planProximo) {
+        x.planId = x.planProximo;
+        delete x.planProximo;
+      }
+      if (x.estado === "suspendida" && x.suspendidaPor === "operador") return;
+      if (x.estado === "suspendida") salioDe = x.suspendidaPor;
+      x.estado = "activa";
+      delete x.suspendidaPor;
+      // sale de la mora (RF-23)
+      delete x.morosaDesde;
+      delete x.motivoMora;
+    });
+    return { sus, salioDe };
+  }
+
+  // ───────────── mora (RF-23): la regla va dentro del `update`, así un pago que llega entre medio gana ─────────────
+
+  /**
+   * Entra en mora: si `puede` acepta la suscripción tal como está al escribir, queda `pago_pendiente` con `morosaDesde`
+   * (`ahora`) y `motivoMora`. Quien llama dice desde qué estado se entra (`cobro/morosidad.ts`). `null` si no cambió.
+   */
+  async entrarEnMora(orgId: string, motivo: string, ahora: Date, puede: (x: Suscripcion) => boolean): Promise<Suscripcion | null> {
+    let cambio = false;
+    const sus = await this.cambiar(orgId, (x) => {
+      if (!puede(x)) return;
+      x.estado = "pago_pendiente";
+      x.morosaDesde = ahora.toISOString();
+      x.motivoMora = motivo;
+      cambio = true;
+    });
+    return cambio ? sus : null;
+  }
+
+  /** Suspende por impago solo si la cuenta sigue en `pago_pendiente`; `null` si no cambió. `morosaDesde` queda hasta el pago */
+  async suspenderPorImpago(orgId: string): Promise<Suscripcion | null> {
+    let cambio = false;
+    const sus = await this.cambiar(orgId, (x) => {
+      if (x.estado !== "pago_pendiente") return;
+      x.estado = "suspendida";
+      x.suspendidaPor = "impago";
+      cambio = true;
+    });
+    return cambio ? sus : null;
+  }
+
+  // ───────────── fin de la prueba (RF-11, RF-28): lo llama solo `tareas/prueba.ts`, el único cierre de prueba ─────────────
+
+  /**
+   * Cierra la prueba vencida: solo si la cuenta sigue en `prueba` y `pruebaHasta` ≤ `ahora` al escribir, queda
+   * `suspendida (fin_prueba)`. Devuelve si cambió.
+   */
+  async cerrarPrueba(orgId: string, ahora: Date): Promise<boolean> {
+    let cambio = false;
+    await this.cambiar(orgId, (x) => {
+      if (x.estado !== "prueba" || !(Date.parse(x.pruebaHasta) <= ahora.getTime())) return;
+      x.estado = "suspendida";
+      x.suspendidaPor = "fin_prueba";
+      cambio = true;
+    });
+    return cambio;
+  }
+
+  // ───────────── plan próximo y cancelación (RF-20, RF-24): `exigir` es la regla de quien llama, dentro del `update` ─────────────
+
+  /** El plan pedido al contratar o al cambiar de plan; si es el plan actual, la suscripción queda sin `planProximo` */
+  async fijarPlanProximo(orgId: string, planId: string, exigir?: (x: Suscripcion) => void): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      exigir?.(x);
+      if (planId === x.planId) delete x.planProximo;
+      else x.planProximo = planId;
+    });
+  }
+
+  /** Marca la cancelación al final del período; estado y período no cambian */
+  async marcarCancelacion(orgId: string, exigir: (x: Suscripcion) => void): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      exigir(x);
+      x.cancelarAlFinal = true;
+    });
+  }
+
+  /** Deshace la cancelación pedida */
+  async deshacerCancelacion(orgId: string, exigir: (x: Suscripcion) => void): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      exigir(x);
+      delete x.cancelarAlFinal;
+    });
+  }
+
+  /**
+   * Cierra una cancelación vencida: solo si la cuenta sigue `activa` o `pago_pendiente`, con `cancelarAlFinal` y
+   * `periodoFin` ≤ `ahora`. Queda `suspendida (cancelacion)` sin cancelación, plan próximo ni mora. Devuelve el `periodoFin`
+   * cerrado, o `null` si no cambió.
+   */
+  async cerrarCancelacion(orgId: string, ahora: Date): Promise<{ sus: Suscripcion; periodoFin: string } | null> {
+    let periodoFin = null as string | null; // lo fija el `update`
+    const sus = await this.cambiar(orgId, (x) => {
+      if (!cancelacionVencida(x, ahora)) return;
+      periodoFin = x.periodoFin;
+      x.estado = "suspendida";
+      x.suspendidaPor = "cancelacion";
+      delete x.cancelarAlFinal;
+      delete x.planProximo;
+      delete x.morosaDesde;
+      delete x.motivoMora;
+    });
+    return periodoFin === null ? null : { sus, periodoFin };
   }
 
   private async cambiar(orgId: string, mutar: (x: Suscripcion) => void): Promise<Suscripcion> {

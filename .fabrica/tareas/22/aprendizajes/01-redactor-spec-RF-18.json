@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 RF-18, §1.7 RF-25", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-20.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "seccion": "S4", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Suscripcion, MotivoSuspension, Cobro", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "Fechas", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Con cobro manual, ¿«el pago» que compite con el periodoFin vigente es el instante de aplicación o el fecha del operador?",
+        "donde_busco": ["issue.md §Respuestas RF-18 · P1", "Spec §1.6 RF-18, RF-20"],
+        "respuesta_hallada_en": "ninguna fuente: supuesto S1 (instante de aplicación) y P1 de la spec"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Respuesta RF-18 · P1 no dice si «el pago» manual es el instante de aplicación o el fecha que anota el operador.",
+      "evidencia": [{ "ruta": ".fabrica/tareas/22/issue.md", "linea": 22, "extracto": "Con `manual` empieza en la fecha más tardía entre el pago y el `periodoFin` vigente" }],
+      "firma": "spec/cobro-manual-inicio-periodo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-20"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ninguna fuente dice si pagar con la cuenta suspendida por fin de prueba avisa cuenta_reactivada, ni si un rechazo en suspendida avisa pago_fallido.",
+      "evidencia": [{ "ruta": ".fabrica/tareas/22/issue.md", "linea": 24, "extracto": "Un `pago_confirmado` que saca una cuenta de `suspendida (impago)` o `suspendida (cancelacion)` emite `cuenta_reactivada`." }],
+      "firma": "spec/pago-sobre-suspension-avisos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-30"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "La spec #18 RF-25 S4 fijó que {periodo} del texto y el período de la clave son el mismo dato; la Respuesta RF-18 · P2 de #22 los separa para pago_recibido.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-25.md", "linea": 340, "extracto": "En `pago_recibido`, la variable de texto `{periodo}` (RF-30) y el período de la clave son el mismo dato." },
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 124, "extracto": "const vars = { ...datos, producto: this.producto };" }
+      ],
+      "firma": "spec/aviso-periodo-texto-y-clave",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-30", "RF-18"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-proveedor.test.ts › «C4 · un pago confirmado activa la cuenta con período nuevo y avisa» (clave con 2026-12, cuerpo con «diciembre de 2026»)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una Respuesta que asigna trabajo a «el bloque k» sin nombrar la RF deja la pieza en riesgo de quedar sin dueño si ninguna spec de ese bloque la toma al reescribirse.",
+      "sintoma": "La Respuesta RF-18 · P4 manda el sync de la consola «al bloque 3», que tiene RF-22, RF-23 y RF-24; ninguna de sus specs vigentes lo trae en el SÍ.",
+      "causa_raiz": "Las respuestas se escriben por pregunta y las specs se reescriben en paralelo, cada una solo con lo suyo.",
+      "solucion": "RF-18 lo manda al NO citando issue.md:25 y lo deja como P4 para que la reescritura de RF-23 lo tome.",
+      "prevencion": "Al reescribir con Respuestas, buscar en issue.md cada «bloque <k>» y confirmar que una spec de ese bloque lo tiene en su SÍ; si no, el estado debería avisarlo en tanda.md.",
+      "firma": "factory/respuesta-asignada-a-bloque-sin-rf",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": ".fabrica/tareas/22/issue.md", "linea": 25, "extracto": "Se construye en el bloque 3 con la misma función por empresa que usa la tarea `cobros`." }],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_tomada",
+      "resumen": "planProximo y su paso en aplicar (Respuesta RF-20 · P1, «nacen en el bloque 1») quedan en RF-18, dueña de aplicar.ts y types.ts; RF-20 solo lo escribe al contratar.",
+      "evidencia": [{ "ruta": ".fabrica/tareas/22/issue.md", "linea": 31, "extracto": "`Suscripcion.planProximo?` y ese paso de `aplicar` nacen en el bloque 1 y RF-24 los reutiliza." }],
+      "firma": "spec/plan-proximo-en-aplicar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-20", "RF-24"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-proveedor.test.ts › «C15 · el pago abre el plan próximo y el aviso lo nombra»",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "regla_aplicada",
+      "resumen": "La skill reglas-proyecto manda las pruebas del núcleo a capabase_core/test/ y gana sobre los tests co-ubicados de spec-factory.",
+      "evidencia": [{ "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "extracto": "capabase_core/test/cobro-proveedor.test.ts · capabase_core/test/cobro-contrato.test.ts" }],
+      "firma": "tests/nucleo-en-carpeta-test",
+      "alcance": "proyecto",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

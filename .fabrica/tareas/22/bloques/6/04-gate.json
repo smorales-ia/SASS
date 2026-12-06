@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "b719b1b32ccd2f8cd7f1573236a06503be016bc7",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico con tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: nicho_generico y nicho_juridico con eslint sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: capabase_core 681/681 pruebas en 46 archivos; capausuario_nicho_juridico 4/4 en 3 archivos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pass, 26 skipped, 0 fail" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Avisos (no cuentan): tamaño de CLAUDE.md y de agentes de la fábrica, excepciones de la llave de tanda (ADR citados inexistentes)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha e0eda7ea98033e9a); 113 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build terminó con código 0 (nicho_juridico y nicho_generico compilados; rutas listadas en el log)" }
+  ],
+  "fecha": "2026-12-06T19:25:00Z"
+}

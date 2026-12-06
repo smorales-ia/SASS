@@ -23,6 +23,9 @@ export interface SesionValida {
   soporte?: SoporteSesion;
 }
 
+/** Una sesión vencida se borra (tarea `limpieza`, RF-28) cuando venció hace más de este plazo */
+const VENCIDA_BORRABLE_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** Duración fija de una sesión de soporte: 30 minutos que no se renuevan (RF-17) */
 export const SESION_SOPORTE_MS = 30 * 60 * 1000;
 
@@ -147,6 +150,17 @@ export class Sesiones {
   /** Borra todos los registros de sesión de una empresa (baja de la empresa) */
   async borrarDeEmpresa(oid: string): Promise<void> {
     for (const r of await this.col.find({ oid })) await this.col.remove(r.id);
+  }
+
+  /**
+   * Tarea `limpieza` (RF-28): borra las sesiones vencidas hace más de 30 días (`expira` < `ahora` − 30 días), revocadas
+   * o no; devuelve cuántas borró
+   */
+  async borrarVencidas(ahora: Date): Promise<number> {
+    const limite = ahora.getTime() - VENCIDA_BORRABLE_MS;
+    let n = 0;
+    for (const r of await this.col.find((x) => new Date(x.expira).getTime() < limite)) if (await this.col.remove(r.id)) n++;
+    return n;
   }
 
   private async marcar(id: string): Promise<void> {

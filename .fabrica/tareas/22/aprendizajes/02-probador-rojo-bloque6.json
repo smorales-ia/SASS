@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T19:20:00Z",
+  "paso": "pruebas-bloque6",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "INT-1 C1..C15", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "doble de fetch, firma y mundo", "util": "si" },
+      { "ruta": "capabase_core/test/muestra.test.ts", "seccion": "pack con muestras", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una spec de integración con cookies del registro falla por sesión vencida (14 días) cuando el reloj simulado avanza semanas: hay que volver a entrar.",
+      "sintoma": "C3 usa el reloj hasta 46 días después del registro y C12 llega a los 15; la cookie A1 del registro daría 401.",
+      "causa_raiz": "La sesión dura 14 días (`sessionDays`) y `sesiones.ts` la valida contra `Date.now()`, que el reloj simulado mueve.",
+      "solucion": "Ayudante `sesion()` que hace `POST auth/login` si la cookie guardada tiene más de 5 días de reloj simulado.",
+      "prevencion": "Al escribir specs con reloj que avanza, indicar que las sesiones se renuevan por login y no se reutilizan las del registro.",
+      "firma": "tests/sesion-vence-con-reloj-simulado",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 33, "extracto": "const vigente = (r, ahora) => !r.revocada && new Date(r.expira).getTime() > ahora;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Los 14 casos de integración pasan sin rojo porque los bloques 1 a 5 ya conectaron todo; una spec de integración de cierre de tanda no produce rojo.",
+      "sintoma": "pnpm --filter @capabase/core exec vitest run integracion-cobro integracion-bienvenida: 2 archivos, 14 pasados.",
+      "causa_raiz": "INT-1 solo prueba piezas ya construidas y sus filas de código son condicionales.",
+      "solucion": "Reportar en 02-pruebas.md que no hay rojo y que las filas condicionales de §4 no se usan.",
+      "prevencion": "El flujo rojo-primero debería marcar el bloque de integración como «sin rojo esperado» para no confundirlo con un mock mal armado.",
+      "firma": "factory/bloque-integracion-sin-rojo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run integracion-cobro integracion-bienvenida", "extracto": "Test Files  2 passed (2) · Tests  14 passed (14)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

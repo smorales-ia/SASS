@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "56e933a4ab9c93bc59e9c67a218aaaefc4e8e6a3",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico." },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en 3 de 4 proyectos del workspace (generico y juridico en el log). Sin errores." },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 592/592 en 40 archivos; capausuario_nicho_juridico 3/3 en 2 archivos. TZ=UTC. Sin fallos." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 924, fail 0, skipped 26, cancelled 0." },
+    { "nombre": "brain:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 11 avisos (todos [tamano]: 61-62 líneas en .claude/agents/*.md, máximo 60)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha e0eda7ea98033e9a)." },
+    { "nombre": "build", "ok": true, "resumen": "next build de las dos apps terminó sin error (Done en capausuario_nicho_generico y capausuario_nicho_juridico)." }
+  ],
+  "fecha": "2026-12-06T17:30:00Z"
+}

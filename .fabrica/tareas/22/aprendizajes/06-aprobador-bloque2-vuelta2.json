@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T17:00:00Z",
+  "paso": "aprobacion-bloque-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 63-67 y 171-182", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "patron_exitoso",
+      "resumen": "Un pendiente con la constante, el lugar exacto, el texto del error y el grep de verificación se cerró en una vuelta sin desvíos ni tests nuevos.",
+      "sintoma": "Vuelta 2 del bloque 2: el constructor tocó solo handler.ts (constante + corte antes de req.text()), gate verde en el sha probado y los dos revisores aprobaron solo con bajas.",
+      "causa_raiz": "El pendiente de la vuelta 1 traía qué escribir, dónde, qué no usar (exigirLargo) y cómo verificarlo; además prohibía tocar tests y salir de §4.",
+      "solucion": "Aprobar con los Cn C1..C27 ya cubiertos en cobro-mercadopago.test.ts y el cambio de la vuelta visible en el diff.",
+      "prevencion": "Mantener pendientes con el literal, la línea y el grep; cuando el arreglo deja una prueba sin escribir por el candado, el revisor lo anota como baja y el aprobador la lleva a «Pendientes» del PR.",
+      "firma": "factory/pendiente-preciso-cierra-en-una-vuelta",
+      "alcance": "factory",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-21"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 177, "extracto": "if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(400, \"La notificación es demasiado grande\");" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"TOPE_NOTIFICACION\" capabase_core/src/api/handler.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

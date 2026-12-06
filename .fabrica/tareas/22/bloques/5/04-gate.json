@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "79ef1d9f01de4487bb16a3ab3518eb727fd1292b",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico (capabase_core sin script de lint)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core vitest: 667/667 en 44 archivos; capausuario_nicho_juridico: 4/4 en 3 archivos." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test (.claude/hooks/*.check.mjs y scripts/fabrica/*.check.mjs): 924 pass, 0 fail, 26 skipped de 950." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: 0 errores, 159 avisos (adr-salto, tamano, excepcion-nucleo; van al resumen)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha e0eda7ea98033e9a); 113 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build (sin TZ): capabase_core tsc sin errores; capausuario_nicho_generico y capausuario_nicho_juridico (next build) terminan en Done." }
+  ],
+  "fecha": "2026-12-06T19:00:00Z"
+}

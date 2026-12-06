@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "9b923c9c9416b1d44765680edd54450164f16607",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico (3 de 4 proyectos del workspace)" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico; sin errores en el resto del workspace" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 36 archivos, 510/510 pruebas; capausuario_nicho_juridico 2 archivos, 3/3 pruebas; 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 931 pruebas, 905 ok, 26 omitidas (skipped), 0 fallos" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0) · AVISOS (159); solo cuentan los errores" },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build sin errores: capausuario_nicho_generico (10/10 páginas) y capausuario_nicho_juridico (12/12 páginas); Compiled successfully" }
+  ],
+  "fecha": "2026-12-06T16:00:00Z"
+}

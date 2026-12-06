@@ -16,6 +16,7 @@ import { INVITACION_VENCIDA, type TokenGuardado, consumeToken, createToken, list
 import type { Store } from "../store/store";
 import type { DatosInvitacion, Invitacion, Org, PublicUser, Role, Session, User } from "../types";
 import { HttpError, newId, nowIso } from "../util/misc";
+import { sinPerfil } from "./facturacion";
 import { enviarEnlaceRecuperacion } from "./recuperacion";
 
 const ROLES: Role[] = ["admin", "editor", "lector"];
@@ -104,7 +105,7 @@ export class Invitaciones {
     const nombre = (typeof input?.name === "string" ? input.name.trim() : "") || usada.nombre || usada.email.split("@")[0];
     const user: User = { id: newId("usr_"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, passwordHash, createdAt: nowIso(), correoVerificado: true };
     await this.users.insert(user);
-    return { token: await this.o.sesiones.crear(user, origen), session: { user: this.o.publico(user), org } };
+    return { token: await this.o.sesiones.crear(user, origen), session: { user: this.o.publico(user), org: sinPerfil(org) } };
   }
 
   /** `POST team/:id/reset-link`: envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo */

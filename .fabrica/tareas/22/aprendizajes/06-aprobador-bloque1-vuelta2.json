@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T16:20:00Z",
+  "paso": "aprobacion-bloque-1",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§5 de RF-18, RF-19 y RF-20 (lista de Cn)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los dos pendientes de la vuelta 1 eran de pruebas con el prefijo [probador-rojo]; el probador los corrigió sin que el constructor tocara código y la vuelta 2 cerró en verde.",
+      "sintoma": "Vuelta 2 sin cambios de código: solo e625c00 (dos líneas de prueba) y el gate repetido sobre 9b923c9.",
+      "causa_raiz": "La decisión con la Spec en la mano separó el pendiente del test del pendiente del código.",
+      "solucion": "Prefijo [probador-rojo] en 06-aprobacion.json de la vuelta 1.",
+      "prevencion": "Cuando el constructor no puede tocar el test y el código ya cumple la Spec, el pendiente va con [probador-rojo].",
+      "firma": "aprobador/pendiente-probador-rojo-sin-tocar-codigo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-024"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-manual.test.ts", "linea": 259, "extracto": "w.enviar.mockClear();" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 497, "extracto": "\"POST cobro/:proveedor/notificacion\", \"GET cobro/:proveedor/vuelta\", \"POST cobro/:proveedor/vuelta\"," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat 9b4fc68 a68d4e9 -- capabase_core/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

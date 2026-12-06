@@ -512,6 +512,17 @@ export const pack: Pack = {
       },
     },
   ],
+  // Trabajo de muestra (RF-32): la escritura con los documentos ficticios de `muestras/`; el borrador de notaría (cotejo)
+  // y las inscripciones del Conservador (informe final) quedan fuera
+  muestras: {
+    templateId: "escritura",
+    files: [
+      "ODE ejemplo - Rojas Muñoz.xlsx",
+      "Hoja resumen ejemplo - Rojas Muñoz.pdf",
+      "Resolución subsidio ejemplo - Rojas Muñoz.pdf",
+      "Anexo 1 - Productos conexos ejemplo.pdf",
+    ].map((nombre) => path.join(process.cwd(), "muestras", "Operación de ejemplo", nombre)),
+  },
   compare: [
     {
       id: "visto-bueno",

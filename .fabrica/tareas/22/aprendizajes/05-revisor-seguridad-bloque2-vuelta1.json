@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 22,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T16:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§3 SÍ/NO · §5 C10-C13, C22-C25 · §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/bloques/1/05-rev-seguridad.json", "seccion": "hallazgo baja handler.ts:164 (cuerpo sin tope, «la paga el bloque 2»)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler · §Sentry · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué regla del proyecto fija cómo se protege una ruta pública de webhook (tope de cuerpo, orden firma→cuerpo, límite por IP)? El prompt manda leer «el archivo de docs/brain/reglas/ de la capa de servidor», pero docs/brain/reglas/ solo tiene comandos.md.",
+        "donde_busco": ["docs/brain/reglas/", "capabase_core/CLAUDE.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "El patrón vive solo en el código: handler.ts `exigirLargo` (línea 70) y `auth/intentos.ts`; no hay regla escrita."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La ruta pública de notificación lee el cuerpo entero sin tope antes de que el adaptador valide la firma; con Mercado Pago elegido ya está expuesta a internet.",
+      "sintoma": "handler.ts:175 `cuerpo: await req.text()` dentro de los argumentos de `procesarNotificacion`; la firma se mira después, en mercadopago.ts:197. `exigirLargo` existe en la línea 70 y lo usan las otras rutas que leen cuerpos.",
+      "causa_raiz": "El adaptador recibe el cuerpo por contrato (`NotificacionCobro.cuerpo`) aunque Mercado Pago no lo use; el handler lo lee sin mirar `content-length`.",
+      "solucion": "Cortar por `content-length` con un tope chico (64 KiB) antes de `req.text()` en la acción de la notificación.",
+      "prevencion": "Toda ruta pública que lee un cuerpo lo acota por `content-length` antes de leerlo, y la validación de firma va antes de cualquier lectura costosa.",
+      "firma": "api/webhook-cuerpo-sin-tope",
+      "alcance": "proyecto",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-21", "RF-18"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 175, "extracto": "const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo: await req.text() });" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 70, "extracto": "function exigirLargo(req: Request, maxBytes: number): void {" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 196, "extracto": "async procesarNotificacion(n) { const dataId = exigirFirma(n); const topico = n.query?.type ?? n.query?.topic ?? \"\";" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/api.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'req.text()' capabase_core/src/api/handler.ts: cada aparición en una ruta de `publicas` va precedida de `exigirLargo(` o de una comprobación de `content-length` en la misma acción.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un hallazgo baja que un revisor difiere «al bloque siguiente» se pierde: la spec del bloque siguiente ya estaba escrita en la fase specs y nadie lo lleva a pendientes.",
+      "sintoma": "bloques/1/05-rev-seguridad.json dice «La deuda la paga el bloque 2 (RF-21)»; 01-spec.md del bloque 2 (compuesta de 01-spec-RF-21.md, escrita antes de construir el bloque 1) no lo menciona; 03-construccion.md del bloque 2 tampoco; el constructor modificó handler.ts sin pagarla.",
+      "causa_raiz": "Las specs de todas las RF se escriben antes de construir el primer bloque (DF-041 fase specs); los informes 05 de un bloque cerrado van a bloques/<k>/ y no alimentan la spec ni los pendientes del bloque siguiente.",
+      "solucion": "Esta vuelta lo sube a media con evidencia para que el aprobador lo decida.",
+      "prevencion": "En una tanda, el aprobador (o el estado al cerrar un bloque) copia a tanda.md los hallazgos baja que un revisor difiere a otro bloque, y el constructor del bloque destino los lee como pendientes.",
+      "firma": "factory/tanda-hallazgo-diferido-se-pierde",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/bloques/1/05-rev-seguridad.json", "linea": 9, "extracto": "La deuda la paga el bloque 2 (RF-21), cuando la ruta empiece a leer cuerpos de internet sin sesión." },
+        { "ruta": ".fabrica/tareas/22/03-construccion.md", "linea": 44, "extracto": "## Pendientes del aprobador (vuelta 2 o 3)\n- No aplica (vuelta 1)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/decisiones/DF-043-cierre-de-una-tanda.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Una vuelta pública de pasarela que consulta al proveedor convierte al servidor en disparador de llamadas salientes con el token de la plataforma para cualquier visitante sin límite por IP.",
+      "sintoma": "handler.ts:122-129 `vueltaDePago` llama `procesarVuelta(query)` para cualquier petición sin sesión; mercadopago.ts:204-208 hace `GET /preapproval/{id}` por cada visita.",
+      "causa_raiz": "La spec RF-21 pide que la vuelta consulte y aplique; no fija límite de intentos ni dice qué aporta la consulta que la notificación no traiga.",
+      "prevencion": "Si una ruta pública hace una llamada saliente con credencial, lleva tope por IP o se diseña sin la llamada.",
+      "firma": "api/vuelta-publica-llamada-saliente",
+      "alcance": "plataforma:mercadopago",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 126, "extracto": "await app.cobro.aplicar(proveedor.id, await proveedor.procesarVuelta(Object.fromEntries(url.searchParams)));" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 208, "extracto": "return eventosDeSuscripcion(await suscripcion(id));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Secretos del adaptador solo en el cierre, nunca en propiedades, y pruebas que serializan el objeto y revisan la consola: el patrón de stack-app §Doppler evitó cualquier fuga en este bloque.",
+      "firma": "secretos/adaptador-cierre-y-prueba-de-serializacion",
+      "alcance": "plataforma:doppler",
+      "reglas_relacionadas": ["RF-21"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 91, "extracto": "function cobroMercadoPago(c: ConfigMP): ProveedorCobro {  // token y secreto solo en `c`, el objeto devuelto no los expone" },
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 632, "extracto": "it(\"C25 · el adaptador no muestra sus secretos\" … JSON.stringify(a), inspect(a, { depth: 10, showHidden: true })" },
+        { "comando": "git diff 6f470af3..HEAD -- capabase_core | grep -nE '^\\+.*(Bearer|x-api-key)'", "extracto": "solo `Bearer ${c.token}` (variable) y `Bearer ${TOKEN}` (valor inventado obvio de prueba)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Cada adaptador externo nuevo trae un test que serializa el objeto con JSON.stringify e inspect(showHidden) y afirma que no contiene los valores de prueba del token y del secreto.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "puntero_roto",
+      "resumen": "El prompt del revisor manda leer la regla de la capa de servidor en docs/brain/reglas/, pero en este proyecto esa carpeta solo tiene comandos.md: no hay regla escrita.",
+      "firma": "brain/regla-capa-servidor-ausente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "ls docs/brain/reglas/", "extracto": "comandos.md" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/api.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

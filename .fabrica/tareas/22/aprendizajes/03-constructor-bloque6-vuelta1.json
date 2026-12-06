@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T19:20:00Z",
+  "paso": "construccion-bloque-6",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Observación (por qué no hay rojo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§4 Archivos a tocar (filas condicionales) y C15", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En el bloque de integración de una tanda, con filas de §4 marcadas «solo si un criterio falla», el constructor mide primero los casos y la suite completa en ese turno; si todo pasa, no toca ninguna fila condicional y lo deja escrito por fila en el informe.",
+      "causa_raiz": "La spec INT-1 lista tres archivos de código (rutas.ts, tareas.ts, contratar.ts) que subirían el riesgo y el diff sin necesidad; el informe del probador decía que los 14 casos pasaban, pero un informe ajeno solo orienta (FA-111).",
+      "solucion": "Corridos los 14 casos, el comando de C8, la suite del núcleo, la del jurídico y el typecheck; las tres filas condicionales quedan «sin cambios» con el criterio que lo prueba.",
+      "firma": "factory/integracion-filas-condicionales-se-miden-no-se-tocan",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run integracion-cobro integracion-bienvenida", "extracto": "Test Files 2 passed (2) · Tests 14 passed (14)" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 46 passed (46) · Tests 681 passed (681)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Para afirmar que la salida de vitest «trae» archivos concretos sin el reporter verbose, se compara el total de archivos corridos con el listado de test/*.test.ts y se corren aparte los nombrados (FA-02, FA-141).",
+      "causa_raiz": "El reporter por omisión de vitest solo imprime el resumen; C15 pide que cinco archivos nombrados estén en la salida sin «failed».",
+      "solucion": "ls test/*.test.ts = 46 = Test Files 46 passed, y los cinco archivos existen; además se corrieron integracion-cuentas, integracion-consola y aislamiento por separado (39 pasados).",
+      "firma": "tests/vitest-resumen-no-lista-archivos",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "ls capabase_core/test/*.test.ts | wc -l", "extracto": "46" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
