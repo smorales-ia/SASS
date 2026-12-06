@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "c60c3610038fdbcd6e27eedf379b4b80b0180ab4",
+  "ok": true,
+  "sha": "56e933a4ab9c93bc59e9c67a218aaaefc4e8e6a3",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0" },
-    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: exit 0, sin errores" },
-    { "nombre": "test", "ok": false, "resumen": "591/592 tests (1 falla, 39/40 archivos); falla C7 en capabase_core/test/historial-cobros.test.ts:194: AssertionError «editor account/payments»: el cuerpo 403 se lee como latin1 y llega «acciÃ³n» en vez de «acción»" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "950 pruebas: 924 pass, 0 fail, 26 skipped" },
-    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check: exit 0" },
-    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check: exit 0" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build: exit 0, ambos nichos compilan" }
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico." },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en 3 de 4 proyectos del workspace (generico y juridico en el log). Sin errores." },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 592/592 en 40 archivos; capausuario_nicho_juridico 3/3 en 2 archivos. TZ=UTC. Sin fallos." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 924, fail 0, skipped 26, cancelled 0." },
+    { "nombre": "brain:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 11 avisos (todos [tamano]: 61-62 líneas en .claude/agents/*.md, máximo 60)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha e0eda7ea98033e9a)." },
+    { "nombre": "build", "ok": true, "resumen": "next build de las dos apps terminó sin error (Done en capausuario_nicho_generico y capausuario_nicho_juridico)." }
   ],
-  "fecha": "2026-12-06T17:25:00Z"
+  "fecha": "2026-12-06T17:30:00Z"
 }
