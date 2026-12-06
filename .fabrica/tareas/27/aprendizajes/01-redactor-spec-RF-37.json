@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T23:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-31…RF-39, RN-06", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-06, §1.8 RF-31/RF-32, §1.9", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §11, §13, §14", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§1 prompt base, §3 grupo bienvenida", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/", "util": "si" },
+      { "ruta": "capabase_core/src/bienvenida/estado.ts", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "seccion": "§8 Fuera de la Spec", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo sabe la interfaz que es «la primera vez que entra el admin» (RF-37)?",
+        "donde_busco": ["Spec §1.9 RF-37", "capa_estructura_sass/01-diseno-construccion.md §11", "capabase_core/src/bienvenida/estado.ts", "capa_estructura_sass/v0/bienvenida"],
+        "respuesta_hallada_en": "Ninguna fuente lo dice; supuesto con User.lastLoginAt (solo lo escribe login, engine/capabase.ts:402-404) y una marca en localStorage"
+      },
+      {
+        "pregunta": "¿La interfaz puede saber si el pack tiene documentos de muestra antes de llamar a sample-job?",
+        "donde_busco": ["capabase_core/src/types.ts PackInfo", "Spec RF-32"],
+        "respuesta_hallada_en": "No: types.ts:265-269 «No sale en PackInfo»; la Spec RF-32 resuelve con el 404"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-37 pide el asistente «la primera vez que entra el admin» y ni la Spec ni la API de RF-31 dicen cómo se reconoce esa primera vez.",
+      "sintoma": "La spec de RF-37 tuvo que suponer lastLoginAt ausente + marca en localStorage (S1, P1).",
+      "causa_raiz": "Spec §1.9 RF-37 nombra el momento sin regla; GET onboarding no trae un campo para ello (#22 lo dejó Fuera de la Spec).",
+      "firma": "spec/bienvenida-primera-vez",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-37", "RF-31"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 138 },
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "linea": 254, "extracto": "Mostrar el asistente solo «la primera vez que entra el admin» (RF-37): la API de RF-31 no trae un campo que lo diga." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los textos de la v0 de bienvenida usan «Primer {jobNoun}» y «Crear un {jobNoun}»: con «operación» (jurídico) salen con error de género.",
+      "causa_raiz": "PackBranding.jobNoun no trae género y la v0 escribe artículo y adjetivo masculinos fijos.",
+      "firma": "ui/jobnoun-genero",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-06", "RF-37"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/asistente-bienvenida.tsx", "linea": 84, "extracto": "const etiquetas = [\"Empresa\", \"Equipo\", `Primer ${jobNoun}`, \"Listo\"]" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 305, "extracto": "jobNoun: { singular: \"operación\", plural: \"operaciones\" }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnE 'Primer \\$\\{|un \\$\\{jobNoun' capa_estructura_sass/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La v0 muestra un paso «Omitido» en la lista de bienvenida, pero RF-31 cuenta el equipo omitido como hecho y la API no los distingue.",
+      "firma": "spec/bienvenida-omitido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31", "RF-37"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/bienvenida/estado.ts", "linea": 75, "extracto": "const equipo = !!b.equipoHecho || !!b.equipoOmitido || (await equipoPorDatos(store, orgId));" },
+        { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/lista-bienvenida.tsx", "linea": 178 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, las specs de bloques posteriores dependen de nombres y rutas que fija la spec base aún no escrita (paquete, primitivas, montaje).",
+      "sintoma": "RF-37 tuvo que listar src/ui/* y src/comun/* como «crear solo si falta» y dejar el contrato de montaje como P5 para INT-1.",
+      "causa_raiz": "El director lanza las specs de una tanda en paralelo o sin orden; la del bloque base (RF-34/RF-35) define rutas que las demás necesitan en §4.",
+      "solucion": "Escribir primero la spec del bloque base y pasarla como hermana a las demás, o que la recepción fije la estructura de carpetas del paquete.",
+      "firma": "factory/tanda-orden-specs",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/tanda.md", "linea": 24, "extracto": "| RF-34 | 1 | falta | — |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

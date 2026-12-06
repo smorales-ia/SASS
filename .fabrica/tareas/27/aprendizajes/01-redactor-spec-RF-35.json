@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T23:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-35, §1.9", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 (líneas 131–144)", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§13", "util": "si" },
+      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4 Tanda C", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "scripts/nuevo-nicho.mjs", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se monta en el bloque 1 una ruta cuya pantalla se construye en los bloques 2–8?",
+        "donde_busco": ["Spec §1.9", "capa_estructura_sass/01-diseno-construccion.md §13", "00-recepcion.md §Bloques"],
+        "respuesta_hallada_en": "No está escrito: la spec fija módulos de punto de montaje en capa_estructura_sass/src/rutas y src/marco (S1, S2)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "RF-35 (montaje) va en el bloque base pero monta pantallas de los bloques 2-8: se fijan módulos punto de montaje en el paquete",
+      "sintoma": "Re-exportar rutas y piezas que aún no existen rompe el typecheck del bloque 1.",
+      "causa_raiz": "El orden de bloques pone el montaje antes que las pantallas que monta.",
+      "solucion": "src/rutas/<módulo>.tsx y src/marco/* con cuerpo provisorio sin texto; los criterios prueban solo el cableado, no el cuerpo.",
+      "prevencion": "En una tanda con un bloque de montaje base, la spec del montaje fija la convención de rutas de archivo para los bloques siguientes.",
+      "firma": "spec/tanda-montaje-antes-de-pantallas",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/00-recepcion.md", "extracto": "| 1 | paquete y montaje | RF-34, RF-35 | sí |" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "extracto": "S1 y S2" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice a dónde redirige el middleware sin sesión ni cómo se protege /plataforma con la cookie de operador",
+      "sintoma": "RF-35 pide «agregan las rutas con sesión al matcher» sin distinguir sesión de usuario y de operador; hoy el jurídico redirige todo a /.",
+      "solucion": "La spec mantiene / y deja /plataforma fuera del redirect de usuario; P1 y P2 sin bloqueo.",
+      "firma": "spec/matcher-sesion-operador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-41"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 136 },
+        { "ruta": "capausuario_nicho_juridico/middleware.ts", "linea": 20 },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 65 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "nuevo-nicho.mjs deja sessionCookieName(\"generico\") en el middleware del nicho nuevo: su matcher nunca dejaría pasar",
+      "firma": "spec/nuevo-nicho-cookie-copiada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 28 },
+        { "ruta": "capausuario_nicho_generico/middleware.ts", "linea": 5 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node --test scripts/nuevo-nicho.test.mjs (C12 de la spec RF-35)",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

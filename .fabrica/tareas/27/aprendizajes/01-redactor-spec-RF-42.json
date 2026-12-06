@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T23:55:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-34…RF-42 (líneas 131-143), RN-06/RN-07 (37-38), RF-10 (65), RF-20 (85)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-10, RF-12, RF-20, RN-05, RN-07", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/publico/lib/formato.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§1 prompt base y §8 grupo publico", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "estructura (60-77), §7.1, §13", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "líneas 19-25", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding, PackInfo, Plan", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, frenos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿A dónde lleva «Contactar» en /precios para un plan sin precio?",
+        "donde_busco": ["Spec §1.9 RF-42", "Spec RN-07", "04-prompts-v0.md §8", "01-diseno-construccion.md §7.1 y §13.2", "capabase_core/src/types.ts PackBranding"],
+        "respuesta_hallada_en": "Ninguna fuente da el destino; v0 lo deja en una prop hrefContacto. La spec supone /crear-cuenta (RN-07 + RF-20)"
+      },
+      {
+        "pregunta": "¿De dónde saca /precios los días de prueba de la bajada de v0?",
+        "donde_busco": ["capabase_core/src/api/rutas.ts", "capabase_core/src/plataforma/suscripciones.ts", "Spec RF-10, RF-11"],
+        "respuesta_hallada_en": "Solo CAPABASE_DIAS_PRUEBA en el servidor; ninguna ruta pública lo entrega"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-42 pide el botón «Contactar» para un plan sin precio pero ni la Spec ni el pack dicen a dónde lleva; no hay página ni correo de contacto.",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 143, "extracto": "botón «Crear cuenta» o «Contactar», según v0/publico" },
+        { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/pagina-precios.tsx", "linea": 20, "extracto": "hrefContacto: string;" }
+      ],
+      "firma": "spec/destino-contactar-precios",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-42", "RN-07", "RF-20"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La bajada de v0 en /precios usa los días de prueba, que RN-07 obliga a tener como dato y ninguna ruta pública entrega; misma pregunta que RF-36 P2.",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/pagina-precios.tsx", "linea": 68, "extracto": "Empieza con {diasPrueba} {textoDias} de prueba con todas las funciones" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 24, "extracto": "process.env.CAPABASE_DIAS_PRUEBA" }
+      ],
+      "firma": "spec/dias-prueba-sin-ruta-publica",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de diasPrueba|DIAS_PRUEBA en capabase_core/src/api/",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RN-07", "RF-42", "RF-36"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "El pie de v0/publico tiene aria-label «Información legal», que choca con el guarda de rubro de RF-34 (\\blegal): al adaptar v0 hay que pasar ese grep antes de copiar.",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/pie-publico.tsx", "linea": 17, "extracto": "<nav aria-label=\"Información legal\">" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "linea": 173, "extracto": "C13 … `\\blegal` … cero coincidencias" }
+      ],
+      "firma": "ui/v0-choca-guarda-rubro",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rniE '\\blegal' capa_estructura_sass/v0/*/components/estructura",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["ADR-045", "RF-34"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "Las specs hermanas de la tanda no comparten convención: RF-36 crea app/acceso/<x>/page.tsx y RF-35 app/acceso/[...ruta]/page.tsx; RF-36 usa src/comun/, RF-39 src/componentes/comun/ con jsdom, y RF-34 fija entorno node sin Testing Library.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 103, "extracto": "capausuario_nicho_generico/app/acceso/[...ruta]/page.tsx | crear" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 123, "extracto": "capausuario_nicho_generico/app/acceso/verificar/page.tsx | crear" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "linea": 208, "extracto": "S3 · Las pruebas corren en el entorno node de vitest con react-dom/server, sin jsdom ni Testing Library" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 296, "extracto": "configuración de vitest con jsdom y Testing Library" }
+      ],
+      "firma": "factory/tanda-specs-paralelas-sin-convencion-comun",
+      "alcance": "factory",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["DF-041", "DF-043"]
+    }
+  ]
+}

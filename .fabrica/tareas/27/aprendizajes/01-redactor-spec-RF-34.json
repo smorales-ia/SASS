@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T23:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-06 y §1.9 RF-34", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§13", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§1 prompt base", "util": "si" },
+      { "ruta": "capa_estructura_sass/README.md", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/app/globals.css", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/globals.css", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla de patrones alto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué términos cuenta el grep de «términos de rubro» que exige ADR-045?",
+        "donde_busco": ["docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "capa_estructura_sass/02-plan-construccion-tandas.md", "docs/brain/"],
+        "respuesta_hallada_en": "Ninguna lista: solo «nada legal, médico, inmobiliario» en capa_estructura_sass/04-prompts-v0.md §1; la spec fija una lista mínima como supuesto S4"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-34 dice «solo» 10 variables de tema; el prompt base de v0 usa además las parejas -foreground, --input y --ring. La spec toma la lista cerrada.",
+      "sintoma": "Las primitivas de v0 usan text-primary-foreground, text-destructive-foreground, ring-ring y border-input, que la lista literal de RF-34 no incluye.",
+      "causa_raiz": "La Spec abrevia la lista de variables y el prompt de v0 trae el juego completo de shadcn; ninguna fuente dice si la lista es exhaustiva.",
+      "solucion": "Supuesto S1 (lista cerrada) con respaldo medido: --destructive-foreground no existe en ningún nicho y --warning-foreground/--success-foreground no existen en el jurídico. Pregunta P1 no bloqueante.",
+      "firma": "spec/variables-tema-lista-cerrada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34", "ADR-045"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 135, "extracto": "primitivas propias en `src/ui/` que usan solo las variables CSS de tema (`--background`, … `--radius`)" },
+        { "ruta": "capa_estructura_sass/04-prompts-v0.md", "linea": 26, "extracto": "TEMA (obligatorio usar solo estas variables…) incluye --primary-foreground, --input, --ring, --destructive-foreground" },
+        { "ruta": "capa_estructura_sass/v0/acceso/components/ui/button.tsx", "linea": 15, "extracto": "destructive: \"bg-destructive text-destructive-foreground …\"" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capa_estructura_sass/src/ui/primitivas.test.tsx › C9 y C10 (verificador de colores con la lista cerrada)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "ADR-045 y la tanda C exigen el grep de términos de rubro en cero, pero ninguna fuente fija qué términos cuenta.",
+      "firma": "spec/grep-terminos-rubro-sin-lista",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045", "RF-34"],
+      "evidencia": [
+        { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "linea": 22, "extracto": "Ningún término de rubro … el PR que integra el diseño deja el `grep` en cero como evidencia" },
+        { "ruta": "capa_estructura_sass/04-prompts-v0.md", "linea": 54, "extracto": "Ningún término de un rubro (nada legal, médico, inmobiliario, etc.)" }
+      ],
+      "destino_sugerido": "adr",
+      "destino_ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Una lista de términos en el ADR o en una RO que la prueba C13 de capa_estructura_sass/src/paquete.test.ts lea tal cual.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda el auditor juzga todas las specs contra el código final: un criterio de un bloque base no puede decir «exactamente estos archivos» si otro bloque puede sumar más.",
+      "sintoma": "Un criterio «src/ui trae las 22 primitivas y ninguna más» habría fallado en la auditoría si RF-41 suma input-otp.",
+      "solucion": "Los criterios del bloque base se escriben como mínimos o como reglas que valen para lo que agreguen los bloques siguientes (C8, C9, C11).",
+      "firma": "spec/tanda-criterio-cerrado-choca-con-bloques",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "extracto": "Riesgo y auditoría van una sola vez, sobre toda la tanda." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

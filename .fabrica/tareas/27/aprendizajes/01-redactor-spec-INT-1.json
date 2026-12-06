@@ -1,0 +1,102 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T00:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9, RF-34…RF-42", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 (líneas 131-144)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-37.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-40.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-41.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "cabecera y §1-§2 (forma de una INT-1)", "util": "parcial" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding, PackInfo, EstadoCuenta, MotivoSuspension", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo recibe una ruta común re-exportada (RF-35) los valores propios de cada nicho, como el inicio y el nuevo trabajo?",
+        "donde_busco": ["Spec §1.9 RF-35", "capabase_core/src/types.ts PackBranding y PackInfo", "01-spec-RF-35.md S2", "01-spec-RF-37.md P5"],
+        "respuesta_hallada_en": "En ninguna fuente: PackInfo no los trae; la spec INT-1 los hace pasar por la página del nicho (S3) y pregunta P1 sin bloqueo"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "Las specs de la tanda C se contradicen sobre el archivo de página del nicho: RF-35 C5 exige re-export literal, RF-36 C27 y RF-38 C31 exigen otros textos",
+      "sintoma": "Un mismo archivo no puede ser `export { default } from \"@capabase/estructura/rutas/<módulo>\"` y a la vez contener \"/dashboard\" (RF-36 C27) o \"@capabase/estructura/configuracion\" (RF-38 C31); el test de RF-35 C5 queda en el bloque 1 cerrado y pondrá en rojo el bloque 2 o el 4.",
+      "causa_raiz": "Cada spec de la tanda se escribió en paralelo; RF-35 fijó el contrato de montaje (S2) y RF-36, RF-37 y RF-38 no lo leyeron o lo reinterpretaron para pasar valores del nicho.",
+      "solucion": "INT-1 escribe sus criterios de navegación sin depender de la forma del archivo (regla de ruta y especificadores resueltos con exports) y deja P1 con una propuesta de lectura de RF-35 C5 y RF-38 C31.",
+      "prevencion": "En la fase specs de una tanda, la spec del bloque base fija el contrato de montaje con los valores por nicho, y cada spec posterior cita ese criterio antes de crear o cambiar un archivo de página.",
+      "firma": "spec/tanda-contrato-de-montaje",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-35", "RF-36", "RF-38"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 164 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 297 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "linea": 298 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Las uniones entre bloques de una tanda (marco alrededor de Plan, bienvenida en su punto de montaje) quedan sin dueño: cada spec se las deja a la otra",
+      "sintoma": "RF-38 NO deja la sección Plan a RF-39 y RF-39 NO deja el marco a RF-38; RF-35 deja src/rutas/bienvenida.tsx y src/marco/lista-bienvenida.tsx vacíos y RF-37 no los lista en su §4; RF-39 no lista src/rutas/configuracion-plan.tsx.",
+      "causa_raiz": "El NO de cada spec cita al hermano por la pantalla, no por el archivo que une las dos piezas.",
+      "solucion": "INT-1 toma esas uniones como «lo mínimo para unir» (§4) con criterios C4 y C5.",
+      "prevencion": "Al cerrar la fase specs, cruzar cada punto de montaje del bloque base con el §4 de las specs posteriores: el que nadie modifica es trabajo de INT-1.",
+      "firma": "spec/tanda-union-sin-dueno",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-35", "RF-37", "RF-38", "RF-39"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "linea": 65 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 72 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 229 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec RF-35 dice que los nichos re-exportan las rutas comunes, pero RF-38 mueve la privacidad actual de cada nicho (distinta en cada uno) a una ruta común",
+      "sintoma": "La página /configuracion/privacidad no puede ser un re-export puro si muestra el contenido propio de cada nicho; tampoco /bienvenida y /entrar sin los valores de inicio de cada nicho, que PackInfo no trae.",
+      "causa_raiz": "La Spec §1.9 no dice cómo una ruta común recibe lo propio de un nicho.",
+      "solucion": "INT-1 acepta las dos formas en sus criterios y pregunta P1 sin bloqueo.",
+      "firma": "spec/ruta-comun-con-datos-del-nicho",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-36", "RF-37", "RF-38"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 136 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 139 },
+        { "ruta": "capabase_core/src/types.ts", "linea": 245 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

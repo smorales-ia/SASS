@@ -1,0 +1,152 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T23:59:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.5 RF-14…RF-17, §1.9 RF-34…RF-42", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "líneas 110-140", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 353-458", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/consola.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cobros.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/bitacora.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/planes.ts", "seccion": "líneas 60-120", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "líneas 55-80, 198-201", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "líneas 1-130", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Plan, Suscripcion, Cobro, ResumenPlataforma, EmpresaResumen, DetalleEmpresa", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plataforma/components/estructura/plataforma/", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plataforma/app/demo/plataforma/_demo/demos.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§8", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "seccion": "§5 C26-C30, §6", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "línea 143", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué ruta del núcleo dice quién es el operador de la sesión (nombre y correo para el marco de la consola)?",
+        "donde_busco": ["capabase_core/src/api/rutas.ts", "Spec RF-14 y RF-16", "capabase_core/src/plataforma/operadores.ts"],
+        "respuesta_hallada_en": "Ninguna: solo plataforma/operators lista a todos sin marcar al de la sesión"
+      },
+      {
+        "pregunta": "¿A qué pantalla de la app lleva «Entrar como soporte»?",
+        "donde_busco": ["Spec RF-17 y RF-41", "capa_estructura_sass/01-diseno-construccion.md §8.4", "v0 demos.tsx:175"],
+        "respuesta_hallada_en": "Ninguna fuente lo dice; el módulo de ruta de RF-35 no recibe props con el inicio de cada nicho"
+      },
+      {
+        "pregunta": "¿Con qué se dibuja el QR del alta si el núcleo solo entrega otpauth?",
+        "donde_busco": ["pnpm-lock.yaml", "Spec RF-34 (stack)", ".fabrica/tareas/18/01-spec-RF-14.md:143"],
+        "respuesta_hallada_en": "Sin dependencia de QR en el repo; la tanda A lo dejó a la tanda C"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La consola del v0 muestra el nombre y correo del operador y marca «(tú)», pero el núcleo no tiene ruta que identifique al operador de la sesión.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 116, "extracto": "opr(\"GET\", \"plataforma/operators\", true) (sin ruta «quién soy»)" },
+        { "ruta": "capa_estructura_sass/v0/plataforma/components/estructura/plataforma/consola-plataforma.tsx", "linea": 37, "extracto": "operador: OperadorActual" }
+      ],
+      "firma": "spec/operador-sin-ruta-quien-soy",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de \"plataforma/auth/me\" o equivalente en capabase_core/src/api/rutas.ts",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-41", "RF-14", "RF-16"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice a qué pantalla de la app lleva «Entrar como soporte»; la spec supone /avisos porque el inicio cambia por nicho.",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 77, "extracto": "RF-17 … la app muestra «Sesión de soporte de {operador}…» (sin pantalla de destino)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 420, "extracto": "sessionCookie(COOKIE, token, SOPORTE_COOKIE_S)" }
+      ],
+      "firma": "spec/destino-entrar-como-soporte",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "controlador.test.ts › C14",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-17", "RF-41", "RF-35"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El QR del alta (v0 y la tanda A) exige una dependencia nueva que el stack de RF-34 no lista; la spec la incluye y pide el OK.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "linea": 143, "extracto": "el SVG del QR (el núcleo solo entrega `otpauth`)" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 187, "extracto": "return { email: t.email, secret, otpauth };" }
+      ],
+      "firma": "spec/qr-del-alta-sin-dependencia",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "componentes.test.tsx › C20 (role=img con <svg)",
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-41", "RF-34", "RF-14"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "Textos del v0 de la consola contradicen la Spec o el núcleo: suspender «ni descargar documentos» (RN-02), enlace de 48 horas (núcleo 24), contraseña de 12 (núcleo 8) y factura solo en cobros manuales (RF-22).",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/plataforma/components/estructura/plataforma/detalle-empresa.tsx", "linea": 336, "extracto": "no podrán crear trabajos ni descargar documentos" },
+        { "ruta": "capa_estructura_sass/v0/plataforma/components/estructura/plataforma/lista-operadores.tsx", "linea": 97, "extracto": "El enlace vence en 48 horas." },
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 57, "extracto": "alta_operador: DIA_MS" },
+        { "ruta": "capa_estructura_sass/v0/plataforma/components/estructura/plataforma/alta-operador.tsx", "linea": 27, "extracto": "const MIN_PASSWORD = 12" },
+        { "ruta": "capa_estructura_sass/v0/plataforma/components/estructura/plataforma/lista-cobros.tsx", "linea": 84, "extracto": "const tieneAcciones = (c) => c.manual && c.estado !== \"anulado\"" }
+      ],
+      "firma": "v0/plataforma-textos-contra-spec",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "componentes.test.tsx › C20, C28 y C30",
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RN-02", "RF-14", "RF-22", "RF-41"]
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Las specs hermanas de la tanda C no coinciden en el entorno de pruebas del paquete: RF-34 fija node sin DOM y RF-36/RF-39 suponen jsdom con clics; RF-41 sigue al bloque base y lo avisa a INT-1.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "extracto": "S3 · Las pruebas corren en el entorno node de vitest con react-dom/server, sin jsdom ni Testing Library" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "extracto": "S1 · … archivos *.test.tsx con entorno DOM" }
+      ],
+      "firma": "factory/tanda-entorno-de-pruebas-inconsistente",
+      "alcance": "factory",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-34", "RF-36", "RF-39", "RF-41"]
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor no tenía Bash ni Edit en esta corrida: los greps de C31 no se pudieron correr antes de escribirlos (FA-16) y la spec se reescribió entera con Write.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-41.md", "extracto": "C31 · grep -rnE \"localStorage|sessionStorage|setTimeout…\"" }
+      ],
+      "firma": "plataforma:claude-code/redactor-sin-bash",
+      "alcance": "factory",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T23:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-38; §1.3 RF-04/06/07/08; §1.4 RF-11/12; §1.6 RF-19; §1.7 RF-27/RF-30", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-04…RF-33", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§13 y §14", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§4 Grupo configuracion", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion/", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "conSesion", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué es «la privacidad actual» que RF-38 manda mover a /configuracion/privacidad?",
+        "donde_busco": ["Spec §1.9", "capa_estructura_sass/01-diseno-construccion.md §13.2", "capa_estructura_sass/04-prompts-v0.md §4", "capabase_core/docs/PRIVACIDAD.md"],
+        "respuesta_hallada_en": "código de los nichos: tarjeta «Privacidad» de capausuario_nicho_generico/components/app/settings/preferences-tab.tsx y tarjetas «Privacidad en primer lugar» / «Retención de archivos» de capausuario_nicho_juridico/app/(app)/configuracion/page.tsx; exportar y dar de baja no tienen pantalla"
+      },
+      {
+        "pregunta": "¿Qué rótulo muestra cada evento en las preferencias de avisos?",
+        "donde_busco": ["Spec RF-27, RF-29, RF-30", "capabase_core/src/avisos/catalogo.ts", "capa_estructura_sass/v0/configuracion/lib/mock.ts"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija el rótulo de cada evento en Configuración › Avisos; la API solo da el id y v0 usa eventos que no existen en el catálogo",
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/preferencias.ts", "linea": 10, "extracto": "PreferenciaAviso { evento, correo, bloqueado } sin etiqueta" },
+        { "ruta": "capa_estructura_sass/v0/configuracion/lib/mock.ts", "linea": 160, "extracto": "evento: \"trabajo_terminado\" (no está en el catálogo real)" }
+      ],
+      "firma": "spec/rotulos-preferencias-avisos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-27", "RF-30", "RF-38"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-38 y RF-35 no dicen qué pasa con la página /configuracion de cada nicho ni con sus preferencias de documentos (idioma, formato, nivel)",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_generico/app/(app)/configuracion/page.tsx", "linea": 11, "extracto": "const TABS = [\"perfil\", \"equipo\", \"preferencias\"]" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 139 }
+      ],
+      "firma": "spec/configuracion-pagina-anterior",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-38"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "El v0 de configuración choca con la Spec en tres detalles: contraseña de 10 vs 8, facturación visible a un lector, seis campos obligatorios para guardar",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion/seccion-perfil.tsx", "linea": 29, "extracto": "const LARGO_MINIMO = 10;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 452, "extracto": "length < 8 → «La contraseña debe tener al menos 8 caracteres»" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 84, "extracto": "RF-19 … obligatorios para contratar … Solo admins." }
+      ],
+      "solucion": "La spec usa la Spec y el núcleo (8 caracteres, sin tarjeta para no admin, solo validar el formato) y lo anota en §6",
+      "firma": "spec/v0-contra-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-07", "RF-19", "RF-38"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n \"LARGO_MINIMO\" capa_estructura_sass/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda de pantallas, las rutas que monta RF-35 (bloque 1) dependen de páginas que nacen en bloques posteriores: cada bloque de pantalla se queda con sus rutas",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/00-recepcion.md", "linea": 25, "extracto": "| 1 | paquete y montaje | RF-34, RF-35 | sí |" }
+      ],
+      "prevencion": "La recepción podría avisar cuando el bloque base monta rutas cuyas páginas construyen otros bloques",
+      "firma": "spec/tanda-rutas-por-bloque",
+      "alcance": "factory",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

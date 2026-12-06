@@ -1,0 +1,126 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-06T23:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-34…RF-42 (líneas 131-143) y RF-10…RF-24, RN-01…RN-09", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§7, §9, §13, §14", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§4 configuracion y §5 plan", "util": "si" },
+      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4 Tanda C", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plan/app/demo/plan/_demo/demo-plan.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 132-224", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/historial.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Plan, Cuenta, Cobro, CobroHistorial", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "seccion": "§2, §6, §8", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-22.md", "seccion": "§6, §8", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué ve en Configuración → Plan una persona que no es admin?",
+        "donde_busco": ["Spec §1.9 RF-38 y RF-39", "capa_estructura_sass/04-prompts-v0.md §5", "capa_estructura_sass/01-diseno-construccion.md §13"],
+        "respuesta_hallada_en": "Solo el prompt del grupo configuracion (04-prompts-v0.md líneas 159-161) da el aviso genérico; la Spec no lo dice"
+      },
+      {
+        "pregunta": "¿Qué ruta del núcleo sirve a «Actualizar medio de pago»?",
+        "donde_busco": ["capabase_core/src/api/rutas.ts", "Spec RF-11, RF-23, RF-39", "01-diseno-construccion.md §14"],
+        "respuesta_hallada_en": "Ninguna: la franja de plataforma/cuenta.ts:46 lleva a /configuracion/plan y ahí no hay acción"
+      },
+      {
+        "pregunta": "¿Qué carpetas internas tendrá el paquete @capabase/estructura?",
+        "donde_busco": ["Spec RF-34", "01-diseno-construccion.md §13.1", "Glob capa_estructura_sass/src/**"],
+        "respuesta_hallada_en": "Solo src/ui/ está fijado; el resto lo decide la spec de RF-34 (aún no escrita)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice qué ve en Plan quien no es admin; el núcleo responde 403 en las rutas de cobro y la spec supone vista solo lectura.",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 140, "extracto": "RF-39 · Plan y facturación … según v0/plan (sin roles)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 215, "extracto": "app.requireRole(s, \"admin\")" }
+      ],
+      "firma": "spec/rol-en-pantalla-plan",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-39", "RF-38", "RF-22"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Actualizar medio de pago» aparece en la franja del núcleo y en el v0, pero no hay ruta ni campo ultimoErrorPago que lo sostenga.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/cuenta.ts", "linea": 46, "extracto": "accion: { etiqueta: \"Actualizar medio de pago\", href: PANTALLA_PLAN }" },
+        { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/plan-actual.tsx", "linea": 72, "extracto": "Actualizar medio de pago" }
+      ],
+      "firma": "spec/actualizar-medio-de-pago",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-39", "RF-23", "RF-11"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El v0 marca el plan de prueba como «Tu plan» deshabilitado, lo que impediría contratarlo; el núcleo sí lo permite.",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/selector-de-planes.tsx", "linea": 142, "extracto": "esActual ? <Button variant=\"outline\" disabled>Tu plan" },
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 39, "extracto": "if (!plan || (!plan.visible && plan.id !== sus.planId))" }
+      ],
+      "firma": "ui/plan-de-prueba-contratable",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "configuracion-plan.test.tsx › C5",
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-39", "RF-20"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "La tanda B dejó las rutas de cobro sin métodos en el SDK client.ts: la tanda de pantallas debe agregarlos y lo dice la recepción como duda.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 141, "extracto": "única coincidencia de cancel/account/plans: jobs/:id/cancel" }
+      ],
+      "firma": "spec/sdk-sin-metodos-de-backend",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de cada patrón de rutas.ts con sesión de empresa en capabase_core/src/client.ts",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-39", "ADR-034"]
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda de pantallas, la spec de un bloque no base depende de carpetas que fija la spec del bloque base aún no escrita: se deja un supuesto que corrige §4.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "extracto": "S1 · La estructura del paquete … la deja el bloque 1" }
+      ],
+      "firma": "factory/spec-bloque-depende-de-base",
+      "alcance": "factory",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
