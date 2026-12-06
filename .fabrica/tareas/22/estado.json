@@ -2,8 +2,8 @@
   "id": "22",
   "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
   "rama": "fabrica/22-capa-estructural-b-cobro",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -348,6 +348,12 @@
       "resultado": "bloque 6/6 «integración»: empieza",
       "fecha": "2026-12-06T19:07:32.686Z",
       "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T19:15:49.507Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
     }
   ],
   "tanda": {
@@ -537,7 +543,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "2facfebc7970abcbc5d68f6215c6a954c5d5b2da",
         "archivos": [
           "capabase_core/src/api/handler.ts",
           "capabase_core/src/api/rutas.ts",
@@ -568,9 +574,9 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
