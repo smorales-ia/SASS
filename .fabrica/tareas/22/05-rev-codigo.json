@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/morosidad.ts",
+      "linea": 74,
+      "detalle": "diaEnSantiago esta copiada tres veces (avisos/contrasena.ts:10, cobro/mercadopago.ts:251 y aqui). Ya figura como desvio en 03-construccion.md; no rompe nada.",
+      "sugerencia": "En una tarea aparte, mover la funcion a capabase_core/src/util/chile.ts (junto a formatDateLong) y importarla desde los tres sitios."
+    }
+  ]
+}
