@@ -6,11 +6,7 @@
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: la sesión de la auditoría se cortó por el límite de uso de la cuenta (17:04); sigue la auditoría",
-    "desde": "2026-12-06T21:29:00.088Z",
-    "ultima": "2026-12-06T21:29:00.088Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -412,6 +408,12 @@
       "resultado": "en espera: relevo de sesión: la sesión de la auditoría se cortó por el límite de uso de la cuenta (17:04); sigue la auditoría",
       "fecha": "2026-12-06T21:29:00.088Z",
       "sesion": "cse_012gisQNuYgAYmoxRjJJyxyZ"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "reanudada",
+      "fecha": "2026-12-06T21:31:41.532Z",
+      "sesion": "cse_012gisQMHn6jjtT8o42HZ1RR"
     }
   ],
   "tanda": {
