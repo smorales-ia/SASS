@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-06T16:00:00Z",
+  "paso": "gate-bloque-1",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril, §Candado por agente, §Dónde se compila", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo y gate.liviano", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-18 · §3 y §5 (C1–C27)", "util": "parcial" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "leccion",
+      "resumen": "Vuelta 2 del bloque 1: los siete pasos de gate.completo salen en verde tras la corrección de la vuelta 1 (test 510/510 y 3/3, 0 fallos).",
+      "sintoma": "La vuelta 1 dejó test en rojo (2 de 510). En la vuelta 2 todos los pasos terminan con código 0.",
+      "causa_raiz": "No aplica: en la vuelta 2 no hubo rojo que atender. Los pasos corrieron en orden con pnpm run <paso>, TZ=UTC solo en test, sin reintentos.",
+      "solucion": "Ninguna en el gate. Las observaciones de la vuelta 1 quedan en su captura 04-probador-gate-bloque1-vuelta1.json.",
+      "prevencion": "Mantener el orden del gate: test corre después de typecheck y lint, y su resultado va al 04-gate.json con el sha probado.",
+      "firma": "gate/bloque1-vuelta2-verde",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-36", "FA-138"],
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/04-gate.json",
+          "linea": 1,
+          "comando": "pnpm run typecheck; pnpm run lint; TZ=UTC pnpm run test; pnpm run test:hooks; pnpm run brain:check; pnpm run spec:check; pnpm run build",
+          "extracto": "typecheck 0 · lint 0 · test 0 (510/510 y 3/3) · test:hooks 0 (905 ok, 0 fallos) · brain:check 0 (0 errores) · spec:check 0 · build 0"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "TZ=UTC pnpm run test",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
