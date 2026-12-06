@@ -79,6 +79,12 @@
       "resultado": "ok",
       "fecha": "2026-12-06T03:46:39.737Z",
       "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "retomada",
+      "fecha": "2026-12-06T15:52:55.124Z",
+      "sesion": "cse_012gisQPeQt5ZjdQ84giBdh4"
     }
   ],
   "tanda": {
