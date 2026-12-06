@@ -5,6 +5,8 @@
 //   node scripts/fabrica/sembrar-registro.mjs --escribir    agrega a registro.json las lecciones que faltan
 //   node scripts/fabrica/sembrar-registro.mjs --comprobar   toda RO vigente tiene su lección y ninguna apunta a una lápida
 // Opciones: --raiz <dir> (raíz del repo) · --fecha AAAA-MM-DD (fecha de siembra; por defecto hoy en UTC) · --json
+// Las reglas RO son del repo (`docs/brain/reglas/` de --raiz); el libro mayor es estado de la fábrica: con `rutas.fuente`
+// en la config de --raiz va bajo esa carpeta (raizDeLaFabrica de config.mjs); sin la clave, en la raíz.
 // Código de salida: 0 = bien · 1 = problemas o error · 2 = uso incorrecto.
 //
 // Solo AGREGA (carril-registro.mjs lo exige): nunca cambia ni borra un valor que ya está. El enlace de una
@@ -21,6 +23,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
+import { raizDeLaFabrica } from './config.mjs'
 import { dominioDeTema } from './recolectar-senales.mjs'
 
 export const REGLAS_DIR = 'docs/brain/reglas'
@@ -303,7 +306,7 @@ export function principal(argv) {
   if (op.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(op.fecha)) throw new ErrorUso('--fecha debe ser AAAA-MM-DD')
   const fecha = op.fecha ?? new Date().toISOString().slice(0, 10)
   const raiz = path.resolve(op.raiz)
-  const rutaReg = path.join(raiz, REGISTRO)
+  const rutaReg = path.join(raizDeLaFabrica(raiz), REGISTRO)
   const reglas = leerReglas(raiz)
   let { texto, valor } = leerRegistro(rutaReg)
 

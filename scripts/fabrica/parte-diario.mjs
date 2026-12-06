@@ -13,6 +13,8 @@
 //
 // Variables de entorno (ningún valor se imprime):
 //   DATOS_DEV          carpeta con el `.fabrica/` de `dev` (libro mayor y tareas que entraron; solo como dato).
+//   REGISTRO_DEV       (opcional) ruta al libro mayor de `dev`. El libro mayor es estado de la fábrica: en su repo vive
+//                      bajo `rutas.fuente` y el workflow pasa esa ruta; sin la variable, `<DATOS_DEV>/.fabrica/aprendizajes/registro.json`.
 //   GITHUB_TOKEN       el token del workflow (`issues: write`, `pull-requests: read`).
 //   GITHUB_REPOSITORY  «dueño/repo».
 //   PARTE_MENCION      usuario de GitHub a mencionar (por defecto proyecto.mencion_github).
@@ -393,7 +395,7 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
   // 3. Libro mayor y tareas terminadas, de dev (solo datos).
   const datos = path.resolve(String(env.DATOS_DEV || '.'))
   const registro = await leerA(`el libro mayor de ${INTEGRACION}`, () =>
-    JSON.parse(fs.readFileSync(path.join(datos, '.fabrica', 'aprendizajes', 'registro.json'), 'utf8').replace(/^﻿/, '')))
+    JSON.parse(fs.readFileSync(env.REGISTRO_DEV ? path.resolve(String(env.REGISTRO_DEV)) : path.join(datos, '.fabrica', 'aprendizajes', 'registro.json'), 'utf8').replace(/^﻿/, '')))
   const senales = await leerA(`las tareas de ${INTEGRACION}`, () => carpetasTareas(datos).map((dir) => senalesTarea(dir, { indice: indiceFirmas(registro) })))
 
   const bateria = await leerA(`la batería ciega de ${INTEGRACION}`, () => ultimaBateria(datos))

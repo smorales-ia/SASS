@@ -24,7 +24,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { ARCHIVO as ARCHIVO_CONFIG, POR_DEFECTO } from './config.mjs'
+import { ARCHIVO as ARCHIVO_CONFIG, CLAVE_FUENTE, POR_DEFECTO } from './config.mjs'
 import { ARCHIVO as ARCHIVO_MANIFIESTO, ARCHIVO_VERSION, leerManifiesto } from './manifiesto.mjs'
 
 const RAIZ_FACTORY = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -98,6 +98,9 @@ export function configMinima(origen) {
     ],
   }
   const rutas = { ...(c.rutas ?? {}) }
+  // `rutas.fuente` es solo del repo de la fábrica (su carpeta de la fuente): el proyecto mínimo es una copia y no la trae,
+  // así su estado de aprendizaje queda en su raíz (config.mjs · raizDeLaFabrica).
+  delete rutas[CLAVE_FUENTE]
   const dirSpec = (rutas.spec ?? POR_DEFECTO.rutas.spec).split('/').slice(0, -1).join('/')
   c.rutas = { ...rutas, spec: `${dirSpec ? `${dirSpec}/` : ''}${SPEC_RAIZ}_v*.md`, plantillas_produccion: ['plantillas/correo/**'] }
   return c
