@@ -8,7 +8,8 @@
  * crean chocan en el mismo id y la segunda lee la que quedó. Leer no escribe el estado: lo cambian las acciones del
  * operador desde la consola (suspender, reactivar, cambiar plan, extender la prueba; RF-16), con los métodos de abajo, y
  * el cobro (pago confirmado desde `cobro/aplicar.ts`, plan pedido al contratar; RF-18, RF-20), la mora
- * (`cobro/morosidad.ts`, RF-23) y cambiar, cancelar y reanudar el plan (`cobro/cambios.ts`, RF-24).
+ * (`cobro/morosidad.ts`, RF-23), cambiar, cancelar y reanudar el plan (`cobro/cambios.ts`, RF-24) y el fin de la prueba
+ * (`tareas/prueba.ts`, RF-28).
  */
 import type { Store } from "../store/store";
 import type { MotivoSuspension, Suscripcion } from "../types";
@@ -179,6 +180,23 @@ export class Suscripciones {
       cambio = true;
     });
     return cambio ? sus : null;
+  }
+
+  // ───────────── fin de la prueba (RF-11, RF-28): lo llama solo `tareas/prueba.ts`, el único cierre de prueba ─────────────
+
+  /**
+   * Cierra la prueba vencida: solo si la cuenta sigue en `prueba` y `pruebaHasta` ≤ `ahora` al escribir, queda
+   * `suspendida (fin_prueba)`. Devuelve si cambió.
+   */
+  async cerrarPrueba(orgId: string, ahora: Date): Promise<boolean> {
+    let cambio = false;
+    await this.cambiar(orgId, (x) => {
+      if (x.estado !== "prueba" || !(Date.parse(x.pruebaHasta) <= ahora.getTime())) return;
+      x.estado = "suspendida";
+      x.suspendidaPor = "fin_prueba";
+      cambio = true;
+    });
+    return cambio;
   }
 
   // ───────────── plan próximo y cancelación (RF-20, RF-24): `exigir` es la regla de quien llama, dentro del `update` ─────────────

@@ -16,6 +16,10 @@ import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../
 import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
 import { facturaDe, historialDe } from "../cobro/historial";
+import { exigirSecretoCron } from "../tareas/tareas";
+
+/** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
+const RUTA_TAREAS = "POST plataforma/tareas";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -347,6 +351,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, token, SESION_OPERADOR_S, "Strict") });
     },
     "POST plataforma/auth/logout": () => json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, "", 0, "Strict") }),
+    // tareas programadas (RF-28): sin la variable, 404; sin el Bearer del secreto, 401; con él, corre lo pendiente
+    [RUTA_TAREAS]: async ({ req }) => {
+      exigirSecretoCron(req.headers.get("authorization"));
+      return json(await app.tareas.correr());
+    },
   };
   // Acción sobre una empresa (RF-16): la lógica, el motivo y las bitácoras viven en `plataforma/acciones.ts`
   const accionEmpresa =
@@ -424,6 +433,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
 
       // ── del operador: fuera de las IP permitidas no existe; después, su propia sesión (nunca la de una empresa) ──
       if (segs[0] === "plataforma") {
+        // la única excepción a la lista de IP (respuesta RF-28 · P1): la llama una máquina, con el Bearer del secreto
+        if (ruta && claveRuta(ruta.ruta) === RUTA_TAREAS) return await operadorSinSesion[RUTA_TAREAS](pet);
         app.operadores.exigirIp(ip);
         if (ruta && !ruta.ruta.sesion) return await operadorSinSesion[claveRuta(ruta.ruta)](pet);
         const op = await app.operadores.sesion(readCookie(req, COOKIE_OP));

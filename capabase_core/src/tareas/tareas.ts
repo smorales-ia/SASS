@@ -1,0 +1,156 @@
+/**
+ * Tareas programadas (Spec RF-28 · respuestas RF-28 · P1–P4): el trabajo periódico de todo SaaS. Lo dispara
+ * `POST plataforma/tareas`, cuya única llave es el Bearer de `CAPABASE_CRON_SECRET` (lo llama n8n o un cron, desde
+ * cualquier IP: es la única ruta `plataforma/…` fuera de `CAPABASE_OPERADOR_IPS`), y al arrancar el servidor corren las
+ * diarias pendientes. La hora la pone quien llama: aquí no hay programador dentro del proceso.
+ *
+ * - La lista de RF-28, en su orden: `purga`, `prueba`, `cobros`, `morosidad`, `cuota`, `bienvenida` (diarias), `avisos`
+ *   (horaria) y `limpieza` (diaria). Los cuerpos los conecta el motor (`engine/capabase.ts`).
+ * - Candado en la colección global `tareas_corridas`: id `<tarea>:<AAAA-MM-DD>` (diaria) o `<tarea>:<AAAA-MM-DD>T<HH>`
+ *   (horaria), con el día y la hora de America/Santiago de `ahora`. Tomarlo es insertar ese id: si ya existe (terminado
+ *   o en curso aquí o en otro servidor, con o sin `fin`), la tarea se salta hasta el período siguiente.
+ * - Una tarea que falla queda `error` en el resumen, su candado se borra (la llamada siguiente la reintenta) y el error
+ *   va a `console.error` con su nombre; las demás corren igual. El resumen nunca trae el mensaje del error.
+ */
+import { createHash, timingSafeEqual } from "node:crypto";
+import type { Collection, Store } from "../store/store";
+import { HttpError } from "../util/misc";
+
+export type Frecuencia = "diaria" | "horaria";
+export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza";
+
+/** Las 8 tareas de RF-28, en su orden y con su frecuencia */
+export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia }> = [
+  { nombre: "purga", frecuencia: "diaria" },
+  { nombre: "prueba", frecuencia: "diaria" },
+  { nombre: "cobros", frecuencia: "diaria" },
+  { nombre: "morosidad", frecuencia: "diaria" },
+  { nombre: "cuota", frecuencia: "diaria" },
+  { nombre: "bienvenida", frecuencia: "diaria" },
+  { nombre: "avisos", frecuencia: "horaria" },
+  { nombre: "limpieza", frecuencia: "diaria" },
+];
+
+/** El 401 de `POST plataforma/tareas` sin el Bearer del secreto (respuesta RF-28 · P2): el único lugar de este texto */
+export const NO_AUTORIZADO = "No autorizado";
+
+export type EstadoTarea = "corrida" | "saltada" | "error";
+
+/** Una entrada del resumen; `detalle` es lo que devolvió el cuerpo (si devolvió algo) */
+export interface ResumenTarea {
+  tarea: NombreTarea;
+  frecuencia: Frecuencia;
+  estado: EstadoTarea;
+  detalle?: unknown;
+}
+
+/** El cuerpo de una tarea: recibe `ahora` y lo que devuelve va como `detalle` */
+export type CuerpoTarea = (ahora: Date) => Promise<unknown>;
+
+/** Un registro de `tareas_corridas` (diseño §3). Fechas ISO 8601 en UTC */
+interface RegistroCorrida {
+  id: string;
+  tarea: NombreTarea;
+  inicio: string;
+  fin?: string;
+  resultado?: "ok";
+}
+
+let formato: Intl.DateTimeFormat | undefined;
+
+/** Clave del candado: `<tarea>:<AAAA-MM-DD>` o `<tarea>:<AAAA-MM-DD>T<HH>` con el día y la hora (00 a 23) de Santiago */
+export function claveCandado(tarea: string, frecuencia: Frecuencia, ahora: Date): string {
+  formato ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  const partes = formato.formatToParts(ahora);
+  const p = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
+  const dia = `${p("year")}-${p("month")}-${p("day")}`;
+  return frecuencia === "horaria" ? `${tarea}:${dia}T${p("hour")}` : `${tarea}:${dia}`;
+}
+
+const huella = (texto: string) => createHash("sha256").update(texto, "utf8").digest();
+
+/**
+ * La llave de `POST plataforma/tareas`, leída en cada petición: sin `CAPABASE_CRON_SECRET` (o vacía) la ruta no existe
+ * (404); sin el Bearer de ese secreto, 401 «No autorizado». La comparación es en tiempo constante sobre las huellas
+ * SHA-256 (mismo largo siempre): un Bearer de otro largo no cambia el tiempo ni da 500.
+ */
+export function exigirSecretoCron(authorization: string | null, env: Record<string, string | undefined> = process.env): void {
+  const secreto = (env.CAPABASE_CRON_SECRET ?? "").trim();
+  if (!secreto) throw new HttpError(404, "Ruta no encontrada");
+  const bearer = /^Bearer\s+(.+)$/i.exec((authorization ?? "").trim())?.[1]?.trim() ?? "";
+  if (!timingSafeEqual(huella(bearer), huella(secreto))) throw new HttpError(401, NO_AUTORIZADO);
+}
+
+const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const esDuplicado = (e: unknown) => /Duplicado/.test(mensaje(e));
+
+export interface DepsTareas {
+  store: Store;
+  cuerpos: Record<NombreTarea, CuerpoTarea>;
+}
+
+export class Tareas {
+  /** Candados que este proceso está tomando: dos llamadas a la vez no corren la misma tarea */
+  private enCurso = new Set<string>();
+
+  constructor(private deps: DepsTareas) {}
+
+  private get col(): Collection<RegistroCorrida> {
+    return this.deps.store.collection<RegistroCorrida>("tareas_corridas");
+  }
+
+  /** Corre lo pendiente de la lista (con `solo: "diarias"`, sin `avisos`) y devuelve una entrada por tarea, en orden */
+  async correr(ahora: Date = new Date(), opciones: { solo?: "diarias" } = {}): Promise<{ tareas: ResumenTarea[] }> {
+    const lista = opciones.solo === "diarias" ? TAREAS.filter((t) => t.frecuencia === "diaria") : TAREAS;
+    const tareas: ResumenTarea[] = [];
+    for (const t of lista) tareas.push(await this.una(t.nombre, t.frecuencia, ahora));
+    return { tareas };
+  }
+
+  private async una(tarea: NombreTarea, frecuencia: Frecuencia, ahora: Date): Promise<ResumenTarea> {
+    const id = claveCandado(tarea, frecuencia, ahora);
+    const base = { tarea, frecuencia };
+    if (this.enCurso.has(id)) return { ...base, estado: "saltada" };
+    this.enCurso.add(id);
+    try {
+      let tomado: boolean;
+      try {
+        tomado = await this.tomar(id, tarea);
+      } catch (e) {
+        console.error(`[capabase] tarea ${tarea}: no se pudo tomar su candado: ${mensaje(e)}`);
+        return { ...base, estado: "error" };
+      }
+      if (!tomado) return { ...base, estado: "saltada" };
+      let detalle: unknown;
+      try {
+        detalle = await this.deps.cuerpos[tarea](ahora);
+      } catch (e) {
+        console.error(`[capabase] tarea ${tarea} falló: ${mensaje(e)}`);
+        // sin candado, la llamada siguiente la reintenta (los cuerpos son idempotentes)
+        await this.col.remove(id).catch((err: unknown) => console.error(`[capabase] tarea ${tarea}: no se pudo soltar su candado: ${mensaje(err)}`));
+        return { ...base, estado: "error" };
+      }
+      await this.col
+        .update(id, (r) => {
+          r.fin = new Date().toISOString();
+          r.resultado = "ok";
+        })
+        .catch((e: unknown) => console.error(`[capabase] tarea ${tarea}: no se pudo cerrar su candado: ${mensaje(e)}`));
+      return detalle === undefined ? { ...base, estado: "corrida" } : { ...base, estado: "corrida", detalle };
+    } finally {
+      this.enCurso.delete(id);
+    }
+  }
+
+  /** Inserta el candado; `false` si ya existe (aquí o en otro servidor: el `insert` choca con «Duplicado») */
+  private async tomar(id: string, tarea: NombreTarea): Promise<boolean> {
+    if (await this.col.get(id)) return false;
+    try {
+      await this.col.insert({ id, tarea, inicio: new Date().toISOString() });
+      return true;
+    } catch (e) {
+      if (esDuplicado(e)) return false;
+      throw e;
+    }
+  }
+}

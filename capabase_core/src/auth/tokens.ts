@@ -1,7 +1,7 @@
 /**
  * Tokens de un solo uso (Spec RF-09): los de los enlaces de verificación de correo, recuperación de contraseña,
  * invitación y alta de operador. Es el único módulo que abre la colección global `tokens`: verificar (RF-06),
- * recuperar (RF-07), invitar (RF-08), el alta de operador (RF-14) y la baja de la empresa usan estas funciones.
+ * recuperar (RF-07), invitar (RF-08), el alta de operador (RF-14), la baja de la empresa y la tarea `limpieza` (RF-28) usan estas funciones.
  *
  * - Un token son 32 bytes aleatorios en base64url (43 caracteres). Solo se guarda su SHA-256 en hexadecimal: el token
  *   en claro sale únicamente en el valor que devuelve `createToken` y en el enlace del correo.
@@ -183,6 +183,15 @@ export async function deleteOrgTokens(store: Store, oid: string, uids: string[])
   const ids = new Set((await c.find({ oid })).map((r) => r.id));
   for (const uid of uids) for (const r of await c.find({ uid })) ids.add(r.id);
   for (const id of ids) await c.remove(id);
+}
+
+/** Tarea `limpieza` (RF-28): borra los tokens con `expira` ≤ `ahora`, en cualquier estado; devuelve cuántos borró */
+export async function deleteExpiredTokens(store: Store, ahora: Date): Promise<number> {
+  const c = col(store);
+  const limite = ahora.getTime();
+  let n = 0;
+  for (const r of await c.find((t) => Date.parse(t.expira) <= limite)) if (await c.remove(r.id)) n++;
+  return n;
 }
 
 /** El enlace de un token: `CAPABASE_APP_URL` (sin la barra final) más la ruta de su pantalla y `?t=<token>` */

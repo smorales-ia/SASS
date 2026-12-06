@@ -83,7 +83,11 @@ import { cobroManual } from "../cobro/manual";
 import { AplicadorCobro } from "../cobro/aplicar";
 import { contratar } from "../cobro/contratar";
 import { type DepsCambios, cambiarPlan, cancelarPlan, reanudarPlan } from "../cobro/cambios";
-import { sincronizarEmpresa } from "../cobro/morosidad";
+import { cobros, morosidad, sincronizarEmpresa } from "../cobro/morosidad";
+import { Tareas } from "../tareas/tareas";
+import { cerrarPruebas } from "../tareas/prueba";
+import { avisarCuota } from "../tareas/cuota";
+import { limpiar } from "../tareas/limpieza";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -175,6 +179,8 @@ export class Capabase {
   readonly accionesConsola: AccionesConsola;
   /** Cobro (`cobro/`): proveedor elegido, el de cada plan y el punto único de los eventos de pago */
   readonly cobro: CobroMotor;
+  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las 8 de la lista con su candado; las dispara `POST plataforma/tareas` */
+  readonly tareas: Tareas;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -212,6 +218,22 @@ export class Capabase {
       cobros: this.cobrosPlataforma,
       aplicarCobro: this.cobro.aplicar,
       sincronizarCobro: (sus) => sincronizarEmpresa(this.cobro, sus),
+    });
+    // Los cuerpos no esperan `whenReady()`: las diarias corren dentro de `init()`
+    const deps = { store: this.store, suscripciones: this.suscripciones, avisos: this.avisos };
+    this.tareas = new Tareas({
+      store: this.store,
+      cuerpos: {
+        purga: () => this.purgeExpired(),
+        prueba: (ahora) => cerrarPruebas(deps, ahora),
+        cobros: (ahora) => cobros({ ...deps, cobro: this.cobro }, ahora),
+        morosidad: (ahora) => morosidad(deps, ahora),
+        cuota: (ahora) => avisarCuota(deps, ahora),
+        // su cuerpo llega con la bienvenida (RF-33); aquí solo toma su candado
+        bienvenida: async () => undefined,
+        avisos: (ahora) => this.avisos.reintentar(ahora),
+        limpieza: (ahora) => limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora),
+      },
     });
     this.ready = this.init();
   }
@@ -276,7 +298,8 @@ export class Capabase {
     if (demo && !(await this.users.findOne({ email: demo.email.toLowerCase() }))) {
       await this.createAccount({ orgName: demo.orgName, name: demo.name, email: demo.email, password: demo.password });
     }
-    await this.purgeExpired().catch(() => undefined);
+    // Las diarias pendientes (RF-28 · P4), con el mismo candado: una que falla queda en el log y el motor queda listo
+    await this.tareas.correr(new Date(), { solo: "diarias" }).catch((e: unknown) => console.error("[capabase] tareas del arranque:", e instanceof Error ? e.message : e));
   }
 
   private async loadOrCreateSecret(): Promise<string> {

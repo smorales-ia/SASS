@@ -73,12 +73,15 @@ que usan la misma base.
 
 | Dato | Plazo |
 |---|---|
-| Trabajos, con sus archivos originales, texto leído y documentos generados | los días de retención que fija el admin en **Ajustes** (30, 90 por defecto, o indefinido), contados desde la última modificación de cada trabajo; la purga corre al iniciar el servicio (`purgeExpired`) |
+| Trabajos, con sus archivos originales, texto leído y documentos generados | los días de retención que fija el admin en **Ajustes** (30, 90 por defecto, o indefinido), contados desde la última modificación de cada trabajo; la purga (`purgeExpired`) corre al iniciar el servicio y como tarea diaria `purga` |
 | Bitácora de la organización | 365 días (`ORG_AUDIT_RETENTION_DAYS`) |
 | Bitácora de un trabajo | lo mismo que el trabajo |
 | Personas, mantenedores, ajustes y plantillas Word | mientras la organización exista o hasta que un admin los quite |
 | Carpeta de entrega | mientras la organización exista: es la carpeta del cliente y la retención de trabajos no la toca |
 | Cobros y sus facturas | mientras dure la obligación tributaria de guardar los respaldos, hasta 6 años; un cobro no se borra por la aplicación, se anula |
+| Sesiones | hasta 30 días después de su vencimiento, revocadas o no; después las borra la tarea diaria `limpieza` |
+| Enlaces de un solo uso | hasta su vencimiento (usados, anulados o sin usar); después los borra la tarea diaria `limpieza` |
+| Intentos fallidos de ingreso | 15 minutos desde el primer fallo de la ventana, o hasta que termine el bloqueo si lo hay; después los borra la tarea diaria `limpieza` |
 | Bitácora de plataforma | por ahora no se borra: su plazo lo fijará la tarea de limpieza |
 | Todo lo demás de la organización | se borra completo con la baja (§7) |
 

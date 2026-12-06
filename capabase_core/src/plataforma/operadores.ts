@@ -12,7 +12,9 @@
  *   de alta (lleva la `versionAlta` del registro). El `challenge` lleva
  *   una huella del último paso TOTP y de los códigos de respaldo: cualquier ingreso la cambia y lo deja sin uso.
  * - Límite de intentos propio: la colección `intentos` de RF-05 con claves en un espacio distinto del de los usuarios.
- * - Con `CAPABASE_OPERADOR_IPS`, desde otra IP toda ruta `plataforma/…` responde como si no existiera.
+ * - Con `CAPABASE_OPERADOR_IPS`, desde otra IP toda ruta `plataforma/…` responde como si no existiera, salvo
+ *   `POST plataforma/tareas` (RF-28 · respuesta P1): la llama una máquina desde cualquier IP y su única llave es el
+ *   Bearer de `CAPABASE_CRON_SECRET` (`tareas/tareas.ts`).
  */
 import { createHmac, randomBytes } from "node:crypto";
 import type { Collection, Store } from "../store/store";

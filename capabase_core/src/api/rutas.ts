@@ -131,6 +131,8 @@ export const RUTAS: Ruta[] = [
   opr("GET", "plataforma/notifications", true),
   opr("POST", "plataforma/notifications/:id/retry", true),
   opr("GET", "plataforma/audit", true),
+  // tareas programadas (RF-28): sin sesión de operador y fuera de la lista de IP; su llave es el Bearer del secreto
+  opr("POST", "plataforma/tareas", false),
 ];
 
 /** Clave de una ruta: `"<METODO> <patron>"` */
