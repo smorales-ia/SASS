@@ -373,10 +373,10 @@ describe("INT-1 · consola, soporte y baja", () => {
 
   it("C21 · la baja borra lo de la empresa y conserva sus cobros y la bitácora de plataforma", async () => {
     const m = await mundo();
-    const pago = await llamar(m.h, "POST", `plataforma/orgs/${m.orgId}/payments`, { cookie: m.OP, body: { monto: "45000", fecha: "2026-11-30", medio: "transferencia", periodo: "2026-12", ...M } });
-    expect(pago.status).toBe(201);
     const ext = await llamar(m.h, "POST", `plataforma/orgs/${m.orgId}/extend-trial`, { cookie: m.OP, body: { dias: 7, ...M } });
     expect(ext.status).toBe(200);
+    const pago = await llamar(m.h, "POST", `plataforma/orgs/${m.orgId}/payments`, { cookie: m.OP, body: { monto: "45000", fecha: "2026-11-30", medio: "transferencia", periodo: "2026-12", ...M } });
+    expect(pago.status).toBe(201);
     const cobros0 = structuredClone(await m.store.paraEmpresa(m.orgId).collection<Reg>("cobros").find());
     const bit0 = structuredClone(await m.store.collection<Reg>("bitacora_plataforma").find());
     expect(cobros0.length).toBe(1);
