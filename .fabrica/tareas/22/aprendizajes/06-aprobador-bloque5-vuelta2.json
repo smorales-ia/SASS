@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T19:10:00Z",
+  "paso": "aprobacion-bloque-5",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/estado.json", "seccion": "tanda.bloques[4]", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-31 §5 C12–C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Avisos, Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/test/bienvenida.test.ts", "seccion": "C12, líneas 309-329", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Bloque 5 listo en la vuelta 2: gate verde en 79ef1d9 sin código posterior (solo .fabrica), los dos revisores del carril sin-ui aprobaron con cuatro bajas, y todos los Cn de RF-31, RF-32 y RF-33 tienen su caso con el nombre de la spec o su comando.",
+      "sintoma": "RF-31 · C12 pide los cuatro `hecho` del hide «iguales a los del cuerpo de C1» con una editora ya en la empresa, pero por la regla de `equipo` (C4) esa editora deja el paso hecho: el literal es imposible. El probador afirmó la intención del alcance (ocultar no cambia ningún `hecho`, comparado con el GET previo).",
+      "causa_raiz": "La spec copió el cuerpo de C1 como referencia en un caso cuyo «Dado» agrega una persona, sin recalcular el paso que esa persona cambia.",
+      "solucion": "Se acepta el test: comparar contra el estado inmediatamente anterior es lo que pide el alcance de RF-31 y no contradice ningún otro criterio. Las bajas (formato de `GET team` en handler.ts:253, cuarta copia de `diaEnSantiago`, I/O de las muestras antes de las guardas de createJob, ocultar sin bitácora ni deshacer) quedan como deuda para «Pendientes» del PR.",
+      "prevencion": "Un criterio que dice «igual al cuerpo de Cx» revisa si su propio «Dado» cambia alguno de los campos de ese cuerpo; si cambia, compara con el estado previo dentro del mismo caso.",
+      "firma": "spec/referencia-a-otro-criterio-con-dado-distinto",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-31"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec.md", "linea": 190, "extracto": "los cuatro `hecho` iguales a los del cuerpo de C1" },
+        { "ruta": "capabase_core/test/bienvenida.test.ts", "linea": 323, "extracto": "expect(hechos(p1.body)).toEqual(hechos(antes.body));" },
+        { "comando": "git diff --stat 79ef1d9 HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -2,8 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 5/6 «bienvenida»
-- **Bloques:** 6 · listos 4 · parciales 0 · bloqueados 0 · por hacer 2
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 6/6 «integración»
+- **Bloques:** 6 · listos 5 · parciales 0 · bloqueados 0 · por hacer 1
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -12,8 +12,8 @@
 | 2 | Mercado Pago | RF-21 | no | cerrada | listo | 2 | — |
 | 3 | historial, morosidad y cambios | RF-22, RF-23, RF-24 | no | cerrada | listo | 2 | — |
 | 4 | tareas programadas | RF-28 | no | cerrada | listo | 1 | — |
-| 5 | bienvenida | RF-31, RF-32, RF-33 | no | aprobacion | — | 2 | — |
-| 6 | integración | INT-1 | no | spec | — | 0 | — |
+| 5 | bienvenida | RF-31, RF-32, RF-33 | no | cerrada | listo | 2 | — |
+| 6 | integración | INT-1 | no | pruebas | — | 0 | — |
 
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |
