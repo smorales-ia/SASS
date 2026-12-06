@@ -189,7 +189,7 @@ describe("RF-22 · historial de cobros y factura", () => {
       expect(cookie.length, quien).toBeGreaterThan(0);
       for (const ruta of ["account/payments", "account/payments/cob_a1/invoice", "account/payments/cob_no_existe/invoice"]) {
         const res = await llamar(w.h, "GET", ruta, { cookie });
-        const texto = Buffer.from(await res.arrayBuffer()).toString("latin1");
+        const texto = Buffer.from(await res.arrayBuffer()).toString("utf8");
         expect(res.status, `${quien} ${ruta}`).toBe(403);
         expect(texto, `${quien} ${ruta}`).toBe(M403);
         for (const marca of ["cob_a1", "F-1001", "%PDF-"]) expect(texto.includes(marca), `${quien} ${ruta} deja ver ${marca}`).toBe(false);

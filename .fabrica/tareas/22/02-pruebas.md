@@ -78,3 +78,8 @@ Archivos de test creados o tocados (el constructor no puede editarlos):
 - `capabase_core/test/historial-cobros.test.ts`
 - `capabase_core/test/cobro-morosidad.test.ts`
 - `capabase_core/test/cobro-cambios.test.ts`
+
+## Vuelta 2 · corrección del pendiente [probador-rojo]
+- `capabase_core/test/historial-cobros.test.ts` (RF-22 · C7): el cuerpo se decodifica como UTF-8 en vez de latin1 (el handler responde `application/json; charset=utf-8`).
+- `pnpm --filter @capabase/core exec vitest run test/historial-cobros.test.ts` → 9 pasados / 0 fallidos; `grep -c latin1` del archivo → 0; `pnpm typecheck` en verde.
+- Candado: sin cambios, `capabase_core/test/historial-cobros.test.ts`.
