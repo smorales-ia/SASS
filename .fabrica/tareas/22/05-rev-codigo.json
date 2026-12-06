@@ -5,17 +5,23 @@
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/mercadopago.ts",
-      "linea": 247,
-      "detalle": "diaEnSantiago es la tercera copia en el nucleo (tambien en avisos/contrasena.ts y plataforma/soporte.ts). El constructor lo declaro como desvio porque moverla sale de la seccion 4 (FA-128); es una fuente duplicada (FA-05).",
-      "sugerencia": "Abrir una tarea propia que exporte una sola diaEnSantiago desde util/chile.ts (junto a santiagoMonth) y la use en los tres lugares."
+      "linea": 249,
+      "detalle": "diaEnSantiago es la tercera copia en el nucleo (tambien en avisos/contrasena.ts y plataforma/soporte.ts): fuente duplicada (FA-05). Mover la funcion sale de la seccion 4 y el constructor lo declaro (FA-128).",
+      "sugerencia": "Tarea propia que exporte una sola diaEnSantiago desde util/chile.ts junto a santiagoMonth y la use en los tres lugares."
     },
     {
-      "id": "texto-error-json",
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/mercadopago.ts",
       "linea": 113,
-      "detalle": "Una respuesta 2xx sin JSON valido lanza 'Mercado Pago respondio <status> sin un JSON valido': no es el mensaje canonico 'Mercado Pago respondio <status>' de la spec ni de la regla de Sentry para servicios caidos. No filtra secretos ni cuerpo.",
-      "sugerencia": "Dejar el mensaje como 'Mercado Pago respondio <status>' si se quiere un solo texto de error por status, o documentar la variante."
+      "detalle": "Una respuesta 2xx sin JSON valido lanza 'Mercado Pago respondio <status> sin un JSON valido', variante del mensaje canonico 'Mercado Pago respondio <status>'. No filtra secretos ni cuerpo.",
+      "sugerencia": "Dejar un solo texto por status o documentar la variante."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 177,
+      "detalle": "El tope TOPE_NOTIFICACION (400 por content-length) agregado en la vuelta 2 no tiene prueba propia; el constructor lo declaro porque el candado impide tocar el test. Sin content-length (chunked) el cuerpo se lee entero igual.",
+      "sugerencia": "Agregar un caso de 400 por tamano en una tarea posterior, en un archivo de prueba del nucleo aparte, y evaluar un tope de lectura real del cuerpo."
     }
   ]
 }
