@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T17:27:00Z",
+  "paso": "construccion-bloque-3",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Vuelta 2 · corrección del pendiente", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "seccion": "paso test", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "vuelta 1 completa", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando el único pendiente del aprobador es de otro agente (probador-rojo) y ya está en un commit, la vuelta del constructor se limita a contrastarlo con el disco (FA-111) y a correr la verificación: sin cambios de código fuera de alcance.",
+      "causa_raiz": "El rojo del gate de la vuelta 1 era un test del candado que decodificaba en latin1; el arreglo correspondía al probador-rojo, no al código.",
+      "solucion": "git show --stat HEAD para ver qué cambió, grep de latin1 en el test (vacío) y vitest del bloque + suite del núcleo en verde antes de cerrar el informe.",
+      "firma": "factory/vuelta-con-pendiente-ajeno",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files  40 passed (40) · Tests  592 passed (592)" },
+        { "comando": "grep -n latin1 capabase_core/test/historial-cobros.test.ts", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Escribir 03-construccion.md con «Estado: EN CURSO» antes de verificar y pasarlo a LISTA al final (AM5), aun en una vuelta sin cambios de código.",
+      "causa_raiz": "Con un corte a mitad, el director necesita saber si la vuelta tocó algo.",
+      "solucion": "Write del informe EN CURSO como primer paso; LISTA tras vitest, typecheck, base-vigente y alcance verificar.",
+      "firma": "factory/informe-en-curso-primero",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 22", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
