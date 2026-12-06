@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T16:42:00Z",
+  "paso": "construccion-bloque-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/05-rev-seguridad.json", "seccion": "hallazgo media handler.ts:175", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "MARGEN_MULTIPART, exigirLargo, POST cobro/:proveedor/notificacion", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de reutilizar un ayudante existente (FA-125), leer su mensaje de error: exigirLargo(req, 0) cortaba igual pero respondía con un texto de archivo en una ruta de notificación.",
+      "causa_raiz": "exigirLargo arma su 400 con textoTope(maxBytes), pensado para subidas de archivos; reutilizarlo en la notificación de pasarela daba un mensaje que no corresponde.",
+      "solucion": "Constante propia TOPE_NOTIFICACION junto a MARGEN_MULTIPART y el mismo patrón de corte por content-length con un mensaje propio, antes de req.text().",
+      "firma": "proyecto/tope-cuerpo-ruta-publica",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n \"TOPE_NOTIFICACION\" capabase_core/src/api/handler.ts", "extracto": "67:const TOPE_NOTIFICACION = 64 * 1024; · 177: if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(400, ...)" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 37 passed (37) · Tests 542 passed (542)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una ruta pública que lee el cuerpo antes de validar la firma necesita un tope de tamaño previo; el revisor del bloque 1 lo había dejado como deuda para el bloque que habilita la ruta.",
+      "causa_raiz": "Con manual la ruta respondía 404; al habilitar Mercado Pago queda expuesta y req.text() cargaba cualquier cuerpo en memoria antes del 401.",
+      "solucion": "Al habilitar una ruta pública, revisar las deudas que los revisores de bloques anteriores dejaron para ese bloque (bloques/<k>/05-rev-*.json) antes de cerrar la vuelta 1.",
+      "firma": "metodo/deuda-de-bloque-anterior",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cat .fabrica/tareas/22/05-rev-seguridad.json", "extracto": "«la deuda la paga el bloque 2 (RF-21)» (bloques/1/05-rev-seguridad.json); este bloque modificó handler.ts y no la pagó" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

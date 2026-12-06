@@ -63,6 +63,9 @@ export function ipCliente(req: Request): string {
 /** Margen para el sobre multipart: separadores, cabeceras de cada parte y campos de texto como el folio */
 const MARGEN_MULTIPART = 64 * 1024;
 
+/** Tope del cuerpo de una notificación de pasarela (ruta pública): se corta por `content-length` antes de leerlo en memoria */
+const TOPE_NOTIFICACION = 64 * 1024;
+
 /**
  * Corte previo de una ruta de un solo archivo: si `content-length` viene y supera el tope de un archivo más el sobre,
  * responde el error de tamaño sin leer el cuerpo en memoria. Sin la cabecera, la ruta mira el tamaño del archivo después.
@@ -170,6 +173,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
     "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {
       const proveedor = proveedorDeRuta(p.proveedor);
+      const largo = Number(req.headers.get("content-length"));
+      if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(400, "La notificación es demasiado grande");
       const cabeceras: Record<string, string> = {};
       req.headers.forEach((v, k) => void (cabeceras[k.toLowerCase()] = v));
       const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo: await req.text() });
