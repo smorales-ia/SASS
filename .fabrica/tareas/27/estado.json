@@ -2,8 +2,8 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -319,6 +319,12 @@
       "resultado": "bloque 6/9 «avisos y franjas»: empieza",
       "fecha": "2026-12-07T05:40:33.672Z",
       "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T05:45:16.510Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
     }
   ],
   "tanda": {
@@ -627,7 +633,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "76c8d9ee379f63e4c9963afee69bc2dfeef1d762",
         "archivos": [
           "capa_estructura_sass/src/componentes/plan/aviso-vuelta-pago.tsx",
           "capa_estructura_sass/src/componentes/plan/dialogo-cambiar-plan.tsx",
@@ -661,9 +667,9 @@
           "RF-40"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
