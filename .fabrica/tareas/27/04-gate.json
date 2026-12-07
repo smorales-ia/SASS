@@ -1,15 +1,15 @@
 {
-  "ok": true,
-  "sha": "5c3cc5155dec3438c3fe56c3ebb8174bdada932d",
+  "ok": false,
+  "sha": "4e5cd07bba118ed3ad66ea43850dd9f22e9f324e",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: Already up to date (pnpm 9.15.9, Done)" },
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 871/871 pasan: capabase_core 701, capa_estructura_sass 144, capausuario_nicho_generico 11, capausuario_nicho_juridico 15" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pasan, 0 fallan, 26 omitidas" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). 11 avisos de tamaño de agentes (.claude/agents/*.md de 61-62 líneas, máximo 60): van al resumen, no cuentan" },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: Lockfile up to date, Done (pnpm 9.15.9)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: tsc --noEmit sin errores en capabase_core, capa_estructura_sass, nichos genérico y jurídico" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "test", "ok": false, "resumen": "TZ=UTC · 1 fallo en 144 (capa_estructura_sass): src/contenedores/configuracion-plan.test.tsx:227 «RF-39 · C5 prueba y suspendida sin Tu plan»: No hay tarjeta del plan Profesional (tarjetaDe, :164). capabase_core 701/701 pasan; nichos sin resultado (pnpm -r corta al primer fallo)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test .claude/hooks/*.check.mjs scripts/fabrica/*.check.mjs: 950 pruebas, 924 pasan, 0 fallan" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0) · AVISOS (159): sobre todo tamaño de agentes (61-62 líneas, máximo 60) y ADR citados en el núcleo exceptuado; avisos, no cuentan" },
     { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha e0eda7ea98033e9a); 113 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: Done en los nichos genérico y jurídico, sin errores" }
+    { "nombre": "build", "ok": true, "resumen": "TZ=UTC pnpm run build: Done en los nichos genérico y jurídico, sin errores" }
   ],
-  "fecha": "2026-12-07T06:05:00Z"
+  "fecha": "2026-12-07T06:20:00Z"
 }
