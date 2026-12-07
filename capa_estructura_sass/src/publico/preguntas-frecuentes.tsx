@@ -1,0 +1,47 @@
+"use client";
+
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../ui/accordion";
+
+const PREGUNTAS = [
+  {
+    id: "fin-prueba",
+    pregunta: "¿Qué pasa al terminar la prueba?",
+    respuesta:
+      "Tu cuenta queda en solo lectura: puedes ver y exportar todo. Nada se borra. Para seguir generando documentos, eliges un plan.",
+  },
+  {
+    id: "cambiar-plan",
+    pregunta: "¿Puedo cambiar de plan?",
+    respuesta: "Sí. El cambio rige desde tu próximo período y no se cobran diferencias.",
+  },
+  {
+    id: "como-pago",
+    pregunta: "¿Cómo pago?",
+    respuesta:
+      "Con tarjeta, en la página segura de nuestro procesador de pagos, o por transferencia con factura. No guardamos datos de tu tarjeta.",
+  },
+  {
+    id: "cancelar",
+    pregunta: "¿Puedo cancelar?",
+    respuesta: "Sí, cuando quieras. Tu plan sigue activo hasta el final del período pagado.",
+  },
+] as const;
+
+/** Preguntas frecuentes de la página de precios, en un acordeón que deja abrir varias a la vez. */
+export function PreguntasFrecuentes() {
+  return (
+    <section aria-labelledby="preguntas-frecuentes-titulo" className="grid gap-6 border-t pt-12 lg:grid-cols-[1fr_2fr] lg:gap-12">
+      <h2 id="preguntas-frecuentes-titulo" className="text-xl font-semibold tracking-tight text-balance">
+        Preguntas frecuentes
+      </h2>
+      <Accordion type="multiple" className="rounded-lg border bg-card px-5">
+        {PREGUNTAS.map((item) => (
+          <AccordionItem key={item.id} value={item.id}>
+            <AccordionTrigger>{item.pregunta}</AccordionTrigger>
+            <AccordionContent className="text-pretty">{item.respuesta}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </section>
+  );
+}
