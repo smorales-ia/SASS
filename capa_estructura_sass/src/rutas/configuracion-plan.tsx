@@ -1,6 +1,15 @@
-import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
-/** Punto de montaje de `/configuracion/plan`. Responde 404 hasta que se construya su pantalla (RF-39). */
-export default function ConfiguracionPlan(): never {
-  notFound();
+import { PaginaPlan, PlanCargando } from "../contenedores/configuracion-plan";
+
+/**
+ * Punto de montaje de `/configuracion/plan`: la pantalla de Plan del paquete (RF-39). `PaginaPlan` lee `?pago=` con
+ * `useSearchParams`, por eso va dentro de `Suspense` (así `next build` no falla al prerenderizar la página).
+ */
+export default function ConfiguracionPlan() {
+  return (
+    <Suspense fallback={<PlanCargando />}>
+      <PaginaPlan />
+    </Suspense>
+  );
 }

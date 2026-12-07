@@ -8,6 +8,7 @@ import type {
   AuditPage,
   AuditQuery,
   CatalogItem,
+  CobroHistorial,
   CompareResult,
   Cuenta,
   DatosInvitacion,
@@ -23,6 +24,7 @@ import type {
   OutputFormat,
   PackInfo,
   PerfilFacturacion,
+  Plan,
   PreferenciaAviso,
   PublicUser,
   Role,
@@ -46,7 +48,16 @@ export function setApiBase(base: string) {
   BASE = base.replace(/\/$/, "");
 }
 
+/** Lo que responde `POST account/subscribe` (RF-20, RF-21): ir a pagar a la URL del proveedor o las instrucciones del pago manual */
+export type InicioContratacion = { tipo: "redirigir"; url: string } | { tipo: "instrucciones"; texto: string };
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init);
+  return (await res.json()) as T;
+}
+
+/** Hace la llamada y convierte una respuesta de error en `ApiError` con el mensaje del núcleo tal cual */
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, { credentials: "same-origin", ...init, headers: init.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...(init.headers ?? {}) } });
@@ -68,7 +79,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(res.status, msg, code);
   }
-  return (await res.json()) as T;
+  return res;
 }
 
 const jsonBody = (b: unknown) => JSON.stringify(b ?? {});
@@ -223,6 +234,22 @@ export const api = {
   billingProfile: () => request<PerfilFacturacion>("/account/billing-profile"),
   /** Guarda los datos de facturación (RF-19, solo admin); el núcleo valida el RUT y el correo */
   saveBillingProfile: (input: PerfilFacturacion) => request<PerfilFacturacion>("/account/billing-profile", { method: "PUT", body: jsonBody(input) }),
+
+  // plan y cobros (RF-10, RF-20…RF-24)
+  /** Los planes del catálogo (RF-10) */
+  plans: async () => (await request<{ items: Plan[] }>("/plans")).items,
+  /** Contrata un plan (RF-20, RF-21, solo admin): la URL de pago del proveedor o las instrucciones del pago manual */
+  subscribe: (planId: string) => request<InicioContratacion>("/account/subscribe", { method: "POST", body: jsonBody({ planId }) }),
+  /** Programa el cambio de plan desde el próximo período (RF-24, solo admin) */
+  changePlan: (planId: string) => request<{ ok: true }>("/account/change-plan", { method: "POST", body: jsonBody({ planId }) }),
+  /** Cancela el plan al final del período (RF-24, solo admin) */
+  cancelPlan: () => request<{ ok: true }>("/account/cancel", { method: "POST" }),
+  /** Deja sin efecto una cancelación pendiente (RF-24, solo admin) */
+  resumePlan: () => request<{ ok: true }>("/account/resume", { method: "POST" }),
+  /** Historial de cobros de la empresa (RF-22, solo admin), del más reciente al más antiguo */
+  payments: async () => (await request<{ items: CobroHistorial[] }>("/account/payments")).items,
+  /** La factura PDF de un cobro (RF-22, solo admin) */
+  paymentInvoice: async (id: string) => (await send(`/account/payments/${encodeURIComponent(id)}/invoice`)).blob(),
   /** Qué avisos recibe por correo la persona de la sesión (RF-27); los bloqueados no se apagan */
   notificationPreferences: () => request<{ items: PreferenciaAviso[] }>("/notifications/preferences"),
   /** Guarda solo los eventos nombrados (`{ evento: boolean }`) de la persona de la sesión (RF-27) */
