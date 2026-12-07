@@ -409,6 +409,12 @@
       "resultado": "rojo",
       "fecha": "2026-12-07T06:52:54.854Z",
       "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "retomada",
+      "fecha": "2026-12-07T10:53:02.755Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
     }
   ],
   "tanda": {
