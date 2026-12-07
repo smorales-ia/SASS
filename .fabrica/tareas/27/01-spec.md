@@ -1,600 +1,403 @@
-# Spec · bloque 2/9 · acceso (tarea 27)
+# Spec · bloque 3/9 · bienvenida (tarea 27)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-36 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-37 · C1». -->
 
-- **Bloque:** 2/9 · **RF:** RF-36 · **Base:** no
+- **Bloque:** 3/9 · **RF:** RF-37 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-36.md -->
-# Spec · tarea 27 · RF-36 · Pantallas de acceso (bloque 2 de la tanda)
+<!-- 01-spec-RF-37.md -->
+# Spec · tarea 27 · RF-37 · Bienvenida (asistente y lista de pasos)
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #27 · **Bloque:** 2/9 «acceso» (depende del bloque 1: RF-34 y RF-35) · **Rehecha con:** `issue.md` §Respuestas (06-12)
+- **Interfaz:** APP (paquete `@capabase/estructura` + SDK de `capabase_core`) · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #27
+- **Tanda:** bloque 3 «bienvenida» (solo RF-37; no base). Se construye después del bloque 1 (RF-34 paquete, RF-35 montaje)
+  y del bloque 2 (RF-36 acceso). **Reescrita con las «Respuestas» del responsable** (`issue.md:20-53`): RF-37 · P1–P6,
+  RF-34 · P1, RF-35 · P1, INT-1 · P1, P2 y P3.
 
 ## 1. Objetivo
-Quien no tiene sesión en cualquiera de los dos nichos puede entrar, crear la cuenta de su empresa, confirmar su correo,
-pedir y crear una contraseña nueva y aceptar una invitación. Lo hace desde pantallas comunes de `@capabase/estructura`
-conectadas al núcleo. Al entrar vuelve a la pantalla que pidió (`?volver=`). Crear cuenta muestra los días de prueba
-que el núcleo entrega. Así los enlaces de los correos (`/acceso/verificar`, `/acceso/restablecer`, `/acceso/invitacion`)
-llevan a una pantalla real y cada nicho deja de tener su propio acceso.
+El admin de una empresa que entra por primera vez ve un asistente a pantalla completa (`/bienvenida`) con cuatro pasos
+(Empresa, Equipo, el trabajo inicial y Listo); después, en el inicio de su nicho, una tarjeta plegable «Primeros pasos» con lo
+que le falta, hasta completarla u ocultarla. Las pantallas salen de `capa_estructura_sass/v0/bienvenida/` sin lo simulado,
+leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya construidos en la tanda B) y sus textos valen
+igual con un sustantivo de trabajo masculino o femenino.
 
 ## 2. Contexto (fuentes)
-- **Spec RF-36** (§1.9): entrar, crear cuenta (empresa, nombre, correo, contraseña), confirmar correo, olvidé mi
-  contraseña, crear contraseña nueva, aceptar invitación y aviso de enlace vencido, según `v0/acceso`.
-- Spec RF-34 (§1.9): el paquete, componentes por props y contenedores que usan el SDK; se adapta v0 sin lo simulado;
-  móvil a 375 px; textos RN-06. Spec RF-35 (§1.9): los nichos re-exportan `/entrar`, `/crear-cuenta` y `/acceso/*`.
-- Endpoints del núcleo (tanda A, #18): RF-04 (`POST auth/login`), RF-05 (intentos), RF-06 (`POST auth/verify`,
-  `POST auth/verify/resend`), RF-07 (`POST auth/forgot`, `POST auth/reset`, 8 caracteres), RF-08
-  (`GET auth/invitation/:token`, `POST auth/invitation/:token/accept`, 409 por RN-08), RF-09 (410 si el enlace venció o ya
-  se usó). RF-10 (`GET plans` pública) · RF-11 (`CAPABASE_DIAS_PRUEBA`, 14 por omisión). RN-06 · RN-07 (los días de
-  prueba son datos) · RN-08.
+- Spec §1.9 · **RF-37** (mapa `docs/brain/spec-mapa.md` fila RF-37, def. línea 138 §1.9; sin ⚠): «Asistente a pantalla
+  completa la primera vez que entra el admin y lista de pasos plegable en el inicio, según `v0/bienvenida`».
+- Spec §1.9 · RF-34 (paquete, primitivas en `src/ui/` con variables CSS de tema, componentes por props y contenedores con el
+  SDK, «se adapta, nunca se copia lo simulado», textos RN-06) y RF-35 (cada nicho monta `/bienvenida` y pone
+  `<ListaBienvenida/>` en su inicio): bloque 1 de esta tanda; esta spec usa lo que dejan y no lo rehace.
+- Spec §1.8 · RF-31 (`GET onboarding` → pasos `empresa`, `equipo` omitible, `primer_trabajo`, `listo`; `POST onboarding/skip
+  { paso }` solo `equipo`; `POST onboarding/hide`) y RF-32 (`POST onboarding/sample-job` crea el trabajo de muestra y devuelve su
+  id; sin muestras, 404 «y la interfaz lleva a "Nuevo trabajo"»). Spec §1.1 · RN-06 (textos fijos, sin «!», sin modelos ni
+  proveedores de IA).
+- ADR-034 (pantallas comunes en `@capabase/estructura`, dibujadas en v0) · ADR-045 (texto sin rubro, `grep` en cero; la v0 es
+  fuente visual y se adapta «nunca al revés») · ADR-002 (lo común va al núcleo, no a una app).
 - **Respuestas del responsable** (`issue.md` §Respuestas), que mandan sobre la spec anterior:
-  RF-36 · P1 (sin casilla de términos) · RF-36 · P2 (`GET plans` suma `diasPrueba`, la línea de prueba en Crear cuenta y el
-  cambio al núcleo en este bloque) · RF-36 · P3 (`pack.branding.lineasAcceso` y `correoSoporte`, opcionales) · RF-36 · P4
-  (la portada la enlaza el bloque 1) · RF-35 · P1 (`/entrar?volver=<ruta>` y, tras entrar, vuelta a esa ruta) · INT-1 · P1
-  (el archivo de página del nicho importa su pantalla del paquete y la exporta por defecto, pasando solo valores del nicho)
-  · INT-1 · P2 (`jsdom` y Testing Library los suma el bloque 1) · INT-1 · P3 (piezas compartidas en `src/comun/`) · RF-34 ·
-  P1 (lista de variables de color ampliada). Regla común: un dato nuevo del núcleo entra solo si es un campo o una ruta de
-  lectura chica.
-- Sin ⚠ en el mapa para RF-34…RF-42.
-- ADR-034 (pantallas comunes en `@capabase/estructura`, montadas por cada nicho) · ADR-045 (ningún término de rubro en la
-  interfaz común). RO: ninguna aplica.
-- Diseño (fuera de la Spec; la Spec lo nombra en su §1): `capa_estructura_sass/01-diseno-construccion.md` §6 (flujos),
-  §13.1 (componentes por props, contenedores con el SDK, errores del núcleo tal como vienen, carga en cada acción) y §13.2
-  (rutas públicas).
-- Fuente visual (Spec RF-36 «según v0/acceso»): `capa_estructura_sass/v0/acceso/components/estructura/acceso/*.tsx` y
-  `…/comun/{piezas.tsx,use-accion.ts,roles.ts}`. Los textos literales de los criterios salen de esos archivos.
-- Specs hermanas de la tanda: `01-spec-RF-35.md` (módulos `capa_estructura_sass/src/rutas/<módulo>.tsx` con `notFound()`,
-  comodín `app/acceso/[...ruta]/page.tsx`, su S2), `01-spec-RF-34.md` (primitivas de `src/ui/`; su NO deja
-  `components/estructura/comun/*` al bloque que lo use), `01-spec-RF-39.md` C1 y `01-spec-RF-42.md` C1 (`api.plans()`
-  resuelve el arreglo `items`), `01-spec-INT-1.md` (la página de bienvenida del nicho pasa `hrefInicio="/dashboard"`).
-- Código medido (FA-48):
-  - Los 6 endpoints de acceso ya existen: `capabase_core/src/api/handler.ts:148-176` y `:225`.
-  - Sus mensajes: `capabase_core/src/auth/tokens.ts:69,71`, `capabase_core/src/auth/intentos.ts:13`,
-    `capabase_core/src/engine/capabase.ts:377-378,399`, `capabase_core/src/cuentas/recuperacion.ts:19` y
-    `capabase_core/src/api/handler.ts:154`.
-  - El SDK (`capabase_core/src/client.ts:79-87`) solo tiene `login`, `register`, `logout`, `me` y `updateProfile`. No tiene
-    verificar, reenviar, pedir enlace, restablecer, leer o aceptar invitación, ni `plans`.
-  - `GET plans` entrega hoy solo `{ items }` (`handler.ts:178`). Los días de prueba salen de `diasPrueba()`, que no se
-    exporta (`capabase_core/src/plataforma/suscripciones.ts:22-26`: entero positivo o 14).
-  - `capabase_core/test/planes.test.ts:207` compara el cuerpo entero con `{ items: [] }`.
-  - `PackBranding` (`capabase_core/src/types.ts:245-251`) no tiene `lineasAcceso` ni `correoSoporte`. `packInfo()` entrega
-    `branding` tal cual (`capabase_core/src/engine/capabase.ts:323`).
-  - Los enlaces de los correos traen `?t=<token>` (`capabase_core/src/auth/tokens.ts:62-64`).
-  - El inicio de cada nicho es `/dashboard` en el genérico (`capausuario_nicho_generico/components/app/access-card.tsx:41`)
-    e `/inicio` en el jurídico (`capausuario_nicho_juridico/app/page.tsx:78`).
-  - `capa_estructura_sass/src/` todavía no existe: lo crea el bloque 1.
+  - RF-37 · P1 (`issue.md:31`): «primera vez» = admin sin `lastLoginAt`, una vez por persona y navegador (era S1).
+  - RF-37 · P2 (`issue.md:32`): sin artículo ni adjetivo con género delante de `{jobNoun}`: «Tu {jobNoun} inicial» (por
+    «Primer {jobNoun}»), «Crear {jobNoun}» (por «Crear un {jobNoun}»), «Tu {jobNoun} quedó pendiente.»; un criterio lo comprueba.
+  - RF-37 · P3 (`issue.md:33`): la tarjeta «Primeros pasos» solo la ven los admin (era S3).
+  - RF-37 · P4 (`issue.md:34`): la tarjeta del trabajo de muestra se muestra siempre y el 404 lleva a «Nuevo trabajo» (era S4).
+  - RF-37 · P5 (`issue.md:35`): contrato `hrefInicio` y `hrefNuevoTrabajo`; INT-1 lo alinea con el montaje de RF-35.
+  - RF-37 · P6 e INT-1 · P2 (`issue.md:36,52`): el bloque 1 suma `jsdom`, `@testing-library/react` y
+    `@testing-library/user-event` al paquete; las pruebas de pantalla usan jsdom.
+  - INT-1 · P3 (`issue.md:53`): una sola ubicación, `src/comun/`, para `use-accion`, el botón con gerundio y lo que compartan
+    las pantallas; el primer bloque que los necesita los crea y los siguientes los reutilizan.
+  - RF-34 · P1 (`issue.md:23`): variables de color permitidas = las 10 de RF-34 más `--primary-foreground`, `--card-foreground`,
+    `--muted-foreground`, `--input` y `--ring`; fuera `--destructive-foreground`, `--warning-foreground`, `--success-foreground`,
+    `--popover`, `--accent` y `--secondary`.
+  - RF-35 · P1 (`issue.md:24`): sin sesión, las rutas protegidas (`/bienvenida` entre ellas) van a `/entrar?volver=<ruta>`.
+- Diseño de apoyo, no normativo (manda la Spec): `capa_estructura_sass/01-diseno-construccion.md` §11 (asistente la primera
+  vez; después lista «hasta completarla u ocultarla»), §13.1 (props y contenedores, «errores del núcleo tal como vienen», estado
+  de carga en cada acción), §13.2 (ruta `/bienvenida`, sesión de usuario) y §2 (`src/bienvenida/`). Prompt de la v0:
+  `capa_estructura_sass/04-prompts-v0.md:128-150`.
+- Fuente visual (v0, se lee y se adapta): `capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/*.tsx`,
+  `components/estructura/comun/*`; textos de los pasos en `lib/mock.ts:212-217` (títulos y descripciones; lo demás de `mock.ts`
+  es simulado y no se usa); toast «Ocultaste los primeros pasos» en `app/demo/bienvenida/_demo.tsx:102`. La v0 pone `{jobNoun}`
+  tras un artículo o adjetivo con género en 5 lugares (Grep 06-12): `asistente-bienvenida.tsx:84,108,109`,
+  `lista-bienvenida.tsx:52`, `paso-primer-trabajo.tsx:82`.
+- Código medido (FA-48), sin hacer: no existe `capa_estructura_sass/src/` (Glob 06-12). El SDK `capabase_core/src/client.ts` no
+  tiene métodos de bienvenida (Grep `onboarding`: 0); sí `updateSettings` (`:180`), `invite` (`:174`), `me` (`:86`) y `pack`
+  (`:82`). Rutas del núcleo: `capabase_core/src/api/handler.ts:242-252` (GET cualquier rol; `skip` y `hide` solo admin;
+  `sample-job` con los permisos de `createJob`); cuerpo `{ pasos: [{ id, hecho, omitible }], oculta }` en
+  `capabase_core/src/bienvenida/estado.ts:28-38`; 404 «Este producto no tiene documentos de muestra» en
+  `capabase_core/src/bienvenida/muestra.ts:19`. `PackInfo` no dice si hay muestras (`capabase_core/src/types.ts:265-269`).
+  `User.lastLoginAt` es opcional (`types.ts:489`) y viaja en `Session.user` (`types.ts:500,525-526`); lo escribe solo `login`
+  (`engine/capabase.ts:403`). Invitar exige correo confirmado: 403 «Confirma tu correo para continuar»
+  (`capabase_core/src/cuentas/verificacion.ts:15,22-24`). Inicio de cada nicho: `/dashboard` (genérico) e `/inicio`
+  (jurídico); nuevo trabajo: `/nuevo` y `/operaciones/nueva`. `jobNoun.singular`: «documento» (genérico, `lib/pack.ts:14`) y
+  «operación» (jurídico, `lib/pack.ts:305`).
+- Specs hermanas leídas: `01-spec-RF-34.md` §3 (crea 22 primitivas en `src/ui/`, entre ellas `button`, `input`, `label`,
+  `select`, `progress`, `skeleton`, `dropdown-menu`, `alert-dialog`, `sonner`), `01-spec-RF-35.md` §3 y S2 (módulos
+  `src/rutas/bienvenida.tsx` y `src/marco/lista-bienvenida.tsx` como punto de montaje), `01-spec-RF-36.md` §3–§4 (crea
+  `src/comun/piezas.tsx`, `use-accion.ts` y `roles.ts`) y `01-spec-INT-1.md` §3–§4 (conecta la bienvenida a su montaje y le
+  pasa los valores de cada nicho). Grep `→ #27` en `.fabrica/tareas/`: nada dejado a RF-37.
+- Pedido: sin adjuntos. `issue.md:16` (bloque 3 «bienvenida (RF-37)»), `issue.md:18` (Notas: se quita `lib/mock.ts` y los
+  temporizadores, se conecta a `@capabase/core/client`; primitivas propias con variables de tema; cero términos de rubro).
 
 ## 3. Alcance
 **SÍ**
-- **Núcleo, días de prueba** (Respuesta RF-36 · P2). `GET plans` (pública) responde
-  `{ items, diasPrueba }`. `diasPrueba` sale de la misma regla que usa crear cuenta (`CAPABASE_DIAS_PRUEBA`: entero
-  positivo, si no, 14), y para eso esa regla se exporta desde `capabase_core/src/plataforma/suscripciones.ts`. `items` no
-  cambia. La prueba vieja `capabase_core/test/planes.test.ts` › «C8 · sin planes visibles…» pasa a comparar `items` con
-  `[]`, sin aflojar nada más.
-- **Núcleo, marca** (Respuesta RF-36 · P3). `PackBranding` suma `lineasAcceso?: string[]` y `correoSoporte?: string`.
-  Llegan a `GET pack` por `branding`, sin cambiar el motor.
-- **SDK** (`capabase_core/src/client.ts`), siete métodos nuevos:
-  - `verifyEmail(token)` → `POST /auth/verify { token }`
-  - `resendVerification()` → `POST /auth/verify/resend`
-  - `forgotPassword(email)` → `POST /auth/forgot { email }`; devuelve `{ ok, mensaje }`
-  - `resetPassword(token, password)` → `POST /auth/reset { token, password }`
-  - `invitation(token)` → `GET /auth/invitation/<encodeURIComponent(token)>`; devuelve `DatosInvitacion`
-  - `acceptInvitation(token, { name, password })` → `POST /auth/invitation/<token codificado>/accept`; devuelve `Session`
-  - `trialDays()` → `GET /plans`; devuelve `diasPrueba` si es un entero mayor que 0 y, si no, `0` (S5)
-- **Piezas comunes** en `capa_estructura_sass/src/comun/` (Respuesta INT-1 · P3), adaptadas de
-  `v0/acceso/components/estructura/comun/`:
-  - `piezas.tsx`: `BotonAccion` (el botón con gerundio), `MensajeError`, `Campo`, `CampoPassword`, `RequisitoPassword` y
-    `MINIMO_PASSWORD` (= 8)
-  - `use-accion.ts`: `useAccion`, `correoValido` y `enfocarPrimerError`
-  - `roles.ts`: `etiquetaRol` y `descripcionRol`
-
-  Los bloques siguientes las reutilizan.
-- **Componentes de presentación** en `capa_estructura_sass/src/acceso/`, adaptados de `v0/acceso`: mismos textos, datos y
-  acciones async por props, y las primitivas de `src/ui/` del bloque 1. Son `AccesoMarco` (con `Marca` e `Isotipo`),
-  `FormEntrar`, `FormCrearCuenta`, `EstadoVerificacion`, `FormOlvide`, `FormRestablecer` y `TarjetaInvitacion`, más sus
-  partes (`EncabezadoTarjeta`, `EstadoMensaje`, `EnlaceTexto`).
-- `AccesoMarco` recibe `lineasAcceso?` y `correoSoporte?` (Respuesta RF-36 · P3):
-  - dibuja el panel «Así funciona {productName}» solo si hay líneas, y como máximo las 3 primeras;
-  - dibuja el pie «¿Necesitas ayuda? Escríbenos» solo si hay correo.
-- `FormCrearCuenta` tiene cuatro campos y ninguna casilla de términos (Respuesta RF-36 · P1). Recibe `diasPrueba?: number`
-  y muestra «Incluye {n} días de prueba con todas las funciones. No pedimos tarjeta.» solo si `n > 0` (Respuesta RF-36 · P2).
-- **Destino tras entrar** (Respuesta RF-35 · P1): una función pura `destinoTrasEntrar(volver, hrefInicio)` en
-  `capa_estructura_sass/src/acceso/destino.ts`.
-  - Devuelve `volver` si es una ruta relativa del mismo sitio: un texto que empieza con `/` y cuyo segundo carácter no es `/`
-    ni `\` (S6).
-  - Si no, devuelve `hrefInicio`.
-- **Contenedores** (componentes cliente) en `capa_estructura_sass/src/acceso/paginas.tsx`. Llaman al SDK
-  `@capabase/core/client`, navegan con `next/navigation` y se dibujan dentro de `AccesoMarco`.
-  - Todos reciben `ValoresAcceso = { productName: string; hrefInicio: string; lineasAcceso?: string[]; correoSoporte?: string }`.
-  - `PaginaEntrar` además recibe `volver?: string`.
-  - `PaginaVerificar`, `PaginaRestablecer` y `PaginaInvitacion` además reciben `token: string`.
-  - `PaginaCrearCuenta` y `PaginaOlvide` no reciben nada más.
-- Enlaces entre pantallas:
-  - entrar ↔ crear cuenta (`/entrar`, `/crear-cuenta`)
-  - entrar → `/acceso/olvide`
-  - olvidé → `/entrar`
-  - restablecer → `/entrar` y `/acceso/olvide`
-  - verificación lista → `hrefInicio`
-- A dónde se va después de cada acción:
-  - Tras entrar: `router.replace(destinoTrasEntrar(volver, hrefInicio))`.
-  - Tras crear la cuenta o aceptar la invitación: `router.replace(hrefInicio)`.
-- Aviso de enlace vencido (410) en verificar, restablecer e invitación, cada uno con su salida: pedir otro enlace, o el
-  texto de la invitación.
-- Errores y progreso:
-  - Los errores del núcleo salen tal como vienen (`ApiError.message`) bajo el formulario, con `role="alert"`.
-  - Cada formulario valida en el navegador antes de llamar al SDK.
-  - Mientras la acción está en vuelo, el botón queda deshabilitado y dice su gerundio (Regla D).
-- **Módulos de ruta del paquete** (los deja el bloque 1 con `notFound()`, `01-spec-RF-35.md` §3 y S2). Este bloque llena:
-  - `src/rutas/entrar.tsx`: dibuja `PaginaEntrar` con los valores del nicho y `volver` = `searchParams.volver` (solo si es
-    texto).
-  - `src/rutas/crear-cuenta.tsx`: dibuja `PaginaCrearCuenta`.
-  - `src/rutas/acceso.tsx`: según `params.ruta` dibuja `PaginaVerificar` (`["verificar"]`), `PaginaOlvide` (`["olvide"]`),
-    `PaginaRestablecer` (`["restablecer"]`) o `PaginaInvitacion` (`["invitacion"]`), con `token` = `searchParams.t` (o `""`).
-    Cualquier otro tramo llama a `notFound()`.
-- **Páginas de los nichos** (Respuesta INT-1 · P1). Son los tres archivos de acceso de cada nicho que deja el bloque 1:
-  `app/entrar/page.tsx`, `app/crear-cuenta/page.tsx` y `app/acceso/[...ruta]/page.tsx`.
-  - Cada uno importa su módulo de `@capabase/estructura/rutas/<módulo>` y lo exporta por defecto pasándole `params` y
-    `searchParams` de Next.
-  - Le pasa también `productName = pack.branding.productName`, `lineasAcceso = pack.branding.lineasAcceso` y
-    `correoSoporte = pack.branding.correoSoporte`.
-  - Y `hrefInicio`: `"/dashboard"` en el genérico, `"/inicio"` en el jurídico.
-- Textos según RN-06 y sin términos de rubro (ADR-045).
-- Sin anchos fijos que desborden a 375 px (RF-34).
-- Solo variables de color que existen en los dos nichos (Respuesta RF-34 · P1).
+- SDK (`capabase_core/src/client.ts`): cuatro métodos tipados, `api.onboarding()` (`GET /onboarding`),
+  `api.skipOnboardingStep(paso)` (`POST /onboarding/skip` con `{ paso }`), `api.hideOnboarding()` (`POST /onboarding/hide`) y
+  `api.createSampleJob()` (`POST /onboarding/sample-job` → `{ id }`); los errores salen como `ApiError` con el status y el mensaje
+  del núcleo, como el resto del SDK.
+- Componentes de presentación en `capa_estructura_sass/src/bienvenida/`, adaptados de la v0: indicador de pasos, marco de paso,
+  pasos Empresa, Equipo, trabajo inicial y Listo, asistente y tarjeta de lista. Reciben datos y acciones por props (el sustantivo
+  de trabajo en la prop `jobNoun`, como la v0), sin `fetch`, sin `lib/mock.ts`, sin temporizadores, con los títulos y
+  descripciones de los pasos de `lib/mock.ts:212-217` en `textos.ts`.
+- Contenedor de la página `/bienvenida` (`PaginaBienvenida`, props `hrefInicio` y `hrefNuevoTrabajo`): con sesión de admin
+  carga sesión, pack y estado con el SDK y muestra el asistente; con otro rol vuelve a `hrefInicio`; mientras carga, un contenedor
+  `aria-busy`; con error de carga, el mensaje del núcleo tal cual y «Reintentar».
+- Paso Empresa: guarda el nombre con `api.updateSettings({ orgName })` tras validar vacío y largo (≤ 120), como la v0.
+- Paso Equipo: hasta 3 filas (correo y rol); «Enviar invitaciones» llama `api.invite({ email, role })` por fila; si fallan solo
+  algunas, cada fila fallida lleva su mensaje del núcleo y las demás quedan «Enviada»; si fallan todas, sale el mensaje del núcleo
+  de la primera; «Lo haré después» llama `api.skipOnboardingStep("equipo")`.
+- Paso del trabajo inicial: tarjeta «Probar con un documento de muestra» siempre visible (`api.createSampleJob()`; con 404 lleva a
+  `hrefNuevoTrabajo`, RF-32) y enlace «Crear {jobNoun} con tus archivos» a `hrefNuevoTrabajo`.
+- Paso Listo: resumen de lo hecho en el asistente y «Ir al inicio» a `hrefInicio`.
+- Contenedor de la tarjeta del inicio (`ListaBienvenida`, la pieza que nombra RF-35; prop `hrefNuevoTrabajo`): solo para un admin
+  muestra «Primeros pasos» con `n de 3`, el estado de cada paso y su enlace (`/configuracion/empresa`, `/configuracion/equipo`,
+  `hrefNuevoTrabajo`), plegable, con carga, error y «Reintentar»; con `oculta: true` o con otro rol no muestra nada.
+- Ocultar desde la tarjeta: menú «Ocultar» → diálogo de confirmación → `api.hideOnboarding()`; al terminar la tarjeta desaparece.
+- «Primera vez»: la tarjeta del inicio abre `/bienvenida` una sola vez por persona y navegador cuando el admin no tiene
+  `lastLoginAt`, la lista no está oculta y `listo` no está hecho; la marca queda en `localStorage`.
+- Textos con el sustantivo de trabajo sin artículo ni adjetivo con género delante: «Tu {jobNoun} inicial», «Crear {jobNoun} con
+  tus archivos», «Crear {jobNoun}», «Tu {jobNoun} quedó pendiente.» y «Hiciste tu {jobNoun} inicial» (S1); se escriben con
+  `${jobNoun}` o `{jobNoun}`, nunca concatenando cadenas.
+- Feedback de cada acción: botón deshabilitado con su gerundio de la v0 («Guardando…», «Enviando…», «Omitiendo…», «Preparando la
+  muestra…», «Ocultando…», «Reintentando…») y error tal cual junto al formulario.
+- Piezas comunes desde `capa_estructura_sass/src/comun/` (`BotonAccion`, `MensajeError`, `useAccion`, `correoValido`,
+  `etiquetaRol`), sin definir copias en `src/bienvenida/`; si el bloque 2 no dejó alguna, se crea en `src/comun/` con el nombre y
+  la exportación que fija `01-spec-RF-36.md` §4.
+- `capa_estructura_sass/src/bienvenida/` sin términos de rubro, sin «¡», sin nombres de modelos ni proveedores de IA, sin colores
+  fijos, sin las variables de color excluidas por RF-34 · P1 y sin lo simulado de la v0.
 
 **NO**
-- La casilla «Acepto los términos y la política de privacidad» de `v0/acceso` (`form-crear-cuenta.tsx:103-123`) y sus
-  enlaces. Entra con la RF de páginas legales (Respuesta RF-36 · P1).
-- Que los nichos llenen `lineasAcceso` y `correoSoporte` en su `lib/pack.ts`: los completa el responsable después
-  (Respuesta RF-36 · P3).
-- Enlazar la portada de cada nicho a `/entrar` y `/crear-cuenta`, y qué pasa con su tarjeta de acceso
-  (`capausuario_nicho_*/app/page.tsx`). Es del bloque 1 de esta tanda (→ #27 bloque 1 · Spec RF-35 · Respuesta RF-36 · P4).
-- La redirección del middleware a `/entrar?volver=<ruta>` y el `matcher` (→ #27 bloque 1 · Spec RF-35 · Respuesta
-  RF-35 · P1). Este bloque solo lee `volver` al entrar.
-- Pasar `volver` a crear cuenta, a la invitación o a otras pantallas: la respuesta lo fija solo para «tras entrar».
-- `api.plans()` con el arreglo de planes (→ #27 bloque 5 · Spec RF-39 y bloque 8 · Spec RF-42; `01-spec-RF-39.md` C1,
-  `01-spec-RF-42.md` C1). Este bloque no lo agrega ni lo cambia.
-- Primitivas de `src/ui/`, el `package.json` del paquete, su configuración de pruebas (`jsdom`, Testing Library),
-  `transpilePackages`, `@source`, las dependencias de los nichos y `pnpm-lock.yaml` (→ #27 bloque 1 · Spec RF-34 y RF-35 ·
-  Respuesta INT-1 · P2). Si falta una primitiva o la configuración, se anota como pendiente y no se crea aquí.
-- Crear `src/lib/formato.ts`: estas pantallas no formatean fechas ni montos (Respuesta INT-1 · P3).
-- Llevar al admin a `/bienvenida` la primera vez (→ #27 bloque 3 · Spec RF-37).
-- La franja «Confirma tu correo» con «Reenviar» dentro de la app (→ #27 bloque 6 · Spec RF-40).
-- Redirigir a quien ya tiene sesión y abre `/entrar` (la Spec no lo pide).
-- Avisos emergentes (`sonner`) de las demos de v0 (`app/demo/acceso/_demos.tsx`).
-- Cambiar otros endpoints, mensajes o reglas del núcleo (`src/auth/**`, `src/cuentas/**`, `src/engine/**`, y en
-  `src/api/**` todo lo que no sea `GET plans`). Tampoco se cambia `items` de `GET plans` ni la regla de días de prueba.
-- Exportar las pantallas de acceso desde la raíz del paquete (`src/index.ts`): los nichos las usan por `rutas/*`.
-- Copiar `lib/mock.ts`, `app/demo/**`, temporizadores (`setTimeout`) o la marca de demostración de v0.
-- Actualizar `capabase_core/docs/CONTRATO-UI.md` o `capabase_core/README.md` (ver §8).
+- Montar la bienvenida en los nichos: archivos de página `capausuario_nicho_*/app/bienvenida/page.tsx`, `<ListaBienvenida/>` en
+  el inicio, el `matcher`, `transpilePackages` y `scripts/nuevo-nicho.mjs` (→ #27 RF-35 · Spec §1.9 RF-35, bloque 1).
+- Conectar `capa_estructura_sass/src/rutas/bienvenida.tsx` y `capa_estructura_sass/src/marco/lista-bienvenida.tsx` con lo que
+  exporta `src/bienvenida/index.ts`, y pasar a cada nicho su `hrefInicio` y `hrefNuevoTrabajo` (→ #27 INT-1 · Spec §1.9 RF-35:
+  `01-spec-INT-1.md` §3 «Unión» y §4 los tienen; Respuesta RF-37 · P5).
+- `package.json`, `tsconfig`, la configuración de pruebas del paquete (vitest, jsdom, Testing Library) y las primitivas de
+  `src/ui/` (→ #27 RF-34 · Spec §1.9 RF-34, bloque 1, base; Respuesta INT-1 · P2).
+- La navegación tras «Crear cuenta» y «Entrar» y el `volver` de RF-35 · P1 (→ #27 RF-36 · Spec §1.9 RF-36; RF-35): esta spec no
+  la cambia.
+- Cambiar las rutas o el cuerpo de `onboarding` en el núcleo (`capabase_core/src/api/**`, `src/bienvenida/**`): son de RF-31 y
+  RF-32 (#22, cerrada). Ni un campo nuevo «primera vez», «omitido» ni «tiene muestras».
+- Las páginas de configuración `/configuracion/empresa` y `/configuracion/equipo` a las que enlaza la tarjeta (→ #27 RF-38 ·
+  Spec §1.9 RF-38: `01-spec-RF-38.md` §4 crea `PaginaEmpresa` y `PaginaEquipo`).
+- Cambiar el contenido de `src/comun/` que dejó el bloque 2 (solo se crea lo que falte) o crear otra carpeta común
+  (`src/componentes/comun/`, `src/bienvenida/comun/`).
+- La línea del SDK nuevo en `capabase_core/docs/CONTRATO-UI.md` y los textos de los pasos por nicho desde `pack.branding` (§8).
+  Copiar `app/demo/**`, `lib/mock.ts`, `lib/formato.ts` ni `app/globals.css` de la v0.
+- Refactorizar `client.ts` o los demás métodos del SDK.
 
 ## 4. Archivos a tocar
-<!-- Una ruta exacta por fila: de aquí salen el carril (alcance.mjs) y el CE1. -->
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/plataforma/suscripciones.ts` | modificar | exporta la regla de días de prueba que ya usa (sin cambiarla) |
-| `capabase_core/src/api/handler.ts` | modificar | `GET plans` suma `diasPrueba` |
-| `capabase_core/src/types.ts` | modificar | `PackBranding.lineasAcceso?` y `PackBranding.correoSoporte?` |
-| `capabase_core/src/client.ts` | modificar | los siete métodos del SDK de §3 |
-| `capabase_core/test/planes-dias-prueba.test.ts` | crear | tests de C5 y C7 |
-| `capabase_core/test/planes.test.ts` | modificar | su C8 compara `items` con `[]` (el cuerpo ahora trae `diasPrueba`) |
-| `capabase_core/test/client-acceso.test.ts` | crear | tests de C1–C4 y C6 (con `fetch` simulado) |
-| `capa_estructura_sass/src/comun/piezas.tsx` | crear | `BotonAccion`, `MensajeError`, `Campo`, `CampoPassword`, `RequisitoPassword`, `MINIMO_PASSWORD` |
-| `capa_estructura_sass/src/comun/use-accion.ts` | crear | `useAccion`, `correoValido`, `enfocarPrimerError` |
-| `capa_estructura_sass/src/comun/roles.ts` | crear | `etiquetaRol`, `descripcionRol` |
-| `capa_estructura_sass/src/acceso/acceso-marco.tsx` | crear | `AccesoMarco`, `Marca`, `Isotipo` |
-| `capa_estructura_sass/src/acceso/partes.tsx` | crear | `EncabezadoTarjeta`, `EstadoMensaje`, `EnlaceTexto` |
-| `capa_estructura_sass/src/acceso/form-entrar.tsx` | crear | `FormEntrar` |
-| `capa_estructura_sass/src/acceso/form-crear-cuenta.tsx` | crear | `FormCrearCuenta` (sin casilla; línea de prueba con `diasPrueba > 0`) |
-| `capa_estructura_sass/src/acceso/estado-verificacion.tsx` | crear | `EstadoVerificacion` |
-| `capa_estructura_sass/src/acceso/form-olvide.tsx` | crear | `FormOlvide` |
-| `capa_estructura_sass/src/acceso/form-restablecer.tsx` | crear | `FormRestablecer` |
-| `capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx` | crear | `TarjetaInvitacion` |
-| `capa_estructura_sass/src/acceso/destino.ts` | crear | `destinoTrasEntrar` |
-| `capa_estructura_sass/src/acceso/paginas.tsx` | crear | los seis contenedores con el SDK y el tipo `ValoresAcceso` |
-| `capa_estructura_sass/src/acceso/index.ts` | crear | exporta componentes, contenedores, `ValoresAcceso` y `destinoTrasEntrar` |
-| `capa_estructura_sass/src/acceso/componentes.test.tsx` | crear | tests de C8, C9, C14 (parte del formulario), C15, C16, C25, C31 |
-| `capa_estructura_sass/src/acceso/paginas.test.tsx` | crear | tests de C10–C14, C17–C24, C26–C30 (SDK y `next/navigation` simulados) |
-| `capa_estructura_sass/src/acceso/rutas.test.tsx` | crear | tests de C11 (`destinoTrasEntrar`), C32 y C33 |
-| `capa_estructura_sass/src/rutas/entrar.tsx` | modificar | dibuja `PaginaEntrar` (lo deja el bloque 1 con `notFound()`) |
-| `capa_estructura_sass/src/rutas/crear-cuenta.tsx` | modificar | dibuja `PaginaCrearCuenta` |
-| `capa_estructura_sass/src/rutas/acceso.tsx` | modificar | elige la pantalla por `params.ruta`; tramo desconocido → `notFound()` |
-| `capausuario_nicho_generico/app/entrar/page.tsx` | modificar | pasa los valores del nicho al módulo `rutas/entrar` |
-| `capausuario_nicho_generico/app/crear-cuenta/page.tsx` | modificar | igual, `rutas/crear-cuenta` |
-| `capausuario_nicho_generico/app/acceso/[...ruta]/page.tsx` | modificar | igual, `rutas/acceso` |
-| `capausuario_nicho_juridico/app/entrar/page.tsx` | modificar | igual, jurídico |
-| `capausuario_nicho_juridico/app/crear-cuenta/page.tsx` | modificar | igual, jurídico |
-| `capausuario_nicho_juridico/app/acceso/[...ruta]/page.tsx` | modificar | igual, jurídico |
-
-Los archivos de `src/rutas/` y de las páginas de los nichos los crea el bloque 1 (`01-spec-RF-35.md` §4). Si alguno ya
-pasa estos valores con estos nombres, no se toca (S2).
+| `capabase_core/src/client.ts` | modificar | `onboarding`, `skipOnboardingStep`, `hideOnboarding`, `createSampleJob` (tipos con `import type` desde `./bienvenida/estado`) |
+| `capabase_core/test/client-bienvenida.test.ts` | crear | C1–C3 (con `fetch` simulado) |
+| `capa_estructura_sass/src/bienvenida/textos.ts` | crear | títulos y descripciones de los 4 pasos (v0 `lib/mock.ts:212-217`), textos con `jobNoun` (RF-37 · P2) y la unión con el estado del núcleo |
+| `capa_estructura_sass/src/bienvenida/errores.ts` | crear | `ErrorInvitacionParcial` (v0 `errores.ts`) |
+| `capa_estructura_sass/src/bienvenida/primera-vez.ts` | crear | clave de `localStorage` y la regla de «primera vez» (RF-37 · P1) |
+| `capa_estructura_sass/src/bienvenida/indicador-pasos.tsx` | crear | v0 `indicador-pasos.tsx` |
+| `capa_estructura_sass/src/bienvenida/marco-paso.tsx` | crear | v0 `marco-paso.tsx` |
+| `capa_estructura_sass/src/bienvenida/paso-empresa.tsx` | crear | v0 `paso-empresa.tsx` |
+| `capa_estructura_sass/src/bienvenida/paso-equipo.tsx` | crear | v0 `paso-equipo.tsx` |
+| `capa_estructura_sass/src/bienvenida/paso-primer-trabajo.tsx` | crear | v0 `paso-primer-trabajo.tsx` |
+| `capa_estructura_sass/src/bienvenida/paso-listo.tsx` | crear | v0 `paso-listo.tsx` |
+| `capa_estructura_sass/src/bienvenida/asistente-bienvenida.tsx` | crear | v0 `asistente-bienvenida.tsx` (presentación) |
+| `capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx` | crear | v0 `lista-bienvenida.tsx` (presentación) |
+| `capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx` | crear | contenedor `PaginaBienvenida` (SDK) |
+| `capa_estructura_sass/src/bienvenida/lista-bienvenida.tsx` | crear | contenedor `ListaBienvenida` (SDK) |
+| `capa_estructura_sass/src/bienvenida/index.ts` | crear | exporta `PaginaBienvenida` y `ListaBienvenida` |
+| `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` | crear | C4–C18 |
+| `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` | crear | C19–C29 |
+| `capa_estructura_sass/src/comun/piezas.tsx` | crear | solo si el bloque 2 no lo dejó: `BotonAccion` y `MensajeError` con los nombres de `01-spec-RF-36.md` §4; si existe, no se toca |
+| `capa_estructura_sass/src/comun/use-accion.ts` | crear | solo si falta: `useAccion` y `correoValido` (nombres de `01-spec-RF-36.md` §4); si existe, no se toca |
+| `capa_estructura_sass/src/comun/roles.ts` | crear | solo si falta: `etiquetaRol` (`01-spec-RF-36.md` §4); si existe, no se toca |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 27`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
-`brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
 
-**Datos y comandos de las pruebas.** Todos los datos son inventados:
-- producto «Producto Prueba» y empresa «Empresa Prueba»;
-- personas «Ana Prueba» (`ana@prueba.test`) y «Beto Prueba» (`beto@prueba.test`);
-- contraseñas `clave-prueba-1` y `clave-prueba-2`;
-- tokens `tok-ok`, `tok-reset` y `tok-inv`;
-- `hrefInicio = "/inicio-prueba"`, `correoSoporte = "soporte@prueba.test"`;
-- líneas de acceso «Línea uno», «Línea dos», «Línea tres» y «Línea cuatro».
+**Del cambio.** Datos inventados en todas las pruebas: producto «Generador de Prueba», empresa «Empresa Prueba», persona
+`usr_1` admin, `jobNoun` «documento» (salvo C18 y C29, «operación»), `hrefInicio` `/inicio-prueba`, `hrefNuevoTrabajo`
+`/nuevo-prueba`. En las pruebas del paquete (entorno jsdom, Respuesta INT-1 · P2), `api` de `@capabase/core/client` (con
+`ApiError` real), `next/navigation` (`useRouter` con `push` y `replace`) y `sonner` (`toast`) van simulados, y `localStorage`
+empieza vacío. «Estado» = cuerpo de `api.onboarding()` `{ pasos: [{ id, hecho, omitible }], oculta }`.
 
-Las pruebas del paquete corren con `pnpm --filter @capabase/estructura test`, en `jsdom` y con Testing Library (Respuesta
-INT-1 · P2). Las del núcleo corren con `pnpm --filter @capabase/core test`, en `MemoryStore` y sin red.
+SDK
+- **C1** · Dado `fetch` simulado que responde 200 con `{ "pasos": [{ "id": "empresa", "hecho": true, "omitible": false }], "oculta": false }`
+  · Cuando se llama `api.onboarding()` · Entonces `fetch` recibe la URL `/api/onboarding` con método GET (o sin `method`) y la
+  promesa resuelve con ese mismo objeto
+  · **Verifica:** `capabase_core/test/client-bienvenida.test.ts` › «C1 · onboarding hace GET /api/onboarding»
+- **C2** · Dado `fetch` simulado que responde 200 · Cuando se llaman `api.skipOnboardingStep("equipo")`, `api.hideOnboarding()` y
+  `api.createSampleJob()` · Entonces `fetch` recibe, en ese orden, `POST /api/onboarding/skip` con cuerpo `{"paso":"equipo"}`,
+  `POST /api/onboarding/hide` y `POST /api/onboarding/sample-job`, y `createSampleJob` resuelve con el `{ "id": "job_1" }` de la
+  respuesta
+  · **Verifica:** `capabase_core/test/client-bienvenida.test.ts` › «C2 · skip, hide y sample-job»
+- **C3** · Dado `fetch` simulado que responde 404 con `{ "error": "Este producto no tiene documentos de muestra" }` · Cuando se
+  llama `api.createSampleJob()` · Entonces rechaza con un `ApiError` de `status` 404 y `message` «Este producto no tiene documentos
+  de muestra»
+  · **Verifica:** `capabase_core/test/client-bienvenida.test.ts` › «C3 · el 404 llega como ApiError»
 
-**Del cambio**
+Asistente (`PaginaBienvenida`)
+- **C4** · Dado `api.me()` con `usr_1` admin de «Empresa Prueba», `api.pack()` con `branding.productName` «Generador de Prueba» y
+  `jobNoun.singular` «documento», y un estado con los cuatro pasos en `hecho: false` · Cuando se monta `PaginaBienvenida` con
+  `hrefInicio="/inicio-prueba"` y `hrefNuevoTrabajo="/nuevo-prueba"` · Entonces se ve «Generador de Prueba», el indicador con
+  «Empresa», «Equipo», «Tu documento inicial» y «Listo» (y ningún texto «Primer documento»), el título (h1) «Confirma tu
+  empresa», «Revisa el nombre con el que vas a trabajar.», el campo «Nombre de la empresa» con el valor «Empresa Prueba» y «Así verá
+  tu equipo el nombre de la empresa.», y `localStorage` guarda la clave `capabase:bienvenida-vista:usr_1`
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P5
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C4 · el admin ve el paso Empresa»
+- **C5** · Dado `api.me()` con una persona de rol `editor` · Cuando se monta `PaginaBienvenida` · Entonces se llama
+  `router.replace("/inicio-prueba")` y no aparece el título «Confirma tu empresa»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C5 · otro rol vuelve al inicio»
+- **C6** · Dado `api.onboarding()` primero pendiente y después rechazado con `ApiError(0, "No hay conexión con el servidor. Revisa tu
+  conexión e inténtalo de nuevo.")` · Cuando se monta `PaginaBienvenida` · Entonces mientras está pendiente la página tiene un
+  contenedor con `aria-busy="true"` y ningún h1; tras el rechazo se ve ese mensaje en un `role="alert"` y el botón «Reintentar»; al
+  pulsarlo con `api.onboarding()` aún pendiente el botón dice «Reintentando…» y está deshabilitado, y cuando resuelve aparece
+  «Confirma tu empresa»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C6 · carga, error y reintento»
+- **C7** · Dado el paso Empresa de C4 · Cuando se escribe «Empresa Nueva» en el campo y se pulsa «Continuar» · Entonces se llama
+  `api.updateSettings({ orgName: "Empresa Nueva" })`; mientras está pendiente el botón dice «Guardando…» y está deshabilitado; al
+  resolver aparece el h1 «Invita a tu equipo»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C7 · guarda el nombre y avanza»
+- **C8** · Dado el paso Empresa · Cuando se vacía el campo y se pulsa «Continuar», y después se escriben 121 caracteres y se pulsa
+  «Continuar» · Entonces aparece primero «Escribe el nombre de la empresa para continuar.» y después «El nombre puede tener hasta 120
+  caracteres. Acórtalo para continuar.», y `api.updateSettings` no se llama ninguna vez
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C8 · validación del nombre»
+- **C9** · Dado el paso Empresa y `api.updateSettings` que rechaza con `ApiError(403, "Tu rol no permite esta acción")` · Cuando se
+  pulsa «Continuar» · Entonces se ve «Tu rol no permite esta acción» en un `role="alert"`, sigue el h1 «Confirma tu empresa» y el
+  botón vuelve a «Continuar» habilitado
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C9 · error al guardar el nombre»
+- **C10** · Dado el paso Equipo con el botón «Continuar» del pie deshabilitado y una fila con «persona.uno@ejemplo.cl» y rol
+  «Editor» · Cuando se pulsa «Enviar invitaciones» · Entonces se llama `api.invite({ email: "persona.uno@ejemplo.cl", role: "editor" })`;
+  mientras está pendiente el botón dice «Enviando…» y está deshabilitado; al resolver se llama `toast.success("Invitación enviada")` y
+  aparece el h1 «Haz una primera prueba»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C10 · invita y avanza»
+- **C11** · Dado el paso Equipo con dos filas, «persona.uno@ejemplo.cl» y «persona.dos@ejemplo.cl», y `api.invite` que resuelve para la
+  primera y rechaza para la segunda con `ApiError(409, "Ya existe una cuenta con ese correo")` · Cuando se pulsa «Enviar
+  invitaciones» · Entonces la fila 1 muestra «Enviada», la fila 2 muestra «Ya existe una cuenta con ese correo», se ve «Enviamos
+  algunas invitaciones, pero otras no salieron. Revisa los correos marcados y vuelve a enviarlos.», el botón dice «Reenviar las que
+  faltan» y sigue el h1 «Invita a tu equipo»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C11 · una invitación falla y la otra sale»
+- **C12** · Dado el paso Equipo con una fila «persona.uno@ejemplo.cl» y `api.invite` que rechaza con `ApiError(403, "Confirma tu correo
+  para continuar")` · Cuando se pulsa «Enviar invitaciones» · Entonces se ve «Confirma tu correo para continuar» en un `role="alert"`,
+  la fila no muestra «Enviada» y sigue el h1 «Invita a tu equipo»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C12 · fallan todas: el mensaje del núcleo»
+- **C13** · Dado el paso Equipo · Cuando se pulsa «Enviar invitaciones» con la única fila vacía, y después con «persona@» en la fila ·
+  Entonces aparece primero «Escribe al menos un correo para enviar invitaciones, o elige “Lo haré después”.» y después «Revisa el
+  correo: debe tener la forma nombre@empresa.cl.», y `api.invite` no se llama ninguna vez
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C13 · validación de correos»
+- **C14** · Dado el paso Equipo · Cuando se pulsa «Lo haré después» · Entonces se llama `api.skipOnboardingStep("equipo")`; mientras está
+  pendiente el botón dice «Omitiendo…» y está deshabilitado; al resolver aparece el h1 «Haz una primera prueba». Con
+  `api.skipOnboardingStep` que rechaza con `ApiError(403, "Tu rol no permite esta acción")`, se ve ese mensaje y sigue el h1 «Invita a
+  tu equipo»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C14 · omitir el equipo»
+- **C15** · Dado el paso del trabajo inicial · Cuando se pulsa «Probar con un documento de muestra» · Entonces se llama
+  `api.createSampleJob()`; mientras está pendiente la tarjeta dice «Preparando la muestra…» y está deshabilitada; al resolver con
+  `{ id: "job_1" }` aparece el h1 «Todo listo» con «Probaste con un documento de muestra». En ese paso también se ven el enlace «Crear
+  documento con tus archivos» con `href` `/nuevo-prueba` (y ningún texto «Crear un documento») y «Revisas todo antes de usarlo: nada
+  sale sin tu aprobación.»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P4
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C15 · trabajo de muestra»
+- **C16** · Dado el paso del trabajo inicial y `api.createSampleJob` que rechaza con `ApiError(404, "Este producto no tiene documentos de
+  muestra")` · Cuando se pulsa «Probar con un documento de muestra» · Entonces se llama `router.push("/nuevo-prueba")` y no aparece
+  ningún `role="alert"`. Con `ApiError(0, "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.")`, en cambio, se
+  ve ese mensaje, `router.push` no se llama y sigue el h1 «Haz una primera prueba»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P4
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C16 · sin muestras lleva a nuevo trabajo»
+- **C17** · Dado el asistente de C4 · Cuando se guarda «Empresa Nueva», se pulsa «Lo haré después» y en el paso del trabajo inicial se
+  pulsa «Continuar» · Entonces el h1 es «Todo listo» con «Esto es lo que dejaste configurado.», el resumen trae «Empresa confirmada:
+  Empresa Nueva», «Dejaste la invitación del equipo para después.» y «Tu documento quedó pendiente.» (y ningún texto «Tu primer
+  documento»), y el enlace «Ir al inicio» tiene `href` `/inicio-prueba`
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P5
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C17 · resumen del paso Listo»
+- **C18** · Dado el asistente de C4 con `jobNoun.singular` «operación» · Cuando se monta, se pulsa «Continuar» en Empresa, «Lo haré
+  después» en Equipo y «Continuar» en el paso del trabajo inicial; y aparte, se monta con el estado inicial `primer_trabajo`
+  `hecho: true` y se avanza igual hasta Listo · Entonces el indicador dice «Tu operación inicial», el paso del trabajo inicial trae
+  el enlace «Crear operación con tus archivos», el resumen dice «Tu operación quedó pendiente.» y, en el segundo montaje, «Hiciste tu
+  operación inicial»; en ningún momento aparece «Primer operación», «primer operación» ni «un operación»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C18 · textos con un sustantivo femenino»
 
-*Núcleo y SDK*
-- **C1** · Dado `fetch` simulado que responde 200 `{"ok":true}` · Cuando se llama `api.verifyEmail("tok-ok")` y luego
-  `api.resendVerification()` · Entonces:
-  - la primera petición es `POST /api/auth/verify` con cuerpo `{"token":"tok-ok"}`;
-  - la segunda es `POST /api/auth/verify/resend`;
-  - las dos llevan `credentials: "same-origin"`;
-  - cada promesa resuelve `{ ok: true }`.
+Tarjeta del inicio (`ListaBienvenida`)
+- **C19** · Dado `usr_1` admin con `lastLoginAt` `2026-12-01T10:00:00Z` y el estado `empresa` hecho, `equipo` y `primer_trabajo` sin
+  hacer, `oculta: false` · Cuando se monta `ListaBienvenida` con `hrefNuevoTrabajo="/nuevo-prueba"` · Entonces se ve el h2 «Primeros
+  pasos», «1 de 3», «Confirma tu empresa» con «Hecho» y sin enlace, «Invita a tu equipo» con «Pendiente» y el enlace «Invitar
+  personas» a `/configuracion/equipo`, y «Haz una primera prueba» con «Pendiente» y el enlace «Crear documento» a `/nuevo-prueba`
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P5
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C19 · pasos y enlaces»
+- **C20** · Dado el estado de C19 con `empresa` sin hacer · Cuando se monta `ListaBienvenida` · Entonces «Confirma tu empresa» trae
+  el enlace «Revisar datos» a `/configuracion/empresa` y se ve «0 de 3»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C20 · enlace del paso empresa»
+- **C21** · Dado el estado con `oculta: true` (admin), y aparte una persona de rol `lector` y otra de rol `editor`, ambas con
+  `oculta: false` · Cuando se monta `ListaBienvenida` en cada caso · Entonces en los tres no aparece «Primeros pasos» y
+  `router.replace` no se llama
+  · **Respuesta:** issue.md §Respuestas RF-37 · P3
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C21 · oculta u otro rol: no se muestra»
+- **C22** · Dado `api.onboarding()` primero pendiente y después rechazado con `ApiError(0, "No hay conexión con el servidor. Revisa tu
+  conexión e inténtalo de nuevo.")` · Cuando se monta `ListaBienvenida` · Entonces mientras está pendiente hay una sección con
+  `aria-busy="true"` y el título «Primeros pasos: cargando»; tras el rechazo se ven ese mensaje y «Reintentar»; al pulsarlo con la
+  llamada pendiente el botón dice «Reintentando…» y está deshabilitado, y al resolver con el estado de C19 aparece «1 de 3»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C22 · carga, error y reintento»
+- **C23** · Dado la tarjeta de C19 abierta · Cuando se pulsa el botón «Plegar primeros pasos» · Entonces «Invita a tu equipo» deja de
+  estar visible, el botón pasa a llamarse «Desplegar primeros pasos» con `aria-expanded="false"`, y «Primeros pasos» y «1 de 3»
+  siguen visibles
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C23 · plegar y desplegar»
+- **C24** · Dado la tarjeta de C19 · Cuando se abre «Opciones de primeros pasos», se elige «Ocultar» y en el diálogo se pulsa «Ocultar» ·
+  Entonces el diálogo se titula «Ocultar primeros pasos» y dice «Aún te quedan 2 pasos. La tarjeta dejará de aparecer en el inicio y
+  tendrás que completarlos por tu cuenta.»; se llama `api.hideOnboarding()`; mientras está pendiente el botón dice «Ocultando…» y
+  está deshabilitado, igual que «Cancelar»; al resolver desaparece «Primeros pasos» y se llama `toast("Ocultaste los primeros pasos")`
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C24 · ocultar con confirmación»
+- **C25** · Dado el diálogo de C24 y `api.hideOnboarding` que rechaza con `ApiError(403, "Tu rol no permite esta acción")` · Cuando se
+  pulsa «Ocultar» · Entonces el diálogo sigue abierto con «Tu rol no permite esta acción», el botón vuelve a «Ocultar» habilitado y
+  la tarjeta sigue en pantalla
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C25 · error al ocultar»
+- **C26** · Dado el estado con `empresa`, `equipo` y `primer_trabajo` hechos y `oculta: false` · Cuando se monta `ListaBienvenida` ·
+  Entonces se ven «Todo listo» (dos veces: junto al título y en el cuerpo), «Completaste los primeros pasos en Generador de Prueba. Ya
+  puedes ocultar esta tarjeta.» y un botón «Ocultar» que llama `api.hideOnboarding()`
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C26 · todo listo»
+- **C27** · Dado `usr_1` admin sin `lastLoginAt`, el estado de C19 (`oculta: false`, `listo` sin hacer) y `localStorage` vacío · Cuando
+  se monta `ListaBienvenida` · Entonces `localStorage.getItem("capabase:bienvenida-vista:usr_1")` es `"1"` y se llama
+  `router.replace("/bienvenida")` una vez
+  · **Respuesta:** issue.md §Respuestas RF-37 · P1
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C27 · primera vez abre el asistente»
+- **C28** · Dado el caso de C27 cambiando una sola cosa por vez: (a) la clave `capabase:bienvenida-vista:usr_1` ya guardada,
+  (b) `lastLoginAt` `2026-12-01T10:00:00Z`, (c) el paso `listo` hecho, (d) `oculta: true` · Cuando se monta `ListaBienvenida` ·
+  Entonces en los cuatro casos `router.replace` no se llama
+  · **Respuesta:** issue.md §Respuestas RF-37 · P1
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C28 · sin primera vez no redirige»
+- **C29** · Dado el estado de C19 y `api.pack()` con `jobNoun.singular` «operación» · Cuando se monta `ListaBienvenida` · Entonces
+  «Haz una primera prueba» trae el enlace «Crear operación» a `/nuevo-prueba` y no aparece «Crear un operación»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C29 · enlace con un sustantivo femenino»
 
-  · **Verifica:** `capabase_core/test/client-acceso.test.ts` › «C1 · verificar y reenviar»
-- **C2** · Dado `fetch` simulado que responde 200 · Cuando se llama `api.forgotPassword("ana@prueba.test")` y
-  `api.resetPassword("tok-reset", "clave-prueba-1")` · Entonces:
-  - las peticiones son `POST /api/auth/forgot` con `{"email":"ana@prueba.test"}` y `POST /api/auth/reset` con
-    `{"token":"tok-reset","password":"clave-prueba-1"}`;
-  - `forgotPassword` resuelve el `{ ok, mensaje }` que devolvió el servidor.
-
-  · **Verifica:** `capabase_core/test/client-acceso.test.ts` › «C2 · pedir enlace y restablecer»
-- **C3** · Dado `fetch` simulado · Cuando se llama `api.invitation("a/b+c")` y
-  `api.acceptInvitation("a/b+c", { name: "Beto Prueba", password: "clave-prueba-2" })` · Entonces:
-  - las peticiones son `GET /api/auth/invitation/a%2Fb%2Bc` y `POST /api/auth/invitation/a%2Fb%2Bc/accept` con
-    `{"name":"Beto Prueba","password":"clave-prueba-2"}`;
-  - cada una resuelve el JSON de su respuesta (`DatosInvitacion` y `Session`).
-
-  · **Verifica:** `capabase_core/test/client-acceso.test.ts` › «C3 · leer y aceptar invitación»
-- **C4** · Dado `fetch` simulado que responde 410 `{"error":"Este enlace venció o ya se usó. Pide un enlace nuevo."}` ·
-  Cuando se llama `api.resetPassword("tok-reset", "clave-prueba-1")` · Entonces la promesa se rechaza con un `ApiError`
-  de `status` 410 y `message` «Este enlace venció o ya se usó. Pide un enlace nuevo.»
-  · **Verifica:** `capabase_core/test/client-acceso.test.ts` › «C4 · 410 llega como ApiError»
-- **C5** · Dado el núcleo con los tres planes sembrados, sin sesión · Cuando se llama `GET /api/plans` · Entonces responde
-  200 en los cuatro casos:
-  - con `CAPABASE_DIAS_PRUEBA="7"`: `diasPrueba: 7` e `items` con los ids `["inicial","profesional","empresa"]`;
-  - con `""`: `diasPrueba: 14`;
-  - con `"abc"`: `diasPrueba: 14`;
-  - con `"7"` y solo planes ocultos: el cuerpo es exactamente `{ "items": [], "diasPrueba": 7 }`.
-
-  La suite `capabase_core/test/planes.test.ts` sigue en verde.
-  · **Respuesta:** issue.md §Respuestas RF-36 · P2
-  · **Verifica:** `capabase_core/test/planes-dias-prueba.test.ts` › «C5 · GET plans entrega los días de prueba» y
-  `pnpm --filter @capabase/core test -- planes` sin fallos
-- **C6** · Dado `fetch` simulado · Cuando se llama `api.trialDays()` · Entonces hace un solo `fetch` `GET /api/plans` con
-  `credentials: "same-origin"` y resuelve, según la respuesta:
-  - `{"items":[],"diasPrueba":14}` → `14`;
-  - `{"items":[]}` → `0`;
-  - `{"items":[],"diasPrueba":0}` → `0`;
-  - `{"items":[],"diasPrueba":-3}` → `0`;
-  - `{"items":[],"diasPrueba":"14"}` → `0`.
-
-  Si la respuesta es 500 `{"error":"Algo no salió bien. Inténtalo de nuevo en unos segundos."}`, se rechaza con
-  `ApiError` 500.
-  · **Respuesta:** issue.md §Respuestas RF-36 · P2
-  · **Verifica:** `capabase_core/test/client-acceso.test.ts` › «C6 · días de prueba desde GET plans»
-- **C7** · Dado un pack con `branding: { productName: "Producto Prueba", jobNoun: {…}, lineasAcceso: ["Línea uno"],
-  correoSoporte: "soporte@prueba.test" }` · Cuando se llama `GET /api/pack` sin sesión · Entonces `branding.lineasAcceso`
-  es `["Línea uno"]` y `branding.correoSoporte` es `"soporte@prueba.test"`. Con un pack sin esos campos, `branding` no
-  trae ninguna de las dos claves.
-  · **Respuesta:** issue.md §Respuestas RF-36 · P3
-  · **Verifica:** `capabase_core/test/planes-dias-prueba.test.ts` › «C7 · la marca lleva líneas de acceso y correo de soporte»
-
-*Marco*
-- **C8** · Dado `AccesoMarco` con `productName="Producto Prueba"`, `lineasAcceso` con las 4 líneas de ejemplo y
-  `correoSoporte="soporte@prueba.test"` · Cuando se dibuja · Entonces:
-  - muestra «Producto Prueba» y el título «Así funciona Producto Prueba»;
-  - muestra «Línea uno», «Línea dos» y «Línea tres», y no muestra «Línea cuatro»;
-  - tiene un enlace «Escríbenos» con `href="mailto:soporte@prueba.test"`.
-
-  Dibujado sin `lineasAcceso` (o con `[]`) y sin `correoSoporte`, no aparece «Así funciona», ni «¿Necesitas ayuda?», ni
-  ningún `href` que empiece con `mailto:`.
-  · **Respuesta:** issue.md §Respuestas RF-36 · P3
-  · **Verifica:** `capa_estructura_sass/src/acceso/componentes.test.tsx` › «C8 · marco con y sin panel ni pie»
-
-*Entrar*
-- **C9** · Dado `FormEntrar` con `productName="Producto Prueba"` · Cuando se envía con los campos vacíos, y después con
-  el correo `ana@` y una contraseña · Entonces:
-  - muestra el título «Entra a Producto Prueba»;
-  - en el primer envío muestra «Escribe tu correo.» y «Escribe tu contraseña.»;
-  - en el segundo muestra «Escribe un correo válido, por ejemplo nombre@empresa.cl.»;
-  - `onEntrar` no se llama en ninguno de los dos envíos.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/componentes.test.tsx` › «C9 · entrar valida antes de llamar»
-- **C10** · Dado `PaginaEntrar` con `hrefInicio="/inicio-prueba"`, sin `volver`, y `api.login` que resuelve una `Session` ·
-  Cuando la persona escribe `ana@prueba.test` y `clave-prueba-1` y hace clic en «Entrar» · Entonces:
-  - `api.login` se llama una vez con `("ana@prueba.test", "clave-prueba-1")`;
-  - `router.replace` se llama con `"/inicio-prueba"`;
-  - en la misma pantalla, el enlace «¿Olvidaste tu contraseña?» tiene `href="/acceso/olvide"` y «Crear una cuenta» tiene
-    `href="/crear-cuenta"`.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C10 · entrar lleva al inicio del nicho»
-- **C11** · Dado `hrefInicio="/inicio-prueba"` · Cuando se llama `destinoTrasEntrar(volver, "/inicio-prueba")` · Entonces
-  devuelve:
-  - `"/configuracion/plan?pago=confirmando"` para `volver = "/configuracion/plan?pago=confirmando"`;
-  - `"/bienvenida"` para `"/bienvenida"`;
-  - `"/inicio-prueba"` para `undefined`, `""`, `"configuracion/plan"`, `"https://otro.test/x"`, `"//otro.test/x"`,
-    `"/\\otro.test"` y `"javascript:alert(1)"`.
-
-  Y dado `PaginaEntrar` con `volver="/configuracion/plan?pago=confirmando"` y `api.login` que resuelve, al entrar
-  `router.replace` se llama con `"/configuracion/plan?pago=confirmando"`. Con `volver="https://otro.test/x"`, se llama con
-  `"/inicio-prueba"`.
-  · **Respuesta:** issue.md §Respuestas RF-35 · P1
-  · **Verifica:** `capa_estructura_sass/src/acceso/rutas.test.tsx` › «C11 · destino tras entrar» y
-  `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C11 · entrar vuelve a la ruta pedida»
-- **C12** · Dado `PaginaEntrar` y `api.login` que rechaza con `ApiError(401, "El correo o la contraseña no coinciden")` (y,
-  en un segundo caso, con `ApiError(429, "Demasiados intentos. Espera unos minutos y vuelve a intentar.")`) · Cuando hace
-  clic en «Entrar» con datos válidos · Entonces:
-  - un elemento `role="alert"` muestra ese mensaje literal;
-  - `router.replace` no se llama;
-  - el botón vuelve a decir «Entrar» y queda habilitado.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C12 · error de entrar tal como viene»
-
-*Crear cuenta*
-- **C13** · Dado `PaginaCrearCuenta` con `productName="Producto Prueba"` y `api.trialDays` que resuelve `0` · Cuando se
-  dibuja · Entonces:
-  - muestra «Crea tu cuenta en Producto Prueba»;
-  - muestra los campos «Nombre de la empresa», «Tu nombre», «Correo» y «Contraseña», con la ayuda «Mínimo 8 caracteres»;
-  - el enlace «Entrar» tiene `href="/entrar"`;
-  - no muestra ninguna casilla (`role="checkbox"`), ni el texto «términos», ni el texto «política de privacidad».
-
-  · **Respuesta:** issue.md §Respuestas RF-36 · P1
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C13 · crear cuenta con cuatro campos y sin casilla»
-- **C14** · Dado `PaginaCrearCuenta` y `api.trialDays` en una promesa controlada · Cuando se monta y la promesa resuelve
-  `14` · Entonces:
-  - mientras está pendiente, no aparece el texto «días de prueba»;
-  - al resolver se ve «Incluye 14 días de prueba con todas las funciones. No pedimos tarjeta.»;
-  - `api.trialDays` se llamó una vez.
-
-  Si resuelve `0`, o rechaza con `ApiError(0, "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.")`,
-  no aparece «días de prueba», no hay `role="alert"` y el botón «Crear cuenta» sigue habilitado.
-  Dado `FormCrearCuenta` con `diasPrueba={14}`, se ve esa misma línea; con `diasPrueba={0}` o sin la prop, no se ve.
-  · **Respuesta:** issue.md §Respuestas RF-36 · P2
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C14 · línea de días de prueba» y
-  `capa_estructura_sass/src/acceso/componentes.test.tsx` › «C14 · línea de prueba solo con días»
-- **C15** · Dado `FormCrearCuenta` · Cuando se envía vacío, y después con contraseña `1234567` · Entonces:
-  - muestra «Escribe el nombre de tu empresa.», «Escribe tu nombre.», «Escribe tu correo.» y «La contraseña debe tener al
-    menos 8 caracteres.»;
-  - `onCrear` no se llama en ninguno de los dos envíos.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/componentes.test.tsx` › «C15 · crear cuenta valida antes de llamar»
-- **C16** · Dado `FormCrearCuenta` con los cuatro campos `" Empresa Prueba "`, `"Ana Prueba"`, `"ana@prueba.test"` y
-  `"clave-prueba-1"` · Cuando hace clic en «Crear cuenta» · Entonces `onCrear` recibe exactamente
-  `{ empresa: "Empresa Prueba", nombre: "Ana Prueba", email: "ana@prueba.test", password: "clave-prueba-1" }`: recortado y
-  sin `aceptaTerminos`.
-  · **Respuesta:** issue.md §Respuestas RF-36 · P1
-  · **Verifica:** `capa_estructura_sass/src/acceso/componentes.test.tsx` › «C16 · crear cuenta entrega los datos»
-- **C17** · Dado `PaginaCrearCuenta` con `hrefInicio="/inicio-prueba"` y `api.register` que resuelve · Cuando envía los
-  datos de C16 · Entonces:
-  - `api.register` se llama con
-    `{ orgName: "Empresa Prueba", name: "Ana Prueba", email: "ana@prueba.test", password: "clave-prueba-1" }`;
-  - `router.replace` se llama con `"/inicio-prueba"`.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C17 · crear cuenta abre la sesión y va al inicio»
-- **C18** · Dado `PaginaCrearCuenta` y `api.register` que rechaza con `ApiError(409, "Ya existe una cuenta con ese correo")`
-  (y, en otro caso, con `ApiError(403, "El registro está cerrado. Pide una invitación a tu administrador.")`) · Cuando envía
-  datos válidos · Entonces `role="alert"` muestra ese mensaje literal y `router.replace` no se llama.
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C18 · error de crear cuenta tal como viene»
-
-*Confirmar correo*
-- **C19** · Dado `PaginaVerificar` con `token="tok-ok"` y `hrefInicio="/inicio-prueba"`, dibujada dentro de
-  `<React.StrictMode>`, y `api.verifyEmail` que resuelve después de una promesa controlada · Cuando se monta · Entonces:
-  - mientras la promesa está pendiente se ve «Confirmando tu correo…»;
-  - al resolver se ve «Tu correo quedó confirmado» y un enlace «Ir al inicio» con `href="/inicio-prueba"`;
-  - `api.verifyEmail` se llamó exactamente una vez, con `"tok-ok"`.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C19 · confirma el correo una sola vez»
-- **C20** · Dado `PaginaVerificar` y `api.verifyEmail` que rechaza con `ApiError(410, "Este enlace venció o ya se usó. Pide
-  un enlace nuevo.")` · Cuando se monta · Entonces se ve «Este enlace venció o ya se usó» y el botón «Enviar un enlace nuevo».
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C20 · enlace de confirmación vencido»
-- **C21** · Dado el estado de C20 y `api.resendVerification` que resuelve · Cuando hace clic en «Enviar un enlace nuevo» ·
-  Entonces:
-  - mientras está en vuelo, el botón dice «Enviando…» y está deshabilitado;
-  - al resolver se ve «Te enviamos un enlace nuevo. Revisa también la carpeta de spam.» y el botón dice «Enviar otro enlace»;
-  - si `api.resendVerification` rechaza con `ApiError(401, "Tu sesión terminó. Vuelve a entrar.")`, `role="alert"` muestra
-    ese mensaje literal.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C21 · pedir otro enlace de confirmación»
-- **C22** · Dado `PaginaVerificar` y `api.verifyEmail` que rechaza con `ApiError(0, "No hay conexión con el servidor. Revisa
-  tu conexión e inténtalo de nuevo.")` · Cuando se monta · Entonces `role="alert"` muestra ese mensaje literal, y no se ve
-  «Tu correo quedó confirmado» ni «Este enlace venció o ya se usó».
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C22 · error que no es 410 no se disfraza de vencido»
-
-*Olvidé mi contraseña*
-- **C23** · Dado `PaginaOlvide` y `api.forgotPassword` que resuelve · Cuando envía vacío y después `ana@prueba.test` ·
-  Entonces:
-  - en el primer envío muestra «¿Olvidaste tu contraseña?» y «Escribe el correo de tu cuenta.», sin llamar al SDK;
-  - en el segundo, `api.forgotPassword` se llama con `"ana@prueba.test"`;
-  - después se ve «Revisa tu correo», «Si el correo está registrado, te enviamos un enlace para crear una contraseña nueva.
-    Revisa también la carpeta de spam.» y un enlace «Volver a entrar» con `href="/entrar"`.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C23 · pedir enlace responde siempre lo mismo»
-- **C24** · Dado `PaginaOlvide` y `api.forgotPassword` que rechaza con `ApiError(0, "No hay conexión con el servidor.
-  Revisa tu conexión e inténtalo de nuevo.")` · Cuando envía `ana@prueba.test` · Entonces `role="alert"` muestra ese
-  mensaje literal, el formulario sigue visible y no se ve «Revisa tu correo».
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C24 · error al pedir enlace»
-
-*Crear contraseña nueva*
-- **C25** · Dado `FormRestablecer` · Cuando envía vacío, y después con `clave-prueba-1` y la repetición `clave-prueba-9` ·
-  Entonces:
-  - muestra el título «Crea una contraseña nueva»;
-  - en el primer envío muestra «La contraseña debe tener al menos 8 caracteres.» y «Repite la contraseña nueva.»;
-  - en el segundo muestra «Las contraseñas no coinciden. Escríbelas de nuevo.»;
-  - `onGuardar` no se llama.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/componentes.test.tsx` › «C25 · restablecer valida antes de llamar»
-- **C26** · Dado `PaginaRestablecer` con `token="tok-reset"` y `api.resetPassword` que resuelve · Cuando escribe
-  `clave-prueba-1` dos veces y hace clic en «Guardar contraseña» · Entonces:
-  - `api.resetPassword` se llama con `("tok-reset", "clave-prueba-1")`;
-  - se ve «Tu contraseña cambió», «Cerramos tus demás sesiones.» y un enlace «Entrar» con `href="/entrar"`;
-  - `router.replace` no se llama: restablecer no abre sesión (RF-07).
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C26 · contraseña nueva guardada»
-- **C27** · Dado `PaginaRestablecer` · Cuando guarda una contraseña válida · Entonces:
-  - si `api.resetPassword` rechaza con `ApiError(410, "Este enlace venció o ya se usó. Pide un enlace nuevo.")`, se ve
-    «Este enlace venció o ya se usó» y un enlace «Pedir un enlace nuevo» con `href="/acceso/olvide"`;
-  - si rechaza con `ApiError(400, "La contraseña debe tener al menos 8 caracteres")`, el formulario sigue y `role="alert"`
-    muestra ese mensaje literal.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C27 · enlace de restablecer vencido»
-
-*Aceptar invitación*
-- **C28** · Dado `PaginaInvitacion` con `token="tok-inv"` y `productName="Producto Prueba"`, y `api.invitation` que resuelve
-  `{ empresa: "Empresa Prueba", invitador: "Ana Prueba", rol: "editor", email: "beto@prueba.test" }` después de una promesa
-  controlada · Cuando se monta · Entonces:
-  - mientras está pendiente, no hay botón «Aceptar invitación»;
-  - al resolver se ve «Ana Prueba te invitó a Empresa Prueba», «Editor» y «Crea y revisa trabajos.»;
-  - hay un campo «Correo» de solo lectura con `beto@prueba.test` y el texto «La invitación es para este correo.»;
-  - `api.invitation` se llamó con `"tok-inv"`.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C28 · muestra la invitación»
-- **C29** · Dado el estado final de C28, `hrefInicio="/inicio-prueba"` y `api.acceptInvitation` que resuelve · Cuando envía
-  sin nombre, y después con `Beto Prueba` y `clave-prueba-2` · Entonces:
-  - en el primer envío muestra «Escribe tu nombre.» sin llamar al SDK;
-  - en el segundo, `api.acceptInvitation` se llama con `("tok-inv", { name: "Beto Prueba", password: "clave-prueba-2" })`;
-  - `router.replace` se llama con `"/inicio-prueba"`.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C29 · aceptar la invitación abre la sesión»
-- **C30** · Dado `PaginaInvitacion` y `api.invitation` que rechaza con `ApiError(410, "Esta invitación venció o fue anulada.
-  Pide a quien te invitó que la envíe de nuevo.")` · Cuando se monta · Entonces:
-  - se ve «Esta invitación venció o fue anulada» y «Pide a quien te invitó que la envíe de nuevo.», sin formulario;
-  - con la invitación vigente, si `api.acceptInvitation` rechaza con `ApiError(410, …)`, la pantalla pasa a ese mismo estado;
-  - si rechaza con `ApiError(409, "Ya existe una cuenta con ese correo")`, `role="alert"` muestra ese mensaje literal.
-
-  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C30 · invitación vencida o correo con cuenta»
-
-*Regla D (progreso de cada acción)*
-- **C31** · Dado cada formulario con su acción como una promesa pendiente · Cuando se envía con datos válidos · Entonces el
-  botón queda deshabilitado, con `aria-busy`, y dice su gerundio:
-
-  | Formulario | Botón | En vuelo |
-  |---|---|---|
-  | `FormEntrar` | «Entrar» | «Entrando…» |
-  | `FormCrearCuenta` | «Crear cuenta» | «Creando cuenta…» |
-  | `FormOlvide` | «Enviar enlace» | «Enviando…» |
-  | `FormRestablecer` | «Guardar contraseña» | «Guardando…» |
-  | `TarjetaInvitacion` | «Aceptar invitación» | «Aceptando…» |
-
-  Al rechazarse la promesa con `new Error("Fallo de prueba")`, el botón vuelve a su texto original y queda habilitado, y
-  `role="alert"` muestra «Fallo de prueba».
-  · **Verifica:** `capa_estructura_sass/src/acceso/componentes.test.tsx` › «C31 · botón en vuelo y vuelta atrás»
-
-*Módulos de ruta del paquete*
-- **C32** · Dado el `default` de `capa_estructura_sass/src/rutas/acceso.tsx`, `notFound` de `next/navigation` simulado para
-  que lance, y los valores `{ productName: "Producto Prueba", hrefInicio: "/inicio-prueba" }` · Cuando se llama y se espera
-  su resultado con `params = Promise.resolve({ ruta })` y `searchParams = Promise.resolve({ t: "tok-ok" })` · Entonces:
-  - `ruta = ["verificar"]` devuelve un elemento cuyo `type` es `PaginaVerificar`, con `props.token === "tok-ok"`,
-    `props.productName === "Producto Prueba"` y `props.hrefInicio === "/inicio-prueba"`;
-  - `["olvide"]` devuelve `PaginaOlvide`;
-  - `["restablecer"]` devuelve `PaginaRestablecer` con `token` `"tok-ok"`;
-  - `["invitacion"]` devuelve `PaginaInvitacion` con `token` `"tok-ok"`;
-  - con `searchParams` vacío, `["verificar"]` devuelve `token` `""`;
-  - `["otra"]` y `["verificar", "x"]` llaman a `notFound` (la promesa se rechaza con lo que lanza el simulado).
-
-  · **Respuesta:** issue.md §Respuestas INT-1 · P1
-  · **Verifica:** `capa_estructura_sass/src/acceso/rutas.test.tsx` › «C32 · /acceso/* elige su pantalla»
-- **C33** · Dado el `default` de `capa_estructura_sass/src/rutas/entrar.tsx` · Cuando se llama con los valores de C32,
-  `lineasAcceso: ["Línea uno"]`, `correoSoporte: "soporte@prueba.test"` y un `searchParams` · Entonces:
-  - con `searchParams = Promise.resolve({ volver: "/bienvenida" })`, devuelve un elemento `PaginaEntrar` con
-    `props.volver === "/bienvenida"` y esos cuatro valores del nicho;
-  - con `{ volver: ["/a", "/b"] }`, devuelve `props.volver === undefined`.
-
-  Y el `default` de `src/rutas/crear-cuenta.tsx` devuelve un elemento `PaginaCrearCuenta` con los mismos valores del nicho.
-  · **Respuesta:** issue.md §Respuestas RF-35 · P1 e INT-1 · P1
-  · **Verifica:** `capa_estructura_sass/src/acceso/rutas.test.tsx` › «C33 · entrar y crear cuenta reciben los valores del nicho»
-
-*Páginas de los nichos (grep: no hay pantalla que probar con vitest; el build del gate compila los tipos)*
-- **C34** · Dado el repo con el cambio · Cuando se corren estos cuatro comandos · Entonces ninguno imprime nada, ni en la
-  salida ni como error. Así los 6 archivos existen, importan de `rutas/*` y pasan la marca y el inicio de su nicho.
-  - `grep -L "@capabase/estructura/rutas/" capausuario_nicho_generico/app/entrar/page.tsx capausuario_nicho_generico/app/crear-cuenta/page.tsx 'capausuario_nicho_generico/app/acceso/[...ruta]/page.tsx' capausuario_nicho_juridico/app/entrar/page.tsx capausuario_nicho_juridico/app/crear-cuenta/page.tsx 'capausuario_nicho_juridico/app/acceso/[...ruta]/page.tsx'`
-  - el mismo comando con el patrón `"lineasAcceso"` en lugar de `"@capabase/estructura/rutas/"`, y otra vez con `"correoSoporte"`
-  - `grep -L '"/dashboard"' capausuario_nicho_generico/app/entrar/page.tsx capausuario_nicho_generico/app/crear-cuenta/page.tsx 'capausuario_nicho_generico/app/acceso/[...ruta]/page.tsx'`
-  - `grep -L '"/inicio"' capausuario_nicho_juridico/app/entrar/page.tsx capausuario_nicho_juridico/app/crear-cuenta/page.tsx 'capausuario_nicho_juridico/app/acceso/[...ruta]/page.tsx'`
-
-  · **Respuesta:** issue.md §Respuestas INT-1 · P1 y RF-36 · P3
-  · **Verifica:** los comandos, todos con salida vacía
-
-*Reglas del paquete (grep sobre el código nuevo)*
-- **C35** · Dado el repo con el cambio · Cuando se corren estos dos comandos · Entonces ninguno imprime nada:
-  - `grep -rnE "¡|\bIA\b|OpenAI|Anthropic|Claude|GPT|Gemini|lib/mock|setTimeout|localStorage|sessionStorage" capa_estructura_sass/src/acceso capa_estructura_sass/src/comun`
-  - `grep -rniE "notar|escritura|abogad|jur[ií]dic|compraventa|inmobiliari|m[ée]dic|paciente" capa_estructura_sass/src/acceso capa_estructura_sass/src/comun`
-
-  Esto cubre RN-06, ADR-045, «sin lo simulado» de RF-34, y que el token del enlace no se guarda en el navegador.
-  · **Verifica:** los dos comandos, salida vacía. Sobre `capa_estructura_sass/v0/acceso/components` hoy también dan vacío.
-- **C36** · Dado el repo con el cambio · Cuando se corre
-  `grep -rnE "(^|[^-])w-\[[0-9]{3,}px\]|min-w-\[[0-9]{3,}px\]" capa_estructura_sass/src/acceso capa_estructura_sass/src/comun`
-  · Entonces no imprime nada: ningún ancho fijo de 100 px o más que desborde a 375 px (`max-w-[420px]` sí está permitido)
-  · **Verifica:** el comando, salida vacía. La vista a 375 px la miran además el revisor de UI y las capturas del PR.
-- **C37** · Dado el repo con el cambio · Cuando se corre
-  `grep -rnE "(white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3})\b|#[0-9a-fA-F]{3,8}\b|(oklch|rgba?|hsla?)\(|-(secondary|popover|accent)(-foreground)?\b|(destructive|warning|success)-foreground" capa_estructura_sass/src/acceso capa_estructura_sass/src/comun`
-  · Entonces no imprime nada: ningún color fijo, ni tono de la paleta de Tailwind, ni variable que falta en algún nicho.
-  Texto sobre `--primary`: `text-primary-foreground`; texto sobre `--destructive`: `text-background`.
+Textos, colores y piezas comunes (comandos; no son de vitest porque miran el código, no el comportamiento)
+- **C30** · Dado el paquete construido · Cuando se corre
+  `grep -rniE --exclude-dir=.fabrica "jur[ií]dic|notar[ií]|escritura|abogad|compraventa|inmobiliari|m[eé]dic[oa]s?\b|paciente|cl[ií]nic|¡|openai|anthropic|claude|gpt|gemini|mistral" capa_estructura_sass/src/bienvenida`
+  · Entonces la salida está vacía (código de salida 1). Un patrón más amplio sobre `capa_estructura_sass/v0/bienvenida/components`
+  dio 0 coincidencias (medido con Grep el 06-12)
+  · **Verifica:** el comando exacto y su salida vacía
+- **C31** · Dado el paquete construido · Cuando se corre
+  `grep -rnE --exclude-dir=.fabrica --exclude='*.test.*' "mock|simularRetardo|retardoDemo|setTimeout|#[0-9a-fA-F]{3,8}\b|\b(bg|text|border|ring|fill|stroke)-(red|blue|green|gray|slate|zinc|neutral|stone|amber|yellow|orange|lime|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose|white|black)\b|\b(bg|text|border|ring|fill|stroke|outline|divide)-(accent|secondary|popover|destructive-foreground|warning-foreground|success-foreground)\b" capa_estructura_sass/src/bienvenida`
+  · Entonces la salida está vacía (código de salida 1): ni datos ni retardos simulados, ni colores fijos, ni las variables de color
+  que RF-34 · P1 deja fuera, fuera de las pruebas. Sobre `capa_estructura_sass/v0/bienvenida/components` las clases de color usadas
+  son solo de variables permitidas y la última mitad del patrón dio 0 coincidencias (medido con Grep el 06-12)
   · **Respuesta:** issue.md §Respuestas RF-34 · P1
-  · **Verifica:** el comando, salida vacía. Sobre `capa_estructura_sass/v0/acceso/components` hoy también da vacío; sobre
-  `v0/acceso/app/globals.css` marca sus colores, prueba de que el patrón detecta.
+  · **Verifica:** el comando exacto y su salida vacía
+- **C32** · Dado el paquete construido · Cuando se corre
+  `grep -rniE --exclude='*.test.*' '\b(el|la|los|las|un|una|unos|unas|del|al|primer|primera|primero|primeros|primeras|nuevo|nueva|otro|otra|este|esta|ese|esa|aquel|aquella|algún|alguna|ningún|ninguna|mismo|misma|todo|toda)\s+\$?\{[^}]*jobNoun' capa_estructura_sass/src`
+  · Entonces la salida está vacía (código de salida 1): ningún texto del paquete pone un artículo o adjetivo con género delante de
+  `{jobNoun}`. El mismo patrón sobre `capa_estructura_sass/v0/bienvenida/components` da exactamente las 5 líneas de la v0
+  (`asistente-bienvenida.tsx:84,108,109`, `lista-bienvenida.tsx:52`, `paso-primer-trabajo.tsx:82`; medido con Grep el 06-12), así
+  que el patrón sí detecta el caso
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2
+  · **Verifica:** el comando exacto y su salida vacía
+- **C33** · Dado el paquete construido · Cuando se corren
+  `grep -rnE --exclude='*.test.*' '(function|const|class) (useAccion|BotonAccion|MensajeError|correoValido|etiquetaRol)\b' capa_estructura_sass/src/bienvenida`
+  y `grep -rlE 'from .\.\./comun/' capa_estructura_sass/src/bienvenida`
+  · Entonces el primero no imprime nada (código de salida 1) y el segundo lista al menos un archivo: la bienvenida usa las piezas de
+  `src/comun/` y no define copias propias
+  · **Respuesta:** issue.md §Respuestas INT-1 · P3
+  · **Verifica:** los dos comandos exactos y sus salidas
+
+Las pruebas del paquete corren con `pnpm --filter @capabase/estructura test` y las del SDK con `pnpm --filter @capabase/core test`.
+La prueba del nicho jurídico sigue en verde (skill `reglas-proyecto`, revisor-codigo).
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos:** sin escrituras nuevas.
-  - `GET plans` sigue siendo una lectura.
-  - El paquete llama a endpoints que ya existen y que sí escriben: crear empresa y persona, gastar un token, cambiar la
-    contraseña, crear la persona invitada.
-  - Los tests simulan `fetch` y el SDK, o usan `MemoryStore`; ninguno toca una base real ni envía correos. Sin orquestador.
-- **Riesgo de seguridad:**
-  - `volver` es una redirección abierta en potencia. Solo se aceptan rutas que empiezan con una sola `/` (C11, S6).
-  - El token llega en la URL (`?t=`). No se guarda en `localStorage` ni en `sessionStorage` (C35), no se escribe en
-    `console` ni en avisos a Sentry, y no se agrega a enlaces salientes.
-  - Las contraseñas solo viajan al SDK.
-  - `GET plans` pública ahora entrega `diasPrueba`: es un dato de producto que crear cuenta muestra (RN-07), no un secreto.
-    No entrega el valor crudo de la variable, sino el número ya validado.
-  - Para el revisor de seguridad: ninguna ruta nueva del handler; `GET plans` sigue sin sesión (`rutas.ts:35`); nada de
-    `.data/`, `.env*` ni `idea_base/`.
-- **Nivel esperado de este bloque: alto.**
-  - Lo suben `capabase_core/src/api/handler.ts` y `capabase_core/src/plataforma/suscripciones.ts`
-    (`riesgo.reglas_proyecto` de `factory.config.json` y skill `reglas-proyecto`: `src/api/**` afecta a todos los nichos).
-  - Además el código pasa de las 400 líneas de `frenos.limite_lineas_riesgo` (medio).
-  - La tanda completa ya sale alta por el bloque 1 (`next.config.ts`, `middleware.ts`, `package.json`, `pnpm-lock.yaml`).
-  - Tocar `src/auth/**`, `src/cuentas/**`, `src/engine/**`, un `middleware.ts` o un `package.json` sería hallazgo de
-    alcance.
-- **S1** · Lo que este bloque supone que dejó el bloque 1. Si falta algo, se anota como pendiente del bloque 1 y no se
-  agregan dependencias aquí.
-  - El paquete con `src/ui/`: botón con variantes `default`/`outline`/`ghost` y `asChild`, campo y etiqueta.
-  - `pnpm --filter @capabase/estructura test` corriendo `*.test.tsx` con `jsdom` y Testing Library (Respuesta INT-1 · P2,
-    que reemplaza RF-34 · S3).
-  - `src/rutas/{entrar,crear-cuenta,acceso}.tsx` con `notFound()`, y las seis páginas de acceso de los nichos
-    (`01-spec-RF-35.md` §4).
-- **S2** · Si el bloque 1 ya hizo que una página del nicho pase los valores de §3 con esos nombres, esa página no se toca.
-  Si no, este bloque la completa sin cambiar la ruta del archivo. Fuente: Respuesta INT-1 · P1 y `01-spec-RF-35.md` S2.
-- **S3** · `productName`, `lineasAcceso` y `correoSoporte` los pasa cada nicho desde `pack.branding`
-  (`capausuario_nicho_*/lib/pack.ts`), como la portada actual (`capausuario_nicho_generico/app/page.tsx:14`). El contenedor
-  no pide `api.pack()`. El inicio es `/dashboard` en el genérico e `/inicio` en el jurídico, medido en el código (§2), el
-  mismo que `01-spec-INT-1.md` usa para la bienvenida.
-- **S4** · Un error que no es 410 al confirmar el correo se muestra tal cual en vez del aviso de vencido (diseño §13.1,
-  «errores del núcleo tal como vienen»). Así no se manda a pedir otro enlace cuando el enlace sí servía.
-- **S5** · Los días de prueba se leen con un método propio, `api.trialDays()`, y no con `api.plans()`. Así no choca con el
-  contrato de las specs hermanas, donde `api.plans()` resuelve el arreglo `items` (`01-spec-RF-39.md` C1,
-  `01-spec-RF-42.md` C1). RF-42 puede reutilizar `trialDays()` para su propia línea de prueba (Respuesta RF-42 · P2).
-  Es una decisión técnica, no de producto.
-- **S6** · «Solo rutas relativas del mismo sitio» (Respuesta RF-35 · P1) se lee como: empieza con `/` y el segundo carácter
-  no es `/` ni `\`. Los navegadores tratan `//host` y `/\host` como otro sitio.
-- **S7** · «Hasta 3 textos» (Respuesta RF-36 · P3) se lee como: el marco dibuja como máximo las 3 primeras líneas. El tipo
-  `string[]` no fija el largo.
+- **Riesgo de datos:** la interfaz escribe solo a través de la API del núcleo, por acción de una persona: nombre de la empresa
+  (`PATCH settings`), invitaciones con correo real (`POST team`), omisión y ocultado (`POST onboarding/skip` y `hide`, que no se
+  deshacen: RF-31 no trae ruta para volver a mostrar) y el trabajo de muestra (`POST onboarding/sample-job`, crea un trabajo y
+  consume cupo). En las pruebas todo va simulado: ni base ni correo reales. Ninguna escritura al orquestador.
+- **Riesgo de seguridad:** ninguna ruta nueva en el servidor; los permisos los sigue exigiendo el núcleo (`handler.ts:242-252`,
+  `engine/capabase.ts:520-526`, `:580-581`). Esconder la tarjeta a otros roles es solo presentación. La clave de `localStorage`
+  guarda el id de la persona y `"1"`, sin datos personales.
+- **Nivel esperado del bloque: medio.** Por rutas sería bajo (`capabase_core/src/client.ts` no está en `riesgo.reglas_proyecto` de
+  `factory.config.json` ni en la tabla alta; los `.tsx` del paquete tampoco), pero las ~1 000 líneas de código adaptadas de la v0
+  superan `frenos.limite_lineas_riesgo` (400). Lo subiría a alto tocar `capabase_core/src/api/**`, `src/engine/**`, `src/cuentas/**`,
+  cualquier `package.json` o `next.config.*` (fuera de §4). La tanda entera sale alta por RF-35 (`next.config.ts`, `middleware.ts`,
+  `package.json`).
+- **C32 mira todo `capa_estructura_sass/src`**, como pide la respuesta («ningún texto del paquete»). Hoy solo RF-37 usa `jobNoun`
+  entre las specs de la tanda (Grep `jobNoun` en `01-spec-RF-*.md`: solo esta), así que no depende de otro bloque; si un bloque
+  posterior lo usa, el auditor de la tanda lo medirá con este mismo criterio.
+- **S1** · «Hiciste tu {jobNoun} inicial» (v0 `asistente-bienvenida.tsx:108`, «Hiciste tu primer {jobNoun}»; sale cuando el paso del
+  trabajo ya venía hecho) no lo nombra la respuesta: se aplica el mismo cambio que ella fija para «Primer {jobNoun}» → «Tu {jobNoun}
+  inicial», porque la misma respuesta prohíbe el adjetivo con género delante de `{jobNoun}`. Fuente: Respuesta RF-37 · P2. Ver P1.
+- **S2** · Tras «Crear cuenta» y «Entrar» la persona llega al inicio del nicho (o a la ruta de `volver`, Respuesta RF-35 · P1),
+  donde RF-35 monta `<ListaBienvenida/>`; la «primera vez» la dispara la tarjeta. Si RF-36 lleva a otra ruta, lo cruza INT-1
+  (`01-spec-INT-1.md` C5).
+- **S3** · Un `equipo` omitido llega del núcleo como `hecho: true` (`bienvenida/estado.ts:75`), así que la tarjeta lo muestra «Hecho»:
+  el estado «Omitido» de la v0 (`lista-bienvenida.tsx:47`) no tiene dato de dónde salir y no se usa (§8).
+- **S4** · `primer_trabajo.omitible` es `false` en el núcleo y `true` en la v0 (`lib/mock.ts:215`): manda el núcleo (RF-31). El
+  asistente no lo usa: en el paso del trabajo inicial «Continuar» siempre avanza, como en la v0.
+- **S5** · El asistente empieza siempre en el paso Empresa (valor por omisión de `pasoInicial` en la v0,
+  `asistente-bienvenida.tsx:47`), aunque algún paso ya esté hecho; el resumen de Listo toma `hecho` del estado inicial.
+- **S6** · `useAccion` de `src/comun/` (RF-36, adaptado de `v0/acceso/components/estructura/comun/use-accion.ts:8`) recibe un solo
+  argumento, y la v0 de bienvenida usa uno variádico (`v0/bienvenida/components/estructura/comun/use-accion.ts:13`): la bienvenida
+  se adapta al de `src/comun/` (Respuesta INT-1 · P3), sin cambiarlo.
+- **Móvil a 375 px y teclado** (RF-34, diseño §13.1): valen para estas pantallas como para todo el paquete; no se prueban con vitest
+  (jsdom no mide desborde): los miran el revisor de UI y las capturas del robot al pasar el PR a revisión (DF-038).
 
 ## 7. Preguntas abiertas
-- P1 · Con `CAPABASE_DIAS_PRUEBA=1`, el texto literal de la respuesta queda «Incluye 1 días de prueba…». ¿Va en singular
-  («1 día»)? · **Bloquea:** no (por omisión son 14; la spec usa el texto literal de la respuesta) · **Se resuelve con:**
-  `issue.md` §Respuestas RF-36 · P2 y RN-06; respuesta de smorales-ia.
+- P1 · ¿El resumen del paso Listo dice «Hiciste tu {jobNoun} inicial» cuando el trabajo ya estaba hecho (S1), texto que la respuesta
+  RF-37 · P2 no nombró? · **Bloquea:** no (se aplica la regla de la misma respuesta) · **Se resuelve con:** `issue.md:32`; v0
+  `asistente-bienvenida.tsx:108`.
 
 ## 8. Fuera de la Spec
-- Actualizar `capabase_core/docs/CONTRATO-UI.md` y `capabase_core/README.md` con las rutas de acceso, `diasPrueba` en
-  `GET plans` y los campos nuevos de `branding`. Lo pide el diseño §14, no la Spec.
-- Las demos de v0 (`app/demo/acceso/**`), sus avisos emergentes y la marca de demostración de `lib/mock.ts`.
+- Estado «Omitido» distinto de «Hecho» en la tarjeta (v0 `lista-bienvenida.tsx:27,178`): la API de RF-31 no distingue la omisión
+  (S3); haría falta un campo nuevo en RF-31.
+- Volver a mostrar la tarjeta oculta o deshacer la omisión: RF-31 solo trae `skip` y `hide` (`01-spec-RF-31.md:250` de #22).
+- Que el núcleo diga de antemano si el pack tiene muestras: la Respuesta RF-37 · P4 lo deja como está (tarjeta siempre y 404).
+- Textos de los pasos por nicho desde `pack.branding` (diseño §11, «Cada nicho puede cambiar los textos»): la Spec no lo pide.
+- La línea del SDK nuevo en `capabase_core/docs/CONTRATO-UI.md` (diseño §14): la Spec no la pide.
+- Páginas de demostración de la v0 (`app/demo/**`) y su estado «Sin pasos» («No hay pasos para mostrar por ahora.»): el núcleo
+  siempre devuelve los cuatro pasos.
