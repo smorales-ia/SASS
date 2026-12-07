@@ -2,13 +2,13 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 1/9 «paquete y montaje»
+- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 1/9 «paquete y montaje»
 - **Bloques:** 9 · listos 0 · parciales 0 · bloqueados 0 · por hacer 9
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | paquete y montaje | RF-34, RF-35 | sí | gate | — | 2 | — |
+| 1 | paquete y montaje | RF-34, RF-35 | sí | revision | — | 2 | — |
 | 2 | acceso | RF-36 | no | spec | — | 0 | — |
 | 3 | bienvenida | RF-37 | no | spec | — | 0 | — |
 | 4 | configuración | RF-38 | no | spec | — | 0 | — |
