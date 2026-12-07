@@ -1,0 +1,20 @@
+/** Consola del operador de la plataforma (RF-41): componentes por props, el contenedor y sus reglas. */
+export { AltaOperador, type AltaOperadorProps } from "./alta-operador";
+export { BitacoraPlataforma, type BitacoraPlataformaProps } from "./bitacora-plataforma";
+export { CodigoQr, LIBRERIA_QR } from "./codigo-qr";
+export { BotonCopiar, CampoConEtiqueta, CampoMotivo, copiarTexto, EncabezadoSeccion, MarcaPlataforma, Paginacion } from "./comunes";
+export { ConsolaPlataforma, type ConsolaPlataformaProps } from "./consola-plataforma";
+export { ContenedorPlataforma, type ContenedorPlataformaProps } from "./contenedor";
+export { crearControlador, ENLACE_VENCIDO, type BorradorPlan, type ControladorPlataforma, type DatosAccion, type Resultado } from "./controlador";
+export { DetalleEmpresa, type DetalleEmpresaProps } from "./detalle-empresa";
+export { DialogoAccion, type DialogoAccionProps } from "./dialogo-accion";
+export { EntrarOperador, MarcoAcceso, type EntrarOperadorProps } from "./entrar-operador";
+export * from "./insignias";
+export { ListaCobros, type ListaCobrosProps } from "./lista-cobros";
+export { ListaEmpresas, type ListaEmpresasProps } from "./lista-empresas";
+export { ListaEnviosAvisos, type ListaEnviosAvisosProps } from "./lista-envios-avisos";
+export { ListaOperadores, type ListaOperadoresProps } from "./lista-operadores";
+export { ListaPlanes, type ListaPlanesProps } from "./lista-planes";
+export { ResumenPlataforma, type ResumenPlataformaProps } from "./resumen-plataforma";
+export * from "./secciones";
+export { type Columna, TablaResponsiva } from "./tabla-responsiva";

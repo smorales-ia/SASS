@@ -9,18 +9,27 @@ import type {
   AuditQuery,
   AvisoApp,
   CatalogItem,
+  CobroConsola,
   CobroHistorial,
   CompareResult,
   Cuenta,
+  DatosAltaOperador,
   DatosInvitacion,
+  DetalleEmpresa,
   DocBlock,
+  EmpresaResumen,
+  EnvioAvisoPlataforma,
   Equipo,
+  FilaBitacoraPlataforma,
   FolderEntryInfo,
   Invitacion,
+  InvitacionOperador,
   Job,
   JobParams,
   JobSummary,
   Org,
+  OperadorActual,
+  OperadorPlataforma,
   OrgSettings,
   OutputFormat,
   PackInfo,
@@ -28,6 +37,7 @@ import type {
   Plan,
   PreferenciaAviso,
   PublicUser,
+  ResumenPlataforma,
   Role,
   SesionActiva,
   Session,
@@ -287,4 +297,83 @@ export const api = {
     Object.entries(q).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
     return request<AuditPage>(`/audit?${p}`);
   },
+
+  /**
+   * Consola del operador de la plataforma (RF-14…RF-17 y `GET plataforma/me`). Su sesión es una cookie propia que el
+   * núcleo pone al entrar en dos pasos; fuera de las IP permitidas toda ruta responde 404.
+   */
+  plataforma: {
+    /** El operador de la sesión: nombre y correo (401 sin sesión de operador) */
+    me: () => request<OperadorActual>("/plataforma/me"),
+    /** Indicadores de la plataforma; montos como texto canónico (RN-05) */
+    summary: () => request<ResumenPlataforma>("/plataforma/summary"),
+    /** Empresas con búsqueda y filtros que aplica el núcleo; un filtro vacío no se envía */
+    orgs: async (filtro: FiltroEmpresas = {}) => (await request<{ items: EmpresaResumen[] }>(`/plataforma/orgs${consulta(filtro)}`)).items,
+    org: (id: string) => request<DetalleEmpresa>(`/plataforma/orgs/${encodeURIComponent(id)}`),
+    /** Todos los planes, también los ocultos */
+    plans: async () => (await request<{ items: Plan[] }>("/plataforma/plans")).items,
+    payments: async (filtro: FiltroCobros = {}) => (await request<{ items: CobroConsola[] }>(`/plataforma/payments${consulta(filtro)}`)).items,
+    notifications: async (filtro: { estado?: string } = {}) =>
+      (await request<{ items: EnvioAvisoPlataforma[] }>(`/plataforma/notifications${consulta(filtro)}`)).items,
+    audit: async () => (await request<{ items: FilaBitacoraPlataforma[] }>("/plataforma/audit")).items,
+    operators: async () => (await request<{ items: OperadorPlataforma[] }>("/plataforma/operators")).items,
+
+    // alta y entrada en dos pasos (sin sesión)
+    /** Datos para inscribir la app de autenticación; 410 si el enlace venció o ya se usó */
+    setupInfo: (token: string) => request<DatosAltaOperador>(`/plataforma/auth/setup/${encodeURIComponent(token)}`),
+    /** Completa el alta y entrega los 8 códigos de respaldo */
+    completeSetup: (token: string, input: { name: string; password: string; code: string }) =>
+      request<{ backupCodes: string[] }>(`/plataforma/auth/setup/${encodeURIComponent(token)}`, { method: "POST", body: jsonBody(input) }),
+    /** Paso 1: correo y contraseña; el `challenge` sirve para el paso 2 */
+    login: (email: string, password: string) => request<{ challenge: string }>("/plataforma/auth/login", { method: "POST", body: jsonBody({ email, password }) }),
+    /** Paso 2: el código de la app o uno de respaldo; abre la sesión del operador */
+    verifyCode: (challenge: string, code: string) => request<{ ok: true }>("/plataforma/auth/totp", { method: "POST", body: jsonBody({ challenge, code }) }),
+    logout: () => request<{ ok: true }>("/plataforma/auth/logout", { method: "POST" }),
+
+    // acciones sobre una empresa (RF-16, RF-17): todas con motivo
+    orgAction: (id: string, accion: AccionEmpresaPlataforma, cuerpo: Record<string, unknown> & { motivo: string }) =>
+      request<unknown>(`/plataforma/orgs/${encodeURIComponent(id)}/${accion}`, { method: "POST", body: jsonBody(cuerpo) }),
+    /** Entrar como soporte: deja la cookie de usuario de la app por 30 minutos, solo lectura */
+    impersonate: (id: string, motivo: string) =>
+      request<{ ok: true }>(`/plataforma/orgs/${encodeURIComponent(id)}/impersonate`, { method: "POST", body: jsonBody({ motivo }) }),
+
+    // planes, cobros, avisos y operadores (RF-14, RF-16)
+    createPlan: (plan: Plan) => request<Plan>("/plataforma/plans", { method: "POST", body: jsonBody(plan) }),
+    updatePlan: (id: string, cambios: Partial<Omit<Plan, "id">>) =>
+      request<Plan>(`/plataforma/plans/${encodeURIComponent(id)}`, { method: "PATCH", body: jsonBody(cambios) }),
+    /** Anula un cobro manual con su motivo */
+    voidPayment: (id: string, motivo: string) =>
+      request<CobroConsola>(`/plataforma/payments/${encodeURIComponent(id)}`, { method: "PATCH", body: jsonBody({ estado: "anulado", motivo }) }),
+    /** Registra el folio y el PDF de la factura de un cobro (RF-22) */
+    uploadInvoice: (id: string, folio: string, file: File) => {
+      const fd = new FormData();
+      fd.append("folio", folio);
+      fd.append("file", file);
+      return request<CobroConsola>(`/plataforma/payments/${encodeURIComponent(id)}/invoice`, { method: "PUT", body: fd });
+    },
+    retryNotification: (id: string) => request<unknown>(`/plataforma/notifications/${encodeURIComponent(id)}/retry`, { method: "POST" }),
+    /** Invita a un operador por correo; `enlace` llega solo con el proveedor de correo `consola` */
+    inviteOperator: (email: string) => request<InvitacionOperador>("/plataforma/operators", { method: "POST", body: jsonBody({ email }) }),
+    deactivateOperator: (id: string) => request<{ ok: true }>(`/plataforma/operators/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  },
 };
+
+/** Ruta de una acción sobre una empresa en `POST plataforma/orgs/:id/<acción>` (RF-16) */
+export type AccionEmpresaPlataforma = "suspend" | "reactivate" | "change-plan" | "extend-trial" | "payments" | "sync";
+export interface FiltroEmpresas {
+  q?: string;
+  estado?: string;
+  plan?: string;
+}
+export interface FiltroCobros {
+  estado?: string;
+  periodo?: string;
+}
+
+/** `?a=1&b=2` con los filtros que traen valor; sin ninguno, `""` */
+function consulta(filtro: object): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(filtro)) if (v !== undefined && v !== null && v !== "") p.set(k, String(v));
+  const texto = p.toString();
+  return texto ? `?${texto}` : "";
+}

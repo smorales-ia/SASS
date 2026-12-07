@@ -84,6 +84,32 @@ export function etiquetaDia(iso: string, ahora: string | Date = new Date()): str
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+const fechaHora = new Intl.DateTimeFormat("es-CL", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: ZONA,
+});
+
+/** Fecha y hora cortas en Chile («2 dic 2026, 12:00»); un texto que no es fecha sale «Sin fecha». */
+export function formatoFechaHora(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Sin fecha";
+  return fechaHora.format(d);
+}
+
+const mesAnio = new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Un período «AAAA-MM» como mes y año («noviembre de 2026»); otro texto sale tal cual. */
+export function formatoPeriodo(periodo: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(periodo);
+  if (!m) return periodo;
+  return mesAnio.format(new Date(`${m[1]}-${m[2]}-15T12:00:00Z`));
+}
+
 const numero = new Intl.NumberFormat("es-CL");
 
 /** Un conteo con separador de miles («1.000»). */

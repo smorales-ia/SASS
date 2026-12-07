@@ -113,6 +113,8 @@ export const RUTAS: Ruta[] = [
   opr("POST", "plataforma/auth/login", false),
   opr("POST", "plataforma/auth/totp", false),
   opr("POST", "plataforma/auth/logout", false),
+  // quién es el operador de la sesión (respuesta RF-41 · P1): solo lectura, nombre y correo
+  opr("GET", "plataforma/me", true),
   opr("GET", "plataforma/operators", true),
   opr("POST", "plataforma/operators", true),
   opr("DELETE", "plataforma/operators/:id", true),

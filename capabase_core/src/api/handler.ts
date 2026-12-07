@@ -378,6 +378,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     async ({ req, op, p }) =>
       json(await app.accionesConsola.sobreEmpresa(op, p.id, accion, await body(req)), status);
   const conOperador: Record<string, Accion<ConOperador>> = {
+    // el operador de la sesión (respuesta RF-41 · P1): solo nombre y correo, nunca su id, contraseña, TOTP ni códigos
+    "GET plataforma/me": async ({ op }) => json({ nombre: op.nombre, email: op.email }),
     "GET plataforma/operators": async () => json({ items: await app.operadores.listar() }),
     "POST plataforma/operators": async ({ req, op }) => json(await app.operadores.invitar((await body<{ email?: unknown }>(req)).email, op), 201),
     "DELETE plataforma/operators/:id": async ({ op, p }) => (await app.operadores.desactivar(op, p.id), json({ ok: true })),
