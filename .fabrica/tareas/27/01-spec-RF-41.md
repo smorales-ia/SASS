@@ -136,6 +136,7 @@ ya existen (tanda A), salvo una lectura nueva `GET plataforma/me`; la consola sa
 | `capabase_core/src/client.ts` | modificar | `api.plataforma` con los métodos de C2–C5 |
 | `capabase_core/src/client-types.ts` | modificar | tipos de las respuestas que no estén ya en `types.ts` (`OperadorActual { nombre, email }`, invitación con `enlace?`) |
 | `capabase_core/test/client-plataforma.test.ts` | crear | C2–C6 (`fetch` simulado) |
+| `capabase_core/test/integracion-consola.test.ts` | modificar | ya hecho (fila sumada tras la auditoría, CE1): los conteos de rutas suben por `GET plataforma/me` (28→29, 22→23, 44→46) |
 | `capa_estructura_sass/package.json` | modificar | la dependencia de QR con versión exacta (C20); lo demás lo deja el bloque 1 |
 | `pnpm-lock.yaml` | modificar | lo regenera `pnpm install` al sumar la dependencia de QR |
 | `capa_estructura_sass/src/rutas/plataforma.tsx` | modificar | (lo crea RF-35) resuelve `params.ruta` y monta el contenedor con `hrefInicio` |
