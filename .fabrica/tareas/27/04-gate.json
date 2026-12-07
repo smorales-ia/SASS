@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "sha": "b88abb5a11b98c69ebd85e81eaab9a457ad535da",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (1.2 s)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: exit 0 (solo errores cuentan)" },
+    { "nombre": "test", "ok": false, "resumen": "707/708 pruebas; 54/55 archivos. Falla C12 de INT-1 en capabase_core/test/integracion-consola.test.ts:146: espera 28 rutas plataforma/, llegan 29 (la ruta nueva GET plataforma/me de RF-41, capabase_core/src/api/rutas.ts:117)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: fail 0 (todos los *.check.mjs)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; AVISOS 159" },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: exit 0 (ambos nichos compilan)" }
+  ],
+  "fecha": "2026-12-07T11:25:30Z"
+}
