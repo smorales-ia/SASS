@@ -248,6 +248,10 @@ export interface PackBranding {
   /** Nombre del "trabajo" en este nicho: "documento", "operación"... */
   jobNoun: { singular: string; plural: string };
   locale?: string;
+  /** Hasta 3 textos del panel «Así funciona» de las pantallas de acceso; sin ellos, no hay panel */
+  lineasAcceso?: string[];
+  /** Correo del pie «¿Necesitas ayuda?» de las pantallas de acceso; sin él, no hay pie */
+  correoSoporte?: string;
 }
 
 export interface Pack {

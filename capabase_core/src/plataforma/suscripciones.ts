@@ -19,8 +19,8 @@ const DIA_MS = 86_400_000;
 const DIAS_PRUEBA = 14;
 const PLAN_PRUEBA = "profesional";
 
-/** Días de prueba de `CAPABASE_DIAS_PRUEBA`; sin valor o con uno que no es un entero positivo, 14 */
-function diasPrueba(): number {
+/** Días de prueba de `CAPABASE_DIAS_PRUEBA`; sin valor o con uno que no es un entero positivo, 14. `GET plans` los entrega */
+export function diasPrueba(): number {
   const n = Number((process.env.CAPABASE_DIAS_PRUEBA ?? "").trim());
   return Number.isInteger(n) && n > 0 ? n : DIAS_PRUEBA;
 }

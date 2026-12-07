@@ -1,5 +1,22 @@
 import Acceso from "@capabase/estructura/rutas/acceso";
+import { pack } from "@/lib/pack";
 
-export default function AccesoPage({ params }: { params: Promise<{ ruta: string[] }> }) {
-  return <Acceso hrefInicio="/dashboard" params={params} />;
+export default function AccesoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ ruta: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { productName, lineasAcceso, correoSoporte } = pack.branding;
+  return (
+    <Acceso
+      productName={productName}
+      lineasAcceso={lineasAcceso}
+      correoSoporte={correoSoporte}
+      hrefInicio="/dashboard"
+      params={params}
+      searchParams={searchParams}
+    />
+  );
 }

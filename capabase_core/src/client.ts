@@ -9,6 +9,7 @@ import type {
   AuditQuery,
   CatalogItem,
   CompareResult,
+  DatosInvitacion,
   DocBlock,
   Equipo,
   FolderEntryInfo,
@@ -85,6 +86,26 @@ export const api = {
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   me: () => request<Session>("/auth/me"),
   updateProfile: (input: { name?: string; password?: string; currentPassword?: string }) => request<PublicUser>("/auth/profile", { method: "PATCH", body: jsonBody(input) }),
+
+  // enlaces del correo (RF-06…RF-09) y días de prueba (RF-11)
+  /** Confirma el correo con el token del enlace; sin sesión */
+  verifyEmail: (token: string) => request<{ ok: true }>("/auth/verify", { method: "POST", body: jsonBody({ token }) }),
+  /** Envía otro enlace de confirmación a la persona de la sesión */
+  resendVerification: () => request<{ ok: true }>("/auth/verify/resend", { method: "POST" }),
+  /** Pide un enlace para crear una contraseña nueva; responde lo mismo esté o no registrado el correo */
+  forgotPassword: (email: string) => request<{ ok: boolean; mensaje: string }>("/auth/forgot", { method: "POST", body: jsonBody({ email }) }),
+  /** Crea la contraseña nueva con el token del enlace; no abre sesión */
+  resetPassword: (token: string, password: string) => request<{ ok: true }>("/auth/reset", { method: "POST", body: jsonBody({ token, password }) }),
+  /** Lo que ve la persona invitada antes de aceptar */
+  invitation: (token: string) => request<DatosInvitacion>(`/auth/invitation/${encodeURIComponent(token)}`),
+  /** Acepta la invitación y abre la sesión */
+  acceptInvitation: (token: string, input: { name: string; password: string }) =>
+    request<Session>(`/auth/invitation/${encodeURIComponent(token)}/accept`, { method: "POST", body: jsonBody(input) }),
+  /** Días de prueba que entrega `GET plans`; si no llega un entero mayor que 0, 0 */
+  trialDays: async () => {
+    const { diasPrueba } = await request<{ diasPrueba?: unknown }>("/plans");
+    return typeof diasPrueba === "number" && Number.isInteger(diasPrueba) && diasPrueba > 0 ? diasPrueba : 0;
+  },
 
   // panel
   stats: () => request<Stats>("/stats"),

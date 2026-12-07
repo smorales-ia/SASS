@@ -12,6 +12,7 @@ import { HttpError, textoTope } from "../util/misc";
 import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
 import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
+import { diasPrueba } from "../plataforma/suscripciones";
 import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../plataforma/operadores";
 import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
@@ -174,8 +175,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const { token, session } = await app.acceptInvitation(p.token, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
-    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados
-    "GET plans": async () => json({ items: await planesVisibles(app.store) }),
+    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11)
+    "GET plans": async () => json({ items: await planesVisibles(app.store), diasPrueba: diasPrueba() }),
     // Notificación del proveedor de cobro (RF-18): la valida y consulta su adaptador; lo que confirma se aplica una vez.
     // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
     "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {
