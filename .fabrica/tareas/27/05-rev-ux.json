@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/configuracion/documentos/page.tsx",
+      "linea": 84,
+      "detalle": "La página Documentos del jurídico tiene un interruptor «Avisos por correo» (aviso al quedar lista una escritura) y el menú también tiene la pantalla «Avisos» con avisos por correo por evento. Dos controles con el mismo rótulo y alcance distinto pueden confundir. Lo pide la spec (RF-38 · P2), así que no es un defecto de la tarea.",
+      "sugerencia": "Rótulo propuesto para el interruptor del nicho: «Avisar al terminar una escritura». En el genérico, lo mismo con «Avisar por correo» de preferences-tab.tsx."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
+      "linea": 27,
+      "detalle": "Los textos de éxito movidos conservan puntuación distinta a la del paquete («Retención guardada.», «Preferencias guardadas.» frente a «Nombre guardado»). En el genérico, privacy-section.tsx muestra el fallo de guardado solo en un toast (línea 53), que desaparece, y no en línea como el resto de la pantalla.",
+      "sugerencia": "Unificar sin punto final: «Guardamos el plazo de conservación» y «Guardamos tus preferencias». Opcional: mostrar el error de guardado dentro de la tarjeta con MensajeError."
+    }
+  ]
+}
