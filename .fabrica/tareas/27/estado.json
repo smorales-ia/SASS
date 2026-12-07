@@ -2,7 +2,7 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -613,10 +613,16 @@
       "resultado": "FALLA",
       "fecha": "2026-12-07T14:14:16.228Z",
       "sesion": "cse_012gisQKtBVQ39kpk1C1RGFZ"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/28",
+      "fecha": "2026-12-07T14:17:34.396Z",
+      "sesion": "cse_012gisQKtBVQ39kpk1C1RGFZ"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-34",
       "RF-35",
