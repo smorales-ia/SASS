@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "sha": "0e53b7937845abe54c7357b8dfd401872ca4a9c3",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ya al día (package.json y lockfile cambian en la rama)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0, sin errores" },
+    { "nombre": "test", "ok": false, "resumen": "core 709/709; estructura 206/206; genérico 11/12. Falla montaje.test.ts:89 C5 «bienvenida: export default» (src/rutas/bienvenida.tsx usa export { PaginaBienvenida as default }, la regex no lo ve). Jurídico 15/16 en corrida aparte, mismo C5; el gate paró antes de él" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (159)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (genérico y jurídico)" }
+  ],
+  "fecha": "2026-12-07T00:00:00Z"
+}
