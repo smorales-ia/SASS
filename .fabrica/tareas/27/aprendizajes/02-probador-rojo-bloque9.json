@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T13:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "util": "si", "seccion": "molde de mocks jsdom" },
+      { "ruta": "capausuario_nicho_generico/middleware.test.ts", "util": "si", "seccion": "molde de C7" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-b9-01",
+      "tipo": "leccion",
+      "resumen": "Una prueba de integración de la tanda nace casi toda en verde: el rojo está solo en las uniones que ningún bloque tenía.",
+      "sintoma": "De 12 casos del paquete, 8 pasan antes de construir; fallan C2, C5, C8 y C11 por la bienvenida sin conectar.",
+      "causa_raiz": "Los bloques 1 a 8 ya construyeron las pantallas; INT-1 solo une la bienvenida y la lista del marco.",
+      "solucion": "Declarar en 02-pruebas.md qué casos nacen en verde y probar que los rojos lo son por la unión faltante.",
+      "prevencion": "Para validar un test en rojo cuyo código aún no existe, copiar el test a un archivo temporal con la importación cambiada a la pieza ya construida y borrarlo.",
+      "firma": "tests/criterio-nace-en-verde",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/integracion (en capa_estructura_sass)", "extracto": "Test Files 3 failed | 3 passed (6); Tests 4 failed | 8 passed (12)" },
+        { "comando": "copia temporal de documentos y permisos con PaginaBienvenida y ListaBienvenida de src/bienvenida/index.ts", "extracto": "Test Files 2 passed (2); Tests 4 passed (4)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-b9-02",
+      "tipo": "leccion",
+      "resumen": "El candado niega comodines en un comando de Bash: nombra los archivos exactos aunque sean temporales.",
+      "sintoma": "El hook bloqueó un rm con el comodín src/integracion/tmpverif-*.test.tsx.",
+      "causa_raiz": "El comodín alcanza archivos fuera de lo que probador-rojo puede escribir.",
+      "solucion": "Repetir el comando con los dos nombres exactos de los archivos temporales.",
+      "prevencion": "Escribir siempre nombres exactos al crear o borrar archivos de test temporales.",
+      "firma": "comandos/comodin-bloqueado-por-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "extracto": "Bloqueado por el candado de probador-rojo: el comodín alcanza archivos fuera de lo que probador-rojo puede escribir: nombra los archivos exactos." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-b9-03",
+      "tipo": "leccion",
+      "resumen": "En jsdom new URL(import.meta.url) no es de esquema file y Response no acepta un Blob de jsdom como cuerpo.",
+      "sintoma": "TypeError: The URL must be of scheme file; y un fetch simulado que lanzó y el SDK lo mostró como «No hay conexión».",
+      "causa_raiz": "Con el entorno jsdom, URL y Blob son los de jsdom y no los de Node.",
+      "solucion": "Usar dirname(fileURLToPath(import.meta.url)) y un cuerpo de texto en Response.",
+      "prevencion": "En un test jsdom que lee el disco o simula fetch, no mezclar URL ni Blob de jsdom con las API de Node.",
+      "firma": "tests/jsdom-url-y-blob",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "extracto": "TypeError: The URL must be of scheme file ❯ navegacion.test.tsx:63" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
