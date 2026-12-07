@@ -26,8 +26,10 @@ import type {
   Session,
   Stats,
 } from "./client-types";
+import type { EstadoBienvenida, IdPaso } from "./bienvenida/estado";
 
 export type * from "./client-types";
+export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } from "./bienvenida/estado";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -197,6 +199,16 @@ export const api = {
   removeMember: (userId: string) => request<{ ok: true }>(`/team/${userId}`, { method: "DELETE" }),
   /** Envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo hasta que la cambie */
   sendResetLink: (userId: string) => request<{ ok: true }>(`/team/${userId}/reset-link`, { method: "POST" }),
+  // bienvenida (RF-31, RF-32)
+  /** Los pasos de la bienvenida de la empresa y si la persona ocultó la lista */
+  onboarding: () => request<EstadoBienvenida>("/onboarding"),
+  /** Deja un paso para después; el núcleo solo deja omitir `equipo` (solo admin) */
+  skipOnboardingStep: (paso: IdPaso) => request<EstadoBienvenida>("/onboarding/skip", { method: "POST", body: jsonBody({ paso }) }),
+  /** Oculta la lista de primeros pasos (solo admin); no tiene vuelta atrás */
+  hideOnboarding: () => request<EstadoBienvenida>("/onboarding/hide", { method: "POST" }),
+  /** Crea el trabajo de muestra; sin muestras en el producto responde 404 */
+  createSampleJob: () => request<{ id: string }>("/onboarding/sample-job", { method: "POST" }),
+
   settings: () => request<Org>("/settings"),
   updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
 
