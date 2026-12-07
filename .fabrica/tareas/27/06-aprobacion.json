@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[gate] capa_estructura_sass/src/rutas/bienvenida.tsx:5 — RF-35 · C5 (d) (montaje.test.ts:89 de los dos nichos, prueba del bloque 1 que no se toca) exige un `export default` literal y `export { PaginaBienvenida as default } from …` no lo es: cambiar a `import { PaginaBienvenida } from \"../bienvenida/pagina-bienvenida\";` + `export default PaginaBienvenida;` (la forma de src/rutas/configuracion-perfil.tsx:4), conservando el `export type { PaginaBienvenidaProps as BienvenidaProps }` y sin la palabra del 404 de Next (INT-1 · C2) — verifica: `pnpm exec vitest run montaje` en capausuario_nicho_generico y en capausuario_nicho_juridico en verde, `pnpm exec vitest run src/integracion` en capa_estructura_sass 12/12 (C2, C5 (f), C8, C11) y gate completo verde",
+    "[gate] 04-gate.json paso test — la vuelta 2 corre las suites de los dos nichos enteras (no solo permisos-integracion) y el gate completo; los revisores (seguridad, código, ux, ui) se omitieron por el gate rojo y deben correr sobre la vuelta 2 — verifica: 04-gate.json con ok: true y los cuatro 05-rev-*.json del bloque 9"
+  ],
+  "descartes": []
+}
