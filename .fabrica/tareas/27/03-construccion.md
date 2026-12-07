@@ -1,69 +1,47 @@
-# Construcción · tarea 27 · bloque 7/9 (RF-41 · consola del operador) · vuelta 1
+# Construcción · tarea 27 · bloque 7/9 (RF-41 · consola del operador) · vuelta 2
 Estado: LISTA
 
-## Archivos
+## Archivos de la vuelta 2
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| (ninguno de código) | — | Los 3 pendientes de la vuelta 1 eran de pruebas y los aplicó el probador-rojo en el commit 6cabccd (C7, C10 y los conteos de `integracion-consola.test.ts`). Medido en el disco (FA-48 · FA-111): `git diff --stat b88abb5 HEAD -- . ':(exclude).fabrica'` muestra solo esos 3 archivos de test; el código del bloque es el de la vuelta 1 y pasa con las pruebas corregidas. No hubo nada que cambiar. |
+
+## Archivos del bloque (de la vuelta 1, sin cambios en esta vuelta)
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
 | capabase_core/src/api/rutas.ts | M | `opr("GET", "plataforma/me", true)` (RF-41 · C1, Respuesta P1) |
-| capabase_core/src/api/handler.ts | M | acción `GET plataforma/me` → `{ nombre, email }` del `op` de la sesión; la lista de IP y la sesión las pone el enrutador como en las demás rutas `plataforma/` |
-| capabase_core/src/client.ts | M | `api.plataforma` con los 23 métodos de C2–C5 (ids con `encodeURIComponent`, filtros vacíos fuera del query, listas → `items`, factura con `FormData`); tipos `AccionEmpresaPlataforma`, `FiltroEmpresas`, `FiltroCobros` |
-| capabase_core/src/client-types.ts | M | `OperadorActual`, `InvitacionOperador` (`enlace?`), `DatosAltaOperador`, `EnvioAvisoPlataforma`; re-exporta como tipo `OperadorPlataforma`, `CobroConsola`, `FilaBitacoraPlataforma` |
+| capabase_core/src/api/handler.ts | M | acción `GET plataforma/me` → `{ nombre, email }` del `op` de la sesión |
+| capabase_core/src/client.ts | M | `api.plataforma` con los 23 métodos de C2–C5 |
+| capabase_core/src/client-types.ts | M | `OperadorActual`, `InvitacionOperador`, `DatosAltaOperador`, `EnvioAvisoPlataforma` y re-exportaciones de tipo |
 | capa_estructura_sass/package.json | M | `"qrcode.react": "4.2.0"` (ISC, sin dependencias, versión exacta; C20) |
-| pnpm-lock.yaml | M | regenerado por `pnpm install` (+12 líneas, solo la dependencia de QR) |
-| capa_estructura_sass/src/rutas/plataforma.tsx | M | `async`: resuelve `params.ruta` con `resolverPantalla`, `notFound()` si es `null`, y monta `ContenedorPlataforma` con `hrefInicio` dentro de `Suspense` (el alta usa `useSearchParams`) |
-| capa_estructura_sass/src/lib/formato.ts | M | suma `formatoFechaHora` y `formatoPeriodo` (faltaban); lo existente no cambia |
-| capa_estructura_sass/src/plataforma/secciones.ts | A | `resolverPantalla`, `hrefPlataforma`, `seccionDe`, `SECCIONES`, `accionesDisponibles`, `filtrarBitacora`, `idDePlan` |
-| capa_estructura_sass/src/plataforma/controlador.ts | A | `crearControlador(api, { hrefInicio })`: llamadas al SDK, limpieza de espacios, cuerpos de cada ruta, avisos de éxito y destinos; 401 con sesión → `/plataforma/entrar`; en entrar y alta el 401 es error del formulario |
-| capa_estructura_sass/src/plataforma/contenedor.tsx | A | `ContenedorPlataforma`: entrar (challenge en un `useRef`), alta (`t` con `useSearchParams`, sin `t` el texto del 410 sin llamar al SDK), consola (lee `me` antes que nada) y una sección por pantalla con `useCarga`; monta su `Toaster` |
-| capa_estructura_sass/src/plataforma/comunes.tsx | A | `EncabezadoSeccion`, `CampoMotivo` (etiqueta exacta «Motivo»), `CampoConEtiqueta`, `Paginacion`, `MarcaPlataforma`, `copiarTexto`, `BotonCopiar` (sin temporizador) |
-| capa_estructura_sass/src/plataforma/insignias.tsx | A | etiquetas y tonos de estado de cuenta, cobro y envío; canal; motivo de suspensión |
-| capa_estructura_sass/src/plataforma/tabla-responsiva.tsx | A | una sola `<table>` que en móvil se dibuja como tarjetas (cada celda muestra su encabezado con `data-encabezado`); no duplica enlaces ni botones como el v0 |
-| capa_estructura_sass/src/plataforma/codigo-qr.tsx | A | `CodigoQr` (`QRCodeSVG`, sin red) y `LIBRERIA_QR = "qrcode.react"` |
-| capa_estructura_sass/src/plataforma/consola-plataforma.tsx | A | marco: «Ir al contenido», 7 secciones con `aria-current`, operador (nombre y correo), «Salir» con gerundio, menú móvil en `Sheet` |
-| capa_estructura_sass/src/plataforma/entrar-operador.tsx | A | `MarcoAcceso` y `EntrarOperador` (paso 2 con `Campo` numérico, sin `input-otp`) |
-| capa_estructura_sass/src/plataforma/alta-operador.tsx | A | `AltaOperador`: 8 caracteres, QR + clave en grupos de 4 con «Copiar», códigos de respaldo con copiar, .txt y enlace a entrar |
-| capa_estructura_sass/src/plataforma/resumen-plataforma.tsx | A | `ResumenPlataforma` sin las dos listas que el núcleo no entrega |
-| capa_estructura_sass/src/plataforma/lista-empresas.tsx | A | `ListaEmpresas`: búsqueda al pulsar Enter y filtros que se piden al servidor (`onFiltrar`), 10 por página, vacío y sin resultados |
-| capa_estructura_sass/src/plataforma/detalle-empresa.tsx | A | `DetalleEmpresa` sobre el `DetalleEmpresa` del SDK: menú según el estado, 5 pestañas, 7 diálogos con motivo |
-| capa_estructura_sass/src/plataforma/dialogo-accion.tsx | A | `DialogoAccion` con `useAccion`, `BotonAccion` y `MensajeError` de `src/comun/` |
-| capa_estructura_sass/src/plataforma/lista-planes.tsx | A | `ListaPlanes` (crear, editar, ocultar; sin borrar) |
-| capa_estructura_sass/src/plataforma/lista-cobros.tsx | A | `ListaCobros`: filtros al servidor, factura en todo cobro pagado sin factura, anular solo los manuales |
-| capa_estructura_sass/src/plataforma/lista-envios-avisos.tsx | A | `ListaEnviosAvisos` con filtro al servidor y «Reintentar» en los fallidos |
-| capa_estructura_sass/src/plataforma/bitacora-plataforma.tsx | A | `BitacoraPlataforma` agrupada por `claveDia` con `filtrarBitacora` |
-| capa_estructura_sass/src/plataforma/lista-operadores.tsx | A | `ListaOperadores` con «(tú)» por correo (S9), invitar y el enlace con «Copiar enlace» cuando llega |
-| capa_estructura_sass/src/plataforma/index.ts | A | exportaciones del grupo |
+| pnpm-lock.yaml | M | solo la dependencia de QR |
+| capa_estructura_sass/src/rutas/plataforma.tsx | M | resuelve `params.ruta` con `resolverPantalla`, `notFound()` si es `null`, monta `ContenedorPlataforma` |
+| capa_estructura_sass/src/lib/formato.ts | M | `formatoFechaHora` y `formatoPeriodo` |
+| capa_estructura_sass/src/plataforma/*.ts(x) | A | `secciones`, `controlador`, `contenedor`, `comunes`, `insignias`, `tabla-responsiva`, `codigo-qr`, `consola-plataforma`, `entrar-operador`, `alta-operador`, `resumen-plataforma`, `lista-empresas`, `detalle-empresa`, `dialogo-accion`, `lista-planes`, `lista-cobros`, `lista-envios-avisos`, `bitacora-plataforma`, `lista-operadores`, `index` (detalle en el informe de la vuelta 1, commit de la vuelta 1) |
 
-`src/comun/use-accion.ts`, `piezas.tsx` y `estados-lista.tsx` no cambiaron: alcanzó con lo que ya traían (`useAccion`, `mensajeDeError`, `correoValido`, `BotonAccion`, `MensajeError`, `Campo`, `CampoPassword`, `MINIMO_PASSWORD`, `ListaCargando`, `ListaError`, `ListaVacia`, `useCarga`; también `etiquetaRol` de `roles.ts` y `Alerta`).
-
-## Criterios → test que lo cubre
-Comandos: `pnpm --filter @capabase/core exec vitest run test/plataforma-me.test.ts test/client-plataforma.test.ts` y, en `capa_estructura_sass`, `pnpm exec vitest run src/plataforma src/rutas/plataforma.test.tsx`.
+## Criterios → test que lo cubre (medido en esta vuelta)
+Comandos: `pnpm exec vitest run test/plataforma-me.test.ts test/client-plataforma.test.ts test/integracion-consola.test.ts` (en `capabase_core`) → 3 archivos, 14/14; `pnpm exec vitest run src/plataforma src/rutas/plataforma.test.tsx` (en `capa_estructura_sass`) → 8 archivos, 32/32.
 - C1 → `capabase_core/test/plataforma-me.test.ts` › «C1 · quién es el operador de la sesión» (verde)
 - C2–C6 → `capabase_core/test/client-plataforma.test.ts` › C2 (dos casos), C3, C4, C5, C6 (verdes)
-- C7 → `capa_estructura_sass/src/rutas/plataforma.test.tsx` › «C7 …» (**rojo por la prueba**, ver «Tests que creo mal»; con sus mismas aserciones en una copia temporal con el `beforeEach` entre llaves pasó, y la copia se borró)
-- C8, C9, C11 → `src/plataforma/secciones.test.ts` (verdes)
-- C10 → `src/plataforma/secciones.test.ts` › «C10 …» (**rojo por la prueba** en la última parte, ver abajo; las aserciones de `filtrarBitacora` pasan)
-- C12–C18 → `src/plataforma/controlador.test.ts` (7 verdes)
+- C7 → `capa_estructura_sass/src/rutas/plataforma.test.tsx` › «C7 …» (verde con el `beforeEach` entre llaves)
+- C8–C11 → `src/plataforma/secciones.test.ts` (4/4 verdes; C10 con el dato a las 02:00 UTC)
+- C12–C18 → `src/plataforma/controlador.test.ts` (verdes)
 - C19, C20 → `src/plataforma/codigo-qr.test.tsx` (verdes)
 - C21–C24 → `src/plataforma/acceso-operador.test.tsx` (verdes)
 - C25–C27 → `src/plataforma/consola.test.tsx` (verdes)
 - C28–C33 → `src/plataforma/empresas.test.tsx` (verdes)
 - C34–C38 → `src/plataforma/catalogo.test.tsx` (verdes)
-- C39 → los dos `grep` no imprimen nada (salida 1) y `ls -d capa_estructura_sass/src/componentes/comun` responde «No such file or directory»
-- C40 → `pnpm --filter @capabase/core typecheck` 0 · `pnpm --filter @capabase/estructura typecheck` 0 · `pnpm --filter capausuario_nicho_generico build` 0 · `pnpm --filter capausuario_nicho_juridico build` 0 (`/plataforma/[[...ruta]]` dinámica) · `pnpm lint` 0 · `pnpm --filter @capabase/estructura test`: 174/176 (fallan solo C7 y C10, por la prueba) · `pnpm --filter @capabase/core test`: 707/708 (falla `test/integracion-consola.test.ts` › C12, ver «Desvíos»)
+- C39 → los dos `grep` de la spec salen 1 sin imprimir nada; `ls -d capa_estructura_sass/src/componentes/comun` → «No such file or directory»
+- C40 → `pnpm --filter @capabase/core test` 55 archivos, 708/708 · `pnpm --filter @capabase/estructura test` 30 archivos, 176/176 · `pnpm typecheck` (todos los paquetes) salida 0 · los dos `build` no se repitieron: el código no cambió desde el `sha` b88abb5 del gate de la vuelta 1, donde `pnpm run build` salió 0 (el gate completo es de la etapa 4)
 - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/27/01-spec.md` → «SIN PLANTILLAS», salida 0
 
-## Pendientes del aprobador (vuelta 2 o 3)
-- No aplica (vuelta 1).
+## Pendientes del aprobador (vuelta 1 → vuelta 2)
+1. `capabase_core/test/integracion-consola.test.ts` conteos 28→29, 22→23, 44→46 → aplicado por el probador-rojo (6cabccd); medido: el archivo pasa y la suite del núcleo sale 708/708 (C40). **Ojo CE1:** la fila de ese archivo no está en §4 de `01-spec.md` (`grep -n integracion-consola .fabrica/tareas/27/01-spec.md` no devuelve nada). El aprobador pedía que el director la sumara antes; el commit del probador-rojo lo deja para los pendientes del PR. No lo resuelvo yo: la spec no es mía.
+2. `capa_estructura_sass/src/rutas/plataforma.test.tsx:42` `beforeEach` con llaves → aplicado (6cabccd); C7 pasa 1/1 con el `plataforma.tsx` de la vuelta 1, sin cambios.
+3. `capa_estructura_sass/src/plataforma/secciones.test.ts` dato de C10 a `2026-12-02T02:00:00.000Z` y comentario → aplicado (6cabccd); 4/4 con `claveDia` sin cambios.
 
 ## Desvíos
-- **Prueba de otro bloque que cuenta las rutas (fuera de §4, no la toqué, FA-128):** `capabase_core/test/integracion-consola.test.ts:146` (de #22) afirma `expect(plat).toHaveLength(28)` y, más abajo, `conSesion` con largo 22. La ruta nueva que exige C1 las deja en 29 y 23, así que `pnpm --filter @capabase/core test` sale 1 y C40 no se cumple. Corregirla es cambiar `28` → `29` y `22` → `23` (la ruta nueva pasa además el recorrido de esa prueba: con la cookie de una empresa responde 401). La spec no la lista en §4, y tocarla rompería CE1. Decide el aprobador o el director: sumar la fila a §4 y cambiar los dos números, o dejarlo como pendiente del PR.
-- **Tabla responsiva con un solo marcado** en vez de la tabla y las tarjetas duplicadas del v0. Causa: con las dos copias, C28 («un enlace "Empresa Prueba"», «10 enlaces distintos»), C34 (botón «Editar Básico» único) y C36 («un solo botón Reintentar») no pueden pasar en jsdom, y un lector de pantalla oiría cada fila dos veces. En móvil la fila se ve como tarjeta y cada celda muestra su encabezado.
-- **«Entrar como soporte»:** el botón del diálogo dice «Entrar» (C33 lo busca con ese nombre exacto) y el título, «Entrar como soporte».
-- **Etiqueta «Motivo»** sin el «(obligatorio)» del v0: C31 busca la etiqueta exacta «Motivo»; lo obligatorio va en la ayuda y en `aria-required`.
-- **Período de Cobros** con un campo de mes (`type="month"`) en vez del selector del v0, que armaba los períodos desde la lista ya leída: con el filtro en el servidor (S6) esa lista se encoge al filtrar.
-- **«Copiado»** queda hasta que cambia el texto: el v0 lo devolvía a «Copiar» con un temporizador, y C39 prohíbe `setTimeout`.
-- Sin el aviso de 5 MB del PDF de la factura: el tope lo decide el núcleo (S5).
+- Ninguno nuevo en esta vuelta. Siguen valiendo los de la vuelta 1: tabla responsiva con un solo marcado, botón «Entrar» en el diálogo de soporte, etiqueta «Motivo» exacta, período de cobros con `type="month"`, «Copiado» sin temporizador y sin aviso de 5 MB en la factura.
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
-- **`capa_estructura_sass/src/rutas/plataforma.test.tsx` › C7.** `beforeEach(() => notFound.mockClear())` devuelve el mock (`mockClear()` devuelve el propio `vi.fn`), y vitest toma la función que devuelve un `beforeEach` como limpieza tras la prueba: la llama, el mock lanza `NEXT_NOT_FOUND` y la prueba falla siempre, haga lo que haga el módulo. Comprobado con una copia temporal: con la flecha del `beforeEach` sin llaves falla igual; con llaves pasan todas las aserciones de C7 sobre este código. Propuesta: `beforeEach(() => { notFound.mockClear(); });`.
-- **`capa_estructura_sass/src/plataforma/secciones.test.ts` › C10, línea 82:** `expect(claveDia("2026-12-02T03:00:00.000Z")).toBe("2026-12-01")`. En diciembre Chile continental está en horario de verano (UTC−3), así que las 03:00 UTC del 2 de diciembre son las 00:00 del **2** de diciembre en America/Santiago. `Intl` lo confirma (`2026-12-02, 12 a.m.`). La spec C10 arrastra el mismo supuesto de UTC−4. `claveDia` viene de un bloque anterior y es correcta: no la cambié. Propuesta: esperar `"2026-12-02"` para la segunda fila, o usar en la fila una hora que caiga en otro día con UTC−3 (por ejemplo `2026-12-02T02:00:00.000Z` → `2026-12-01`).
+- Ninguno.
