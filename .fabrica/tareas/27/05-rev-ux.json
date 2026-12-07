@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/comun/use-accion.ts",
+      "linea": 17,
+      "detalle": "useAccion apaga el estado pendiente en el finally apenas la accion resuelve. En entrar, crear cuenta y aceptar invitacion la accion incluye router.replace, que navega de forma asincrona: el boton vuelve a decir su texto y queda habilitado mientras la pantalla aun no cambio. Un segundo clic repite login, register o acceptInvitation (en crear cuenta devolveria 409 por un correo que acaba de crearse y mostraria un error falso). Es un doble envio posible tras un exito (Regla D).",
+      "sugerencia": "Mantener pendiente en true cuando la accion termina bien y hay navegacion (por ejemplo, ejecutar devuelve true y el contenedor no llama a setPendiente(false) en exito, o los formularios con redireccion usan un estado 'navegando' que conserva el boton deshabilitado con su gerundio). Solo volver al texto original si la accion rechaza."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 114,
+      "detalle": "Un error que no es 410 al confirmar el correo o al leer la invitacion deja solo el aviso de error dentro del marco, sin titulo ni salida (ni reintentar ni volver a entrar). La persona sabe que fallo pero no que sigue. Cumple C22 y S4, por eso es baja.",
+      "sugerencia": "Anadir debajo del aviso un enlace de salida, por ejemplo «Volver a entrar» con href=\"/entrar\", o la indicacion «Recarga la pagina para intentarlo de nuevo.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/form-restablecer.tsx",
+      "linea": 44,
+      "detalle": "Al pasar a los estados finales (contrasena guardada, correo enviado, enlace vencido) el boton que tenia el foco desaparece y el foco se pierde. Hay role=status en los estados vivos, asi que se anuncia, pero quien usa teclado vuelve al inicio de la pagina.",
+      "sugerencia": "Llevar el foco al titulo del estado (tabIndex=-1 y focus) o al primer enlace de salida cuando el estado cambia."
+    }
+  ]
+}

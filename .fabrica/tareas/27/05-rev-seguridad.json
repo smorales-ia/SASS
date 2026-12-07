@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 103,
+      "detalle": "`PaginaVerificar` llama a `api.verifyEmail(token)` al montarse aunque `token` sea `\"\"` (así lo deja `src/rutas/acceso.tsx:17` cuando la URL no trae `?t=`). Es un `POST auth/verify` público con un cuerpo que el servidor va a rechazar: no filtra nada ni abre sesión (lo valida el handler, no tocado), pero gasta una petición y muestra el error del núcleo en vez de un aviso claro. Lo mismo pasa en `PaginaInvitacion` (línea 169) con `GET auth/invitation/` sin token.",
+      "sugerencia": "Opcional, para una vuelta o bloque posterior: con `token === \"\"` pasar directo al estado `vencido`/`vencida` (o a un `MensajeError` fijo) sin llamar al SDK. No cambia ningún criterio de la spec."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/crear-cuenta.tsx",
+      "linea": 10,
+      "detalle": "CrearCuenta acepta searchParams solo para descartarlo (`searchParams: _consulta`) y la funcion es async sin await; es ruido, aunque la spec pide pasarlo.",
+      "sugerencia": "Dejar como esta (la spec §3 lo pide) o, si el responsable lo acepta, quitar la prop y el async en una tarea posterior."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 49,
+      "detalle": "useUnaVez llama useEffect con dependencias vacias y la regla de hooks exhaustivos podria avisar; el efecto captura token del primer render.",
+      "sugerencia": "Si el lint lo marca en el futuro, anotar con un comentario por que se ignora la dependencia. Hoy el lint pasa."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.test.tsx",
+      "linea": 160,
+      "detalle": "Test bajo candado usa setTimeout y hace que el primer grep de C35 no salga vacio (lo anota el constructor). No es del codigo del bloque.",
+      "sugerencia": "Decision del aprobador: que el probador cambie la espera por act/waitFor, o que el grep de C35 excluya los tests."
+    }
+  ]
+}
