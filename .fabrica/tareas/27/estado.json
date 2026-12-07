@@ -2,8 +2,8 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -517,6 +517,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-07T12:33:32.743Z",
       "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T12:34:54.178Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 9/9 «integración»: empieza",
+      "fecha": "2026-12-07T12:34:54.193Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
     }
   ],
   "tanda": {
@@ -533,7 +545,7 @@
       "RF-42",
       "INT-1"
     ],
-    "bloque_actual": 8,
+    "bloque_actual": 9,
     "bloques": [
       {
         "k": 1,
@@ -954,8 +966,8 @@
           "RF-42"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -984,12 +996,24 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/acceso/destino.ts",
+          "capa_estructura_sass/src/integracion/compartido.test.ts",
+          "capa_estructura_sass/src/integracion/documentos.test.tsx",
+          "capa_estructura_sass/src/integracion/estados.test.tsx",
+          "capa_estructura_sass/src/integracion/navegacion.test.tsx",
+          "capa_estructura_sass/src/integracion/permisos.test.tsx",
+          "capa_estructura_sass/src/integracion/rutas.test.ts",
+          "capa_estructura_sass/src/marco/lista-bienvenida.tsx",
+          "capa_estructura_sass/src/rutas/bienvenida.tsx",
+          "capausuario_nicho_generico/permisos-integracion.test.ts",
+          "capausuario_nicho_juridico/permisos-integracion.test.ts"
+        ]
       }
     ]
   },
