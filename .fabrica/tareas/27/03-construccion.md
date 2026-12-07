@@ -1,5 +1,19 @@
-# Construcción · tarea 27 · bloque 1/9 (RF-34, RF-35) · vuelta 1
+# Construcción · tarea 27 · bloque 1/9 (RF-34, RF-35) · vuelta 2
 Estado: LISTA
+
+## Vuelta 2 · archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| (ninguno de código) | — | los pendientes 1 y 2 eran del probador-rojo sobre tests del candado y ya están corregidos en el commit 200aa1b (el cast `as Record<string, any>` pasó a `as unknown as { transpilePackages: string[]; serverExternalPackages: string[]; experimental: unknown }`); el 3 es del gate y los revisores. El código de la vuelta 1 no cambia: la tabla de abajo sigue siendo la de la rama |
+
+## Vuelta 2 · pendientes del aprobador → cómo se atendieron
+- [probador-rojo] `capausuario_nicho_generico/montaje.test.ts:58` → corregido por el probador-rojo (200aa1b). Verificado: `pnpm --filter capausuario_nicho_generico exec eslint .` código 0, sin salida; `pnpm --filter capausuario_nicho_generico test` 2 archivos, 10/10.
+- [probador-rojo] `capausuario_nicho_juridico/montaje.test.ts:57` → ídem. Verificado: `pnpm --filter capausuario_nicho_juridico exec eslint .` código 0, sin salida; `pnpm --filter capausuario_nicho_juridico test` 5 archivos, 14/14; `pnpm lint` en la raíz código 0 (genérico y jurídico «Done»).
+- [gate] repetir el gate y correr los cuatro revisores → no es del constructor: queda para las etapas 4 y 5. Lo que medí antes: `pnpm --filter @capabase/estructura test` 4 archivos, 21/21; `node --test scripts/nuevo-nicho.test.mjs` pass 1, fail 0; `pnpm typecheck` código 0 en los 4 paquetes; `base-vigente.mjs revisar --spec .fabrica/tareas/27/01-spec.md` → «SIN PLANTILLAS», código 0.
+
+---
+
+# Vuelta 1 (código vigente de la rama)
 
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |
