@@ -15,6 +15,10 @@ Los 25 casos de pantalla fallan por el comportamiento que falta (la ruta respond
 - `cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx` → 0 pasados / 25 fallidos.
 - `pnpm typecheck` (raíz) y `pnpm exec tsc --noEmit` (paquete): en mis archivos solo `TS2339` por los métodos del SDK que la spec crea (`plans`, `payments`, `subscribe`, `changePlan`, `cancelPlan`, `resumePlan`, `paymentInvoice`). El test de pantalla no da errores de tipos.
 
+## Vuelta 2 · corrección del caso C12 (pendiente del aprobador)
+- Cambio solo en `configuracion-plan.test.tsx` › «C12 · contactar por un plan sin precio»: la tarjeta Inicial se guarda antes del clic (`const inicial = tarjetaDe("Inicial")`) y se reutiliza para `Enviando…`; igual en la segunda parte (error 400) con `inicialOtra`. Lo que el caso afirma no cambió.
+- Corrido: `cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx` → 25 pasados / 0 fallidos; `cd capabase_core && pnpm exec vitest run test/client-plan.test.ts` → 3 / 0; `pnpm typecheck` (raíz, 4 proyectos) sin errores. Ya no hay rojo: el código de la vuelta 1 existe.
+
 ## Supuestos de los tests (para el constructor)
 - **Nombre de la factura en el SDK:** la spec no lo fija; el test usa `api.paymentInvoice(id)` (resuelve `Blob`). Si el constructor elige otro nombre, no puede editar los tests: debe llamarlo así.
 - `api.plans()` resuelve el arreglo `items` (contrato de RF-36 S5 y RF-42 C1); en las pantallas se simula como arreglo de `Plan`.

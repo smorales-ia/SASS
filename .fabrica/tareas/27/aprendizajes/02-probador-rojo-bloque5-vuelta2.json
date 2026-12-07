@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T05:25:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "bloque 5 RF-39 C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un helper que localiza un elemento por el nombre de su botón no sirve si ese nombre cambia en vuelo; guardar el elemento antes del clic.",
+      "sintoma": "C12 fallaba con «No hay tarjeta del plan Inicial» porque tarjetaDe buscaba un botón Contactar y en vuelo el botón se llama Enviando….",
+      "causa_raiz": "El helper tarjetaDe depende del texto del botón, que el mismo criterio cambia durante el envío.",
+      "solucion": "Guardar la tarjeta antes del clic y reutilizarla; los 25 casos pasan.",
+      "prevencion": "Cuando un criterio exige que el nombre del control cambie, el test fija el contenedor antes de la acción y no lo vuelve a buscar por ese nombre.",
+      "firma": "test/helper-por-texto-que-cambia-en-vuelo",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx", "extracto": "Tests  25 passed (25)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

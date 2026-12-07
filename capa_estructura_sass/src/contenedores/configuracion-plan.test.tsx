@@ -325,8 +325,9 @@ describe("RF-39 · pantalla de Plan", () => {
     mock.subscribe.mockReturnValue(envio.promesa);
     const u = userEvent.setup();
     await abrir();
-    await u.click(within(tarjetaDe("Inicial")).getByRole("button", { name: "Contactar" }));
-    const enVuelo = within(tarjetaDe("Inicial")).getByRole("button", { name: "Enviando…" }) as HTMLButtonElement;
+    const inicial = tarjetaDe("Inicial");
+    await u.click(within(inicial).getByRole("button", { name: "Contactar" }));
+    const enVuelo = within(inicial).getByRole("button", { name: "Enviando…" }) as HTMLButtonElement;
     expect(enVuelo.disabled).toBe(true);
     expect(mock.subscribe).toHaveBeenCalledTimes(1);
     expect(mock.subscribe).toHaveBeenCalledWith("inicial");
@@ -338,9 +339,10 @@ describe("RF-39 · pantalla de Plan", () => {
     preparar({ cuenta: { estado: "prueba", pruebaDiasRestantes: 5 } });
     mock.subscribe.mockRejectedValue(new ApiError(400, "Completa los datos de facturación de tu empresa"));
     await abrir();
-    await u.click(within(tarjetaDe("Inicial")).getByRole("button", { name: "Contactar" }));
-    expect(await within(tarjetaDe("Inicial")).findByText("Completa los datos de facturación de tu empresa")).toBeTruthy();
-    const otra = within(tarjetaDe("Inicial")).getByRole("button", { name: "Contactar" }) as HTMLButtonElement;
+    const inicialOtra = tarjetaDe("Inicial");
+    await u.click(within(inicialOtra).getByRole("button", { name: "Contactar" }));
+    expect(await within(inicialOtra).findByText("Completa los datos de facturación de tu empresa")).toBeTruthy();
+    const otra = within(inicialOtra).getByRole("button", { name: "Contactar" }) as HTMLButtonElement;
     expect(otra.disabled).toBe(false);
   });
 
