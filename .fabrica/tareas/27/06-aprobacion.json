@@ -1,0 +1,14 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capa_estructura_sass/src/rutas/precios.test.tsx:38 y :40 — leer los dos archivos con `readFileSync(path.resolve(__dirname, \"./precios.tsx\"), \"utf8\")` y `path.resolve(__dirname, \"../publico/precios-conectada.tsx\")` (import de `node:path`, igual que src/plataforma/codigo-qr.test.tsx:6 y :14) en vez de `new URL(..., import.meta.url)`, que bajo jsdom lanza «TypeError: The URL must be of scheme file»; no cambiar las aserciones de RF-42 · C19 (líneas 39 y 41-42) — verifica: `pnpm --filter @capabase/estructura exec vitest run src/rutas/precios.test.tsx` en verde y el gate con el paso test en ok"
+  ],
+  "descartes": [
+    {
+      "origen": "constructor",
+      "hallazgo": "RF-42 · C21, segundo grep: imprime capa_estructura_sass/src/publico/precios.test.tsx:165 («C8 · cabecera y pie sin enlaces legales») y :179 (`/legal/i`)",
+      "razon": "La regla no aplica a esas líneas: son la prueba del candado, y el nombre del caso es el que fija la propia spec en el «Verifica» de C8. C21 mide el código del bloque (RN-06, ADR-045; su nota compara con pie-publico.tsx de v0) y el primer grep ya excluye los *.test.tsx. Sobre el código del bloque, el segundo grep no imprime nada (medido por el aprobador el 07-12). Renombrar el caso rompería la trazabilidad de C8, así que no se pide. El director debe avisarlo en el PR para el auditor."
+    }
+  ]
+}
