@@ -1,15 +1,15 @@
 {
-  "ok": false,
-  "sha": "62324b6fc86a0cb5cb92af27e072d5e5fc0c8d29",
+  "ok": true,
+  "sha": "292c79595399abe32ef82a67dc7e8a95fa0e1851",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile exit 0 (pnpm-lock.yaml cambió frente a origin/dev: 472 líneas agregadas)" },
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0 en todas las apps y paquetes" },
-    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0; sin errores ni avisos en el log" },
-    { "nombre": "test", "ok": false, "resumen": "capabase_core 709/709; capa_estructura_sass 193/194. Falla C19 en capa_estructura_sass/src/rutas/precios.test.tsx:38: TypeError: The URL must be of scheme file (readFileSync(new URL(\"./precios.tsx\", import.meta.url)) bajo jsdom)" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pasan, 0 fallos" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 159 avisos (p. ej. .claude/agents/revisor-ux.md 61 líneas, máximo 60)" },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile exit 0; el lockfile cambió frente a origin/dev y quedó al día" },
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0; typecheck de los nichos sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; eslint de los nichos sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "capa_estructura_sass 194/194 (33 archivos); generico 11/11; juridico 15/15; 0 fallos; TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "950 pruebas: 924 ok, 0 fallos, 26 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0 · AVISOS 159 (deuda conocida, no cuentan)" },
     { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build exit 0 (capausuario_nicho_juridico y genérico); sin errores en el log" }
+    { "nombre": "build", "ok": true, "resumen": "exit 0; build de capausuario_nicho_generico y capausuario_nicho_juridico completo" }
   ],
-  "fecha": "2026-12-07T12:13:22Z"
+  "fecha": "2026-12-07T12:26:25Z"
 }
