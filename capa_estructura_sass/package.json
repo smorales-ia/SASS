@@ -1,0 +1,46 @@
+{
+  "name": "@capabase/estructura",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Capa estructural común de los SaaS documentales: primitivas y pantallas comunes que monta cada nicho.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ui": "./src/ui/index.ts",
+    "./rutas/*": "./src/rutas/*.tsx",
+    "./marco": "./src/marco/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@capabase/core": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.80.0",
+    "radix-ui": "^1.8.1",
+    "sonner": "^2.0.8"
+  },
+  "peerDependencies": {
+    "next": "15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/node": "^26.6.10",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "jsdom": "31.0.1",
+    "next": "15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

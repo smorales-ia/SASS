@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CalendarCheckIcon, FileCheck2Icon, FilePlus2Icon, LightbulbIcon, LoaderIcon, LockIcon, PencilLineIcon, type LucideIcon } from "lucide-react";
 import { api, type JobSummary, type PackInfo, type Stats } from "@capabase/core/client";
+import { ListaBienvenida } from "@capabase/estructura/marco";
 import { ErrorState } from "@/components/app/error-state";
 import { JobRow } from "@/components/app/job-row";
 import { LoadingNote, PageHeader } from "@/components/app/page-header";
@@ -95,6 +96,8 @@ function Dashboard() {
         }
         actions={newButton}
       />
+
+      <ListaBienvenida hrefNuevoTrabajo="/nuevo" />
 
       {forcedError || (error && !loading) ? (
         <ErrorState title={`No pudimos cargar tus ${jobNoun.plural}`} description={forcedError ? "Revisa tu conexión e inténtalo de nuevo." : (error ?? undefined)} onRetry={retry} preserved />

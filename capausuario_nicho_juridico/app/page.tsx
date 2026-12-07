@@ -4,18 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@capabase/core/client";
-import { ArrowRight, Check, FileCheck2, Files, KeyRound, Loader2, LockKeyhole, Scale, ShieldCheck, Sparkles } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Check, FileCheck2, Files, Loader2, LockKeyhole, Scale, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { BrandMark, BrandName } from "@/components/app/brand";
 import { ThemeToggle } from "@/components/app/theme-toggle";
-import { errorMessage } from "@/lib/format";
-
-const IS_DEV = process.env.NODE_ENV === "development";
 
 const TRUST = [
   { icon: ShieldCheck, text: "Tus documentos son tuyos" },
@@ -25,7 +18,6 @@ const TRUST = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
   const [checking, setChecking] = useState(true);
 
   // Si ya hay una sesión válida, entra directo
@@ -74,10 +66,8 @@ export default function LoginPage() {
             <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" aria-hidden /> Revisando si ya tienes una sesión abierta…
             </p>
-          ) : mode === "login" ? (
-            <LoginForm onRegister={() => setMode("register")} onDone={() => router.replace("/inicio")} />
           ) : (
-            <RegisterForm onLogin={() => setMode("login")} onDone={() => router.replace("/inicio")} />
+            <AccessLinks />
           )}
         </div>
       </section>
@@ -126,200 +116,27 @@ function Illustration() {
   );
 }
 
-function AccessCard({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
+/** Enlaces a las pantallas comunes de entrar y crear cuenta (reemplazan el formulario de la portada) */
+function AccessLinks() {
   return (
     <Card className="border border-border shadow-[0_16px_50px_rgba(11,36,71,0.08)] ring-0">
       <CardHeader className="pb-1">
         <p className="text-xs font-semibold tracking-[0.14em] text-link uppercase">Tu espacio privado</p>
-        <CardTitle className="text-2xl font-bold text-primary">{title}</CardTitle>
-        <p className="text-sm text-muted-foreground">{lead}</p>
+        <CardTitle className="text-2xl font-bold text-primary">Bienvenido</CardTitle>
+        <p className="text-sm text-muted-foreground">Ingresa con el correo y la contraseña de tu estudio.</p>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="flex flex-col gap-3">
+        <Button asChild variant="brand" className="mt-1 h-11 w-full">
+          <Link href="/entrar">Entrar</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-11 w-full">
+          <Link href="/crear-cuenta">Crear la cuenta de mi estudio</Link>
+        </Button>
+        <div className="mt-3 flex items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-xs text-primary">
+          <LockKeyhole className="size-4 shrink-0" aria-hidden />
+          <span>Acceso privado a las operaciones y la carpeta de tu estudio</span>
+        </div>
+      </CardContent>
     </Card>
-  );
-}
-
-function LoginForm({ onRegister, onDone }: { onRegister: () => void; onDone: () => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      await api.login(email.trim(), password);
-      onDone();
-    } catch (err) {
-      setError(errorMessage(err));
-      setLoading(false);
-    }
-  }
-
-  return (
-    <AccessCard title="Bienvenido" lead="Ingresa con el correo y la contraseña de tu estudio.">
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="login-email">Correo electrónico</Label>
-          <Input id="login-email" type="email" inputMode="email" autoComplete="email" required placeholder="nombre@estudio.cl" value={email} onChange={(e) => setEmail(e.target.value)} className="h-10" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="login-password">Contraseña</Label>
-          <Input id="login-password" type="password" autoComplete="current-password" required placeholder="Tu contraseña" value={password} onChange={(e) => setPassword(e.target.value)} className="h-10" />
-        </div>
-        {error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        ) : null}
-        <Button type="submit" variant="brand" className="mt-1 h-11 w-full" disabled={loading || !email || !password}>
-          {loading ? (
-            <>
-              <Loader2 className="animate-spin" aria-hidden /> Entrando…
-            </>
-          ) : (
-            <>
-              Entrar <ArrowRight data-icon="inline-end" aria-hidden />
-            </>
-          )}
-        </Button>
-      </form>
-      <div className="mt-4 flex justify-between gap-4 text-xs text-muted-foreground">
-        <ForgotPasswordDialog />
-        <button type="button" onClick={onRegister} className="font-medium text-link hover:underline">
-          Crear la cuenta de mi estudio
-        </button>
-      </div>
-      <div className="mt-6 flex items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-xs text-primary">
-        <LockKeyhole className="size-4 shrink-0" aria-hidden />
-        <span>Acceso privado a las operaciones y la carpeta de tu estudio</span>
-      </div>
-      {IS_DEV ? (
-        <div className="mt-4 rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-          <p>
-            Entorno de desarrollo. Usuario de prueba: <span className="font-mono text-foreground">demo@escritura.local</span> / <span className="font-mono text-foreground">demo12345</span>
-          </p>
-          <button
-            type="button"
-            className="mt-1 font-medium text-link underline-offset-4 hover:underline"
-            onClick={() => {
-              setEmail("demo@escritura.local");
-              setPassword("demo12345");
-            }}
-          >
-            Usar el usuario de prueba
-          </button>
-        </div>
-      ) : null}
-    </AccessCard>
-  );
-}
-
-function ForgotPasswordDialog() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <button type="button" className="text-link hover:underline">
-          Olvidé mi contraseña
-        </button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <KeyRound className="size-4" aria-hidden /> Recuperar el acceso
-          </DialogTitle>
-          <DialogDescription>Por seguridad, las contraseñas las restablece la persona que administra tu estudio en el sistema.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2 text-sm">
-          <p>Pídele que entre a Configuración, pestaña Equipo, y te vuelva a invitar con tu correo: recibirás una contraseña temporal que podrás cambiar en tu perfil.</p>
-          <p className="text-muted-foreground">Si tú administras el estudio y perdiste el acceso, escribe al equipo de soporte de tu instalación.</p>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">Entendido</Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function RegisterForm({ onLogin, onDone }: { onLogin: () => void; onDone: () => void }) {
-  const [form, setForm] = useState({ orgName: "", name: "", email: "", password: "" });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const short = form.password.length > 0 && form.password.length < 8;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      await api.register({ orgName: form.orgName.trim(), name: form.name.trim(), email: form.email.trim(), password: form.password });
-      onDone();
-    } catch (err) {
-      setError(errorMessage(err));
-      setLoading(false);
-    }
-  }
-
-  return (
-    <AccessCard title="Crear una cuenta" lead="Abre el espacio de tu estudio. Después podrás invitar a tu equipo.">
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="reg-org">Estudio u organización</Label>
-          <Input id="reg-org" autoComplete="organization" required value={form.orgName} onChange={set("orgName")} className="h-10" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="reg-name">Tu nombre</Label>
-          <Input id="reg-name" autoComplete="name" required value={form.name} onChange={set("name")} className="h-10" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="reg-email">Correo electrónico</Label>
-          <Input id="reg-email" type="email" autoComplete="email" required value={form.email} onChange={set("email")} className="h-10" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="reg-password">Contraseña</Label>
-          <Input
-            id="reg-password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            aria-describedby="reg-password-hint"
-            aria-invalid={short || undefined}
-            value={form.password}
-            onChange={set("password")}
-            className="h-10"
-          />
-          <p id="reg-password-hint" className={short ? "text-xs text-warning" : "text-xs text-muted-foreground"}>
-            Al menos 8 caracteres.
-          </p>
-        </div>
-        {error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        ) : null}
-        <Button type="submit" variant="brand" className="mt-1 h-11 w-full" disabled={loading || !form.orgName.trim() || !form.name.trim() || !form.email.trim() || form.password.length < 8}>
-          {loading ? (
-            <>
-              <Loader2 className="animate-spin" aria-hidden /> Creando tu espacio…
-            </>
-          ) : (
-            "Crear cuenta"
-          )}
-        </Button>
-      </form>
-      <p className="mt-4 text-center text-xs text-muted-foreground">
-        ¿Ya tienes cuenta?{" "}
-        <button type="button" onClick={onLogin} className="font-medium text-link hover:underline">
-          Ingresar
-        </button>
-      </p>
-    </AccessCard>
   );
 }
