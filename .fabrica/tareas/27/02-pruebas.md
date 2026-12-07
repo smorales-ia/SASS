@@ -27,3 +27,8 @@ Archivos de test creados (el constructor no puede editarlos):
 - `capa_estructura_sass/src/publico/precios.test.tsx`
 - `capa_estructura_sass/src/publico/precios-conectada.test.tsx`
 - `capa_estructura_sass/src/rutas/precios.test.tsx`
+
+## Vuelta 2 (pendiente del aprobador)
+- `capa_estructura_sass/src/rutas/precios.test.tsx`: las dos lecturas de archivo usan `path.resolve(__dirname, ...)` (import de `node:path`) en vez de `new URL(..., import.meta.url)`; aserciones de C19 sin cambios.
+- `pnpm --filter @capabase/estructura exec vitest run src/rutas/precios.test.tsx` → 1 pasado / 0 fallidos. Sin errores de `pnpm typecheck` en ese archivo.
+- Candado: sin cambios, `capa_estructura_sass/src/rutas/precios.test.tsx` (ya listado).

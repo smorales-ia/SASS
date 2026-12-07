@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:20:00Z",
+  "paso": "pruebas",
+  "lecturas": { "archivos": [ { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" }, { "ruta": "capa_estructura_sass/src/plataforma/codigo-qr.test.tsx", "util": "si" } ], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "probador-rojo-05",
+      "tipo": "leccion",
+      "resumen": "En un test con entorno jsdom, leer un archivo fuente con path.resolve(__dirname, ...) y no con new URL(..., import.meta.url).",
+      "sintoma": "readFileSync(new URL(\"./precios.tsx\", import.meta.url)) lanzaba «TypeError: The URL must be of scheme file» bajo jsdom.",
+      "causa_raiz": "jsdom redefine URL y import.meta.url deja de ser un esquema file reconocido por node:fs.",
+      "solucion": "Usar readFileSync(path.resolve(__dirname, ruta), \"utf8\") con import de node:path.",
+      "prevencion": "Al leer fuentes desde un test con @vitest-environment jsdom, copiar el patrón de codigo-qr.test.tsx.",
+      "firma": "tests/jsdom-readfilesync-path-resolve",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run src/rutas/precios.test.tsx", "extracto": "Test Files 1 passed (1); Tests 1 passed (1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
  * RF-42 · Ruta `/precios` (C19), con `@capabase/core/client` simulado (promesas pendientes). Sin red ni base real.
  */
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
@@ -35,9 +36,9 @@ describe("RF-42 · ruta /precios", () => {
     expect(hrefs).toContain("/entrar");
     expect(hrefs).toContain("/crear-cuenta");
 
-    const ruta = readFileSync(new URL("./precios.tsx", import.meta.url), "utf8");
+    const ruta = readFileSync(path.resolve(__dirname, "./precios.tsx"), "utf8");
     expect(ruta).not.toContain("notFound");
-    const conectada = readFileSync(new URL("../publico/precios-conectada.tsx", import.meta.url), "utf8");
+    const conectada = readFileSync(path.resolve(__dirname, "../publico/precios-conectada.tsx"), "utf8");
     const primera = conectada.split("\n").find((l) => l.trim() !== "") ?? "";
     expect(primera.trim()).toMatch(/^(["'])use client\1;?$/);
   });
