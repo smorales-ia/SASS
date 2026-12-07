@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T04:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "bloque 4 RF-38 C1-C30", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx", "util": "si" },
+      { "ruta": "capabase_core/test/client-acceso.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/montaje.test.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion/seccion-equipo.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La fuente v0 dibuja lista móvil y tabla a la vez: en jsdom cada fila sale dos veces y getByRole falla.",
+      "sintoma": "Un test que busca el botón «Reenviar» de una invitación con getByRole encontraría dos elementos.",
+      "causa_raiz": "Las clases md:hidden no se evalúan en jsdom; ambas vistas están en el DOM.",
+      "solucion": "Los tests de Equipo usan getAllByRole y toman el primero; los conteos se afirman sobre las llamadas al SDK, no sobre elementos.",
+      "prevencion": "Al probar un componente derivado de v0 con vistas responsivas, no afirmar unicidad de elementos.",
+      "firma": "ui/jsdom-vistas-duplicadas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion/seccion-equipo.tsx", "linea": 190, "extracto": "<ul ... md:hidden aria-label=\"Miembros de la empresa\">" },
+        { "comando": "pnpm exec vitest run (capa_estructura_sass: 8 archivos nuevos)", "extracto": "8 failed: Failed to resolve import \"./pagina-*\" (módulos que la spec crea)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

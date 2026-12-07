@@ -2,8 +2,8 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -211,6 +211,12 @@
       "resultado": "bloque 4/9 «configuración»: empieza",
       "fecha": "2026-12-07T03:38:39.451Z",
       "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T03:43:52.802Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
     }
   ],
   "tanda": {
@@ -409,7 +415,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "fb7435173ba9777a0ebb06e4cc5ece481a0ad1c7",
         "archivos": [
           "capa_estructura_sass/src/bienvenida/asistente-bienvenida.tsx",
           "capa_estructura_sass/src/bienvenida/errores.ts",
@@ -441,9 +447,9 @@
           "RF-38"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
