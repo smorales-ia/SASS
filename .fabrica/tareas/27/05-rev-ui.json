@@ -13,14 +13,14 @@
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/avisos/franja-cuenta.tsx",
       "linea": 107,
-      "detalle": "Enlaces y botón «Reenviar» de las franjas miden h-8 (32 px), bajo los 44 px de blanco de toque a 375 px. No es hallazgo mayor porque la skill stack-app no trae una sección de móvil que lo exija y el diseño (§500) pide solo «sin desborde».",
+      "detalle": "Enlaces y botón «Reenviar» de las franjas miden h-8 (32 px), bajo los 44 px de blanco de toque a 375 px. No es hallazgo mayor porque la skill stack-app no trae una sección de móvil que lo exija y el diseño pide solo «sin desborde».",
       "sugerencia": "Opcional: `min-h-11` en móvil (`sm:h-8`) para las acciones de la franja y para «Marcar todo como leído»."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/avisos/franja-cuenta.tsx",
       "linea": 29,
-      "detalle": "La acción de la franja `cuota` y la de `pago_pendiente` usan `text-warning` sobre `bg-card`: texto pequeño con contraste que depende del valor del tema. El estado va también con icono y texto, así que no hay confusión de semáforo, pero conviene confirmarlo en la foto.",
+      "detalle": "La acción de la franja `cuota` y la de `pago_pendiente` usan `text-warning` sobre `bg-card`: texto pequeño con contraste que depende del valor del tema. El estado va también con icono y texto, así que no hay confusión de semáforo.",
       "sugerencia": "Si el contraste queda bajo, usar `text-foreground` con borde `border-warning/35`."
     }
   ]
