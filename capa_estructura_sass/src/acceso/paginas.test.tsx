@@ -5,7 +5,7 @@
  */
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -157,7 +157,7 @@ describe("RF-36 · contenedores de acceso", () => {
     mock.trialDays.mockRejectedValue(new ApiError(0, SIN_CONEXION));
     render(<PaginaCrearCuenta {...valores} />);
     await waitFor(() => expect(mock.trialDays).toHaveBeenCalledTimes(1));
-    await new Promise((r) => setTimeout(r, 0));
+    await act(async () => {});
     expect(screen.queryByText(/días de prueba/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect((screen.getByRole("button", { name: "Crear cuenta" }) as HTMLButtonElement).disabled).toBe(false);
@@ -375,5 +375,57 @@ describe("RF-36 · contenedores de acceso", () => {
     await llenar(userEvent.setup());
     const alerta = await screen.findByRole("alert");
     expect(alerta.textContent).toContain("Ya existe una cuenta con ese correo");
+  });
+
+  it("C31 · el botón sigue en vuelo tras un éxito que navega", async () => {
+    const enVuelo = async (nombre: string, gerundio: string) => {
+      const boton = screen.getByRole("button", { name: gerundio }) as HTMLButtonElement;
+      expect(boton.disabled, nombre).toBe(true);
+      expect(boton.getAttribute("aria-busy"), nombre).toBe("true");
+    };
+
+    // entrar
+    const e = controlada<object>();
+    mock.login.mockReturnValue(e.promesa);
+    const a = render(<PaginaEntrar {...valores} />);
+    await entrarCon(userEvent.setup());
+    await enVuelo("entrar pendiente", "Entrando…");
+    await act(async () => e.resolver({}));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(replace).toHaveBeenCalledWith("/inicio-prueba");
+    await enVuelo("entrar tras éxito", "Entrando…");
+    expect(mock.login).toHaveBeenCalledTimes(1);
+    a.unmount();
+    replace.mockReset();
+
+    // crear cuenta
+    const r = controlada<object>();
+    mock.register.mockReturnValue(r.promesa);
+    const b = render(<PaginaCrearCuenta {...valores} />);
+    await crearCon(userEvent.setup());
+    await enVuelo("crear pendiente", "Creando cuenta…");
+    await act(async () => r.resolver({}));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(replace).toHaveBeenCalledWith("/inicio-prueba");
+    await enVuelo("crear tras éxito", "Creando cuenta…");
+    expect(mock.register).toHaveBeenCalledTimes(1);
+    b.unmount();
+    replace.mockReset();
+
+    // aceptar invitación
+    const i = controlada<object>();
+    mock.invitation.mockResolvedValue(INVITACION);
+    mock.acceptInvitation.mockReturnValue(i.promesa);
+    render(<PaginaInvitacion {...valores} token="tok-inv" />);
+    const u = userEvent.setup();
+    await u.type(await screen.findByLabelText("Tu nombre"), "Beto Prueba");
+    await u.type(screen.getByLabelText("Contraseña"), "clave-prueba-2");
+    await u.click(screen.getByRole("button", { name: "Aceptar invitación" }));
+    await enVuelo("invitación pendiente", "Aceptando…");
+    await act(async () => i.resolver({}));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(replace).toHaveBeenCalledWith("/inicio-prueba");
+    await enVuelo("invitación tras éxito", "Aceptando…");
+    expect(mock.acceptInvitation).toHaveBeenCalledTimes(1);
   });
 });

@@ -41,7 +41,18 @@
 
 Los casos del paquete fallan hoy por importar módulos que la spec crea (`src/acceso/index.ts`, `paginas.tsx`, `destino.ts`); no hay otra forma de dejarlos en rojo antes de que existan esas pantallas.
 
-## Comandos y resumen
+## Vuelta 2 (pendientes de `06-aprobacion.json`)
+
+| Pendiente | Archivo de test | Caso | Falla con |
+|---|---|---|---|
+| C35 (setTimeout en el test) | `capa_estructura_sass/src/acceso/paginas.test.tsx` | C14 · línea de días de prueba (espera cambiada a `await act(async () => {})`, aserciones intactas) | pasa (verde); `setTimeout` ya no aparece en `src/acceso` ni `src/comun` |
+| rev-ux (botón se rehabilita tras éxito que navega) | `capa_estructura_sass/src/acceso/paginas.test.tsx` | C31 · el botón sigue en vuelo tras un éxito que navega (entrar, crear cuenta, aceptar invitación: tras resolver y llamar `router.replace`, el botón sigue deshabilitado, `aria-busy`, con su gerundio) | `TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Entrando…"` (el botón ya dice «Entrar») |
+
+- Comando: `pnpm --filter @capabase/estructura exec vitest run src/acceso` → 29 casos: 28 pasados, 1 fallido (el C31 nuevo, por la razón correcta: `use-accion.ts` apaga `pendiente` también tras un éxito).
+- `pnpm --filter @capabase/estructura typecheck`: sin errores en `*.test.tsx`.
+- El constructor debe hacer que `useAccion` mantenga el estado pendiente tras un éxito en entrar, crear cuenta y aceptar invitación; form-olvide, form-restablecer y estado-verificacion no cambian.
+
+## Comandos y resumen (vuelta 1)
 
 - `pnpm install --frozen-lockfile` (faltaba `capa_estructura_sass/node_modules`).
 - `pnpm --filter @capabase/core exec vitest run test/client-acceso.test.ts test/planes-dias-prueba.test.ts test/planes.test.ts` → 18 casos: 12 pasados, 6 fallidos (C1, C2, C3, C4, C5, C6). `planes.test.ts` sigue verde con su C8 ajustado; C7 pasa (ver tabla).
