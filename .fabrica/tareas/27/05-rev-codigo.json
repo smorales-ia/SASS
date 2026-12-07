@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/test/integracion-consola.test.ts",
+      "linea": 1,
+      "detalle": "El diff trae este archivo (conteos 28 a 29, 22 a 23, 44 a 46 por la ruta nueva GET plataforma/me, commit test 6cabccd) y no figura en la tabla 4 de 01-spec.md: el criterio estandar CE1 (solo archivos de la tabla 4) lo marcara. El cambio es correcto y necesario (la suite del nucleo sale 708/708), no es codigo del constructor ni toca el candado de este bloque.",
+      "sugerencia": "El director suma la fila de capabase_core/test/integracion-consola.test.ts en la tabla 4 de 01-spec-RF-41.md y 01-spec.md (modificar: conteos de rutas por plataforma/me), o lo deja como pendiente del PR; el constructor no debe tocar el archivo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/controlador.ts",
+      "linea": 237,
+      "detalle": "desactivarOperador devuelve el aviso 'Operador desactivado.', texto que ni la spec ni C18 fijan (C18 solo prueba el error literal). Es sobrio y coherente con RN-06, pero queda sin criterio que lo cubra.",
+      "sugerencia": "Opcional: pedir a la spec un criterio que fije el aviso, o dejarlo asi."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/contenedor.tsx",
+      "linea": 276,
+      "detalle": "SeccionEmpresa usa el tipo local Accion con Parameters<ControladorPlataforma['accionEmpresa']>[2] repetido dos veces; funciona pero es ruido.",
+      "sugerencia": "Exportar DatosAccion y AccionEmpresa desde controlador.ts/secciones.ts y usarlos directamente."
+    }
+  ]
+}
