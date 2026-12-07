@@ -2,7 +2,7 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "gate",
+  "etapa": "revision",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -222,6 +222,12 @@
       "etapa": "construccion",
       "resultado": "ok",
       "fecha": "2026-12-07T04:01:41.184Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T04:09:19.886Z",
       "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
     }
   ],
@@ -453,7 +459,7 @@
           "RF-38"
         ],
         "base": false,
-        "etapa": "gate",
+        "etapa": "revision",
         "resultado": null,
         "vueltas": 1,
         "causa": null,
