@@ -31,7 +31,7 @@ export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba }
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errores, setErrores] = useState<Errores>({});
-  const { pendiente, error, ejecutar } = useAccion(onCrear);
+  const { pendiente, error, ejecutar } = useAccion(onCrear, { mantenerTrasExito: true });
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

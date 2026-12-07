@@ -9,8 +9,16 @@ export function mensajeDeError(e: unknown): string {
   return e instanceof Error && e.message ? e.message : ERROR_GENERICO;
 }
 
+export interface OpcionesAccion {
+  /**
+   * La acción termina cambiando de pantalla (entrar, crear cuenta, aceptar invitación): tras un éxito el botón
+   * sigue en vuelo hasta que la pantalla cambie, para que no se pueda repetir. Solo un error lo vuelve a habilitar.
+   */
+  mantenerTrasExito?: boolean;
+}
+
 /** Ejecuta una acción async, expone si está pendiente y guarda error.message tal cual. */
-export function useAccion<T>(accion: (datos: T) => Promise<void>) {
+export function useAccion<T>(accion: (datos: T) => Promise<void>, opciones: OpcionesAccion = {}) {
   const [pendiente, setPendiente] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,12 +27,12 @@ export function useAccion<T>(accion: (datos: T) => Promise<void>) {
     setError(null);
     try {
       await accion(datos);
+      if (!opciones.mantenerTrasExito) setPendiente(false);
       return true;
     } catch (e) {
       setError(mensajeDeError(e));
-      return false;
-    } finally {
       setPendiente(false);
+      return false;
     }
   }
 

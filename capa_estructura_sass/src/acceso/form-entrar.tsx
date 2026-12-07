@@ -24,7 +24,7 @@ export function FormEntrar({ productName, hrefOlvide, hrefCrearCuenta, onEntrar 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errores, setErrores] = useState<{ email?: string; password?: string }>({});
-  const { pendiente, error, ejecutar } = useAccion(onEntrar);
+  const { pendiente, error, ejecutar } = useAccion(onEntrar, { mantenerTrasExito: true });
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

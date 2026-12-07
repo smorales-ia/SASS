@@ -25,7 +25,7 @@ export function TarjetaInvitacion(props: TarjetaInvitacionProps) {
   const [nombre, setNombre] = useState("");
   const [password, setPassword] = useState("");
   const [errores, setErrores] = useState<{ nombre?: string; password?: string }>({});
-  const { pendiente, error, ejecutar } = useAccion(onAceptar);
+  const { pendiente, error, ejecutar } = useAccion(onAceptar, { mantenerTrasExito: true });
 
   if (props.estado === "vencida") {
     return (
