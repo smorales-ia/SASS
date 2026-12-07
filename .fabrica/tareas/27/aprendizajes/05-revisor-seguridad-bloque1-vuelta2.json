@@ -1,0 +1,167 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T01:12:17Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente · §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro · La fábrica en este proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-34 §3-§6 · RF-35 §3-§6 (riesgo de seguridad, S3, C9-C14)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Vuelta 2 · Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "cabecera (sin «Llave de tanda», sin adjuntos)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Railway · Sentry", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "util": "no" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · riesgo.reglas_proyecto · herramientas", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué archivo de docs/brain/reglas/ fija las reglas de la capa de servidor que el prompt del revisor pide leer si el diff la toca? (segunda vez: ya lo preguntó el revisor de #18)",
+        "donde_busco": ["docs/brain/reglas/", ".fabrica/tareas/27/contexto.md"],
+        "respuesta_hallada_en": "No existe: docs/brain/reglas/ solo trae comandos.md. En este bloque no hizo falta porque el diff no toca app/api/** ni capabase_core/**; la protección por cookie se leyó en los dos middleware.ts y la validación real queda en la API (handler.ts, no tocado)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "DF-005 y la skill reglas-proyecto cumplidas: ningún secreto, `.env*`, `.data/` ni `idea_base/` en el diff; el lockfile solo suma paquetes del registro y nada toca .claude/, .github/ ni app/api/**",
+      "firma": "secretos/diff-limpio-bloque-montaje",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RF-34", "RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD ':(exclude).fabrica' ':(exclude)pnpm-lock.yaml' | grep -E '^\\+' | grep -niE 'api[_-]?key|secret|token|bearer|passw|contrase|x-api-key|webhook|process\\.env|NEXT_PUBLIC|DOPPLER|SENTRY|RAILWAY'", "extracto": "solo falsos positivos: la función `tokens()` del verificador de clases y dos textos de pantalla («Usa el correo y la contraseña de tu organización…»)" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -iE '\\.env|\\.data/|idea_base|muestras'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD --name-status -- .claude .github scripts/fabrica scripts/brain factory.config.json .gitignore package.json '*railway.json' '*doppler.yaml'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD -- pnpm-lock.yaml | grep -E '^\\+' | grep -E 'tarball|git\\+|http' | grep -v integrity", "extracto": "(sin salida: solo entradas del registro)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los cuatro comandos de la evidencia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Redirect `volver` seguro: el middleware lo arma solo con la propia petición y la pantalla de entrada lo filtra con una función pura que acepta solo rutas relativas del mismo sitio",
+      "sintoma": "`?volver=` es un redirect abierto en potencia: una ruta absoluta, `//host`, una barra invertida o un carácter de control pueden sacar a la persona del sitio tras entrar.",
+      "solucion": "middleware.ts arma `volver` con `req.nextUrl.pathname + req.nextUrl.search` (nunca con un parámetro que venga de fuera) y `destinoTrasEntrar` devuelve el inicio del nicho si `volver` no es string, no empieza con `/`, empieza con `//`, contiene `\\` o un carácter de control (0x00-0x1f, 0x7f). C14 prueba los diez casos malos.",
+      "prevencion": "Al revisar un redirect de vuelta, pedir las dos piezas: origen del valor (solo la propia petición) y filtro antes de usarlo (`//`, `\\`, controles, no-string). La pantalla que lo consuma (aquí RF-36) tiene que usar la función y no leer `volver` a mano.",
+      "firma": "ui/volver-redirect-mismo-sitio",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": ["RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_generico/middleware.ts", "linea": 15, "extracto": "url.search = new URLSearchParams({ volver: `${req.nextUrl.pathname}${req.nextUrl.search}` }).toString();" },
+        { "ruta": "capa_estructura_sass/src/comun/volver.ts", "linea": 8, "extracto": "if (!volver.startsWith(\"/\") || volver.startsWith(\"//\")) return hrefInicio;" },
+        { "ruta": "capa_estructura_sass/src/comun/volver.ts", "linea": 10, "extracto": "if (/[\\u0000-\\u001f\\u007f]/.test(volver)) return hrefInicio;" },
+        { "ruta": "capa_estructura_sass/src/comun/volver.test.ts", "linea": 13 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`pnpm --filter @capabase/estructura test` › C14 en verde; y en RF-36, grep de `destinoTrasEntrar(` en capa_estructura_sass/src/rutas/entrar.tsx con al menos una coincidencia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El `matcher` de un middleware de Next se vuelve verificable con `unstable_doesMiddlewareMatch`: una lista de rutas protegidas y otra de públicas, cada una afirmada en una prueba",
+      "sintoma": "Antes el matcher del jurídico («todo menos / y estáticos») protegía de más (mandaba /entrar y /precios a la portada) y nadie lo medía; una regex con lookahead negativo es fácil de romper al editarla.",
+      "solucion": "middleware.test.ts de cada nicho (C9/C10) afirma `intercepta(ruta)` true para las protegidas y false para las públicas (incluidas /plataforma y /api/health); C11 y C12 llaman a `middleware(req)` con y sin cookie y leen `location` con `new URL`.",
+      "prevencion": "Para revisar seguridad de un matcher basta leer esas dos listas y comprobar que incluyen las rutas nuevas del bloque; una ruta protegida nueva sin fila en la lista es hallazgo.",
+      "firma": "tests/matcher-middleware-verificable",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": ["RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/middleware.test.ts", "linea": 13, "extracto": "const intercepta = (ruta: string) => unstable_doesMiddlewareMatch({ config, url: url(ruta) });" },
+        { "ruta": "capausuario_nicho_juridico/middleware.ts", "linea": 25, "extracto": "\"/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|(?:entrar|crear-cuenta|acceso|precios|plataforma)(?:/|$)|.*\\\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|woff2?)$).+)\"" },
+        { "ruta": ".fabrica/tareas/27/04-gate.json", "linea": 8, "extracto": "capausuario_nicho_generico 10/10 · capausuario_nicho_juridico 14/14" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`pnpm --filter capausuario_nicho_juridico test` y `pnpm --filter capausuario_nicho_generico test` con C9/C10, C11 y C12 en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "scripts/nuevo-nicho.mjs copia el genérico sin excluir `.env*`; ahora una prueba (C17) ejecuta esa copia en cada corrida y borra la carpeta después",
+      "sintoma": "Con un `.env.local` en capausuario_nicho_generico, la prueba lo copia a capausuario_nicho_pruebamontaje/ y lo borra en `after`; el `before` borra con rmSync forzado una carpeta de nombre fijo si existiera.",
+      "solucion": "Sumar al filtro de cpSync la exclusión de `.env*`; en la prueba, fallar en `before` si la carpeta existe en vez de borrarla.",
+      "prevencion": "Cuando un script que copia una app pasa a correr en una prueba, revisar su lista de exclusiones como si fuera un `.gitignore`.",
+      "firma": "secretos/copia-nicho-sin-excluir-env",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 33, "extracto": "const skip = new Set([\"node_modules\", \".next\", \".data\", \"next-env.d.ts\", \"tsconfig.tsbuildinfo\"]);" },
+        { "ruta": "scripts/nuevo-nicho.test.mjs", "linea": 33, "extracto": "before(() => rmSync(dest, { recursive: true, force: true }));" },
+        { "ruta": ".gitignore", "linea": 7, "extracto": ".env.local" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Tras el arreglo: crear un `.env.local` de prueba en el genérico, correr `node --test scripts/nuevo-nicho.test.mjs` con el `after` desactivado y comprobar que la carpeta nueva no lo contiene.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Preexistente en dev: el núcleo siembra una cuenta de demostración con contraseña por omisión fija salvo DEMO_DISABLED=true; el bloque borra la pista en pantalla pero el sembrado sigue",
+      "sintoma": "Si en qa o prd no está `DEMO_DISABLED=true` (o `DEMO_PASSWORD`), existe una cuenta con credenciales conocidas en el código.",
+      "solucion": "Sembrar la demo solo en desarrollo, o exigir `DEMO_DISABLED=true` en las configs qa y prd de Doppler y comprobarlo al arrancar.",
+      "prevencion": "Un valor por omisión de credencial en código es un secreto fijo aunque sea «de demo»: debe depender del ambiente, no de que alguien recuerde una variable.",
+      "firma": "secretos/demo-password-por-omision",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_generico/lib/capabase.ts", "linea": 12, "extracto": "email: process.env.DEMO_EMAIL ?? \"<valor fijo>\", password: process.env.DEMO_PASSWORD ?? \"<valor fijo>\"" },
+        { "ruta": "capausuario_nicho_juridico/lib/capabase.ts", "linea": 13 },
+        { "comando": "git show origin/dev:capausuario_nicho_generico/components/app/access-card.tsx | sed -n '14p;128p'", "extracto": "const DEMO = { email: …, password: … }; / {showDemoHint && isLogin && ( … Usuario de demostración …" },
+        { "comando": "git diff origin/dev...HEAD --stat -- capausuario_nicho_generico/components/app/access-card.tsx", "extracto": "1 file changed, 173 deletions(-)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'DEMO_PASSWORD ??' capausuario_nicho_*/lib/capabase.ts → sin salida tras el cambio; o el chequeo de salud en qa/prd informa demo deshabilitada.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-06",
+      "tipo": "regla_aplicada",
+      "resumen": "El nombre del nicho que nuevo-nicho.mjs interpola en `sessionCookieName(\"<nombre>\")` pasa antes por `/^[a-z][a-z0-9_]*$/`: sin inyección de comillas ni código en el middleware generado",
+      "firma": "comandos/nombre-nicho-validado-antes-de-interpolar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 17, "extracto": "if (!nombre || !/^[a-z][a-z0-9_]*$/.test(nombre)) {" },
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 45, "extracto": "middleware.replaceAll(COOKIE_GENERICO, `sessionCookieName(\"${nombre}\")`)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/nuevo-nicho.mjs 'x\")//' → sale con código 1 y el mensaje de uso.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
