@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T04:00:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Corregido: tras un exito que navega el boton sigue en vuelo (mantenerTrasExito). Quedan dos bajas de salida y foco.",
+      "firma": "ux/boton-en-vuelo-tras-navegar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 28 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "confirmada"
+    }
+  ]
+}
