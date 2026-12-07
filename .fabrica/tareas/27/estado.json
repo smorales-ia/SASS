@@ -2,7 +2,7 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -535,6 +535,12 @@
       "resultado": "rojo",
       "fecha": "2026-12-07T12:43:20.806Z",
       "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T12:45:53.697Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
     }
   ],
   "tanda": {
@@ -1002,7 +1008,7 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "construccion",
+        "etapa": "gate",
         "resultado": null,
         "vueltas": 1,
         "causa": null,
