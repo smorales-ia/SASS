@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-equipo.test.tsx", "util": "si", "seccion": "polyfills de Radix en jsdom" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-b7-01",
+      "tipo": "leccion",
+      "resumen": "Una spec que crea una pantalla sin fijar los nombres de sus props obliga a probar contra los del v0 y a declararlo.",
+      "sintoma": "Los tests de pantalla no pueden medirse en rojo por aserción: todos fallan por importar módulos que la spec crea.",
+      "causa_raiz": "La spec fija textos y comportamiento, pero no la firma de los componentes (props, retornos de funciones puras).",
+      "solucion": "Seguir los nombres del v0 como fuente, anotar cada supuesto en 02-pruebas.md y tipar las props con un cast para no romper el typecheck del gate.",
+      "prevencion": "Que la spec fije las firmas de los componentes que sus criterios ejercitan directamente.",
+      "firma": "spec/firmas-de-componentes",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/plataforma src/rutas/plataforma.test.tsx", "extracto": "Test Files 8 failed (8); Failed to resolve import \"./contenedor\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
