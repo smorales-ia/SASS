@@ -3,30 +3,28 @@
   "issue": 27,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-06T23:00:00Z",
+  "fecha": "2026-12-07T00:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN, §1.3, §1.9 RF-34…RF-42", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§5, §6, §13, §14", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§1 y §2 grupo acceso", "util": "si" },
-      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/", "seccion": "acceso/*.tsx y comun/*", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-06/RN-07, §1.4 RF-10/RF-11, §1.9 RF-34…RF-42", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "§3, §4, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "seccion": "C1 api.plans()", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "seccion": "§4, P1–P3", "util": "si" },
       { "ruta": "capabase_core/src/client.ts", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "públicas, líneas 144-193", "util": "si" },
-      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "RUTA_ENLACE, ENLACE_VENCIDO", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "parcial" },
-      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "seccion": "Texto genérico", "util": "parcial" },
-      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4 Tanda C", "util": "parcial" }
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "públicas, 144-193", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "diasPrueba 18-26", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding 245-251, DatosInvitacion 518", "util": "si" },
+      { "ruta": "capabase_core/test/planes.test.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/acceso/", "seccion": "acceso-marco.tsx, form-crear-cuenta.tsx", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Cuál es el patrón exacto del grep de términos de rubro que pide ADR-045?",
-        "donde_busco": ["docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "docs/brain", "capa_estructura_sass/02-plan-construccion-tandas.md"],
-        "respuesta_hallada_en": "no existe: la spec propone uno (C29)"
-      },
-      {
-        "pregunta": "¿De dónde salen productName, puntos, correoSoporte y diasPrueba que v0/acceso recibe por props?",
-        "donde_busco": ["capabase_core/src/types.ts PackBranding", "capa_estructura_sass/04-prompts-v0.md §2", "Spec §1.9"]
+        "pregunta": "¿El texto «Incluye {n} días de prueba…» va en singular con n = 1?",
+        "donde_busco": [".fabrica/tareas/27/issue.md §Respuestas RF-36 · P2", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md RN-06"]
       }
     ]
   },
@@ -34,95 +32,79 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "v0/acceso pide casilla de términos y privacidad al crear cuenta; RF-36 enumera 4 campos y no hay páginas de términos",
+      "resumen": "La respuesta RF-36 · P2 fija «Incluye {n} días de prueba…» sin forma singular; con CAPABASE_DIAS_PRUEBA=1 saldría «1 días»",
       "evidencia": [
-        { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/acceso/form-crear-cuenta.tsx", "linea": 103 },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 137 }
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 28 },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 25 }
       ],
-      "firma": "spec/terminos-crear-cuenta",
+      "firma": "spec/dias-prueba-singular",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-36"],
+      "reglas_relacionadas": ["RF-36", "RN-06"],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "media",
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "v0 muestra días de prueba al crear cuenta pero ningún endpoint público los entrega y RN-07 prohíbe la constante",
+      "tipo": "decision_tomada",
+      "resumen": "Los días de prueba se leen con api.trialDays() y no con api.plans(): RF-39 C1 y RF-42 C1 fijan api.plans() como el arreglo items",
       "evidencia": [
-        { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/acceso/form-crear-cuenta.tsx", "linea": 132 },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 38 }
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 133 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "linea": 126 }
       ],
-      "firma": "spec/dias-prueba-publicos",
+      "firma": "spec/sdk-dias-prueba-metodo-propio",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RN-07", "RF-36"],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "reglas_relacionadas": ["RF-36", "RF-39", "RF-42"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de 'trialDays' y 'plans:' en capabase_core/src/client.ts tras los bloques 2, 5 y 8",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "El marco de acceso de v0 usa puntos y correo de soporte por producto; ni la Spec ni PackBranding los tienen",
+      "tipo": "leccion",
+      "resumen": "Sumar un campo al cuerpo de una ruta pública rompe pruebas viejas que comparan el cuerpo entero (planes.test.ts C8); la spec debe listarlas en §4",
       "evidencia": [
-        { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/acceso/acceso-marco.tsx", "linea": 29 },
-        { "ruta": "capabase_core/src/types.ts", "linea": 245 }
+        { "ruta": "capabase_core/test/planes.test.ts", "linea": 207, "extracto": "expect(await res.json()).toEqual({ items: [] })" }
       ],
-      "firma": "spec/marca-acceso-por-nicho",
+      "firma": "spec/cuerpo-entero-en-prueba-vieja",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-35", "RF-36"],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "baja",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'toEqual\\(\\{ items' en capabase_core/test antes de cambiar una respuesta {items}",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "La tanda A construyó los endpoints de acceso pero el SDK client.ts no tiene sus métodos; una spec de pantalla debe medir el SDK",
+      "resumen": "Una respuesta del responsable que fija un parámetro de vuelta (?volver=) en el middleware de otro bloque deja al bloque de la pantalla la validación contra redirección abierta",
       "evidencia": [
-        { "ruta": "capabase_core/src/client.ts", "linea": 83, "extracto": "solo login, register, logout, me, updateProfile en la sección sesión" },
-        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 583, "extracto": "El SDK @capabase/core/client suma un método tipado por endpoint" }
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 24, "extracto": "solo rutas relativas del mismo sitio; otra cosa se ignora" }
       ],
-      "firma": "spec/sdk-sin-metodos",
-      "alcance": "proyecto",
+      "firma": "ui/volver-redireccion-abierta",
+      "alcance": "plataforma:nextjs",
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep de cada ruta pública de capabase_core/src/api/rutas.ts contra los paths de capabase_core/src/client.ts",
+      "propuesta_verificacion": "Test de la función de destino con //host, /\\host y https:// (C11 de RF-36)",
       "severidad": "media",
-      "confianza": "medida"
+      "confianza": "inferida"
     },
     {
       "id": "redactor-spec-05",
       "tipo": "leccion",
-      "resumen": "Un efecto que gasta un token de un solo uso al montar corre dos veces en React StrictMode; el criterio exige una sola llamada",
+      "resumen": "Una spec rehecha con respuestas en tanda debe alinear rutas con la spec del bloque de montaje: la anterior creaba /acceso/<x>/page.tsx fijas y RF-35 monta el comodín [...ruta]",
       "evidencia": [
-        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 143, "extracto": "consumeToken gasta el token; el segundo intento responde 410" }
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 103 }
       ],
-      "firma": "ui/strictmode-token-un-uso",
-      "alcance": "plataforma:react",
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Test que monta la página de verificación dentro de React.StrictMode y espera una sola llamada al SDK (C14)",
-      "severidad": "media",
-      "confianza": "inferida"
-    },
-    {
-      "id": "redactor-spec-06",
-      "tipo": "leccion",
-      "resumen": "En una tanda, el bloque de montaje (RF-35) va antes que las pantallas que debe re-exportar; la spec de cada pantalla trae sus rutas",
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 136, "extracto": "RF-35: los nichos re-exportan las rutas comunes" }
-      ],
-      "firma": "factory/tanda-montaje-antes-de-pantallas",
+      "firma": "factory/tanda-rutas-alineadas-con-montaje",
       "alcance": "factory",
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     }
   ]
 }

@@ -4,19 +4,21 @@ Estado: LISTA
 
 - **Interfaz:** APP (paquete `@capabase/estructura` + SDK de `capabase_core`) · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #27
 - **Tanda:** bloque 3 «bienvenida» (solo RF-37; no base). Se construye después del bloque 1 (RF-34 paquete, RF-35 montaje)
-  y del bloque 2 (RF-36 acceso). Sin «Respuestas» en el issue (`issue.md:20-21`, vacía).
+  y del bloque 2 (RF-36 acceso). **Reescrita con las «Respuestas» del responsable** (`issue.md:20-53`): RF-37 · P1–P6,
+  RF-34 · P1, RF-35 · P1, INT-1 · P1, P2 y P3.
 
 ## 1. Objetivo
 El admin de una empresa que entra por primera vez ve un asistente a pantalla completa (`/bienvenida`) con cuatro pasos
-(Empresa, Equipo, Primer trabajo, Listo); después, en el inicio de su nicho, una tarjeta plegable «Primeros pasos» con lo
-que le falta, hasta completarla u ocultarla. Las pantallas salen de `capa_estructura_sass/v0/bienvenida/` sin lo simulado y
-leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya construidos en la tanda B).
+(Empresa, Equipo, el trabajo inicial y Listo); después, en el inicio de su nicho, una tarjeta plegable «Primeros pasos» con lo
+que le falta, hasta completarla u ocultarla. Las pantallas salen de `capa_estructura_sass/v0/bienvenida/` sin lo simulado,
+leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya construidos en la tanda B) y sus textos valen
+igual con un sustantivo de trabajo masculino o femenino.
 
 ## 2. Contexto (fuentes)
 - Spec §1.9 · **RF-37** (mapa `docs/brain/spec-mapa.md` fila RF-37, def. línea 138 §1.9; sin ⚠): «Asistente a pantalla
   completa la primera vez que entra el admin y lista de pasos plegable en el inicio, según `v0/bienvenida`».
 - Spec §1.9 · RF-34 (paquete, primitivas en `src/ui/` con variables CSS de tema, componentes por props y contenedores con el
-  SDK, «se adapta, nunca se copia lo simulado», textos RN-06) y RF-35 (cada nicho re-exporta `/bienvenida` y pone
+  SDK, «se adapta, nunca se copia lo simulado», textos RN-06) y RF-35 (cada nicho monta `/bienvenida` y pone
   `<ListaBienvenida/>` en su inicio): bloque 1 de esta tanda; esta spec usa lo que dejan y no lo rehace.
 - Spec §1.8 · RF-31 (`GET onboarding` → pasos `empresa`, `equipo` omitible, `primer_trabajo`, `listo`; `POST onboarding/skip
   { paso }` solo `equipo`; `POST onboarding/hide`) y RF-32 (`POST onboarding/sample-job` crea el trabajo de muestra y devuelve su
@@ -24,26 +26,46 @@ leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya c
   proveedores de IA).
 - ADR-034 (pantallas comunes en `@capabase/estructura`, dibujadas en v0) · ADR-045 (texto sin rubro, `grep` en cero; la v0 es
   fuente visual y se adapta «nunca al revés») · ADR-002 (lo común va al núcleo, no a una app).
+- **Respuestas del responsable** (`issue.md` §Respuestas), que mandan sobre la spec anterior:
+  - RF-37 · P1 (`issue.md:31`): «primera vez» = admin sin `lastLoginAt`, una vez por persona y navegador (era S1).
+  - RF-37 · P2 (`issue.md:32`): sin artículo ni adjetivo con género delante de `{jobNoun}`: «Tu {jobNoun} inicial» (por
+    «Primer {jobNoun}»), «Crear {jobNoun}» (por «Crear un {jobNoun}»), «Tu {jobNoun} quedó pendiente.»; un criterio lo comprueba.
+  - RF-37 · P3 (`issue.md:33`): la tarjeta «Primeros pasos» solo la ven los admin (era S3).
+  - RF-37 · P4 (`issue.md:34`): la tarjeta del trabajo de muestra se muestra siempre y el 404 lleva a «Nuevo trabajo» (era S4).
+  - RF-37 · P5 (`issue.md:35`): contrato `hrefInicio` y `hrefNuevoTrabajo`; INT-1 lo alinea con el montaje de RF-35.
+  - RF-37 · P6 e INT-1 · P2 (`issue.md:36,52`): el bloque 1 suma `jsdom`, `@testing-library/react` y
+    `@testing-library/user-event` al paquete; las pruebas de pantalla usan jsdom.
+  - INT-1 · P3 (`issue.md:53`): una sola ubicación, `src/comun/`, para `use-accion`, el botón con gerundio y lo que compartan
+    las pantallas; el primer bloque que los necesita los crea y los siguientes los reutilizan.
+  - RF-34 · P1 (`issue.md:23`): variables de color permitidas = las 10 de RF-34 más `--primary-foreground`, `--card-foreground`,
+    `--muted-foreground`, `--input` y `--ring`; fuera `--destructive-foreground`, `--warning-foreground`, `--success-foreground`,
+    `--popover`, `--accent` y `--secondary`.
+  - RF-35 · P1 (`issue.md:24`): sin sesión, las rutas protegidas (`/bienvenida` entre ellas) van a `/entrar?volver=<ruta>`.
 - Diseño de apoyo, no normativo (manda la Spec): `capa_estructura_sass/01-diseno-construccion.md` §11 (asistente la primera
-  vez; después lista «hasta completarla u ocultarla»; con muestras, «Probar con un documento de muestra»; sin ellas, «Nuevo
-  trabajo»), §13.1 (props y contenedores, «errores del núcleo tal como vienen», estado de carga en cada acción), §13.2 (ruta
-  `/bienvenida`, sesión de usuario) y §2 (`src/bienvenida/`). Prompt de la v0: `capa_estructura_sass/04-prompts-v0.md:128-150`.
+  vez; después lista «hasta completarla u ocultarla»), §13.1 (props y contenedores, «errores del núcleo tal como vienen», estado
+  de carga en cada acción), §13.2 (ruta `/bienvenida`, sesión de usuario) y §2 (`src/bienvenida/`). Prompt de la v0:
+  `capa_estructura_sass/04-prompts-v0.md:128-150`.
 - Fuente visual (v0, se lee y se adapta): `capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/*.tsx`,
-  `components/estructura/comun/*`, `lib/etiquetas.ts`; textos de los pasos en `lib/mock.ts:212-217` (títulos y descripciones;
-  lo demás de `mock.ts` es simulado y no se usa); cableado de ejemplo en `app/demo/bienvenida/_demo.tsx` (toast «Ocultaste los
-  primeros pasos», línea 102).
-- Código medido (FA-48), sin hacer: no existe `capa_estructura_sass/src/` (Glob 06-12); ningún archivo de los nichos nombra
-  «Primeros pasos», `onboarding` ni `bienvenida` (Grep en `capausuario_nicho_*/{app,components,lib}`). El SDK
-  `capabase_core/src/client.ts` no tiene métodos de bienvenida (líneas 79-193). Las rutas sí existen:
-  `capabase_core/src/api/handler.ts:242-252` (GET cualquier rol; `skip` y `hide` solo admin; `sample-job` con los permisos de
-  `createJob`); cuerpo `{ pasos: [{ id, hecho, omitible }], oculta }` en `capabase_core/src/bienvenida/estado.ts:28-38`; 404
-  «Este producto no tiene documentos de muestra» en `capabase_core/src/bienvenida/muestra.ts:19`. `PackInfo` no dice si el pack
-  tiene muestras (`capabase_core/src/types.ts:265-269`, «No sale en `PackInfo`»). `User.lastLoginAt` lo escribe solo `login`
-  (`capabase_core/src/engine/capabase.ts:402-404`); `register` no (`:365-387`). Invitar exige correo confirmado: 403 «Confirma
-  tu correo para continuar» (`capabase_core/src/cuentas/verificacion.ts:15,22-24`, `engine/capabase.ts:520-526`). Inicio de
-  cada nicho: `/dashboard` (genérico, `components/app/access-card.tsx:41`) y `/inicio` (jurídico, `app/(app)/inicio/page.tsx`);
-  nuevo trabajo: `/nuevo` y `/operaciones/nueva`. `jobNoun.singular`: «documento» (genérico, `lib/pack.ts:14`) y «operación»
-  (jurídico, `lib/pack.ts:305`).
+  `components/estructura/comun/*`; textos de los pasos en `lib/mock.ts:212-217` (títulos y descripciones; lo demás de `mock.ts`
+  es simulado y no se usa); toast «Ocultaste los primeros pasos» en `app/demo/bienvenida/_demo.tsx:102`. La v0 pone `{jobNoun}`
+  tras un artículo o adjetivo con género en 5 lugares (Grep 06-12): `asistente-bienvenida.tsx:84,108,109`,
+  `lista-bienvenida.tsx:52`, `paso-primer-trabajo.tsx:82`.
+- Código medido (FA-48), sin hacer: no existe `capa_estructura_sass/src/` (Glob 06-12). El SDK `capabase_core/src/client.ts` no
+  tiene métodos de bienvenida (Grep `onboarding`: 0); sí `updateSettings` (`:180`), `invite` (`:174`), `me` (`:86`) y `pack`
+  (`:82`). Rutas del núcleo: `capabase_core/src/api/handler.ts:242-252` (GET cualquier rol; `skip` y `hide` solo admin;
+  `sample-job` con los permisos de `createJob`); cuerpo `{ pasos: [{ id, hecho, omitible }], oculta }` en
+  `capabase_core/src/bienvenida/estado.ts:28-38`; 404 «Este producto no tiene documentos de muestra» en
+  `capabase_core/src/bienvenida/muestra.ts:19`. `PackInfo` no dice si hay muestras (`capabase_core/src/types.ts:265-269`).
+  `User.lastLoginAt` es opcional (`types.ts:489`) y viaja en `Session.user` (`types.ts:500,525-526`); lo escribe solo `login`
+  (`engine/capabase.ts:403`). Invitar exige correo confirmado: 403 «Confirma tu correo para continuar»
+  (`capabase_core/src/cuentas/verificacion.ts:15,22-24`). Inicio de cada nicho: `/dashboard` (genérico) e `/inicio`
+  (jurídico); nuevo trabajo: `/nuevo` y `/operaciones/nueva`. `jobNoun.singular`: «documento» (genérico, `lib/pack.ts:14`) y
+  «operación» (jurídico, `lib/pack.ts:305`).
+- Specs hermanas leídas: `01-spec-RF-34.md` §3 (crea 22 primitivas en `src/ui/`, entre ellas `button`, `input`, `label`,
+  `select`, `progress`, `skeleton`, `dropdown-menu`, `alert-dialog`, `sonner`), `01-spec-RF-35.md` §3 y S2 (módulos
+  `src/rutas/bienvenida.tsx` y `src/marco/lista-bienvenida.tsx` como punto de montaje), `01-spec-RF-36.md` §3–§4 (crea
+  `src/comun/piezas.tsx`, `use-accion.ts` y `roles.ts`) y `01-spec-INT-1.md` §3–§4 (conecta la bienvenida a su montaje y le
+  pasa los valores de cada nicho). Grep `→ #27` en `.fabrica/tareas/`: nada dejado a RF-37.
 - Pedido: sin adjuntos. `issue.md:16` (bloque 3 «bienvenida (RF-37)»), `issue.md:18` (Notas: se quita `lib/mock.ts` y los
   temporizadores, se conecta a `@capabase/core/client`; primitivas propias con variables de tema; cero términos de rubro).
 
@@ -54,9 +76,9 @@ leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya c
   `api.createSampleJob()` (`POST /onboarding/sample-job` → `{ id }`); los errores salen como `ApiError` con el status y el mensaje
   del núcleo, como el resto del SDK.
 - Componentes de presentación en `capa_estructura_sass/src/bienvenida/`, adaptados de la v0: indicador de pasos, marco de paso,
-  pasos Empresa, Equipo, Primer trabajo y Listo, asistente y tarjeta de lista. Reciben datos y acciones por props, sin `fetch`,
-  sin `lib/mock.ts`, sin temporizadores, y con los textos de la v0 (los títulos y descripciones de los pasos, de
-  `lib/mock.ts:212-217`, en `textos.ts`).
+  pasos Empresa, Equipo, trabajo inicial y Listo, asistente y tarjeta de lista. Reciben datos y acciones por props (el sustantivo
+  de trabajo en la prop `jobNoun`, como la v0), sin `fetch`, sin `lib/mock.ts`, sin temporizadores, con los títulos y
+  descripciones de los pasos de `lib/mock.ts:212-217` en `textos.ts`.
 - Contenedor de la página `/bienvenida` (`PaginaBienvenida`, props `hrefInicio` y `hrefNuevoTrabajo`): con sesión de admin
   carga sesión, pack y estado con el SDK y muestra el asistente; con otro rol vuelve a `hrefInicio`; mientras carga, un contenedor
   `aria-busy`; con error de carga, el mensaje del núcleo tal cual y «Reintentar».
@@ -64,34 +86,44 @@ leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya c
 - Paso Equipo: hasta 3 filas (correo y rol); «Enviar invitaciones» llama `api.invite({ email, role })` por fila; si fallan solo
   algunas, cada fila fallida lleva su mensaje del núcleo y las demás quedan «Enviada»; si fallan todas, sale el mensaje del núcleo
   de la primera; «Lo haré después» llama `api.skipOnboardingStep("equipo")`.
-- Paso Primer trabajo: tarjeta «Probar con un documento de muestra» (`api.createSampleJob()`; con 404 lleva a
-  `hrefNuevoTrabajo`, RF-32) y enlace «Crear un {jobNoun} con tus archivos» a `hrefNuevoTrabajo`.
+- Paso del trabajo inicial: tarjeta «Probar con un documento de muestra» siempre visible (`api.createSampleJob()`; con 404 lleva a
+  `hrefNuevoTrabajo`, RF-32) y enlace «Crear {jobNoun} con tus archivos» a `hrefNuevoTrabajo`.
 - Paso Listo: resumen de lo hecho en el asistente y «Ir al inicio» a `hrefInicio`.
-- Contenedor de la tarjeta del inicio (`ListaBienvenida`, la pieza que nombra RF-35; prop `hrefNuevoTrabajo`): para un admin
+- Contenedor de la tarjeta del inicio (`ListaBienvenida`, la pieza que nombra RF-35; prop `hrefNuevoTrabajo`): solo para un admin
   muestra «Primeros pasos» con `n de 3`, el estado de cada paso y su enlace (`/configuracion/empresa`, `/configuracion/equipo`,
-  `hrefNuevoTrabajo`), plegable, con carga, error y «Reintentar»; con `oculta: true` o con otro rol no muestra nada (S3).
+  `hrefNuevoTrabajo`), plegable, con carga, error y «Reintentar»; con `oculta: true` o con otro rol no muestra nada.
 - Ocultar desde la tarjeta: menú «Ocultar» → diálogo de confirmación → `api.hideOnboarding()`; al terminar la tarjeta desaparece.
-- «Primera vez» (S1): la tarjeta del inicio abre `/bienvenida` una sola vez por persona y navegador cuando el admin nunca entró con
-  contraseña (`lastLoginAt` ausente), la lista no está oculta y `listo` no está hecho; la marca queda en `localStorage`.
+- «Primera vez»: la tarjeta del inicio abre `/bienvenida` una sola vez por persona y navegador cuando el admin no tiene
+  `lastLoginAt`, la lista no está oculta y `listo` no está hecho; la marca queda en `localStorage`.
+- Textos con el sustantivo de trabajo sin artículo ni adjetivo con género delante: «Tu {jobNoun} inicial», «Crear {jobNoun} con
+  tus archivos», «Crear {jobNoun}», «Tu {jobNoun} quedó pendiente.» y «Hiciste tu {jobNoun} inicial» (S1); se escriben con
+  `${jobNoun}` o `{jobNoun}`, nunca concatenando cadenas.
 - Feedback de cada acción: botón deshabilitado con su gerundio de la v0 («Guardando…», «Enviando…», «Omitiendo…», «Preparando la
   muestra…», «Ocultando…», «Reintentando…») y error tal cual junto al formulario.
+- Piezas comunes desde `capa_estructura_sass/src/comun/` (`BotonAccion`, `MensajeError`, `useAccion`, `correoValido`,
+  `etiquetaRol`), sin definir copias en `src/bienvenida/`; si el bloque 2 no dejó alguna, se crea en `src/comun/` con el nombre y
+  la exportación que fija `01-spec-RF-36.md` §4.
 - `capa_estructura_sass/src/bienvenida/` sin términos de rubro, sin «¡», sin nombres de modelos ni proveedores de IA, sin colores
-  fijos y sin lo simulado de la v0.
+  fijos, sin las variables de color excluidas por RF-34 · P1 y sin lo simulado de la v0.
 
 **NO**
-- Montar `/bienvenida` y `<ListaBienvenida/>` en los nichos (`capausuario_nicho_*/app/**`), el `matcher`, `transpilePackages` y
-  `scripts/nuevo-nicho.mjs` (→ #27 RF-35 · Spec §1.9, bloque 1 de esta tanda: la Spec se lo da a RF-35 con esas palabras; su
-  `01-spec-RF-35.md` aún no existe al escribir esta, ver P5).
-- `package.json`, `tsconfig`, la configuración de pruebas del paquete y las primitivas que ya dejó el bloque 1 (→ #27 RF-34 ·
-  Spec §1.9). Las filas `src/ui/*` y `src/comun/*` de §4 se crean solo si el bloque 1 no las dejó; si existen, no se tocan.
-- La navegación de «Crear cuenta» y «Entrar» al terminar (#27 RF-36 · Spec §1.9): esta spec no la cambia; supone que llegan al
-  inicio del nicho (S2).
+- Montar la bienvenida en los nichos: archivos de página `capausuario_nicho_*/app/bienvenida/page.tsx`, `<ListaBienvenida/>` en
+  el inicio, el `matcher`, `transpilePackages` y `scripts/nuevo-nicho.mjs` (→ #27 RF-35 · Spec §1.9 RF-35, bloque 1).
+- Conectar `capa_estructura_sass/src/rutas/bienvenida.tsx` y `capa_estructura_sass/src/marco/lista-bienvenida.tsx` con lo que
+  exporta `src/bienvenida/index.ts`, y pasar a cada nicho su `hrefInicio` y `hrefNuevoTrabajo` (→ #27 INT-1 · Spec §1.9 RF-35:
+  `01-spec-INT-1.md` §3 «Unión» y §4 los tienen; Respuesta RF-37 · P5).
+- `package.json`, `tsconfig`, la configuración de pruebas del paquete (vitest, jsdom, Testing Library) y las primitivas de
+  `src/ui/` (→ #27 RF-34 · Spec §1.9 RF-34, bloque 1, base; Respuesta INT-1 · P2).
+- La navegación tras «Crear cuenta» y «Entrar» y el `volver` de RF-35 · P1 (→ #27 RF-36 · Spec §1.9 RF-36; RF-35): esta spec no
+  la cambia.
 - Cambiar las rutas o el cuerpo de `onboarding` en el núcleo (`capabase_core/src/api/**`, `src/bienvenida/**`): son de RF-31 y
   RF-32 (#22, cerrada). Ni un campo nuevo «primera vez», «omitido» ni «tiene muestras».
-- Las páginas de configuración `/configuracion/empresa` y `/configuracion/equipo` a las que enlaza la tarjeta (#27 RF-38).
-- La línea del SDK nuevo en `capabase_core/docs/CONTRATO-UI.md` (§8).
-- Textos de los pasos por nicho desde `pack.branding` (§8). Copiar `app/demo/**`, `lib/mock.ts`, `lib/formato.ts` ni
-  `app/globals.css` de la v0.
+- Las páginas de configuración `/configuracion/empresa` y `/configuracion/equipo` a las que enlaza la tarjeta (→ #27 RF-38 ·
+  Spec §1.9 RF-38: `01-spec-RF-38.md` §4 crea `PaginaEmpresa` y `PaginaEquipo`).
+- Cambiar el contenido de `src/comun/` que dejó el bloque 2 (solo se crea lo que falte) o crear otra carpeta común
+  (`src/componentes/comun/`, `src/bienvenida/comun/`).
+- La línea del SDK nuevo en `capabase_core/docs/CONTRATO-UI.md` y los textos de los pasos por nicho desde `pack.branding` (§8).
+  Copiar `app/demo/**`, `lib/mock.ts`, `lib/formato.ts` ni `app/globals.css` de la v0.
 - Refactorizar `client.ts` o los demás métodos del SDK.
 
 ## 4. Archivos a tocar
@@ -99,9 +131,9 @@ leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya c
 |---|---|---|
 | `capabase_core/src/client.ts` | modificar | `onboarding`, `skipOnboardingStep`, `hideOnboarding`, `createSampleJob` (tipos con `import type` desde `./bienvenida/estado`) |
 | `capabase_core/test/client-bienvenida.test.ts` | crear | C1–C3 (con `fetch` simulado) |
-| `capa_estructura_sass/src/bienvenida/textos.ts` | crear | títulos y descripciones de los 4 pasos (v0 `lib/mock.ts:212-217`) y la unión con el estado del núcleo |
+| `capa_estructura_sass/src/bienvenida/textos.ts` | crear | títulos y descripciones de los 4 pasos (v0 `lib/mock.ts:212-217`), textos con `jobNoun` (RF-37 · P2) y la unión con el estado del núcleo |
 | `capa_estructura_sass/src/bienvenida/errores.ts` | crear | `ErrorInvitacionParcial` (v0 `errores.ts`) |
-| `capa_estructura_sass/src/bienvenida/primera-vez.ts` | crear | clave de `localStorage` y la regla de S1 |
+| `capa_estructura_sass/src/bienvenida/primera-vez.ts` | crear | clave de `localStorage` y la regla de «primera vez» (RF-37 · P1) |
 | `capa_estructura_sass/src/bienvenida/indicador-pasos.tsx` | crear | v0 `indicador-pasos.tsx` |
 | `capa_estructura_sass/src/bienvenida/marco-paso.tsx` | crear | v0 `marco-paso.tsx` |
 | `capa_estructura_sass/src/bienvenida/paso-empresa.tsx` | crear | v0 `paso-empresa.tsx` |
@@ -113,30 +145,22 @@ leen y escriben solo por el SDK del núcleo (`GET onboarding` y compañía, ya c
 | `capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx` | crear | contenedor `PaginaBienvenida` (SDK) |
 | `capa_estructura_sass/src/bienvenida/lista-bienvenida.tsx` | crear | contenedor `ListaBienvenida` (SDK) |
 | `capa_estructura_sass/src/bienvenida/index.ts` | crear | exporta `PaginaBienvenida` y `ListaBienvenida` |
-| `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` | crear | C4–C17 |
-| `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` | crear | C18–C27 |
-| `capa_estructura_sass/src/comun/boton-accion.tsx` | crear | solo si el bloque 1 no lo dejó (v0 `comun/boton-accion.tsx`) |
-| `capa_estructura_sass/src/comun/mensaje-error.tsx` | crear | solo si falta (v0 `comun/mensaje-error.tsx`) |
-| `capa_estructura_sass/src/comun/use-accion.ts` | crear | solo si falta (v0 `comun/use-accion.ts`) |
-| `capa_estructura_sass/src/comun/etiquetas-rol.ts` | crear | solo si falta (v0 `lib/etiquetas.ts`) |
-| `capa_estructura_sass/src/ui/button.tsx` | crear | solo si falta |
-| `capa_estructura_sass/src/ui/input.tsx` | crear | solo si falta |
-| `capa_estructura_sass/src/ui/label.tsx` | crear | solo si falta |
-| `capa_estructura_sass/src/ui/select.tsx` | crear | solo si falta |
-| `capa_estructura_sass/src/ui/progress.tsx` | crear | solo si falta |
-| `capa_estructura_sass/src/ui/skeleton.tsx` | crear | solo si falta |
-| `capa_estructura_sass/src/ui/dropdown-menu.tsx` | crear | solo si falta |
-| `capa_estructura_sass/src/ui/alert-dialog.tsx` | crear | solo si falta |
+| `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` | crear | C4–C18 |
+| `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` | crear | C19–C29 |
+| `capa_estructura_sass/src/comun/piezas.tsx` | crear | solo si el bloque 2 no lo dejó: `BotonAccion` y `MensajeError` con los nombres de `01-spec-RF-36.md` §4; si existe, no se toca |
+| `capa_estructura_sass/src/comun/use-accion.ts` | crear | solo si falta: `useAccion` y `correoValido` (nombres de `01-spec-RF-36.md` §4); si existe, no se toca |
+| `capa_estructura_sass/src/comun/roles.ts` | crear | solo si falta: `etiquetaRol` (`01-spec-RF-36.md` §4); si existe, no se toca |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 27`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/27/` · CE2 ninguna línea agregada con un
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
 
 **Del cambio.** Datos inventados en todas las pruebas: producto «Generador de Prueba», empresa «Empresa Prueba», persona
-`usr_1` admin, `jobNoun` «documento», `hrefInicio` `/inicio-prueba`, `hrefNuevoTrabajo` `/nuevo-prueba`. En las pruebas del
-paquete, `api` de `@capabase/core/client` (con `ApiError` real), `next/navigation` (`useRouter` con `push` y `replace`) y `sonner`
-(`toast`) van simulados, y `localStorage` empieza vacío. «Estado» = cuerpo de `api.onboarding()` `{ pasos: [{ id, hecho, omitible }], oculta }`.
+`usr_1` admin, `jobNoun` «documento» (salvo C18 y C29, «operación»), `hrefInicio` `/inicio-prueba`, `hrefNuevoTrabajo`
+`/nuevo-prueba`. En las pruebas del paquete (entorno jsdom, Respuesta INT-1 · P2), `api` de `@capabase/core/client` (con
+`ApiError` real), `next/navigation` (`useRouter` con `push` y `replace`) y `sonner` (`toast`) van simulados, y `localStorage`
+empieza vacío. «Estado» = cuerpo de `api.onboarding()` `{ pasos: [{ id, hecho, omitible }], oculta }`.
 
 SDK
 - **C1** · Dado `fetch` simulado que responde 200 con `{ "pasos": [{ "id": "empresa", "hecho": true, "omitible": false }], "oculta": false }`
@@ -155,10 +179,12 @@ SDK
 
 Asistente (`PaginaBienvenida`)
 - **C4** · Dado `api.me()` con `usr_1` admin de «Empresa Prueba», `api.pack()` con `branding.productName` «Generador de Prueba» y
-  `jobNoun.singular` «documento», y un estado con los cuatro pasos en `hecho: false` · Cuando se monta `PaginaBienvenida` · Entonces
-  se ve «Generador de Prueba», el indicador con «Empresa», «Equipo», «Primer documento» y «Listo», el título (h1) «Confirma tu
+  `jobNoun.singular` «documento», y un estado con los cuatro pasos en `hecho: false` · Cuando se monta `PaginaBienvenida` con
+  `hrefInicio="/inicio-prueba"` y `hrefNuevoTrabajo="/nuevo-prueba"` · Entonces se ve «Generador de Prueba», el indicador con
+  «Empresa», «Equipo», «Tu documento inicial» y «Listo» (y ningún texto «Primer documento»), el título (h1) «Confirma tu
   empresa», «Revisa el nombre con el que vas a trabajar.», el campo «Nombre de la empresa» con el valor «Empresa Prueba» y «Así verá
   tu equipo el nombre de la empresa.», y `localStorage` guarda la clave `capabase:bienvenida-vista:usr_1`
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P5
   · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C4 · el admin ve el paso Empresa»
 - **C5** · Dado `api.me()` con una persona de rol `editor` · Cuando se monta `PaginaBienvenida` · Entonces se llama
   `router.replace("/inicio-prueba")` y no aparece el título «Confirma tu empresa»
@@ -205,79 +231,116 @@ Asistente (`PaginaBienvenida`)
   `api.skipOnboardingStep` que rechaza con `ApiError(403, "Tu rol no permite esta acción")`, se ve ese mensaje y sigue el h1 «Invita a
   tu equipo»
   · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C14 · omitir el equipo»
-- **C15** · Dado el paso Primer trabajo · Cuando se pulsa «Probar con un documento de muestra» · Entonces se llama
+- **C15** · Dado el paso del trabajo inicial · Cuando se pulsa «Probar con un documento de muestra» · Entonces se llama
   `api.createSampleJob()`; mientras está pendiente la tarjeta dice «Preparando la muestra…» y está deshabilitada; al resolver con
   `{ id: "job_1" }` aparece el h1 «Todo listo» con «Probaste con un documento de muestra». En ese paso también se ven el enlace «Crear
-  un documento con tus archivos» con `href` `/nuevo-prueba` y «Revisas todo antes de usarlo: nada sale sin tu aprobación.»
+  documento con tus archivos» con `href` `/nuevo-prueba` (y ningún texto «Crear un documento») y «Revisas todo antes de usarlo: nada
+  sale sin tu aprobación.»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P4
   · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C15 · trabajo de muestra»
-- **C16** · Dado el paso Primer trabajo y `api.createSampleJob` que rechaza con `ApiError(404, "Este producto no tiene documentos de
+- **C16** · Dado el paso del trabajo inicial y `api.createSampleJob` que rechaza con `ApiError(404, "Este producto no tiene documentos de
   muestra")` · Cuando se pulsa «Probar con un documento de muestra» · Entonces se llama `router.push("/nuevo-prueba")` y no aparece
   ningún `role="alert"`. Con `ApiError(0, "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.")`, en cambio, se
   ve ese mensaje, `router.push` no se llama y sigue el h1 «Haz una primera prueba»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P4
   · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C16 · sin muestras lleva a nuevo trabajo»
-- **C17** · Dado el asistente de C4 · Cuando se guarda «Empresa Nueva», se pulsa «Lo haré después» y en Primer trabajo se pulsa
-  «Continuar» · Entonces el h1 es «Todo listo» con «Esto es lo que dejaste configurado.», el resumen trae «Empresa confirmada: Empresa
-  Nueva», «Dejaste la invitación del equipo para después.» y «Tu primer documento quedó pendiente.», y el enlace «Ir al inicio» tiene
-  `href` `/inicio-prueba`
+- **C17** · Dado el asistente de C4 · Cuando se guarda «Empresa Nueva», se pulsa «Lo haré después» y en el paso del trabajo inicial se
+  pulsa «Continuar» · Entonces el h1 es «Todo listo» con «Esto es lo que dejaste configurado.», el resumen trae «Empresa confirmada:
+  Empresa Nueva», «Dejaste la invitación del equipo para después.» y «Tu documento quedó pendiente.» (y ningún texto «Tu primer
+  documento»), y el enlace «Ir al inicio» tiene `href` `/inicio-prueba`
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P5
   · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C17 · resumen del paso Listo»
+- **C18** · Dado el asistente de C4 con `jobNoun.singular` «operación» · Cuando se monta, se pulsa «Continuar» en Empresa, «Lo haré
+  después» en Equipo y «Continuar» en el paso del trabajo inicial; y aparte, se monta con el estado inicial `primer_trabajo`
+  `hecho: true` y se avanza igual hasta Listo · Entonces el indicador dice «Tu operación inicial», el paso del trabajo inicial trae
+  el enlace «Crear operación con tus archivos», el resumen dice «Tu operación quedó pendiente.» y, en el segundo montaje, «Hiciste tu
+  operación inicial»; en ningún momento aparece «Primer operación», «primer operación» ni «un operación»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx` › «C18 · textos con un sustantivo femenino»
 
 Tarjeta del inicio (`ListaBienvenida`)
-- **C18** · Dado `usr_1` admin con `lastLoginAt` `2026-12-01T10:00:00Z` y el estado `empresa` hecho, `equipo` y `primer_trabajo` sin
-  hacer, `oculta: false` · Cuando se monta `ListaBienvenida` · Entonces se ve el h2 «Primeros pasos», «1 de 3», «Confirma tu
-  empresa» con «Hecho» y sin enlace, «Invita a tu equipo» con «Pendiente» y el enlace «Invitar personas» a `/configuracion/equipo`,
-  y «Haz una primera prueba» con «Pendiente» y el enlace «Crear un documento» a `/nuevo-prueba`
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C18 · pasos y enlaces»
-- **C19** · Dado el estado de C18 con `empresa` sin hacer · Cuando se monta `ListaBienvenida` · Entonces «Confirma tu empresa» trae
+- **C19** · Dado `usr_1` admin con `lastLoginAt` `2026-12-01T10:00:00Z` y el estado `empresa` hecho, `equipo` y `primer_trabajo` sin
+  hacer, `oculta: false` · Cuando se monta `ListaBienvenida` con `hrefNuevoTrabajo="/nuevo-prueba"` · Entonces se ve el h2 «Primeros
+  pasos», «1 de 3», «Confirma tu empresa» con «Hecho» y sin enlace, «Invita a tu equipo» con «Pendiente» y el enlace «Invitar
+  personas» a `/configuracion/equipo`, y «Haz una primera prueba» con «Pendiente» y el enlace «Crear documento» a `/nuevo-prueba`
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2 y P5
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C19 · pasos y enlaces»
+- **C20** · Dado el estado de C19 con `empresa` sin hacer · Cuando se monta `ListaBienvenida` · Entonces «Confirma tu empresa» trae
   el enlace «Revisar datos» a `/configuracion/empresa` y se ve «0 de 3»
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C19 · enlace del paso empresa»
-- **C20** · Dado el estado con `oculta: true` (admin), y aparte una persona de rol `lector` con `oculta: false` · Cuando se monta
-  `ListaBienvenida` en cada caso · Entonces en los dos no aparece «Primeros pasos» y `router.replace` no se llama
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C20 · oculta u otro rol: no se muestra»
-- **C21** · Dado `api.onboarding()` primero pendiente y después rechazado con `ApiError(0, "No hay conexión con el servidor. Revisa tu
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C20 · enlace del paso empresa»
+- **C21** · Dado el estado con `oculta: true` (admin), y aparte una persona de rol `lector` y otra de rol `editor`, ambas con
+  `oculta: false` · Cuando se monta `ListaBienvenida` en cada caso · Entonces en los tres no aparece «Primeros pasos» y
+  `router.replace` no se llama
+  · **Respuesta:** issue.md §Respuestas RF-37 · P3
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C21 · oculta u otro rol: no se muestra»
+- **C22** · Dado `api.onboarding()` primero pendiente y después rechazado con `ApiError(0, "No hay conexión con el servidor. Revisa tu
   conexión e inténtalo de nuevo.")` · Cuando se monta `ListaBienvenida` · Entonces mientras está pendiente hay una sección con
   `aria-busy="true"` y el título «Primeros pasos: cargando»; tras el rechazo se ven ese mensaje y «Reintentar»; al pulsarlo con la
-  llamada pendiente el botón dice «Reintentando…» y está deshabilitado, y al resolver con el estado de C18 aparece «1 de 3»
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C21 · carga, error y reintento»
-- **C22** · Dado la tarjeta de C18 abierta · Cuando se pulsa el botón «Plegar primeros pasos» · Entonces «Invita a tu equipo» deja de
+  llamada pendiente el botón dice «Reintentando…» y está deshabilitado, y al resolver con el estado de C19 aparece «1 de 3»
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C22 · carga, error y reintento»
+- **C23** · Dado la tarjeta de C19 abierta · Cuando se pulsa el botón «Plegar primeros pasos» · Entonces «Invita a tu equipo» deja de
   estar visible, el botón pasa a llamarse «Desplegar primeros pasos» con `aria-expanded="false"`, y «Primeros pasos» y «1 de 3»
   siguen visibles
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C22 · plegar y desplegar»
-- **C23** · Dado la tarjeta de C18 · Cuando se abre «Opciones de primeros pasos», se elige «Ocultar» y en el diálogo se pulsa «Ocultar» ·
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C23 · plegar y desplegar»
+- **C24** · Dado la tarjeta de C19 · Cuando se abre «Opciones de primeros pasos», se elige «Ocultar» y en el diálogo se pulsa «Ocultar» ·
   Entonces el diálogo se titula «Ocultar primeros pasos» y dice «Aún te quedan 2 pasos. La tarjeta dejará de aparecer en el inicio y
   tendrás que completarlos por tu cuenta.»; se llama `api.hideOnboarding()`; mientras está pendiente el botón dice «Ocultando…» y
   está deshabilitado, igual que «Cancelar»; al resolver desaparece «Primeros pasos» y se llama `toast("Ocultaste los primeros pasos")`
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C23 · ocultar con confirmación»
-- **C24** · Dado el diálogo de C23 y `api.hideOnboarding` que rechaza con `ApiError(403, "Tu rol no permite esta acción")` · Cuando se
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C24 · ocultar con confirmación»
+- **C25** · Dado el diálogo de C24 y `api.hideOnboarding` que rechaza con `ApiError(403, "Tu rol no permite esta acción")` · Cuando se
   pulsa «Ocultar» · Entonces el diálogo sigue abierto con «Tu rol no permite esta acción», el botón vuelve a «Ocultar» habilitado y
   la tarjeta sigue en pantalla
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C24 · error al ocultar»
-- **C25** · Dado el estado con `empresa`, `equipo` y `primer_trabajo` hechos y `oculta: false` · Cuando se monta `ListaBienvenida` ·
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C25 · error al ocultar»
+- **C26** · Dado el estado con `empresa`, `equipo` y `primer_trabajo` hechos y `oculta: false` · Cuando se monta `ListaBienvenida` ·
   Entonces se ven «Todo listo» (dos veces: junto al título y en el cuerpo), «Completaste los primeros pasos en Generador de Prueba. Ya
   puedes ocultar esta tarjeta.» y un botón «Ocultar» que llama `api.hideOnboarding()`
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C25 · todo listo»
-- **C26** · Dado `usr_1` admin sin `lastLoginAt`, el estado de C18 (`oculta: false`, `listo` sin hacer) y `localStorage` vacío · Cuando
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C26 · todo listo»
+- **C27** · Dado `usr_1` admin sin `lastLoginAt`, el estado de C19 (`oculta: false`, `listo` sin hacer) y `localStorage` vacío · Cuando
   se monta `ListaBienvenida` · Entonces `localStorage.getItem("capabase:bienvenida-vista:usr_1")` es `"1"` y se llama
   `router.replace("/bienvenida")` una vez
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C26 · primera vez abre el asistente»
-- **C27** · Dado el caso de C26 cambiando una sola cosa por vez: (a) la clave `capabase:bienvenida-vista:usr_1` ya guardada,
-  (b) `lastLoginAt` `2026-12-01T10:00:00Z`, (c) el paso `listo` hecho · Cuando se monta `ListaBienvenida` · Entonces en los tres casos
-  `router.replace` no se llama
-  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C27 · sin primera vez no redirige»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P1
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C27 · primera vez abre el asistente»
+- **C28** · Dado el caso de C27 cambiando una sola cosa por vez: (a) la clave `capabase:bienvenida-vista:usr_1` ya guardada,
+  (b) `lastLoginAt` `2026-12-01T10:00:00Z`, (c) el paso `listo` hecho, (d) `oculta: true` · Cuando se monta `ListaBienvenida` ·
+  Entonces en los cuatro casos `router.replace` no se llama
+  · **Respuesta:** issue.md §Respuestas RF-37 · P1
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C28 · sin primera vez no redirige»
+- **C29** · Dado el estado de C19 y `api.pack()` con `jobNoun.singular` «operación» · Cuando se monta `ListaBienvenida` · Entonces
+  «Haz una primera prueba» trae el enlace «Crear operación» a `/nuevo-prueba` y no aparece «Crear un operación»
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2
+  · **Verifica:** `capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx` › «C29 · enlace con un sustantivo femenino»
 
-Textos y simulado (comandos; no son de vitest porque miran el código, no el comportamiento)
-- **C28** · Dado el paquete construido · Cuando se corre
+Textos, colores y piezas comunes (comandos; no son de vitest porque miran el código, no el comportamiento)
+- **C30** · Dado el paquete construido · Cuando se corre
   `grep -rniE --exclude-dir=.fabrica "jur[ií]dic|notar[ií]|escritura|abogad|compraventa|inmobiliari|m[eé]dic[oa]s?\b|paciente|cl[ií]nic|¡|openai|anthropic|claude|gpt|gemini|mistral" capa_estructura_sass/src/bienvenida`
   · Entonces la salida está vacía (código de salida 1). Un patrón más amplio sobre `capa_estructura_sass/v0/bienvenida/components`
   dio 0 coincidencias (medido con Grep el 06-12)
   · **Verifica:** el comando exacto y su salida vacía
-- **C29** · Dado el paquete construido · Cuando se corre
-  `grep -rnE --exclude-dir=.fabrica --exclude='*.test.*' "mock|simularRetardo|retardoDemo|setTimeout|#[0-9a-fA-F]{3,8}\b|\b(bg|text|border|ring|fill|stroke)-(red|blue|green|gray|slate|zinc|neutral|stone|amber|yellow|orange|lime|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose|white|black)\b" capa_estructura_sass/src/bienvenida`
-  · Entonces la salida está vacía (código de salida 1): ni datos ni retardos simulados ni colores fijos fuera de las pruebas. Las dos
-  mitades del patrón sobre `capa_estructura_sass/v0/bienvenida/components` dieron 0 coincidencias (medido con Grep el 06-12)
+- **C31** · Dado el paquete construido · Cuando se corre
+  `grep -rnE --exclude-dir=.fabrica --exclude='*.test.*' "mock|simularRetardo|retardoDemo|setTimeout|#[0-9a-fA-F]{3,8}\b|\b(bg|text|border|ring|fill|stroke)-(red|blue|green|gray|slate|zinc|neutral|stone|amber|yellow|orange|lime|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose|white|black)\b|\b(bg|text|border|ring|fill|stroke|outline|divide)-(accent|secondary|popover|destructive-foreground|warning-foreground|success-foreground)\b" capa_estructura_sass/src/bienvenida`
+  · Entonces la salida está vacía (código de salida 1): ni datos ni retardos simulados, ni colores fijos, ni las variables de color
+  que RF-34 · P1 deja fuera, fuera de las pruebas. Sobre `capa_estructura_sass/v0/bienvenida/components` las clases de color usadas
+  son solo de variables permitidas y la última mitad del patrón dio 0 coincidencias (medido con Grep el 06-12)
+  · **Respuesta:** issue.md §Respuestas RF-34 · P1
   · **Verifica:** el comando exacto y su salida vacía
+- **C32** · Dado el paquete construido · Cuando se corre
+  `grep -rniE --exclude='*.test.*' '\b(el|la|los|las|un|una|unos|unas|del|al|primer|primera|primero|primeros|primeras|nuevo|nueva|otro|otra|este|esta|ese|esa|aquel|aquella|algún|alguna|ningún|ninguna|mismo|misma|todo|toda)\s+\$?\{[^}]*jobNoun' capa_estructura_sass/src`
+  · Entonces la salida está vacía (código de salida 1): ningún texto del paquete pone un artículo o adjetivo con género delante de
+  `{jobNoun}`. El mismo patrón sobre `capa_estructura_sass/v0/bienvenida/components` da exactamente las 5 líneas de la v0
+  (`asistente-bienvenida.tsx:84,108,109`, `lista-bienvenida.tsx:52`, `paso-primer-trabajo.tsx:82`; medido con Grep el 06-12), así
+  que el patrón sí detecta el caso
+  · **Respuesta:** issue.md §Respuestas RF-37 · P2
+  · **Verifica:** el comando exacto y su salida vacía
+- **C33** · Dado el paquete construido · Cuando se corren
+  `grep -rnE --exclude='*.test.*' '(function|const|class) (useAccion|BotonAccion|MensajeError|correoValido|etiquetaRol)\b' capa_estructura_sass/src/bienvenida`
+  y `grep -rlE 'from .\.\./comun/' capa_estructura_sass/src/bienvenida`
+  · Entonces el primero no imprime nada (código de salida 1) y el segundo lista al menos un archivo: la bienvenida usa las piezas de
+  `src/comun/` y no define copias propias
+  · **Respuesta:** issue.md §Respuestas INT-1 · P3
+  · **Verifica:** los dos comandos exactos y sus salidas
 
-Las pruebas del paquete corren con `pnpm --filter @capabase/estructura test` y las del SDK con `pnpm --filter @capabase/core test`
-(S5). La prueba del nicho jurídico sigue en verde (skill `reglas-proyecto`, revisor-codigo).
+Las pruebas del paquete corren con `pnpm --filter @capabase/estructura test` y las del SDK con `pnpm --filter @capabase/core test`.
+La prueba del nicho jurídico sigue en verde (skill `reglas-proyecto`, revisor-codigo).
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** la interfaz escribe solo a través de la API del núcleo, por acción de una persona: nombre de la empresa
@@ -287,58 +350,42 @@ Las pruebas del paquete corren con `pnpm --filter @capabase/estructura test` y l
 - **Riesgo de seguridad:** ninguna ruta nueva en el servidor; los permisos los sigue exigiendo el núcleo (`handler.ts:242-252`,
   `engine/capabase.ts:520-526`, `:580-581`). Esconder la tarjeta a otros roles es solo presentación. La clave de `localStorage`
   guarda el id de la persona y `"1"`, sin datos personales.
-- **Nivel esperado del bloque: medio.** Por rutas sería bajo (`capabase_core/src/client.ts` no está en `riesgo.reglas_proyecto` y
-  los `.tsx` del paquete no están en la tabla alta), pero las ~1 000 líneas de código adaptadas de la v0 superan
-  `frenos.limite_lineas_riesgo` (400). Lo subiría a alto tocar `capabase_core/src/api/**`, `src/engine/**`, cualquier `package.json`
-  o `next.config.*` (fuera de §4). La tanda entera sale alta por RF-35 (`next.config.ts`, `middleware.ts`, `package.json`).
-- **S1** · «La primera vez que entra el admin» = un admin que nunca entró con contraseña (`lastLoginAt` ausente: solo lo escribe
-  `login`, `engine/capabase.ts:402-404`; `register` y aceptar una invitación no), con la lista no oculta y `listo` sin hacer; se
-  abre una sola vez por persona y navegador (marca en `localStorage`, para no volver al asistente al pulsar «Ir al inicio»). Fuente:
-  Spec RF-37 y diseño §11; la API de RF-31 no trae un campo para esto (`01-spec-RF-31.md:254` de #22, «Fuera de la Spec»). Ver P1.
-- **S2** · Tras «Crear cuenta» y «Entrar» la persona llega al inicio del nicho, donde RF-35 monta `<ListaBienvenida/>`: hoy la tarjeta
-  de acceso empuja a `/dashboard` (`capausuario_nicho_generico/components/app/access-card.tsx:41`). Si RF-36 lleva a otra ruta, la
-  «primera vez» se pierde: lo cruza INT-1.
-- **S3** · La tarjeta del inicio solo se muestra al admin: sus acciones de empresa y equipo y el «Ocultar» (que oculta para toda la
-  empresa) son solo de admin (`handler.ts:241-250`, `engine/capabase.ts:522,581`) y el diseño §11 la pone tras el asistente del admin.
-  La Spec no nombra roles para la lista. Ver P3.
-- **S4** · La tarjeta «Probar con un documento de muestra» se muestra siempre: `PackInfo` no dice si hay muestras (`types.ts:265-269`)
-  y la Spec RF-32 resuelve el caso sin muestras con el 404 que lleva a «Nuevo trabajo» (C16). Ver P4.
-- **S5** · El bloque 1 (RF-34) deja `capa_estructura_sass/package.json` con el script `test` (vitest con entorno de navegador y
-  Testing Library), la entrada del paquete a `src/bienvenida/index.ts` y las primitivas de `src/ui/`. Si falta la configuración de
-  pruebas, este bloque no puede crearla (no está en §4): es un pendiente del bloque 1. Ver P6.
-- **S6** · Un `equipo` omitido llega del núcleo como `hecho: true` (`bienvenida/estado.ts:75`), así que la tarjeta lo muestra «Hecho»:
-  el estado «Omitido» de la v0 (`lista-bienvenida.tsx:47`, demo «a medias») no tiene dato de dónde salir y no se usa (§8).
-- **S7** · `primer_trabajo.omitible` es `false` en el núcleo y `true` en la v0 (`lib/mock.ts:215`): manda el núcleo (RF-31). El
-  asistente no lo usa: en Primer trabajo «Continuar» siempre avanza, como en la v0.
-- **S8** · El asistente empieza siempre en el paso Empresa (valor por omisión de `pasoInicial` en la v0,
+- **Nivel esperado del bloque: medio.** Por rutas sería bajo (`capabase_core/src/client.ts` no está en `riesgo.reglas_proyecto` de
+  `factory.config.json` ni en la tabla alta; los `.tsx` del paquete tampoco), pero las ~1 000 líneas de código adaptadas de la v0
+  superan `frenos.limite_lineas_riesgo` (400). Lo subiría a alto tocar `capabase_core/src/api/**`, `src/engine/**`, `src/cuentas/**`,
+  cualquier `package.json` o `next.config.*` (fuera de §4). La tanda entera sale alta por RF-35 (`next.config.ts`, `middleware.ts`,
+  `package.json`).
+- **C32 mira todo `capa_estructura_sass/src`**, como pide la respuesta («ningún texto del paquete»). Hoy solo RF-37 usa `jobNoun`
+  entre las specs de la tanda (Grep `jobNoun` en `01-spec-RF-*.md`: solo esta), así que no depende de otro bloque; si un bloque
+  posterior lo usa, el auditor de la tanda lo medirá con este mismo criterio.
+- **S1** · «Hiciste tu {jobNoun} inicial» (v0 `asistente-bienvenida.tsx:108`, «Hiciste tu primer {jobNoun}»; sale cuando el paso del
+  trabajo ya venía hecho) no lo nombra la respuesta: se aplica el mismo cambio que ella fija para «Primer {jobNoun}» → «Tu {jobNoun}
+  inicial», porque la misma respuesta prohíbe el adjetivo con género delante de `{jobNoun}`. Fuente: Respuesta RF-37 · P2. Ver P1.
+- **S2** · Tras «Crear cuenta» y «Entrar» la persona llega al inicio del nicho (o a la ruta de `volver`, Respuesta RF-35 · P1),
+  donde RF-35 monta `<ListaBienvenida/>`; la «primera vez» la dispara la tarjeta. Si RF-36 lleva a otra ruta, lo cruza INT-1
+  (`01-spec-INT-1.md` C5).
+- **S3** · Un `equipo` omitido llega del núcleo como `hecho: true` (`bienvenida/estado.ts:75`), así que la tarjeta lo muestra «Hecho»:
+  el estado «Omitido» de la v0 (`lista-bienvenida.tsx:47`) no tiene dato de dónde salir y no se usa (§8).
+- **S4** · `primer_trabajo.omitible` es `false` en el núcleo y `true` en la v0 (`lib/mock.ts:215`): manda el núcleo (RF-31). El
+  asistente no lo usa: en el paso del trabajo inicial «Continuar» siempre avanza, como en la v0.
+- **S5** · El asistente empieza siempre en el paso Empresa (valor por omisión de `pasoInicial` en la v0,
   `asistente-bienvenida.tsx:47`), aunque algún paso ya esté hecho; el resumen de Listo toma `hecho` del estado inicial.
+- **S6** · `useAccion` de `src/comun/` (RF-36, adaptado de `v0/acceso/components/estructura/comun/use-accion.ts:8`) recibe un solo
+  argumento, y la v0 de bienvenida usa uno variádico (`v0/bienvenida/components/estructura/comun/use-accion.ts:13`): la bienvenida
+  se adapta al de `src/comun/` (Respuesta INT-1 · P3), sin cambiarlo.
 - **Móvil a 375 px y teclado** (RF-34, diseño §13.1): valen para estas pantallas como para todo el paquete; no se prueban con vitest
   (jsdom no mide desborde): los miran el revisor de UI y las capturas del robot al pasar el PR a revisión (DF-038).
 
 ## 7. Preguntas abiertas
-- P1 · ¿«La primera vez que entra el admin» es el admin que nunca entró con contraseña, una sola vez por navegador (S1), o solo la
-  sesión que abre «Crear cuenta» (y entonces RF-36 redirige a `/bienvenida`)? · **Bloquea:** no · **Se resuelve con:** Spec RF-37 y
-  diseño §11 (no lo precisan); `01-spec-RF-31.md:254` de #22.
-- P2 · Con un `jobNoun` femenino (jurídico: «operación», `capausuario_nicho_juridico/lib/pack.ts:305`) los textos de la v0 salen
-  «Primer operación», «Crear un operación» y «Tu primer operación quedó pendiente.»: ¿se dejan literales como la v0 (supuesto de esta
-  spec) o se reescriben sin artículo ni adjetivo? · **Bloquea:** no · **Se resuelve con:** v0 `asistente-bienvenida.tsx:84,108-109`,
-  `lista-bienvenida.tsx:52`, `paso-primer-trabajo.tsx:82`; RN-06.
-- P3 · ¿La tarjeta «Primeros pasos» la ven solo los admin (S3) o todas las personas de la empresa? · **Bloquea:** no ·
-  **Se resuelve con:** Spec RF-37 (no nombra roles); `handler.ts:241` («cualquier rol lee»).
-- P4 · ¿La tarjeta del trabajo de muestra se muestra siempre y el 404 lleva a «Nuevo trabajo» (S4, RF-32), o el núcleo debe decir de
-  antemano si el pack tiene muestras (cambio a RF-32, otro pedido)? · **Bloquea:** no · **Se resuelve con:** Spec RF-32;
-  `types.ts:265-269`; diseño §11.
-- P5 · Contrato con el montaje de RF-35 (bloque 1): ¿el nicho monta `PaginaBienvenida` y `ListaBienvenida` desde
-  `@capabase/estructura` pasándoles `hrefInicio` y `hrefNuevoTrabajo`, como supone esta spec? Si `01-spec-RF-35.md` elige otros
-  nombres o una configuración común del paquete, se alinea en INT-1 · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-35.md` y
-  `01-spec-INT-1.md` de esta tanda.
-- P6 · ¿El bloque 1 (RF-34) deja la configuración de pruebas del paquete (vitest, entorno de navegador, Testing Library) que piden C4–C27
-  (S5)? · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-34.md` de esta tanda.
+- P1 · ¿El resumen del paso Listo dice «Hiciste tu {jobNoun} inicial» cuando el trabajo ya estaba hecho (S1), texto que la respuesta
+  RF-37 · P2 no nombró? · **Bloquea:** no (se aplica la regla de la misma respuesta) · **Se resuelve con:** `issue.md:32`; v0
+  `asistente-bienvenida.tsx:108`.
 
 ## 8. Fuera de la Spec
 - Estado «Omitido» distinto de «Hecho» en la tarjeta (v0 `lista-bienvenida.tsx:27,178`): la API de RF-31 no distingue la omisión
-  (S6); haría falta un campo nuevo en RF-31.
+  (S3); haría falta un campo nuevo en RF-31.
 - Volver a mostrar la tarjeta oculta o deshacer la omisión: RF-31 solo trae `skip` y `hide` (`01-spec-RF-31.md:250` de #22).
+- Que el núcleo diga de antemano si el pack tiene muestras: la Respuesta RF-37 · P4 lo deja como está (tarjeta siempre y 404).
 - Textos de los pasos por nicho desde `pack.branding` (diseño §11, «Cada nicho puede cambiar los textos»): la Spec no lo pide.
 - La línea del SDK nuevo en `capabase_core/docs/CONTRATO-UI.md` (diseño §14): la Spec no la pide.
 - Páginas de demostración de la v0 (`app/demo/**`) y su estado «Sin pasos» («No hay pasos para mostrar por ahora.»): el núcleo

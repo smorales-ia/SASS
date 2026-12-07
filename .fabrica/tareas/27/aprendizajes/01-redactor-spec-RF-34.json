@@ -3,19 +3,18 @@
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
   "issue": 27,
-  "fecha": "2026-12-06T23:30:00Z",
+  "fecha": "2026-12-07T00:20:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
       { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-06 y §1.9 RF-34", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§13", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§1 prompt base", "util": "si" },
-      { "ruta": "capa_estructura_sass/README.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-34, §1.9, RN-06", "util": "si" },
       { "ruta": "capausuario_nicho_generico/app/globals.css", "util": "si" },
       { "ruta": "capausuario_nicho_juridico/app/globals.css", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/ui/button.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plataforma/components/ui/badge.tsx", "util": "si" },
+      { "ruta": ".npmrc", "util": "si" },
       { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla de patrones alto", "util": "si" }
     ],
     "no_encontrado": [
@@ -30,26 +29,45 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-34 dice «solo» 10 variables de tema; el prompt base de v0 usa además las parejas -foreground, --input y --ring. La spec toma la lista cerrada.",
-      "sintoma": "Las primitivas de v0 usan text-primary-foreground, text-destructive-foreground, ring-ring y border-input, que la lista literal de RF-34 no incluye.",
-      "causa_raiz": "La Spec abrevia la lista de variables y el prompt de v0 trae el juego completo de shadcn; ninguna fuente dice si la lista es exhaustiva.",
-      "solucion": "Supuesto S1 (lista cerrada) con respaldo medido: --destructive-foreground no existe en ningún nicho y --warning-foreground/--success-foreground no existen en el jurídico. Pregunta P1 no bloqueante.",
-      "firma": "spec/variables-tema-lista-cerrada",
+      "resumen": "La respuesta RF-34 · P1 amplía a 15 las variables de tema y dice que la Spec cambia, pero la fila RF-34 de la Spec sigue con 10 y nadie tiene asignada su edición.",
+      "sintoma": "La spec rehecha permite --primary-foreground, --card-foreground, --muted-foreground, --input y --ring; la Spec RF-34 (línea 135) dice «solo» las 10 originales.",
+      "causa_raiz": "Las respuestas del responsable pueden ordenar cambiar la Spec, pero la tabla de archivos de una spec de tarea no puede incluir docs/_md/.",
+      "solucion": "La spec aplica la respuesta (DF-047), lo avisa en §6 para que un revisor no lo marque como fuera de la Spec y deja P1 no bloqueante para que el responsable edite la Spec y regenere el mapa.",
+      "firma": "spec/respuesta-cambia-spec-sin-editor",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-34", "ADR-045"],
+      "reglas_relacionadas": ["RF-34"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 135, "extracto": "primitivas propias en `src/ui/` que usan solo las variables CSS de tema (`--background`, … `--radius`)" },
-        { "ruta": "capa_estructura_sass/04-prompts-v0.md", "linea": 26, "extracto": "TEMA (obligatorio usar solo estas variables…) incluye --primary-foreground, --input, --ring, --destructive-foreground" },
-        { "ruta": "capa_estructura_sass/v0/acceso/components/ui/button.tsx", "linea": 15, "extracto": "destructive: \"bg-destructive text-destructive-foreground …\"" }
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 23, "extracto": "RF-34 · P1: la lista se amplía … Cambian la Spec RF-34 y la lista de C9 (c)." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "capa_estructura_sass/src/ui/primitivas.test.tsx › C9 y C10 (verificador de colores con la lista cerrada)",
+      "propuesta_verificacion": "Grep '--ring' en la fila RF-34 de la Spec tras la edición del responsable.",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La respuesta RF-34 · P1 deja fuera --popover, --accent y --secondary «porque faltan en algún nicho», pero las tres están declaradas y mapeadas en los dos globals.css.",
+      "sintoma": "El motivo de la exclusión no coincide con el código; la exclusión en sí se aplica tal cual.",
+      "causa_raiz": "El motivo vale para --destructive-foreground (falta en los dos) y --warning-foreground/--success-foreground (faltan en el jurídico), no para las otras tres.",
+      "solucion": "La spec mantiene las tres fuera (manda la respuesta); se avisa por si el responsable quiere permitirlas.",
+      "firma": "spec/variables-tema-motivo-exclusion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_generico/app/globals.css", "linea": 73, "extracto": "--popover: #ffffff; (también --secondary l.77 y --accent l.81)" },
+        { "ruta": "capausuario_nicho_juridico/app/globals.css", "linea": 82, "extracto": "--popover: #ffffff; (también --secondary l.86 y --accent l.90)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep '^\\s*--(popover|accent|secondary):' en capausuario_nicho_*/app/globals.css",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
       "tipo": "decision_de_producto_pendiente",
       "resumen": "ADR-045 y la tanda C exigen el grep de términos de rubro en cero, pero ninguna fuente fija qué términos cuenta.",
       "firma": "spec/grep-terminos-rubro-sin-lista",
@@ -62,16 +80,34 @@
       "destino_sugerido": "adr",
       "destino_ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Una lista de términos en el ADR o en una RO que la prueba C13 de capa_estructura_sass/src/paquete.test.ts lea tal cual.",
+      "propuesta_verificacion": "Una lista de términos en el ADR o en una RO que la prueba C19 de capa_estructura_sass/src/paquete.test.ts lea tal cual.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-03",
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una respuesta del responsable puede ordenar cambiar la Spec, y el flujo de respuestas no dice quién la edita: la spec de tarea no puede listar docs/_md/.",
+      "sintoma": "RF-34 · P1 dice «Cambian la Spec RF-34»; spec-factory prohíbe rutas de docs/_md/ en §4 y el redactor no toca la Spec.",
+      "solucion": "Aplicar la respuesta, avisar en Riesgos para que los revisores no la marquen y dejar una pregunta no bloqueante al responsable.",
+      "prevencion": "Que skill spec-factory §Respuestas diga qué hacer cuando la respuesta enmienda la Spec (pregunta al responsable o tarea aparte del carril de la Spec).",
+      "firma": "factory/respuesta-que-enmienda-spec",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Cada ruta de la tabla existe (o dice «crear»); ninguna está en `docs/_md/`." },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 23, "extracto": "Cambian la Spec RF-34 y la lista de C9 (c)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
       "tipo": "leccion",
       "resumen": "En una tanda el auditor juzga todas las specs contra el código final: un criterio de un bloque base no puede decir «exactamente estos archivos» si otro bloque puede sumar más.",
-      "sintoma": "Un criterio «src/ui trae las 22 primitivas y ninguna más» habría fallado en la auditoría si RF-41 suma input-otp.",
-      "solucion": "Los criterios del bloque base se escriben como mínimos o como reglas que valen para lo que agreguen los bloques siguientes (C8, C9, C11).",
+      "solucion": "Los criterios del bloque base se escriben como mínimos o como reglas que valen para lo que agreguen los bloques siguientes (C14, C15, C17).",
       "firma": "spec/tanda-criterio-cerrado-choca-con-bloques",
       "alcance": "factory",
       "evidencia": [

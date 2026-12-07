@@ -3,96 +3,127 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #27 · **Bloque:** 5/9 «plan y facturación»
+- **Rehecha con las Respuestas del issue** (`issue.md` §Respuestas, 06-12): RF-39 · P1, P2 y P3; RF-34 · P1; RF-36 · P2;
+  RF-38 · P2; INT-1 · P1, P2 y P3. Cada criterio que sale de una respuesta lo dice con `**Respuesta:**`.
 
 ## 1. Objetivo
 El admin de una empresa, en Configuración → Plan (`/configuracion/plan`) de los dos nichos, ve su plan, el estado de la
 cuenta y el uso contra los límites; elige, contrata, cambia, cancela o reanuda el plan y descarga las facturas de sus
-cobros. Las otras personas de la empresa ven el plan y el uso sin poder cambiarlos. La pantalla sale de `v0/plan`
-adaptada al paquete `@capabase/estructura` y conectada al SDK del núcleo, porque las rutas de cobro (tanda B) ya existen
-y hoy ninguna pantalla las usa.
+cobros. Las demás personas de la empresa ven el plan y el uso, sin acciones. La pantalla sale de `v0/plan` adaptada al
+paquete `@capabase/estructura`, dentro del marco de Configuración, y conectada al SDK del núcleo: las rutas de cobro
+(tanda B) ya existen y hoy ninguna pantalla las usa.
 
 ## 2. Contexto (fuentes)
 - **Spec §1.9 · RF-39**: plan actual, estado, uso contra límites, elegir o cambiar plan, cancelar y reanudar, contratar
   con redirección a la página de pago del proveedor o instrucciones de pago manual, historial de cobros con descarga de
   factura, «según `v0/plan`». Sin ⚠ en el mapa.
 - **Spec §1.9 · RF-34** (paquete, primitivas en `src/ui/` con variables CSS, contenedores que usan el SDK, se adapta
-  `v0/` y nunca se copia lo simulado, textos RN-06) y **RF-35** (`/configuracion/plan` montada en los dos nichos):
-  bloque 1 de esta tanda.
-- **Endpoints que consume** (tanda B #22 y tanda A #18, ya en `dev`; medidos en `capabase_core/src/api/rutas.ts:35-50`):
-  Spec **RF-11** (`GET account`: estado, plan, período, días de prueba, uso, límites), **RF-10** (`GET plans`),
-  **RF-19** (`GET account/billing-profile`; contratar sin datos completos → 400 «Completa los datos de facturación de tu
-  empresa»), **RF-20** (`POST account/subscribe` → `{ tipo: "instrucciones", texto }`), **RF-21** (→ `{ tipo:
-  "redirigir", url }`; la vuelta del navegador redirige a `/configuracion/plan?pago=confirmando`,
-  `capabase_core/src/api/handler.ts:141`), **RF-22** (`GET account/payments` con fecha, período, monto, estado, folio;
-  `GET account/payments/:id/invoice`), **RF-24** (`POST account/change-plan`, `cancel`, `resume`; «Quita personas antes
-  de cambiar a este plan»).
+  `v0/` y nunca se copia lo simulado, textos RN-06), **RF-35** (`/configuracion/plan` montada en los dos nichos) y
+  **RF-38** (Plan es una sección de Configuración): bloques 1 y 4 de esta tanda.
+- **Endpoints que consume** (tanda B #22 y tanda A #18, ya en `dev`; medidos en `capabase_core/src/api/rutas.ts:35-50` y
+  `handler.ts:178,207-224`): Spec **RF-11** (`GET account`), **RF-10** (`GET plans`), **RF-19**
+  (`GET account/billing-profile`; contratar sin datos completos → 400 «Completa los datos de facturación de tu empresa»),
+  **RF-20** (`POST account/subscribe` → `{ tipo: "instrucciones", texto }`), **RF-21** (→ `{ tipo: "redirigir", url }`;
+  la vuelta del navegador redirige a `/configuracion/plan?pago=confirmando`, `handler.ts:141`), **RF-22**
+  (`GET account/payments` → `{ items }` con fecha, período, monto, estado, folio; `GET account/payments/:id/invoice` →
+  PDF), **RF-24** (`POST account/change-plan`, `cancel`, `resume`).
 - **RN-02** (suspendida: plan disponible), **RN-05** (montos CLP en texto canónico), **RN-06** (textos sobrios, sin «!»
   ni nombres de modelos o proveedores de IA), **RN-07** (sin precio = «A convenir», se contrata solo con cobro manual).
 - **ADR-034** (pantallas comunes en `@capabase/estructura`), **ADR-045** (cero términos de rubro en el paquete),
   **ADR-002** (lo común va al núcleo), **ADR-010** (nada se contrata sin la acción de una persona).
+- **Respuestas** (`issue.md` §Respuestas): **RF-39 · P1** (se acepta la vista de quien no es admin: plan y uso con el
+  aviso del marco, sin acciones ni historial), **RF-39 · P2** («Actualizar medio de pago» queda fuera de esta tanda y va a
+  un issue de seguimiento del núcleo), **RF-39 · P3** (en `prueba` y `suspendida` ninguna tarjeta es «Tu plan»),
+  **RF-34 · P1** (variables de color permitidas; texto sobre `--destructive` con `text-background`), **RF-36 · P2**
+  (`GET plans` suma `diasPrueba` en el bloque 2), **RF-38 · P2** (el menú de Configuración acepta entradas extra del
+  nicho), **INT-1 · P1** (la página del nicho importa su pantalla del paquete y la exporta, pasando solo valores del
+  nicho), **INT-1 · P2** (jsdom y Testing Library los suma el bloque 1), **INT-1 · P3** (`src/comun/` y
+  `src/lib/formato.ts` como única ubicación de lo compartido).
 - Fuente visual (RF-39 «según `v0/plan`»): `capa_estructura_sass/v0/plan/components/estructura/plan/*.tsx` (textos y
-  orden), la composición de `capa_estructura_sass/v0/plan/app/demo/plan/_demo/demo-plan.tsx` (qué diálogo abre cada
-  estado y los avisos de éxito) y el prompt del grupo en `capa_estructura_sass/04-prompts-v0.md` §5 (líneas 186-219).
-  El aviso «Solo un administrador puede cambiar esto» sale del prompt del grupo `configuracion` (§4, líneas 159-161).
-- Diseño de referencia, no normativo (manda la Spec): `capa_estructura_sass/01-diseno-construccion.md` §7.1 («Un plan sin
-  precio … muestra "Contactar" y se activa con cobro manual»), §9.6, §9.8, §13.1 («errores del núcleo tal como vienen»).
-- Specs hermanas medidas: `.fabrica/tareas/22/01-spec-RF-24.md` §2 y §8 (deja a RF-39 los botones por estado y el texto
-  «El cambio rige desde tu próximo período…») y `.fabrica/tareas/22/01-spec-RF-22.md` §8 (`tieneFactura` del v0 se deduce
-  de `folio`). Grep `→ #27` en `.fabrica/tareas/`: sin resultados.
+  orden), `capa_estructura_sass/v0/plan/app/demo/plan/_demo/demo-plan.tsx` (qué diálogo abre cada estado, líneas 53-59, y
+  los avisos de éxito, líneas 105, 172-176, 187), el prompt del grupo en `capa_estructura_sass/04-prompts-v0.md` §5
+  (líneas 186-219) y el aviso «Solo un administrador puede cambiar esto.» del marco
+  (`v0/configuracion/components/estructura/configuracion/configuracion-marco.tsx:84`; prompt §4, líneas 159-161).
+- Diseño de referencia, no normativo (manda la Spec): `capa_estructura_sass/01-diseno-construccion.md` §7.1, §9.6, §9.8,
+  §13.1 («errores del núcleo tal como vienen»).
+- Specs hermanas medidas: `01-spec-RF-35.md` (crea `src/rutas/configuracion-plan.tsx` con `notFound()` y las dos páginas
+  de nicho; su S2: cada bloque llena su módulo de `src/rutas/`), `01-spec-RF-38.md` (crea `ConfiguracionMarco` con
+  `seccionActiva` y `puedeEditar`, C4-C5, y suma `api.account()` y `api.billingProfile()` al SDK, §2), `01-spec-RF-36.md`
+  (bloque 2, crea `src/comun/`), `01-spec-RF-42.md` (reutiliza `api.plans()`), `01-spec-INT-1.md` (C4: Plan dentro del
+  marco); de #22, `01-spec-RF-24.md` §2 y §8 y `01-spec-RF-22.md` §8. Grep `→ #27` en las specs de otras tareas: sin
+  resultados.
 - **Código medido (FA-48), 06-dic-2026:** `capa_estructura_sass/src/` no existe (lo crea el bloque 1);
-  `capabase_core/src/client.ts` no tiene ningún método de `account`, `plans` ni `account/payments` (Grep: solo
-  `jobs/:id/cancel`, línea 141); las nueve rutas sí están en `rutas.ts` y `handler.ts:178,207-224`; los tipos `Cuenta`,
-  `Plan`, `CobroHistorial` y `PerfilFacturacion` ya salen por `@capabase/core/client` (`client-types.ts:1` re-exporta
-  `types.ts`); `InicioCobro` vive en `capabase_core/src/cobro/proveedor.ts:15` y no se re-exporta.
+  `capabase_core/src/client.ts` no tiene métodos de `account`, `plans` ni `account/payments` (el único `cancel` es
+  `jobs/:id/cancel`, línea 141) y su `request` siempre lee JSON (línea 64), por lo que la factura PDF necesita otra
+  lectura; `GET plans` responde hoy `{ items }` (`handler.ts:178`); los tipos `Cuenta`, `Plan`, `CobroHistorial` y
+  `PerfilFacturacion` salen por `@capabase/core/client` (`client-types.ts` re-exporta `types.ts`); `InicioCobro` vive en
+  `capabase_core/src/cobro/proveedor.ts:15` y no se re-exporta; los dos nichos ya montan un `Toaster` de `sonner`
+  (genérico `app/layout.tsx:27`; jurídico `components/providers.tsx`) y tienen el script `typecheck`.
 
 ## 3. Alcance
 **SÍ**
-- SDK `@capabase/core/client`: un método por endpoint de RF-39 que falte (`account`, `plans`, `subscribe`, `changePlan`,
-  `cancelPlan`, `resumePlan`, `payments`, descargar la factura de un cobro, `billingProfile`) y el tipo de la respuesta de
-  contratar. Si un bloque anterior ya agregó uno con el mismo endpoint, se reutiliza (FA-125).
+- SDK `@capabase/core/client`: `api.payments()`, `api.subscribe(planId)`, `api.changePlan(planId)`, `api.cancelPlan()`,
+  `api.resumePlan()`, la descarga de la factura de un cobro (resuelve con un `Blob`) y el tipo de la respuesta de
+  contratar. `api.account()`, `api.billingProfile()` (bloque 4) y `api.plans()` (bloque 2, con `diasPrueba`) se reutilizan
+  tal como estén; solo se crean si faltan (FA-125).
 - Componentes por props en el paquete, adaptados de `v0/plan`: tarjeta del plan actual, uso del plan, selector de planes,
-  diálogos de contratar, cambiar y cancelar, historial de cobros y aviso de vuelta del pago (más sus etiquetas de estado).
-- Un contenedor `/configuracion/plan` que lee `GET account`, `GET plans`, `GET account/payments` y
-  `GET account/billing-profile` por el SDK y llama a las mutaciones; después de cada mutación correcta vuelve a leer
-  `GET account` (el servidor decide, la pantalla muestra).
+  diálogos de contratar, cambiar y cancelar, historial de cobros, aviso de vuelta del pago y sus etiquetas de estado.
+- Un contenedor que lee `GET auth/me`, `GET pack`, `GET account`, `GET plans` y, solo para el admin,
+  `GET account/payments` y `GET account/billing-profile`, y llama a las mutaciones; después de cada mutación correcta vuelve
+  a leer `GET account` (el servidor decide, la pantalla muestra).
+- La pantalla va dentro del marco de Configuración de RF-38 con «Plan» como sección activa, con la nota «Solo un
+  administrador puede cambiar esto.» para quien no es admin y con las mismas entradas extra del menú que el nicho pasa a las
+  demás secciones (Respuestas RF-39 · P1 y RF-38 · P2).
 - Qué abre cada botón según el estado (demo-plan.tsx:53-59): con la cuenta en `prueba` o `suspendida`, «Elegir este plan»
   abre el diálogo de contratar y «Contactar» (plan sin precio) contrata directo y muestra las instrucciones; con `activa` o
-  `pago_pendiente`, el botón de cualquier plan abre el diálogo de cambiar plan.
-- «Cancelar plan» solo con `activa` o `pago_pendiente` sin cancelación pendiente; «Reanudar plan» con cancelación pendiente
-  (plan-actual.tsx:62-77).
+  `pago_pendiente`, el botón de cualquier plan abre el diálogo de cambiar plan. En `prueba` y `suspendida` ninguna tarjeta
+  es «Tu plan» (Respuesta RF-39 · P3).
+- «Cancelar plan» solo con `activa` o `pago_pendiente` sin cancelación pendiente; «Reanudar plan» con cancelación
+  pendiente (plan-actual.tsx:62-77).
 - Estados de carga, vacío y error de cada lectura, con «Reintentar» (estados-lista.tsx); cada acción con su botón
   deshabilitado y el gerundio en vuelo, y el mensaje del núcleo tal como llega si falla.
-- Vista de una persona que no es admin (rol `editor` o `lector`, o sesión de soporte con rol efectivo lector): plan y uso,
-  aviso «Solo un administrador puede cambiar esto», sin acciones ni historial y sin llamar a las rutas solo de admin (S4).
-- La ruta `/configuracion/plan` de cada nicho muestra el contenedor del paquete.
-- Textos de la pantalla sin «¡», sin nombres de modelos o proveedores de IA y sin código simulado del v0 (`lib/mock.ts`,
-  `esperar`, temporizadores, el interruptor «Simular fallo»).
+- Vista de una persona que no es admin (rol `editor` o `lector`; la sesión de soporte es `lector`, `types.ts:528`): plan y
+  uso con la nota del marco, sin selector, acciones ni historial, y sin llamar a las rutas solo de admin (Respuesta
+  RF-39 · P1).
+- El módulo `src/rutas/configuracion-plan.tsx` muestra la pantalla (RF-35 S2); la página `/configuracion/plan` de cada
+  nicho la importa del paquete pasando solo valores del nicho, los mismos que pasa su página `/configuracion/perfil`
+  (Respuesta INT-1 · P1).
+- Colores solo con las variables permitidas: nada de `--destructive-foreground`, `--warning-foreground`,
+  `--success-foreground`, `--popover`, `--accent` ni `--secondary`; texto sobre `--primary` con `text-primary-foreground` y
+  sobre `--destructive` con `text-background` (Respuesta RF-34 · P1).
+- Lo compartido va a una sola ubicación: `useAccion`, el botón con gerundio y las piezas comunes en `src/comun/`; los
+  formatos en `src/lib/formato.ts`. Lo que ya dejó un bloque anterior se reutiliza sin cambiar su API; lo que falta se crea
+  ahí (Respuesta INT-1 · P3).
+- Textos de la pantalla sin «¡», sin nombres de modelos o proveedores de IA, sin términos de rubro y sin código simulado
+  del v0 (`lib/mock.ts`, `esperar`, temporizadores, el interruptor «Simular fallo»).
 
 **NO**
-- El marco de Configuración (título, subnavegación, sección Empresa con el formulario de datos de facturación, Equipo):
-  RF-38, bloque 4 de esta tanda (Spec §1.9). Desde aquí solo se enlaza a `/configuracion/empresa` y `/configuracion/equipo`.
-- `transpilePackages`, `@source`, `matcher`, `package.json`, `pnpm-workspace.yaml` y la configuración de pruebas del
-  paquete: RF-34 y RF-35, bloque 1 de esta tanda (Spec §1.9). Si falta algo de eso, se anota como pendiente, no se toca aquí.
-- `<FranjaCuenta/>` y la franja «No pudimos cobrar tu plan · Actualizar medio de pago»: RF-40, bloque 6 (Spec §1.9).
+- El marco de Configuración en sí (título, subnavegación, nota de solo admin, entradas extra), la sección Empresa con el
+  formulario de datos de facturación y Equipo: RF-38, bloque 4 de esta tanda (Spec §1.9). Aquí solo se usa el marco y se
+  enlaza a `/configuracion/empresa` y `/configuracion/equipo`.
+- `transpilePackages`, `@source`, `matcher`, la redirección a `/entrar?volver=<ruta>` (Respuesta RF-35 · P1), cualquier
+  `package.json`, `pnpm-workspace.yaml`, el lockfile y la configuración de pruebas del paquete con jsdom y Testing
+  Library: RF-34 y RF-35, bloque 1 de esta tanda (Spec §1.9; Respuesta INT-1 · P2). Si falta algo de eso, se anota como
+  pendiente; no se toca aquí.
+- `<FranjaCuenta/>`, la franja de `pago_pendiente` que enlaza a Plan y la franja de cuota: RF-40, bloque 6 (Spec §1.9;
+  Respuestas RF-39 · P2 y RF-40 · P1).
+- «Actualizar medio de pago» (botón de la tarjeta y de la alerta de suspensión) y la alerta `ultimoErrorPago` del v0
+  (plan-actual.tsx:65-74, 108-125): van a un issue de seguimiento del núcleo (Respuesta RF-39 · P2).
 - La página pública `/precios` aunque reutilice el selector de planes: RF-42, bloque 8 (Spec §1.9).
-- La comprobación de 375 px sin desborde y el `grep` de términos de rubro de todo el paquete: RF-34, bloque 1, y la
-  integración (Spec §1.9; plan §4 «Tanda C, sale con»).
-- El botón «Actualizar medio de pago» y la alerta `ultimoErrorPago` del v0 (plan-actual.tsx:65-74, 108-125): no hay
-  endpoint ni campo en `GET account` (§8, P2).
+- `diasPrueba` en `GET plans` y su método del SDK: RF-36, bloque 2 (Respuesta RF-36 · P2). Este bloque no lo muestra.
+- La comprobación de 375 px sin desborde y el `grep` de términos de rubro de todo el paquete: RF-34 y la integración (Spec
+  §1.9; plan §4 «Tanda C, sale con»). Aquí el grep cubre solo los archivos del bloque (C30).
 - Mostrar el plan próximo (`planProximo`) en la tarjeta: el v0 no lo dibuja.
 - Cambios en `capabase_core/src/api/**`, `engine/**`, `cobro/**`, `cuentas/**` o `plataforma/**`: las rutas ya existen.
-  Si una respuesta no sirve a la pantalla, se anota como pendiente; no se cambia el núcleo en este bloque.
-- `capabase_core/docs/CONTRATO-UI.md`: lo pide el diseño §14, no la Spec.
-- Dependencias nuevas.
+  Si una respuesta no sirve a la pantalla, se anota como pendiente.
+- `capabase_core/docs/CONTRATO-UI.md`: lo pide el diseño §14, no RF-39.
+- Las demás páginas de los nichos y las primitivas de `src/ui/` salvo lo que dice §4. Dependencias nuevas.
 
 ## 4. Archivos a tocar
-Las carpetas del paquete (`src/componentes/`, `src/contenedores/`, `src/lib/`) siguen a la recepción; si
-`01-spec-RF-34.md` fija otras, estas filas se corrigen antes de construir el bloque (S1).
-
 | Ruta | Acción | Qué |
 |---|---|---|
 | `capabase_core/src/client.ts` | modificar | métodos del SDK de §3 que falten y el tipo de la respuesta de contratar |
-| `capabase_core/test/client-plan.test.ts` | crear | C1–C3 (fetch simulado) |
+| `capabase_core/test/client-plan.test.ts` | crear | C1–C3 (`fetch` simulado) |
 | `capa_estructura_sass/src/componentes/plan/plan-actual.tsx` | crear | tarjeta del plan actual (desde v0) |
 | `capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx` | crear | barras de uso (desde v0) |
 | `capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx` | crear | tarjetas de planes (desde v0) |
@@ -101,37 +132,37 @@ Las carpetas del paquete (`src/componentes/`, `src/contenedores/`, `src/lib/`) s
 | `capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx` | crear | diálogo de cancelar (desde v0) |
 | `capa_estructura_sass/src/componentes/plan/historial-de-cobros.tsx` | crear | tabla y tarjetas de cobros (desde v0) |
 | `capa_estructura_sass/src/componentes/plan/aviso-vuelta-pago.tsx` | crear | aviso de `?pago=` (desde v0) |
-| `capa_estructura_sass/src/componentes/plan/etiquetas.ts` | crear | etiquetas y clases de estado (desde v0) |
+| `capa_estructura_sass/src/componentes/plan/etiquetas.ts` | crear | etiquetas y clases de estado (desde v0, con los colores de C31) |
 | `capa_estructura_sass/src/componentes/plan/index.ts` | crear | exportaciones del grupo |
-| `capa_estructura_sass/src/contenedores/configuracion-plan.tsx` | crear | contenedor con el SDK |
-| `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` | crear | C4–C26 (SDK, `sonner` y `next/navigation` simulados) |
-| `capa_estructura_sass/src/componentes/comun/alerta.tsx` | crear | solo si el bloque 1 no lo creó; si existe, no se toca |
-| `capa_estructura_sass/src/componentes/comun/boton-accion.tsx` | crear | solo si el bloque 1 no lo creó; si existe, no se toca |
-| `capa_estructura_sass/src/componentes/comun/use-accion.ts` | crear | solo si el bloque 1 no lo creó; si existe, no se toca |
-| `capa_estructura_sass/src/componentes/comun/estados-lista.tsx` | crear | solo si el bloque 1 no lo creó; si existe, no se toca |
-| `capa_estructura_sass/src/lib/formato.ts` | crear | `formatoCLP`, `formatoFecha`, `formatoNumero`; solo si el bloque 1 no lo creó |
-| `capa_estructura_sass/src/ui/progress.tsx` | crear | primitiva de barra con variables CSS; solo si el bloque 1 no la creó |
-| `capa_estructura_sass/src/ui/skeleton.tsx` | crear | primitiva de carga con variables CSS; solo si el bloque 1 no la creó |
-| `capausuario_nicho_generico/app/(app)/configuracion/plan/page.tsx` | crear | muestra el contenedor del paquete (si el bloque 1 ya la dejó apuntando a él, no se toca) |
-| `capausuario_nicho_juridico/app/(app)/configuracion/plan/page.tsx` | crear | igual que el genérico |
+| `capa_estructura_sass/src/contenedores/configuracion-plan.tsx` | crear | contenedor con el SDK, dentro de `ConfiguracionMarco` |
+| `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` | crear | C4–C28 (jsdom; SDK, `sonner` y `next/navigation` simulados) |
+| `capa_estructura_sass/src/rutas/configuracion-plan.tsx` | modificar | (lo crea el bloque 1 con `notFound()`) muestra la pantalla de Plan |
+| `capa_estructura_sass/src/comun/use-accion.ts` | modificar | lo crea el bloque 2: se reutiliza; solo se suma lo que falte, sin cambiar lo existente |
+| `capa_estructura_sass/src/comun/piezas.tsx` | modificar | lo crea el bloque 2 (`BotonAccion`, `MensajeError`): se reutiliza; solo se suma lo que falte |
+| `capa_estructura_sass/src/comun/alerta.tsx` | crear | `Alerta` con tono, título y acciones (v0 `comun/alerta.tsx`), solo si `src/comun/` no la tiene |
+| `capa_estructura_sass/src/comun/estados-lista.tsx` | crear | `EstadoVacio` y `EstadoError` con «Reintentar» (v0), solo si `src/comun/` no los tiene |
+| `capa_estructura_sass/src/lib/formato.ts` | modificar | (lo crea un bloque anterior) suma `formatoCLP`, `formatoFecha` y `formatoNumero` de v0 si faltan; si no existe, se crea |
+| `capa_estructura_sass/src/ui/progress.tsx` | modificar | solo si le falta cómo dar el color del indicador (v0 `indicatorClassName`), sin otra variable de color |
+| `capausuario_nicho_generico/app/(app)/configuracion/plan/page.tsx` | modificar | solo si su página `/configuracion/perfil` pasa valores del nicho a la pantalla: esta pasa los mismos |
+| `capausuario_nicho_juridico/app/(app)/configuracion/plan/page.tsx` | modificar | igual que el genérico |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 27`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Datos de prueba comunes** (inventados): plan `inicial` «Inicial» (precio `""`, 30 trabajos, 3 personas), `basico`
-«Básico» (`"19000"`, 60, 3), `profesional` «Profesional» (`"49000"`, 150, 10), `empresa` «Empresa» (`"190000"`, 1000,
-50), todos visibles; `periodoFin` = `"2027-01-05T15:00:00.000Z"`; producto «Producto Prueba» (`api.pack()` simulado);
-perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Prueba SpA», `11.111.111-1`, «Servicios»,
-«Calle Falsa 123», «Santiago», `facturas@ejemplo.cl`). Salvo que el criterio diga otra cosa, la sesión es de rol `admin`.
+**Datos de prueba comunes** (inventados): plan `inicial` «Inicial» (precio `""`, 30 trabajos, 3 personas, orden 1),
+`basico` «Básico» (`"19000"`, 60, 3, orden 2), `profesional` «Profesional» (`"49000"`, 150, 10, orden 3), `empresa`
+«Empresa» (`"190000"`, 1000, 50, orden 4), todos visibles; `periodoFin` = `"2027-01-05T15:00:00.000Z"`; producto «Producto
+Prueba» (`api.pack()` simulado); perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Prueba SpA»,
+`11.111.111-1`, «Servicios», «Calle Falsa 123», «Santiago», `facturas@ejemplo.cl`). Salvo que el criterio diga otra cosa,
+`api.me()` resuelve una persona «Persona Prueba» con `role: "admin"` y sin `soporte`.
 
 **SDK** (`capabase_core/test/client-plan.test.ts`, `fetch` simulado con `vi.stubGlobal`):
-- **C1** · Dado `fetch` que responde 200 con `{ "items": [<plan profesional>] }` a `GET /api/plans`, `{ "items": [] }` a
-  `GET /api/account/payments` y un objeto a `GET /api/account` y `GET /api/account/billing-profile` · Cuando se llaman
-  `api.account()`, `api.plans()`, `api.payments()` y `api.billingProfile()` · Entonces cada uno hace un solo `fetch` con
-  método `GET` a esa ruta con `credentials: "same-origin"`, `api.plans()` y `api.payments()` resuelven con el arreglo de
-  `items` y los otros dos con el objeto recibido
+- **C1** · Dado `fetch` que responde 200 con `{ "items": [<cobro>] }` a `GET /api/account/payments` y con un objeto a
+  `GET /api/account`, `GET /api/plans` y `GET /api/account/billing-profile` · Cuando se llaman `api.account()`,
+  `api.plans()`, `api.payments()` y `api.billingProfile()` · Entonces cada uno hace un solo `fetch` a esa ruta, con método
+  `GET` (o sin método) y `credentials: "same-origin"`, y `api.payments()` resuelve con el arreglo de `items`
   · **Verifica:** `capabase_core/test/client-plan.test.ts` › «C1 · lecturas del plan»
 - **C2** · Dado `fetch` que responde 200 · Cuando se llaman `api.subscribe("profesional")`, `api.changePlan("empresa")`,
   `api.cancelPlan()` y `api.resumePlan()` · Entonces hacen `POST` a `/api/account/subscribe` con cuerpo
@@ -143,20 +174,23 @@ perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Pr
 - **C3** · Dado `fetch` que a `GET /api/account/payments/cob_1/invoice` responde 200 con un PDF (`Content-Type:
   application/pdf`) y a `GET /api/account/payments/cob_2/invoice` responde 404 `{"error":"El cobro no tiene factura"}` ·
   Cuando se pide la factura de `cob_1` y la de `cob_2` con el método del SDK · Entonces la primera resuelve con un `Blob`
-  y la segunda rechaza con `ApiError` de `status` 404 y `message` «El cobro no tiene factura»
+  de tipo `application/pdf` y la segunda rechaza con `ApiError` de `status` 404 y `message` «El cobro no tiene factura»
   · **Verifica:** `capabase_core/test/client-plan.test.ts` › «C3 · factura de un cobro»
 
-**Pantalla** (`capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx`, con `@capabase/core/client`, `sonner` y
-`next/navigation` simulados; la fecha se muestra en `es-CL`):
+**Pantalla** (`capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx`, entorno jsdom con Testing Library, con
+`@capabase/core/client`, `sonner` y `next/navigation` simulados; la fecha se muestra en `es-CL`):
 - **C4** · Dado `GET account` con `estado: "activa"`, plan Profesional, `periodoFin`, `cancelarAlFinal: false`, uso 12
   trabajos y 4 personas, límites 150 y 10 · Cuando se abre la pantalla · Entonces muestra «Tu plan de Producto Prueba»,
   «Profesional», la insignia «Activo», «$49.000», «al mes», «Próximo cobro el 5 de enero de 2027», «Uso del plan»,
-  «Trabajos este mes» con «12 de 150», «Personas» con «4 de 10» y el botón «Cancelar plan»
+  «Trabajos este mes» con «12 de 150», «Personas» con «4 de 10» y el botón «Cancelar plan»; no hay botón «Cambiar plan» en
+  la tarjeta (el cambio se hace desde el selector, demo-plan.tsx:53-59)
   · **Verifica:** test › «C4 · cuenta activa»
 - **C5** · Dado `estado: "prueba"`, plan Profesional, `pruebaDiasRestantes: 5` · Cuando se abre la pantalla · Entonces
-  muestra la insignia «Prueba» y «Te quedan 5 días de prueba», no muestra «Cancelar plan» ni «Reanudar plan», y en el
-  selector la tarjeta Profesional tiene «Elegir este plan» (ninguna tarjeta tiene el botón «Tu plan»)
-  · **Verifica:** test › «C5 · cuenta en prueba»
+  muestra la insignia «Prueba» y «Te quedan 5 días de prueba», no muestra «Cancelar plan» ni «Reanudar plan», la tarjeta
+  Profesional del selector tiene «Elegir este plan» y ninguna tarjeta tiene la insignia ni el botón «Tu plan»; con
+  `estado: "suspendida"` y plan Profesional, tampoco hay «Tu plan» y Profesional tiene «Elegir este plan»
+  · **Respuesta:** issue.md §Respuestas RF-39 · P3
+  · **Verifica:** test › «C5 · prueba y suspendida sin Tu plan»
 - **C6** · Dado uso de 120 trabajos con límite 150 · Cuando se abre la pantalla · Entonces se lee «Estás cerca del límite
   de tu plan.»; y dado uso de 150 con límite 150, se lee «Llegaste al límite de trabajos del mes. Cambia de plan o espera
   al próximo período.»
@@ -211,7 +245,9 @@ perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Pr
   · **Verifica:** test › «C15 · error al cambiar»
 - **C16** · Dado `estado: "pago_pendiente"`, plan Profesional, `periodoFin` · Cuando se abre la pantalla y hace clic en
   «Elegir este plan» de Empresa · Entonces la tarjeta muestra la insignia «Pago pendiente», «Período actual hasta el 5 de
-  enero de 2027» y «Cancelar plan»; el clic abre «Cambiar al plan Empresa» y no el diálogo de contratar
+  enero de 2027» y «Cancelar plan», sin un botón «Actualizar medio de pago»; el clic abre «Cambiar al plan Empresa» y no el
+  diálogo de contratar
+  · **Respuesta:** issue.md §Respuestas RF-39 · P2
   · **Verifica:** test › «C16 · pago pendiente»
 - **C17** · Dado `estado: "activa"` y `api.cancelPlan` que resuelve, con la segunda lectura de `GET account` igual pero
   `cancelarAlFinal: true` · Cuando hace clic en «Cancelar plan», luego en «Cancelar plan» del diálogo · Entonces el
@@ -230,6 +266,7 @@ perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Pr
   insignia «Suspendido», «Tu cuenta está suspendida» y «Suspendimos tu cuenta porque no pudimos cobrar tu plan. Actualiza
   tu medio de pago para reactivarla; mientras tanto puedes ver y exportar tus datos.»; no hay botón «Actualizar medio de
   pago» ni «Cancelar plan»
+  · **Respuesta:** issue.md §Respuestas RF-39 · P2
   · **Verifica:** test › «C19 · cuenta suspendida»
 - **C20** · Dado `GET account/payments` con `{ id: "cob_1", fecha: "2026-12-01", periodo: "2026-12", monto: "49000",
   estado: "pagado", folio: "F-100" }` y `{ id: "cob_2", fecha: "2026-11-01", periodo: "2026-11", monto: "49000", estado:
@@ -237,10 +274,10 @@ perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Pr
   «2026-12», «$49.000», «Pagado», «F-100», «Rechazado» y «Sin factura»; el botón «Descargar factura» aparece para `cob_1`
   y no para `cob_2`
   · **Verifica:** test › «C20 · historial de cobros»
-- **C21** · Dado el historial de C20 y la descarga del SDK que rechaza con `ApiError(404, "El cobro no tiene factura")` ·
-  Cuando hace clic en «Descargar factura» de `cob_1` · Entonces en vuelo el botón dice «Descargando…» y está
-  deshabilitado, el SDK pide la factura de `"cob_1"`, y al rechazar se lee «El cobro no tiene factura» en esa fila y el
-  botón vuelve a «Descargar factura»
+- **C21** · Dado el historial de C20 y la descarga del SDK pendiente · Cuando hace clic en «Descargar factura» de `cob_1` ·
+  Entonces en vuelo el botón dice «Descargando…» y está deshabilitado y el SDK pide la factura de `"cob_1"`; si resuelve con
+  un `Blob`, `URL.createObjectURL` (simulado) recibe ese `Blob`; si rechaza con `ApiError(404, "El cobro no tiene
+  factura")`, se lee «El cobro no tiene factura» en esa fila; en los dos casos el botón vuelve a «Descargar factura»
   · **Verifica:** test › «C21 · descargar factura»
 - **C22** · Dado `GET account/payments` vacío · Cuando se abre la pantalla · Entonces se leen «Aún no hay cobros» y «Cuando
   contrates un plan, aquí verás cada cobro y podrás descargar sus facturas.»
@@ -255,26 +292,58 @@ perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Pr
   `pago=error` un `role="alert"` dice «No se pudo completar el pago. Intenta de nuevo o usa otro medio de pago.»; sin
   `pago` no aparece ninguno de los dos
   · **Verifica:** test › «C24 · vuelta de la página de pago»
-- **C25** · Dado una sesión con rol `lector` y `estado: "activa"` · Cuando se abre la pantalla · Entonces se leen
-  «Profesional», «Uso del plan» y «Solo un administrador puede cambiar esto»; no aparecen «Elegir este plan»,
-  «Contactar», «Cancelar plan», «Reanudar plan» ni «Historial de cobros»; `api.payments`, `api.billingProfile` y la
-  descarga de facturas no se llaman
+- **C25** · Dado `api.me()` con `role: "lector"` y `soporte: { operador: "Operador Prueba", hasta: <fecha> }`, y en otro caso
+  con `role: "editor"` sin `soporte`, ambos con `estado: "activa"` · Cuando se abre la pantalla · Entonces se leen
+  «Profesional», «Uso del plan» y una nota `role="note"` con «Solo un administrador puede cambiar esto.»; no aparecen
+  «Planes de Producto Prueba», «Elegir este plan», «Contactar», «Cancelar plan», «Reanudar plan» ni «Historial de
+  cobros»; `api.payments`, `api.billingProfile` y la descarga de facturas no se llaman
+  · **Respuesta:** issue.md §Respuestas RF-39 · P1
   · **Verifica:** test › «C25 · persona que no es admin»
 - **C26** · Dado `GET account` con `plan: null` y `limites: null` · Cuando se abre la pantalla · Entonces la pantalla se
   dibuja sin lanzar un error y no muestra «Uso del plan»
   · **Verifica:** test › «C26 · cuenta sin plan en el catálogo»
+- **C27** · Dado la sesión de admin y las entradas extra del menú de Configuración que fija RF-38 para los valores del
+  nicho, con una entrada «Documentos» → `/configuracion/documentos` · Cuando se abre la pantalla · Entonces se ve el
+  encabezado «Configuración», el enlace «Plan» con `href="/configuracion/plan"` es el único con `aria-current="page"`, el
+  menú tiene un enlace «Documentos» con `href="/configuracion/documentos"` y no hay nota «Solo un administrador puede
+  cambiar esto.»
+  · **Respuesta:** issue.md §Respuestas RF-38 · P2 y RF-39 · P1
+  · **Verifica:** test › «C27 · dentro del marco de Configuración»
+- **C28** · Dado el `default` de `capa_estructura_sass/src/rutas/configuracion-plan.tsx` y el SDK con promesas pendientes ·
+  Cuando se dibuja en la prueba · Entonces no llama a `notFound()` y hay un `role="status"` con nombre «Cargando tu plan»
+  · **Verifica:** test › «C28 · módulo de ruta de Plan»
 
-**Montaje y textos** (comandos; no son vitest porque miden archivos y el build):
-- **C27** · Dado el bloque construido · Cuando se corre `grep -l "@capabase/estructura" "capausuario_nicho_generico/app/(app)/configuracion/plan/page.tsx" "capausuario_nicho_juridico/app/(app)/configuracion/plan/page.tsx"` ·
-  Entonces imprime las dos rutas; y `pnpm --filter capausuario_nicho_generico typecheck` y
-  `pnpm --filter capausuario_nicho_juridico typecheck` terminan con código 0
-  · **Verifica:** los tres comandos y su salida
-- **C28** · Dado el bloque construido · Cuando se corren `grep -rn --exclude-dir=.fabrica "¡" capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores/configuracion-plan.tsx`,
-  `grep -rniE --exclude-dir=.fabrica "openai|anthropic|claude|gemini|gpt|mistral" capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores/configuracion-plan.tsx` y
-  `grep -rnE --exclude-dir=.fabrica "lib/mock|esperar\(|setTimeout|Simular fallo" --exclude='*.test.tsx' capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores` ·
-  Entonces los tres no imprimen nada (código de salida 1)
-  · **Verifica:** los tres comandos (RN-06 y RF-34 «nunca se copia lo simulado»)
-- **C29** · Dado el bloque construido · Cuando se corren `pnpm --filter @capabase/core test` y
+**Montaje, textos y reglas del paquete** (comandos; no son vitest porque miden archivos y el build):
+- **C29** · Dado el bloque construido · Cuando se corren
+  `grep -l "@capabase/estructura" "capausuario_nicho_generico/app/(app)/configuracion/plan/page.tsx" "capausuario_nicho_juridico/app/(app)/configuracion/plan/page.tsx"`,
+  `pnpm --filter capausuario_nicho_generico typecheck` y `pnpm --filter capausuario_nicho_juridico typecheck` ·
+  Entonces el `grep` imprime las dos rutas, los dos typecheck terminan con código 0, y en cada nicho la página de Plan pasa
+  a la pantalla del paquete los mismos valores del nicho (mismo nombre de prop y mismo valor) que su página
+  `app/(app)/configuracion/perfil/page.tsx`, o ninguno si esa no pasa ninguno
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1
+  · **Verifica:** los tres comandos y la lectura de las cuatro páginas
+- **C30** · Dado el bloque construido · Cuando se corren
+  `grep -rn --exclude-dir=.fabrica "¡" capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores/configuracion-plan.tsx`,
+  `grep -rniE --exclude-dir=.fabrica "openai|anthropic|claude|gemini|gpt|mistral" capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores/configuracion-plan.tsx`,
+  `grep -rnE --exclude-dir=.fabrica --exclude='*.test.tsx' "lib/mock|esperar\(|setTimeout|Simular fallo" capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores/configuracion-plan.tsx capa_estructura_sass/src/rutas/configuracion-plan.tsx` y
+  `grep -rniE --exclude-dir=.fabrica "notar|escritura|abogad|jur[ií]dic|compraventa|inmobiliari|m[ée]dic|paciente" capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores/configuracion-plan.tsx` ·
+  Entonces los cuatro no imprimen nada (código de salida 1)
+  · **Verifica:** los cuatro comandos (RN-06, RF-34 «nunca se copia lo simulado», ADR-045)
+- **C31** · Dado el bloque construido · Cuando se corre
+  `grep -rnE --exclude-dir=.fabrica "(destructive|warning|success)-foreground|(bg|text|border|ring)-(popover|accent|secondary)\b|(bg|text|border)-(white|black)\b|#[0-9a-fA-F]{3,8}\b" capa_estructura_sass/src/componentes/plan capa_estructura_sass/src/contenedores/configuracion-plan.tsx` ·
+  Entonces no imprime nada (código de salida 1), y las líneas que este bloque agregue en `capa_estructura_sass/src/comun/`
+  tampoco tienen esas clases (el auditor pasa el mismo patrón por esas líneas del diff). Hoy, sobre
+  `capa_estructura_sass/v0/plan/components/estructura`, el mismo patrón encuentra las tres clases de `etiquetas.ts:12-14`
+  (`text-success-foreground`, `text-warning-foreground`, `text-destructive-foreground`): el v0 se adapta
+  · **Respuesta:** issue.md §Respuestas RF-34 · P1
+  · **Verifica:** el comando y su salida vacía
+- **C32** · Dado el bloque construido · Cuando se corre
+  `grep -rnE --exclude-dir=.fabrica --exclude='*.test.ts' --exclude='*.test.tsx' "(function|const) (useAccion|BotonAccion|formatoCLP|formatoFecha|formatoNumero)\b" capa_estructura_sass/src` ·
+  Entonces cada uno de los cinco nombres aparece en una sola línea; las de `useAccion` y `BotonAccion` están en archivos de
+  `capa_estructura_sass/src/comun/` y las de los tres formatos en `capa_estructura_sass/src/lib/formato.ts`
+  · **Respuesta:** issue.md §Respuestas INT-1 · P3
+  · **Verifica:** el comando y su salida
+- **C33** · Dado el bloque construido · Cuando se corren `pnpm --filter @capabase/core test` y
   `pnpm --filter @capabase/estructura test` · Entonces ambos terminan con código 0 (incluida la prueba del jurídico del
   núcleo, skill `reglas-proyecto` «revisor-codigo»)
   · **Verifica:** los dos comandos
@@ -286,48 +355,53 @@ perfil completo = los seis campos de `PerfilFacturacion` con texto («Empresa Pr
   (`cobro/cambios.ts:85,93,102`). Por eso cada acción pasa por un clic de confirmación en un diálogo (ADR-010) y las
   pruebas simulan el SDK: nunca una llamada real ni a Mercado Pago.
 - **Riesgo de seguridad:** el rol lo decide el servidor (403 «Tu rol no permite esta acción» en las rutas de admin,
-  `engine/capabase.ts:437-439`); ocultar acciones a quien no es admin es solo presentación. Ningún dato de tarjeta pasa por
-  la pantalla (RN-03): contratar redirige a la URL que entrega el núcleo.
-- **Nivel esperado del bloque: medio** (más de 400 líneas de código, `frenos.limite_lineas_riesgo`). Ninguna ruta de §4 está
-  en la lista alta (`capabase_core/src/client.ts` no está en `riesgo.reglas_proyecto`). Lo subiría a **alto** tocar
-  `capabase_core/src/api/**`, `engine/**`, `cobro/**`, `plataforma/**`, `cuentas/**`, cualquier `package.json`, el
-  lockfile, `next.config.ts` o `middleware.ts`. La tanda completa sale **alta** por el bloque 1 (RF-35) y nunca entra sola.
-- **S1** · La estructura del paquete (`src/ui/`, `src/componentes/comun/`, `src/lib/`, las exportaciones del paquete y su
-  configuración de vitest con jsdom y Testing Library) la deja el bloque 1 (Spec §1.9 RF-34; recepción «Archivos
-  probables»: «ui, componentes, contenedores»). Si `01-spec-RF-34.md` fija otras carpetas, se corrigen las filas de §4 antes
-  de construir, como hizo `.fabrica/tareas/22/01-spec-RF-24.md` S1.
+  `engine/capabase.ts:437-439`; `handler.ts:215,219`); ocultar acciones a quien no es admin es solo presentación. Ningún
+  dato de tarjeta pasa por la pantalla (RN-03): contratar redirige a la URL que entrega el núcleo.
+- **Nivel esperado del bloque: medio** (más de `frenos.limite_lineas_riesgo` líneas de código). Ninguna ruta de §4 está en
+  la lista alta: `capabase_core/src/client.ts` no está en `riesgo.reglas_proyecto` ni bajo `engine/**`, `auth/**` o
+  `api/**`, y las páginas de nicho no son `app/api/**`. Lo subiría a **alto** tocar `capabase_core/src/api/**`,
+  `engine/**`, `auth/**`, `cobro/**`, cualquier `package.json`, el lockfile, `next.config.ts` o `middleware.ts`. La tanda
+  completa sale **alta** por el bloque 1 (RF-35) y nunca entra sola.
+- **S1** · El bloque 1 deja el paquete con `src/ui/` (incluidas `badge`, `button`, `dialog`, `progress`, `skeleton` y
+  `table`, `01-spec-RF-34.md` §4), `src/rutas/configuracion-plan.tsx` y las dos páginas de nicho (`01-spec-RF-35.md` §4),
+  y las pruebas del paquete con jsdom, `@testing-library/react` y `@testing-library/user-event` (Respuesta INT-1 · P2). El
+  bloque 2 deja `src/comun/use-accion.ts` y `src/comun/piezas.tsx` (`01-spec-RF-36.md` §4) y el bloque 4
+  `ConfiguracionMarco`, `api.account()` y `api.billingProfile()` (`01-spec-RF-38.md` §2 y §4). Si al construir un nombre o
+  una ruta de esas specs cambió (las specs de la tanda se rehacen con las Respuestas), se usa el que dejó el bloque
+  anterior y las filas de §4 se corrigen antes de construir.
 - **S2** · Los componentes importan con rutas relativas del paquete (no el alias `@/` del v0, que en un paquete transpilado
-  resuelve contra la app) y las primitivas de `src/ui/` usan solo las variables CSS de RF-34.
-- **S3** · Con la cuenta en `prueba` o `suspendida` no se marca ninguna tarjeta como «Tu plan» (C5): el núcleo permite
-  contratar el plan actual en esos estados (`cobro/contratar.ts:38-41`, Respuestas RF-20 · P1 y P3 de #22). Si se marcara,
-  el plan de prueba no se podría contratar. Pregunta P3.
-- **S4** · Quien no es admin ve plan y uso con el aviso del marco de Configuración del v0 (`04-prompts-v0.md` líneas 159-161)
-  y no se llaman las rutas solo de admin (`api/handler.ts:214-224`, `engine/capabase.ts:472-507`). Pregunta P1.
-- **S5** · `perfilCompleto` = los seis campos de `GET account/billing-profile` con texto tras quitar espacios, la misma regla
+  resuelve contra la app).
+- **S3** · `perfilCompleto` = los seis campos de `GET account/billing-profile` con texto tras quitar espacios, la misma regla
   de `exigirPerfilCompleto` (`cuentas/facturacion.ts:12,54`). El servidor igual responde 400 si faltan (C12).
-- **S6** · `tieneFactura` del v0 = el cobro trae `folio` (`cobro/historial.ts:24`; `.fabrica/tareas/22/01-spec-RF-22.md` §8).
-- **S7** · El botón «Cambiar plan» de la tarjeta del v0 no se muestra: `onAbrirCambiarPlan` es opcional
+- **S4** · `tieneFactura` del v0 = el cobro trae `folio` (`cobro/historial.ts:24`; `01-spec-RF-22.md` §8 de #22).
+- **S5** · El botón «Cambiar plan» de la tarjeta del v0 no se muestra: `onAbrirCambiarPlan` es opcional
   (plan-actual.tsx:43-44) y el cambio se hace desde el selector, que abre el diálogo con el plan elegido (demo-plan.tsx:53-59).
-- **S8** · Los avisos de éxito (C13, C17, C18) salen de la composición del v0 (demo-plan.tsx:105, 172-176, 187); los de
+- **S6** · Los avisos de éxito (C13, C17, C18) salen de la composición del v0 (demo-plan.tsx:105, 172-176, 187); los de
   contactar y descargar factura del demo no entran porque el resultado ya se ve en pantalla (instrucciones o descarga).
-- **S9** · Los textos de `trabajos` del v0 («Trabajos este mes», «trabajos al mes») se dejan tal cual: «trabajo» es el
-  nombre del núcleo en Spec RF-12, no un término de rubro.
+- **S7** · Los textos de `trabajos` del v0 («Trabajos este mes», «trabajos al mes») se dejan tal cual: «trabajo» es el
+  nombre del núcleo en Spec RF-12, no un término de rubro (y así lo usa Respuesta RF-40 · P1).
+- **S8** · El texto de suspensión por impago (C19) es el del v0 (`plan-actual.tsx:17-18`) aunque nombre «Actualiza tu medio
+  de pago» sin un botón en esta tanda: Respuesta RF-39 · P2 deja fuera solo la acción. Ver §7 P1.
+- **S9** · El contenedor lee `?pago=` con `useSearchParams`; el módulo de ruta lo envuelve en `Suspense` para que
+  `next build` no falle al prerenderizar (Next 15). El `default` del módulo es un componente síncrono para poder dibujarlo
+  en la prueba (C28).
+- **S10** · Los avisos de `sonner` del paquete se ven por el `Toaster` que ya monta cada nicho (genérico `app/layout.tsx:27`;
+  jurídico `components/providers.tsx`), con una sola copia de `sonner` en el workspace; si quedaran dos copias, los avisos
+  no se verían y se anota como pendiente para INT-1 (no se suma un `Toaster` aquí).
 - **Aviso a la integración (INT-1):** `?pago=confirmando` llega desde `GET cobro/:proveedor/vuelta` (303 a
-  `/configuracion/plan?pago=confirmando`, `handler.ts:141`); los enlaces a `/configuracion/empresa` y
-  `/configuracion/equipo` dependen de RF-38 (bloque 4).
+  `/configuracion/plan?pago=confirmando`, `handler.ts:141`), y con la sesión vencida pasa por `/entrar?volver=` (Respuesta
+  RF-35 · P1, bloque 1). Este bloque ya dibuja Plan dentro de `ConfiguracionMarco` con «Plan» activa, que es lo que mide
+  `01-spec-INT-1.md` C4: INT-1 no necesita volver a tocar `src/rutas/configuracion-plan.tsx` para eso.
 
 ## 7. Preguntas abiertas
-- P1 · Una persona que no es admin (o la sesión de soporte), ¿ve en Plan solo la tarjeta y el uso con «Solo un
-  administrador puede cambiar esto», sin selector ni historial (S4)? · **Bloquea:** no (S4) · **Se resuelve con:** Spec
-  RF-39 y RF-38 (no dicen qué ve cada rol en Plan); respuesta de smorales-ia.
-- P2 · Con la cuenta en `pago_pendiente` o `suspendida (impago)`, ¿qué hace «Actualizar medio de pago» (franja de RF-11 y
-  botón del v0)? No hay endpoint para eso ni campo `ultimoErrorPago` en `GET account`; hoy se deja fuera · **Bloquea:**
-  no · **Se resuelve con:** Spec RF-39 y RF-23; respuesta de smorales-ia (si se quiere, es una RF nueva del núcleo).
-- P3 · En `prueba` y `suspendida`, ¿el selector deja contratar también el plan de la cuenta, sin marcarlo «Tu plan» (S3)?
-  · **Bloquea:** no (S3) · **Se resuelve con:** Spec RF-39 y Respuestas RF-20 · P1 y P3 de #22; respuesta de smorales-ia.
+- P1 · Con la cuenta suspendida por impago, ¿se mantiene el texto del v0 «… Actualiza tu medio de pago para reactivarla;
+  mientras tanto puedes ver y exportar tus datos.» aunque la pantalla no tenga todavía ese botón (S8)? · **Bloquea:** no
+  (se deja el texto del v0; cambiarlo solo cambia C19) · **Se resuelve con:** Respuesta RF-39 · P2 (deja fuera la acción,
+  no dice el texto) y `v0/plan/components/estructura/plan/plan-actual.tsx:17-18`; respuesta de smorales-ia.
 
 ## 8. Fuera de la Spec
 - «Actualizar medio de pago» y la alerta «No pudimos cobrar tu plan: {motivo}» del v0 (plan-actual.tsx:65-74, 120-124;
-  `04-prompts-v0.md` línea 195-196): RF-39 no los lista y el núcleo no tiene ruta ni campo (P2).
+  `04-prompts-v0.md` líneas 195-196): RF-39 no los lista y el núcleo no tiene ruta ni campo; van a un issue de
+  seguimiento del núcleo (Respuesta RF-39 · P2).
 - Mostrar el plan próximo tras un cambio: `GET account` lo trae (`planProximo`) pero el v0 no lo dibuja.
-- Agregar las rutas al contrato `capabase_core/docs/CONTRATO-UI.md`: lo pide el diseño §14, no la Spec.
+- Agregar las rutas al contrato `capabase_core/docs/CONTRATO-UI.md`: lo pide el diseño §14, no RF-39.

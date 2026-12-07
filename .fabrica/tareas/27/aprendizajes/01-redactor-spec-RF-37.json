@@ -3,31 +3,29 @@
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
   "issue": 27,
-  "fecha": "2026-12-06T23:30:00Z",
+  "fecha": "2026-12-07T00:30:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-31…RF-39, RN-06", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-06, §1.8 RF-31/RF-32, §1.9", "util": "si" },
-      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§2, §11, §13, §14", "util": "si" },
-      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "§1 prompt base, §3 grupo bienvenida", "util": "si" },
-      { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/", "util": "si" },
-      { "ruta": "capabase_core/src/bienvenida/estado.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-34…RF-37", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "§3, §4, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "seccion": "§3, §4 (src/comun)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "seccion": "§3 primitivas y variables", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "seccion": "§3 Unión, §4", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/comun/", "util": "si" },
       { "ruta": "capabase_core/src/client.ts", "util": "si" },
-      { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "seccion": "§8 Fuera de la Spec", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "parcial" }
+      { "ruta": "capabase_core/src/types.ts", "seccion": "User, Session", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, frenos", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Cómo sabe la interfaz que es «la primera vez que entra el admin» (RF-37)?",
-        "donde_busco": ["Spec §1.9 RF-37", "capa_estructura_sass/01-diseno-construccion.md §11", "capabase_core/src/bienvenida/estado.ts", "capa_estructura_sass/v0/bienvenida"],
-        "respuesta_hallada_en": "Ninguna fuente lo dice; supuesto con User.lastLoginAt (solo lo escribe login, engine/capabase.ts:402-404) y una marca en localStorage"
-      },
-      {
-        "pregunta": "¿La interfaz puede saber si el pack tiene documentos de muestra antes de llamar a sample-job?",
-        "donde_busco": ["capabase_core/src/types.ts PackInfo", "Spec RF-32"],
-        "respuesta_hallada_en": "No: types.ts:265-269 «No sale en PackInfo»; la Spec RF-32 resuelve con el 404"
+        "pregunta": "¿Qué texto reemplaza a «Hiciste tu primer {jobNoun}» (v0 asistente-bienvenida.tsx:108)?",
+        "donde_busco": [".fabrica/tareas/27/issue.md §Respuestas RF-37 · P2", "capa_estructura_sass/v0/bienvenida"],
+        "respuesta_hallada_en": "Ninguna fuente lo nombra; se aplica la regla de la respuesta (mismo cambio que «Primer {jobNoun}» → «Tu {jobNoun} inicial») como S1 y P1 no bloqueante"
       }
     ]
   },
@@ -35,71 +33,73 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-37 pide el asistente «la primera vez que entra el admin» y ni la Spec ni la API de RF-31 dicen cómo se reconoce esa primera vez.",
-      "sintoma": "La spec de RF-37 tuvo que suponer lastLoginAt ausente + marca en localStorage (S1, P1).",
-      "causa_raiz": "Spec §1.9 RF-37 nombra el momento sin regla; GET onboarding no trae un campo para ello (#22 lo dejó Fuera de la Spec).",
-      "firma": "spec/bienvenida-primera-vez",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-37", "RF-31"],
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 138 },
-        { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "linea": 254, "extracto": "Mostrar el asistente solo «la primera vez que entra el admin» (RF-37): la API de RF-31 no trae un campo que lo diga." }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Los textos de la v0 de bienvenida usan «Primer {jobNoun}» y «Crear un {jobNoun}»: con «operación» (jurídico) salen con error de género.",
-      "causa_raiz": "PackBranding.jobNoun no trae género y la v0 escribe artículo y adjetivo masculinos fijos.",
+      "resumen": "La respuesta RF-37 · P2 fija tres textos sin género pero la v0 tiene un cuarto con «primer {jobNoun}» («Hiciste tu primer {jobNoun}») que no nombra.",
+      "sintoma": "La spec reescrita aplica la regla de la respuesta («Hiciste tu {jobNoun} inicial») como supuesto S1 y deja P1 no bloqueante.",
+      "causa_raiz": "La pregunta P2 de la spec anterior listó 3 de los 5 lugares de la v0 que ponen artículo o adjetivo con género delante de {jobNoun}.",
       "firma": "ui/jobnoun-genero",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RN-06", "RF-37"],
       "evidencia": [
-        { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/asistente-bienvenida.tsx", "linea": 84, "extracto": "const etiquetas = [\"Empresa\", \"Equipo\", `Primer ${jobNoun}`, \"Listo\"]" },
-        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 305, "extracto": "jobNoun: { singular: \"operación\", plural: \"operaciones\" }" }
+        { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/asistente-bienvenida.tsx", "linea": 108, "extracto": "texto: `Hiciste tu primer ${jobNoun}`" },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 32 }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "grep -rnE 'Primer \\$\\{|un \\$\\{jobNoun' capa_estructura_sass/src",
+      "propuesta_verificacion": "grep -rniE --exclude='*.test.*' '\\b(un|una|el|la|primer|primera)\\s+\\$?\\{[^}]*jobNoun' capa_estructura_sass/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Al listar en una pregunta los textos afectados por un patrón, contar todas las coincidencias con Grep y nombrarlas todas, para que la respuesta las cubra.",
+      "sintoma": "La P2 anterior nombró 3 textos; Grep del patrón sobre la v0 da 5 líneas y una quedó sin respuesta.",
+      "causa_raiz": "La pregunta se redactó desde la lectura y no desde la salida literal de la búsqueda (FA-02).",
+      "solucion": "En una pregunta de patrón, pegar la lista de la salida de Grep (archivo:línea) y preguntar por la regla, no por cada texto.",
+      "firma": "spec/pregunta-patron-incompleta",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/tanda.md", "linea": 48 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En la reescritura con respuestas de una tanda, las specs hermanas (RF-35, RF-36, INT-1) aún traen sus nombres previos a las respuestas; la spec que depende de ellas cita nombres que pueden cambiar.",
+      "sintoma": "RF-37 reutiliza src/comun/piezas.tsx, use-accion.ts y roles.ts de 01-spec-RF-36.md §4 y la unión de 01-spec-INT-1.md §4, ambas sin reescribir todavía.",
+      "causa_raiz": "Las specs de la tanda se rehacen por separado y sin orden fijo tras las respuestas (DF-047).",
+      "solucion": "Rehacer primero las specs de los bloques que fijan nombres compartidos (base y el primer bloque que crea src/comun) y después las demás, o que INT-1 se reescriba al final verificando los nombres.",
+      "firma": "factory/tanda-orden-specs",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 106 },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 53 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
       "tipo": "decision_de_producto_pendiente",
       "resumen": "La v0 muestra un paso «Omitido» en la lista de bienvenida, pero RF-31 cuenta el equipo omitido como hecho y la API no los distingue.",
       "firma": "spec/bienvenida-omitido",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-31", "RF-37"],
       "evidencia": [
-        { "ruta": "capabase_core/src/bienvenida/estado.ts", "linea": 75, "extracto": "const equipo = !!b.equipoHecho || !!b.equipoOmitido || (await equipoPorDatos(store, orgId));" },
+        { "ruta": "capabase_core/src/bienvenida/estado.ts", "linea": 75 },
         { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/lista-bienvenida.tsx", "linea": 178 }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "leccion",
-      "resumen": "En una tanda, las specs de bloques posteriores dependen de nombres y rutas que fija la spec base aún no escrita (paquete, primitivas, montaje).",
-      "sintoma": "RF-37 tuvo que listar src/ui/* y src/comun/* como «crear solo si falta» y dejar el contrato de montaje como P5 para INT-1.",
-      "causa_raiz": "El director lanza las specs de una tanda en paralelo o sin orden; la del bloque base (RF-34/RF-35) define rutas que las demás necesitan en §4.",
-      "solucion": "Escribir primero la spec del bloque base y pasarla como hermana a las demás, o que la recepción fije la estructura de carpetas del paquete.",
-      "firma": "factory/tanda-orden-specs",
-      "alcance": "factory",
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/27/tanda.md", "linea": 24, "extracto": "| RF-34 | 1 | falta | — |" }
-      ],
-      "destino_sugerido": "ampliar_regla",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "inferida"
     }
   ]
 }

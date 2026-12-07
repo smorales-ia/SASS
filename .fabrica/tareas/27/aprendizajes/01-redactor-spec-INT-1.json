@@ -3,13 +3,14 @@
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
   "issue": 27,
-  "fecha": "2026-12-07T00:30:00Z",
+  "fecha": "2026-12-07T02:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9, RF-34…RF-42", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 (líneas 131-144)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/tanda.md", "util": "parcial" },
       { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
       { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "util": "si" },
       { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "util": "si" },
@@ -19,17 +20,15 @@
       { "ruta": ".fabrica/tareas/27/01-spec-RF-40.md", "util": "si" },
       { "ruta": ".fabrica/tareas/27/01-spec-RF-41.md", "util": "si" },
       { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/18/01-spec-INT-1.md", "seccion": "cabecera y §1-§2 (forma de una INT-1)", "util": "parcial" },
-      { "ruta": "capabase_core/src/client.ts", "util": "si" },
-      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding, PackInfo, EstadoCuenta, MotivoSuspension", "util": "si" },
-      { "ruta": "capausuario_nicho_generico/middleware.ts", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" }
+      { "ruta": "capabase_core/src/client.ts", "seccion": "invite, updateSettings y literales de C14", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "líneas 62-65", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "línea 141", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Cómo recibe una ruta común re-exportada (RF-35) los valores propios de cada nicho, como el inicio y el nuevo trabajo?",
-        "donde_busco": ["Spec §1.9 RF-35", "capabase_core/src/types.ts PackBranding y PackInfo", "01-spec-RF-35.md S2", "01-spec-RF-37.md P5"],
-        "respuesta_hallada_en": "En ninguna fuente: PackInfo no los trae; la spec INT-1 los hace pasar por la página del nicho (S3) y pregunta P1 sin bloqueo"
+        "pregunta": "¿Quién dibuja el marco de Configuración alrededor de Plan: el layout del nicho (RF-38) o el contenedor de Plan (RF-39 · C27)?",
+        "donde_busco": ["01-spec-RF-38.md §3 y §6", "01-spec-RF-39.md §3 y C27", "issue.md §Respuestas RF-38 · P2"],
+        "respuesta_hallada_en": "RF-39 §3 NO deja el marco a RF-38; INT-1 sigue a RF-38 (C4) y deja P1 para corregir RF-39 · C27 antes del bloque 5"
       }
     ]
   },
@@ -37,19 +36,19 @@
     {
       "id": "redactor-spec-01",
       "tipo": "regla_contradictoria",
-      "resumen": "Las specs de la tanda C se contradicen sobre el archivo de página del nicho: RF-35 C5 exige re-export literal, RF-36 C27 y RF-38 C31 exigen otros textos",
-      "sintoma": "Un mismo archivo no puede ser `export { default } from \"@capabase/estructura/rutas/<módulo>\"` y a la vez contener \"/dashboard\" (RF-36 C27) o \"@capabase/estructura/configuracion\" (RF-38 C31); el test de RF-35 C5 queda en el bloque 1 cerrado y pondrá en rojo el bloque 2 o el 4.",
-      "causa_raiz": "Cada spec de la tanda se escribió en paralelo; RF-35 fijó el contrato de montaje (S2) y RF-36, RF-37 y RF-38 no lo leyeron o lo reinterpretaron para pasar valores del nicho.",
-      "solucion": "INT-1 escribe sus criterios de navegación sin depender de la forma del archivo (regla de ruta y especificadores resueltos con exports) y deja P1 con una propuesta de lectura de RF-35 C5 y RF-38 C31.",
-      "prevencion": "En la fase specs de una tanda, la spec del bloque base fija el contrato de montaje con los valores por nicho, y cada spec posterior cita ese criterio antes de crear o cambiar un archivo de página.",
-      "firma": "spec/tanda-contrato-de-montaje",
+      "resumen": "Al rehacer las specs de una tanda con las Respuestas, dos specs hermanas quedaron con contratos opuestos: RF-38 pone el marco de Configuración en el layout del nicho y RF-39 · C27 lo exige dentro de su contenedor",
+      "sintoma": "Construidas las dos, /configuracion/plan mostraría dos encabezados «Configuración» y dos menús; RF-39 §2 cita props de ConfiguracionMarco (seccionActiva, puedeEditar) que la RF-38 rehecha ya no tiene.",
+      "causa_raiz": "Las specs se rehicieron en paralelo y RF-39 leyó la versión previa de RF-38; ninguna fase cruza las specs rehechas entre sí antes de la INT-1.",
+      "solucion": "INT-1 · C4 exige un solo marco (el del layout) y §7 P1 propone corregir RF-39 · C27 antes de construir el bloque 5.",
+      "prevencion": "Tras rehacer las specs de una tanda con Respuestas, la INT-1 (o el director) cruza cada componente que una spec crea con las specs que lo usan, comparando nombres de props y quién lo monta.",
+      "firma": "spec/tanda-respec-contratos-cruzados",
       "alcance": "factory",
       "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-35", "RF-36", "RF-38"],
+      "reglas_relacionadas": ["RF-38", "RF-39"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 164 },
-        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 297 },
-        { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "linea": 298 }
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "linea": 416 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 305 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 51 }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
@@ -59,43 +58,38 @@
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "leccion",
-      "resumen": "Las uniones entre bloques de una tanda (marco alrededor de Plan, bienvenida en su punto de montaje) quedan sin dueño: cada spec se las deja a la otra",
-      "sintoma": "RF-38 NO deja la sección Plan a RF-39 y RF-39 NO deja el marco a RF-38; RF-35 deja src/rutas/bienvenida.tsx y src/marco/lista-bienvenida.tsx vacíos y RF-37 no los lista en su §4; RF-39 no lista src/rutas/configuracion-plan.tsx.",
-      "causa_raiz": "El NO de cada spec cita al hermano por la pantalla, no por el archivo que une las dos piezas.",
-      "solucion": "INT-1 toma esas uniones como «lo mínimo para unir» (§4) con criterios C4 y C5.",
-      "prevencion": "Al cerrar la fase specs, cruzar cada punto de montaje del bloque base con el §4 de las specs posteriores: el que nadie modifica es trabajo de INT-1.",
-      "firma": "spec/tanda-union-sin-dueno",
+      "tipo": "regla_contradictoria",
+      "resumen": "Dos specs hermanas crean la misma función pura en dos carpetas: destinoTrasEntrar en src/comun/volver.ts (RF-35) y en src/acceso/destino.ts (RF-36), contra la Respuesta INT-1 · P3 de una sola ubicación",
+      "sintoma": "El revisor de código vería duplicación y una de las dos reglas de redirección podría divergir de la otra (RF-35 · C14 prueba más casos que RF-36 · C11).",
+      "causa_raiz": "La Respuesta RF-35 · P1 la reparten dos bloques (el middleware y Entrar) y cada spec la definió en su propio bloque.",
+      "solucion": "INT-1 · C13 exige una sola definición y la fila de §4 hace que src/acceso/destino.ts la re-exporte; §7 P2 propone corregir RF-36 antes del bloque 2.",
+      "prevencion": "Cuando una Respuesta toca dos bloques, la spec del primero crea la pieza y la del segundo la cita por ruta en su §2 en vez de crearla.",
+      "firma": "spec/tanda-pieza-duplicada-entre-bloques",
       "alcance": "factory",
-      "reglas_relacionadas": ["RF-35", "RF-37", "RF-38", "RF-39"],
+      "reglas_relacionadas": ["RF-35", "RF-36"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "linea": 65 },
-        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 72 },
-        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 229 }
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 112 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 187 }
       ],
       "destino_sugerido": "bitacora",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Spec RF-35 dice que los nichos re-exportan las rutas comunes, pero RF-38 mueve la privacidad actual de cada nicho (distinta en cada uno) a una ruta común",
-      "sintoma": "La página /configuracion/privacidad no puede ser un re-export puro si muestra el contenido propio de cada nicho; tampoco /bienvenida y /entrar sin los valores de inicio de cada nicho, que PackInfo no trae.",
-      "causa_raiz": "La Spec §1.9 no dice cómo una ruta común recibe lo propio de un nicho.",
-      "solucion": "INT-1 acepta las dos formas en sus criterios y pregunta P1 sin bloqueo.",
-      "firma": "spec/ruta-comun-con-datos-del-nicho",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-35", "RF-36", "RF-37", "RF-38"],
+      "tipo": "regla_aplicada",
+      "resumen": "Respuestas aplicadas en la INT-1: INT-1 · P2 sacó package.json y el lockfile del §4 (jsdom lo suma RF-34) y RF-35 · P1 cambió la matriz del middleware a /entrar?volver= con un criterio de vuelta extremo a extremo",
+      "firma": "spec/respuestas-mandan-int-1",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 136 },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 139 },
-        { "ruta": "capabase_core/src/types.ts", "linea": 245 }
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 24 },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 52 }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "ninguno",
       "verificable_con_codigo": false,
-      "severidad": "media",
+      "severidad": "baja",
       "confianza": "medida"
     }
   ]
