@@ -2,8 +2,8 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -91,6 +91,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-07T01:16:38.249Z",
       "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T01:17:50.771Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/9 «acceso»: empieza",
+      "fecha": "2026-12-07T01:17:50.793Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
     }
   ],
   "tanda": {
@@ -107,7 +119,7 @@
       "RF-42",
       "INT-1"
     ],
-    "bloque_actual": 1,
+    "bloque_actual": 2,
     "bloques": [
       {
         "k": 1,
@@ -117,8 +129,8 @@
           "RF-35"
         ],
         "base": true,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -237,12 +249,46 @@
           "RF-36"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/acceso/acceso-marco.tsx",
+          "capa_estructura_sass/src/acceso/componentes.test.tsx",
+          "capa_estructura_sass/src/acceso/destino.ts",
+          "capa_estructura_sass/src/acceso/estado-verificacion.tsx",
+          "capa_estructura_sass/src/acceso/form-crear-cuenta.tsx",
+          "capa_estructura_sass/src/acceso/form-entrar.tsx",
+          "capa_estructura_sass/src/acceso/form-olvide.tsx",
+          "capa_estructura_sass/src/acceso/form-restablecer.tsx",
+          "capa_estructura_sass/src/acceso/index.ts",
+          "capa_estructura_sass/src/acceso/paginas.test.tsx",
+          "capa_estructura_sass/src/acceso/paginas.tsx",
+          "capa_estructura_sass/src/acceso/partes.tsx",
+          "capa_estructura_sass/src/acceso/rutas.test.tsx",
+          "capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/roles.ts",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/rutas/acceso.tsx",
+          "capa_estructura_sass/src/rutas/crear-cuenta.tsx",
+          "capa_estructura_sass/src/rutas/entrar.tsx",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/client-acceso.test.ts",
+          "capabase_core/test/planes-dias-prueba.test.ts",
+          "capabase_core/test/planes.test.ts",
+          "capausuario_nicho_generico/app/acceso/[...ruta]/page.tsx",
+          "capausuario_nicho_generico/app/crear-cuenta/page.tsx",
+          "capausuario_nicho_generico/app/entrar/page.tsx",
+          "capausuario_nicho_juridico/app/acceso/[...ruta]/page.tsx",
+          "capausuario_nicho_juridico/app/crear-cuenta/page.tsx",
+          "capausuario_nicho_juridico/app/entrar/page.tsx"
+        ]
       },
       {
         "k": 3,

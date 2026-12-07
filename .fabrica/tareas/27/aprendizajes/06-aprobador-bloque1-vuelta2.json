@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T01:20:00Z",
+  "paso": "aprobacion-bloque-1",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-34 C1-C21 · RF-35 C1-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Vuelta 2 · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 1 listo en la vuelta 2: el pendiente [probador-rojo] de la vuelta 1 se resolvió en la etapa 2 sin tocar el candado del constructor y el gate quedó verde.",
+      "sintoma": "Vuelta 1 con lint rojo por un `any` en dos tests del candado; vuelta 2 con gate ok en el sha b0f9ab3 y los cuatro revisores en aprobado (solo bajas).",
+      "solucion": "Prefijo [probador-rojo] en el pendiente: el director relanzó solo la etapa 2 para ese cast y el constructor no tocó código.",
+      "prevencion": "Mantener el prefijo [probador-rojo] para defectos de tests del candado que no contradicen la Spec.",
+      "firma": "factory/pendiente-probador-rojo-resuelve-test-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/04-gate.json", "comando": "git diff --name-only b0f9ab3 HEAD", "extracto": "solo archivos de .fabrica/tareas/27/ cambiaron después del sha del gate" },
+        { "ruta": "capa_estructura_sass", "comando": "pnpm --filter @capabase/estructura test", "extracto": "Test Files 4 passed (4) · Tests 21 passed (21)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Entre el bloque 1 y el 2 las portadas enlazan a /entrar y /crear-cuenta, que dan 404 hasta RF-36; lo pide RF-35 C15/C16 y queda como deuda baja para la integración.",
+      "sintoma": "rev-codigo y rev-ux lo marcan como baja: en la rama no se puede entrar desde la interfaz hasta que el bloque 2 construya las pantallas.",
+      "solucion": "Sin pendiente en este bloque; la tanda va en un solo PR, así que no se despliega en este estado intermedio. INT-1 debe comprobar que /entrar y /crear-cuenta ya no responden 404.",
+      "firma": "spec/tanda-hueco-entre-bloques",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "extracto": "llevan a rutas que responden 404 hasta que RF-36 construya las pantallas (bloque 2)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
