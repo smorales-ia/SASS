@@ -55,7 +55,11 @@ describe("RF-35 · montaje en el nicho genérico", () => {
   });
 
   it("C2 · transpilePackages", async () => {
-    const cfg = (await import("./next.config")).default as Record<string, any>;
+    const cfg = (await import("./next.config")).default as unknown as {
+      transpilePackages: string[];
+      serverExternalPackages: string[];
+      experimental: unknown;
+    };
     expect([...cfg.transpilePackages].sort()).toEqual(["@capabase/core", "@capabase/estructura"]);
     expect(cfg.serverExternalPackages).toEqual(["pdfkit", "unpdf", "exceljs", "mammoth", "docx", "docxtemplater", "pizzip", "pg"]);
     expect(cfg.experimental).toEqual({ serverActions: { bodySizeLimit: "30mb" } });

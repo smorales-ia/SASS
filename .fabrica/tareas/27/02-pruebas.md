@@ -52,3 +52,10 @@
 - `capausuario_nicho_juridico/montaje.test.ts`
 - `capausuario_nicho_juridico/middleware.test.ts`
 - `scripts/nuevo-nicho.test.mjs`
+
+## Vuelta 2 (pendientes del aprobador)
+- `capausuario_nicho_generico/montaje.test.ts` y `capausuario_nicho_juridico/montaje.test.ts`: el cast `as Record<string, any>` de C2 pasa a `as unknown as { transpilePackages: string[]; serverExternalPackages: string[]; experimental: unknown }`. Las aserciones no cambian.
+- `pnpm --filter capausuario_nicho_generico exec eslint .` y el del jurídico: sin salida (sin errores).
+- `pnpm --filter capausuario_nicho_<generico|juridico> exec vitest run montaje.test.ts`: 7 pasados / 0 fallidos en cada uno.
+- `pnpm typecheck`: sin errores en los dos `montaje.test.ts`.
+- Candado sin cambios: los mismos archivos de arriba.
