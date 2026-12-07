@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "5c3cc5155dec3438c3fe56c3ebb8174bdada932d",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: Already up to date (pnpm 9.15.9, Done)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 871/871 pasan: capabase_core 701, capa_estructura_sass 144, capausuario_nicho_generico 11, capausuario_nicho_juridico 15" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pasan, 0 fallan, 26 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). 11 avisos de tamaño de agentes (.claude/agents/*.md de 61-62 líneas, máximo 60): van al resumen, no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha e0eda7ea98033e9a); 113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: Done en los nichos genérico y jurídico, sin errores" }
+  ],
+  "fecha": "2026-12-07T06:05:00Z"
+}

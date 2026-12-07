@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-07T06:05:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-135, FA-137, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos del job gate", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "bloque 6/9, RF-40", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}
