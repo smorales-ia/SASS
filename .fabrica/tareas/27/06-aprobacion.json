@@ -1,9 +1,0 @@
-{
-  "decision": "otra_vuelta",
-  "vuelta": 1,
-  "pendientes": [
-    "[probador-rojo] capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx:329 — en «C12 · contactar por un plan sin precio» guardar la tarjeta antes del clic y reutilizarla en vuelo (const inicial = tarjetaDe(\"Inicial\"); clic en within(inicial) «Contactar»; within(inicial).getByRole(\"button\", { name: \"Enviando…\" })): con la promesa pendiente el único botón de la tarjeta se llama «Enviando…» (lo que exige RF-39 · C12), así que tarjetaDe (línea 154, busca un único botón «Elegir este plan|Contactar|Tu plan») sube hasta la lista (Básico, Profesional y Empresa con «Elegir este plan») y lanza «No hay tarjeta del plan Inicial»; ningún marcado válido lo satisface. No cambiar lo que el caso afirma (Enviando… deshabilitado, subscribe(\"inicial\") una vez, «Instrucciones de pago» con su texto; error 400 en la tarjeta con «Contactar» habilitado) — verifica: cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx → 25/25, y el gate completo en verde",
-    "[gate] tras el arreglo del test, repetir el gate y correr los cuatro revisores (en la vuelta 1 se omitieron por el gate rojo): el bloque no sale listo sin 05-rev-seguridad, 05-rev-codigo, 05-rev-ux y 05-rev-ui de este bloque — verifica: 04-gate.json ok:true con sha = HEAD de código y los cuatro 05-rev-*.json presentes"
-  ],
-  "descartes": []
-}

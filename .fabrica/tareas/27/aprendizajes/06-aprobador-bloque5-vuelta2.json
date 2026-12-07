@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T05:45:00Z",
+  "paso": "aprobacion-bloque-5",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§5 C1-C33 · §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/lib/formato.ts", "seccion": "formatoCLP", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 5 listo en la vuelta 2: el arreglo [probador-rojo] de C12 solo movió la búsqueda de la tarjeta antes del clic sin tocar lo que afirma; gate verde en el sha probado y cuatro revisores aprobados.",
+      "sintoma": "En la vuelta 1 el caso C12 era imposible de cumplir: tarjetaDe buscaba un único botón «Contactar» en la tarjeta y C12 exige que ese botón pase a «Enviando…».",
+      "causa_raiz": "Un ayudante de test que localiza el contenedor por el texto de un botón deja de encontrarlo cuando el caso cambia ese texto.",
+      "solucion": "Pendiente [probador-rojo] en la vuelta 1; en la vuelta 2 git show 52f049a confirma que solo cambia la referencia a la tarjeta y que las afirmaciones son las mismas.",
+      "prevencion": "Al localizar un contenedor por un rótulo que el propio caso cambia, guardar la referencia antes de la acción.",
+      "firma": "tests/contenedor-por-rotulo-que-cambia",
+      "alcance": "plataforma:testing-library",
+      "reglas_relacionadas": ["RF-39"],
+      "evidencia": [
+        { "comando": "git show 52f049a -- capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "extracto": "const inicial = tarjetaDe(\"Inicial\"); await u.click(within(inicial)...); expect(enVuelo.disabled).toBe(true) sin cambios" },
+        { "comando": "git diff --stat 3f580bb HEAD -- . ':(exclude).fabrica'", "extracto": "sin archivos de código tras el sha probado" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Contactar» (plan sin precio) dispara subscribe con un solo clic, como manda C12 y §3, pero §6 de la spec dice que toda acción pasa por un diálogo de confirmación (ADR-010).",
+      "sintoma": "rev-seguridad (baja) configuracion-plan.tsx:140: el clic avisa por correo a los operadores sin confirmación; el núcleo frena un segundo intento con 409.",
+      "solucion": "No bloquea: C12 es explícito y el código lo cumple. Va a los pendientes del PR para el responsable: decidir si «Contactar» pasa por el diálogo de contratar o si se corrige la frase de §6 de 01-spec-RF-39.md.",
+      "firma": "spec/contactar-sin-confirmacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010", "RF-39"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 366, "extracto": "Por eso cada acción pasa por un clic de confirmación en un diálogo (ADR-010)" },
+        { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "extracto": "contactar(plan) llama api.subscribe(plan.id) con un solo clic en «Contactar», sin diálogo de confirmación" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Deuda baja del bloque 5 para INT-1: esquema https antes de location.assign, mensajeDeError solo para ApiError, revocar el object URL con retardo, esperar la recarga tras reanudar o cancelar, contraste de warning y alto de botones.",
+      "sintoma": "Hallazgos baja de rev-seguridad (configuracion-plan.tsx:142, historial-de-cobros.tsx:38), rev-codigo (client.ts:52, configuracion-plan.tsx:55), rev-ux (configuracion-plan.tsx:164, dialogo-contratar.tsx:83) y rev-ui (uso-del-plan.tsx:20, plan-actual.tsx:118).",
+      "solucion": "Sin pendiente en este bloque; candidatos para el bloque de integración.",
+      "firma": "spec/deuda-baja-plan",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "extracto": "window.location.assign(inicio.url) ... navega a la URL que entrega el núcleo sin comprobar el esquema en el cliente" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
