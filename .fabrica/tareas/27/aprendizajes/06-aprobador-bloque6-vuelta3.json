@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T06:50:00Z",
+  "paso": "aprobacion-bloque-6",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§5 C22", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "seccion": "líneas 48-70", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "seccion": "línea 58", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 6 cierra listo en la vuelta 3: el pendiente [probador-rojo] de la vuelta 2 (una línea de espera en una prueba del bloque 5) bastó; sin código nuevo, gate verde sobre el mismo código y 4 revisores aprobados.",
+      "sintoma": "La vuelta 2 tuvo el gate rojo por una prueba inestable de un bloque cerrado (configuracion-plan.test.tsx). La vuelta 3 la atendió el probador-rojo con un solo waitFor (33fad25); el constructor no cambió código.",
+      "causa_raiz": "abrir() esperaba solo la primera carga (la cuenta) y no la de los planes, que va aparte.",
+      "solucion": "Pendiente con la línea exacta y su verificación (10 corridas seguidas + suite completa). git diff --stat 745fb40 HEAD fuera de .fabrica/ vacío: el gate probó el código final.",
+      "prevencion": "Un pendiente [probador-rojo] que trae la línea exacta, el selector comprobado en la app y una verificación repetida cierra en una vuelta sin pasar por el constructor.",
+      "firma": "factory/pendiente-probador-rojo-con-linea-exacta",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "linea": 148, "extracto": "await waitFor(() => expect(screen.queryByRole(\"status\", { name: \"Cargando planes\" })).toBeNull());" },
+        { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "linea": 58, "extracto": "role=\"status\" aria-label=\"Cargando planes\"" },
+        { "ruta": ".fabrica/tareas/27/04-gate.json", "extracto": "\"ok\": true, \"sha\": \"745fb40…\" · test 1156/1156" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

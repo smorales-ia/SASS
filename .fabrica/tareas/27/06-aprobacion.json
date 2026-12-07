@@ -1,8 +1,0 @@
-{
-  "decision": "otra_vuelta",
-  "vuelta": 2,
-  "pendientes": [
-    "[probador-rojo] capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx:146 — la prueba de RF-39 (bloque 5) tiene una carrera: abrir() espera solo a que desaparezca el status «Cargando tu plan» (la cuenta), pero api.plans() carga aparte (configuracion-plan.tsx:116) y tarjetaDe() (:154) busca las tarjetas en el acto, sin esperar. Agregar en abrir(), después de la espera actual, `await waitFor(() => expect(screen.queryByRole(\"status\", { name: \"Cargando planes\" })).toBeNull())` (el status de selector-de-planes.tsx:58; sirve también para el rol que no es admin y para el caso de planes con error, porque ahí nunca aparece). No cambiar lo que afirma ningún caso ni tocar el código de la app — verifica: 10 corridas seguidas de `TZ=UTC pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx` en capa_estructura_sass, todas 25/25 (hoy, en HEAD 3a780fd, fallan 3 de 7 corridas, cada vez en casos distintos: C5, C8, C9, C11 y C13, con «No hay tarjeta del plan …»), y la suite de capa_estructura_sass 144/144"
-  ],
-  "descartes": []
-}

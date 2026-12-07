@@ -2,8 +2,8 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -391,6 +391,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-07T06:43:32.959Z",
       "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T06:44:38.168Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/9 «consola del operador»: empieza",
+      "fecha": "2026-12-07T06:44:38.185Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
     }
   ],
   "tanda": {
@@ -407,7 +419,7 @@
       "RF-42",
       "INT-1"
     ],
-    "bloque_actual": 6,
+    "bloque_actual": 7,
     "bloques": [
       {
         "k": 1,
@@ -733,8 +745,8 @@
           "RF-40"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -748,6 +760,7 @@
           "capa_estructura_sass/src/comun/estados-lista.tsx",
           "capa_estructura_sass/src/comun/piezas.tsx",
           "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
           "capa_estructura_sass/src/lib/formato.ts",
           "capa_estructura_sass/src/marco/campana-avisos.test.tsx",
           "capa_estructura_sass/src/marco/campana-avisos.tsx",
@@ -770,12 +783,54 @@
           "RF-41"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/package.json",
+          "capa_estructura_sass/src/comun/estados-lista.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/plataforma/acceso-operador.test.tsx",
+          "capa_estructura_sass/src/plataforma/alta-operador.tsx",
+          "capa_estructura_sass/src/plataforma/bitacora-plataforma.tsx",
+          "capa_estructura_sass/src/plataforma/catalogo.test.tsx",
+          "capa_estructura_sass/src/plataforma/codigo-qr.test.tsx",
+          "capa_estructura_sass/src/plataforma/codigo-qr.tsx",
+          "capa_estructura_sass/src/plataforma/comunes.tsx",
+          "capa_estructura_sass/src/plataforma/consola-plataforma.tsx",
+          "capa_estructura_sass/src/plataforma/consola.test.tsx",
+          "capa_estructura_sass/src/plataforma/contenedor.tsx",
+          "capa_estructura_sass/src/plataforma/controlador.test.ts",
+          "capa_estructura_sass/src/plataforma/controlador.ts",
+          "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+          "capa_estructura_sass/src/plataforma/dialogo-accion.tsx",
+          "capa_estructura_sass/src/plataforma/empresas.test.tsx",
+          "capa_estructura_sass/src/plataforma/entrar-operador.tsx",
+          "capa_estructura_sass/src/plataforma/index.ts",
+          "capa_estructura_sass/src/plataforma/insignias.tsx",
+          "capa_estructura_sass/src/plataforma/lista-cobros.tsx",
+          "capa_estructura_sass/src/plataforma/lista-empresas.tsx",
+          "capa_estructura_sass/src/plataforma/lista-envios-avisos.tsx",
+          "capa_estructura_sass/src/plataforma/lista-operadores.tsx",
+          "capa_estructura_sass/src/plataforma/lista-planes.tsx",
+          "capa_estructura_sass/src/plataforma/resumen-plataforma.tsx",
+          "capa_estructura_sass/src/plataforma/secciones.test.ts",
+          "capa_estructura_sass/src/plataforma/secciones.ts",
+          "capa_estructura_sass/src/plataforma/tabla-responsiva.tsx",
+          "capa_estructura_sass/src/rutas/plataforma.test.tsx",
+          "capa_estructura_sass/src/rutas/plataforma.tsx",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/client-types.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-plataforma.test.ts",
+          "capabase_core/test/plataforma-me.test.ts",
+          "pnpm-lock.yaml"
+        ]
       },
       {
         "k": 8,
