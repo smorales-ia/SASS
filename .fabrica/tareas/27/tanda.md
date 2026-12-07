@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 6/9 «avisos y franjas»
+- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 6/9 «avisos y franjas»
 - **Bloques:** 9 · listos 5 · parciales 0 · bloqueados 0 · por hacer 4
 
 ## Bloques
@@ -13,7 +13,7 @@
 | 3 | bienvenida | RF-37 | no | cerrada | listo | 1 | — |
 | 4 | configuración | RF-38 | no | cerrada | listo | 1 | — |
 | 5 | plan y facturación | RF-39 | no | cerrada | listo | 2 | — |
-| 6 | avisos y franjas | RF-40 | no | aprobacion | — | 1 | — |
+| 6 | avisos y franjas | RF-40 | no | construccion | — | 2 | — |
 | 7 | consola del operador | RF-41 | no | spec | — | 0 | — |
 | 8 | precios | RF-42 | no | spec | — | 0 | — |
 | 9 | integración | INT-1 | no | spec | — | 0 | — |

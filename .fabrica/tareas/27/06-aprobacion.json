@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-ux] capa_estructura_sass/src/avisos/pagina-avisos.tsx:58 — el resumen del encabezado dice «Estás al día.» cuando la carga falló (avisos = [], totalNoLeidos = 0) junto a «No pudimos cargar tus avisos»: agregar la rama `error` antes de `totalNoLeidos === 0` (resumen vacío o «No pudimos revisar tus avisos.») y dejar «Estás al día.» solo si la carga terminó bien sin avisos sin leer; sin tocar los tests del candado — verifica: con `api.notifications` rechazado la página no muestra «Estás al día.» (lectura del ternario de :58-64) y `pnpm exec vitest run src/rutas/avisos.test.tsx` en capa_estructura_sass sigue 5/5 (C14 y C15 afirman «Estás al día.» con la carga en verde)"
+  ],
+  "descartes": []
+}
