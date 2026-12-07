@@ -1,0 +1,110 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: .fabrica/tareas/27/estado.json — alto — tanda (varias RF por bloques en un PR): nunca entra sola, la revisa el responsable (T7 · DF-043) · 9 bloques",
+    "script: capa_estructura_sass/package.json — alto — dependencias y scripts (**/package.json)",
+    "script: capabase_core/src/api/handler.ts — alto — API y permisos de todos los SaaS (capabase_core/src/api/**)",
+    "script: capabase_core/src/api/rutas.ts — alto — API y permisos de todos los SaaS (capabase_core/src/api/**)",
+    "script: capabase_core/src/plataforma/cuenta.ts — alto — operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)",
+    "script: capabase_core/src/plataforma/suscripciones.ts — alto — operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)",
+    "script: capausuario_nicho_generico/package.json — alto — dependencias y scripts (**/package.json)",
+    "script: capausuario_nicho_juridico/package.json — alto — dependencias y scripts (**/package.json)",
+    "script: pnpm-lock.yaml — alto — lockfile de dependencias (pnpm-lock.yaml)",
+    "script: pnpm-workspace.yaml — alto — configuración de pnpm (extra) (pnpm-workspace.yaml)",
+    "script: * — medio — más de 400 líneas cambiadas (15382)",
+    "script: capausuario_nicho_generico/components/app/access-card.tsx — medio — borra un archivo",
+    "script: capausuario_nicho_generico/components/app/settings/profile-tab.tsx — medio — borra un archivo",
+    "script: capausuario_nicho_generico/components/app/settings/team-tab.tsx — medio — borra un archivo",
+    "juicio: sin subida (el script ya da alto, el máximo); los motivos de juicio de abajo se suman y ninguno lo baja",
+    "juicio: capausuario_nicho_generico/middleware.ts y capausuario_nicho_juridico/middleware.ts — alto — middleware de autenticación: cambia el destino sin cookie (de / a /entrar?volver=<ruta pedida>) y el matcher (el genérico suma /bienvenida y /avisos; el jurídico deja fuera entrar, crear-cuenta, acceso, precios y plataforma). El script no los marca porque su patrón «middleware.ts» solo calza en la raíz del repo (medido con globARegex). Cubiertos por middleware.test.ts y permisos-integracion.test.ts de cada nicho y por destinoTrasEntrar (src/comun/volver.ts, con volver.test.ts) contra la redirección abierta",
+    "juicio: capausuario_nicho_generico/next.config.ts y capausuario_nicho_juridico/next.config.ts — alto — configuración de Next (transpilePackages suma @capabase/estructura); el patrón «next.config.*» del script tampoco calza fuera de la raíz",
+    "juicio: capa_estructura_sass/tsconfig.json y capa_estructura_sass/vitest.config.ts — alto — paquete nuevo que fija su propio typecheck y su entorno de pruebas (decide qué mide el gate en 206 pruebas); los patrones «tsconfig*.json» y «vitest.config.*» del script solo calzan en la raíz",
+    "juicio: scripts/nuevo-nicho.mjs — alto — reescribe la cookie de sesión del middleware.ts de cada nicho nuevo y su prueba (scripts/nuevo-nicho.test.mjs) no la corre el gate: «pnpm -r test» no incluye la raíz y «test:hooks» solo corre .claude/hooks y scripts/fabrica (cambio que el gate no puede verificar). Sigue copiando un railway.json con --filter capausuario_nicho_generico (ya existía; anotado fuera de alcance en bloques/1/03-construccion.md)",
+    "juicio: capabase_core/src/client.ts — alto — SDK común de todos los nichos con unas 35 llamadas de escritura nuevas (contraseña y sesiones, invitaciones, perfil de facturación, contratar, cambiar, cancelar y reanudar plan, acciones de consola sobre empresas, planes, cobros, factura y operadores); van contra rutas que ya existían en el handler y tienen pruebas en capabase_core/test/client-*.test.ts",
+    "juicio: capabase_core/src/api/handler.ts — alto — ruta nueva «GET plataforma/me» con sesión de operador (rutas.ts la declara con sesión; responde solo nombre y correo; prueba en plataforma-me.test.ts) y «GET plans», pública, ahora entrega diasPrueba (un entero de configuración, no un secreto)",
+    "juicio: capabase_core/test/integracion-consola.test.ts — alto — CE1 FALLA hoy (medido: alcance.mjs verificar 27 --sin-brain): el archivo no está en la §4 de ninguna de las 11 specs. El aprobador del bloque 7 lo descartó como fila administrativa pendiente y nadie la agregó: el auditor puede dar FALLA por CE1",
+    "juicio: descartes de los 9 06-aprobacion.json — sin efecto — ningún hallazgo «alta» descartado; los 4 descartes son «media» con razón medida (bloques 3, 4, 7 y 8)"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": ".fabrica/tareas/27/estado.json",
+        "nivel": "alto",
+        "regla": "tanda (varias RF por bloques en un PR): nunca entra sola, la revisa el responsable (T7 · DF-043) · 9 bloques"
+      },
+      {
+        "archivo": "capa_estructura_sass/package.json",
+        "nivel": "alto",
+        "regla": "dependencias y scripts (**/package.json)"
+      },
+      {
+        "archivo": "capabase_core/src/api/handler.ts",
+        "nivel": "alto",
+        "regla": "API y permisos de todos los SaaS (capabase_core/src/api/**)"
+      },
+      {
+        "archivo": "capabase_core/src/api/rutas.ts",
+        "nivel": "alto",
+        "regla": "API y permisos de todos los SaaS (capabase_core/src/api/**)"
+      },
+      {
+        "archivo": "capabase_core/src/plataforma/cuenta.ts",
+        "nivel": "alto",
+        "regla": "operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)"
+      },
+      {
+        "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+        "nivel": "alto",
+        "regla": "operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)"
+      },
+      {
+        "archivo": "capausuario_nicho_generico/package.json",
+        "nivel": "alto",
+        "regla": "dependencias y scripts (**/package.json)"
+      },
+      {
+        "archivo": "capausuario_nicho_juridico/package.json",
+        "nivel": "alto",
+        "regla": "dependencias y scripts (**/package.json)"
+      },
+      {
+        "archivo": "pnpm-lock.yaml",
+        "nivel": "alto",
+        "regla": "lockfile de dependencias (pnpm-lock.yaml)"
+      },
+      {
+        "archivo": "pnpm-workspace.yaml",
+        "nivel": "alto",
+        "regla": "configuración de pnpm (extra) (pnpm-workspace.yaml)"
+      },
+      {
+        "archivo": "*",
+        "nivel": "medio",
+        "regla": "más de 400 líneas cambiadas (15382)"
+      },
+      {
+        "archivo": "capausuario_nicho_generico/components/app/access-card.tsx",
+        "nivel": "medio",
+        "regla": "borra un archivo"
+      },
+      {
+        "archivo": "capausuario_nicho_generico/components/app/settings/profile-tab.tsx",
+        "nivel": "medio",
+        "regla": "borra un archivo"
+      },
+      {
+        "archivo": "capausuario_nicho_generico/components/app/settings/team-tab.tsx",
+        "nivel": "medio",
+        "regla": "borra un archivo"
+      }
+    ],
+    "lineas": 15382,
+    "lineas_fabrica": 19018,
+    "lineas_tests": 9462,
+    "archivos": 487,
+    "confirmacion": null
+  }
+}
