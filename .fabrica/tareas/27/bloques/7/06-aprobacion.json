@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/test/integracion-consola.test.ts:1 — el archivo está en el diff (conteos 28→29, 22→23, 44→46 por GET plataforma/me) y no figura en la §4 de ninguna spec de la tanda: CE1 lo marca (medido: `node scripts/fabrica/alcance.mjs verificar 27 --sin-brain` → «CE1 FALLA · … capabase_core/test/integracion-consola.test.ts»)",
+      "razon": "La regla no aplica al constructor ni al código del bloque: el cambio es el que pidió el aprobador en la vuelta 1 como [probador-rojo], es correcto y necesario para RF-41 · C40 (gate 5b32f9c verde, núcleo 708/708) y lo hizo el probador-rojo (6cabccd). Lo que falta es una fila administrativa en la §4 de 01-spec-RF-41.md (y en el 01-spec.md compuesto), que solo escribe el director o el redactor-spec; otra vuelta del constructor no lo arregla. Queda para el director, antes de la auditoría de la tanda: sumar `capabase_core/test/integracion-consola.test.ts | modificar | conteos de rutas plataforma/ con plataforma/me (C40)` — verifica: `node scripts/fabrica/alcance.mjs verificar 27 --sin-brain` da CE1 OK."
+    }
+  ]
+}

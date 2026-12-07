@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T11:55:00Z",
+  "paso": "aprobacion-bloque-7",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril · CE1", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "seccion": "tanda.bloques[7] · historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-41 C39, C40", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" },
+      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "verificar · CE1 (unión de las §4 en una tanda)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Quién suma a la §4 de la spec un archivo de test que el aprobador pide corregir con [probador-rojo] y que la spec no listaba, y en qué momento.",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Carpeta de una tarea", ".claude/skills/fabrica/referencia.md §Carril"],
+        "respuesta_hallada_en": "En ningún lado: el pendiente de la vuelta 1 se lo encargó al director y no se aplicó; constructor y revisores lo anotaron sin poder resolverlo."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente [probador-rojo] sobre un test fuera de la §4 no le dice a nadie que sume la fila: el test se corrige y CE1 sigue fallando.",
+      "sintoma": "Tras la vuelta 2, `alcance.mjs verificar 27` da CE1 FALLA por capabase_core/test/integracion-consola.test.ts; rev-codigo lo marca media; el constructor lo anota sin poder tocar la spec.",
+      "causa_raiz": "El flujo de relanzar la etapa 2 por [probador-rojo] no tiene un paso para ampliar la §4 cuando el test no estaba en ella; el aprobador lo pidió en texto libre al director y el paso se perdió.",
+      "solucion": "Aprobé el bloque con el hallazgo en descartes y la fila exacta para que el director la sume antes de la auditoría de la tanda.",
+      "prevencion": "Al relanzar la etapa 2 por un [probador-rojo], el director compara las rutas del pendiente con la unión de las §4 (`alcance.mjs verificar`) y suma la fila en el mismo commit del test.",
+      "firma": "factory/probador-rojo-fuera-de-tabla-4",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "linea": 6, "extracto": "no figura en la tabla 4 de 01-spec.md: el criterio estandar CE1 (solo archivos de la tabla 4) lo marcara" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

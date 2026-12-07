@@ -2,8 +2,8 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -457,6 +457,18 @@
       "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-07T11:48:18.758Z",
       "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T11:50:01.570Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/9 «precios»: empieza",
+      "fecha": "2026-12-07T11:50:01.585Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
     }
   ],
   "tanda": {
@@ -473,7 +485,7 @@
       "RF-42",
       "INT-1"
     ],
-    "bloque_actual": 7,
+    "bloque_actual": 8,
     "bloques": [
       {
         "k": 1,
@@ -837,8 +849,8 @@
           "RF-41"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -882,6 +894,7 @@
           "capabase_core/src/client-types.ts",
           "capabase_core/src/client.ts",
           "capabase_core/test/client-plataforma.test.ts",
+          "capabase_core/test/integracion-consola.test.ts",
           "capabase_core/test/plataforma-me.test.ts",
           "pnpm-lock.yaml"
         ]
@@ -893,12 +906,28 @@
           "RF-42"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/publico/cabecera-publica.tsx",
+          "capa_estructura_sass/src/publico/cargar-precios.ts",
+          "capa_estructura_sass/src/publico/index.ts",
+          "capa_estructura_sass/src/publico/pagina-precios.tsx",
+          "capa_estructura_sass/src/publico/pie-publico.tsx",
+          "capa_estructura_sass/src/publico/precios-conectada.test.tsx",
+          "capa_estructura_sass/src/publico/precios-conectada.tsx",
+          "capa_estructura_sass/src/publico/precios.test.tsx",
+          "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx",
+          "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+          "capa_estructura_sass/src/rutas/precios.test.tsx",
+          "capa_estructura_sass/src/rutas/precios.tsx",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-precios.test.ts"
+        ]
       },
       {
         "k": 9,
