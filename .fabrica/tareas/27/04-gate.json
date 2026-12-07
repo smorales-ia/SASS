@@ -1,15 +1,15 @@
 {
   "ok": true,
-  "sha": "8e5cd415bd537ceff4e7ddd824810a6085d8092d",
+  "sha": "ff22f7e2b53f6e3943e58b17c367683fbf3919bd",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (cambió frente a origin/dev; 460 líneas agregadas). Sin errores." },
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: sin errores de tipos en los proyectos (capabase_core, capa_estructura_sass, nichos genérico y jurídico)." },
-    { "nombre": "lint", "ok": true, "resumen": "eslint en 4 de 5 proyectos: 0 errores, 0 avisos." },
-    { "nombre": "test", "ok": true, "resumen": "761/761 con TZ=UTC: capabase_core 688, capa_estructura_sass 49, genérico 10, jurídico 14. Todos en verde." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "950 pruebas: 924 pasan, 0 fallan, 26 omitidas (node --test de .claude/hooks y scripts/fabrica)." },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). AVISOS (159): ro-salto 82, adr-salto 35, excepcion-nucleo 31, tamano 11. Solo cuentan los errores." },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (node_modules existía y pnpm-lock.yaml cambió frente a origin/dev). Sin errores." },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: sin errores de tipos (5 proyectos)." },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en 4 de 5 proyectos: 0 errores." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: 688 + 50 + 10 + 14 = 762 pruebas en verde (capabase_core 48 archivos, capa_estructura_sass 7, genérico 2, jurídico 5)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pasan, 0 fallan, 26 omitidas." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). AVISOS (159): ro-salto, adr-salto, excepcion-nucleo, tamano (sin cuenta de errores). Solo cuentan los errores." },
     { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos." },
     { "nombre": "build", "ok": true, "resumen": "next build: Compiled successfully en capausuario_nicho_generico y capausuario_nicho_juridico." }
   ],
-  "fecha": "2026-12-07T02:40:00Z"
+  "fecha": "2026-12-07T03:06:00Z"
 }
