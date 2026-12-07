@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:00:00Z",
+  "paso": "revision-ui",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/bienvenida.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/lista-bienvenida.tsx", "util": "si" }
+    ]
+  },
+  "items": []
+}

@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T13:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/avisos.test.tsx", "util": "si", "seccion": "molde de mock de @capabase/core/client" },
+      { "ruta": "capabase_core/test/client-plan.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-b8-01",
+      "tipo": "leccion",
+      "resumen": "Un criterio de SDK que reutiliza un método ya existente nace en verde: se anota y no cuenta como rojo.",
+      "sintoma": "C1 pasa antes de construir porque api.plans() ya existe desde RF-39.",
+      "causa_raiz": "La spec condiciona el cambio del cliente a que el bloque 5 no lo haya agregado.",
+      "solucion": "Escribir el caso igual como candado de regresión y declararlo verde en 02-pruebas.md.",
+      "prevencion": "Medir el cliente al redactar la spec para no pedir un test en rojo de lo que ya existe.",
+      "firma": "tests/criterio-nace-en-verde",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/client-precios.test.ts", "extracto": "Test Files 1 passed (1); Tests 1 passed (1)" },
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run src/publico src/rutas/precios.test.tsx", "extracto": "FAIL src/rutas/precios.test.tsx > C19 Error: NEXT_NOT_FOUND; Failed to resolve import \"./pagina-precios\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T13:25:00Z",
+  "paso": "aprobacion-bloque-9",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "seccion": "tanda.bloques · historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "INT-1 C1-C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "C15 · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/bienvenida.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En el bloque de integración de una tanda, los criterios que no son vitest (C13 grep, C14 grep, C15 node --test) se midieron de nuevo en la aprobación y no solo se aceptaron del informe; el gate no lista node --test scripts/nuevo-nicho.test.mjs entre sus pasos.",
+      "sintoma": "04-gate.json no nombra `node --test scripts/nuevo-nicho.test.mjs` (uno de los once comandos de C15) y 03-construccion.md da C13 y C14 como medidos en la vuelta 1.",
+      "causa_raiz": "El gate completo corre `pnpm -r test` y `test:hooks`, que no incluyen scripts/nuevo-nicho.test.mjs; un criterio de tanda que suma un comando fuera del gate queda sin evidencia si nadie lo corre.",
+      "solucion": "Medido en la aprobación: grep de C13 con once líneas en los archivos esperados y test -d con salida 1; los cuatro grep de C14 imprimen 1; node --test scripts/nuevo-nicho.test.mjs 1/1. Código sin cambios entre el sha del gate (7df60fc) y HEAD.",
+      "prevencion": "Cuando un Cn de integración nombra un comando que el gate no corre, el probador-gate lo agrega como paso propio en 04-gate.json.",
+      "firma": "gate/tanda-comando-de-criterio-fuera-del-gate",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 322, "extracto": "C15 · … y `node --test scripts/nuevo-nicho.test.mjs` · Entonces los once terminan con código 0" },
+        { "ruta": ".fabrica/tareas/27/04-gate.json", "linea": 1, "extracto": "pasos: install, typecheck, lint, test, test:hooks, brain:check, spec:check, build" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-gate.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs avisa si un Cn de 01-spec.md con «Verifica:» de comandos nombra uno que no aparece en los pasos de 04-gate.json.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

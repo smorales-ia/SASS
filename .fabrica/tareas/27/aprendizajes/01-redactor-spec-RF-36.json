@@ -1,0 +1,110 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T00:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-06/RN-07, §1.4 RF-10/RF-11, §1.9 RF-34…RF-42", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "§3, §4, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "seccion": "C1 api.plans()", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "seccion": "§4, P1–P3", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "públicas, 144-193", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "diasPrueba 18-26", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding 245-251, DatosInvitacion 518", "util": "si" },
+      { "ruta": "capabase_core/test/planes.test.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/acceso/", "seccion": "acceso-marco.tsx, form-crear-cuenta.tsx", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El texto «Incluye {n} días de prueba…» va en singular con n = 1?",
+        "donde_busco": [".fabrica/tareas/27/issue.md §Respuestas RF-36 · P2", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md RN-06"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La respuesta RF-36 · P2 fija «Incluye {n} días de prueba…» sin forma singular; con CAPABASE_DIAS_PRUEBA=1 saldría «1 días»",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 28 },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 25 }
+      ],
+      "firma": "spec/dias-prueba-singular",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36", "RN-06"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "Los días de prueba se leen con api.trialDays() y no con api.plans(): RF-39 C1 y RF-42 C1 fijan api.plans() como el arreglo items",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 133 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "linea": 126 }
+      ],
+      "firma": "spec/sdk-dias-prueba-metodo-propio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36", "RF-39", "RF-42"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de 'trialDays' y 'plans:' en capabase_core/src/client.ts tras los bloques 2, 5 y 8",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Sumar un campo al cuerpo de una ruta pública rompe pruebas viejas que comparan el cuerpo entero (planes.test.ts C8); la spec debe listarlas en §4",
+      "evidencia": [
+        { "ruta": "capabase_core/test/planes.test.ts", "linea": 207, "extracto": "expect(await res.json()).toEqual({ items: [] })" }
+      ],
+      "firma": "spec/cuerpo-entero-en-prueba-vieja",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'toEqual\\(\\{ items' en capabase_core/test antes de cambiar una respuesta {items}",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una respuesta del responsable que fija un parámetro de vuelta (?volver=) en el middleware de otro bloque deja al bloque de la pantalla la validación contra redirección abierta",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 24, "extracto": "solo rutas relativas del mismo sitio; otra cosa se ignora" }
+      ],
+      "firma": "ui/volver-redireccion-abierta",
+      "alcance": "plataforma:nextjs",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test de la función de destino con //host, /\\host y https:// (C11 de RF-36)",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Una spec rehecha con respuestas en tanda debe alinear rutas con la spec del bloque de montaje: la anterior creaba /acceso/<x>/page.tsx fijas y RF-35 monta el comodín [...ruta]",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 103 }
+      ],
+      "firma": "factory/tanda-rutas-alineadas-con-montaje",
+      "alcance": "factory",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

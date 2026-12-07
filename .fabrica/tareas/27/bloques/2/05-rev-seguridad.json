@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 103,
+      "detalle": "Sigue igual que en la vuelta 1 (no era pendiente): `PaginaVerificar` llama a `api.verifyEmail(token)` al montarse aunque `token` sea `\"\"` (así lo deja `src/rutas/acceso.tsx:17` cuando la URL no trae `?t=`), y `PaginaInvitacion` hace lo mismo con `api.invitation(token)` en la línea 169. Es una petición pública que el handler (no tocado) rechaza: no filtra nada ni abre sesión; solo gasta una llamada y muestra el error del núcleo en vez de un aviso directo.",
+      "sugerencia": "Opcional, para un bloque posterior: con `token === \"\"` pasar directo al estado `vencido`/`vencida` sin llamar al SDK. No cambia ningún criterio de la spec."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/comun/use-accion.ts",
+      "linea": 9,
+      "detalle": "`mensajeDeError` muestra bajo `role=\"alert\"` el `message` de cualquier `Error`, no solo de `ApiError`. Hoy el SDK envuelve toda falla de red o de servidor en `ApiError` con texto humano (`capabase_core/src/client.ts:46-67`), así que el único caso que llegaría crudo es un error de programación dentro de la acción (p. ej. en `router.replace`), con un mensaje técnico en inglés. C31 exige mostrar el `message` de `new Error(\"Fallo de prueba\")`, de modo que el comportamiento es el que la spec pide.",
+      "sugerencia": "Nada en este bloque. Si en un bloque futuro se quiere limitar el texto crudo a `ApiError` y dar el genérico para el resto, hay que cambiar antes C31 (pregunta para el responsable, no para el constructor)."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T06:15:00Z",
+  "paso": "aprobacion-bloque-6",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-40 · C11-C16 · S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "seccion": "líneas 46-64, 112-115", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/avisos/components/estructura/avisos/pagina-avisos.tsx", "seccion": "líneas 55-65", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/avisos.test.tsx", "seccion": "C16", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 6 vuelve por una media de UX: la página de avisos dice «Estás al día.» junto al error de carga, heredado tal cual del prototipo v0.",
+      "sintoma": "05-rev-ux.json media en pagina-avisos.tsx:57: con api.notifications rechazado, el resumen calcula totalNoLeidos = 0 sobre la lista vacía y muestra «Estás al día.» al lado de «No pudimos cargar tus avisos». Gate verde, C1-C22 cubiertos, los otros tres revisores aprobados.",
+      "causa_raiz": "El ternario del resumen viene copiado de v0/avisos, que ramifica solo por cargando y por el número de no leídos; el prototipo no contemplaba el estado de error que la spec suma (C16). Al adaptar el marcado se agregó la rama de error en el cuerpo de la lista pero no en el encabezado.",
+      "solucion": "Pendiente [rev-ux]: rama error en el resumen antes de totalNoLeidos === 0; «Estás al día.» solo con la carga en verde.",
+      "prevencion": "Al adaptar una vista del prototipo que suma un estado (error, vacío) que el prototipo no tenía, revisar cada texto derivado de la lista (resúmenes, contadores, etiquetas de filtro), no solo el cuerpo: un contador sobre una lista vacía por error afirma un dato falso. La spec puede pedirlo en el criterio de error («y el resumen no dice …»).",
+      "firma": "ui/resumen-derivado-de-lista-vacia-por-error",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "linea": 58, "extracto": "{cargando ? \"Cargando tus avisos…\" : totalNoLeidos === 0 ? \"Estás al día.\" : …" },
+        { "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "linea": 114, "extracto": "<ListaError titulo=\"No pudimos cargar tus avisos\" mensaje={error} onReintentar={onReintentar} />" },
+        { "ruta": "capa_estructura_sass/v0/avisos/components/estructura/avisos/pagina-avisos.tsx", "linea": 61, "extracto": "? \"Estás al día.\"" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

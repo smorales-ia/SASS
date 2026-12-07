@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T12:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "useAccion rehabilita el boton tras un exito aunque la navegacion siga en curso: doble envio posible.",
+      "sintoma": "Tras login o register exitoso el boton vuelve a su texto y se habilita antes de que router.replace termine.",
+      "causa_raiz": "El finally de useAccion apaga pendiente tambien en exito y la accion incluye la navegacion.",
+      "solucion": "Mantener pendiente en exito cuando hay redireccion.",
+      "prevencion": "La Regla D de la spec deberia pedir que el boton siga deshabilitado hasta que la pantalla cambie.",
+      "firma": "ui/boton-rehabilitado-tras-exito",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 17 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test: tras resolver la accion con navegacion el boton sigue con aria-busy",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

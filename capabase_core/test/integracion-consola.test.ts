@@ -143,13 +143,13 @@ describe("INT-1 · consola, soporte y baja", () => {
     const tokenAna = (login.headers.get("set-cookie") ?? "").split(";")[0].split("=")[1];
     expect(tokenAna).toBeTruthy();
     const plat = RUTAS.filter((r) => r.patron.startsWith("plataforma/"));
-    expect(plat).toHaveLength(28);
+    expect(plat).toHaveLength(29);
     expect(plat.every((r) => r.operador === true)).toBe(true);
     expect(plat.filter((r) => r.patron.startsWith("plataforma/auth/") && !r.sesion)).toHaveLength(5);
     expect(plat.filter((r) => r.patron.startsWith("plataforma/auth/"))).toHaveLength(5);
     expect(plat.filter((r) => !r.sesion)).toHaveLength(6);
     const conSesion = plat.filter((r) => !r.patron.startsWith("plataforma/auth/") && r.patron !== "plataforma/tareas");
-    expect(conSesion).toHaveLength(22);
+    expect(conSesion).toHaveLength(23);
     expect(conSesion.every((r) => r.sesion)).toBe(true);
     let n = 0;
     for (const r of conSesion) {
@@ -167,7 +167,7 @@ describe("INT-1 · consola, soporte y baja", () => {
         n++;
       }
     }
-    expect(n).toBe(44);
+    expect(n).toBe(46);
     const sum = await llamar(m.h, "GET", "plataforma/summary", { cookie: m.OP });
     expect(sum.status).toBe(200);
     expect((await sum.json()).porEstado.prueba).toBe(1);

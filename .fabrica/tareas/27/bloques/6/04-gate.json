@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "745fb4075a983d34b3a049ba01239e70ecab6649",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (package.json y pnpm-lock.yaml cambiaron frente a origin/dev); 5 proyectos del workspace" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en nicho_generico y nicho_juridico; 0 avisos (capa_estructura_sass sin script lint)" },
+    { "nombre": "test", "ok": true, "resumen": "1156/1156 en 4 paquetes (capabase_core 701, capa_estructura_sass 144, nicho_generico 11, nicho_juridico 15); 46 archivos de prueba, 0 fallidas; con TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 924, fail 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 159 avisos de tamano (líneas de .claude/agents y similares), no bloquean" },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build compiló en nicho_generico (7.5 s) y nicho_juridico (8.2 s); /avisos y /configuracion/avisos generadas" }
+  ],
+  "fecha": "2026-12-07T06:39:52Z"
+}

@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T11:35:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "C39 · C40", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 y FA-111: los 3 pendientes de la vuelta eran de pruebas y el probador-rojo ya los había aplicado (6cabccd). Se midió en el disco que el código no cambió desde el sha del gate y que las suites pasan; el constructor no tocó código.",
+      "firma": "factory/pendiente-ya-hecho-se-mide-no-se-rehace",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat b88abb5 HEAD -- . ':(exclude).fabrica'", "extracto": "solo secciones.test.ts, plataforma.test.tsx e integracion-consola.test.ts" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 55 passed (55) · Tests 708 passed (708)" },
+        { "comando": "pnpm --filter @capabase/estructura test", "extracto": "Test Files 30 passed (30) · Tests 176 passed (176)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El código de salida de un comando con tubería es el del último (tail): para afirmar que typecheck salió 0 hay que medirlo sin tubería o con pipefail.",
+      "firma": "plataforma:bash/exit-code-con-tuberia",
+      "alcance": "plataforma:bash",
+      "evidencia": [
+        { "comando": "set -o pipefail; pnpm typecheck >/dev/null 2>&1; echo TC=$?", "extracto": "TC=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

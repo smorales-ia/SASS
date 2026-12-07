@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T03:20:00Z",
+  "paso": "revision-ui-bloque-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/form-entrar.tsx", "util": "si" }
+    ],
+    "no_encontrado": ["capturas de la tarea"]
+  },
+  "items": [
+    {
+      "id": "ui-01",
+      "tipo": "hueco_de_contexto",
+      "alcance": "proyecto",
+      "resumen": "La skill stack-app sigue sin innegociables de interfaz, paleta ni interfaces de telefono.",
+      "sintoma": "El revisor-ui solo mide consistencia y tokens existentes; el tamano de toque queda en baja.",
+      "causa_raiz": "La parte propia del proyecto de stack-app no esta escrita.",
+      "solucion": "Escribir en stack-app los innegociables de UI, la paleta y que interfaces son de telefono.",
+      "prevencion": "Completar la skill antes de tandas con pantallas.",
+      "firma": "stack-app/sin-innegociables-ui"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "4/9",
+  "vuelta": 1,
+  "sha_revisado": "535b5b41bada774127af15bc80a74bc3642331c2",
+  "resumen": "Bloque 4 (RF-38, configuración). Diff del bloque (fb74351...HEAD, 57 archivos) leído entero; diff de toda la tanda (origin/dev...HEAD) barrido por secretos y archivos prohibidos. Sin secretos ni datos reales en código, tests, fixtures ni informes (correos y RUT son valores de prueba obvios: ejemplo.cl, 11.111.111-1, 12.345.678-9). Sin .env*, .data/ ni idea_base/ en el PR; sin cambios en .claude/, .github/, hooks ni guardia. Ninguna ruta nueva del handler: los 12 métodos nuevos del SDK apuntan a rutas que ya viven bajo `conSesion` (handler.ts:206-258) y las de admin exigen `requireRole` en el motor (capabase.ts:502, 508, 530, 535), así que la interfaz solo oculta y el servidor decide. Componentes de cliente importan solo `@capabase/core/client`; sin `process.env`, `NEXT_PUBLIC_*`, `dangerouslySetInnerHTML`, `innerHTML` ni `localStorage`. Los ids de los métodos nuevos van con `encodeURIComponent` (client.ts:100, 215, 217). Los tests del paquete simulan el SDK con `vi.mock(\"@capabase/core/client\")` y los del núcleo con `fetch` simulado: sin red ni base. Los C30 leen solo `layout.tsx` relativo al propio test, no adjuntos. Los errores al usuario son `ApiError.message` del núcleo (texto humano, sin stack). Sin adjuntos en el pedido (no existe <T>/adjuntos/).",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/components/app/settings/privacy-section.tsx",
+      "linea": 36,
+      "detalle": "`setError((e as Error).message)` (también en la línea 53 con `toast.error`): si lo rechazado no es un `Error`, el mensaje queda `undefined` y la tarjeta de error sale sin texto. No expone nada técnico porque `request` del SDK siempre lanza `ApiError` con texto humano; es solo robustez. El patrón viene del `preferences-tab.tsx` original, de donde se movió la tarjeta.",
+      "sugerencia": "Usar un ayudante como `mensajeDeError` (texto genérico cuando no hay `message`), igual que hace el jurídico con `errorMessage` de `@/lib/format` en `components/app/privacidad.tsx:30`."
+    }
+  ]
+}

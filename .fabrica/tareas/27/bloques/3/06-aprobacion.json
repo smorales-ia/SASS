@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx:213 (el BotonAccion de la línea 202-209) — con los 3 pasos hechos, el botón «Ocultar» del cuerpo llama a hideOnboarding sin diálogo de confirmación",
+      "razon": "La regla no aplica: la spec fija ese comportamiento. C26 (01-spec.md:305-308) pide «un botón «Ocultar» que llama api.hideOnboarding()», y su test del candado (capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx:268-269) hace un solo clic en «Ocultar» y espera hideOnboarding llamado 1 vez: con un diálogo intermedio ese test falla. El diálogo que pide §3 (01-spec.md:106) es el del menú «Ocultar», y está hecho (lista-bienvenida-vista.tsx:182 → AlertDialog, C24/C25 en verde). La v0 hace lo mismo (v0/bienvenida/components/estructura/bienvenida/lista-bienvenida.tsx:243-245). Si se quiere confirmar también en el estado completo, es una decisión de producto para el responsable, que tendría que cambiar C26 en otra tarea."
+    }
+  ]
+}

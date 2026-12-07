@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T00:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-34…RF-37", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "§3, §4, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "seccion": "§3, §4 (src/comun)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "seccion": "§3 primitivas y variables", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "seccion": "§3 Unión, §4", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/comun/", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "User, Session", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, frenos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué texto reemplaza a «Hiciste tu primer {jobNoun}» (v0 asistente-bienvenida.tsx:108)?",
+        "donde_busco": [".fabrica/tareas/27/issue.md §Respuestas RF-37 · P2", "capa_estructura_sass/v0/bienvenida"],
+        "respuesta_hallada_en": "Ninguna fuente lo nombra; se aplica la regla de la respuesta (mismo cambio que «Primer {jobNoun}» → «Tu {jobNoun} inicial») como S1 y P1 no bloqueante"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La respuesta RF-37 · P2 fija tres textos sin género pero la v0 tiene un cuarto con «primer {jobNoun}» («Hiciste tu primer {jobNoun}») que no nombra.",
+      "sintoma": "La spec reescrita aplica la regla de la respuesta («Hiciste tu {jobNoun} inicial») como supuesto S1 y deja P1 no bloqueante.",
+      "causa_raiz": "La pregunta P2 de la spec anterior listó 3 de los 5 lugares de la v0 que ponen artículo o adjetivo con género delante de {jobNoun}.",
+      "firma": "ui/jobnoun-genero",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-06", "RF-37"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/asistente-bienvenida.tsx", "linea": 108, "extracto": "texto: `Hiciste tu primer ${jobNoun}`" },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 32 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rniE --exclude='*.test.*' '\\b(un|una|el|la|primer|primera)\\s+\\$?\\{[^}]*jobNoun' capa_estructura_sass/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Al listar en una pregunta los textos afectados por un patrón, contar todas las coincidencias con Grep y nombrarlas todas, para que la respuesta las cubra.",
+      "sintoma": "La P2 anterior nombró 3 textos; Grep del patrón sobre la v0 da 5 líneas y una quedó sin respuesta.",
+      "causa_raiz": "La pregunta se redactó desde la lectura y no desde la salida literal de la búsqueda (FA-02).",
+      "solucion": "En una pregunta de patrón, pegar la lista de la salida de Grep (archivo:línea) y preguntar por la regla, no por cada texto.",
+      "firma": "spec/pregunta-patron-incompleta",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/tanda.md", "linea": 48 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En la reescritura con respuestas de una tanda, las specs hermanas (RF-35, RF-36, INT-1) aún traen sus nombres previos a las respuestas; la spec que depende de ellas cita nombres que pueden cambiar.",
+      "sintoma": "RF-37 reutiliza src/comun/piezas.tsx, use-accion.ts y roles.ts de 01-spec-RF-36.md §4 y la unión de 01-spec-INT-1.md §4, ambas sin reescribir todavía.",
+      "causa_raiz": "Las specs de la tanda se rehacen por separado y sin orden fijo tras las respuestas (DF-047).",
+      "solucion": "Rehacer primero las specs de los bloques que fijan nombres compartidos (base y el primer bloque que crea src/comun) y después las demás, o que INT-1 se reescriba al final verificando los nombres.",
+      "firma": "factory/tanda-orden-specs",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 106 },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 53 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La v0 muestra un paso «Omitido» en la lista de bienvenida, pero RF-31 cuenta el equipo omitido como hecho y la API no los distingue.",
+      "firma": "spec/bienvenida-omitido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31", "RF-37"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/bienvenida/estado.ts", "linea": 75 },
+        { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/lista-bienvenida.tsx", "linea": 178 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

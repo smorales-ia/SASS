@@ -1,0 +1,110 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T03:20:00Z",
+  "paso": "revision-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente · diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-36 §3 SÍ/NO · §4 · C31 · §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "seccion": "sha ff22f7e = el commit de código de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "los dos pendientes de la vuelta 1 (ninguno de seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "seccion": "hallazgo baja de la vuelta 1, para no perderlo", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "cabecera: sin «Llave de tanda», sin adjuntos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "`pub(\"GET\", \"plans\")` sigue público y sin cambios", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "request(): toda falla sale como ApiError con texto humano", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 2 del bloque 2 limpia: el diff solo toca use-accion.ts, tres formularios y una prueba; sin secretos, `.env*`, `.data/`, `idea_base/`, `.claude/` ni `.github/`; el núcleo no cambió",
+      "firma": "secretos/diff-limpio-vuelta-2-acceso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 6515f88...HEAD --name-only ':(exclude).fabrica'", "extracto": "form-crear-cuenta.tsx · form-entrar.tsx · paginas.test.tsx · tarjeta-invitacion.tsx · use-accion.ts" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -iE '\\.env|adjuntos|idea_base|\\.data/|^\\.claude/|^\\.github/|hooks'", "extracto": "(sin salida)" },
+        { "comando": "grep -rnE 'console\\.|Sentry|localStorage|sessionStorage|dangerouslySetInnerHTML|process\\.env|NEXT_PUBLIC' capa_estructura_sass/src/acceso capa_estructura_sass/src/comun capa_estructura_sass/src/rutas", "extracto": "(sin salida)" },
+        { "comando": "git diff 98ee310...HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -iE 'bearer|x-api-key|api[_-]?key|secret|webhook|password\\s*[:=]'", "extracto": "dos falsos positivos: el texto de pantalla «Escribe tu contraseña.» y `secret: \"s\"` del test (marcador que ya usan 41 archivos de capabase_core/test)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los cuatro comandos de la evidencia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un hook de acción que apaga `pendiente` en `finally` rehabilita el botón entre el éxito y el cambio de pantalla, y permite repetir login/register; la opción `mantenerTrasExito` cierra esa ventana sin tocar los formularios que no navegan",
+      "firma": "ui/boton-en-vuelo-hasta-navegar",
+      "alcance": "plataforma:next",
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 30, "extracto": "await accion(datos); if (!opciones.mantenerTrasExito) setPendiente(false); return true;" },
+        { "ruta": "capa_estructura_sass/src/acceso/form-entrar.tsx", "linea": 27, "extracto": "useAccion(onEntrar, { mantenerTrasExito: true })" },
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "linea": 380, "extracto": "it(\"C31 · el botón sigue en vuelo tras un éxito que navega\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capa_estructura_sass/src/acceso/paginas.test.tsx › «C31 · el botón sigue en vuelo tras un éxito que navega».",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las páginas de verificar e invitación siguen llamando al SDK con token vacío cuando la URL no trae `?t=` (ya anotado en la vuelta 1 como baja; no era pendiente): petición pública inútil, sin fuga ni sesión",
+      "firma": "ui/llamada-con-token-vacio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/acceso.tsx", "linea": 17, "extracto": "const token = typeof t === \"string\" ? t : \"\";" },
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 103, "extracto": "api.verifyEmail(token).then(" },
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 169, "extracto": "api.invitation(token).then(" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba en paginas.test.tsx: con `token=\"\"`, `api.verifyEmail` y `api.invitation` no se llaman.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Cuando la spec exige mostrar `error.message` tal cual (C31 con `new Error`), el revisor no puede pedir el genérico para errores que no son del SDK: es una pregunta de spec, no un hallazgo accionable para el constructor",
+      "firma": "spec/mensaje-crudo-exigido-por-criterio",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 9, "extracto": "return e instanceof Error && e.message ? e.message : ERROR_GENERICO;" },
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 488, "extracto": "Al rechazarse la promesa con `new Error(\"Fallo de prueba\")`, el botón vuelve a su texto original y queda habilitado, y `role=\"alert\"` muestra «Fallo de prueba»." },
+        { "ruta": "capabase_core/src/client.ts", "linea": 46, "extracto": "catch { throw new ApiError(0, \"No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.\"); }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

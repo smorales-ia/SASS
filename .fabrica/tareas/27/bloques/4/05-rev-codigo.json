@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+      "linea": 14,
+      "detalle": "Los asuntos de cada evento repiten los de `capabase_core/src/avisos/textos.ts` (TEXTOS_AVISOS): dos fuentes del mismo rótulo (FA-05, FA-55). La spec lo pide (S4, respuesta RF-38 · P1) y el cliente no exporta los textos del núcleo, así que no es un incumplimiento; queda el riesgo de que un asunto cambie en el núcleo y el rótulo no.",
+      "sugerencia": "En un cambio posterior, exportar los asuntos desde `@capabase/core/client` y derivar `ASUNTOS` de ellos, o agregar una prueba en `capabase_core/test/` que compare cada asunto con su rótulo. Sin acción en este bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/lib/rut.ts",
+      "linea": 31,
+      "detalle": "`validarRut` replica en el cliente la validación del RUT que el núcleo repite en servidor. Es la validación de forma que pide la v0 y la spec (C13); el núcleo sigue siendo quien decide.",
+      "sugerencia": "Sin acción; si el núcleo exporta un día su validador, reutilizarlo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-equipo.tsx",
+      "linea": 66,
+      "detalle": "`void recargarEquipo()` tras invitar, quitar o anular: no se espera la recarga, así que la acción termina y el diálogo se cierra antes de que la lista cambie. El error de la recarga sí se muestra con «Reintentar».",
+      "sugerencia": "Opcional: `await recargarEquipo()` si se quiere que el botón siga en gerundio hasta ver la lista nueva."
+    }
+  ]
+}

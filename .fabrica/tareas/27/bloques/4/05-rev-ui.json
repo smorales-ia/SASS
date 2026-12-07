@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-equipo.tsx",
+      "linea": 351,
+      "detalle": "Blancos de toque menores de 44 px a 375 px en las acciones de lista: Reenviar (h-7, 28 px), Cerrar sesión en seccion-seguridad.tsx (h-7), Anular (size sm, 28 px), el menú de acciones del miembro (icon-sm, 28 px) y el selector de rol (size sm, 28 px). Son acciones de uso real en celular (la vista móvil de Equipo se arma a propósito). Revisado en el código; no hay fotos de capturas.",
+      "sugerencia": "En móvil subir la altura de esos controles (p. ej. h-11 md:h-7 o un área de toque con after:-inset) sin cambiar el aspecto en computador; quitar el className h-7 fijo de Reenviar y Cerrar."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/configuracion-marco.tsx",
+      "linea": 56,
+      "detalle": "A 375 px el menú son 7 u 8 pestañas con scroll horizontal; la pestaña activa (Privacidad, Documentos) puede quedar fuera de la vista sin pista de que hay más. Los enlaces miden unos 40 px de alto.",
+      "sugerencia": "Llevar la pestaña activa a la vista al montar (scrollIntoView inline center) y subir el py a 3 en móvil."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/configuracion/documentos/page.tsx",
+      "linea": 44,
+      "detalle": "El marco suma su relleno (px-4 py-6, md:py-10) sobre el main del jurídico, que ya tiene el suyo: más margen que en el genérico (lo anota el constructor). La página mantiene el estilo propio del jurídico (variant brand, tokens ink/gold), coherente con sus vecinas.",
+      "sugerencia": "Dar al marco una prop de relleno o quitar el del main del nicho en una tarea posterior (fuera del alcance de este bloque)."
+    }
+  ]
+}

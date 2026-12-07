@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+      "linea": 20,
+      "detalle": "tienePrecio se decide con precioMensual.trim() !== \"\" mientras formatoCLP decide «A convenir» por la ausencia de dígitos. Con un texto sin dígitos (dato inválido) la tarjeta mostraría «A convenir» con el botón «Crear cuenta». El núcleo entrega texto CLP canónico o vacío, así que no ocurre hoy.",
+      "sugerencia": "Opcional: derivar tienePrecio de formatoCLP(plan.precioMensual) !== \"A convenir\" para que una sola fuente decida precio, rótulo y botón."
+    }
+  ]
+}

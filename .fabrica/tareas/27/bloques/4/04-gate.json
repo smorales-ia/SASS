@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "535b5b41bada774127af15bc80a74bc3642331c2",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (Already up to date); el lockfile cambió frente a dev" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en 4 de 4 proyectos (core, estructura, genérico, jurídico)" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en genérico y jurídico (alcance 4 de 5 proyectos del workspace)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · vitest: core 694/694 (50 archivos) · estructura 102/102 (17) · genérico 11/11 (3) · jurídico 15/15 (6)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 ok, 0 fallidas, 26 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores · 159 avisos (deuda conocida, no bloquea)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "build de genérico y jurídico con código 0; rutas /configuracion/* generadas" }
+  ],
+  "fecha": "2026-12-07T04:08:46Z"
+}

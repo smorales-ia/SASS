@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/client.ts",
+      "linea": 52,
+      "detalle": "InicioContratacion repite la forma exacta de InicioCobro (capabase_core/src/cobro/proveedor.ts:15): dos fuentes para el mismo contrato de POST account/subscribe.",
+      "sugerencia": "Si el SDK puede importar tipos de cobro sin arrastrar codigo de servidor, usar `export type InicioContratacion = InicioCobro` (import type); si no, dejar un comentario que enlace ambos tipos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+      "linea": 55,
+      "detalle": "guardarArchivo revoca el object URL justo despues de click(); algunos navegadores aun no inician la descarga.",
+      "sugerencia": "Revocar con setTimeout(() => URL.revokeObjectURL(url), 0) o tras un breve retardo."
+    }
+  ]
+}

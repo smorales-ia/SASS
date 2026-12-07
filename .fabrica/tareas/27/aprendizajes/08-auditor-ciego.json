@@ -1,0 +1,124 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T14:20:00Z",
+  "paso": "auditoria-tanda",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado · FA-137 · FA-138", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate · riesgo.reglas_proyecto · rutas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro · Comandos", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26 · RO-36 · RO-86", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-37.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-40.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-41.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "util": "si" },
+      { "ruta": ".fabrica/plantillas/08-auditoria.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué máquina de estados de la cuenta debe medir la clase «estados» cuando la skill plataforma-datos no tiene plataforma elegida?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "capabase_core/src/plataforma/cuenta.ts y el recorrido de INT-1 · C9 (prueba → activa → cancelación → activa → suspendida → activa)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "CE1 FALLA: un test del núcleo que cuenta las rutas de plataforma cambió por la ruta nueva GET plataforma/me y ninguna spec de la tanda lo lista en §4.",
+      "sintoma": "alcance.mjs verificar 27 → CE1 FALLA · capabase_core/test/integracion-consola.test.ts; el resto de los 270 archivos está dentro de la unión de las tablas §4.",
+      "causa_raiz": "La spec RF-41 agregó una entrada a RUTAS (rutas.ts) y listó solo rutas.ts, handler.ts y su test nuevo; no midió que integracion-consola.test.ts afirma conteos literales de RUTAS (28/22/44) y tenía que cambiar.",
+      "solucion": "Sumar la fila `capabase_core/test/integracion-consola.test.ts · modificar · conteos de RUTAS +1` a 01-spec-RF-41.md §4 (o a INT-1 §4) y relanzar alcance.mjs; el código no cambia.",
+      "prevencion": "Cuando una spec agrega una ruta a RUTAS de capabase_core, el redactor-spec hace `grep -rn \"toHaveLength\\|RUTAS\" capabase_core/test/` y lista en §4 cada test que cuente rutas.",
+      "firma": "spec/test-que-cuenta-rutas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-41", "RF-14"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 27", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda): capabase_core/test/integracion-consola.test.ts" },
+        { "ruta": "capabase_core/test/integracion-consola.test.ts", "linea": 146, "extracto": "-    expect(plat).toHaveLength(28);\n+    expect(plat).toHaveLength(29);" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 117, "extracto": "opr(\"GET\", \"plataforma/me\", true)," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En la spec: si §4 toca capabase_core/src/api/rutas.ts, §4 debe listar también capabase_core/test/integracion-consola.test.ts (grep del redactor-spec).",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep cuyo patrón RN-06 contiene el nombre de un proveedor de IA (lo lee como lanzar otra sesión); la salida es usar la herramienta Grep.",
+      "sintoma": "Cuatro lotes de grep de las specs (RF-36 C35, RF-37 C30, RF-39 C30, RF-42 C21) bloqueados: «una sesión no lanza otra sesión de Claude» (ADR-060).",
+      "causa_raiz": "El guardia detecta el nombre del proveedor en cualquier comando Bash, incluido un patrón de grep que busca justamente ese nombre para prohibirlo en la interfaz.",
+      "solucion": "Correr esas búsquedas con la herramienta Grep (mismo patrón y rutas) y el resto del lote en Bash; no rodear el guardia con regex partidos.",
+      "prevencion": "Las specs que escriban un grep de RN-06 pueden anotar «si el guardia lo bloquea, usar la herramienta Grep con el mismo patrón».",
+      "firma": "comandos/guardia-bloquea-grep-rn06",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rnE \"¡|\\bIA\\b|OpenAI|Anthropic|<proveedor>|GPT|Gemini|lib/mock|setTimeout|localStorage|sessionStorage\" capa_estructura_sass/src/acceso capa_estructura_sass/src/comun", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): una sesión no lanza otra sesión (ADR-060)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: el paquete nuevo del workspace no tenía node_modules aunque la raíz sí; pnpm install --frozen-lockfile antes del gate evitó un falso rojo.",
+      "firma": "entorno/node-modules-paquete-nuevo",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "test -d capa_estructura_sass/node_modules", "extracto": "estructura node_modules FALTA" },
+        { "comando": "pnpm install --frozen-lockfile", "extracto": "Lockfile is up to date, resolution step is skipped · Packages: +47 · Done in 8.4s" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Antes del gate: `test -d <paquete>/node_modules` por cada paquete nuevo en pnpm-workspace.yaml, no solo la raíz.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "leccion",
+      "resumen": "Un grep de criterio que prohíbe una palabra sin excluir los tests choca con el test que afirma su ausencia (RF-42 C21 vs C8: «legal»).",
+      "sintoma": "RF-42 C21 segundo comando imprime 2 líneas de precios.test.tsx (el test «sin enlaces legales» que pide C8); sobre el código sin tests la salida es vacía.",
+      "causa_raiz": "La spec copió el patrón de rubro de RF-34 C19 (que define «archivos de src/» sin tests) a un comando grep plano sin --exclude.",
+      "solucion": "Contado OK por el fin del criterio y anotado en 08-auditoria.md; el comando de la spec debería llevar --exclude='*.test.*' como su primer patrón.",
+      "prevencion": "En spec-factory: todo grep de ausencia sobre src lleva --exclude='*.test.*' cuando otro criterio de la misma spec pide un test que nombra esa palabra.",
+      "firma": "spec/grep-ausencia-sin-excluir-tests",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rniE \"jur[ií]dic|\\blegal|abogad|tribunal|demanda|notar[ií]|m[ée]dic|paciente|cl[ií]nic|inmobiliari|arriendo\" capa_estructura_sass/src/publico capa_estructura_sass/src/rutas/precios.tsx", "extracto": "capa_estructura_sass/src/publico/precios.test.tsx:165:  it(\"C8 · cabecera y pie sin enlaces legales\", () => {\ncapa_estructura_sass/src/publico/precios.test.tsx:179:    expect(etiquetas.some((e) => /legal/i.test(e))).toBe(false);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check de spec: un comando `grep` en §5 sobre `src` que no lleve `--exclude` de tests y cuya palabra aparezca en el nombre de un test de la misma spec.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

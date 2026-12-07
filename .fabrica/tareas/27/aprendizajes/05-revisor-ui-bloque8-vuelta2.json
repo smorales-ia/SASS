@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T13:30:00Z",
+  "paso": "revision-ui",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/pagina-precios.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "util": "si", "seccion": "ListaError reutilizado" }
+    ],
+    "no_encontrado": [
+      { "ruta": ".claude/skills/stack-app/SKILL.md §Innegociables y §Móvil", "motivo": "la skill solo trae secciones de plataformas (Railway, Doppler, Sentry); no define reglas de interfaz" }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-b8-01",
+      "tipo": "leccion",
+      "resumen": "La skill stack-app no trae innegociables de interfaz ni sección Móvil: el revisor-ui solo puede medir con los greps de color y ancho de la spec.",
+      "sintoma": "El agente manda leer stack-app §Innegociables y §Móvil, y esas secciones no existen.",
+      "causa_raiz": "La skill del proyecto solo tiene lo que pusieron las fichas de plataforma.",
+      "solucion": "Revisar contra los criterios C21 y C22 de la spec y las pantallas vecinas.",
+      "prevencion": "Que el responsable escriba en stack-app la paleta, los componentes prohibidos y qué interfaces son de teléfono.",
+      "firma": "ui/skill-sin-reglas-de-interfaz",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n -i \"móvil|Innegociables\" .claude/skills/stack-app/SKILL.md", "extracto": "sin coincidencias de reglas de interfaz" }
+      ]
+    }
+  ]
+}

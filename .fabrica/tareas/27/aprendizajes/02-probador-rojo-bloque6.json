@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T06:00:00Z",
+  "paso": "pruebas",
+  "lecturas": { "archivos": [ { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" }, { "ruta": "capabase_core/test/suscripcion.test.ts", "util": "si" }, { "ruta": "capa_estructura_sass/src/ui/primitivas.test.tsx", "util": "si" } ], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "En pruebas de pantalla con un servidor que cambia de estado, simular el servidor con estado y no respuestas fijas.",
+      "sintoma": "La spec no dice si tras marcar leído el componente actualiza su estado o recarga la lista; una respuesta fija de la lista rompería una de las dos implementaciones.",
+      "causa_raiz": "El criterio describe lo visible, no el mecanismo.",
+      "solucion": "Un doble de la API que guarda los avisos y los marca leídos en sus propias llamadas de escritura.",
+      "prevencion": "Probar lo visible con un doble con estado cuando la spec no fija si se recarga.",
+      "firma": "tests/doble-con-estado",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/marco/campana-avisos.test.tsx src/rutas/avisos.test.tsx src/marco/franja-cuenta.test.tsx src/avisos/estilo.test.ts", "extracto": "Test Files 4 failed (4); Tests 17 failed (17), por el comportamiento que falta" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

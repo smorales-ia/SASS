@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/consola-plataforma.tsx",
+      "linea": 93,
+      "detalle": "El botón «Salir» del pie del operador mide h-8 (32 px), bajo los 44 px de blanco de toque a 375 px; también aparece dentro de la hoja del menú móvil. La skill stack-app no trae sección de móvil que lo exija, así que no sube de baja.",
+      "sugerencia": "Opcional: min-h-11 en móvil (sm:h-8 o lg:h-8) para «Salir»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-envios-avisos.tsx",
+      "linea": 37,
+      "detalle": "«Reintentar» en cada tarjeta de aviso fallido usa h-8 (32 px) en móvil; mismo criterio de toque que el hallazgo anterior.",
+      "sugerencia": "Opcional: altura mínima de 44 px en móvil y h-8 desde lg."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/insignias.tsx",
+      "linea": 12,
+      "detalle": "La insignia «aviso» usa text-warning sobre bg-warning/10: texto xs cuyo contraste depende del valor del tema. No hay confusión de semáforo porque cada estado lleva punto y texto («Pago pendiente», «Pendiente»).",
+      "sugerencia": "Si el contraste queda bajo, usar text-foreground con el punto en color de estado."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "292c79595399abe32ef82a67dc7e8a95fa0e1851",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile exit 0; el lockfile cambió frente a origin/dev y quedó al día" },
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0; typecheck de los nichos sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; eslint de los nichos sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "capa_estructura_sass 194/194 (33 archivos); generico 11/11; juridico 15/15; 0 fallos; TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "950 pruebas: 924 ok, 0 fallos, 26 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0 · AVISOS 159 (deuda conocida, no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0; build de capausuario_nicho_generico y capausuario_nicho_juridico completo" }
+  ],
+  "fecha": "2026-12-07T12:26:25Z"
+}

@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/marco-paso.tsx",
+      "linea": 41,
+      "detalle": "El botón «Atrás» del pie fijo usa el tamaño por omisión de Button (h-8, 32 px); «Continuar» y los botones de acción llevan h-10 (40 px). A 375 px ninguno llega a 44 px y «Atrás» queda más bajo que la acción principal que tiene al lado. La skill stack-app no marca esta interfaz como de teléfono, por eso no sube de baja. No hay capturas del robot para esta ruta, así que no se midió en foto.",
+      "sugerencia": "Pasar className h-10 (o min-h-11 si el paquete adopta 44 px) a «Atrás» para igualarlo con la acción principal."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx",
+      "linea": 213,
+      "detalle": "El enlace de acción de cada paso usa h-10 en móvil y sm:h-7 en escritorio (28 px). Es correcto en móvil, pero 28 px es chico para clic de ratón y no coincide con las demás acciones del paquete (h-10). Es el mismo valor de la v0.",
+      "sugerencia": "Dejar h-10 en todos los anchos, o documentar que la tarjeta es compacta a propósito."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/indicador-pasos.tsx",
+      "linea": 17,
+      "detalle": "Desvío declarado por el constructor: la fila de pasos queda aria-hidden y solo se anuncia «Paso n de m: etiqueta» en un párrafo sr-only con aria-live. Se pierde la lista completa de pasos para lectores de pantalla, pero el paso actual sí se anuncia y la solución es coherente. A 375 px solo el paso actual muestra su etiqueta (las demás hidden hasta md), lo que cabe sin cortes.",
+      "sugerencia": "Opcional: mostrar la lista completa a lectores con aria-current en el paso actual si INT-1 deja de depender de getAllByRole('listitem')."
+    }
+  ]
+}

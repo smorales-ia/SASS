@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx",
+      "linea": 213,
+      "detalle": "Con los 3 pasos hechos, el boton «Ocultar» de la tarjeta llama a onOcultar directo (ocultar.ejecutar()) sin el dialogo de confirmacion. La spec pide menu «Ocultar» -> dialogo -> hideOnboarding, y la tarjeta no tiene forma de volver a mostrarse: es una accion que el usuario no puede deshacer.",
+      "sugerencia": "Que el boton abra el mismo AlertDialog (setConfirmar(true)) y que solo el boton del dialogo («Ocultar», gerundio «Ocultando…») llame a confirmarOcultar. Texto del dialogo ya existente para completo: «La tarjeta dejará de aparecer en el inicio.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/indicador-pasos.tsx",
+      "linea": 14,
+      "detalle": "La fila de pasos va aria-hidden y solo se anuncia el paso actual por aria-live. Una persona con lector de pantalla no puede recorrer la lista completa de pasos (el desvio ya esta declarado en 03-construccion.md).",
+      "sugerencia": "Dejar la <ol> accesible y marcar el paso actual con aria-current=\"step\", acotando las pruebas (C11) con within en lugar de ocultar la lista."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/paso-equipo.tsx",
+      "linea": 190,
+      "detalle": "El fieldset se deshabilita (disabled={ocupado}) mientras se envia, lo que quita el foco del campo activo y deja el cursor sin lugar; al terminar el foco no vuelve.",
+      "sugerencia": "Usar readOnly/aria-disabled en los campos durante el envio, o devolver el foco al primer campo con error al terminar."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/cabecera-publica.tsx",
+      "linea": 28,
+      "detalle": "Los botones «Entrar» y «Crear cuenta» de la cabecera usan size sm (32 px de alto), menos que el blanco de toque de 44 px a 375 px. Viene de v0/publico y las pantallas vecinas usan el mismo tamaño.",
+      "sugerencia": "Si el responsable pide blancos de 44 px en páginas públicas, subir el alto en móvil (h-11 sm:h-8) en un cambio aparte."
+    }
+  ]
+}

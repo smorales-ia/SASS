@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T03:45:00Z",
+  "paso": "aprobacion-bloque-3",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§3 SÍ/NO · §4 · §5 C1-C33", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx", "seccion": "líneas 180-260", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx", "seccion": "C26", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida/lista-bienvenida.tsx", "seccion": "Ocultar en estado completo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 3 listo en la vuelta 1: gate verde, ningún bloqueante ni alta, C1-C33 medidos; la única media (rev-ux) se descarta porque contradice C26 y su test del candado.",
+      "sintoma": "rev-ux pidió diálogo de confirmación en el botón «Ocultar» del estado completo; C26 pide que ese botón llame hideOnboarding y su test lo mide con un solo clic.",
+      "solucion": "Contraste con el disco (FA-111): test C26 en lista-bienvenida.test.tsx:268-269, v0 igual (lista-bienvenida.tsx:243-245), el diálogo de §3 es el del menú y existe. Descarte con razón escrita; si se quiere confirmar también ahí, es decisión de producto que cambia C26.",
+      "prevencion": "Antes de convertir una media de UX en pendiente, mirar si un Cn y su test del candado fijan el comportamiento contrario: si lo fijan, el pendiente rompería el gate y la salida es descarte o pregunta de producto.",
+      "firma": "factory/media-de-revisor-contra-criterio-explicito",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx", "linea": 268, "comando": "grep -n C26 -A10", "extracto": "await u.click(boton(\"Ocultar\")); expect(mock.hideOnboarding).toHaveBeenCalledTimes(1);" },
+        { "ruta": ".fabrica/tareas/27/04-gate.json", "comando": "git diff --stat 8cd2658 HEAD", "extracto": "solo archivos de .fabrica/tareas/27/ tras el sha probado" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Deuda baja del bloque 3: tarjeta visible un instante mientras carga la sesión, alias doble de IdPaso, «Atrás» de 32 px, enlaces de 28 px en escritorio, indicador aria-hidden y fieldset que pierde el foco.",
+      "sintoma": "Hallazgos baja de rev-codigo (lista-bienvenida.tsx:66, textos.ts:8, pagina-bienvenida.tsx:56), rev-ui (marco-paso.tsx:41, lista-bienvenida-vista.tsx:213, indicador-pasos.tsx:17) y rev-ux (indicador-pasos.tsx:14, paso-equipo.tsx:190).",
+      "solucion": "Sin pendiente; candidatos para el bloque de integración (INT-1), que puede acotar C11 con within y devolver la lista accesible del indicador.",
+      "firma": "spec/deuda-baja-bienvenida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "extracto": "Un editor o lector ve un instante la tarjeta Primeros pasos antes de que pase a null" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

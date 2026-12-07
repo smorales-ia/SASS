@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/comun/use-accion.ts",
+      "linea": 31,
+      "detalle": "Con mantenerTrasExito, si router.replace no llega a cambiar la pantalla (navegación cancelada) el botón queda en vuelo hasta recargar. El constructor ya lo anotó; es el comportamiento pedido por el pendiente.",
+      "sugerencia": "Dejar como está. Si en el futuro molesta, apagar pendiente cuando la ruta no cambie tras un plazo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/crear-cuenta.tsx",
+      "linea": 10,
+      "detalle": "De la vuelta 1: CrearCuenta acepta searchParams solo para descartarlo y es async sin await; la spec lo pide.",
+      "sugerencia": "Dejar como está o limpiarlo en una tarea posterior con el OK del responsable."
+    }
+  ]
+}

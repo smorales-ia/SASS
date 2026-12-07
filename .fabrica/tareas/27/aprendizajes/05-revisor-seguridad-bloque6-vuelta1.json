@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T06:10:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Valores del proyecto · §Tanda · §Candado por agente · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 Riesgo de datos y de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica (el servidor revalida)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "conSesion 205-240 · sesión 466-472 (401 y 403 de soporte)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/soporte.ts", "seccion": "franjaSoporte", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "request/send 55-83", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "seccion": "mensajeDeError", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/5/05-rev-seguridad.json", "seccion": "formato del informe y hallazgo 2 (mensajeDeError)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/aprendizajes/05-revisor-seguridad-bloque5-vuelta2.json", "seccion": "nombre de la captura en tanda · base del diff de un bloque", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay un archivo de reglas (docs/brain/reglas/) o un CLAUDE.md de carpeta para la capa de servidor del núcleo (capabase_core)? El prompt pide leerlo si el diff la toca.",
+        "donde_busco": ["docs/brain/reglas/", "capabase_core/CLAUDE.md", "capa_estructura_sass/CLAUDE.md"],
+        "respuesta_hallada_en": "No existe: docs/brain/reglas/ solo tiene comandos.md y no hay CLAUDE.md de carpeta. Se usó el propio handler.ts (sesión 466-472) como fuente de la regla de sesión y rol."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un bloque que solo suma métodos al SDK y pantallas que lo consumen no abre rutas: la sesión y el rol se verifican en el handler existente (401 sin sesión, 403 de soporte antes del cuerpo), no en la pantalla.",
+      "firma": "api/permiso-lo-decide-el-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-17", "ADR-002"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 466, "extracto": "const sesion = await app.sessionWithId(tokenDe(req, COOKIE)); if (!sesion) throw new HttpError(401, \"Tu sesión terminó. Vuelve a entrar.\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 472, "extracto": "if (s.soporte && method !== \"GET\") throw new HttpError(403, \"Tu rol no permite esta acción\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 237, "extracto": "\"POST notifications/:id/read\": async ({ s, p }) => (await app.avisos.marcarLeido(s.org.id, s.user.id, p.id), json({ ok: true }))," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '\"(GET|POST) notifications' capabase_core/src/api/handler.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "request() del SDK no protege res.json() en un 200 sin JSON: el SyntaxError técnico llega al usuario por mensajeDeError; misma raíz que el hallazgo del bloque 5, ahora con tres consumidores más.",
+      "sintoma": "client.ts:57 `return (await res.json()) as T` sin try/catch; use-accion.ts:9 devuelve e.message de cualquier Error; useCarga (estados-lista.tsx:83) lo pone en role=alert.",
+      "prevencion": "En request(), capturar el fallo de res.json() y lanzar ApiError(res.status, mensaje genérico); o en mensajeDeError aceptar solo ApiError y registrar el resto con console.error.",
+      "firma": "ui/mensaje-tecnico-al-usuario",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 57, "extracto": "return (await res.json()) as T;" },
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 9, "extracto": "return e instanceof Error && e.message ? e.message : ERROR_GENERICO;" },
+        { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "linea": 83, "extracto": "setEstado({ tipo: \"error\", mensaje: mensajeDeError(e) });" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'await res\\.json\\(\\)\\) as T' capabase_core/src/client.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un fixture con nombre de secreto (secret: \"s\", password: \"secreta123\") no es un secreto cuando es el mismo valor obvio que ya usan los demás tests del núcleo; se comprueba contando sus apariciones en la rama de integración.",
+      "firma": "secretos/fixture-obvio-no-es-secreto",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git grep -c 'secret: \"s\"' origin/dev -- 'capabase_core/test/*.ts' | wc -l", "extracto": "40" },
+        { "ruta": "capabase_core/test/cuenta-cuota.test.ts", "linea": 48, "extracto": "new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, \"f\")), gateway: new LocalGateway(), secret: \"s\", correo, sessionDays: 60 })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git grep -c 'secret: \"s\"' origin/dev -- 'capabase_core/test/*.ts' | wc -l",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "El prompt del revisor en tanda sigue diciendo `05-revisor-seguridad-vueltaK.json`; la referencia §Tanda pide `-bloque<k>-vueltaK`. Se siguió la referencia (bloque6-vuelta1), como el bloque 5; repetición de la lección del bloque 5.",
+      "firma": "factory/nombre-captura-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 106, "extracto": "Capturas: con el bloque o la RF en el nombre, para no pisar otra: aprendizajes/<NN>-<agente>-bloque<k>[-vueltaK].json" },
+        { "comando": "ls .fabrica/tareas/27/aprendizajes/ | grep -E '^05-revisor-seguridad'", "extracto": "05-revisor-seguridad-bloque1-vuelta2.json … 05-revisor-seguridad-bloque5-vuelta2.json (todas con bloque)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

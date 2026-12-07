@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:00:00Z",
+  "paso": "revision-codigo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b7v2-01",
+      "tipo": "leccion",
+      "resumen": "Un test existente que el probador-rojo corrige por una ruta nueva del nucleo (conteos de rutas) no figura en la tabla de archivos de la spec y rompe CE1; el redactor de spec deberia listar los tests de conteo del nucleo cuando la tarea suma una ruta a RUTAS.",
+      "firma": "factory/spec-lista-tests-de-conteo-de-rutas",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -n integracion-consola .fabrica/tareas/27/01-spec.md", "extracto": "sin resultados" }
+      ],
+      "destino_sugerido": "agente",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

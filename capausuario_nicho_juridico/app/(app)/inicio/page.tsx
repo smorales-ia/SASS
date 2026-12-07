@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { api } from "@capabase/core/client";
+import { ListaBienvenida } from "@capabase/estructura/marco";
 import { AlertTriangle, ArrowRight, ClipboardCheck, Clock3, FileCheck2, FileText, Plus, Scale, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,6 +46,8 @@ export default function InicioPage() {
           ) : null
         }
       />
+
+      <ListaBienvenida hrefNuevoTrabajo="/operaciones/nueva" />
 
       <section aria-label="Resumen de actividad" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.error ? (

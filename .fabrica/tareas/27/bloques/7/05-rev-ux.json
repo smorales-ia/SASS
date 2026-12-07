@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/bitacora-plataforma.tsx",
+      "linea": 71,
+      "detalle": "La bitácora de plataforma y la de cada empresa (detalle-empresa.tsx:448) muestran la acción con su código interno («suspend», «crear-plan», «anular-cobro»). Es lo que fija C10 y lo que hace el v0, pero es un identificador técnico en pantalla.",
+      "sugerencia": "Pendiente de producto: una tabla de etiquetas («Suspender cuenta», «Crear plan», «Anular cobro») en una tarea aparte; el filtro por texto tendría que buscar también en la etiqueta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/alta-operador.tsx",
+      "linea": 123,
+      "detalle": "«Faltan 1 caracteres. Usa al menos 8.» queda en plural cuando falta uno. El texto lo fija C23 de la spec.",
+      "sugerencia": "«Falta 1 carácter. Usa al menos 8.» cuando falte uno y «Faltan N caracteres. Usa al menos 8.» en los demás casos (ajustar C23)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-envios-avisos.tsx",
+      "linea": 37,
+      "detalle": "Cada fila fallida trae un botón «Reintentar» con el mismo nombre accesible; un lector de pantalla no distingue a qué envío corresponde.",
+      "sugerencia": "aria-label={`Reintentar el aviso a ${envio.empresa}`} (como ya hacen Anular y Registrar factura en lista-cobros.tsx)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+      "linea": 369,
+      "detalle": "El campo «Días» de Extender prueba se marca aria-invalid desde que se abre el diálogo vacío o con un valor fuera de 1 a 60, aunque la persona aún no escribió.",
+      "sugerencia": "Marcar aria-invalid solo cuando el campo tiene texto y no es válido."
+    }
+  ]
+}

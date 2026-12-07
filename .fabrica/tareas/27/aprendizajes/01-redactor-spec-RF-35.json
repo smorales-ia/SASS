@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T00:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 (líneas 131-144)", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§13", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "seccion": "C27, C28, P4", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "seccion": "§4, C31", "util": "parcial" },
+      { "ruta": "capausuario_nicho_generico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/components/app/access-card.tsx", "util": "si" },
+      { "ruta": "scripts/nuevo-nicho.mjs", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿«deja su tarjeta de acceso» (Respuesta RF-36 · P4) es quitarla o conservarla?",
+        "donde_busco": ["issue.md §Respuestas", "capa_estructura_sass/01-diseno-construccion.md §13.2"],
+        "respuesta_hallada_en": "diseño §13.2: Entrar y crear cuenta «reemplazan la tarjeta de acceso de la portada»; se lee como quitarla"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec RF-35 no dice el destino sin sesión ni la vuelta con volver; lo fijó la Respuesta RF-35 · P1 y falta llevarlo a la Spec",
+      "sintoma": "La Spec solo dice «agregan las rutas con sesión al matcher»; el destino /entrar?volver=<ruta> y la regla de rutas del mismo sitio viven solo en el issue.",
+      "solucion": "La spec aplica la respuesta (C11, C12, C14); la Spec debería sumar una línea en RF-35 o RF-36.",
+      "firma": "spec/rf35-destino-sin-sesion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-36"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 136 },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 24 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio por grep sobre un archivo que otro bloque cambia se rompe cuando una respuesta cambia ese archivo",
+      "sintoma": "RF-36 · C28 (versión previa) exige que los middleware no contengan \"/entrar\"; la Respuesta RF-35 · P1 pone \"/entrar\" como destino del redirect.",
+      "causa_raiz": "El criterio mide el texto del archivo de otro bloque en vez del comportamiento (matcher).",
+      "solucion": "La publicidad de las rutas se mide con el matcher (RF-35 · C9, C10); se avisa en §6 de la spec RF-35.",
+      "prevencion": "Un criterio sobre un archivo que es de otro bloque de la tanda mide comportamiento, no la ausencia de un literal.",
+      "firma": "spec/tanda-grep-sobre-archivo-ajeno",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 302 },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 24 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "El bloque de montaje fija el contrato de valores del nicho por ruta y deja la regla de volver como función pura del paquete",
+      "sintoma": "La pantalla Entrar es de RF-36 (bloque 2), pero la regla de volver la pidió la respuesta a RF-35.",
+      "solucion": "RF-35 crea destinoTrasEntrar en capa_estructura_sass/src/comun/volver.ts con su prueba (C14); RF-36 la usa (§3 NO). Las páginas de los nichos pasan hrefInicio/hrefNuevoTrabajo desde el bloque 1 (C5) y C5 acepta cualquier import de @capabase/estructura para no romperse cuando RF-38 cambie su página.",
+      "firma": "spec/tanda-montaje-contrato-valores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-36", "RF-37", "RF-41"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 51 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "extracto": "C5, C14" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/estructura test (C14) y montaje.test.ts de cada nicho (C5)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

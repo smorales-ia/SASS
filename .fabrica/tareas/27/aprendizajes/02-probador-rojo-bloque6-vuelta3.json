@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T07:00:00Z",
+  "paso": "pruebas",
+  "lecturas": { "archivos": [ { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" }, { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "util": "si" } ], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "probador-rojo-04",
+      "tipo": "leccion",
+      "resumen": "Un ayudante de prueba que abre una pantalla debe esperar todas las cargas independientes, no solo la primera.",
+      "sintoma": "configuracion-plan.test.tsx fallaba en 3 de 7 corridas con «No hay tarjeta del plan …» porque abrir() esperaba solo «Cargando tu plan» y api.plans() cargaba aparte.",
+      "causa_raiz": "Dos cargas asíncronas independientes (cuenta y planes) y una sola espera en el ayudante.",
+      "solucion": "Agregar en abrir() un waitFor a que desaparezca el status «Cargando planes».",
+      "prevencion": "Por cada llamada al SDK que la pantalla hace al montar, el ayudante de apertura espera su indicador de carga; verificar con 10 corridas seguidas.",
+      "firma": "tests/abrir-espera-todas-las-cargas",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && for i in 1..10: TZ=UTC pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx", "extracto": "10 corridas: Tests 25 passed (25); suite completa 22 archivos, 144 passed (144)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

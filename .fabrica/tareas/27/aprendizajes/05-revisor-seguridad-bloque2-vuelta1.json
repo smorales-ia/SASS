@@ -1,0 +1,136 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T02:55:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente · §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro · La fábrica en este proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-36 §3 SÍ/NO · §4 · C1–C7, C11, C32–C35 · §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Archivos · Desvíos · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "seccion": "sha y pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/27/tanda.md", "seccion": "bloque en curso 2/9", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "cabecera (sin «Llave de tanda», sin adjuntos) y Respuestas RF-36 · P2/P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/1/05-rev-seguridad.json", "seccion": "formato y hallazgos previos (no repetidos)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "util": "no" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "util": "no" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "tabla RUTAS: `pub(\"GET\", \"plans\")`", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/middleware.ts", "seccion": "matcher (públicas fuera: /entrar, /crear-cuenta, /acceso/*)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué archivo de docs/brain/reglas/ fija las reglas de la capa de servidor que el prompt del revisor pide leer cuando el diff toca `capabase_core/src/api/**`? (tercera vez: lo preguntaron los revisores de #18 y del bloque 1 de #27)",
+        "donde_busco": ["docs/brain/reglas/", ".fabrica/tareas/27/contexto.md", "capabase_core/ (CLAUDE.md de carpeta)"],
+        "respuesta_hallada_en": "No existe: docs/brain/reglas/ solo trae comandos.md y ninguna capa tiene CLAUDE.md propio. La regla operativa está en la cabecera de capabase_core/src/api/rutas.ts (tabla única de rutas, prueba de aislamiento) y en handler.ts:425-472 (despacho por `sesion`/`operador`)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "DF-005 y reglas-proyecto cumplidas en el bloque 2: ningún secreto, `.env*`, `.data/`, `idea_base/`, `.claude/` ni `.github/` en el diff; los únicos correos son los inventados de la spec",
+      "firma": "secretos/diff-limpio-bloque-acceso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -iE '\\.env|\\.data/|idea_base|\\.claude/|\\.github/|railway\\.json|hooks'", "extracto": "(sin salida)" },
+        { "comando": "git diff 98ee310...HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -inE 'api[_-]?key|secret|Bearer |x-api-key|webhook|password\\s*[:=]\\s*[\\'\"]'", "extracto": "dos falsos positivos: el texto de pantalla «Escribe tu contraseña.» y `secret: \"s\"` del test (marcador que ya usan 41 archivos de capabase_core/test)" },
+        { "comando": "git diff 98ee310...HEAD | grep -E '^\\+' | grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' | sort | uniq -c", "extracto": "ana@prueba.test (15) · soporte@prueba.test (7) · nombre@empresa.cl (4) · beto@prueba.test (4): todos los de §5 de la spec" },
+        { "comando": "git diff 98ee310...HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -nE 'dangerouslySetInnerHTML|eval\\(|console\\.|localStorage|sessionStorage|process\\.env|NEXT_PUBLIC|Sentry|document\\.cookie|window\\.location'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los cuatro comandos de la evidencia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un SDK que arma rutas con un valor que llega por la URL (`?t=`) debe codificarlo con `encodeURIComponent`: así un token con `/` no salta a otro endpoint; la spec lo pidió (C3) y el constructor lo cumplió",
+      "firma": "api/token-en-ruta-codificado",
+      "alcance": "plataforma:next",
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 100, "extracto": "invitation: (token: string) => request<DatosInvitacion>(`/auth/invitation/${encodeURIComponent(token)}`)" },
+        { "ruta": "capabase_core/test/client-acceso.test.ts", "linea": 60, "extracto": "expect(fn.mock.calls[0][0]).toBe(\"/api/auth/invitation/a%2Fb%2Bc\")" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE 'request<[^>]*>\\(`[^`]*\\$\\{(?!encodeURIComponent)' capabase_core/src/client.ts sobre los métodos que reciben texto externo (hoy los ids internos van sin codificar, pero no vienen de la URL).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La redirección abierta de `?volver=` quedó cerrada con una sola función (`src/comun/volver.ts`) que rechaza todo lo que no empieza con una sola `/`, barras invertidas y caracteres de control; `destino.ts` solo la reexporta",
+      "firma": "ui/redireccion-volver-cerrada",
+      "alcance": "plataforma:next",
+      "reglas_relacionadas": ["RF-35", "RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/volver.ts", "linea": 7, "extracto": "if (typeof volver !== \"string\" || volver === \"\") return hrefInicio; if (!volver.startsWith(\"/\") || volver.startsWith(\"//\")) return hrefInicio; if (volver.includes(\"\\\\\")) return hrefInicio; if (/[\\u0000-\\u001f\\u007f]/.test(volver)) return hrefInicio;" },
+        { "ruta": "capa_estructura_sass/src/acceso/destino.ts", "linea": 6, "extracto": "export { destinoTrasEntrar } from \"../comun/volver\";" },
+        { "ruta": "capa_estructura_sass/src/rutas/entrar.tsx", "linea": 12, "extracto": "volver={typeof volver === \"string\" ? volver : undefined}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capa_estructura_sass/src/acceso/rutas.test.tsx › «C11 · destino tras entrar» (casos `//otro.test/x`, `/\\\\otro.test`, `javascript:alert(1)`).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las páginas de verificar e invitación llaman al SDK con token vacío cuando la URL no trae `?t=`: una petición pública inútil que el servidor rechaza; sin fuga ni sesión, por eso baja",
+      "firma": "ui/llamada-con-token-vacio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/acceso.tsx", "linea": 17, "extracto": "const token = typeof t === \"string\" ? t : \"\";" },
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 103, "extracto": "api.verifyEmail(token).then(" },
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 169, "extracto": "api.invitation(token).then(" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba en paginas.test.tsx: con `token=\"\"`, `api.verifyEmail` y `api.invitation` no se llaman.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "puntero_roto",
+      "resumen": "El prompt del revisor de seguridad manda leer «el archivo de docs/brain/reglas/ de la capa de servidor»; en este proyecto no existe (solo comandos.md) y ninguna capa tiene CLAUDE.md: tres revisores ya lo buscaron",
+      "firma": "brain/reglas-capa-servidor-inexistente",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "ls docs/brain/reglas/", "extracto": "comandos.md" },
+        { "comando": "find capabase_core capausuario_nicho_generico capausuario_nicho_juridico capa_estructura_sass -maxdepth 3 -name CLAUDE.md -not -path '*/node_modules/*'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": false,
+      "propuesta_verificacion": "Que la skill reglas-proyecto diga, en «Qué mira cada agente · revisor-seguridad», dónde está la regla de la capa de servidor (hoy: cabecera de capabase_core/src/api/rutas.ts y handler.ts §despacho), o que exista docs/brain/reglas/api.md.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

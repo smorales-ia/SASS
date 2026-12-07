@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { InfoIcon, LoaderIcon, SaveIcon, ShieldCheckIcon } from "lucide-react";
+import { InfoIcon, LoaderIcon, SaveIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api, type OrgSettings, type ProcessingLevel } from "@capabase/core/client";
 import { ErrorState } from "@/components/app/error-state";
@@ -15,12 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { FORMAT_OPTIONS, LANGUAGES, LEVEL_OPTIONS } from "@/lib/jobs";
 
-const RETENTION = [
-  { value: "30", label: "30 días" },
-  { value: "90", label: "90 días" },
-  { value: "0", label: "Indefinido" },
-];
-
+/** Preferencias de los documentos nuevos; la privacidad (conservación) vive en `privacy-section.tsx`. */
 export function PreferencesTab() {
   const { isAdmin, setOrg } = useSession();
   const [settings, setSettings] = useState<OrgSettings | null>(null);
@@ -48,7 +43,8 @@ export function PreferencesTab() {
     if (!settings) return;
     setBusy(true);
     try {
-      const org = await api.updateSettings(settings);
+      const { language, defaultFormat, defaultLevel, notifyByEmail } = settings;
+      const org = await api.updateSettings({ language, defaultFormat, defaultLevel, notifyByEmail });
       setSettings(org.settings);
       setOrg(org);
       toast.success("Guardamos tus preferencias");
@@ -69,7 +65,6 @@ export function PreferencesTab() {
     );
 
   const disabled = !isAdmin;
-  const retention = RETENTION.some((r) => r.value === String(settings.retentionDays)) ? String(settings.retentionDays) : "90";
 
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
@@ -139,34 +134,6 @@ export function PreferencesTab() {
               <Switch id="pr-notify" checked={settings.notifyByEmail} onCheckedChange={(v) => set("notifyByEmail", v)} disabled={disabled} />
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-primary/20 bg-accent/40 shadow-none ring-0">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-semibold">
-            <ShieldCheckIcon className="size-5 text-primary" aria-hidden />
-            Privacidad
-          </CardTitle>
-          <CardDescription>Tus documentos son tuyos. Se guardan en un espacio privado y cifrado de tu organización, y no los usamos para entrenar modelos.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Field className="max-w-xs">
-            <FieldLabel htmlFor="pr-retention">Conservar documentos durante</FieldLabel>
-            <Select value={retention} onValueChange={(v) => set("retentionDays", Number(v))} disabled={disabled}>
-              <SelectTrigger id="pr-retention" className="w-full bg-card">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {RETENTION.map((r) => (
-                  <SelectItem key={r.value} value={r.value}>
-                    {r.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldDescription className="text-xs">Pasado ese plazo, los documentos y sus archivos se eliminan. Indefinido los conserva hasta que los elimines.</FieldDescription>
-          </Field>
         </CardContent>
       </Card>
 

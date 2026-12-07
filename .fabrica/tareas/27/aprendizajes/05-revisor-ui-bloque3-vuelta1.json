@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T04:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Innegociables y §Móvil (no existen en la skill actual)", "util": "no" },
+      { "ruta": "capa_estructura_sass/src/bienvenida", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/piezas.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/ui/button.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué interfaces de stack-app son de teléfono y cuáles son los innegociables de UI",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": ".fabrica/tareas/27/01-spec-RF-34.md (variables de tema permitidas) y 01-spec.md §6 (móvil a 375 px)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "leccion",
+      "resumen": "La skill stack-app del proyecto solo trae secciones de plataforma; no define innegociables de UI ni qué interfaces son de teléfono, así que el revisor de UI se apoya en la spec de la tarea.",
+      "firma": "factory/stack-app-sin-reglas-de-ui",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "extracto": "Solo secciones Railway, Doppler y Sentry; sin §Innegociables ni §Móvil" }
+      ],
+      "destino_sugerido": "skill stack-app del proyecto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

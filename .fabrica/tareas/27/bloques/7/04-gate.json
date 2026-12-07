@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "5b32f9cb7f9db21b796cc9eec31a3c9e6278463e",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (1.2 s)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0 en las 5 carpetas del workspace" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 910/910 pruebas (capabase_core 708, capa_estructura_sass 176, nicho_generico 11, nicho_juridico 15); 94/94 archivos" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: exit 0 (solo errores cuentan)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pass, 0 fail, 26 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "113 archivos · 0 errores · 159 avisos (deuda de tamaño de agentes .claude, no bloquea)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha e0eda7ea98033e9a); 0 errores" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 en los nichos genérico y jurídico; rutas /api/[...path] y estáticas generadas" }
+  ],
+  "fecha": "2026-12-07T11:40:09Z"
+}

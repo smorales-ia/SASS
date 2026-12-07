@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "scripts/nuevo-nicho.mjs",
+      "linea": 33,
+      "detalle": "Preexistente en dev, pero ahora lo ejercita una prueba (scripts/nuevo-nicho.test.mjs:37): la lista `skip` de la copia del genérico excluye node_modules, .next, .data, next-env.d.ts y tsconfig.tsbuildinfo, pero no `.env*`. Si el responsable tiene un `.env.local` en capausuario_nicho_generico, cada corrida de C17 lo copia a capausuario_nicho_pruebamontaje/ y la prueba lo borra en `after` (línea 34). Riesgo acotado: la carpeta es temporal, `.gitignore` (líneas 6-8) cubre `.env*` y en la nube no hay `.env`. Además, el `before` (línea 33) borra con rmSync recursivo y forzado una carpeta de nombre fijo si ya existiera.",
+      "sugerencia": "En una tarea aparte (RF-35 §3 NO no lo cubre, pero tampoco lo pide): sumar a la copia un filtro que excluya los `.env*` (p. ej. `path.basename(p).startsWith('.env')`) y, en la prueba, fallar en `before` si la carpeta ya existe en vez de borrarla."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/lib/capabase.ts",
+      "linea": 12,
+      "detalle": "Preexistente en dev y fuera del diff (idéntico en capausuario_nicho_juridico/lib/capabase.ts:12-13): el núcleo siembra un usuario de demostración con correo y contraseña por omisión fijos salvo que `DEMO_DISABLED` sea `true`. Este bloque mejora la situación al borrar `components/app/access-card.tsx`, que mostraba esas credenciales en pantalla en desarrollo (líneas 14 y 128-145 en origin/dev), y el diff no vuelve a escribirlas en ningún archivo (grep de los valores sobre las líneas agregadas: sin salida). Queda el sembrado por omisión, que no introduce este bloque.",
+      "sugerencia": "Issue aparte para el responsable: sembrar la cuenta de demostración solo cuando el ambiente sea de desarrollo (o exigir `DEMO_DISABLED=true` en las configs qa y prd de Doppler y comprobarlo en el chequeo de salud). No lo arregla esta tanda."
+    }
+  ]
+}

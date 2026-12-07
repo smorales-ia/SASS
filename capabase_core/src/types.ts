@@ -248,6 +248,10 @@ export interface PackBranding {
   /** Nombre del "trabajo" en este nicho: "documento", "operación"... */
   jobNoun: { singular: string; plural: string };
   locale?: string;
+  /** Hasta 3 textos del panel «Así funciona» de las pantallas de acceso; sin ellos, no hay panel */
+  lineasAcceso?: string[];
+  /** Correo del pie «¿Necesitas ayuda?» de las pantallas de acceso; sin él, no hay pie */
+  correoSoporte?: string;
 }
 
 export interface Pack {
@@ -613,7 +617,7 @@ export interface Suscripcion {
 
 /** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */
 export interface Franja {
-  tipo: "prueba" | "pago_pendiente" | "suspendida" | "correo_sin_verificar" | "soporte";
+  tipo: "prueba" | "pago_pendiente" | "suspendida" | "cuota" | "correo_sin_verificar" | "soporte";
   texto: string;
   accion?: { etiqueta: string; href: string };
 }

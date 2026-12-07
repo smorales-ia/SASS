@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/app/page.tsx",
+      "linea": 58,
+      "detalle": "Los botones de acceso de la portada usan h-10 (40 px). Es consistente con el resto del nicho y la skill stack-app no define una seccion de movil que lo exija, por eso no sube de baja.",
+      "sugerencia": "Si el nicho pasa a ser de telefono, subir a h-11 como en el nicho juridico."
+    }
+  ]
+}

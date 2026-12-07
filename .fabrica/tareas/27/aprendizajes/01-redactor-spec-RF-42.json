@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T00:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "Respuestas RF-36 · P2-P3, RF-42 · P1-P3, INT-1 · P1-P3", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 (líneas 131-143)", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/publico/lib/formato.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/comun/piezas.tsx", "seccion": "BotonAccion", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "estructura (58-77)", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "seccion": "C3-C6, C14-C21, S2, avisos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "§2-§4, C5", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "seccion": "§3, §4, C5-C7, C14, S3, S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "seccion": "§2-§4, C1", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/tanda.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "RF-39 rehecha dice que api.plans() llega del bloque 2 con diasPrueba; RF-36 rehecha no lo crea, deja plans() a los bloques 5 y 8 y lee los días con api.trialDays().",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 67, "extracto": "`api.plans()` (bloque 2, con `diasPrueba`) se reutilizan tal como estén; solo se crean si faltan" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 149, "extracto": "`api.plans()` con el arreglo de planes (→ #27 bloque 5 · Spec RF-39 y bloque 8 · Spec RF-42" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 572, "extracto": "S5 · Los días de prueba se leen con un método propio, `api.trialDays()`, y no con `api.plans()`" }
+      ],
+      "firma": "spec/tanda-contrato-sdk-plans-ambiguo",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'api.plans' en .fabrica/tareas/27/01-spec-*.md y comparar quién lo crea y qué resuelve",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-36", "RF-39", "RF-42"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "/precios pide GET /plans dos veces (api.plans para items y api.trialDays para diasPrueba) para no cambiar el contrato del SDK que fijaron RF-36 y RF-39.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "extracto": "S4 · `cargarPrecios` pide `GET /plans` dos veces" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 164, "extracto": "`api.plans()`, `api.payments()` y `api.billingProfile()` · Entonces cada uno hace un solo `fetch`" }
+      ],
+      "firma": "api/plans-doble-lectura-precios",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-42", "RF-36", "RN-07"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Cuando una respuesta cambia el entorno de pruebas (node a jsdom), hay que quitar de la spec los rodeos que solo existían por el entorno viejo (prop reintentando, reductor puro).",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 52, "extracto": "INT-1 · P2: sí, en el bloque 1 ... Las pruebas de pantalla usan jsdom ... Reemplaza a RF-34 · S3." }
+      ],
+      "firma": "spec/respuesta-cambia-entorno-quita-rodeos",
+      "alcance": "factory",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-34"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El aria-label «Información legal» del pie de v0/publico sigue chocando con el guarda de rubro de RF-34 (C19, \\blegal): la spec lo saca y C21 lo mide.",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/pie-publico.tsx", "linea": 17, "extracto": "<nav aria-label=\"Información legal\">" }
+      ],
+      "firma": "ui/v0-choca-guarda-rubro",
+      "alcance": "proyecto",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rniE '\\blegal' capa_estructura_sass/v0/*/components/estructura",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["ADR-045", "RF-34"]
+    }
+  ]
+}

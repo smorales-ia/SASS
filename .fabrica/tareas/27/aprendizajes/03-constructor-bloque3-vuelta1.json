@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T03:25:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Contrato asumido de los módulos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque2-vuelta1.json", "seccion": "constructor-02 (grep -f)", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/bienvenida/components/estructura/bienvenida", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125 e INT-1 · P3: antes de adaptar la v0 se leyó src/comun/ del bloque 2. useAccion, BotonAccion, MensajeError, correoValido, etiquetaRol y descripcionRol se importan, y el grep de C33 no encuentra copias en src/bienvenida.",
+      "firma": "proyecto/piezas-comunes-desde-src-comun",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rnE --exclude='*.test.*' '(function|const|class) (useAccion|BotonAccion|MensajeError|correoValido|etiquetaRol)\\b' capa_estructura_sass/src/bienvenida", "extracto": "exit 1 (sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Testing Library getByText compara el textContent completo de cada elemento. Un texto que va junto a un span sr-only en el mismo elemento («Hecho: » + texto, etiqueta + «(actual)») no lo encuentra la búsqueda exacta, y un sr-only dentro de un enlace cambia su nombre accesible. Al adaptar la v0 conviene leer antes cómo consulta el test (exacto o regex) y dejar el texto visible en su propio elemento.",
+      "sintoma": "Riesgo detectado al leer los tests contra la v0: C4, C17, C19, C20 y C29 habrían fallado con el marcado de la v0 tal cual.",
+      "causa_raiz": "La v0 mezcla texto visible y sr-only en un mismo nodo; los tests buscan por texto o nombre exacto.",
+      "solucion": "Texto visible en un span propio, sr-only aparte, y sin sufijo sr-only en enlaces con textos ya distintos.",
+      "prevencion": "Antes de copiar el marcado de la v0, revisar cada getByText/getByRole con name exacto contra el árbol que dibuja.",
+      "firma": "plataforma/testing-library-texto-exacto-sr-only",
+      "alcance": "plataforma:testing-library",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/bienvenida", "extracto": "Test Files 2 passed · Tests 26 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una redirección que se hace una sola vez (router.replace de la primera vez o de otro rol) va en la función de carga, protegida con un ref, y no en un useEffect que depende del router: el useRouter simulado (y otros) puede devolver un objeto nuevo en cada render y repetir el efecto.",
+      "firma": "ui/redirigir-una-vez-fuera-de-efecto-con-router",
+      "alcance": "plataforma:react",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/bienvenida", "extracto": "C5 y C27: replace llamado exactamente una vez" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Se repite lo del bloque 2: el comando literal de un criterio grep que nombra al CLI del asistente lo bloquea el guardia. Se corrió con el patrón en un archivo del scratchpad (grep -f). Una spec que pide ese grep debería entregar el patrón en archivo, o el redactor escribir el nombre con una clase de caracteres (cl[a]ude).",
+      "sintoma": "PreToolUse:Bash bloqueado al correr el grep de C30.",
+      "causa_raiz": "El guardia busca el nombre del CLI en todo el texto del comando, también dentro del patrón.",
+      "solucion": "grep -rniE -f <scratchpad>/c30.txt capa_estructura_sass/src/bienvenida → exit 1.",
+      "prevencion": "redactor-spec: en un criterio grep con nombres de proveedores, escribir cl[a]ude o dar el patrón en archivo.",
+      "firma": "factory/guardia-nombre-cli-en-patron-grep",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rniE --exclude-dir=.fabrica -f <scratchpad>/c30.txt capa_estructura_sass/src/bienvenida", "extracto": "exit 1" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

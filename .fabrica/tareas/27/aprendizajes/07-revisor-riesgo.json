@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T14:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo · §Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · frenos", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla REGLAS y globARegex", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/", "seccion": "03-construccion, 05-rev-*, 06-aprobacion de los 9 bloques", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Los patrones de configuración de riesgo.mjs solo calzan en la raíz: en un monorepo no ven middleware.ts, next.config.ts, tsconfig.json ni vitest.config.ts de cada app",
+      "sintoma": "La tanda cambia capausuario_nicho_*/middleware.ts (destino sin cookie y matcher), capausuario_nicho_*/next.config.ts, y crea capa_estructura_sass/tsconfig.json y vitest.config.ts; ninguno aparece en los motivos del script. El nivel salió alto por otras rutas",
+      "causa_raiz": "globARegex ancla el patrón con ^…$; «middleware.ts», «next.config.*», «tsconfig*.json», «vitest.config.*», «railway.*», «proxy.ts», «vercel.json», «nixpacks.toml» y «eslint.config.*» no llevan «**/», a diferencia de «**/package.json» o «**/Dockerfile»",
+      "solucion": "Juicio alto en 07-riesgo.json para los seis archivos; el nivel no cambió porque el script ya daba alto",
+      "prevencion": "Anteponer «**/» a esos patrones en la tabla REGLAS de scripts/fabrica/riesgo.mjs (o sumarlos a riesgo.reglas_proyecto de este proyecto mientras tanto)",
+      "firma": "factory/riesgo-patrones-anclados-raiz",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "node -e \"import('./scripts/fabrica/riesgo.mjs').then(m=>console.log(m.globARegex('middleware.ts').test('capausuario_nicho_generico/middleware.ts')))\"", "extracto": "false (igual para next.config.*, tsconfig*.json y vitest.config.* con sus rutas de la tanda)" },
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 113, "extracto": "['alto', 'middleware.ts', `middleware de autenticación (...)`]" },
+        { "ruta": "capausuario_nicho_juridico/middleware.ts", "extracto": "matcher que ahora deja fuera entrar, crear-cuenta, acceso, precios y plataforma" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.mjs: '**/middleware.ts', '**/proxy.ts', '**/next.config.*', '**/tsconfig*.json', '**/vitest.config.*', '**/eslint.config.*', '**/railway.*', '**/vercel.json', '**/nixpacks.toml'; caso en riesgo.check.mjs: clasificar('capausuario_nicho_generico/middleware.ts') === 'alto'",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "scripts/nuevo-nicho.mjs cambia la cookie de sesión del middleware de cada nicho nuevo y su prueba no la corre ningún paso del gate",
+      "sintoma": "scripts/nuevo-nicho.test.mjs (RF-35 · C17) solo se corrió a mano en el bloque 1; el gate corre «pnpm -r test» (sin la raíz) y «test:hooks» (solo .claude/hooks y scripts/fabrica)",
+      "causa_raiz": "Las pruebas de scripts/ fuera de scripts/fabrica no tienen paquete ni comando en el gate, y el script de riesgo deja scripts/nuevo-nicho.mjs en bajo",
+      "solucion": "Juicio alto en 07-riesgo.json (cambio que el gate no puede verificar)",
+      "prevencion": "Sumar scripts/*.test.mjs a un comando del gate (p. ej. «test:scripts»: node --test \"scripts/*.test.mjs\") y una regla medio o alto para scripts/nuevo-nicho.mjs en riesgo.reglas_proyecto",
+      "firma": "tests/prueba-de-script-fuera-del-gate",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "package.json", "linea": 11, "extracto": "\"test:hooks\": \"node --test \\\".claude/hooks/*.check.mjs\\\" \\\"scripts/fabrica/*.check.mjs\\\"\"" },
+        { "ruta": ".fabrica/tareas/27/bloques/9/04-gate.json", "extracto": "pasos install, typecheck, lint, test (core, estructura, genérico, jurídico), test:hooks, brain:check, spec:check, build: ninguno nombra nuevo-nicho" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Regla en riesgo.reglas_proyecto: { nivel: alto, patron: scripts/nuevo-nicho.mjs, motivo: «crea nichos con su middleware de sesión», excepto_tests: false } y un paso del gate que corra node --test scripts/*.test.mjs",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un descarte del aprobador que deja una fila de §4 «pendiente» llega al riesgo con CE1 todavía en FALLA",
+      "sintoma": "alcance.mjs verificar 27 --sin-brain da «CE1 FALLA · capabase_core/test/integracion-consola.test.ts»; el aprobador del bloque 7 lo descartó como fila administrativa que faltaba agregar y nadie la agregó",
+      "causa_raiz": "En una tanda, las specs de bloques cerrados no se tocan y ningún paso posterior repara la §4; el descarte queda como promesa",
+      "solucion": "Anotado en 07-riesgo.json para el director y el auditor",
+      "prevencion": "Que estado.mjs, al cerrar la tanda, corra alcance.mjs verificar y no pase a riesgo con CE1 en FALLA",
+      "firma": "factory/ce1-pendiente-tras-descarte",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 27 --sin-brain", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda): capabase_core/test/integracion-consola.test.ts" },
+        { "ruta": ".fabrica/tareas/27/bloques/7/06-aprobacion.json", "extracto": "Lo que falta es una fila administrativa en la §4 de 01-spec-RF-41.md" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En estado.mjs, transición a «riesgo» de una tanda: ejecutar alcance.mjs verificar <id> --sin-brain y rechazar si CE1 FALLA",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

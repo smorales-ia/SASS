@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "3f580bbf619ed1c71b2bf2b44fa9020a6347a6bc",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile OK (package.json y pnpm-lock.yaml cambian frente a dev)." },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0; sin errores (avisos de deuda conocida)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 697/697; capa_estructura_sass 127/127 (18 archivos); capausuario_nicho_generico 11/11; capausuario_nicho_juridico 15/15." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "924 pass, 0 fail (node --test)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (159)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (los dos nichos compilan)." }
+  ],
+  "fecha": "2026-12-07T05:32:36Z"
+}

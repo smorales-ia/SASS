@@ -7,26 +7,46 @@
 import type {
   AuditPage,
   AuditQuery,
+  AvisoApp,
   CatalogItem,
+  CobroConsola,
+  CobroHistorial,
   CompareResult,
+  Cuenta,
+  DatosAltaOperador,
+  DatosInvitacion,
+  DetalleEmpresa,
   DocBlock,
+  EmpresaResumen,
+  EnvioAvisoPlataforma,
   Equipo,
+  FilaBitacoraPlataforma,
   FolderEntryInfo,
   Invitacion,
+  InvitacionOperador,
   Job,
   JobParams,
   JobSummary,
   Org,
+  OperadorActual,
+  OperadorPlataforma,
   OrgSettings,
   OutputFormat,
   PackInfo,
+  PerfilFacturacion,
+  Plan,
+  PreferenciaAviso,
   PublicUser,
+  ResumenPlataforma,
   Role,
+  SesionActiva,
   Session,
   Stats,
 } from "./client-types";
+import type { EstadoBienvenida, IdPaso } from "./bienvenida/estado";
 
 export type * from "./client-types";
+export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } from "./bienvenida/estado";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -39,7 +59,16 @@ export function setApiBase(base: string) {
   BASE = base.replace(/\/$/, "");
 }
 
+/** Lo que responde `POST account/subscribe` (RF-20, RF-21): ir a pagar a la URL del proveedor o las instrucciones del pago manual */
+export type InicioContratacion = { tipo: "redirigir"; url: string } | { tipo: "instrucciones"; texto: string };
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init);
+  return (await res.json()) as T;
+}
+
+/** Hace la llamada y convierte una respuesta de error en `ApiError` con el mensaje del núcleo tal cual */
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, { credentials: "same-origin", ...init, headers: init.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...(init.headers ?? {}) } });
@@ -61,7 +90,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(res.status, msg, code);
   }
-  return (await res.json()) as T;
+  return res;
 }
 
 const jsonBody = (b: unknown) => JSON.stringify(b ?? {});
@@ -85,6 +114,34 @@ export const api = {
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   me: () => request<Session>("/auth/me"),
   updateProfile: (input: { name?: string; password?: string; currentPassword?: string }) => request<PublicUser>("/auth/profile", { method: "PATCH", body: jsonBody(input) }),
+  /** Cambia la contraseña de la persona de la sesión (RF-04): exige la actual y cierra sus demás sesiones */
+  changePassword: (current: string, next: string) => request<{ ok: true }>("/auth/password", { method: "POST", body: jsonBody({ current, next }) }),
+  /** Las sesiones abiertas de la persona (RF-04); `actual` marca la de esta consulta */
+  sessions: () => request<SesionActiva[]>("/auth/sessions"),
+  /** Cierra una sesión propia (RF-04) */
+  closeSession: (id: string) => request<{ ok: true }>(`/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  /** Cierra todas las sesiones propias menos la actual (RF-04) */
+  closeOtherSessions: () => request<{ ok: true }>("/auth/sessions/close-others", { method: "POST" }),
+
+  // enlaces del correo (RF-06…RF-09) y días de prueba (RF-11)
+  /** Confirma el correo con el token del enlace; sin sesión */
+  verifyEmail: (token: string) => request<{ ok: true }>("/auth/verify", { method: "POST", body: jsonBody({ token }) }),
+  /** Envía otro enlace de confirmación a la persona de la sesión */
+  resendVerification: () => request<{ ok: true }>("/auth/verify/resend", { method: "POST" }),
+  /** Pide un enlace para crear una contraseña nueva; responde lo mismo esté o no registrado el correo */
+  forgotPassword: (email: string) => request<{ ok: boolean; mensaje: string }>("/auth/forgot", { method: "POST", body: jsonBody({ email }) }),
+  /** Crea la contraseña nueva con el token del enlace; no abre sesión */
+  resetPassword: (token: string, password: string) => request<{ ok: true }>("/auth/reset", { method: "POST", body: jsonBody({ token, password }) }),
+  /** Lo que ve la persona invitada antes de aceptar */
+  invitation: (token: string) => request<DatosInvitacion>(`/auth/invitation/${encodeURIComponent(token)}`),
+  /** Acepta la invitación y abre la sesión */
+  acceptInvitation: (token: string, input: { name: string; password: string }) =>
+    request<Session>(`/auth/invitation/${encodeURIComponent(token)}/accept`, { method: "POST", body: jsonBody(input) }),
+  /** Días de prueba que entrega `GET plans`; si no llega un entero mayor que 0, 0 */
+  trialDays: async () => {
+    const { diasPrueba } = await request<{ diasPrueba?: unknown }>("/plans");
+    return typeof diasPrueba === "number" && Number.isInteger(diasPrueba) && diasPrueba > 0 ? diasPrueba : 0;
+  },
 
   // panel
   stats: () => request<Stats>("/stats"),
@@ -176,6 +233,56 @@ export const api = {
   removeMember: (userId: string) => request<{ ok: true }>(`/team/${userId}`, { method: "DELETE" }),
   /** Envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo hasta que la cambie */
   sendResetLink: (userId: string) => request<{ ok: true }>(`/team/${userId}/reset-link`, { method: "POST" }),
+  /** Vuelve a enviar una invitación pendiente (RF-08, solo admin) */
+  resendInvitation: (id: string) => request<{ ok: true }>(`/team/invitations/${encodeURIComponent(id)}/resend`, { method: "POST" }),
+  /** Anula una invitación pendiente: su enlace deja de servir (RF-08, solo admin) */
+  cancelInvitation: (id: string) => request<{ ok: true }>(`/team/invitations/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // cuenta, facturación y avisos por correo
+  /** Estado de la cuenta de la empresa: plan, uso y límites (RF-11) */
+  account: () => request<Cuenta>("/account"),
+  /** Datos de facturación de la empresa (RF-19, solo admin); campo sin dato: `""` */
+  billingProfile: () => request<PerfilFacturacion>("/account/billing-profile"),
+  /** Guarda los datos de facturación (RF-19, solo admin); el núcleo valida el RUT y el correo */
+  saveBillingProfile: (input: PerfilFacturacion) => request<PerfilFacturacion>("/account/billing-profile", { method: "PUT", body: jsonBody(input) }),
+
+  // plan y cobros (RF-10, RF-20…RF-24)
+  /** Los planes del catálogo (RF-10) */
+  plans: async () => (await request<{ items: Plan[] }>("/plans")).items,
+  /** Contrata un plan (RF-20, RF-21, solo admin): la URL de pago del proveedor o las instrucciones del pago manual */
+  subscribe: (planId: string) => request<InicioContratacion>("/account/subscribe", { method: "POST", body: jsonBody({ planId }) }),
+  /** Programa el cambio de plan desde el próximo período (RF-24, solo admin) */
+  changePlan: (planId: string) => request<{ ok: true }>("/account/change-plan", { method: "POST", body: jsonBody({ planId }) }),
+  /** Cancela el plan al final del período (RF-24, solo admin) */
+  cancelPlan: () => request<{ ok: true }>("/account/cancel", { method: "POST" }),
+  /** Deja sin efecto una cancelación pendiente (RF-24, solo admin) */
+  resumePlan: () => request<{ ok: true }>("/account/resume", { method: "POST" }),
+  /** Historial de cobros de la empresa (RF-22, solo admin), del más reciente al más antiguo */
+  payments: async () => (await request<{ items: CobroHistorial[] }>("/account/payments")).items,
+  /** La factura PDF de un cobro (RF-22, solo admin) */
+  paymentInvoice: async (id: string) => (await send(`/account/payments/${encodeURIComponent(id)}/invoice`)).blob(),
+  // avisos de la app (RF-25)
+  /** Los avisos de la app de la persona de la sesión, del más nuevo al más viejo, y cuántos no leyó */
+  notifications: () => request<{ items: AvisoApp[]; unread: number }>("/notifications"),
+  /** Marca leído un aviso de la app de la persona de la sesión */
+  readNotification: (id: string) => request<{ ok: true }>(`/notifications/${encodeURIComponent(id)}/read`, { method: "POST" }),
+  /** Marca leídos todos los avisos de la app de la persona de la sesión */
+  readAllNotifications: () => request<{ ok: true }>("/notifications/read-all", { method: "POST" }),
+  /** Qué avisos recibe por correo la persona de la sesión (RF-27); los bloqueados no se apagan */
+  notificationPreferences: () => request<{ items: PreferenciaAviso[] }>("/notifications/preferences"),
+  /** Guarda solo los eventos nombrados (`{ evento: boolean }`) de la persona de la sesión (RF-27) */
+  saveNotificationPreferences: (correo: Record<string, boolean>) =>
+    request<{ items: PreferenciaAviso[] }>("/notifications/preferences", { method: "PUT", body: jsonBody({ correo }) }),
+  // bienvenida (RF-31, RF-32)
+  /** Los pasos de la bienvenida de la empresa y si la persona ocultó la lista */
+  onboarding: () => request<EstadoBienvenida>("/onboarding"),
+  /** Deja un paso para después; el núcleo solo deja omitir `equipo` (solo admin) */
+  skipOnboardingStep: (paso: IdPaso) => request<EstadoBienvenida>("/onboarding/skip", { method: "POST", body: jsonBody({ paso }) }),
+  /** Oculta la lista de primeros pasos (solo admin); no tiene vuelta atrás */
+  hideOnboarding: () => request<EstadoBienvenida>("/onboarding/hide", { method: "POST" }),
+  /** Crea el trabajo de muestra; sin muestras en el producto responde 404 */
+  createSampleJob: () => request<{ id: string }>("/onboarding/sample-job", { method: "POST" }),
+
   settings: () => request<Org>("/settings"),
   updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
 
@@ -190,4 +297,83 @@ export const api = {
     Object.entries(q).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
     return request<AuditPage>(`/audit?${p}`);
   },
+
+  /**
+   * Consola del operador de la plataforma (RF-14…RF-17 y `GET plataforma/me`). Su sesión es una cookie propia que el
+   * núcleo pone al entrar en dos pasos; fuera de las IP permitidas toda ruta responde 404.
+   */
+  plataforma: {
+    /** El operador de la sesión: nombre y correo (401 sin sesión de operador) */
+    me: () => request<OperadorActual>("/plataforma/me"),
+    /** Indicadores de la plataforma; montos como texto canónico (RN-05) */
+    summary: () => request<ResumenPlataforma>("/plataforma/summary"),
+    /** Empresas con búsqueda y filtros que aplica el núcleo; un filtro vacío no se envía */
+    orgs: async (filtro: FiltroEmpresas = {}) => (await request<{ items: EmpresaResumen[] }>(`/plataforma/orgs${consulta(filtro)}`)).items,
+    org: (id: string) => request<DetalleEmpresa>(`/plataforma/orgs/${encodeURIComponent(id)}`),
+    /** Todos los planes, también los ocultos */
+    plans: async () => (await request<{ items: Plan[] }>("/plataforma/plans")).items,
+    payments: async (filtro: FiltroCobros = {}) => (await request<{ items: CobroConsola[] }>(`/plataforma/payments${consulta(filtro)}`)).items,
+    notifications: async (filtro: { estado?: string } = {}) =>
+      (await request<{ items: EnvioAvisoPlataforma[] }>(`/plataforma/notifications${consulta(filtro)}`)).items,
+    audit: async () => (await request<{ items: FilaBitacoraPlataforma[] }>("/plataforma/audit")).items,
+    operators: async () => (await request<{ items: OperadorPlataforma[] }>("/plataforma/operators")).items,
+
+    // alta y entrada en dos pasos (sin sesión)
+    /** Datos para inscribir la app de autenticación; 410 si el enlace venció o ya se usó */
+    setupInfo: (token: string) => request<DatosAltaOperador>(`/plataforma/auth/setup/${encodeURIComponent(token)}`),
+    /** Completa el alta y entrega los 8 códigos de respaldo */
+    completeSetup: (token: string, input: { name: string; password: string; code: string }) =>
+      request<{ backupCodes: string[] }>(`/plataforma/auth/setup/${encodeURIComponent(token)}`, { method: "POST", body: jsonBody(input) }),
+    /** Paso 1: correo y contraseña; el `challenge` sirve para el paso 2 */
+    login: (email: string, password: string) => request<{ challenge: string }>("/plataforma/auth/login", { method: "POST", body: jsonBody({ email, password }) }),
+    /** Paso 2: el código de la app o uno de respaldo; abre la sesión del operador */
+    verifyCode: (challenge: string, code: string) => request<{ ok: true }>("/plataforma/auth/totp", { method: "POST", body: jsonBody({ challenge, code }) }),
+    logout: () => request<{ ok: true }>("/plataforma/auth/logout", { method: "POST" }),
+
+    // acciones sobre una empresa (RF-16, RF-17): todas con motivo
+    orgAction: (id: string, accion: AccionEmpresaPlataforma, cuerpo: Record<string, unknown> & { motivo: string }) =>
+      request<unknown>(`/plataforma/orgs/${encodeURIComponent(id)}/${accion}`, { method: "POST", body: jsonBody(cuerpo) }),
+    /** Entrar como soporte: deja la cookie de usuario de la app por 30 minutos, solo lectura */
+    impersonate: (id: string, motivo: string) =>
+      request<{ ok: true }>(`/plataforma/orgs/${encodeURIComponent(id)}/impersonate`, { method: "POST", body: jsonBody({ motivo }) }),
+
+    // planes, cobros, avisos y operadores (RF-14, RF-16)
+    createPlan: (plan: Plan) => request<Plan>("/plataforma/plans", { method: "POST", body: jsonBody(plan) }),
+    updatePlan: (id: string, cambios: Partial<Omit<Plan, "id">>) =>
+      request<Plan>(`/plataforma/plans/${encodeURIComponent(id)}`, { method: "PATCH", body: jsonBody(cambios) }),
+    /** Anula un cobro manual con su motivo */
+    voidPayment: (id: string, motivo: string) =>
+      request<CobroConsola>(`/plataforma/payments/${encodeURIComponent(id)}`, { method: "PATCH", body: jsonBody({ estado: "anulado", motivo }) }),
+    /** Registra el folio y el PDF de la factura de un cobro (RF-22) */
+    uploadInvoice: (id: string, folio: string, file: File) => {
+      const fd = new FormData();
+      fd.append("folio", folio);
+      fd.append("file", file);
+      return request<CobroConsola>(`/plataforma/payments/${encodeURIComponent(id)}/invoice`, { method: "PUT", body: fd });
+    },
+    retryNotification: (id: string) => request<unknown>(`/plataforma/notifications/${encodeURIComponent(id)}/retry`, { method: "POST" }),
+    /** Invita a un operador por correo; `enlace` llega solo con el proveedor de correo `consola` */
+    inviteOperator: (email: string) => request<InvitacionOperador>("/plataforma/operators", { method: "POST", body: jsonBody({ email }) }),
+    deactivateOperator: (id: string) => request<{ ok: true }>(`/plataforma/operators/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  },
 };
+
+/** Ruta de una acción sobre una empresa en `POST plataforma/orgs/:id/<acción>` (RF-16) */
+export type AccionEmpresaPlataforma = "suspend" | "reactivate" | "change-plan" | "extend-trial" | "payments" | "sync";
+export interface FiltroEmpresas {
+  q?: string;
+  estado?: string;
+  plan?: string;
+}
+export interface FiltroCobros {
+  estado?: string;
+  periodo?: string;
+}
+
+/** `?a=1&b=2` con los filtros que traen valor; sin ninguno, `""` */
+function consulta(filtro: object): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(filtro)) if (v !== undefined && v !== null && v !== "") p.set(k, String(v));
+  const texto = p.toString();
+  return texto ? `?${texto}` : "";
+}

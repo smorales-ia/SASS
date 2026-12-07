@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T01:00:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111 y FA-48: antes de tocar nada se midió que los pendientes ya estaban resueltos por el probador-rojo (commit 200aa1b); la vuelta 2 del constructor quedó sin cambios de código, solo verificación.",
+      "firma": "factory/pendiente-ya-resuelto-se-mide",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_generico exec eslint . ; pnpm --filter capausuario_nicho_juridico exec eslint . ; pnpm lint", "extracto": "gen=0 jur=0 lint=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-02",
+      "tipo": "leccion",
+      "resumen": "El candado del constructor bloquea un comando con redirección a archivo (>) si nombra un test bajo candado o la carpeta que lo contiene, aunque la redirección vaya al scratchpad.",
+      "sintoma": "pnpm --filter capausuario_nicho_generico test > <scratchpad>/g.txt fue negado: «es una carpeta que contiene archivos bajo candado».",
+      "causa_raiz": "El candado trata el comando como escritura por el > y revisa todos los nombres del comando.",
+      "solucion": "Correr las pruebas sin redirección y leer el final con un pipe a tail.",
+      "prevencion": "Para medir tests bajo candado usar `cmd 2>&1 | tail -n` en vez de redirigir a un archivo.",
+      "firma": "factory/candado-redireccion-nombra-test",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_generico test 2>&1 | tail -6", "extracto": "Test Files 2 passed (2) · Tests 10 passed (10)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

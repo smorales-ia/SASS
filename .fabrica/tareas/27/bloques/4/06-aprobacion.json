@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ui",
+      "hallazgo": "capa_estructura_sass/src/componentes/configuracion/seccion-equipo.tsx:351 — blancos de toque menores de 44 px a 375 px: Reenviar (seccion-equipo.tsx:425-426, h-7), Anular (:439, size sm), menú del miembro (:305, icon-sm), selector de rol (:259, SelectTrigger sm) y Cerrar sesión (seccion-seguridad.tsx:98-99, h-7)",
+      "razon": "La regla no aplica a esta interfaz. revisor-ui.md (líneas 29-30 y 40-41) limita los toques, cortes y alcance a 375 px a «las interfaces de teléfono de la skill stack-app §Móvil», y esa sección no existe (grep -i «móvil|teléfono» en .claude/skills/stack-app/ sin salida, exit 1): ninguna interfaz del proyecto está marcada como de teléfono. La exigencia móvil de la Spec para el paquete (RF-34, 01-spec-RF-34.md:63 y C17 :230-232) es «a 375 px sin desborde», medida por anchos, no por altura de toque. Los revisores ui de los bloques 2 y 3 dejaron el mismo hallazgo en baja por esta razón (bloques/2/05-rev-ui.json:10, bloques/3/05-rev-ui.json:9). Los tamaños h-7 y icon-sm vienen de las primitivas del bloque 1 (src/ui/button.tsx:21 y :25, src/ui/select.tsx:33). Si el responsable quiere 44 px en celular, la vía es marcar la APP como de teléfono en stack-app §Móvil y subir las primitivas en el bloque de integración (INT-1), no en un bloque suelto. Queda como deuda baja."
+    }
+  ]
+}

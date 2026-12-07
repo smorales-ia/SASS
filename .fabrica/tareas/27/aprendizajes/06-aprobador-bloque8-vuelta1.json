@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T12:40:00Z",
+  "paso": "aprobacion-bloque-8",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/SKILL.md", "seccion": "4 → 5 · gate rojo · 6 · aprobación", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-42 §3, §4, C19, C21", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/precios.test.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/codigo-qr.test.tsx", "seccion": "líneas 1-25", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/precios.test.tsx", "seccion": "líneas 160-182", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 8 vuelve por una prueba mal escrita: readFileSync(new URL(rel, import.meta.url)) bajo jsdom resuelve a http: y lanza; el código cumple C19.",
+      "sintoma": "Gate rojo: capa_estructura_sass/src/rutas/precios.test.tsx:38 «TypeError: The URL must be of scheme file». Las aserciones de pantalla de C19 pasan; grep -c notFound en src/rutas/precios.tsx da 0 y precios-conectada.tsx empieza con \"use client\";. Revisores omitidos por el gate rojo.",
+      "causa_raiz": "En un archivo con `// @vitest-environment jsdom`, el `URL` global es el de jsdom; con él, la URL relativa no queda con protocolo file: y fs la rechaza. En la etapa 2 no se vio porque la prueba caía antes, en notFound().",
+      "solucion": "Pendiente [probador-rojo]: leer con path.resolve(__dirname, ...) como src/plataforma/codigo-qr.test.tsx:14.",
+      "prevencion": "Probador-rojo: en pruebas jsdom que leen archivos del repo, usar path.resolve(__dirname, ...) o `import { URL } from \"node:url\"`, nunca el URL global. Una prueba roja que cae antes de su última aserción no prueba que las siguientes estén bien escritas.",
+      "firma": "tests/jsdom-url-global-readfilesync",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/precios.test.tsx", "linea": 38, "extracto": "const ruta = readFileSync(new URL(\"./precios.tsx\", import.meta.url), \"utf8\");" },
+        { "ruta": "capa_estructura_sass/src/plataforma/codigo-qr.test.tsx", "linea": 14, "extracto": "const RAIZ = path.resolve(__dirname, \"../..\");" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio grep de la spec sobre una carpeta que tiene pruebas debe excluirlas: el de rubro (C21) encuentra «legal» en el nombre del caso que la propia spec fija.",
+      "sintoma": "RF-42 · C21, segundo grep: imprime precios.test.tsx:165 y :179, con el nombre de caso «C8 · cabecera y pie sin enlaces legales» que pide el «Verifica» de C8; el primer grep sí lleva --exclude='*.test.tsx'.",
+      "causa_raiz": "La spec arma dos comandos parecidos y solo uno excluye los tests; el probador escribe en la misma carpeta que mide el grep.",
+      "solucion": "Descarte con razón en 06-aprobacion.json; aviso para el auditor en el PR.",
+      "prevencion": "Redactor-spec: todo grep de criterio sobre src/ lleva --exclude='*.test.*' (o mide solo archivos de código) y ningún nombre de caso contiene un término que otro criterio prohíbe.",
+      "firma": "spec/grep-criterio-sin-excluir-tests",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/publico/precios.test.tsx", "linea": 165, "extracto": "it(\"C8 · cabecera y pie sin enlaces legales\", () => {" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

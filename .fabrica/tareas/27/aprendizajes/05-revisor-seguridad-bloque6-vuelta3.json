@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T06:50:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Valores del proyecto · §Tanda · §Escala de severidad · §Contrato de riesgo (sha del gate)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 Riesgo de datos y de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Archivos (ninguno en la vuelta 3) · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "seccion": "sha 745fb40", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "pendiente de la vuelta 2 (carrera en configuracion-plan.test.tsx)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "seccion": "informe de la vuelta 1 (base para no repetir el recorrido)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica (el servidor revalida)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "rutas de avisos 236-238 · sesión 467 · soporte 472", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "listar/marcarLeido 305-325 (acotado por uid y canal)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "seccion": "mensajeDeError", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta sin cambios del constructor, el revisor compara HEAD con el último commit revisado y confirma que el sha del gate cubre todo el código antes de reaprobar; aquí solo cambió .fabrica/ tras 745fb40.",
+      "firma": "metodo/vuelta-sin-codigo-se-revisa-el-delta",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 745fb40 HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "git show 33fad25 --stat -- . ':(exclude).fabrica'", "extracto": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx | 1 +" },
+        { "comando": "git show 4e5cd07 --stat -- . ':(exclude).fabrica'", "extracto": "capa_estructura_sass/src/avisos/pagina-avisos.tsx | 20 +++++++++++---------" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat <sha de 04-gate.json> HEAD -- . ':(exclude).fabrica' debe salir vacío para que el gate cubra el código revisado",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando el SDK expone al navegador una escritura por id (marcar leído), se comprueba en el núcleo que el id se acota a la persona y la empresa de la sesión, no solo que la ruta exige sesión.",
+      "firma": "api/escritura-por-id-acotada-a-la-sesion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "ADR-002"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 316, "extracto": "if (x.uid !== uid || x.canal !== \"app\") throw new HttpError(404, NO_EXISTE);" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 237, "extracto": "\"POST notifications/:id/read\": async ({ s, p }) => (await app.avisos.marcarLeido(s.org.id, s.user.id, p.id), json({ ok: true })),"}
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'x.uid !== uid' capabase_core/src/avisos/avisos.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sigue abierto desde la vuelta 1 y el bloque 5: request() del SDK no protege res.json() en un 200 sin JSON y el SyntaxError técnico llega al usuario por mensajeDeError. Fuera de alcance del bloque; candidato a INT-1 o issue del núcleo.",
+      "sintoma": "client.ts:57 `return (await res.json()) as T` sin try/catch; use-accion.ts:9 devuelve e.message de cualquier Error.",
+      "prevencion": "En request(), capturar el fallo de res.json() y lanzar ApiError(res.status, mensaje genérico); o en mensajeDeError aceptar solo ApiError y registrar el resto con console.error.",
+      "firma": "ui/mensaje-tecnico-al-usuario",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 57, "extracto": "return (await res.json()) as T;" },
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 9, "extracto": "return e instanceof Error && e.message ? e.message : ERROR_GENERICO;" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'await res\\.json\\(\\)\\) as T' capabase_core/src/client.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Una corrección de prueba de un bloque cerrado hecha por el probador-rojo a pedido del aprobador no es un cambio de permisos: es un test de la app (su candado), no de hooks ni *.check.mjs; se verifica con el stat del commit.",
+      "firma": "factory/test-de-bloque-cerrado-no-es-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "linea": 148, "extracto": "await waitFor(() => expect(screen.queryByRole(\"status\", { name: \"Cargando planes\" })).toBeNull());" },
+        { "comando": "git diff --name-only origin/dev...HEAD -- . ':(exclude).fabrica' | grep -Ei '^\\.claude/|^\\.github/|hooks|scripts/fabrica|\\.check\\.mjs'", "extracto": "(ninguno)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git show <commit> --stat -- . ':(exclude).fabrica' solo lista *.test.tsx de la app",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

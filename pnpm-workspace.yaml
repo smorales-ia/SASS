@@ -1,3 +1,4 @@
 packages:
   - capabase_core
+  - capa_estructura_sass
   - capausuario_nicho_*

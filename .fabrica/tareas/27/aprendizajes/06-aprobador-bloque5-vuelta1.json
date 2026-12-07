@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T05:25:00Z",
+  "paso": "aprobacion-bloque-5",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-39 · C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "seccion": "líneas 67-80, 152-165, 321-342", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "seccion": "líneas 95-170", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 5 vuelve a la etapa 2 solo por el test de C12: su ayudante tarjetaDe no encuentra la tarjeta cuando el único botón pasa a «Enviando…», que es justo lo que C12 exige.",
+      "sintoma": "04-gate.json: test 126/127; falla C12 con «No hay tarjeta del plan Inicial» (configuracion-plan.test.tsx:164, llamado en :329). Typecheck, lint, build y demás en verde; revisión omitida por el gate rojo.",
+      "causa_raiz": "El probador-rojo localiza la tarjeta por «un único botón Elegir este plan|Contactar|Tu plan» y vuelve a buscarla después del clic; en vuelo el botón se llama «Enviando…», la tarjeta queda con cero coincidencias y la búsqueda sube a la lista (Básico, Profesional y Empresa con «Elegir este plan»). Ningún marcado válido cumple a la vez C12 y el ayudante.",
+      "solucion": "Pendiente [probador-rojo]: guardar la tarjeta antes del clic y reutilizarla para buscar «Enviando…», sin cambiar lo que el caso afirma; después gate y los cuatro revisores.",
+      "prevencion": "Un ayudante de test que localiza un contenedor por el texto de un botón no se reutiliza después de una acción que cambia ese texto: se guarda la referencia antes. El probador-rojo puede comprobarlo leyendo cada criterio con estado en vuelo contra el localizador que usa.",
+      "firma": "tests/localizador-por-texto-de-boton-que-cambia-en-vuelo",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "linea": 329, "extracto": "const enVuelo = within(tarjetaDe(\"Inicial\")).getByRole(\"button\", { name: \"Enviando…\" })" },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "linea": 154, "extracto": "tarjetaDe: el ancestro más chico del nombre con un solo botón de plan (PLAN_BOTONES = /^(Elegir este plan|Contactar|Tu plan)$/)" },
+        { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "linea": 155, "extracto": "BotonAccion textoPendiente=\"Enviando…\" (único botón de la tarjeta sin precio)" },
+        { "ruta": ".fabrica/tareas/27/04-gate.json", "extracto": "Falla C12 · contactar por un plan sin precio: Error «No hay tarjeta del plan Inicial» en src/contenedores/configuracion-plan.test.tsx:164 (tarjetaDe, llamada en :329)." }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

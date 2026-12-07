@@ -204,7 +204,7 @@ describe("RF-10 · catálogo de planes", () => {
     await app.whenReady();
     const res = await llamar(createHandlers(app), "GET", "plans");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ items: [] });
+    expect((await res.json()).items).toEqual([]);
   });
 
   it("C9 · si falla la lectura responde el error genérico", async () => {

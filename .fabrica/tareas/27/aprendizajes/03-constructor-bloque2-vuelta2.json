@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T02:55:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "C34–C37", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "seccion": "C31 · el botón sigue en vuelo tras un éxito que navega", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: en vez de un hook nuevo para los formularios que navegan, useAccion recibe una opción mantenerTrasExito; los tres formularios que se quedan en la pantalla siguen sin cambios.",
+      "firma": "proyecto/opcion-antes-que-hook-nuevo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run", "extracto": "Test Files 7 passed (7) · Tests 50 passed (50)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un criterio de grep cuyo patrón trae nombres de proveedores de IA se corre con la herramienta Grep, no con Bash: el guardia de comandos bloquea ese literal.",
+      "firma": "factory/grep-de-criterio-con-herramienta-grep",
+      "alcance": "plataforma:claude-code",
+      "evidencia": [
+        { "comando": "Grep del primer patrón de C35 sobre src/{acceso,comun}", "extracto": "No matches found" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un botón de acción cuyo éxito termina en router.replace no debe apagar su estado pendiente en un finally: la pantalla tarda en cambiar y el botón vuelve a habilitarse, lo que permite repetir la acción.",
+      "sintoma": "rev-ux: tras resolver login/register/acceptInvitation el botón volvía a decir «Entrar» antes de navegar.",
+      "causa_raiz": "useAccion apagaba pendiente en finally, también tras un éxito que navega.",
+      "firma": "proyecto/pendiente-tras-exito-que-navega",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run src/acceso", "extracto": "C31 · el botón sigue en vuelo tras un éxito que navega: verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

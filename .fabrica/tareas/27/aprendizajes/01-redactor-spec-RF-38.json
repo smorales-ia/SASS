@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T00:30:00Z",
+  "paso": "spec (respuestas: issue.md)",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "Respuestas RF-38 · P1, P2; RF-35 · P3; INT-1 · P1, P2, P3", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-34, RF-35, RF-38; §1.7 RF-27, RF-30 (tabla de textos)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-04, RF-19, RF-27, RF-30, RF-35, RF-38", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "seccion": "§3, §4 (22 primitivas, exports)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "§3, §4, S2 (módulos src/rutas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "seccion": "C4, P1-P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "seccion": "§3 NO, S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-40.md", "seccion": "§2 specs hermanas", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion/", "seccion": "configuracion-marco, compartido, seccion-privacidad", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 207-273", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/app/(app)/configuracion/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/components/app/settings/preferences-tab.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/configuracion/page.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Con qué rótulo aparece en el menú la entrada extra del nicho para /configuracion/documentos?",
+        "donde_busco": ["issue.md §Respuestas RF-38 · P2", "Spec RF-38", "capa_estructura_sass/01-diseno-construccion.md §13.2"],
+        "respuesta_hallada_en": "no está escrito; la spec usa «Documentos» como supuesto S6 (la ruta y «preferencias de documentos» de la respuesta)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "El marco de Configuración va en un layout de /configuracion de cada nicho que le pasa la entrada «Documentos»; Plan queda dentro sin tocar su módulo",
+      "sintoma": "La Respuesta RF-38 · P2 pide que el menú del paquete acepte entradas del nicho; con el marco dentro de cada Pagina*, cada página del nicho (y Plan, de RF-39) tendría que repetir esas entradas",
+      "solucion": "Spec RF-38 §3 SÍ y C30: app/(app)/configuracion/layout.tsx por nicho con ConfiguracionMarco y entradasExtra; el aviso de solo administrador pasa a cada pantalla (AvisoSoloAdmin)",
+      "prevencion": "INT-1 (se escribe al final) debe medir Plan dentro del marco por el layout del nicho, no por src/rutas/configuracion-plan.tsx solo; RF-39 no dibuja otro marco",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 38, "extracto": "el menú de Configuración del paquete acepta entradas extra que le pasa el nicho" },
+        { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "linea": 153, "extracto": "C4 · Dado el default de capa_estructura_sass/src/rutas/configuracion-plan.tsx … la salida contiene «Configuración»" }
+      ],
+      "firma": "spec/marco-configuracion-en-layout",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-38", "RF-39", "RF-35"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -c \"ConfiguracionMarco\" \"capausuario_nicho_generico/app/(app)/configuracion/layout.tsx\"",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, dos specs crearon el mismo método del SDK (resendVerification en RF-36 y RF-38): cada método va al primer bloque que lo usa y los demás lo reutilizan",
+      "sintoma": "La versión anterior de 01-spec-RF-38.md listaba 12 métodos nuevos, uno de ellos ya creado por RF-36 en el bloque 2; INT-1 · C12 exige un solo método por endpoint",
+      "solucion": "RF-38 suma 11 métodos y usa resendVerification del bloque 2; lo agrega solo si al construir no existe",
+      "prevencion": "Al redactar una spec de tanda, Grep del nombre de cada método nuevo en las demás 01-spec-<RF>.md antes de ponerlo en §3 SÍ",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 45, "extracto": "resendVerification() → POST /auth/verify/resend" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-40.md", "linea": 35, "extracto": "crea api.resendVerification() y capa_estructura_sass/src/comun/use-accion.ts (bloque 2)" }
+      ],
+      "firma": "spec/tanda-metodo-sdk-duplicado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -o '\"/auth/verify/resend\"' capabase_core/src/client.ts | wc -l → 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "El v0 de configuración choca con la Spec en cuatro detalles: contraseña de 10 vs 8, facturación visible a un lector, seis campos obligatorios para guardar y aviso de admin en el marco",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion/seccion-perfil.tsx", "linea": 29, "extracto": "const LARGO_MINIMO = 10;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 452, "extracto": "length < 8 → «La contraseña debe tener al menos 8 caracteres»" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 84, "extracto": "RF-19 … obligatorios para contratar … Solo admins." },
+        { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion/configuracion-marco.tsx", "linea": 77, "extracto": "{!puedeEditar ? (<div role=\"note\"> … Solo un administrador puede cambiar esto." }
+      ],
+      "solucion": "La spec usa la Spec, el núcleo y la Respuesta RF-38 · P2 y lo anota en §6",
+      "firma": "spec/v0-contra-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-07", "RF-19", "RF-38"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n \"LARGO_MINIMO\" capa_estructura_sass/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Las Respuestas de una tanda tocan specs ajenas (RF-35 · P3 e INT-1 · P1/P3 cambian archivos y carpetas de RF-38): rehacer las specs en paralelo puede dejarlas desalineadas",
+      "sintoma": "Al reescribir RF-38, las specs hermanas (RF-35, RF-36, RF-39, INT-1) seguían en su versión previa a las Respuestas; la spec tuvo que suponer nombres de src/comun/ y la forma del archivo de página del nicho",
+      "prevencion": "Rehacer primero las specs del bloque base (RF-34, RF-35) y después las demás, o que cada spec diga qué supone de las hermanas (S2, S8 de RF-38)",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/estado.json", "linea": 31, "extracto": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs" },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 164, "extracto": "C5 … re-exporta por defecto desde @capabase/estructura/rutas/<módulo>" }
+      ],
+      "firma": "factory/tanda-respec-orden",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

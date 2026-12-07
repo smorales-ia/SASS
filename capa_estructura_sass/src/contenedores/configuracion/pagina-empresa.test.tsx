@@ -1,0 +1,190 @@
+// @vitest-environment jsdom
+/**
+ * RF-38 · Empresa y facturación con el SDK, `next/navigation` y `sonner` simulados (C11 a C14).
+ * Sin red. Datos inventados.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+const { toast } = vi.hoisted(() => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/configuracion/empresa",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+vi.mock("sonner", () => ({ toast, Toaster: () => null }));
+
+vi.mock("@capabase/core/client", async () => {
+  const real = await vi.importActual<typeof import("@capabase/core/client")>("@capabase/core/client");
+  return {
+    ...real,
+    api: {
+      me: vi.fn(),
+      pack: vi.fn(),
+      updateSettings: vi.fn(),
+      billingProfile: vi.fn(),
+      saveBillingProfile: vi.fn(),
+    },
+  };
+});
+
+import { ApiError, api } from "@capabase/core/client";
+import { PaginaEmpresa } from "./pagina-empresa";
+
+const mock = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
+const NOTA = "Solo un administrador puede cambiar esto.";
+const VACIO = { razonSocial: "", rut: "", giro: "", direccion: "", comuna: "", correoFacturacion: "" };
+
+function controlada<T>() {
+  let resolver!: (v: T) => void;
+  const promesa = new Promise<T>((ok) => {
+    resolver = ok;
+  });
+  return { promesa, resolver };
+}
+
+function preparar(rol = "admin") {
+  mock.me.mockResolvedValue({
+    user: { id: "u1", name: "Persona Prueba", email: "persona@ejemplo.cl", role: rol, correoVerificado: true },
+    org: { id: "o1", name: "Empresa Prueba" },
+  });
+  mock.pack.mockResolvedValue({ id: "p1", name: "Producto Prueba", branding: { productName: "Producto Prueba" } });
+  mock.updateSettings.mockResolvedValue({});
+  mock.billingProfile.mockResolvedValue({ ...VACIO });
+  mock.saveBillingProfile.mockResolvedValue({ ...VACIO });
+}
+
+async function avisoSalio(texto: string) {
+  await waitFor(() => {
+    const comoToast = toast.success.mock.calls.some((c) => c[0] === texto);
+    expect(comoToast || (document.body.textContent ?? "").includes(texto), `aviso «${texto}»`).toBe(true);
+  });
+}
+
+const boton = (nombre: string | RegExp) => screen.getByRole("button", { name: nombre }) as HTMLButtonElement;
+const campo = (nombre: string) => screen.getByLabelText(nombre) as HTMLInputElement;
+
+async function montar() {
+  render(<PaginaEmpresa />);
+  await screen.findByDisplayValue("Empresa Prueba");
+}
+
+async function montarAdmin() {
+  await montar();
+  await waitFor(() => expect(mock.billingProfile).toHaveBeenCalled());
+  await screen.findByRole("button", { name: "Guardar datos" });
+}
+
+beforeEach(() => {
+  for (const f of Object.values(mock)) f.mockReset();
+  toast.mockReset();
+  toast.success.mockReset();
+  toast.error.mockReset();
+  preparar();
+});
+afterEach(() => cleanup());
+
+describe("RF-38 · Empresa", () => {
+  it("C11 · nombre de la empresa", async () => {
+    const guardar = controlada<unknown>();
+    mock.updateSettings.mockReturnValue(guardar.promesa);
+    const u = userEvent.setup();
+    await montarAdmin();
+    const nombre = campo("Nombre de la empresa");
+    await u.clear(nombre);
+    await u.type(nombre, "Empresa Nueva");
+    await u.click(boton("Guardar"));
+    expect(mock.updateSettings).toHaveBeenCalledTimes(1);
+    expect(mock.updateSettings).toHaveBeenCalledWith({ orgName: "Empresa Nueva" });
+    expect(boton("Guardando…").disabled).toBe(true);
+    guardar.resolver({});
+    await avisoSalio("Nombre de la empresa guardado");
+  });
+
+  it("C12 · guardar facturación", async () => {
+    const guardar = controlada<unknown>();
+    mock.saveBillingProfile.mockReturnValueOnce(guardar.promesa);
+    const u = userEvent.setup();
+    await montarAdmin();
+    await u.type(campo("RUT"), "111111111");
+    expect(campo("RUT").value).toBe("11.111.111-1");
+    await u.type(campo("Razón social"), " Empresa Prueba SpA ");
+    await u.type(campo("Giro"), "Servicios");
+    await u.type(campo("Dirección"), "Calle Falsa 123");
+    await u.type(campo("Comuna"), "Comuna Prueba");
+    await u.type(campo("Correo de facturación"), "facturas@ejemplo.cl");
+    await u.click(boton("Guardar datos"));
+    expect(mock.saveBillingProfile).toHaveBeenCalledTimes(1);
+    expect(mock.saveBillingProfile).toHaveBeenCalledWith({
+      razonSocial: "Empresa Prueba SpA",
+      rut: "11.111.111-1",
+      giro: "Servicios",
+      direccion: "Calle Falsa 123",
+      comuna: "Comuna Prueba",
+      correoFacturacion: "facturas@ejemplo.cl",
+    });
+    expect(boton("Guardando…").disabled).toBe(true);
+    guardar.resolver({});
+    await avisoSalio("Datos de facturación guardados");
+    cleanup();
+
+    // RF-19: obligatorios para contratar, no para guardar
+    mock.saveBillingProfile.mockReset();
+    mock.saveBillingProfile.mockResolvedValue({ ...VACIO });
+    await montarAdmin();
+    await u.click(boton("Guardar datos"));
+    await waitFor(() => expect(mock.saveBillingProfile).toHaveBeenCalledTimes(1));
+    expect(mock.saveBillingProfile).toHaveBeenCalledWith(VACIO);
+  });
+
+  it("C13 · validación y error", async () => {
+    const u = userEvent.setup();
+    await montarAdmin();
+    await u.type(campo("RUT"), "111111112");
+    expect(campo("RUT").value).toBe("11.111.111-2");
+    await u.click(boton("Guardar datos"));
+    expect(
+      await screen.findByText("El dígito verificador no coincide. Revisa el RUT en tu documento tributario."),
+    ).toBeTruthy();
+    expect(mock.saveBillingProfile).not.toHaveBeenCalled();
+    cleanup();
+
+    await montarAdmin();
+    await u.type(campo("Correo de facturación"), "facturas@ejemplo");
+    await u.click(boton("Guardar datos"));
+    expect(await screen.findByText("Escribe un correo válido, por ejemplo facturas@empresa.cl.")).toBeTruthy();
+    expect(mock.saveBillingProfile).toHaveBeenCalledTimes(0);
+    cleanup();
+
+    mock.saveBillingProfile.mockRejectedValue(new ApiError(400, "Revisa el RUT: no parece válido"));
+    await montarAdmin();
+    await u.click(boton("Guardar datos"));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta.textContent).toContain("Revisa el RUT: no parece válido");
+    expect(mock.saveBillingProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it("C14 · rol sin edición", async () => {
+    preparar("editor");
+    await montar();
+    const nombre = campo("Nombre de la empresa");
+    expect(nombre.readOnly).toBe(true);
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(screen.queryByText("Datos de facturación")).toBeNull();
+    expect(mock.billingProfile).not.toHaveBeenCalled();
+    expect(screen.getByRole("note").textContent).toContain(NOTA);
+    cleanup();
+
+    preparar("admin");
+    await montarAdmin();
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.getByText("Datos de facturación")).toBeTruthy();
+  });
+});
