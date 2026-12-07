@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "sha": "1cd8a56b3a63455950fcfb4cddfd022bec623f1b",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile OK (el lockfile cambió frente a dev)." },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0 (solo avisos de deuda conocida, sin errores)." },
+    { "nombre": "test", "ok": false, "resumen": "126/127 en capa_estructura_sass (capabase_core 697/697 OK). Falla C12 · contactar por un plan sin precio: Error «No hay tarjeta del plan Inicial» en src/contenedores/configuracion-plan.test.tsx:164 (tarjetaDe, llamada en :329)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Avisos: .claude/agents/revisor-ui.md y revisor-ux.md de 61 líneas (máximo 60)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (capausuario_nicho_generico y capausuario_nicho_juridico)." }
+  ],
+  "fecha": "2026-12-07T05:18:33Z"
+}
