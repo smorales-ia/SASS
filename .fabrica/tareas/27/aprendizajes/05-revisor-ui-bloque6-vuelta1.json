@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T07:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Movil / Innegociables", "util": "no" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "linea 500 movil 375 px", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Que interfaces son de telefono y cuales son los innegociables de interfaz de capa_estructura_sass",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "CLAUDE.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "leccion",
+      "resumen": "La skill stack-app no define seccion de movil ni innegociables de UI; no se puede exigir toque de 44 px.",
+      "firma": "ui/skill-sin-seccion-movil",
+      "alcance": "proyecto",
+      "evidencia": [{ "comando": "grep -n -i movil|375|innegociables .claude/skills/stack-app/SKILL.md", "extracto": "sin coincidencias" }],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

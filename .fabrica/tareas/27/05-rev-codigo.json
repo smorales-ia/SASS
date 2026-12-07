@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/cuenta.ts",
+      "linea": 49,
+      "detalle": "franjaCuota usa su propio new Date() por defecto, mientras trabajosDelMes (limites.ts:27) usa otro. En el cambio de mes de Santiago, entre las dos lecturas, el uso y el {mes} podrian salir de meses distintos (ventana de milisegundos).",
+      "sugerencia": "Tomar una sola constante `const ahora = new Date()` en cuentaDe y pasarla a trabajosDelMes y a franjaCuota."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/campana-avisos.tsx",
+      "linea": 148,
+      "detalle": "El marcado de cada fila de aviso (punto sin leer, titulo, '(sin leer)', boton accionable, error por aviso) esta casi duplicado en campana-avisos.tsx y pagina-avisos.tsx (linea 135). Un cambio de texto o de estado tendra que hacerse en dos sitios.",
+      "sugerencia": "Extraer a src/avisos/ una pieza FilaAviso con variantes de densidad y usarla en la campana y en la pagina."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/campana-avisos.tsx",
+      "linea": 20,
+      "detalle": "Los contenedores marco/campana-avisos.tsx y rutas/avisos.tsx repiten las mismas funciones onMarcarTodo y onLeer (llamada al SDK y actualizar con conTodoLeido / conAvisoLeido).",
+      "sugerencia": "Un hook useAvisosApp() en src/avisos/ que devuelva estado, recargar, marcarTodo y leer, usado por ambos contenedores."
+    }
+  ]
+}

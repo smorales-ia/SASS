@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T12:30:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "seccion": "useCarga", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El resumen de la pagina de avisos dice «Estás al día.» cuando la carga fallo.",
+      "sintoma": "Con error de carga la lista vacia hace que totalNoLeidos sea 0 y el encabezado afirme que no hay pendientes junto al mensaje de error.",
+      "causa_raiz": "El texto de resumen se deriva del conteo de la lista sin distinguir carga fallida de lista vacia.",
+      "solucion": "Ramificar el resumen tambien por error.",
+      "prevencion": "En una spec de pantalla con carga, pedir que todo texto derivado de datos tenga rama para el estado de error.",
+      "firma": "ui/resumen-derivado-sin-estado-error",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "linea": 57 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test: con api.notifications rechazada no aparece «Estás al día.»",
+      "severidad": "media",
+      "confianza": "confirmada"
+    }
+  ]
+}

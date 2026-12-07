@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/avisos/pagina-avisos.tsx",
+      "linea": 57,
+      "detalle": "Si la carga de avisos falla, la lista llega vacia y el resumen del encabezado dice «Estás al día.» (totalNoLeidos = 0) junto al error «No pudimos cargar tus avisos». La persona recibe dos mensajes contradictorios: no sabe si tiene avisos pendientes. Ademas «Sin leer» queda sin contador y «Marcar todo como leído» deshabilitado sin explicacion.",
+      "sugerencia": "En el resumen, ramificar tambien por `error`: si hay error, no mostrar «Estás al día.» (dejar el resumen vacio o usar «No pudimos revisar tus avisos.»); mantener «Estás al día.» solo cuando la carga termino bien y no hay avisos sin leer. C12-C16 no se alteran (C16 solo exige titulo, texto del error y «Reintentar»)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/campana-avisos.tsx",
+      "linea": 73,
+      "detalle": "Mientras carga o si la carga falla, el aria-label dice «Avisos, 0 sin leer» y no hay insignia: un lector de pantalla afirma que no hay avisos cuando en realidad no se sabe.",
+      "sugerencia": "Con `cargando` o `error` usar solo aria-label=\"Avisos\" (C5 solo fija el texto con datos cargados)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/campana-avisos.tsx",
+      "linea": 187,
+      "detalle": "El error de «marcar leído» de un aviso (useAbrirAviso) no se limpia al cerrar el panel, a diferencia del de «Marcar todo»; al reabrirlo reaparece un error viejo bajo ese aviso.",
+      "sugerencia": "Exponer un reinicio del error en useAbrirAviso y llamarlo en onOpenChange cuando valor es false."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/franja-cuenta.tsx",
+      "linea": 29,
+      "detalle": "La accion de la franja cuota usa texto `text-warning` sobre `bg-card`; segun el tema el contraste puede quedar bajo 4.5:1 (el texto principal si usa text-foreground). No verificable sin la paleta renderizada.",
+      "sugerencia": "Comprobar el contraste en el tema; si es bajo, usar `text-foreground` con borde warning para la accion de cuota y pago_pendiente."
+    }
+  ]
+}
