@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T04:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b3-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Tarjeta con esqueleto visible para roles no admin durante la carga",
+      "firma": "ui/tarjeta-visible-antes-de-saber-rol",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/bienvenida/lista-bienvenida.tsx", "extracto": "cargando={carga.tipo === \"cargando\"}" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

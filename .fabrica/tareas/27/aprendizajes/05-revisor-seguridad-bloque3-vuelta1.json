@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T03:45:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente · diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base fuera de git; muestras/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-37 §3 SÍ/NO · §4 · C1–C33 · §6 riesgo de datos y de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Archivos · Desvíos · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "seccion": "sha 8cd2658 = el commit de código del bloque", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Candado (3 tests) · mocks del SDK", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "cabecera: sin «Llave de tanda», sin adjuntos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/2/05-rev-seguridad.json", "seccion": "las dos bajas del bloque 2 (mensajeDeError, token vacío) para no repetirlas", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 242-253: requireRole admin en skip y hide; sample-job con los permisos de createJob", "util": "si" },
+      { "ruta": "capabase_core/src/bienvenida/estado.ts", "seccion": "omitirPaso: paso !== \"equipo\" → 400 sin escribir", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "request(): credentials same-origin; toda falla sale como ApiError con el `error` del núcleo", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "seccion": "mensajeDeError (ya revisado en el bloque 2)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 3 limpio: sin secretos, .env, .data, idea_base, .claude ni .github; sin fetch directo, process.env ni HTML inyectado en src/bienvenida; los permisos siguen en el núcleo",
+      "firma": "secretos/diff-limpio-bloque-3-bienvenida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RF-37", "RF-31", "RF-32"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff ab853c5..HEAD --name-status", "extracto": "A capa_estructura_sass/src/bienvenida/* (15 archivos + 2 tests) · M capabase_core/src/client.ts · A capabase_core/test/client-bienvenida.test.ts · informes de .fabrica/tareas/27" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -Ei '(^|/)\\.env|\\.data/|idea_base|\\.claude/|\\.github/|hooks/|railway\\.json|doppler\\.yaml|sentry\\..*config|instrumentation'", "extracto": "(sin salida)" },
+        { "comando": "grep -rnE 'fetch\\(|process\\.env|dangerouslySetInnerHTML|NEXT_PUBLIC|innerHTML|\\beval\\(|new Function|document\\.cookie|window\\.open' capa_estructura_sass/src/bienvenida", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 245, "extracto": "app.requireRole(s, \"admin\"); (skip) · línea 249 igual para hide · línea 253 sample-job delega en crearTrabajoDeMuestra(app, s)" },
+        { "ruta": "capa_estructura_sass/src/bienvenida/primera-vez.ts", "linea": 21, "extracto": "window.localStorage.setItem(claveVista(userId), \"1\") — solo el id interno y «1», como fija la spec §6" },
+        { "comando": "git diff ab853c5..HEAD -U0 -- capa_estructura_sass capabase_core | grep -oE '@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' | sort | uniq -c", "extracto": "8 @ejemplo.cl (tests) · 3 @empresa.cl (placeholder de pantalla); sin RUT ni teléfonos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los comandos de la evidencia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el barrido de secretos cubre todo el diff de la rama; la lectura entera de archivos, solo los commits del bloque (los anteriores ya tienen su 05-rev en bloques/<k>/)",
+      "firma": "metodo/revision-por-bloque-en-tanda",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git log --oneline -15", "extracto": "ab853c5 feat(...): cierra el bloque 2/9 de #27 · acceso → c59cf78 test (rojo bloque 3) → 8cd2658 feat (bloque 3) → df180e4 chore (gate)" },
+        { "comando": "ls .fabrica/tareas/27/bloques/2/", "extracto": "01-spec.md 02-pruebas.md 03-construccion.md 04-gate.json 05-rev-codigo.json 05-rev-seguridad.json 05-rev-ui.json 05-rev-ux.json 06-aprobacion.json" },
+        { "comando": "git diff origin/dev...HEAD --stat | tail -1", "extracto": "225 files changed, 17669 insertions(+), 407 deletions(-)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "candidata_fabrica": true
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El barrido de secretos marca la semilla TOTP de ejemplo del RFC 6238 en la spec de RF-41 y en el mock de la v0: valor de prueba público, no un secreto; va a la lista de falsos positivos",
+      "firma": "secretos/semilla-totp-de-ejemplo-falso-positivo",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -U0 | awk '/^\\+\\+\\+ /{f=$2} /otpauth:\\/\\/totp/{print f}'", "extracto": "b/.fabrica/tareas/27/01-spec-RF-41.md (dos veces)" },
+        { "comando": "git grep -ln '<semilla de ejemplo del RFC 6238>' -- ':!.fabrica'", "extracto": "capa_estructura_sass/v0/plataforma/lib/mock.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El barrido de CE2 (alcance.mjs verificar) y el del revisor podrían excluir la semilla de ejemplo del RFC 6238 por su valor literal, como ya se toleran los marcadores `secret: \"s\"` de capabase_core/test.",
+      "severidad": "baja",
+      "confianza": "medida",
+      "candidata_fabrica": true
+    }
+  ]
+}

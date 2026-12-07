@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 3/9 «bienvenida»
+- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 3/9 «bienvenida»
 - **Bloques:** 9 · listos 2 · parciales 0 · bloqueados 0 · por hacer 7
 
 ## Bloques
@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | 1 | paquete y montaje | RF-34, RF-35 | sí | cerrada | listo | 2 | — |
 | 2 | acceso | RF-36 | no | cerrada | listo | 2 | — |
-| 3 | bienvenida | RF-37 | no | revision | — | 1 | — |
+| 3 | bienvenida | RF-37 | no | aprobacion | — | 1 | — |
 | 4 | configuración | RF-38 | no | spec | — | 0 | — |
 | 5 | plan y facturación | RF-39 | no | spec | — | 0 | — |
 | 6 | avisos y franjas | RF-40 | no | spec | — | 0 | — |

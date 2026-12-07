@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T13:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Boton «Ocultar» de la tarjeta completa oculta sin dialogo de confirmacion aunque la accion no se puede deshacer.",
+      "sintoma": "Con los 3 pasos hechos, un clic en Ocultar llama hideOnboarding directo.",
+      "causa_raiz": "El estado completo usa ocultar.ejecutar() en lugar de abrir el AlertDialog que usa el menu.",
+      "solucion": "Abrir el mismo dialogo de confirmacion desde ese boton.",
+      "prevencion": "Que la spec diga que toda via a una accion irreversible pasa por la confirmacion, no solo la del menu.",
+      "firma": "ui/accion-irreversible-sin-confirmacion",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx", "linea": 213 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test: con los 3 pasos hechos, clic en Ocultar abre el dialogo y no llama a hideOnboarding hasta confirmar",
+      "severidad": "media",
+      "confianza": "confirmada"
+    }
+  ]
+}

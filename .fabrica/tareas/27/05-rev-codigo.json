@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/lista-bienvenida.tsx",
+      "linea": 66,
+      "detalle": "Mientras carga la sesion, ListaBienvenidaVista dibuja la tarjeta con su esqueleto (cargando=true). Un editor o lector ve un instante la tarjeta Primeros pasos antes de que pase a null, y RF-37 P3 dice que solo la ven los admin.",
+      "sugerencia": "Mientras carga, devolver null y mostrar el esqueleto solo si luego se confirma admin; o aceptar el parpadeo y dejarlo anotado para INT-1."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/textos.ts",
+      "linea": 8,
+      "detalle": "IdPaso es un alias de IdPasoBienvenida del SDK, y client.ts reexporta el mismo tipo con el nombre IdPasoBienvenida mas el alias IdPaso importado; hay dos nombres para el mismo tipo.",
+      "sugerencia": "Usar IdPasoBienvenida directo en el paquete o dejar el alias solo en un lado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx",
+      "linea": 56,
+      "detalle": "invitar guarda las fallidas por el correo tal como llega; paso-equipo ya lo pasa en minusculas, asi que funciona, pero la funcion depende de ese contrato sin decirlo.",
+      "sugerencia": "Comentar en InvitacionNueva que email viene normalizado."
+    }
+  ]
+}
