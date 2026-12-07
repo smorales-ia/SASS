@@ -145,6 +145,7 @@ function montar() {
 async function abrir() {
   const vista = montar();
   await waitFor(() => expect(screen.queryByRole("status", { name: "Cargando tu plan" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("status", { name: "Cargando planes" })).toBeNull());
   return vista;
 }
 

@@ -17,6 +17,10 @@
 - `cd capa_estructura_sass && pnpm exec vitest run src/marco/campana-avisos.test.tsx src/rutas/avisos.test.tsx src/marco/franja-cuenta.test.tsx src/avisos/estilo.test.ts` → 17 fallidos, 0 pasados (7 + 5 + 4 + 1).
 - `pnpm typecheck`: los únicos errores de mis archivos son `api.notifications`, `api.readNotification` y `api.readAllNotifications` inexistentes en `capabase_core/test/client-avisos.test.ts`; los crea la spec (§4, `client.ts`) y desaparecen al construirlos. Nada más de mis archivos marca error de tipos.
 
+## Vuelta 3 · pendiente del aprobador (carrera en la prueba de RF-39)
+- `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx`: `abrir()` ahora espera también a que desaparezca el status «Cargando planes» (`waitFor`, tras la espera de «Cargando tu plan»). No cambia lo que afirma ningún caso.
+- Verificación: 10 corridas seguidas de `TZ=UTC pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx` en `capa_estructura_sass`, todas 25/25; `TZ=UTC pnpm exec vitest run` en el paquete: 22 archivos, 144/144; `pnpm typecheck` del paquete sin errores.
+
 ## Cn sin test
 - **C22** (una sola aparición de `useAccion`, `BotonAccion` y los cuatro formatos): lo verifica el comando de la spec, `grep -rnE --exclude='*.test.ts' --exclude='*.test.tsx' "(function|const) (useAccion|BotonAccion|formatoFechaRelativa|formatoHora|claveDia|etiquetaDia)\b" capa_estructura_sass/src`, con su salida; es una búsqueda sobre el código, no un caso de vitest.
 
@@ -34,3 +38,4 @@ Archivos de test creados (el constructor no puede editarlos):
 - `capa_estructura_sass/src/marco/franja-cuenta.test.tsx`
 - `capa_estructura_sass/src/rutas/avisos.test.tsx`
 - `capa_estructura_sass/src/avisos/estilo.test.ts`
+- `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` (vuelta 3: solo la espera en `abrir()`)
