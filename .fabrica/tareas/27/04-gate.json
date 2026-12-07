@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "8cd26584ae9a6d2e8609f4b9d935d256c476292e",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico: tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en nicho_generico ni nicho_juridico (sin avisos de error)" },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 691/691 (49 archivos); capa_estructura_sass 76/76 (9); nicho_generico 10/10 (2); nicho_juridico 14/14 (5). TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 924 pass, 0 fail, 26 skipped de 950" },
+    { "nombre": "brain:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 159 avisos (exceptuados de la llave de tanda y de tamaño de agentes)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día · 113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: Next.js compila en ambas apps; rutas estáticas y dinámicas listadas; Done" }
+  ],
+  "fecha": "2026-12-07T03:30:00Z"
+}
