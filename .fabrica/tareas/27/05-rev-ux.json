@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/precios-conectada.tsx",
+      "linea": 21,
+      "detalle": "Si la lectura falla, `productName` queda vacío: la cabecera y el pie de /precios salen sin nombre del producto durante el error. La pantalla sigue usable (Entrar, Crear cuenta, Reintentar), pero queda sin marca.",
+      "sugerencia": "Opcional: conservar el último nombre leído, o un nombre de respaldo que pase el nicho, mientras no se pueda leer el pack."
+    }
+  ]
+}
