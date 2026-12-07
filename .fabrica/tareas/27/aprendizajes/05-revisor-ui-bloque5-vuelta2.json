@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T06:00:00Z",
+  "paso": "revision-ui-bloque-5",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "innegociables y movil", "util": "no" }
+    ],
+    "no_encontrado": ["stack-app sin seccion Innegociables ni Movil", "capturas de la tarea"]
+  },
+  "items": [
+    {
+      "id": "ui-01",
+      "tipo": "hueco_de_contexto",
+      "alcance": "proyecto",
+      "resumen": "La skill stack-app no define innegociables de interfaz ni interfaces de teléfono; el revisor solo pudo medir contra los criterios C30 y C31 de la spec.",
+      "sintoma": "No hay regla de 44 px ni paleta contra la cual medir los botones h-9 y h-10.",
+      "causa_raiz": "La parte propia del proyecto de stack-app no está escrita.",
+      "solucion": "Escribir en stack-app los innegociables de UI, la paleta y qué interfaces son de teléfono.",
+      "prevencion": "Completar la skill antes de tandas con pantallas.",
+      "firma": "stack-app/sin-innegociables-ui"
+    }
+  ]
+}

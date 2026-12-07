@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T14:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Lista de mensajes literales y Regla D en reglas-proyecto", "donde_busco": [".claude/skills/reglas-proyecto/SKILL.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "reglas-proyecto no trae §Mensajes ni §Regla D que el agente cita.",
+      "sintoma": "Hubo que inferir mensaje canonico y feedback de progreso de la spec y del codigo.",
+      "causa_raiz": "El agente asume contenido que la skill del proyecto no define.",
+      "prevencion": "Agregar a reglas-proyecto mensajes canonicos y Regla D.",
+      "firma": "ui/skill-sin-mensajes-regla-d",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "extracto": "Sin seccion Mensajes ni Regla D." }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "confirmada"
+    }
+  ]
+}

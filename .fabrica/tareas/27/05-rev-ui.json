@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx",
+      "linea": 20,
+      "detalle": "El tono de advertencia usa texto y barra ámbar (text-warning, bg-warning) sobre fondo claro: el contraste del texto de 14 px puede quedar justo. Siempre va acompañado de texto («Estás cerca del límite de tu plan.»), así que el semáforo no depende solo del color.",
+      "sugerencia": "Confirmar el contraste de --warning sobre --background en las capturas de INT-1; si es bajo, usar text-foreground para el aviso y dejar el color solo en la barra."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 118,
+      "detalle": "Botones h-9 y h-10 (36 y 40 px) en Cancelar plan, Elegir este plan y Descargar factura. La skill stack-app no marca esta interfaz como de teléfono ni define §Móvil, así que no se mide contra 44 px; se deja anotado.",
+      "sugerencia": "Si el responsable declara la interfaz de teléfono, subir a 44 px en INT-1."
+    }
+  ]
+}

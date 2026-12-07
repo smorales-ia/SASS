@@ -1,0 +1,148 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T05:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente · §Valores del proyecto", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §5 datos de prueba · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Vuelta 2 · Archivos de la vuelta 1 · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica (el servidor revalida)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · riesgo.reglas_proyecto · herramientas.secretos", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "conSesion 206-226 (requireRole en payments e invoice)", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "emp() de account/*", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "subscribe/changePlan/cancelPlan/resumePlan con requireRole admin (473-496) · 438", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "iniciar(): validación https de init_point (188)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/aprendizajes/05-revisor-seguridad-bloque4-vuelta1.json", "seccion": "base del diff de un bloque", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se llama la captura del revisor en un bloque de tanda? El prompt del agente dice `05-revisor-seguridad-vueltaK.json`; referencia.md §Tanda dice `<NN>-<agente>-bloque<k>[-vueltaK].json`.",
+        "donde_busco": [".claude/agents/revisor-seguridad.md (prompt recibido)", ".claude/skills/fabrica/referencia.md §Tanda"],
+        "respuesta_hallada_en": "referencia.md §Tanda (gana la referencia: se usó -bloque5-vuelta2). En la carpeta ya hay capturas sin bloque que siguieron el prompt literal: 04-probador-gate-vuelta1.json, 04-probador-gate-vuelta2.json, 05-revisor-ux-vuelta2.json."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El rol lo decide el servidor: las 6 rutas de admin que usa la pantalla de Plan exigen requireRole admin en el motor o el handler; ocultarlas en la pantalla es solo presentación.",
+      "firma": "api/permiso-lo-decide-el-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-22", "RF-24", "ADR-002", "ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 473, "extracto": "async subscribe(s, input) { this.requireRole(s, \"admin\"); … }  · 484 changePlan · 490 cancelPlan · 496 resumePlan" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 216, "extracto": "\"GET account/payments\": async ({ s }) => { app.requireRole(s, \"admin\"); … }  · 220 invoice igual" },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 77, "extracto": "const esAdmin = sesion.user.role === \"admin\";  (a quien no es admin no se le piden plans/payments/billing-profile: test C25)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n -A1 'async (subscribe|changePlan|cancelPlan|resumePlan)\\(' capabase_core/src/engine/capabase.ts | rg requireRole",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La pantalla navega a la URL de pago que entrega el núcleo sin comprobar el esquema; hoy lo valida el único proveedor (https), pero el contrato InicioCobro no lo exige a los futuros.",
+      "sintoma": "window.location.assign(inicio.url) en configuracion-plan.tsx:142 y dialogo-contratar.tsx:91; la validación https vive solo en mercadopago.ts:188, no en el tipo ni en el cliente.",
+      "prevencion": "Un ayudante único irAPagar(url) en src/comun/ que solo acepte protocol https:, o mover la comprobación al núcleo para todo proveedor (cobro/proveedor.ts).",
+      "firma": "ui/redireccion-a-url-del-servidor-sin-esquema",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 142, "extracto": "if (inicio.tipo === \"redirigir\") window.location.assign(inicio.url);" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 188, "extracto": "if (typeof url !== \"string\" || !url.startsWith(\"https://\")) throw new Error(\"Mercado Pago no devolvió el enlace de pago\");" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'location\\.assign\\(' capa_estructura_sass/src | rg -v 'https:'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "mensajeDeError devuelve e.message de cualquier Error; con los caminos nuevos que no son del núcleo (descarga del Blob, assign) un texto técnico del navegador puede llegar al usuario.",
+      "causa_raiz": "El ayudante de bloque 2 se diseñó para ApiError (mensaje humano del núcleo) y se reutiliza para errores del DOM.",
+      "prevencion": "En mensajeDeError dejar pasar solo instanceof ApiError; para el resto ERROR_GENERICO más console.error del original (regla Sentry: primero el log).",
+      "firma": "ui/mensaje-tecnico-al-usuario",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 9, "extracto": "return e instanceof Error && e.message ? e.message : ERROR_GENERICO;" },
+        { "ruta": "capa_estructura_sass/src/componentes/plan/historial-de-cobros.tsx", "linea": 38, "extracto": "setErrores((prev) => ({ ...prev, [cobro.id]: mensajeDeError(e) }));  (e puede venir de guardarArchivo: URL.createObjectURL / DOM)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'instanceof Error && e.message' capa_estructura_sass/src/comun/use-accion.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Contactar» (plan sin precio) contrata con un clic y avisa a los operadores sin diálogo; la spec lo exige en §3/C12 pero su §6 dice que toda acción pasa por un diálogo de confirmación.",
+      "sintoma": "configuracion-plan.tsx:140-144 llama api.subscribe directo desde el botón; el efecto (correo a operadores, cobro/contratar.ts:49-56) es irreversible fuera de la app.",
+      "firma": "spec/accion-irreversible-sin-confirmacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "ADR-010"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 140, "extracto": "async function contactar(plan: Plan) { const inicio = await api.subscribe(plan.id); …" },
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 366, "extracto": "Por eso cada acción pasa por un clic de confirmación en un diálogo (ADR-010)" },
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 89, "extracto": "«Contactar» (plan sin precio) contrata directo y muestra las instrucciones" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "leccion",
+      "resumen": "En un bloque de tanda el prompt del revisor nombra la captura sin el bloque (-vueltaK); la referencia §Tanda pide -bloque<k>-vueltaK para no pisar otra: ya hay 3 capturas sin bloque en esta tarea.",
+      "sintoma": "El prompt dice `05-revisor-seguridad-vueltaK.json`; en la carpeta existen 04-probador-gate-vuelta1.json, 04-probador-gate-vuelta2.json y 05-revisor-ux-vuelta2.json (sin bloque), que en el bloque 6 vuelta 1/2 se sobrescribirían.",
+      "prevencion": "Que el prompt del director (o la cabecera de cada agente) en modo tanda pase el nombre de captura ya resuelto con el bloque, o que el candado rechace una captura sin -bloque<k> cuando estado.json trae tanda.",
+      "firma": "factory/nombre-captura-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "ls .fabrica/tareas/27/aprendizajes/ | grep -vE 'bloque|RF-|INT-1|00-recepcion'", "extracto": "04-probador-gate-vuelta1.json · 04-probador-gate-vuelta2.json · 05-revisor-ux-vuelta2.json" },
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 106, "extracto": "Capturas: con el bloque o la RF en el nombre, para no pisar otra: aprendizajes/<NN>-<agente>-bloque<k>[-vueltaK].json" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node -e \"const e=require('./.fabrica/tareas/27/estado.json'); if(e.tanda) process.exit(require('fs').readdirSync('.fabrica/tareas/27/aprendizajes').some(f=>/^0[2-6]-.*-vuelta\\d\\.json$/.test(f)&&!/bloque/.test(f))?1:0)\"",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-06",
+      "tipo": "regla_aplicada",
+      "resumen": "Base del diff de un bloque de tanda = el commit de relevo/retoma o de cierre del bloque anterior (aquí e8ef36d); el diff contra dev sirve solo para el barrido de secretos y archivos prohibidos.",
+      "firma": "factory/diff-de-un-bloque-de-tanda",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff e8ef36d...HEAD --stat -- ':(exclude).fabrica' | tail -1", "extracto": "18 files changed, 2217 insertions(+), 7 deletions(-)" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -E '(^|/)\\.env|^\\.claude/|^\\.github/|idea_base/|\\.data/'", "extracto": "(sin resultados, código 1)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
