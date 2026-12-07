@@ -1,6 +1,32 @@
-# Construcción · tarea 27 · bloque 5/9 · RF-39 Plan y facturación · vuelta 1
+# Construcción · tarea 27 · bloque 5/9 · RF-39 Plan y facturación · vuelta 2
 Estado: LISTA
 
+## Vuelta 2
+### Archivos de la vuelta 2
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| (ninguno de código) | — | El único pendiente de código era del test y lo atendió el probador-rojo (commit 52f049a, solo `configuracion-plan.test.tsx` › C12). El código de la vuelta 1 no cambia: `git diff 1cd8a56 HEAD -- ':(exclude).fabrica'` muestra solo ese test. |
+
+### Pendientes del aprobador → cómo se atendieron
+- **[probador-rojo] C12 guarda la tarjeta antes del clic** → hecho por el probador-rojo en el test (52f049a), tal como lo propuse en «Tests que creo mal» de la vuelta 1. Verificado: `cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx` → 25 pasados / 0 fallidos.
+- **[gate] repetir el gate y correr los cuatro revisores** → no es del constructor: lo lanza el director (etapas 4 y 5). Dejo el código listo para ese gate; de mi parte, corrido en esta vuelta:
+  - `cd capabase_core && pnpm exec vitest run test/client-plan.test.ts` → 3 / 0.
+  - `pnpm --filter @capabase/estructura test` → 18 archivos, 127 / 127 (antes 126/127).
+  - `pnpm typecheck` (raíz, 4 proyectos) → salida 0.
+  - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/27/01-spec.md` → «SIN PLANTILLAS», salida 0.
+
+### Criterios → test (vuelta 2)
+- C1–C3 → `capabase_core/test/client-plan.test.ts` (3/3).
+- C4–C28 (incluido C12) → `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` (25/25).
+- C29–C33 → como en la vuelta 1 (abajo); C33 ahora con la suite de estructura entera en verde.
+
+### Desvíos de la vuelta 2
+- Ninguno.
+
+### Tests que creo mal (vuelta 2)
+- Ninguno: el de la vuelta 1 ya se corrigió.
+
+## Vuelta 1 (se mantiene: es el código del bloque)
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
