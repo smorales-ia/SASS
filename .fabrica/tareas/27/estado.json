@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 5/9 «plan y facturación»",
+    "desde": "2026-12-07T04:17:56.966Z",
+    "ultima": "2026-12-07T04:17:56.966Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -247,6 +251,12 @@
       "resultado": "bloque 5/9 «plan y facturación»: empieza",
       "fecha": "2026-12-07T04:17:44.143Z",
       "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 5/9 «plan y facturación»",
+      "fecha": "2026-12-07T04:17:56.966Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
     }
   ],
   "tanda": {
@@ -481,7 +491,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "d430739c565a84a30bc82ac53cdfedffbfdcb050",
         "archivos": [
           "capa_estructura_sass/package.json",
           "capa_estructura_sass/src/componentes/configuracion/configuracion-marco.test.tsx",
