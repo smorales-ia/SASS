@@ -64,7 +64,7 @@ describe("RF-41 · secciones de la consola", () => {
   it("C10 · búsqueda y días de la bitácora", () => {
     const filas = [
       { operador: "Olga Prueba", accion: "suspend", detalle: "", motivo: "Pidió la baja", fecha: "2026-12-02T15:00:00.000Z" },
-      { operador: "Pedro Prueba", accion: "crear-plan", detalle: "plan basico", motivo: "", fecha: "2026-12-02T03:00:00.000Z" },
+      { operador: "Pedro Prueba", accion: "crear-plan", detalle: "plan basico", motivo: "", fecha: "2026-12-02T02:00:00.000Z" },
       { operador: "Pedro Prueba", accion: "anular-cobro", detalle: "cobro cob_1", motivo: "Duplicado", fecha: "2026-12-01T12:00:00.000Z" },
     ];
     expect(filtrarBitacora(filas, "  OLGA ")).toHaveLength(1);
@@ -77,7 +77,7 @@ describe("RF-41 · secciones de la consola", () => {
     // sin coincidencia, ninguna fila (gemelo de las presencias)
     expect(filtrarBitacora(filas, "inexistente")).toHaveLength(0);
 
-    // por día en America/Santiago: las 03:00 UTC del 2 de diciembre son las 00:00 del 1
+    // por día en America/Santiago: las 02:00 UTC del 2 de diciembre son las 23:00 del 1 (UTC−3 en verano)
     expect(claveDia(filas[0].fecha)).toBe("2026-12-02");
     expect(claveDia(filas[1].fecha)).toBe("2026-12-01");
     expect(claveDia(filas[2].fecha)).toBe("2026-12-01");

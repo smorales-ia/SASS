@@ -39,7 +39,7 @@ function buscar(nodo: unknown, tipo: unknown): Nodo | null {
 
 const llamar = (ruta: string[]) => Promise.resolve((Plataforma as unknown as (p: unknown) => unknown)({ hrefInicio: "/inicio-prueba", params: Promise.resolve({ ruta }) }));
 
-beforeEach(() => notFound.mockClear());
+beforeEach(() => { notFound.mockClear(); });
 
 describe("RF-41 · módulo de ruta de la consola", () => {
   it("C7 · el módulo de ruta resuelve o responde no encontrado", async () => {
