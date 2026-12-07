@@ -2,8 +2,8 @@
   "id": "27",
   "titulo": "Tanda: capa estructural C · interfaces comunes",
   "rama": "fabrica/27-capa-estructural-c-interfaces",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -235,6 +235,18 @@
       "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-07T04:15:56.228Z",
       "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T04:17:44.126Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/9 «plan y facturación»: empieza",
+      "fecha": "2026-12-07T04:17:44.143Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
     }
   ],
   "tanda": {
@@ -251,7 +263,7 @@
       "RF-42",
       "INT-1"
     ],
-    "bloque_actual": 4,
+    "bloque_actual": 5,
     "bloques": [
       {
         "k": 1,
@@ -465,8 +477,8 @@
           "RF-38"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 1,
         "causa": null,
         "commit": null,
@@ -539,12 +551,36 @@
           "RF-39"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/componentes/plan/aviso-vuelta-pago.tsx",
+          "capa_estructura_sass/src/componentes/plan/dialogo-cambiar-plan.tsx",
+          "capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx",
+          "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+          "capa_estructura_sass/src/componentes/plan/etiquetas.ts",
+          "capa_estructura_sass/src/componentes/plan/historial-de-cobros.tsx",
+          "capa_estructura_sass/src/componentes/plan/index.ts",
+          "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+          "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx",
+          "capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx",
+          "capa_estructura_sass/src/comun/alerta.tsx",
+          "capa_estructura_sass/src/comun/estados-lista.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/rutas/configuracion-plan.tsx",
+          "capa_estructura_sass/src/ui/progress.tsx",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-plan.test.ts",
+          "capausuario_nicho_generico/app/(app)/configuracion/plan/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/plan/page.tsx"
+        ]
       },
       {
         "k": 6,
