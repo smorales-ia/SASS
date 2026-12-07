@@ -7,6 +7,7 @@
 import type {
   AuditPage,
   AuditQuery,
+  AvisoApp,
   CatalogItem,
   CobroHistorial,
   CompareResult,
@@ -250,6 +251,13 @@ export const api = {
   payments: async () => (await request<{ items: CobroHistorial[] }>("/account/payments")).items,
   /** La factura PDF de un cobro (RF-22, solo admin) */
   paymentInvoice: async (id: string) => (await send(`/account/payments/${encodeURIComponent(id)}/invoice`)).blob(),
+  // avisos de la app (RF-25)
+  /** Los avisos de la app de la persona de la sesión, del más nuevo al más viejo, y cuántos no leyó */
+  notifications: () => request<{ items: AvisoApp[]; unread: number }>("/notifications"),
+  /** Marca leído un aviso de la app de la persona de la sesión */
+  readNotification: (id: string) => request<{ ok: true }>(`/notifications/${encodeURIComponent(id)}/read`, { method: "POST" }),
+  /** Marca leídos todos los avisos de la app de la persona de la sesión */
+  readAllNotifications: () => request<{ ok: true }>("/notifications/read-all", { method: "POST" }),
   /** Qué avisos recibe por correo la persona de la sesión (RF-27); los bloqueados no se apagan */
   notificationPreferences: () => request<{ items: PreferenciaAviso[] }>("/notifications/preferences"),
   /** Guarda solo los eventos nombrados (`{ evento: boolean }`) de la persona de la sesión (RF-27) */

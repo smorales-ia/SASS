@@ -26,12 +26,13 @@ export function ListaCargando({ filas = 3, etiqueta }: { filas?: number; etiquet
   );
 }
 
-/** Lista que no se pudo cargar: el error tal como viene y, si se puede, «Reintentar». */
-export function ListaError({ mensaje, onReintentar }: { mensaje: string; onReintentar?: () => Promise<void> }) {
+/** Lista que no se pudo cargar: un título opcional, el error tal como viene y, si se puede, «Reintentar». */
+export function ListaError({ mensaje, onReintentar, titulo }: { mensaje: string; onReintentar?: () => Promise<void>; titulo?: string }) {
   const { pendiente, error, ejecutar } = useAccion<void>(onReintentar ?? (async () => {}));
   return (
     <div role="alert" className="flex flex-col items-center gap-3 rounded-md border border-dashed border-destructive/40 px-4 py-8 text-center">
       <AlertCircle className="size-6 text-destructive" aria-hidden="true" />
+      {titulo ? <p className="text-sm font-semibold">{titulo}</p> : null}
       <p className="max-w-sm text-sm leading-relaxed text-pretty">{error ?? mensaje}</p>
       {onReintentar ? (
         <BotonAccion
@@ -50,13 +51,14 @@ export function ListaError({ mensaje, onReintentar }: { mensaje: string; onReint
   );
 }
 
-/** Lista sin elementos. */
-export function ListaVacia({ titulo, texto }: { titulo: string; texto: string }) {
+/** Lista sin elementos; `children`, opcional, va debajo del texto (por ejemplo, un botón para quitar un filtro). */
+export function ListaVacia({ titulo, texto, children }: { titulo: string; texto: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-md border border-dashed px-4 py-8 text-center">
       <Inbox className="size-6 text-muted-foreground" aria-hidden="true" />
       <p className="text-sm font-medium">{titulo}</p>
       <p className="max-w-sm text-sm leading-relaxed text-muted-foreground text-pretty">{texto}</p>
+      {children}
     </div>
   );
 }

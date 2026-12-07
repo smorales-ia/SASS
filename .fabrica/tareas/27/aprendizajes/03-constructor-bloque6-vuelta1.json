@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T05:58:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Supuestos de las pruebas", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/avisos/components/estructura/avisos", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/avisos/lib/formato.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "santiagoMonth, formatMonthLong, formatNumber", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/paquete.test.ts", "seccion": "RF-34 · C18", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125 e INT-1 · P3: antes de adaptar la v0 de avisos se leyó src/comun/, src/lib/formato.ts y util/chile.ts del núcleo. Se reutilizaron useCarga, ListaCargando/ListaError/ListaVacia (sumando solo props opcionales), BotonAccion, useAccion y mensajeDeError; en el núcleo, santiagoMonth, formatMonthLong y formatNumber para la franja de cuota sin tocar util/** (fuera de alcance). account() y resendVerification() ya estaban en el SDK y no se duplicaron (C4 lo mide).",
+      "firma": "proyecto/piezas-comunes-desde-src-comun",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rnE --exclude='*.test.ts' --exclude='*.test.tsx' \"(function|const) (useAccion|BotonAccion|formatoFechaRelativa|formatoHora|claveDia|etiquetaDia)\\b\" capa_estructura_sass/src", "extracto": "una línea por nombre" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "La prueba RN-06 del paquete (RF-34 · C18) busca nombres de modelos sin distinguir mayúsculas y con límites de palabra, y una de esas marcas coincide con una forma común del verbo «llamar» en español. Un comentario de código que la usa rompe la suite entera del paquete aunque ningún texto visible la tenga.",
+      "sintoma": "src/paquete.test.ts › C18 falló con «src/avisos/campana-avisos.tsx: nombre de modelo o proveedor de IA».",
+      "causa_raiz": "El patrón es /\\b(?:…|Llama|…)\\b/i y recorre todo el archivo, comentarios incluidos.",
+      "solucion": "Se cambió la redacción del comentario («Corre cada vez que…»).",
+      "prevencion": "En los archivos de capa_estructura_sass/src, no usar esa forma verbal ni en comentarios; correr la suite completa del paquete, no solo los tests del bloque.",
+      "firma": "proyecto/rn06-falso-positivo-verbo-llamar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run (capa_estructura_sass)", "extracto": "Tests 1 failed | 143 passed (144) → 144 passed tras el cambio" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Cuando una prueba exige que un role=\"alert\" tenga exactamente el texto del error (toBe), un contenedor de error que pone el rol en el bloque entero (texto + botón «Reintentar») no sirve: el textContent suma el texto del botón. Hay que poner el rol en el párrafo del mensaje.",
+      "sintoma": "Riesgo detectado al leer C11 antes de construir: ListaError de src/comun/ lleva role=\"alert\" en su contenedor.",
+      "causa_raiz": "textContent de un elemento incluye el de todos sus descendientes, botones incluidos.",
+      "solucion": "La campana conserva el marcado de v0 (role=\"alert\" en el <p>) con BotonAccion para «Reintentar»; ListaError no se cambió para no alterar los bloques 4 y 5.",
+      "prevencion": "Antes de reutilizar un estado de error, mirar si la prueba compara el texto del alert con toBe o con toContain.",
+      "firma": "plataforma/testing-library-alert-textcontent-exacto",
+      "alcance": "plataforma:testing-library",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/marco/campana-avisos.test.tsx", "extracto": "Tests 7 passed (7)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135 y candado: todo archivo se escribió con Write o Edit; los seis tests del candado de 02-pruebas.md no se tocaron; 03-construccion.md se escribió primero con «Estado: EN CURSO» (AM5).",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "sin cambios en los seis archivos de test del candado" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

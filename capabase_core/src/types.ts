@@ -617,7 +617,7 @@ export interface Suscripcion {
 
 /** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */
 export interface Franja {
-  tipo: "prueba" | "pago_pendiente" | "suspendida" | "correo_sin_verificar" | "soporte";
+  tipo: "prueba" | "pago_pendiente" | "suspendida" | "cuota" | "correo_sin_verificar" | "soporte";
   texto: string;
   accion?: { etiqueta: string; href: string };
 }

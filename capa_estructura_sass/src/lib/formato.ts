@@ -46,6 +46,44 @@ export function formatoCLP(monto: string): string {
   return fraccion ? `$${miles},${fraccion}` : `$${miles}`;
 }
 
+const hora = new Intl.DateTimeFormat("es-CL", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const clave = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" });
+const diaLargo = new Intl.DateTimeFormat("es-CL", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long" });
+const diaLargoConAnio = new Intl.DateTimeFormat("es-CL", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const relativo = new Intl.RelativeTimeFormat("es-CL", { numeric: "auto" });
+
+/** Hora del día en Chile («14:32»). */
+export function formatoHora(iso: string): string {
+  return hora.format(new Date(iso));
+}
+
+/** «hace 2 horas», «ayer», «hace 3 días»; desde una semana, la fecha larga. */
+export function formatoFechaRelativa(iso: string, ahora: string | Date = new Date()): string {
+  const segundos = Math.round((new Date(iso).getTime() - new Date(ahora).getTime()) / 1000);
+  const abs = Math.abs(segundos);
+  if (abs < 60) return "hace un momento";
+  if (abs < 3600) return relativo.format(Math.round(segundos / 60), "minute");
+  if (abs < 86400) return relativo.format(Math.round(segundos / 3600), "hour");
+  if (abs < 86400 * 7) return relativo.format(Math.round(segundos / 86400), "day");
+  return formatoFechaLarga(iso);
+}
+
+/** Clave «AAAA-MM-DD» del día en Chile, para agrupar por día. */
+export function claveDia(iso: string | Date): string {
+  return clave.format(new Date(iso));
+}
+
+/** «Hoy», «Ayer» o el día con su nombre («Viernes 28 de noviembre»; con el año si no es el actual). */
+export function etiquetaDia(iso: string, ahora: string | Date = new Date()): string {
+  const dia = claveDia(iso);
+  const hoy = claveDia(ahora);
+  const ayer = claveDia(new Date(new Date(ahora).getTime() - 86_400_000));
+  if (dia === hoy) return "Hoy";
+  if (dia === ayer) return "Ayer";
+  const texto = (dia.slice(0, 4) === hoy.slice(0, 4) ? diaLargo : diaLargoConAnio).format(new Date(iso));
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 const numero = new Intl.NumberFormat("es-CL");
 
 /** Un conteo con separador de miles («1.000»). */
