@@ -47,21 +47,23 @@ export function PaginaAvisos({
   const visibles = [...avisos].filter((a) => filtro === "todos" || !a.leido).sort((a, b) => b.fecha.localeCompare(a.fecha));
   const grupos = agruparPorDia(visibles, ahora);
   const claveHoy = claveDia(ahora ?? new Date());
+  // Si la carga falló no se sabe cuántos hay sin leer: sin resumen, para no decir «Estás al día.» junto al error.
+  const resumen = cargando
+    ? "Cargando tus avisos…"
+    : error
+      ? null
+      : totalNoLeidos === 0
+        ? "Estás al día."
+        : totalNoLeidos === 1
+          ? "Tienes 1 aviso sin leer."
+          : `Tienes ${totalNoLeidos} avisos sin leer.`;
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold text-balance">Avisos</h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {cargando
-              ? "Cargando tus avisos…"
-              : totalNoLeidos === 0
-                ? "Estás al día."
-                : totalNoLeidos === 1
-                  ? "Tienes 1 aviso sin leer."
-                  : `Tienes ${totalNoLeidos} avisos sin leer.`}
-          </p>
+          {resumen && <p className="text-sm leading-relaxed text-muted-foreground">{resumen}</p>}
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
