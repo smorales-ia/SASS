@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-07T00:55:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El paso lint del gate falla por un any explícito en montaje.test.ts (capausuario_nicho_generico).",
+      "sintoma": "pnpm run lint termina con 1 error y 0 avisos; los demás pasos del gate pasan.",
+      "causa_raiz": "El archivo de prueba de montaje escrito en la vuelta 1 usa un tipo any que la regla no-explicit-any de ESLint prohíbe.",
+      "solucion": "Tipar el argumento o la llamada del mock en la línea 58 con un tipo concreto (sin any).",
+      "prevencion": "Correr pnpm run lint en la raíz antes de cerrar la construcción, además del typecheck y los tests.",
+      "firma": "tests/lint-no-explicit-any",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_generico/montaje.test.ts",
+          "linea": 58,
+          "comando": "pnpm run lint",
+          "extracto": "58:75  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any; ✖ 1 problem (1 error, 0 warnings)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run lint en la raíz debe terminar con código 0.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
