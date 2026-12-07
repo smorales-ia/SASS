@@ -1,15 +1,15 @@
 {
-  "ok": false,
-  "sha": "0e53b7937845abe54c7357b8dfd401872ca4a9c3",
+  "ok": true,
+  "sha": "7df60fc0cdf85f4e7e314d6cc2ea2cd8d8e8180f",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ya al día (package.json y lockfile cambian en la rama)" },
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0" },
-    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0, sin errores" },
-    { "nombre": "test", "ok": false, "resumen": "core 709/709; estructura 206/206; genérico 11/12. Falla montaje.test.ts:89 C5 «bienvenida: export default» (src/rutas/bienvenida.tsx usa export { PaginaBienvenida as default }, la regex no lo ve). Jurídico 15/16 en corrida aparte, mismo C5; el gate paró antes de él" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (159)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (genérico y jurídico)" }
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile exit 0 (package.json y lockfile cambian frente a dev; instalado sin cambios)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0 (5 proyectos)" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0, sin errores (genérico y jurídico)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC pnpm run test exit 0: core 709/709; estructura 206/206; genérico 12/12; jurídico 16/16 (56, 39, 4 y 7 archivos)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0: 950 pruebas, 924 pass, 0 fail" },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check exit 0: ERRORES (0); AVISOS (159), todos de tamaño de agentes y reglas" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0: 113 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (genérico y jurídico; middleware incluido)" }
   ],
-  "fecha": "2026-12-07T00:00:00Z"
+  "fecha": "2026-12-07T13:14:08Z"
 }
