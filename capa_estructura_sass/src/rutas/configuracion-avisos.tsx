@@ -1,6 +1,4 @@
-import { notFound } from "next/navigation";
+import { PaginaAvisos } from "../contenedores/configuracion/pagina-avisos";
 
-/** Punto de montaje de `/configuracion/avisos`. Responde 404 hasta que se construya su pantalla (RF-38). */
-export default function ConfiguracionAvisos(): never {
-  notFound();
-}
+/** Punto de montaje de `/configuracion/avisos`: la pantalla de Avisos del paquete (RF-38). */
+export default PaginaAvisos;

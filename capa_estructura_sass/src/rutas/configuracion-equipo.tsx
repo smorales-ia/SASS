@@ -1,6 +1,4 @@
-import { notFound } from "next/navigation";
+import { PaginaEquipo } from "../contenedores/configuracion/pagina-equipo";
 
-/** Punto de montaje de `/configuracion/equipo`. Responde 404 hasta que se construya su pantalla (RF-38). */
-export default function ConfiguracionEquipo(): never {
-  notFound();
-}
+/** Punto de montaje de `/configuracion/equipo`: la pantalla de Equipo del paquete (RF-38). */
+export default PaginaEquipo;

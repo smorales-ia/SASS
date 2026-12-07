@@ -10,7 +10,8 @@
     ".": "./src/index.ts",
     "./ui": "./src/ui/index.ts",
     "./rutas/*": "./src/rutas/*.tsx",
-    "./marco": "./src/marco/index.ts"
+    "./marco": "./src/marco/index.ts",
+    "./configuracion": "./src/contenedores/configuracion/index.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -1,13 +1,7 @@
-import type * as React from "react";
-import { notFound } from "next/navigation";
+import { PaginaPrivacidad, type PaginaPrivacidadProps } from "../contenedores/configuracion/pagina-privacidad";
 
-/** Valores que el nicho pasa a la pantalla de privacidad. */
-export interface ConfiguracionPrivacidadProps {
-  /** Contenido de privacidad propio del nicho (lo pasa el nicho desde RF-38). */
-  children?: React.ReactNode;
-}
+/** Valores que el nicho pasa a la pantalla de privacidad: su contenido de privacidad como `children`. */
+export type ConfiguracionPrivacidadProps = PaginaPrivacidadProps;
 
-/** Punto de montaje de `/configuracion/privacidad`. Responde 404 hasta que se construya su pantalla (RF-38). */
-export default function ConfiguracionPrivacidad(_props: ConfiguracionPrivacidadProps): never {
-  notFound();
-}
+/** Punto de montaje de `/configuracion/privacidad`: la pantalla de Privacidad del paquete con el contenido del nicho (RF-38). */
+export default PaginaPrivacidad;

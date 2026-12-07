@@ -1,6 +1,4 @@
-import { notFound } from "next/navigation";
+import { PaginaSeguridad } from "../contenedores/configuracion/pagina-seguridad";
 
-/** Punto de montaje de `/configuracion/seguridad`. Responde 404 hasta que se construya su pantalla (RF-38). */
-export default function ConfiguracionSeguridad(): never {
-  notFound();
-}
+/** Punto de montaje de `/configuracion/seguridad`: la pantalla de Seguridad del paquete (RF-38). */
+export default PaginaSeguridad;

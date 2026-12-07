@@ -43,6 +43,12 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `POST auth/logout` | `api.logout` | — | `{ok}` |
 | `GET auth/me` | `api.me` | lector | `Session` |
 | `PATCH auth/profile` `{name?,password?,currentPassword?}` | `api.updateProfile` | lector | `PublicUser` |
+| `POST auth/verify/resend` | `api.resendVerification` | lector | `{ ok: true }`; envía otro enlace de confirmación del correo |
+| `POST auth/password` `{current,next}` | `api.changePassword(current, next)` | lector | `{ ok: true }`; la nueva con 8 caracteres o más; cierra las demás sesiones de la persona |
+| `GET auth/sessions` · `DELETE auth/sessions/:id` · `POST auth/sessions/close-others` | `sessions` · `closeSession` · `closeOtherSessions` | lector | `SesionActiva[]` (`{ id, dispositivo, ip, ultimoUso, actual }`) · `{ ok: true }` · `{ ok: true }` |
+| `GET account` | `api.account` | lector | `Cuenta` (estado, plan, uso, límites, franjas) |
+| `GET account/billing-profile` · `PUT` `{razonSocial,rut,giro,direccion,comuna,correoFacturacion}` | `billingProfile` · `saveBillingProfile` | admin | `PerfilFacturacion` (campo sin dato: `""`) |
+| `GET notifications/preferences` · `PUT` `{correo:{evento:boolean}}` | `notificationPreferences` · `saveNotificationPreferences(correo)` | lector | `{ items: PreferenciaAviso[] }` (`{ evento, correo, bloqueado }`; los bloqueados no se apagan) |
 | `GET stats` | `api.stats` | lector | `Stats` (total, generated, inProgress, pendingReview, thisMonth, errors) |
 | `GET jobs?q&status&template&from&to&page&pageSize` | `api.listJobs` | lector | `{ items: JobSummary[], total, page, pageSize }` |
 | `POST jobs` `{templateId,name?,selections?,params?}` | `api.createJob` | editor | `Job` |
@@ -63,6 +69,7 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `GET templates` · `GET/PUT/DELETE templates/:id/docx` | `listTemplates` · `templateDocxUrl` · `uploadTemplateDocx` · `resetTemplateDocx` | lector · admin para subir/restaurar | plantillas Word propias de la organización |
 | `GET folder?path=` | `browseFolder` | lector | árbol de la carpeta de la organización |
 | `GET team` · `POST team {email,name?,role}` · `PATCH team/:id {role}` · `DELETE team/:id` · `POST team/:id/reset-link` | `team` · `invite` · `setRole` · `removeMember` · `sendResetLink` | lector · admin | `{ miembros, invitaciones }`; `invite` devuelve la invitación `{ id, email, rol, enviada, vence }` y envía el enlace por correo; `reset-link` envía al miembro un enlace para crear una contraseña nueva (`{ ok: true }`) |
+| `POST team/invitations/:id/resend` · `DELETE team/invitations/:id` | `resendInvitation` · `cancelInvitation` | admin | `{ ok: true }`; anular deja sin efecto el enlace |
 | `GET settings` · `PATCH settings` | `settings` · `updateSettings` | lector · admin | `Org` (language, defaultFormat, defaultLevel, notifyByEmail, retentionDays, orgName) |
 
 Roles: `lector` < `editor` < `admin`. La UI puede ocultar acciones según `session.user.role`, pero la API las valida igual.

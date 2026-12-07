@@ -1,6 +1,4 @@
-import { notFound } from "next/navigation";
+import { PaginaPerfil } from "../contenedores/configuracion/pagina-perfil";
 
-/** Punto de montaje de `/configuracion/perfil`. Responde 404 hasta que se construya su pantalla (RF-38). */
-export default function ConfiguracionPerfil(): never {
-  notFound();
-}
+/** Punto de montaje de `/configuracion/perfil`: la pantalla de Perfil del paquete (RF-38). */
+export default PaginaPerfil;

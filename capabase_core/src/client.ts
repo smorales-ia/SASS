@@ -9,6 +9,7 @@ import type {
   AuditQuery,
   CatalogItem,
   CompareResult,
+  Cuenta,
   DatosInvitacion,
   DocBlock,
   Equipo,
@@ -21,8 +22,11 @@ import type {
   OrgSettings,
   OutputFormat,
   PackInfo,
+  PerfilFacturacion,
+  PreferenciaAviso,
   PublicUser,
   Role,
+  SesionActiva,
   Session,
   Stats,
 } from "./client-types";
@@ -88,6 +92,14 @@ export const api = {
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   me: () => request<Session>("/auth/me"),
   updateProfile: (input: { name?: string; password?: string; currentPassword?: string }) => request<PublicUser>("/auth/profile", { method: "PATCH", body: jsonBody(input) }),
+  /** Cambia la contraseña de la persona de la sesión (RF-04): exige la actual y cierra sus demás sesiones */
+  changePassword: (current: string, next: string) => request<{ ok: true }>("/auth/password", { method: "POST", body: jsonBody({ current, next }) }),
+  /** Las sesiones abiertas de la persona (RF-04); `actual` marca la de esta consulta */
+  sessions: () => request<SesionActiva[]>("/auth/sessions"),
+  /** Cierra una sesión propia (RF-04) */
+  closeSession: (id: string) => request<{ ok: true }>(`/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  /** Cierra todas las sesiones propias menos la actual (RF-04) */
+  closeOtherSessions: () => request<{ ok: true }>("/auth/sessions/close-others", { method: "POST" }),
 
   // enlaces del correo (RF-06…RF-09) y días de prueba (RF-11)
   /** Confirma el correo con el token del enlace; sin sesión */
@@ -199,6 +211,23 @@ export const api = {
   removeMember: (userId: string) => request<{ ok: true }>(`/team/${userId}`, { method: "DELETE" }),
   /** Envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo hasta que la cambie */
   sendResetLink: (userId: string) => request<{ ok: true }>(`/team/${userId}/reset-link`, { method: "POST" }),
+  /** Vuelve a enviar una invitación pendiente (RF-08, solo admin) */
+  resendInvitation: (id: string) => request<{ ok: true }>(`/team/invitations/${encodeURIComponent(id)}/resend`, { method: "POST" }),
+  /** Anula una invitación pendiente: su enlace deja de servir (RF-08, solo admin) */
+  cancelInvitation: (id: string) => request<{ ok: true }>(`/team/invitations/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // cuenta, facturación y avisos por correo
+  /** Estado de la cuenta de la empresa: plan, uso y límites (RF-11) */
+  account: () => request<Cuenta>("/account"),
+  /** Datos de facturación de la empresa (RF-19, solo admin); campo sin dato: `""` */
+  billingProfile: () => request<PerfilFacturacion>("/account/billing-profile"),
+  /** Guarda los datos de facturación (RF-19, solo admin); el núcleo valida el RUT y el correo */
+  saveBillingProfile: (input: PerfilFacturacion) => request<PerfilFacturacion>("/account/billing-profile", { method: "PUT", body: jsonBody(input) }),
+  /** Qué avisos recibe por correo la persona de la sesión (RF-27); los bloqueados no se apagan */
+  notificationPreferences: () => request<{ items: PreferenciaAviso[] }>("/notifications/preferences"),
+  /** Guarda solo los eventos nombrados (`{ evento: boolean }`) de la persona de la sesión (RF-27) */
+  saveNotificationPreferences: (correo: Record<string, boolean>) =>
+    request<{ items: PreferenciaAviso[] }>("/notifications/preferences", { method: "PUT", body: jsonBody({ correo }) }),
   // bienvenida (RF-31, RF-32)
   /** Los pasos de la bienvenida de la empresa y si la persona ocultó la lista */
   onboarding: () => request<EstadoBienvenida>("/onboarding"),

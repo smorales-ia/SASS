@@ -32,12 +32,15 @@ export function BotonAccion({
 }
 
 /** Error de una acción, tal como viene, anunciado a los lectores de pantalla. */
-export function MensajeError({ mensaje }: { mensaje: string | null }) {
+export function MensajeError({ mensaje, className }: { mensaje: string | null; className?: string }) {
   if (!mensaje) return null;
   return (
     <div
       role="alert"
-      className="flex items-start gap-2.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm leading-relaxed text-destructive"
+      className={cn(
+        "flex items-start gap-2.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm leading-relaxed text-destructive",
+        className,
+      )}
     >
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <p>{mensaje}</p>
