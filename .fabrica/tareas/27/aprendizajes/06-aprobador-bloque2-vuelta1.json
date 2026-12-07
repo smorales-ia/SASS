@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T02:55:00Z",
+  "paso": "aprobacion-bloque-2",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-36 §3 · C12-C37", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Candado · Cn sin test", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "seccion": "C14", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 2 vuelve: el test de C14 usa setTimeout y el grep de C35 (que recorre src/acceso con los tests) deja de dar vacío.",
+      "sintoma": "Gate verde, pero el primer comando de RF-36 · C35 imprime capa_estructura_sass/src/acceso/paginas.test.tsx:160; el constructor lo anotó en «Tests que creo mal».",
+      "causa_raiz": "El probador-rojo escribió sus tests dentro de un directorio que un criterio de grep de la misma spec barre entero, y no corrió los greps de los Cn sin vitest sobre lo que él mismo dejó.",
+      "solucion": "Pendiente [probador-rojo]: cambiar la espera por act/waitFor sin setTimeout.",
+      "prevencion": "Al cerrar la etapa 2, el probador-rojo corre los greps de los criterios «sin test con vitest» que cubren las carpetas donde escribió y confirma que sus tests no los ensucian; o el redactor-spec excluye `*.test.*` en los greps de reglas de código.",
+      "firma": "tests/grep-de-criterio-barre-tests-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "linea": 160, "comando": "Grep del patrón de C35 sobre src/acceso y src/comun", "extracto": "await new Promise((r) => setTimeout(r, 0));" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los greps de los Cn sin vitest de la spec dan vacío al cerrar la etapa 2 (salvo lo que el constructor aún debe crear).",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "useAccion apaga el estado pendiente tras un éxito que navega: el botón se rehabilita antes del cambio de pantalla y permite doble envío.",
+      "sintoma": "revisor-ux media en capa_estructura_sass/src/comun/use-accion.ts:17; el finally llama setPendiente(false) también cuando la acción terminó bien con router.replace.",
+      "causa_raiz": "El hook de v0 se copió para formularios que cambian de estado en la misma pantalla y se reusó para los que navegan; C31 solo prueba el camino de rechazo.",
+      "solucion": "Pendiente [rev-ux]: conservar pendiente tras el éxito en los formularios que navegan (entrar, crear cuenta, aceptar invitación).",
+      "prevencion": "Una spec con Regla D y redirección tras éxito pide además que el botón siga deshabilitado después de resolver la acción, no solo durante la promesa.",
+      "firma": "ui/boton-pendiente-tras-exito-con-navegacion",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 26, "comando": "Read", "extracto": "} finally { setPendiente(false); }" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un test que resuelva la acción de un formulario con redirección y afirme que el botón sigue deshabilitado con su gerundio.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "El primer grep de C35 no se puede correr en Bash: el guardia de comandos bloquea el literal del nombre del proveedor de IA del patrón.",
+      "sintoma": "PreToolUse:Bash bloqueado por guardia-comandos.mjs («una sesión no lanza otra sesión») al correr el comando literal de C35.",
+      "causa_raiz": "El guardia trata la palabra del proveedor en cualquier parte del comando como intento de lanzar otra sesión, aunque sea parte de un patrón de grep.",
+      "solucion": "Correr el patrón con la herramienta Grep.",
+      "prevencion": "Las specs que listan nombres de proveedores en un grep dicen que se verifica con la herramienta Grep, no con Bash.",
+      "firma": "comandos/guardia-bloquea-grep-con-nombre-de-proveedor",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 529, "comando": "grep -rnE \"…|<proveedor>|…\" capa_estructura_sass/src/acceso capa_estructura_sass/src/comun", "extracto": "Bloqueado por el guardia de comandos" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
