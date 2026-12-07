@@ -70,18 +70,21 @@ jobs:
           set -euo pipefail
           integracion=$(node scripts/fabrica/config.mjs ver --clave repo.rama_integracion)
           echo "integracion=$integracion" >> "$GITHUB_OUTPUT"
+          # El libro mayor es estado de la fábrica: en su repo vive bajo rutas.fuente; sin esa clave, en la raíz.
+          fuente=$(node scripts/fabrica/config.mjs ver --clave rutas.fuente 2>/dev/null || true)
+          echo "aprendizajes=${fuente:+$fuente/}.fabrica/aprendizajes" >> "$GITHUB_OUTPUT"
 
       - name: Traer el libro mayor de la rama de integración (solo como dato)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
         with:
           ref: ${{ steps.cfg.outputs.integracion }}
           path: datos-dev
-          sparse-checkout: .fabrica/aprendizajes
+          sparse-checkout: ${{ steps.cfg.outputs.aprendizajes }}
           persist-credentials: false
 
       - name: Crear los issues pedidos (y el de la tanda que toca, si hay llave)
         env:
-          REGISTRO: datos-dev/.fabrica/aprendizajes/registro.json
+          REGISTRO: datos-dev/${{ steps.cfg.outputs.aprendizajes }}/registro.json
           CREAR_SIMULAR: ${{ inputs.simular && '1' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
