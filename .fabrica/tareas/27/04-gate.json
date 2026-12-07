@@ -1,15 +1,15 @@
 {
-  "ok": false,
-  "sha": "1cd8a56b3a63455950fcfb4cddfd022bec623f1b",
+  "ok": true,
+  "sha": "3f580bbf619ed1c71b2bf2b44fa9020a6347a6bc",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile OK (el lockfile cambió frente a dev)." },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile OK (package.json y pnpm-lock.yaml cambian frente a dev)." },
     { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0." },
-    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0 (solo avisos de deuda conocida, sin errores)." },
-    { "nombre": "test", "ok": false, "resumen": "126/127 en capa_estructura_sass (capabase_core 697/697 OK). Falla C12 · contactar por un plan sin precio: Error «No hay tarjeta del plan Inicial» en src/contenedores/configuracion-plan.test.tsx:164 (tarjetaDe, llamada en :329)." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0." },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Avisos: .claude/agents/revisor-ui.md y revisor-ux.md de 61 líneas (máximo 60)." },
-    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (capausuario_nicho_generico y capausuario_nicho_juridico)." }
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0; sin errores (avisos de deuda conocida)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 697/697; capa_estructura_sass 127/127 (18 archivos); capausuario_nicho_generico 11/11; capausuario_nicho_juridico 15/15." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "924 pass, 0 fail (node --test)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (159)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (los dos nichos compilan)." }
   ],
-  "fecha": "2026-12-07T05:18:33Z"
+  "fecha": "2026-12-07T05:32:36Z"
 }
