@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: la sesión se cortó por el límite de uso de la cuenta (22:18) justo después de cerrar el bloque 1/9; sigue el bloque 2 (acceso)",
-    "desde": "2026-12-07T02:17:37.594Z",
-    "ultima": "2026-12-07T02:17:37.594Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -113,6 +109,12 @@
       "resultado": "en espera: relevo de sesión: la sesión se cortó por el límite de uso de la cuenta (22:18) justo después de cerrar el bloque 1/9; sigue el bloque 2 (acceso)",
       "fecha": "2026-12-07T02:17:37.594Z",
       "sesion": "cse_012gisQNuYgAYmoxRjJJyxyZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-07T02:18:24.728Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
     }
   ],
   "tanda": {
