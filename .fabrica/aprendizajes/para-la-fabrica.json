@@ -588,6 +588,310 @@
       ],
       "tarea": 18,
       "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/respuesta-asignada-a-bloque-sin-rf",
+      "alcance": "factory",
+      "resumen": "Una Respuesta que asigna trabajo a «el bloque k» sin nombrar la RF deja la pieza en riesgo de quedar sin dueño si ninguna spec de ese bloque la toma al reescribirse.",
+      "sintoma": "La Respuesta RF-18 · P4 manda el sync de la consola «al bloque 3», que tiene RF-22, RF-23 y RF-24; ninguna de sus specs vigentes lo trae en el SÍ.",
+      "causa_raiz": "Las respuestas se escriben por pregunta y las specs se reescriben en paralelo, cada una solo con lo suyo.",
+      "prevencion": "Al reescribir con Respuestas, buscar en issue.md cada «bloque <k>» y confirmar que una spec de ese bloque lo tiene en su SÍ; si no, el estado debería avisarlo en tanda.md.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/01-redactor-spec-RF-18.json",
+          "linea": 77
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/tanda-respuesta-cruza-bloques",
+      "alcance": "factory",
+      "resumen": "Una respuesta del responsable etiquetada con una RF (RF-21 · P4) puede pedir un cambio en un archivo de otro bloque (contratar.ts de RF-20): la spec que la recibe lo toma en su SÍ y su §4, y deja un …",
+      "sintoma": "El 409 «plan ya contratado» vive en POST account/subscribe (bloque 1), pero la respuesta es de RF-21 (bloque 2) y RF-19 · P5 lo pone en el orden fijo de contratar.",
+      "causa_raiz": "Las respuestas se agrupan por la spec que hizo la pregunta, no por el archivo que cambia; las specs se rehacen en paralelo y no se puede comprobar el SÍ de la hermana.",
+      "prevencion": "Que el director, al rehacer specs con respuestas, rehaga primero las del bloque base y después las demás, o que INT-1 coteje quién construye cada respuesta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/01-redactor-spec-RF-21.json",
+          "linea": 36
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/sesion-vence-con-reloj-simulado",
+      "alcance": "plataforma:vitest",
+      "resumen": "Una spec de integración con cookies del registro falla por sesión vencida (14 días) cuando el reloj simulado avanza semanas: hay que volver a entrar.",
+      "sintoma": "C3 usa el reloj hasta 46 días después del registro y C12 llega a los 15; la cookie A1 del registro daría 401.",
+      "causa_raiz": "La sesión dura 14 días (`sessionDays`) y `sesiones.ts` la valida contra `Date.now()`, que el reloj simulado mueve.",
+      "prevencion": "Al escribir specs con reloj que avanza, indicar que las sesiones se renuevan por login y no se reutilizan las del registro.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/02-probador-rojo-bloque6.json",
+          "linea": 20
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/bloque-integracion-sin-rojo",
+      "alcance": "factory",
+      "resumen": "Los 14 casos de integración pasan sin rojo porque los bloques 1 a 5 ya conectaron todo; una spec de integración de cierre de tanda no produce rojo.",
+      "sintoma": "pnpm --filter @capabase/core exec vitest run integracion-cobro integracion-bienvenida: 2 archivos, 14 pasados.",
+      "causa_raiz": "INT-1 solo prueba piezas ya construidas y sus filas de código son condicionales.",
+      "prevencion": "El flujo rojo-primero debería marcar el bloque de integración como «sin rojo esperado» para no confundirlo con un mock mal armado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/02-probador-rojo-bloque6.json",
+          "linea": 38
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/nombre-captura-tanda",
+      "alcance": "factory",
+      "resumen": "El prompt del revisor-seguridad nombra la captura `05-revisor-seguridad-vueltaK.json`; en una tanda la referencia §Tanda exige `-bloque<k>` en el nombre para no pisar otro bloque.",
+      "sintoma": "Dos nombres posibles para la misma captura en modo tanda; si el revisor sigue el prompt, la captura del bloque 2 sobrescribe la del bloque 1.",
+      "causa_raiz": "El prompt del agente trae el nombre de la tarea de siempre y no la variante de tanda que sí describe referencia.md línea 106.",
+      "prevencion": "En el prompt de cada revisor, decir «K = vuelta; en una tanda, `-bloque<k>` antes de `-vueltaK` (referencia §Tanda)».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque1-vuelta2.json",
+          "linea": 35
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/tanda-hallazgo-diferido-se-pierde",
+      "alcance": "factory",
+      "resumen": "En una tanda, un hallazgo baja que un revisor difiere «al bloque siguiente» se pierde: la spec del bloque siguiente ya estaba escrita en la fase specs y nadie lo lleva a pendientes.",
+      "sintoma": "bloques/1/05-rev-seguridad.json dice «La deuda la paga el bloque 2 (RF-21)»; 01-spec.md del bloque 2 (compuesta de 01-spec-RF-21.md, escrita antes de construir el bloque 1) no lo menciona; 03-construccion.md del bloque 2 tampoco; el constructor modificó handler.ts sin pagarla.",
+      "causa_raiz": "Las specs de todas las RF se escriben antes de construir el primer bloque (DF-041 fase specs); los informes 05 de un bloque cerrado van a bloques/<k>/ y no alimentan la spec ni los pendientes del bloque siguiente.",
+      "prevencion": "En una tanda, el aprobador (o el estado al cerrar un bloque) copia a tanda.md los hallazgos baja que un revisor difiere a otro bloque, y el constructor del bloque destino los lee como pendientes.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque2-vuelta1.json",
+          "linea": 57
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "api/vuelta-publica-llamada-saliente",
+      "alcance": "plataforma:mercadopago",
+      "resumen": "Una vuelta pública de pasarela que consulta al proveedor convierte al servidor en disparador de llamadas salientes con el token de la plataforma para cualquier visitante sin límite por IP.",
+      "sintoma": "handler.ts:122-129 `vueltaDePago` llama `procesarVuelta(query)` para cualquier petición sin sesión; mercadopago.ts:204-208 hace `GET /preapproval/{id}` por cada visita.",
+      "causa_raiz": "La spec RF-21 pide que la vuelta consulte y aplique; no fija límite de intentos ni dice qué aporta la consulta que la notificación no traiga.",
+      "prevencion": "Si una ruta pública hace una llamada saliente con credencial, lleva tope por IP o se diseña sin la llamada.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque2-vuelta1.json",
+          "linea": 78
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "api/content-length-no-cubre-chunked",
+      "alcance": "plataforma:nodejs",
+      "resumen": "Un tope por content-length en una ruta pública no cubre un cuerpo chunked (sin la cabecera): el corte robusto es leer el stream acotado; vale anotarlo como resto conocido y no reabrirlo como hallazgo…",
+      "sintoma": "handler.ts:176 `Number(req.headers.get(\"content-length\"))` da 0 sin la cabecera y `req.text()` (línea 180) lee el cuerpo entero. Mismo patrón aceptado en `exigirLargo` (líneas 73-76).",
+      "causa_raiz": "El pendiente del aprobador fijó «sin la cabecera se lee igual» porque Mercado Pago siempre la manda; la API Request estándar no trae un lector acotado listo.",
+      "prevencion": "Para una ruta pública que lee cuerpos de internet, preferir un lector acotado (`req.body.getReader()` con corte al pasar el tope) sobre el chequeo de `content-length`; si se elige el chequeo, dejar escrito el resto chunked en el informe.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 45
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/pendiente-seguridad-sin-test",
+      "alcance": "factory",
+      "resumen": "Un pendiente de seguridad redactado con «sin tocar tests» deja la corrección sin prueba de regresión: el constructor obedeció y el tope de 64 KiB no tiene test.",
+      "sintoma": "06-aprobacion.json pendientes[0]: «Sin tocar tests ni archivos fuera de §4»; 03-construccion.md línea 25: «No agregué un test propio del 400 por tamaño: el pendiente pedía no tocar tests». `grep -n 'demasiado grande' capabase_core/test/` no da nada.",
+      "causa_raiz": "El aprobador restringe tests para que el constructor no toque los del probador-rojo (candado), pero la frase también prohíbe un caso nuevo en un archivo propio.",
+      "prevencion": "Cuando el pendiente corrige una exposición (tope, firma, origen), el aprobador pide a la vez el caso que la fija (archivo propio del núcleo o del constructor), en vez de «sin tocar tests».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 63
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/revision-omitida-gate-rojo",
+      "alcance": "factory",
+      "resumen": "Con el gate rojo la revisión de la vuelta 1 se omite: en la vuelta 2 el revisor cubre el diff completo del bloque (desde la mezcla de dev), no solo el delta de la vuelta.",
+      "sintoma": "El commit 3263fe0 («revision de la vuelta 1») solo trae estado.json y tanda.md con el mensaje «Revisión omitida por gate rojo»; no existe 05-rev-seguridad.json del bloque 3 antes de esta vuelta. 03-construccion.md dice «Sin cambios de código».",
+      "causa_raiz": "El flujo salta a los revisores cuando el gate falla (aquí por un test latin1/UTF-8 del probador-rojo), así que el primer código del bloque llega al revisor recién en la vuelta 2.",
+      "prevencion": "Antes de revisar, mirar `git log` de la rama y los `05-rev-*` presentes: si la vuelta anterior no tuvo revisión, el alcance es `git diff <mezcla dev>..HEAD` del bloque entero y cada archivo tocado completo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque3-vuelta2.json",
+          "linea": 30
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "secretos/largo-minimo-secreto-de-maquina",
+      "alcance": "plataforma:doppler",
+      "resumen": "Cuando una RF saca una ruta de la lista de IP y la deja solo con un secreto, el revisor debe mirar también la ausencia de límite de intentos: el único freno queda en la entropía del secreto.",
+      "sintoma": "`POST plataforma/tareas` se atiende antes de `exigirIp` (respuesta RF-28 · P1) y ni el handler ni `exigirSecretoCron` cuentan los 401; `Intentos` solo cubre los ingresos.",
+      "causa_raiz": "La spec documentó el riesgo («un secreto corto o filtrado expone la ruta») pero no fijó un largo mínimo del secreto ni dónde anotarlo; la skill stack-app §Doppler solo dice que el nombre va a la ficha.",
+      "prevencion": "Toda spec que abra una ruta de máquina con secreto compartido debería fijar el largo mínimo del secreto como supuesto (S) y nombrar dónde se anota.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque4-vuelta1.json",
+          "linea": 57
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "api/trabajo-antes-de-la-guarda",
+      "alcance": "factory",
+      "resumen": "Una ruta que delega la autorización a una función del motor (createJob) puede hacer I/O antes de ese chequeo: mirar qué pasa entre la entrada de la acción y la primera guarda.",
+      "sintoma": "crearTrabajoDeMuestra lee los 4 archivos de muestra del disco y lista mantenedores antes de que createJob compruebe cuenta activa, rol y cupo; un lector o una cuenta suspendida provoca esa lectura en cada llamada y recibe el 403/402 después.",
+      "causa_raiz": "La spec RF-32 (S6) resolvió «no hace falta un chequeo de rol nuevo» porque createJob ya lo hace, y C7 pide leer todos los archivos antes de crear; las dos cosas juntas ponen la lectura delante de la guarda.",
+      "prevencion": "Cuando una spec diga «la autorización la hace X» para una ruta nueva, el revisor de seguridad recorre lo que la acción ejecuta antes de llamar a X (archivos, red, consultas) y lo anota si no es trivial.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/05-revisor-seguridad-bloque5-vuelta2.json",
+          "linea": 38
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/deuda-diferida-entre-bloques-de-tanda",
+      "alcance": "factory",
+      "resumen": "Una deuda de seguridad diferida por el revisor del bloque 1 «al bloque 2» no entró en la spec del bloque 2 y el constructor no la pagó.",
+      "sintoma": "La ruta pública cobro/:proveedor/notificacion, que con mercadopago ya responde desde internet, lee el cuerpo entero con req.text() sin tope antes de validar la firma.",
+      "causa_raiz": "La baja del bloque 1 quedó solo en bloques/1/05-rev-seguridad.json; el aprobador del bloque 1 la dejó como deuda sin llevarla a la spec ni al contexto del bloque 2, y la spec de RF-21 se escribió antes en la fase specs.",
+      "prevencion": "En una tanda, una deuda que un revisor asigna a un bloque posterior se copia como pendiente en el 06-aprobacion del bloque que cierra (o en tanda.md) para que el probador y el constructor del bloque siguiente la vean.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/06-aprobador-bloque2-vuelta1.json",
+          "linea": 21
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/pendiente-preciso-cierra-en-una-vuelta",
+      "alcance": "factory",
+      "resumen": "Un pendiente con la constante, el lugar exacto, el texto del error y el grep de verificación se cerró en una vuelta sin desvíos ni tests nuevos.",
+      "sintoma": "Vuelta 2 del bloque 2: el constructor tocó solo handler.ts (constante + corte antes de req.text()), gate verde en el sha probado y los dos revisores aprobaron solo con bajas.",
+      "causa_raiz": "El pendiente de la vuelta 1 traía qué escribir, dónde, qué no usar (exigirLargo) y cómo verificarlo; además prohibía tocar tests y salir de §4.",
+      "prevencion": "Mantener pendientes con el literal, la línea y el grep; cuando el arreglo deja una prueba sin escribir por el candado, el revisor lo anota como baja y el aprobador la lleva a «Pendientes» del PR.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/06-aprobador-bloque2-vuelta2.json",
+          "linea": 22
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "spec/referencia-a-otro-criterio-con-dado-distinto",
+      "alcance": "factory",
+      "resumen": "Bloque 5 listo en la vuelta 2: gate verde en 79ef1d9 sin código posterior (solo .fabrica), los dos revisores del carril sin-ui aprobaron con cuatro bajas, y todos los Cn de RF-31, RF-32 y RF-33 tiene…",
+      "sintoma": "RF-31 · C12 pide los cuatro `hecho` del hide «iguales a los del cuerpo de C1» con una editora ya en la empresa, pero por la regla de `equipo` (C4) esa editora deja el paso hecho: el literal es imposible. El probador afirmó la intención del alcance (ocultar no cambia ningún `hecho`, comparado con el GET previo).",
+      "causa_raiz": "La spec copió el cuerpo de C1 como referencia en un caso cuyo «Dado» agrega una persona, sin recalcular el paso que esa persona cambia.",
+      "prevencion": "Un criterio que dice «igual al cuerpo de Cx» revisa si su propio «Dado» cambia alguno de los campos de ese cuerpo; si cambia, compara con el estado previo dentro del mismo caso.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/06-aprobador-bloque5-vuelta2.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tanda/integracion-sin-rojo-se-verifica-por-asercion",
+      "alcance": "factory",
+      "resumen": "Bloque de integración de la tanda listo en la vuelta 1: solo agrega dos pruebas (C1–C14), sin cambios en capabase_core/src; gate verde en un sha sin código posterior y C15 cubierto por el paso test (…",
+      "sintoma": "Las 14 pruebas pasaron desde la etapa 2 (sin rojo). Se contrastó cada Cn con su caso: cada aserción de la spec está en el test, no es un mock vacío.",
+      "causa_raiz": "Una spec de integración que no agrega comportamiento: si los bloques 1 a 5 conectaron bien, no hay rojo posible; las filas condicionales de §4 quedan sin tocar.",
+      "prevencion": "En una spec de integración, el aprobador lee el test contra cada Cn: el «verde a la primera» es lo esperado y el riesgo es un test que afirma menos que la spec.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/06-aprobador-bloque6-vuelta1.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "secretos/env-nueva-sin-regla",
+      "alcance": "factory",
+      "resumen": "Las variables de entorno nuevas con nombre de secreto (MP_*, *_SECRET) no suben el riesgo por sí solas aunque el gate no puede comprobar que existan en Doppler",
+      "sintoma": "El diff lee MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET y CAPABASE_CRON_SECRET por primera vez; el script no tiene una regla para variables de entorno nuevas",
+      "causa_raiz": "riesgo.mjs mira rutas de archivo, no el contenido de las líneas agregadas",
+      "prevencion": "Que riesgo.mjs marque medio (o alto) un process.env.<NOMBRE> agregado que no esté en origin/<integración>, con el nombre de la variable en el motivo para la lista de Doppler",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/07-revisor-riesgo.json",
+          "linea": 63
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "api/mercadopago-estado-cancelado",
+      "alcance": "plataforma:mercadopago",
+      "resumen": "El adaptador de Mercado Pago lee el estado cancelado como «cancelled» y envía el cierre con status «canceled»: dos ortografías que la prueba real debe confirmar",
+      "sintoma": "POR_CONFIRMAR_MP.estadoSuscripcionCancelada = \"cancelled\" (mercadopago.ts:41) y cerrarCancelacion → PUT { status: \"canceled\" } (mercadopago.ts:197)",
+      "causa_raiz": "La Spec RF-24 escribe «canceled» en el PUT y la tabla por confirmar eligió «cancelled» para la lectura; RF-21 S4 declara esos valores provisionales",
+      "prevencion": "Al confirmar POR_CONFIRMAR_MP en el entorno de prueba, alinear las dos constantes en la tabla única",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/08-auditor-ciego.json",
+          "linea": 59
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/candado-grep-variable",
+      "alcance": "factory",
+      "resumen": "El candado del auditor bloqueó un comando de solo lectura: un grep encadenado con una variable de shell ($G) lo leyó como «borrar o mover la carpeta src»",
+      "sintoma": "PreToolUse:Bash hook error: Bloqueado por el candado de auditor-ciego: «src» es una carpeta: auditor-ciego no borra ni mueve carpetas",
+      "causa_raiz": "candado.mjs no resuelve variables de shell: `G=\"grep --exclude-dir=.fabrica\"; $G -rln … src` deja «src» como argumento suelto y lo trata como operación sobre carpeta",
+      "prevencion": "Los agentes de solo lectura usan Grep/Read en vez de grep -r por Bash; el candado podría ignorar comandos cuyo primer token es una variable o reconocer grep/rg como lectura",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/22/aprendizajes/08-auditor-ciego.json",
+          "linea": 79
+        }
+      ],
+      "tarea": 22,
+      "version_fabrica": "1.1.4"
     }
   ]
 }

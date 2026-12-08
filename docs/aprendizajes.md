@@ -41,3 +41,32 @@ del aprobador 3 · retomas 1 · 1 relanzado · capturas 101 válidas, 2 inválid
   día en Santiago (`duplicado/dia-en-santiago`), contrato de pruebas sin nombre en la spec.
 **Destino:** 36 lecciones de fábrica o plataforma al buzón de salida; propuestas de reglas para la prueba previa
 frágil, el contrato del store, el tope de cuerpo y la capa de servidor; secciones nuevas en `reglas-proyecto`.
+
+### 2026-12-06 — Tarea #22 · Tanda capa estructural B: cobro, tareas y bienvenida
+**Contexto:** tanda de 6 bloques, riesgo alto, auditoría PASA. Cobro con Mercado Pago, tareas diarias y bienvenida.
+**Números:** 1373 min (gate 813) · gate 7 verdes / 3 rojos · revisión 13 aprobado, 1 cambios, 3 omitidas · otra vuelta
+del aprobador 4 · retomas 1 · esperas 4 · capturas 67 válidas, 1 inválida (`03-constructor-bloque3-vuelta1`) · 20 «no
+encontrado». Ojo: `recolectar-senales` da `vueltas: 1` aunque 4 bloques tuvieron 2 vueltas (lo cuenta `estado.json`).
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (2.ª tarea): un correo nuevo en el registro y rutas públicas nuevas
+  rompieron pruebas de bloques cerrados que leían el correo por posición o fijaban la lista exacta de rutas; costó las
+  vueltas de los bloques 1 y 5 (`06-aprobador-bloque1-vuelta1:aprobador-01..02`, `06-aprobador-bloque5-vuelta1:aprobador-01`,
+  `04-probador-gate-bloque1-vuelta1:probador-gate-01`).
+- `store/contrato-unico-insert-duplicado` (2.ª tarea): la spec dio por hecho que los tres stores lanzan «Duplicado»;
+  `MemoryStore` sobrescribe (`03-constructor-bloque1-vuelta1:constructor-01`).
+- `api/cuerpo-sin-tope` (2.ª tarea): la ruta pública del webhook de pago leía el cuerpo entero antes de validar la
+  firma; costó la vuelta del bloque 2 (`05-revisor-seguridad-bloque2-vuelta1:revisor-seguridad-01`).
+- `tests/cuerpo-latin1`: una prueba decodificó el cuerpo como latin1 y comparó con texto en español; costó la vuelta del
+  bloque 3 (`04-probador-gate-bloque3-vuelta1:probador-gate-01`, `06-aprobador-bloque3-vuelta1:aprobador-01`).
+- `api/health-espera-arranque`: el chequeo de salud pasó a esperar las tareas diarias del arranque (con llamadas al
+  proveedor de pago); en producción el despliegue podría marcarse caído (`07-revisor-riesgo:revisor-riesgo-02`).
+- `duplicado/dia-en-santiago` (2.ª tarea): la ayuda `diaEnSantiago` quedó copiada cuatro veces en el núcleo
+  (`05-revisor-codigo-bloque5-vuelta2:revisor-codigo-01`).
+- `brain/regla-capa-servidor-ausente` (2.ª tarea) y `factory/riesgo-avisos-sin-regla` (2.ª tarea, ahora también
+  `bienvenida/**`): siguen sin regla del proyecto ni regla de riesgo.
+- Contradicción de mismo nivel entre la spec de #18 (RF-25 S4) y la Respuesta RF-18 de #22 sobre `{periodo}`
+  (`spec/aviso-periodo-texto-y-clave`): queda como duda para el responsable.
+- Una vez cada una: referencia de Mercado Pago incompleta, campo privado que sigue saliendo por otras rutas del store,
+  llamada irreversible al proveedor sin traza previa, pantallas destino que son de otra tanda.
+**Destino:** 19 lecciones nuevas al buzón (55 en total); la prueba previa frágil, el contrato del store, el tope de
+cuerpo y la capa de servidor pasan a propuesta de regla; `diaEnSantiago` y el chequeo de salud, a issue de código.
