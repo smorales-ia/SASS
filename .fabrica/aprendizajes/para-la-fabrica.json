@@ -1520,6 +1520,102 @@
       ],
       "tarea": "2026-11-26-instalacion-fabrica-en-sass",
       "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "railway/config-as-code-obsoleto",
+      "alcance": "plataforma:railway",
+      "resumen": "Railway dejó obsoleto Config as Code: un servicio nuevo no puede activarlo desde el 28-ago-2026; build, start, healthcheck y watch paths van en el panel.",
+      "sintoma": "El panel del servicio nuevo no ofrecía la ruta del railway.json y mostraba el aviso de obsolescencia.",
+      "causa_raiz": "Cambio de producto de Railway: Config as Code obsoleto, deja de leerse el 1-ene-2027.",
+      "prevencion": "docs/brain/despliegue.md dice que railway.json es solo referencia; la ficha de plataforma Railway de la fábrica debería decir lo mismo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-08-tres-ambientes.json",
+          "linea": 24
+        }
+      ],
+      "tarea": "2026-12-08-tres-ambientes",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "dns/cname-con-txt-de-correo",
+      "alcance": "plataforma:brevo",
+      "resumen": "Un subdominio que es CNAME hacia el hosting no puede autenticarse además en Brevo: el TXT brevo-code choca con el CNAME. El correo va en un subdominio propio (correo.<app>).",
+      "sintoma": "Brevo pidió un TXT en <app>.<dominio>, que ya era el CNAME del dominio de Railway.",
+      "causa_raiz": "Regla del DNS: un nombre con CNAME no admite otros registros.",
+      "prevencion": "Al elegir dominio de app y de correo, separar desde el inicio: app en <app>.dominio, correo en correo.<app>.dominio.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-08-tres-ambientes.json",
+          "linea": 47
+        }
+      ],
+      "tarea": "2026-12-08-tres-ambientes",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "navegador/panel-oculto-sin-pintar",
+      "alcance": "plataforma:claude-desktop",
+      "resumen": "El navegador integrado con el panel oculto no pinta las páginas: las capturas salen grises y los clics por ref fallan con centro (0,0). Sirve emular 1280x900, traer la pestaña al frente y leer con Ja…",
+      "sintoma": "Capturas grises, «ref is entirely outside the viewport», get_page_text con timeout.",
+      "causa_raiz": "Con el panel oculto la página corre en segundo plano y no se dibuja.",
+      "prevencion": "Pedir al responsable que deje visible el panel del navegador en sesiones de paneles web.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-08-tres-ambientes.json",
+          "linea": 70
+        }
+      ],
+      "tarea": "2026-12-08-tres-ambientes",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "doppler/generate-y-sync-sin-borrado",
+      "alcance": "plataforma:doppler",
+      "resumen": "Los secretos aleatorios propios (SESSION_SECRET, CAPABASE_CRON_SECRET) se crean con el botón GENERATE de Doppler: el valor nunca pasa por el portapapeles ni por la sesión. La sincronización Doppler→R…",
+      "sintoma": "Se esperaba tener que generar el valor en PowerShell y pegarlo, y que la primera sincronización ofreciera importar las variables de Railway.",
+      "causa_raiz": "Doppler ofrece GENERATE en cada fila; su integración con Railway solo escribe sus propias claves más DOPPLER_CONFIG, DOPPLER_ENVIRONMENT y DOPPLER_PROJECT.",
+      "prevencion": "docs/brain/despliegue.md §Doppler y Railway lo deja escrito.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-08-tres-ambientes.json",
+          "linea": 93
+        }
+      ],
+      "tarea": "2026-12-08-tres-ambientes",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "doppler/login-recaptcha-panel-integrado",
+      "alcance": "plataforma:doppler",
+      "resumen": "Doppler ya no deja entrar con correo y clave desde el navegador integrado de Claude: su verificación anti-robots falla y POST /login responde 400 con el botón pegado en «Loading». Se entra desde Chro…",
+      "sintoma": "El responsable no podía entrar a Doppler con correo y clave; el formulario solo pide el correo y queda en «Loading».",
+      "causa_raiz": "Doppler pasó a ingreso en dos pasos con reCAPTCHA; en el panel integrado la verificación no pasa (la consola muestra la conexión a recaptcha bloqueada por la CSP).",
+      "prevencion": "docs/brain/puesta-en-marcha.md §Para renovar la clave de Brevo lo deja escrito. Brevo además puede pedir un código de 6 dígitos por correo al generar una clave API: lo pone el responsable.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-08-tres-ambientes.json",
+          "linea": 116
+        }
+      ],
+      "tarea": "2026-12-08-tres-ambientes",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "mercadopago/crear-aplicacion-403",
+      "alcance": "plataforma:mercadopago",
+      "resumen": "El formulario «Crear aplicación» de Mercado Pago Developers respondió 403 a la cuenta en todos los intentos; el asistente de Developers → Soporte → Contáctanos creó la aplicación. La clave secreta de…",
+      "sintoma": "«Tuvimos un problema» al crear la aplicación, con aviso de reCAPTCHA sin conexión, también desde una pestaña normal sin la extensión.",
+      "causa_raiz": "POST /developers/panel/api/applications → 403 aunque el panel obtenía el token de reCAPTCHA: rechazo del lado de Mercado Pago a la cuenta, no del navegador.",
+      "prevencion": "docs/brain/puesta-en-marcha.md, fila Mercado Pago. Para verificar sin leer secretos: POST sin firma a /api/cobro/mercadopago/notificacion responde 401 con credenciales y 404 sin ellas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-08-tres-ambientes.json",
+          "linea": 139
+        }
+      ],
+      "tarea": "2026-12-08-tres-ambientes",
+      "version_fabrica": "1.1.4"
     }
   ]
 }

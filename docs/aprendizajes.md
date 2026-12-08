@@ -118,3 +118,21 @@ piden un arreglo en la fábrica. (Sesión manual `sesion-local`, captura `.fabri
   de gitleaks de una plataforma que el proyecto no usa (`sesion-03`).
 - `fabrica/nombres-plataforma`: nombres de plataforma que rompían la portabilidad o el guardia (`sesion-04`).
 **Destino:** las cuatro al buzón de salida (alcance fábrica).
+
+### 2026-12-08 — Ambientes dev y prd del nicho jurídico en Railway (ADR-048)
+**Contexto:** Sesión en el PC del responsable, con navegador: Railway, Cloudflare, Brevo, Doppler, Mercado Pago y GitHub.
+Encargo original de tres ambientes; el responsable lo bajó a dos (dev y prd), un nicho y un Railway. (Sesión manual
+`sesion-local`, captura `.fabrica/sesiones/2026-12-08-tres-ambientes.json`, PR #33.)
+**Inconvenientes:**
+- `railway/config-as-code-obsoleto`: un servicio nuevo ya no puede usar Config as Code; build, arranque y chequeo van a
+  mano en el panel (`sesion-01`). Escrito en `docs/brain/despliegue.md` y en `stack-app`.
+- `dns/cname-con-txt-de-correo`: el subdominio de la app (CNAME al hosting) no admite el TXT de Brevo; el correo va en
+  un subdominio propio (`sesion-02`). Escrito en ADR-048.
+- `navegador/panel-oculto-sin-pintar`: con el panel del navegador oculto las páginas no se dibujan (`sesion-03`).
+- `doppler/generate-y-sync-sin-borrado`: los secretos propios se crean con GENERATE de Doppler y la sincronización con
+  Railway no borra variables previas (`sesion-04`).
+- `doppler/login-recaptcha-panel-integrado`: el ingreso a Doppler falla en el navegador integrado; se entra desde Chrome
+  (`sesion-05`). Escrito en `docs/brain/puesta-en-marcha.md`.
+- `mercadopago/crear-aplicacion-403`: el formulario «Crear aplicación» respondía 403; la creó el asistente de soporte
+  (`sesion-06`). Escrito en `docs/brain/puesta-en-marcha.md`.
+**Destino:** las seis al buzón de salida (alcance plataforma).
