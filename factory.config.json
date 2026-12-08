@@ -197,6 +197,24 @@
       },
       {
         "nivel": "alto",
+        "patron": "capabase_core/src/store/**",
+        "motivo": "capa que escribe la base de todos los SaaS: índices y lecturas en producción",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/avisos/**",
+        "motivo": "correos reales a personas de todos los SaaS: un envío no se deshace",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/bienvenida/**",
+        "motivo": "secuencia de correos de bienvenida a personas reales de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
         "patron": "capausuario_nicho_juridico/plantillas/**",
         "motivo": "plantilla fija de la escritura: texto legal que llega a notaría",
         "excepto_tests": false
