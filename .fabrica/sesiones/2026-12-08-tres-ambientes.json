@@ -1,0 +1,166 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-08-tres-ambientes",
+  "titulo": "Ambientes dev y prd del nicho jurídico en Railway (ADR-048)",
+  "contexto": "Sesión en el PC del responsable, con navegador: Railway, Cloudflare, Brevo, Doppler, Mercado Pago y GitHub. Encargo original de tres ambientes; el responsable lo bajó a dos (dev y prd), un nicho y un Railway.",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-08T16:00:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/SASS/pull/33",
+  "lecturas": {
+    "archivos": [
+      "docs/brain/despliegue.md",
+      "docs/brain/puesta-en-marcha.md",
+      "capausuario_nicho_juridico/railway.json",
+      "capabase_core/src/cobro/mercadopago.ts",
+      "capabase_core/src/api/handler.ts"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Railway dejó obsoleto Config as Code: un servicio nuevo no puede activarlo desde el 28-ago-2026; build, start, healthcheck y watch paths van en el panel.",
+      "sintoma": "El panel del servicio nuevo no ofrecía la ruta del railway.json y mostraba el aviso de obsolescencia.",
+      "causa_raiz": "Cambio de producto de Railway: Config as Code obsoleto, deja de leerse el 1-ene-2027.",
+      "solucion": "Copiar a mano en el panel los valores de capausuario_nicho_juridico/railway.json.",
+      "prevencion": "docs/brain/despliegue.md dice que railway.json es solo referencia; la ficha de plataforma Railway de la fábrica debería decir lo mismo.",
+      "firma": "railway/config-as-code-obsoleto",
+      "alcance": "plataforma:railway",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "panel de Railway → Settings → Config-as-code",
+          "extracto": "Starting 2026-08-28, services that have never used Config as Code cannot opt in."
+        }
+      ],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "Un subdominio que es CNAME hacia el hosting no puede autenticarse además en Brevo: el TXT brevo-code choca con el CNAME. El correo va en un subdominio propio (correo.<app>).",
+      "sintoma": "Brevo pidió un TXT en juridico.iapro.cl, que ya era el CNAME del dominio de Railway.",
+      "causa_raiz": "Regla del DNS: un nombre con CNAME no admite otros registros.",
+      "solucion": "Autenticar correo.juridico.iapro.cl y usar no-responder@correo.juridico.iapro.cl.",
+      "prevencion": "Al elegir dominio de app y de correo, separar desde el inicio: app en <app>.dominio, correo en correo.<app>.dominio.",
+      "firma": "dns/cname-con-txt-de-correo",
+      "alcance": "plataforma:brevo",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "Brevo → Dominios → Añadir → registros manuales",
+          "extracto": "TXT juridico brevo-code:… junto al CNAME juridico → iy8qv4ek.up.railway.app"
+        }
+      ],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/decisiones/ADR-048-dos-ambientes-en-railway.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-03",
+      "tipo": "leccion",
+      "resumen": "El navegador integrado con el panel oculto no pinta las páginas: las capturas salen grises y los clics por ref fallan con centro (0,0). Sirve emular 1280x900, traer la pestaña al frente y leer con JavaScript o find.",
+      "sintoma": "Capturas grises, «ref is entirely outside the viewport», get_page_text con timeout.",
+      "causa_raiz": "Con el panel oculto la página corre en segundo plano y no se dibuja.",
+      "solucion": "resize_window 1280x900 en la pestaña, tabs_select, y acciones por JavaScript o find; clics por coordenadas solo con captura reciente.",
+      "prevencion": "Pedir al responsable que deje visible el panel del navegador en sesiones de paneles web.",
+      "firma": "navegador/panel-oculto-sin-pintar",
+      "alcance": "plataforma:claude-desktop",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "computer screenshot",
+          "extracto": "This screenshot is hidden (all grey) because the browser could not be sure that it had covered everything it should."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "destino_ruta": "",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-04",
+      "tipo": "leccion",
+      "resumen": "Los secretos aleatorios propios (SESSION_SECRET, CAPABASE_CRON_SECRET) se crean con el botón GENERATE de Doppler: el valor nunca pasa por el portapapeles ni por la sesión. La sincronización Doppler→Railway no pide importar y no borra las variables que ya estaban.",
+      "sintoma": "Se esperaba tener que generar el valor en PowerShell y pegarlo, y que la primera sincronización ofreciera importar las variables de Railway.",
+      "causa_raiz": "Doppler ofrece GENERATE en cada fila; su integración con Railway solo escribe sus propias claves más DOPPLER_CONFIG, DOPPLER_ENVIRONMENT y DOPPLER_PROJECT.",
+      "solucion": "Crear la fila con el nombre y que el responsable apriete GENERATE y Save; la sincronización apunta a un servicio concreto, no a «Shared across all services».",
+      "prevencion": "docs/brain/despliegue.md §Doppler y Railway lo deja escrito.",
+      "firma": "doppler/generate-y-sync-sin-borrado",
+      "alcance": "plataforma:doppler",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "Railway → servicio juridico → Variables",
+          "extracto": "17 Service Variables después de sincronizar (14 previas + 3 DOPPLER_*); 19 después de los dos secretos"
+        }
+      ],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-05",
+      "tipo": "leccion",
+      "resumen": "Doppler ya no deja entrar con correo y clave desde el navegador integrado de Claude: su verificación anti-robots falla y POST /login responde 400 con el botón pegado en «Loading». Se entra desde Chrome y se importan al panel solo las cookies de dashboard.doppler.com.",
+      "sintoma": "El responsable no podía entrar a Doppler con correo y clave; el formulario solo pide el correo y queda en «Loading».",
+      "causa_raiz": "Doppler pasó a ingreso en dos pasos con reCAPTCHA; en el panel integrado la verificación no pasa (la consola muestra la conexión a recaptcha bloqueada por la CSP).",
+      "solucion": "Iniciar sesión en el Chrome del responsable e importar al panel del navegador las cookies de dashboard.doppler.com solamente.",
+      "prevencion": "docs/brain/puesta-en-marcha.md §Para renovar la clave de Brevo lo deja escrito. Brevo además puede pedir un código de 6 dígitos por correo al generar una clave API: lo pone el responsable.",
+      "firma": "doppler/login-recaptcha-panel-integrado",
+      "alcance": "plataforma:doppler",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "read_network_requests en dashboard.doppler.com",
+          "extracto": "POST https://dashboard.doppler.com/login → 400"
+        }
+      ],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-06",
+      "tipo": "leccion",
+      "resumen": "El formulario «Crear aplicación» de Mercado Pago Developers respondió 403 a la cuenta en todos los intentos; el asistente de Developers → Soporte → Contáctanos creó la aplicación. La clave secreta de webhooks es una sola por aplicación, para prueba y producción.",
+      "sintoma": "«Tuvimos un problema» al crear la aplicación, con aviso de reCAPTCHA sin conexión, también desde una pestaña normal sin la extensión.",
+      "causa_raiz": "POST /developers/panel/api/applications → 403 aunque el panel obtenía el token de reCAPTCHA: rechazo del lado de Mercado Pago a la cuenta, no del navegador.",
+      "solucion": "Pedir al asistente de soporte que cree la aplicación (nombre y solución «Suscripciones»); después configurar webhooks y activar credenciales de producción en el panel.",
+      "prevencion": "docs/brain/puesta-en-marcha.md, fila Mercado Pago. Para verificar sin leer secretos: POST sin firma a /api/cobro/mercadopago/notificacion responde 401 con credenciales y 404 sin ellas.",
+      "firma": "mercadopago/crear-aplicacion-403",
+      "alcance": "plataforma:mercadopago",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "read_network_requests en mercadopago.cl/developers/panel",
+          "extracto": "POST /developers/panel/api/applications → 403 (DXP07-TC8OVYZWCE1N)"
+        },
+        {
+          "comando": "Invoke-WebRequest -Method Post .../api/cobro/mercadopago/notificacion",
+          "extracto": "dev 404 antes de sincronizar, 401 después; prd 401"
+        }
+      ],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

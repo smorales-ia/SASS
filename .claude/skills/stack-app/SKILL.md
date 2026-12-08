@@ -84,3 +84,15 @@ Sección para la skill `stack-app` de un proyecto que manda sus errores a Sentry
 - **revisor-seguridad:** un aviso con el payload, un secreto o datos personales; el token en el cliente.
 - **revisor-codigo:** el aviso con `void` y la ruta como patrón; un error sin manejar que no llega a Sentry.
 <!-- plataforma sentry · fin -->
+
+## Lo propio de este proyecto (ADR-048, hasta el primer cliente)
+
+Prevalece sobre las secciones de plataforma de arriba donde choquen.
+- **Ambientes:** solo `dev` (rama `dev`) y `production` (rama `main`) en el proyecto `sass` de Railway; no hay qa. Solo
+  se despliega el servicio `juridico`; el nicho genérico no tiene servicio.
+- **Build y arranque en el panel:** Railway dejó obsoleto Config as Code, así que `capausuario_nicho_*/railway.json` no
+  manda; queda como referencia de los valores del panel (`docs/brain/despliegue.md`). Sigue tratándose como riesgo
+  alto: si cambia, hay que cambiar el panel igual, y eso lo hace una persona.
+- **Variables:** las secretas vienen de Doppler (`sass-juridico`, configs `dev` y `prd`); las de referencia
+  (`${{Postgres.DATABASE_URL}}`, bucket) y las no secretas viven en el panel de Railway.
+- **Dev es público y trae el usuario de demostración** con la clave por defecto del repo: dev nunca lleva datos reales.
