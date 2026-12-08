@@ -13,7 +13,9 @@
     "archivos": [
       "docs/brain/despliegue.md",
       "docs/brain/puesta-en-marcha.md",
-      "capausuario_nicho_juridico/railway.json"
+      "capausuario_nicho_juridico/railway.json",
+      "capabase_core/src/cobro/mercadopago.ts",
+      "capabase_core/src/api/handler.ts"
     ],
     "no_encontrado": []
   },
@@ -131,6 +133,33 @@
       "destino_ruta": "docs/brain/puesta-en-marcha.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-06",
+      "tipo": "leccion",
+      "resumen": "El formulario «Crear aplicación» de Mercado Pago Developers respondió 403 a la cuenta en todos los intentos; el asistente de Developers → Soporte → Contáctanos creó la aplicación. La clave secreta de webhooks es una sola por aplicación, para prueba y producción.",
+      "sintoma": "«Tuvimos un problema» al crear la aplicación, con aviso de reCAPTCHA sin conexión, también desde una pestaña normal sin la extensión.",
+      "causa_raiz": "POST /developers/panel/api/applications → 403 aunque el panel obtenía el token de reCAPTCHA: rechazo del lado de Mercado Pago a la cuenta, no del navegador.",
+      "solucion": "Pedir al asistente de soporte que cree la aplicación (nombre y solución «Suscripciones»); después configurar webhooks y activar credenciales de producción en el panel.",
+      "prevencion": "docs/brain/puesta-en-marcha.md, fila Mercado Pago. Para verificar sin leer secretos: POST sin firma a /api/cobro/mercadopago/notificacion responde 401 con credenciales y 404 sin ellas.",
+      "firma": "mercadopago/crear-aplicacion-403",
+      "alcance": "plataforma:mercadopago",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "read_network_requests en mercadopago.cl/developers/panel",
+          "extracto": "POST /developers/panel/api/applications → 403 (DXP07-TC8OVYZWCE1N)"
+        },
+        {
+          "comando": "Invoke-WebRequest -Method Post .../api/cobro/mercadopago/notificacion",
+          "extracto": "dev 404 antes de sincronizar, 401 después; prd 401"
+        }
+      ],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
       "confianza": "medida"
     }
   ]
