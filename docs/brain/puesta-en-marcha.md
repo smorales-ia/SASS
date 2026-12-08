@@ -77,3 +77,10 @@ variable va en cada uno: [despliegue.md](despliegue.md). Aquí solo identificado
 **Pendiente del responsable (en este orden):** `BREVO_API_KEY`; aplicación de Mercado Pago con `MP_ACCESS_TOKEN` y
 `MP_WEBHOOK_SECRET` (prueba en `dev`, producción solo en `prd`); el correo para `CAPABASE_OPERADOR_EMAIL`. Hasta
 entonces la app funciona sin correo (avisos en la consola) y con cobro manual.
+
+**Para retomar Brevo** (una clave por ambiente, para poder revocarlas por separado): en Brevo → Settings → SMTP y API →
+Claves API y MCP → «Generar clave API», nombre `sass-juridico-dev` (después `sass-juridico-prd`), acceso «Restringido»
+con «Emails transaccionales: Todos» y nada más (la app solo llama a `/v3/smtp/email`), botón «Generar», copiar la clave
+(se muestra una sola vez) y pegarla en Doppler → `sass-juridico` → config `dev` (o `prd`) → fila `BREVO_API_KEY` → Save.
+La clave caduca al año o tras 90 días sin uso. Al guardar, Doppler la lleva a Railway y redespliega; la prueba es que
+un aviso de cuenta llegue por correo en vez de quedar en el log.

@@ -64,6 +64,24 @@
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
+    },
+    {
+      "id": "sesion-04",
+      "tipo": "leccion",
+      "resumen": "Los secretos aleatorios propios (SESSION_SECRET, CAPABASE_CRON_SECRET) se crean con el botón GENERATE de Doppler: el valor nunca pasa por el portapapeles ni por la sesión. La sincronización Doppler→Railway no pide importar y no borra las variables que ya estaban.",
+      "sintoma": "Se esperaba tener que generar el valor en PowerShell y pegarlo, y que la primera sincronización ofreciera importar las variables de Railway.",
+      "causa_raiz": "Doppler ofrece GENERATE en cada fila; su integración con Railway solo escribe sus propias claves más DOPPLER_CONFIG, DOPPLER_ENVIRONMENT y DOPPLER_PROJECT.",
+      "solucion": "Crear la fila con el nombre y que el responsable apriete GENERATE y Save; la sincronización apunta a un servicio concreto, no a «Shared across all services».",
+      "prevencion": "docs/brain/despliegue.md §Doppler y Railway lo deja escrito.",
+      "firma": "doppler/generate-y-sync-sin-borrado",
+      "alcance": "plataforma:doppler",
+      "fuga": false,
+      "evidencia": [{ "comando": "Railway → servicio juridico → Variables", "extracto": "17 Service Variables después de sincronizar (14 previas + 3 DOPPLER_*); 19 después de los dos secretos" }],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
     }
   ]
 }
