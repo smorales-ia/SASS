@@ -47,8 +47,9 @@ Con `DATABASE_URL` y `STORAGE_S3_BUCKET` definidas el servicio no guarda nada en
 `SESSION_SECRET`). Con solo una de las dos, el volumen sigue haciendo falta para la otra mitad.
 
 **Doppler y Railway.** La sincronización de Doppler necesita un token de Railway de cuenta o de workspace (uno de
-proyecto no sirve). En la primera sincronización de cada config hay que elegir **importar** las variables que ya existen
-en Railway: así no se borran las de referencia ni las no secretas.
+proyecto no sirve). Cada config apunta a un servicio concreto (no a «Shared across all services»). Doppler escribe solo
+sus propias claves (más `DOPPLER_CONFIG`, `DOPPLER_ENVIRONMENT` y `DOPPLER_PROJECT`) y deja intactas las de referencia
+y las no secretas que ya estaban en Railway. Cada cambio en Doppler redespliega el servicio.
 
 ## Índices de Postgres al desplegar
 
