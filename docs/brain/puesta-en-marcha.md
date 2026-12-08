@@ -70,11 +70,10 @@ variable va en cada uno: [despliegue.md](despliegue.md). Aquí solo identificado
 | App de Railway en GitHub | con acceso a `smorales-ia/SASS` | instalación `144479042` |
 | DNS en Cloudflare (`iapro.cl`, nube gris) | `juridico` CNAME a Railway y `_railway-verify.juridico` TXT; `correo.juridico` TXT con el código de Brevo, `brevo1._domainkey.correo.juridico` y `brevo2._domainkey.correo.juridico` CNAME (DKIM), `_dmarc.correo.juridico` TXT | — |
 | Brevo (cuenta de iapro, plan gratuito) | dominio `correo.juridico.iapro.cl` autenticado; remitente «Escritura en un clic» `no-responder@correo.juridico.iapro.cl` verificado; bloqueo de IP desconocidas apagado para API y SMTP. Queda un `juridico.iapro.cl` sin autenticar que se puede borrar | — |
-| Doppler (workplace `iapro`, plan Developer) | proyecto `sass-juridico` con configs `dev` y `prd` (la `stg` queda vacía). Conexión `railway-sass` (token de cuenta) con dos sincronizaciones «In Sync»: `dev` → `sass` / `dev` / `juridico` y `prd` → `sass` / `production` / `juridico`, con redespliegue al sincronizar. **Faltan** los secretos | `sass-juridico` |
+| Doppler (workplace `iapro`, plan Developer) | proyecto `sass-juridico` con configs `dev` y `prd` (la `stg` queda vacía). Conexión `railway-sass` (token de cuenta) con dos sincronizaciones «In Sync»: `dev` → `sass` / `dev` / `juridico` y `prd` → `sass` / `production` / `juridico`, con redespliegue al sincronizar. Ya tienen `SESSION_SECRET` y `CAPABASE_CRON_SECRET` (generados en Doppler, distintos por config). **Faltan** los de Brevo y Mercado Pago | `sass-juridico` |
 | Mercado Pago | la cuenta cobra como «iapro». **Falta** la aplicación de SASS y sus webhooks: modo prueba → `https://juridico-dev.up.railway.app/api/cobro/mercadopago/notificacion`; producción → `https://juridico.iapro.cl/api/cobro/mercadopago/notificacion`; eventos `subscription_preapproval` y `subscription_authorized_payment` | — |
 | Sentry | **sin proyecto todavía**: la app no trae el SDK. Se crea junto con esa tarea, con los ambientes `dev` y `production` | — |
 
-**Pendiente del responsable (en este orden):** `SESSION_SECRET` y `CAPABASE_CRON_SECRET` distintos por config;
-`BREVO_API_KEY`; aplicación de Mercado Pago con `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` (prueba en `dev`, producción
-solo en `prd`); el correo para `CAPABASE_OPERADOR_EMAIL`. Hasta entonces la app funciona sin correo (avisos en la
-consola), con cobro manual y con sesiones que se pierden en cada despliegue.
+**Pendiente del responsable (en este orden):** `BREVO_API_KEY`; aplicación de Mercado Pago con `MP_ACCESS_TOKEN` y
+`MP_WEBHOOK_SECRET` (prueba en `dev`, producción solo en `prd`); el correo para `CAPABASE_OPERADOR_EMAIL`. Hasta
+entonces la app funciona sin correo (avisos en la consola) y con cobro manual.
