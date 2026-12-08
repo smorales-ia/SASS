@@ -5,6 +5,8 @@
 # cada proyecto de .fabrica/proyectos.json con scripts/fabrica/recoger.mjs bajar (API de contenidos de GitHub: un solo
 # archivo JSON por proyecto, que se parsea y se valida como dato; nada del proyecto se ejecuta ni se clona) y suma lo
 # válido a .fabrica/aprendizajes/entradas/<nombre>.json en la rama del carril registro del bibliotecario.
+# La lista y las entradas son estado de la fábrica: en su repo viven bajo rutas.fuente de factory.config.json
+# (<fuente>/.fabrica/…, lo que se publica); sin esa clave, en la raíz. La ruta sale de la config, nunca escrita aquí.
 #
 # Cuándo corre: una vez al día y a mano («Run workflow»). OJO: `schedule` y «Run workflow» solo corren desde la rama
 # por defecto, y el environment de la fábrica acepta solo esa rama: rige al llegar a ella. Desde otra rama no ve el
@@ -61,11 +63,17 @@ jobs:
         run: |
           set -euo pipefail
           cfg() { node scripts/fabrica/config.mjs ver --clave "$1"; }
+          node scripts/fabrica/config.mjs validar
+          # rutas.fuente es opcional (solo el repo de la fábrica la trae): sin ella, el estado va en la raíz.
+          fuente=$(cfg rutas.fuente 2>/dev/null || true)
+          pre="${fuente:+$fuente/}"
           {
             echo "INTEGRACION=$(cfg repo.rama_integracion)"
             echo "REGISTRO=$(cfg repo.ramas_bibliotecario.registro)"
             echo "SCOPE=$(cfg commits.scope_por_defecto)"
             echo "RESPONSABLE=$(cfg proyecto.responsable)"
+            echo "PROYECTOS=${pre}.fabrica/proyectos.json"
+            echo "ENTRADAS=${pre}.fabrica/aprendizajes/entradas"
             echo "RECOGIDO=$RUNNER_TEMP/recogido"
             echo "ARBOL=$RUNNER_TEMP/registro"
           } >> "$GITHUB_ENV"
@@ -73,7 +81,7 @@ jobs:
       - name: Bajar el buzón de cada proyecto (con el pase, solo lectura)
         env:
           FABRICA_ADJUNTOS_PAT: ${{ secrets.FABRICA_ADJUNTOS_PAT }}
-        run: node scripts/fabrica/recoger.mjs bajar --proyectos .fabrica/proyectos.json --carpeta "$RECOGIDO"
+        run: node scripts/fabrica/recoger.mjs bajar --proyectos "$PROYECTOS" --carpeta "$RECOGIDO"
 
       - name: ¿Hay algo que fundir?
         id: hay
@@ -111,12 +119,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          node scripts/fabrica/recoger.mjs fundir --carpeta "$RECOGIDO" --entradas "$ARBOL/.fabrica/aprendizajes/entradas"
-          if [ -z "$(git -C "$ARBOL" status --porcelain -- .fabrica/aprendizajes/entradas)" ]; then
+          node scripts/fabrica/recoger.mjs fundir --carpeta "$RECOGIDO" --entradas "$ARBOL/$ENTRADAS"
+          if [ -z "$(git -C "$ARBOL" status --porcelain -- "$ENTRADAS")" ]; then
             echo "Nada nuevo en las entradas: no subo nada."
             exit 0
           fi
-          git -C "$ARBOL" add -- .fabrica/aprendizajes/entradas
+          git -C "$ARBOL" add -- "$ENTRADAS"
           # Commit local: el carril se juzga sobre HEAD. Si no pasa, no se sube.
           git -C "$ARBOL" commit -q -m "chore($SCOPE): recoge los pedidos de los proyectos para la fábrica (FB-10)"
           crudo="$RUNNER_TEMP/carril.json"
