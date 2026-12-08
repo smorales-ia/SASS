@@ -42,7 +42,11 @@
 **Consecuencias.** El costo fijo nuevo es cero: Postgres, bucket y servicio se cobran por uso en la cuenta ya pagada, y
 Brevo, Doppler y Cloudflare quedan en sus planes gratuitos. A cambio, SASS comparte la cuenta de Railway de otro
 cliente: hay que mirar su consumo y, si el panel lo permite, ponerle un tope. Sin qa, lo que pasa el gate en `dev` llega
-a producción en el siguiente PR a `main`. No hay un ambiente intermedio con datos parecidos a los reales. Al llegar el primer
+a producción en el siguiente PR a `main`. No hay un ambiente intermedio con datos parecidos a los reales. Dev
+es público y trae el usuario de demostración con la clave por defecto del repo (`capausuario_nicho_juridico/lib/capabase.ts`):
+cualquiera con el repo entra, así que dev nunca lleva datos reales (un `DEMO_PASSWORD` propio en Doppler lo cierra).
+Producción queda con el registro abierto (`CAPABASE_ALLOW_SIGNUP` sin definir) hasta que el responsable decida si
+vende por invitación. Al llegar el primer
 cliente se revisan con un ADR nuevo las cuatro cosas: qa, más nichos, una cuenta de Railway propia y la región (los
 datos de clientes chilenos hoy quedan en EE. UU.). Los identificadores de cada pieza están en
 `docs/brain/puesta-en-marcha.md`; las variables, en `docs/brain/despliegue.md`.
