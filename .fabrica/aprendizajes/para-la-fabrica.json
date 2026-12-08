@@ -892,6 +892,570 @@
       ],
       "tarea": 22,
       "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "spec/tanda-respec-contratos-cruzados",
+      "alcance": "factory",
+      "resumen": "Al rehacer las specs de una tanda con las Respuestas, dos specs hermanas quedaron con contratos opuestos: RF-38 pone el marco de Configuración en el layout del nicho y RF-39 · C27 lo exige dentro de …",
+      "sintoma": "Construidas las dos, /configuracion/plan mostraría dos encabezados «Configuración» y dos menús; RF-39 §2 cita props de ConfiguracionMarco (seccionActiva, puedeEditar) que la RF-38 rehecha ya no tiene.",
+      "causa_raiz": "Las specs se rehicieron en paralelo y RF-39 leyó la versión previa de RF-38; ninguna fase cruza las specs rehechas entre sí antes de la INT-1.",
+      "prevencion": "Tras rehacer las specs de una tanda con Respuestas, la INT-1 (o el director) cruza cada componente que una spec crea con las specs que lo usan, comparando nombres de props y quién lo monta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/01-redactor-spec-INT-1.json",
+          "linea": 37
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "spec/tanda-pieza-duplicada-entre-bloques",
+      "alcance": "factory",
+      "resumen": "Dos specs hermanas crean la misma función pura en dos carpetas: destinoTrasEntrar en src/comun/volver.ts (RF-35) y en src/acceso/destino.ts (RF-36), contra la Respuesta INT-1 · P3 de una sola ubicaci…",
+      "sintoma": "El revisor de código vería duplicación y una de las dos reglas de redirección podría divergir de la otra (RF-35 · C14 prueba más casos que RF-36 · C11).",
+      "causa_raiz": "La Respuesta RF-35 · P1 la reparten dos bloques (el middleware y Entrar) y cada spec la definió en su propio bloque.",
+      "prevencion": "Cuando una Respuesta toca dos bloques, la spec del primero crea la pieza y la del segundo la cita por ruta en su §2 en vez de crearla.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/01-redactor-spec-INT-1.json",
+          "linea": 60
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "spec/tanda-grep-sobre-archivo-ajeno",
+      "alcance": "factory",
+      "resumen": "En una tanda, un criterio por grep sobre un archivo que otro bloque cambia se rompe cuando una respuesta cambia ese archivo",
+      "sintoma": "RF-36 · C28 (versión previa) exige que los middleware no contengan \"/entrar\"; la Respuesta RF-35 · P1 pone \"/entrar\" como destino del redirect.",
+      "causa_raiz": "El criterio mide el texto del archivo de otro bloque en vez del comportamiento (matcher).",
+      "prevencion": "Un criterio sobre un archivo que es de otro bloque de la tanda mide comportamiento, no la ausencia de un literal.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/01-redactor-spec-RF-35.json",
+          "linea": 51
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/lint-no-explicit-any",
+      "alcance": "plataforma:vitest",
+      "resumen": "Un cast a Record<string, any> en un test rompe el lint del gate; tipar el objeto concreto.",
+      "sintoma": "El gate cayó en lint por no-explicit-any en montaje.test.ts de los dos nichos.",
+      "causa_raiz": "El test se probó con vitest y typecheck, pero no con eslint.",
+      "prevencion": "Correr eslint sobre los tests propios además de vitest y typecheck.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque1-vuelta2.json",
+          "linea": 11
+        },
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/04-probador-gate-bloque1-vuelta1.json",
+          "linea": 19
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "entorno/node-modules-paquete-nuevo",
+      "alcance": "factory",
+      "resumen": "En la nube faltaba node_modules del paquete nuevo: vitest not found no es un rojo.",
+      "sintoma": "ERR_PNPM Command \"vitest\" not found en @capabase/estructura.",
+      "causa_raiz": "capa_estructura_sass no tenía node_modules instalados.",
+      "prevencion": "Regla FA-138 ya la cubre.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque2.json",
+          "linea": 36
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "test/helper-por-texto-que-cambia-en-vuelo",
+      "alcance": "plataforma:vitest",
+      "resumen": "Un helper que localiza un elemento por el nombre de su botón no sirve si ese nombre cambia en vuelo; guardar el elemento antes del clic.",
+      "sintoma": "C12 fallaba con «No hay tarjeta del plan Inicial» porque tarjetaDe buscaba un botón Contactar y en vuelo el botón se llama Enviando….",
+      "causa_raiz": "El helper tarjetaDe depende del texto del botón, que el mismo criterio cambia durante el envío.",
+      "prevencion": "Cuando un criterio exige que el nombre del control cambie, el test fija el contenedor antes de la acción y no lo vuelve a buscar por ese nombre.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque5-vuelta2.json",
+          "linea": 18
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/abrir-espera-todas-las-cargas",
+      "alcance": "plataforma:vitest",
+      "resumen": "Un ayudante de prueba que abre una pantalla debe esperar todas las cargas independientes, no solo la primera.",
+      "sintoma": "configuracion-plan.test.tsx fallaba en 3 de 7 corridas con «No hay tarjeta del plan …» porque abrir() esperaba solo «Cargando tu plan» y api.plans() cargaba aparte.",
+      "causa_raiz": "Dos cargas asíncronas independientes (cuenta y planes) y una sola espera en el ayudante.",
+      "prevencion": "Por cada llamada al SDK que la pantalla hace al montar, el ayudante de apertura espera su indicador de carga; verificar con 10 corridas seguidas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque6-vuelta3.json",
+          "linea": 11
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/doble-con-estado",
+      "alcance": "plataforma:vitest",
+      "resumen": "En pruebas de pantalla con un servidor que cambia de estado, simular el servidor con estado y no respuestas fijas.",
+      "sintoma": "La spec no dice si tras marcar leído el componente actualiza su estado o recarga la lista; una respuesta fija de la lista rompería una de las dos implementaciones.",
+      "causa_raiz": "El criterio describe lo visible, no el mecanismo.",
+      "prevencion": "Probar lo visible con un doble con estado cuando la spec no fija si se recarga.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque6.json",
+          "linea": 11
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/jsdom-readfilesync-path-resolve",
+      "alcance": "plataforma:vitest",
+      "resumen": "En un test con entorno jsdom, leer un archivo fuente con path.resolve(__dirname, ...) y no con new URL(..., import.meta.url).",
+      "sintoma": "readFileSync(new URL(\"./precios.tsx\", import.meta.url)) lanzaba «TypeError: The URL must be of scheme file» bajo jsdom.",
+      "causa_raiz": "jsdom redefine URL y import.meta.url deja de ser un esquema file reconocido por node:fs.",
+      "prevencion": "Al leer fuentes desde un test con @vitest-environment jsdom, copiar el patrón de codigo-qr.test.tsx.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque8-vuelta2.json",
+          "linea": 11
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "comandos/comodin-bloqueado-por-candado",
+      "alcance": "factory",
+      "resumen": "El candado niega comodines en un comando de Bash: nombra los archivos exactos aunque sean temporales.",
+      "sintoma": "El hook bloqueó un rm con el comodín src/integracion/tmpverif-*.test.tsx.",
+      "causa_raiz": "El comodín alcanza archivos fuera de lo que probador-rojo puede escribir.",
+      "prevencion": "Escribir siempre nombres exactos al crear o borrar archivos de test temporales.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque9.json",
+          "linea": 38
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/jsdom-url-y-blob",
+      "alcance": "plataforma:vitest",
+      "resumen": "En jsdom new URL(import.meta.url) no es de esquema file y Response no acepta un Blob de jsdom como cuerpo.",
+      "sintoma": "TypeError: The URL must be of scheme file; y un fetch simulado que lanzó y el SDK lo mostró como «No hay conexión».",
+      "causa_raiz": "Con el entorno jsdom, URL y Blob son los de jsdom y no los de Node.",
+      "prevencion": "En un test jsdom que lee el disco o simula fetch, no mezclar URL ni Blob de jsdom con las API de Node.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/02-probador-rojo-bloque9.json",
+          "linea": 56
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/candado-redireccion-nombra-test",
+      "alcance": "factory",
+      "resumen": "El candado del constructor bloquea un comando con redirección a archivo (>) si nombra un test bajo candado o la carpeta que lo contiene, aunque la redirección vaya al scratchpad.",
+      "sintoma": "pnpm --filter capausuario_nicho_generico test > <scratchpad>/g.txt fue negado: «es una carpeta que contiene archivos bajo candado».",
+      "causa_raiz": "El candado trata el comando como escritura por el > y revisa todos los nombres del comando.",
+      "prevencion": "Para medir tests bajo candado usar `cmd 2>&1 | tail -n` en vez de redirigir a un archivo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque1-vuelta2.json",
+          "linea": 34
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/grep-criterio-incluye-tests-coubicados",
+      "alcance": "factory",
+      "resumen": "Un criterio grep sobre una carpeta entera (src/acceso) también recorre los tests co-ubicados del probador: un setTimeout en un test hace fallar el criterio aunque el código cumpla. La spec debería ex…",
+      "sintoma": "C35 imprime paginas.test.tsx:160 (setTimeout) con el código del bloque limpio.",
+      "causa_raiz": "Los tests del paquete viven junto al código y el grep no los excluye.",
+      "prevencion": "Al redactar un criterio grep sobre una carpeta con tests co-ubicados, excluir *.test.*; el probador-rojo corre los greps de la spec sobre sus propios tests.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque2-vuelta1.json",
+          "linea": 54
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "plataforma/testing-library-texto-exacto-sr-only",
+      "alcance": "plataforma:testing-library",
+      "resumen": "Testing Library getByText compara el textContent completo de cada elemento. Un texto que va junto a un span sr-only en el mismo elemento («Hecho: » + texto, etiqueta + «(actual)») no lo encuentra la …",
+      "sintoma": "Riesgo detectado al leer los tests contra la v0: C4, C17, C19, C20 y C29 habrían fallado con el marcado de la v0 tal cual.",
+      "causa_raiz": "La v0 mezcla texto visible y sr-only en un mismo nodo; los tests buscan por texto o nombre exacto.",
+      "prevencion": "Antes de copiar el marcado de la v0, revisar cada getByText/getByRole con name exacto contra el árbol que dibuja.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque3-vuelta1.json",
+          "linea": 36
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "plataforma/testing-library-texto-unico-sr-only",
+      "alcance": "plataforma:testing-library",
+      "resumen": "Testing Library getByText falla con varias coincidencias: un <caption class=\"sr-only\"> con el mismo texto que el título de la tarjeta («Invitaciones pendientes») duplica el texto. Con tabla y lista m…",
+      "sintoma": "Riesgo detectado al leer C15 y C22 contra la v0 antes de construir.",
+      "causa_raiz": "La v0 repite textos en sr-only y dibuja un ListaCargando por bloque.",
+      "prevencion": "Revisar cada getByText/getByRole sin «All» contra los textos sr-only y los roles repetidos del marcado de la v0.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque4-vuelta1.json",
+          "linea": 56
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "plataforma/testing-library-contenedor-por-boton-en-vuelo",
+      "alcance": "plataforma:testing-library",
+      "resumen": "Un ayudante de prueba que localiza un contenedor por el nombre de su botón deja de encontrarlo cuando ese botón cambia de nombre en vuelo (gerundio de la Regla D). La tarjeta debe tomarse antes del c…",
+      "sintoma": "C12 falló con «No hay tarjeta del plan Inicial» justo después del clic en «Contactar».",
+      "causa_raiz": "tarjetaDe exige un único botón «Elegir este plan|Contactar|Tu plan» y en vuelo el botón se llama «Enviando…».",
+      "prevencion": "Probador: guardar el elemento contenedor en una variable antes de una acción que cambia el nombre de su botón.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque5-vuelta1.json",
+          "linea": 37
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "plataforma/testing-library-status-nombre-aria-label",
+      "alcance": "plataforma:testing-library",
+      "resumen": "role=\"status\" no toma su nombre accesible del contenido: findByRole(\"status\", { name }) exige aria-label. ListaCargando del paquete pone el texto en sr-only, así que para «Cargando tu plan» se usó un…",
+      "sintoma": "Riesgo detectado al leer C23 y C28 antes de construir.",
+      "causa_raiz": "En ARIA el rol status tiene nombre solo del autor (aria-label / aria-labelledby).",
+      "prevencion": "Antes de reutilizar un indicador de carga, revisar si la prueba lo busca por nombre.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque5-vuelta1.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "plataforma/testing-library-alert-textcontent-exacto",
+      "alcance": "plataforma:testing-library",
+      "resumen": "Cuando una prueba exige que un role=\"alert\" tenga exactamente el texto del error (toBe), un contenedor de error que pone el rol en el bloque entero (texto + botón «Reintentar») no sirve: el textConte…",
+      "sintoma": "Riesgo detectado al leer C11 antes de construir: ListaError de src/comun/ lleva role=\"alert\" en su contenedor.",
+      "causa_raiz": "textContent de un elemento incluye el de todos sus descendientes, botones incluidos.",
+      "prevencion": "Antes de reutilizar un estado de error, mirar si la prueba compara el texto del alert con toBe o con toContain.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque6-vuelta1.json",
+          "linea": 56
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "plataforma/vitest-beforeeach-devuelve-teardown",
+      "alcance": "plataforma:vitest",
+      "resumen": "En vitest, una flecha sin llaves en beforeEach devuelve lo que devuelve su cuerpo, y una función devuelta se toma como limpieza tras cada prueba. `beforeEach(() => mock.mockClear())` devuelve el prop…",
+      "sintoma": "src/rutas/plataforma.test.tsx › C7 fallaba con «Error: NEXT_NOT_FOUND» apuntando a la implementación del mock, sin una línea de la prueba que lo explicara.",
+      "causa_raiz": "mockClear() devuelve el vi.fn, y beforeEach registra como teardown la función que se devuelve.",
+      "prevencion": "En beforeEach/afterEach, cuerpo entre llaves cuando la llamada devuelve algo (mockClear, mockReset, vi.fn…).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque7-vuelta1.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "plataforma/testing-library-duplicado-movil-escritorio",
+      "alcance": "plataforma:testing-library",
+      "resumen": "La tabla y las tarjetas duplicadas del v0 (una oculta con clases de Tailwind) se ven dos veces en jsdom, que no carga el CSS: getByRole encuentra dos enlaces o botones iguales. Una sola <table> que e…",
+      "sintoma": "Riesgo detectado al leer C28, C34 y C36 antes de construir (enlace único, botón «Editar Básico» único, un solo «Reintentar»).",
+      "causa_raiz": "Las clases hidden/lg:hidden no ocultan nada sin la hoja de estilos.",
+      "prevencion": "Al adaptar del v0 una vista con duplicado para móvil, mirar si las pruebas buscan elementos únicos por rol.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque7-vuelta1.json",
+          "linea": 79
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/jsdom-url-import-meta",
+      "alcance": "plataforma:vitest",
+      "resumen": "Bajo `// @vitest-environment jsdom`, `new URL(\"./x\", import.meta.url)` usa el URL global de jsdom y da un `http:`; `readFileSync` lo rechaza con «The URL must be of scheme file».",
+      "sintoma": "src/rutas/precios.test.tsx › C19: TypeError: The URL must be of scheme file, en la lectura del archivo, después de que las aserciones de pantalla pasaron.",
+      "causa_raiz": "En jsdom el URL global no es el de Node: con base file:///… la ruta relativa sale con protocolo http:.",
+      "prevencion": "En una prueba jsdom que lee archivos, usar `path.resolve(__dirname, …)` (como src/plataforma/codigo-qr.test.tsx) o `URL` de `node:url`.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque8-vuelta1.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "spec/grep-criterio-sin-exclude-tests",
+      "alcance": "factory",
+      "resumen": "Un grep de rubro de una spec sin --exclude de los tests encuentra las palabras en el nombre del caso del propio test (p. ej. «enlaces legales»).",
+      "sintoma": "C21, segundo comando: imprime src/publico/precios.test.tsx:165 y :179 aunque el código del bloque esté limpio.",
+      "causa_raiz": "El primer grep de C21 excluye *.test.tsx y el segundo no; el probador nombró el caso con la palabra vetada.",
+      "prevencion": "Un criterio grep sobre una carpeta con tests lleva el mismo --exclude en todos sus comandos; el nombre de un caso no usa la palabra que el grep veta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque8-vuelta1.json",
+          "linea": 45
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/lint-no-explicit-any-en-test-del-candado",
+      "alcance": "factory",
+      "resumen": "Bloque 1 vuelve a la etapa 2: el lint cae por un `any` en los dos montaje.test.ts escritos por el probador-rojo, que el candado deja fuera del constructor.",
+      "sintoma": "04-gate.json: lint con 1 error en capausuario_nicho_generico/montaje.test.ts:58; typecheck, test, build y demás pasos en verde. Revisión omitida por el gate rojo.",
+      "causa_raiz": "El probador-rojo usó `as Record<string, any>` para leer next.config en el test de C2 y no corrió eslint sobre sus tests; el gemelo del jurídico tiene el mismo defecto (57:75) y quedó oculto porque `pnpm -r lint` paró en el primer paquete.",
+      "prevencion": "El probador-rojo corre `pnpm exec eslint <sus tests>` en cada paquete que tenga lint antes de cerrar la etapa 2; el gate podría usar `pnpm -r --no-bail lint` para mostrar todos los errores de una vez.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque1-vuelta1.json",
+          "linea": 23
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/grep-de-criterio-barre-tests-del-candado",
+      "alcance": "factory",
+      "resumen": "Bloque 2 vuelve: el test de C14 usa setTimeout y el grep de C35 (que recorre src/acceso con los tests) deja de dar vacío.",
+      "sintoma": "Gate verde, pero el primer comando de RF-36 · C35 imprime capa_estructura_sass/src/acceso/paginas.test.tsx:160; el constructor lo anotó en «Tests que creo mal».",
+      "causa_raiz": "El probador-rojo escribió sus tests dentro de un directorio que un criterio de grep de la misma spec barre entero, y no corrió los greps de los Cn sin vitest sobre lo que él mismo dejó.",
+      "prevencion": "Al cerrar la etapa 2, el probador-rojo corre los greps de los criterios «sin test con vitest» que cubren las carpetas donde escribió y confirma que sus tests no los ensucian; o el redactor-spec excluye `*.test.*` en los greps de reglas de código.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque2-vuelta1.json",
+          "linea": 24
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "ui/boton-pendiente-tras-exito-con-navegacion",
+      "alcance": "plataforma:nextjs",
+      "resumen": "useAccion apaga el estado pendiente tras un éxito que navega: el botón se rehabilita antes del cambio de pantalla y permite doble envío.",
+      "sintoma": "revisor-ux media en capa_estructura_sass/src/comun/use-accion.ts:17; el finally llama setPendiente(false) también cuando la acción terminó bien con router.replace.",
+      "causa_raiz": "El hook de v0 se copió para formularios que cambian de estado en la misma pantalla y se reusó para los que navegan; C31 solo prueba el camino de rechazo.",
+      "prevencion": "Una spec con Regla D y redirección tras éxito pide además que el botón siga deshabilitado después de resolver la acción, no solo durante la promesa.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque2-vuelta1.json",
+          "linea": 47
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/localizador-por-texto-de-boton-que-cambia-en-vuelo",
+      "alcance": "factory",
+      "resumen": "Bloque 5 vuelve a la etapa 2 solo por el test de C12: su ayudante tarjetaDe no encuentra la tarjeta cuando el único botón pasa a «Enviando…», que es justo lo que C12 exige.",
+      "sintoma": "04-gate.json: test 126/127; falla C12 con «No hay tarjeta del plan Inicial» (configuracion-plan.test.tsx:164, llamado en :329). Typecheck, lint, build y demás en verde; revisión omitida por el gate rojo.",
+      "causa_raiz": "El probador-rojo localiza la tarjeta por «un único botón Elegir este plan|Contactar|Tu plan» y vuelve a buscarla después del clic; en vuelo el botón se llama «Enviando…», la tarjeta queda con cero coincidencias y la búsqueda sube a la lista (Básico, Profesional y Empresa con «Elegir este plan»). Ningún marcado válido cumple a la vez C12 y el ayudante.",
+      "prevencion": "Un ayudante de test que localiza un contenedor por el texto de un botón no se reutiliza después de una acción que cambia ese texto: se guarda la referencia antes. El probador-rojo puede comprobarlo leyendo cada criterio con estado en vuelo contra el localizador que usa.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque5-vuelta1.json",
+          "linea": 24
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/espera-solo-la-primera-carga",
+      "alcance": "plataforma:testing-library",
+      "resumen": "El bloque 6 vuelve por una prueba inestable del bloque 5 (RF-39, pantalla de plan) que tumbó el gate: el código del bloque 6 está bien y el pendiente de UX quedó resuelto.",
+      "sintoma": "04-gate.json en rojo: 1 de 144 en configuracion-plan.test.tsx:227 (C5, «No hay tarjeta del plan Profesional»). El cambio de la vuelta 2 solo toca pagina-avisos.tsx. Corriendo el archivo 7 veces en HEAD 3a780fd fallan 3 corridas, cada vez en casos distintos (C5; C9 y C11; C8 y C13); las otras 4 pasan 25/25.",
+      "causa_raiz": "Carrera en la prueba: abrir() espera solo a que desaparezca el status de la cuenta («Cargando tu plan») y tarjetaDe() consulta las tarjetas en el acto, pero los planes llegan por otro useCarga (api.plans()) y a veces todavía muestran «Cargando planes». El bloque 5 cerró en verde por suerte; la vuelta 2 de ese bloque ya había parcheado una carrera parecida solo en C12 (52f049a), sin arreglar el helper común.",
+      "prevencion": "Cuando una pantalla carga varias fuentes por separado, el helper de la prueba que «espera a que abra» espera el status de carga de cada una que después consulta, no solo el primero. Para dar por buena una prueba con esperas, el probador-rojo la corre varias veces seguidas: una sola pasada en verde no prueba que no haya carrera.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque6-vuelta2.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/vitest-beforeeach-devuelve-limpieza",
+      "alcance": "plataforma:vitest",
+      "resumen": "En vitest, una flecha sin llaves en beforeEach que devuelve una función (como vi.fn().mockClear()) se ejecuta como limpieza tras cada prueba.",
+      "sintoma": "La prueba falla con el error que lanza el mock aunque todas sus aserciones pasan.",
+      "causa_raiz": "vitest acepta que beforeEach devuelva una función de limpieza; mockClear devuelve el propio mock, que es invocable.",
+      "prevencion": "Hooks de vitest siempre con cuerpo entre llaves, salvo que devuelvan a propósito una limpieza.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque7-vuelta1.json",
+          "linea": 51
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/probador-rojo-fuera-de-tabla-4",
+      "alcance": "factory",
+      "resumen": "Un pendiente [probador-rojo] sobre un test fuera de la §4 no le dice a nadie que sume la fila: el test se corrige y CE1 sigue fallando.",
+      "sintoma": "Tras la vuelta 2, `alcance.mjs verificar 27` da CE1 FALLA por capabase_core/test/integracion-consola.test.ts; rev-codigo lo marca media; el constructor lo anota sin poder tocar la spec.",
+      "causa_raiz": "El flujo de relanzar la etapa 2 por [probador-rojo] no tiene un paso para ampliar la §4 cuando el test no estaba en ella; el aprobador lo pidió en texto libre al director y el paso se perdió.",
+      "prevencion": "Al relanzar la etapa 2 por un [probador-rojo], el director compara las rutas del pendiente con la unión de las §4 (`alcance.mjs verificar`) y suma la fila en el mismo commit del test.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque7-vuelta2.json",
+          "linea": 33
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/jsdom-url-global-readfilesync",
+      "alcance": "plataforma:vitest",
+      "resumen": "El bloque 8 vuelve por una prueba mal escrita: readFileSync(new URL(rel, import.meta.url)) bajo jsdom resuelve a http: y lanza; el código cumple C19.",
+      "sintoma": "Gate rojo: capa_estructura_sass/src/rutas/precios.test.tsx:38 «TypeError: The URL must be of scheme file». Las aserciones de pantalla de C19 pasan; grep -c notFound en src/rutas/precios.tsx da 0 y precios-conectada.tsx empieza con \"use client\";. Revisores omitidos por el gate rojo.",
+      "causa_raiz": "En un archivo con `// @vitest-environment jsdom`, el `URL` global es el de jsdom; con él, la URL relativa no queda con protocolo file: y fs la rechaza. En la etapa 2 no se vio porque la prueba caía antes, en notFound().",
+      "prevencion": "Probador-rojo: en pruebas jsdom que leen archivos del repo, usar path.resolve(__dirname, ...) o `import { URL } from \"node:url\"`, nunca el URL global. Una prueba roja que cae antes de su última aserción no prueba que las siguientes estén bien escritas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque8-vuelta1.json",
+          "linea": 26
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "spec/grep-criterio-sin-excluir-tests",
+      "alcance": "factory",
+      "resumen": "Un criterio grep de la spec sobre una carpeta que tiene pruebas debe excluirlas: el de rubro (C21) encuentra «legal» en el nombre del caso que la propia spec fija.",
+      "sintoma": "RF-42 · C21, segundo grep: imprime precios.test.tsx:165 y :179, con el nombre de caso «C8 · cabecera y pie sin enlaces legales» que pide el «Verifica» de C8; el primer grep sí lleva --exclude='*.test.tsx'.",
+      "causa_raiz": "La spec arma dos comandos parecidos y solo uno excluye los tests; el probador escribe en la misma carpeta que mide el grep.",
+      "prevencion": "Redactor-spec: todo grep de criterio sobre src/ lleva --exclude='*.test.*' (o mide solo archivos de código) y ningún nombre de caso contiene un término que otro criterio prohíbe.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque8-vuelta1.json",
+          "linea": 48
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tests/integracion-tanda-suite-entera-de-nichos",
+      "alcance": "factory",
+      "resumen": "El bloque de integración rompe una prueba de un bloque cerrado: `export { X as default } from` no cumple el `export default` literal que mide RF-35 · C5 (d).",
+      "sintoma": "Gate rojo: montaje.test.ts:89 «bienvenida: export default» en los dos nichos (genérico 11/12, jurídico 15/16). Las 12 pruebas de src/integracion pasan. Revisores omitidos.",
+      "causa_raiz": "El constructor eligió la re-exportación con alias para unir src/rutas/bienvenida.tsx con PaginaBienvenida; la prueba del bloque 1 busca /export\\s+default\\b/. El constructor corrió solo permisos-integracion en los nichos, no sus suites enteras, y no vio la regresión.",
+      "prevencion": "Constructor del bloque de integración de una tanda: correr la suite entera de cada paquete que toca o que importa lo tocado (incluidos los nichos), no solo las pruebas del bloque; al cambiar un módulo, copiar la forma de exportar de sus vecinos.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/06-aprobador-bloque9-vuelta1.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/riesgo-patrones-anclados-raiz",
+      "alcance": "factory",
+      "resumen": "Los patrones de configuración de riesgo.mjs solo calzan en la raíz: en un monorepo no ven middleware.ts, next.config.ts, tsconfig.json ni vitest.config.ts de cada app",
+      "sintoma": "La tanda cambia capausuario_nicho_*/middleware.ts (destino sin cookie y matcher), capausuario_nicho_*/next.config.ts, y crea capa_estructura_sass/tsconfig.json y vitest.config.ts; ninguno aparece en los motivos del script. El nivel salió alto por otras rutas",
+      "causa_raiz": "globARegex ancla el patrón con ^…$; «middleware.ts», «next.config.*», «tsconfig*.json», «vitest.config.*», «railway.*», «proxy.ts», «vercel.json», «nixpacks.toml» y «eslint.config.*» no llevan «**/», a diferencia de «**/package.json» o «**/Dockerfile»",
+      "prevencion": "Anteponer «**/» a esos patrones en la tabla REGLAS de scripts/fabrica/riesgo.mjs (o sumarlos a riesgo.reglas_proyecto de este proyecto mientras tanto)",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/07-revisor-riesgo.json",
+          "linea": 22
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "factory/ce1-pendiente-tras-descarte",
+      "alcance": "factory",
+      "resumen": "Un descarte del aprobador que deja una fila de §4 «pendiente» llega al riesgo con CE1 todavía en FALLA",
+      "sintoma": "alcance.mjs verificar 27 --sin-brain da «CE1 FALLA · capabase_core/test/integracion-consola.test.ts»; el aprobador del bloque 7 lo descartó como fila administrativa que faltaba agregar y nadie la agregó",
+      "causa_raiz": "En una tanda, las specs de bloques cerrados no se tocan y ningún paso posterior repara la §4; el descarte queda como promesa",
+      "prevencion": "Que estado.mjs, al cerrar la tanda, corra alcance.mjs verificar y no pase a riesgo con CE1 en FALLA",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/07-revisor-riesgo.json",
+          "linea": 66
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "spec/grep-ausencia-sin-excluir-tests",
+      "alcance": "factory",
+      "resumen": "Un grep de criterio que prohíbe una palabra sin excluir los tests choca con el test que afirma su ausencia (RF-42 C21 vs C8: «legal»).",
+      "sintoma": "RF-42 C21 segundo comando imprime 2 líneas de precios.test.tsx (el test «sin enlaces legales» que pide C8); sobre el código sin tests la salida es vacía.",
+      "causa_raiz": "La spec copió el patrón de rubro de RF-34 C19 (que define «archivos de src/» sin tests) a un comando grep plano sin --exclude.",
+      "prevencion": "En spec-factory: todo grep de ausencia sobre src lleva --exclude='*.test.*' cuando otro criterio de la misma spec pide un test que nombra esa palabra.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/27/aprendizajes/08-auditor-ciego.json",
+          "linea": 102
+        }
+      ],
+      "tarea": 27,
+      "version_fabrica": "1.1.4"
     }
   ]
 }

@@ -70,3 +70,36 @@ encontrado». Ojo: `recolectar-senales` da `vueltas: 1` aunque 4 bloques tuviero
   llamada irreversible al proveedor sin traza previa, pantallas destino que son de otra tanda.
 **Destino:** 19 lecciones nuevas al buzón (55 en total); la prueba previa frágil, el contrato del store, el tope de
 cuerpo y la capa de servidor pasan a propuesta de regla; `diaEnSantiago` y el chequeo de salud, a issue de código.
+
+### 2026-12-07 — Tarea #27 · Tanda capa estructural C: interfaces comunes
+**Contexto:** tanda de 9 bloques, riesgo alto, **auditoría FALLA (CE1)**. Paquete de pantallas comunes
+`capa_estructura_sass/` montado en los dos nichos.
+**Números:** 963 min (construcción 374) · gate 11 verdes / 6 rojos · revisión 39 aprobado, 5 cambios, 6 omitidas · otra
+vuelta del aprobador 8 · retomas 1 · esperas 3 · capturas 112 válidas, 11 inválidas (firma con «:» en 5, ítems sin
+campos obligatorios en 6 del revisor de UI) · 23 «no encontrado» · 1 fuga declarada y 8 de FA-158.
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (3.ª tarea): la ruta nueva `GET plataforma/me` rompió un test de
+  INT-1 que cuenta a mano las rutas `plataforma/`; el arreglo tocó un archivo fuera de §4 y la auditoría falló por CE1
+  (`08-auditor-ciego:auditor-01`, `04-probador-gate-bloque7-vuelta1:probador-gate-01`, `06-aprobador-bloque7-vuelta1:aprobador-01`).
+- `ui/mensaje-tecnico-al-usuario`: `request()` del SDK no protege `res.json()` ante un 200 sin JSON y el texto técnico
+  llega al usuario; quedó abierto cuatro bloques (`05-revisor-seguridad-bloque5-vuelta2:revisor-seguridad-03`,
+  `05-revisor-seguridad-bloque6-vuelta3:revisor-seguridad-03`).
+- `ui/skill-sin-innegociables`: el revisor de UI pide §Innegociables y §Móvil de `stack-app`, que no existen; revisó
+  con la spec y `capa_estructura_sass/01-diseno-construccion.md` (`05-revisor-ui-bloque4-vuelta1:revisor-ui-01`).
+- `brain/regla-d-ausente` (2.ª tarea) y `brain/regla-capa-servidor-ausente` (3.ª tarea): los punteros siguen sin
+  resolver (`05-revisor-ux-bloque4-vuelta1`, `05-revisor-seguridad-bloque2-vuelta1:revisor-seguridad-05`).
+- `comandos/guardia-bloquea-grep-con-nombre-de-proveedor`: ocho veces un criterio grep con el nombre de un proveedor o
+  del asistente se corrió por la terminal y el guardia lo bloqueó, aunque FA-158 ya lo dice (`08-auditor-ciego:auditor-02`).
+- `secretos/copia-nicho-sin-excluir-env`: `scripts/nuevo-nicho.mjs` copia el nicho genérico sin excluir `.env*`
+  (`05-revisor-seguridad-bloque1-vuelta2:revisor-seguridad-04`).
+- `spec/accion-irreversible-sin-confirmacion`: «Contactar» contrata y avisa a los operadores con un solo clic; la spec
+  se contradice entre §3/C12 y §6 (`06-aprobador-bloque5-vuelta2:aprobador-02`).
+- `secretos/demo-password-por-omision`: preexistente en dev, una cuenta de demostración con contraseña por omisión
+  (`05-revisor-seguridad-bloque1-vuelta2:revisor-seguridad-05`): duda para el responsable.
+- Vueltas por pruebas de jsdom y testing-library (`import.meta.url`, texto del botón que cambia en vuelo, espera solo de
+  la primera carga —la fuga declarada—, `beforeEach` que devuelve limpieza) y por un `any` explícito en el lint: van al
+  buzón como lecciones de plataforma.
+- Una vez cada una: resumen «Estás al día.» junto a un error de carga, botón que se rehabilita tras un éxito que
+  navega, código interno visible en la bitácora de la consola, llamada al SDK con token vacío, mailto sin validar.
+**Destino:** 35 lecciones nuevas al buzón (90 en total); la prueba previa frágil pasa a regla con issue de código; el
+mensaje técnico y la copia de nicho, a issue de código; §Innegociables y §Móvil a `stack-app`.
