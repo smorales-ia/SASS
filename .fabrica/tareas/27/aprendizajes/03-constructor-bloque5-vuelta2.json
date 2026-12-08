@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T05:25:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 y FA-111: antes de tocar código se midió si el pendiente seguía abierto; el probador-rojo ya había corregido el test (52f049a) y el diff de código desde la vuelta 1 era solo ese test, así que la vuelta 2 del constructor fue solo verificar, sin cambios de código.",
+      "firma": "factory/medir-pendiente-antes-de-construir",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff 1cd8a56 HEAD --stat -- ':(exclude).fabrica'", "extracto": "configuracion-plan.test.tsx | 12 +++++++----- · 1 file changed" },
+        { "comando": "pnpm --filter @capabase/estructura test", "extracto": "Test Files 18 passed (18) · Tests 127 passed (127)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: el test que creía mal no se tocó en la vuelta 1; se dejó la propuesta exacta en «Tests que creo mal» y el aprobador la pasó tal cual al probador-rojo, que la aplicó. El caso quedó verde sin cambiar lo que afirma.",
+      "firma": "factory/test-mal-se-propone-no-se-edita",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx", "extracto": "Tests 25 passed (25)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

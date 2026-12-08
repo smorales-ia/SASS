@@ -7,6 +7,7 @@
  */
 import type { Store } from "../store/store";
 import type { Avisos } from "../avisos/avisos";
+import type { EventoCobro } from "../cobro/proveedor";
 import type { Cobro, Org, Plan, Suscripcion } from "../types";
 import { HttpError } from "../util/misc";
 import { type BitacoraPlataforma, exigirMotivo } from "./bitacora";
@@ -18,11 +19,11 @@ import type { Suscripciones } from "./suscripciones";
 export type AccionEmpresa = "suspend" | "reactivate" | "change-plan" | "extend-trial" | "payments" | "sync";
 export const ACCIONES_EMPRESA: readonly AccionEmpresa[] = ["suspend", "reactivate", "change-plan", "extend-trial", "payments", "sync"];
 
-/** Pantalla del plan en la app: el `{enlace}` del aviso de cuenta suspendida */
-const PANTALLA_PLAN = "/configuracion/plan";
+/** Pantalla del plan en la app: el `{enlace}` del aviso de cuenta suspendida (y de pago fallido, `cobro/morosidad.ts`) */
+export const PANTALLA_PLAN = "/configuracion/plan";
 
-/** `CAPABASE_APP_URL` (sin la barra final) más una ruta de la app */
-const enlaceApp = (ruta: string) => `${(process.env.CAPABASE_APP_URL ?? "").trim().replace(/\/+$/, "")}${ruta}`;
+/** `CAPABASE_APP_URL` (sin la barra final) más una ruta de la app; sin la variable, la ruta sola */
+export const enlaceApp = (ruta: string) => `${(process.env.CAPABASE_APP_URL ?? "").trim().replace(/\/+$/, "")}${ruta}`;
 
 type Operador = Pick<OperadorPublico, "id" | "nombre">;
 
@@ -32,6 +33,13 @@ export interface OpcionesAcciones {
   bitacora: BitacoraPlataforma;
   avisos: Pick<Avisos, "emitir" | "reintentarFallido">;
   cobros: CobrosPlataforma;
+  /** El punto único que aplica los eventos de pago (`app.cobro.aplicar`, RF-18) */
+  aplicarCobro: (proveedorId: string, eventos: EventoCobro[]) => Promise<unknown>;
+  /**
+   * Sincronizar una empresa con el proveedor elegido: la misma función de la tarea `cobros` (`sincronizarEmpresa` de
+   * `cobro/morosidad.ts`, RF-23). `null` con cobro manual; si el proveedor falla, `HttpError(502)` sin cambios
+   */
+  sincronizarCobro: (sus: Suscripcion) => Promise<{ proveedor: string; nuevos: number } | null>;
 }
 
 export class AccionesConsola {
@@ -88,13 +96,18 @@ export class AccionesConsola {
       case "payments": {
         const cobro = await this.o.cobros.registrarPago(op, orgId, input);
         await bitacoras("pago registrado", `cobro ${cobro.id}`, `${cobro.monto} CLP, período ${cobro.periodo}`);
+        // el pago se aplica como pago confirmado del cobro manual, con el cobro ya creado (RF-20)
+        const evento: EventoCobro = { tipo: "pago_confirmado", orgId, idExterno: cobro.id, monto: cobro.monto, moneda: "CLP", fecha: cobro.fecha, periodo: cobro.periodo ?? "" };
+        await this.o.aplicarCobro("manual", [evento]);
         return cobro;
       }
       case "sync": {
-        // Con cobro manual (tanda A) no hay proveedor que consultar: queda el registro y nada cambia (RN-09)
-        const sus = await s.deEmpresa(orgId);
-        await bitacoras("sincronización de cobro", "cobro manual: sin cambios", "cobro manual: sin cambios");
-        return sus;
+        // Con cobro manual no hay proveedor que consultar: queda el registro y nada cambia (RN-09). Con una pasarela se
+        // aplica lo que informa, con la suscripción en cualquier estado; si falla, 502 antes de las bitácoras (RF-23)
+        const r = await this.o.sincronizarCobro(await s.deEmpresa(orgId));
+        const detalle = r ? `${r.proveedor}: ${r.nuevos} eventos nuevos` : "cobro manual: sin cambios";
+        await bitacoras("sincronización de cobro", detalle, detalle);
+        return s.deEmpresa(orgId);
       }
     }
   }

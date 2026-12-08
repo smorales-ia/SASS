@@ -1,0 +1,19 @@
+{
+  "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (DF-012). Lo escribe solo el bibliotecario en su barrido; nació como semilla de instalar.mjs (una lección por cada RO vigente).",
+  "version": 1,
+  "semilla": "2026-12-07",
+  "actualizado": "2026-12-07",
+  "tareas_procesadas": [],
+  "sesiones_procesadas": [],
+  "barrido": {},
+  "firmas": {
+    "comandos/ro-26": { "ro": "RO-26", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-26 (docs/brain/reglas/comandos.md)", "origen": "siembra", "sembrada": "2026-12-07", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] },
+    "comandos/ro-36": { "ro": "RO-36", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-36 (docs/brain/reglas/comandos.md)", "origen": "siembra", "sembrada": "2026-12-07", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] },
+    "comandos/ro-45": { "ro": "RO-45", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-45 (docs/brain/reglas/comandos.md)", "origen": "siembra", "sembrada": "2026-12-07", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] },
+    "comandos/ro-86": { "ro": "RO-86", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-86 (docs/brain/reglas/comandos.md)", "origen": "siembra", "sembrada": "2026-12-07", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] }
+  },
+  "lapidas": {},
+  "salud": {},
+  "vencimientos": { "cuentas-y-accesos": 90, "entorno-maquina": 30, "otro": 90 },
+  "issues_pedidos": []
+}

@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T03:47:00Z",
+  "paso": "construccion-bloque-1",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea (vueltas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Vuelta 2 · ajustes pedidos por el aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "seccion": "paso test", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La premisa de la vuelta se midió antes de construir: los pendientes eran de pruebas, ya corregidos por el probador, y el código de la vuelta 1 quedó en verde sin cambios.",
+      "causa_raiz": "Los dos rojos del gate venían de pruebas mal armadas, no del código; el probador-rojo las ajustó en e625c00 antes de esta vuelta.",
+      "solucion": "Correr las pruebas del candado, la suite del núcleo y el typecheck antes de editar nada (FA-48); con todo en verde, no se toca código.",
+      "firma": "metodo/medir-premisa-antes-de-construir",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files  36 passed (36) · Tests  510 passed (510)" },
+        { "comando": "pnpm exec vitest run (8 archivos del candado)", "extracto": "Test Files  8 passed (8) · Tests  124 passed (124)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los pendientes asignados al probador y al gate se reportan como atendidos por otros y no se rodean editando tests del candado.",
+      "causa_raiz": "06-aprobacion.json etiqueta cada pendiente con su dueño ([probador-rojo], [gate]); el constructor no edita tests del candado ni hace el gate.",
+      "solucion": "Verificar en disco que el probador aplicó el cambio y anotar en 03-construccion.md quién lo atendió y con qué comando se comprobó (FA-111).",
+      "firma": "factory/pendiente-con-dueno-ajeno",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show --stat e625c00", "extracto": "capabase_core/test/cobro-manual.test.ts | 1 + · capabase_core/test/integracion-cuentas.test.ts | 1 +" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

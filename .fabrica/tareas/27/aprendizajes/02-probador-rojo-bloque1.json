@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T01:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "bloque 1 RF-34 y RF-35", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "scripts/nuevo-nicho.mjs", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un nicho sin vitest instalado no corre su prueba nueva; el candado bloquea enlazar node_modules para ensayar.",
+      "sintoma": "El genérico no tiene vitest ni script test; el candado negó un enlace simbólico a node_modules para correr las pruebas de pantalla y de render.",
+      "causa_raiz": "La spec agrega vitest al genérico y react-dom y jsdom al paquete nuevo; antes del constructor no existen en esas carpetas.",
+      "solucion": "Se corrió el jurídico con su vitest, el paquete con ese binario por --root y el verificador de colores de C15 con node en un temporal.",
+      "prevencion": "La spec de un paquete nuevo debe decir qué binario corre el rojo antes de instalar sus dependencias.",
+      "firma": "tests/rojo-sin-dependencias-instaladas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node capausuario_nicho_juridico/node_modules/vitest/vitest.mjs run --root capa_estructura_sass", "extracto": "src/paquete.test.ts (8 tests | 8 failed); primitivas.test.tsx: Cannot find package 'react-dom/server'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

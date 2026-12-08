@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T06:40:00Z",
+  "paso": "aprobacion-bloque-6",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/SKILL.md", "seccion": "4 → 5 · gate rojo", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/aprendizajes/04-probador-gate-bloque6-vuelta2.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "seccion": "líneas 100-230", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "seccion": "líneas 73-166", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "seccion": "línea 58", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 6 vuelve por una prueba inestable del bloque 5 (RF-39, pantalla de plan) que tumbó el gate: el código del bloque 6 está bien y el pendiente de UX quedó resuelto.",
+      "sintoma": "04-gate.json en rojo: 1 de 144 en configuracion-plan.test.tsx:227 (C5, «No hay tarjeta del plan Profesional»). El cambio de la vuelta 2 solo toca pagina-avisos.tsx. Corriendo el archivo 7 veces en HEAD 3a780fd fallan 3 corridas, cada vez en casos distintos (C5; C9 y C11; C8 y C13); las otras 4 pasan 25/25.",
+      "causa_raiz": "Carrera en la prueba: abrir() espera solo a que desaparezca el status de la cuenta («Cargando tu plan») y tarjetaDe() consulta las tarjetas en el acto, pero los planes llegan por otro useCarga (api.plans()) y a veces todavía muestran «Cargando planes». El bloque 5 cerró en verde por suerte; la vuelta 2 de ese bloque ya había parcheado una carrera parecida solo en C12 (52f049a), sin arreglar el helper común.",
+      "solucion": "Pendiente [probador-rojo]: en abrir(), esperar también a que desaparezca el status «Cargando planes»; verificar con 10 corridas seguidas en 25/25.",
+      "prevencion": "Cuando una pantalla carga varias fuentes por separado, el helper de la prueba que «espera a que abra» espera el status de carga de cada una que después consulta, no solo el primero. Para dar por buena una prueba con esperas, el probador-rojo la corre varias veces seguidas: una sola pasada en verde no prueba que no haya carrera.",
+      "firma": "tests/espera-solo-la-primera-carga",
+      "alcance": "plataforma:testing-library",
+      "reglas_relacionadas": ["RF-39"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "linea": 146, "extracto": "await waitFor(() => expect(screen.queryByRole(\"status\", { name: \"Cargando tu plan\" })).toBeNull());" },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 116, "extracto": "const planes = useCarga<Plan[]>(() => api.plans());" },
+        { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "linea": 58, "extracto": "<div role=\"status\" aria-label=\"Cargando planes\" …>" },
+        { "comando": "TZ=UTC pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx (7 veces)", "extracto": "3 corridas con fallas: C5; C9 y C11; C8 y C13 — «No hay tarjeta del plan …»; 4 corridas 25/25" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una falla del gate en un test de un bloque cerrado de la misma tanda no es «falla ajena» (el archivo está en el diff de la tanda), pero tampoco es del constructor: va como [probador-rojo] y se avisa del choque con la regla «los tests de bloques anteriores no se tocan».",
+      "firma": "factory/tanda-test-inestable-de-bloque-cerrado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "extracto": "Los informes 02–06 son los de siempre: los de bloques anteriores están en bloques/<k>/ y no se tocan, igual que sus tests." },
+        { "ruta": ".claude/skills/fabrica/SKILL.md", "linea": 187, "extracto": "Si ninguna es de la tarea (p. ej. una prueba de .claude/hooks/ o de scripts/fabrica/), la falla es ajena" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

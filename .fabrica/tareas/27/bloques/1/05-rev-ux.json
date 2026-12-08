@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/app/page.tsx",
+      "linea": 53,
+      "detalle": "Los enlaces «Entrar» y «Crear una cuenta» (y los equivalentes de la portada jurídica y la redirección del middleware a /entrar) llevan a rutas que responden 404 hasta que RF-36 construya las pantallas (bloque 2). Mientras tanto, en dev no hay forma de entrar desde la interfaz. Lo pide la Spec (RF-35), así que no es defecto del bloque, pero conviene que no se despliegue a qa o producción antes del bloque 2.",
+      "sugerencia": "Mantener la tanda unida hasta el bloque 2 antes de promover; no cambiar código en este bloque."
+    }
+  ]
+}

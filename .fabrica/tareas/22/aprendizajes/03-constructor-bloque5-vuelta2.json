@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T18:53:00Z",
+  "paso": "construccion-bloque-5",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Vuelta 2 · pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "seccion": "paso test", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando los pendientes de la vuelta son solo ajustes de tests que ya hizo el probador, el constructor no cambia código: contrasta el diff del probador con lo que pidió el aprobador (FA-111) y vuelve a medir la suite completa y el conteo de casos quitados en ese mismo turno (FA-172).",
+      "causa_raiz": "El pendiente 3 del aprobador pedía explícitamente no tocar código; el informe del probador decía 667/667, pero un informe ajeno solo orienta.",
+      "solucion": "Diff de 830ff5f revisado contra los pendientes; suite del núcleo, jurídico, typecheck y grep de it(\" quitados corridos de nuevo.",
+      "firma": "fabrica/vuelta-solo-tests-se-mide-no-se-construye",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 44 passed (44) · Tests 667 passed (667)" },
+        { "comando": "git diff origin/dev...HEAD -- <3 tests> ':(exclude).fabrica' | grep -c '^-.*it(\"'", "extracto": "0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

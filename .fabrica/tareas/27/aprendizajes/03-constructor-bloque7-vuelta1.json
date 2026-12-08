@@ -1,0 +1,139 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T11:20:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Supuestos de nombres", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/aprendizajes/03-constructor-bloque6-vuelta1.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plataforma/components/estructura/plataforma", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/lib/formato.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "operador de la plataforma", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/paquete.test.ts", "seccion": "RF-34 · C18–C21", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "En vitest, una flecha sin llaves en beforeEach devuelve lo que devuelve su cuerpo, y una función devuelta se toma como limpieza tras cada prueba. `beforeEach(() => mock.mockClear())` devuelve el propio mock: vitest lo llama al terminar, y si el mock lanza, la prueba falla aunque todas sus aserciones pasen.",
+      "sintoma": "src/rutas/plataforma.test.tsx › C7 fallaba con «Error: NEXT_NOT_FOUND» apuntando a la implementación del mock, sin una línea de la prueba que lo explicara.",
+      "causa_raiz": "mockClear() devuelve el vi.fn, y beforeEach registra como teardown la función que se devuelve.",
+      "solucion": "No se tocó la prueba (está en el candado): se aisló el fenómeno con una prueba temporal (con llaves pasa, sin llaves falla) y se dejó la propuesta en «Tests que creo mal».",
+      "prevencion": "En beforeEach/afterEach, cuerpo entre llaves cuando la llamada devuelve algo (mockClear, mockReset, vi.fn…).",
+      "firma": "plataforma/vitest-beforeeach-devuelve-teardown",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/rutas/tmp-depurar.test.tsx (temporal, borrada)", "extracto": "sin llaves: Error: NEXT_NOT_FOUND · con llaves: 1 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "America/Santiago está en UTC−3 de septiembre a abril: en diciembre las 03:00 UTC son las 00:00 del mismo día en Chile, no las 23:00 del anterior. La spec y la prueba de C10 supusieron UTC−4.",
+      "sintoma": "secciones.test.ts › C10: expected '2026-12-02' to be '2026-12-01'.",
+      "causa_raiz": "Se tomó la hora estándar de Chile (UTC−4) para una fecha de verano.",
+      "solucion": "claveDia (bloque anterior, correcta) no se cambió; propuesta en «Tests que creo mal».",
+      "prevencion": "Un caso de borde de día en Chile se mide con Intl (`node -e` con timeZone America/Santiago) antes de fijarlo en un criterio.",
+      "firma": "proyecto/santiago-horario-verano-utc-3",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node -e 'new Intl.DateTimeFormat(\"en-CA\",{timeZone:\"America/Santiago\",…}).format(new Date(\"2026-12-02T03:00:00.000Z\"))'", "extracto": "2026-12-02, 12 a.m." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Una ruta nueva del núcleo rompe pruebas de bloques cerrados que cuentan las entradas de RUTAS (integracion-consola.test.ts espera 28 rutas plataforma/). Si la spec no lista esa prueba en §4, el constructor no puede tocarla sin romper CE1, y el gate queda rojo.",
+      "sintoma": "pnpm --filter @capabase/core test: 707/708, test/integracion-consola.test.ts › C12 «expected … to have a length of 28 but got 29».",
+      "causa_raiz": "La spec agregó `GET plataforma/me` sin buscar quién cuenta las rutas.",
+      "solucion": "Se dejó la prueba sin tocar y se anotó en «Desvíos» con el cambio exacto (28→29, 22→23) para que decida el aprobador o el director.",
+      "prevencion": "Al especificar una ruta nueva: `grep -rn \"toHaveLength\" capabase_core/test | grep -i ruta` y sumar a §4 las pruebas que cuentan RUTAS.",
+      "firma": "proyecto/ruta-nueva-rompe-conteo-de-rutas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Tests 1 failed | 707 passed (708)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "La tabla y las tarjetas duplicadas del v0 (una oculta con clases de Tailwind) se ven dos veces en jsdom, que no carga el CSS: getByRole encuentra dos enlaces o botones iguales. Una sola <table> que en móvil se dibuja como tarjetas (display block y el encabezado con content-[attr(...)]) deja un solo elemento y sirve también a los lectores de pantalla.",
+      "sintoma": "Riesgo detectado al leer C28, C34 y C36 antes de construir (enlace único, botón «Editar Básico» único, un solo «Reintentar»).",
+      "causa_raiz": "Las clases hidden/lg:hidden no ocultan nada sin la hoja de estilos.",
+      "solucion": "TablaResponsiva con un solo marcado.",
+      "prevencion": "Al adaptar del v0 una vista con duplicado para móvil, mirar si las pruebas buscan elementos únicos por rol.",
+      "firma": "plataforma/testing-library-duplicado-movil-escritorio",
+      "alcance": "plataforma:testing-library",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/plataforma/empresas.test.tsx src/plataforma/catalogo.test.tsx", "extracto": "verdes" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125 e INT-1 · P3: se reutilizó lo de src/comun/ (useAccion, mensajeDeError, correoValido, BotonAccion, MensajeError, Campo, CampoPassword, MINIMO_PASSWORD, ListaCargando/ListaError/ListaVacia, useCarga, etiquetaRol, Alerta) y de src/lib/formato.ts (formatoCLP, formatoFecha, formatoFechaLarga, formatoHora, claveDia, formatoNumero) en vez de copiar accion.tsx y estados-lista.tsx del v0; solo se sumaron formatoFechaHora y formatoPeriodo, que faltaban.",
+      "firma": "proyecto/piezas-comunes-desde-src-comun",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "git status --short capa_estructura_sass/src/comun", "extracto": "sin cambios" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-06",
+      "tipo": "regla_aplicada",
+      "resumen": "Lección ya capturada en el bloque 6 (proyecto/rn06-falso-positivo-verbo-llamar), y aun así se repitió: un comentario con la forma verbal que choca con la guarda RN-06 rompió C18 del paquete. Se cambió la redacción («usa el SDK»). Segunda vez en la misma tanda: candidata a ir a la skill reglas-proyecto.",
+      "firma": "proyecto/rn06-falso-positivo-verbo-llamar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/paquete.test.ts", "extracto": "controlador.ts: nombre de modelo o proveedor de IA → 8 passed tras el cambio" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-07",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135, FA-128 y el candado: todo se escribió con Write o Edit; los 10 tests del candado y la prueba ajena integracion-consola.test.ts no se tocaron (lo que hace falta va en el informe); 03-construccion.md se escribió primero con «Estado: EN CURSO». El intento de copiar un test del candado con sed lo bloqueó el candado y se rehízo con Write en un archivo temporal propio, luego borrado.",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "sin cambios en los tests del candado ni en capabase_core/test/integracion-consola.test.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

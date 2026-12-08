@@ -1,0 +1,117 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T21:45:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carril · §Candado", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "seccion": "cuatro clases de integración y tercera línea", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate.completo · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "seccion": "C1..C27", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-19.md", "seccion": "C1..C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-20.md", "seccion": "C1..C23", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "seccion": "C1..C27", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-22.md", "seccion": "C1..C10", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "seccion": "C1..C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "seccion": "C1..C24", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "seccion": "C1..C28", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "seccion": "C1..C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-32.md", "seccion": "C1..C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "seccion": "C1..C26", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-INT-1.md", "seccion": "C1..C15 y las cuatro clases", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué dice el estado final de la navegación cuando la tanda es solo backend y las pantallas destino (/configuracion/plan, /bienvenida) son de otra tanda?",
+        "donde_busco": [".claude/skills/fabrica/auditor-tanda.md", ".fabrica/tareas/22/01-spec-INT-1.md"],
+        "respuesta_hallada_en": "01-spec-INT-1.md C1 acota la clase a «el back_url es una ruta que existe» y al Location fijado por RF-18; las pantallas son RF-35/RF-37/RF-39"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "leccion",
+      "resumen": "La vuelta de Mercado Pago y los enlaces de los avisos apuntan a /configuracion/plan, /bienvenida y /plataforma, pantallas que aún no existen en los nichos",
+      "sintoma": "ls -d capausuario_nicho_*/app/{configuracion/plan,bienvenida,plataforma} → No such file or directory; la tanda es solo backend",
+      "causa_raiz": "La Spec fija esas rutas en RF-35/RF-37/RF-39 (otra tanda); /configuracion/plan ya era el enlace de los avisos en dev (plataforma/acciones.ts:22)",
+      "prevencion": "Que la tanda de pantallas (RF-35..RF-39) cree exactamente esas rutas; hasta entonces, el responsable sabe que el 303 de la vuelta cae en una página inexistente",
+      "firma": "spec/pantallas-destino-pendientes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-35", "RF-39"],
+      "evidencia": [
+        { "comando": "ls -d capausuario_nicho_*/app/configuracion/plan capausuario_nicho_*/app/bienvenida capausuario_nicho_*/app/plataforma", "extracto": "ls: cannot access 'capausuario_nicho_*/app/configuracion/plan': No such file or directory (y las otras dos iguales)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 143 },
+        { "comando": "git grep -n configuracion/plan origin/dev -- capabase_core/src", "extracto": "origin/dev:capabase_core/src/plataforma/acciones.ts:22:const PANTALLA_PLAN = \"/configuracion/plan\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test -d capausuario_nicho_juridico/app/configuracion/plan && test -d capausuario_nicho_juridico/app/bienvenida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "El adaptador de Mercado Pago lee el estado cancelado como «cancelled» y envía el cierre con status «canceled»: dos ortografías que la prueba real debe confirmar",
+      "sintoma": "POR_CONFIRMAR_MP.estadoSuscripcionCancelada = \"cancelled\" (mercadopago.ts:41) y cerrarCancelacion → PUT { status: \"canceled\" } (mercadopago.ts:197)",
+      "causa_raiz": "La Spec RF-24 escribe «canceled» en el PUT y la tabla por confirmar eligió «cancelled» para la lectura; RF-21 S4 declara esos valores provisionales",
+      "prevencion": "Al confirmar POR_CONFIRMAR_MP en el entorno de prueba, alinear las dos constantes en la tabla única",
+      "firma": "api/mercadopago-estado-cancelado",
+      "alcance": "plataforma:mercadopago",
+      "reglas_relacionadas": ["RF-21", "RF-24"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 41, "extracto": "estadoSuscripcionCancelada: \"cancelled\"" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 197, "extracto": "cerrarCancelacion: (sus) => cambiar(sus, { status: \"canceled\" })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE '\"cancell?ed\"' capabase_core/src/cobro/mercadopago.ts | wc -l → debe salir una sola ortografía tras la confirmación",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "El candado del auditor bloqueó un comando de solo lectura: un grep encadenado con una variable de shell ($G) lo leyó como «borrar o mover la carpeta src»",
+      "sintoma": "PreToolUse:Bash hook error: Bloqueado por el candado de auditor-ciego: «src» es una carpeta: auditor-ciego no borra ni mueve carpetas",
+      "causa_raiz": "candado.mjs no resuelve variables de shell: `G=\"grep --exclude-dir=.fabrica\"; $G -rln … src` deja «src» como argumento suelto y lo trata como operación sobre carpeta",
+      "solucion": "Repetí las búsquedas con la herramienta Grep (sin Bash) y salieron todas",
+      "prevencion": "Los agentes de solo lectura usan Grep/Read en vez de grep -r por Bash; el candado podría ignorar comandos cuyo primer token es una variable o reconocer grep/rg como lectura",
+      "firma": "factory/candado-grep-variable",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "G=\"grep --exclude-dir=.fabrica\"; $G -rln '\"eventos_cobro\"' src", "extracto": "Bloqueado por el candado de auditor-ciego (.claude/hooks/candado.mjs): «src» es una carpeta: auditor-ciego no borra ni mueve carpetas." },
+        { "comando": "grep -rln '\"eventos_cobro\"' src (desde capabase_core)", "extracto": "Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): esa búsqueda recursiva abarca .fabrica/ … Acótala a una carpeta o excluye .fabrica" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un caso en el .check.mjs del candado: `G=grep; $G -rln patron src` no se bloquea para auditor-ciego",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El gate completo se midió sobre la cabeza de la tanda (typecheck, lint, test, test:hooks, brain:check, spec:check, build) sin leer 04-gate.json; todo exit 0",
+      "firma": "factory/gate-medido-por-auditor",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm test", "extracto": "capabase_core: Test Files 46 passed (46) · Tests 681 passed (681) · capausuario_nicho_juridico: Test Files 3 passed (3) · Tests 4 passed (4) · EXIT test=0" },
+        { "comando": "pnpm typecheck; pnpm lint; pnpm test:hooks; pnpm brain:check; pnpm spec:check; pnpm build", "extracto": "EXIT typecheck=0 · EXIT lint=0 · # tests 950 # pass 924 # fail 0 · EXIT brain:check=0 · 113 archivos revisados · 0 errores · 0 avisos · EXIT build=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

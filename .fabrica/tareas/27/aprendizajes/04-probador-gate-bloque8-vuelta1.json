@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-07T12:13:22Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda (capturas por bloque) y Carril de la tarea", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 · RO-26", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos del job gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "C19 (Ruta)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "C19 de la ruta /precios falla en jsdom: new URL(\"./precios.tsx\", import.meta.url) da esquema http y readFileSync lo rechaza",
+      "sintoma": "pnpm run test: 1 fallo en capa_estructura_sass (193/194); TypeError: The URL must be of scheme file en src/rutas/precios.test.tsx:38",
+      "causa_raiz": "El test lee archivos con import.meta.url dentro de un entorno jsdom, donde ese URL no es file://",
+      "solucion": "Leer el archivo con una ruta de sistema de archivos (p. ej. fileURLToPath de node:url o ruta relativa a process.cwd()) en vez de new URL(..., import.meta.url) bajo jsdom. Lo decide el constructor.",
+      "prevencion": "En pruebas con // @vitest-environment jsdom, no usar import.meta.url para leer archivos del repo; probar la lectura de archivos en el entorno node.",
+      "firma": "tests/jsdom-import-meta-url",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-42"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capa_estructura_sass/src/rutas/precios.test.tsx",
+          "linea": 38,
+          "comando": "pnpm run test",
+          "extracto": "TypeError: The URL must be of scheme file ❯ src/rutas/precios.test.tsx:38:18 · const ruta = readFileSync(new URL(\"./precios.tsx\", import.meta.url), \"utf8\");"
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

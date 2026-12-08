@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T13:06:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "seccion": "paso test", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/montaje.test.ts", "seccion": "C5 (líneas 73-91)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/configuracion-perfil.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Antes de cambiar la forma de un export en un módulo público, buscar los tests de bloques anteriores que leen ese archivo como texto (regex sobre el fuente): `export { X as default } from …` es equivalente en TypeScript pero no calza con `/export\\s+default\\b/` de montaje.test.ts. La vuelta 1 corrió solo los tests de la tarea y no las suites enteras de los nichos.",
+      "firma": "factory/constructor-corre-suites-que-leen-el-fuente",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run (capausuario_nicho_generico)", "extracto": "vuelta 1: 11/12, montaje.test.ts:89 «bienvenida: export default»; vuelta 2: 12/12" }
+      ],
+      "destino_sugerido": "agente:constructor",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el punto de montaje se arma con la forma que ya usan sus vecinos (`import { X } …` + `export default X;`, como src/rutas/configuracion-perfil.tsx); conserva la identidad del componente que miden los tests de integración (12/12) y el `export default` literal que miden los de montaje.",
+      "firma": "proyecto/punto-de-montaje-export-default-literal",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/integracion (capa_estructura_sass)", "extracto": "Test Files 6 passed (6) · Tests 12 passed (12)" },
+        { "comando": "pnpm exec vitest run (capausuario_nicho_juridico)", "extracto": "Test Files 7 passed (7) · Tests 16 passed (16)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

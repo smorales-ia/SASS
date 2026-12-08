@@ -1,0 +1,113 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T01:20:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "Respuestas (líneas 19-73)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-20.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-INT-1.md", "seccion": "datos comunes y C1-C5", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 RF-18…RF-24 (líneas 79-90)", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "seccion": "líneas 6, 28, 35, 50-52", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "líneas 25-91", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Org, Plan, Suscripcion, Cobro", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "HttpError", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué hace la vuelta del navegador si la consulta a Mercado Pago falla?",
+        "donde_busco": ["Spec RF-18 y RF-21", "issue.md §Respuestas", "capa_estructura_sass/01-diseno-construccion.md §14"],
+        "respuesta_hallada_en": "ninguna fuente lo fija: S6 (redirige igual) y P1 no bloqueante"
+      },
+      {
+        "pregunta": "¿Cómo recibe el adaptador el nombre del producto para `reason` si `cobroFromEnv(env)` solo recibe el entorno?",
+        "donde_busco": ["01-spec-RF-18.md §3", "issue.md RF-21 · P1", "capabase_core/src/engine/capabase.ts:173"],
+        "respuesta_hallada_en": "técnico: `{ producto }` opcional en `cobroFromEnv`, que el motor pasa desde `pack.branding.productName` (§4 suma engine/capabase.ts)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Una respuesta del responsable etiquetada con una RF (RF-21 · P4) puede pedir un cambio en un archivo de otro bloque (contratar.ts de RF-20): la spec que la recibe lo toma en su SÍ y su §4, y deja un supuesto por si el bloque anterior ya lo construyó.",
+      "sintoma": "El 409 «plan ya contratado» vive en POST account/subscribe (bloque 1), pero la respuesta es de RF-21 (bloque 2) y RF-19 · P5 lo pone en el orden fijo de contratar.",
+      "causa_raiz": "Las respuestas se agrupan por la spec que hizo la pregunta, no por el archivo que cambia; las specs se rehacen en paralelo y no se puede comprobar el SÍ de la hermana.",
+      "solucion": "RF-21 suma `cobro/contratar.ts` a §4 con el 409 y S1: si el bloque 1 ya lo hizo, solo se comprueba.",
+      "prevencion": "Que el director, al rehacer specs con respuestas, rehaga primero las del bloque base y después las demás, o que INT-1 coteje quién construye cada respuesta.",
+      "firma": "factory/tanda-respuesta-cruza-bloques",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 37, "extracto": "RF-21 · P4 (doble suscripción): POST account/subscribe con la cuenta activa o pago_pendiente responde 409" },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 30, "extracto": "plan ya contratado (409, RF-21 · P4) → miembros (409, RF-20 · P1)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice qué ve el navegador en la vuelta de Mercado Pago si la consulta GET /preapproval/{id} falla; la spec supone que redirige igual (S6, P1 no bloqueante).",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 86, "extracto": "La vuelta del navegador nunca activa por sí sola: consulta GET /preapproval/{id}." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 83, "extracto": "regreso del navegador en cobro/:proveedor/vuelta (redirige a /configuracion/plan?pago=confirmando)" }
+      ],
+      "firma": "spec/cobro-vuelta-consulta-fallida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-21"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Desde `prueba`, dos POST account/subscribe antes de pagar crean dos preaprobaciones en Mercado Pago; la respuesta RF-21 · P4 solo cierra activa y pago_pendiente y la Spec no regula anular la anterior.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 37, "extracto": "desde prueba o suspendida sí se contrata" }
+      ],
+      "firma": "spec/cobro-doble-preaprobacion-en-prueba",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-21"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "La referencia de Mercado Pago no trae el parámetro de la vuelta, la búsqueda de cobros autorizados ni sus campos y estados; la Spec los usa y quedan provisionales en POR_CONFIRMAR_MP.",
+      "evidencia": [{ "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "linea": 35, "extracto": "GET /authorized_payments/{id} | confirmar la ruta exacta y sus estados" }],
+      "firma": "spec/referencia-mercadopago-incompleta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_aplicada",
+      "resumen": "La skill reglas-proyecto manda las pruebas del núcleo a capabase_core/test/ y gana sobre los tests co-ubicados de spec-factory.",
+      "evidencia": [{ "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "extracto": "capabase_core/test/cobro-mercadopago.test.ts" }],
+      "firma": "tests/nucleo-en-carpeta-test",
+      "alcance": "proyecto",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

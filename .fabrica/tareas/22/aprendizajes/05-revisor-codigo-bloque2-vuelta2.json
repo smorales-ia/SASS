@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T17:50:00Z",
+  "paso": "revision-bloque-2-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-21 §3 y §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Desvios", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una helper de fecha (diaEnSantiago) queda copiada por tercera vez en el nucleo en vez de vivir en util/chile.ts; conviene una tarea propia.",
+      "firma": "duplicado/dia-en-santiago",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 247 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

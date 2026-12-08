@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T05:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "bloque 5 RF-39 C1-C33", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-perfil.test.tsx", "util": "si" },
+      { "ruta": "capabase_core/test/client-configuracion.test.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/historial-de-cobros.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una spec que pide un método del SDK sin darle nombre obliga al probador a fijarlo en el test.",
+      "sintoma": "C3 pide «el método del SDK» para la factura y no dice cómo se llama.",
+      "causa_raiz": "La spec describe el comportamiento pero no el nombre de la API pública.",
+      "solucion": "El test usa api.paymentInvoice y 02-pruebas.md lo declara como supuesto para el constructor.",
+      "prevencion": "El redactor de spec nombra cada método nuevo del SDK que un test debe llamar.",
+      "firma": "spec/metodo-sdk-sin-nombre",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 185, "extracto": "Cuando se pide la factura de cob_1 ... con el método del SDK" },
+        { "comando": "pnpm exec vitest run test/client-plan.test.ts", "extracto": "TypeError: api.paymentInvoice is not a function" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

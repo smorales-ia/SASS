@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:20:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 y FA-111: el único pendiente era del probador-rojo y ya estaba aplicado (060c5ae). Se midió en el disco que el código no cambió desde el sha del gate y que el test de C19 y la suite pasan; el constructor no tocó código ni el test del candado.",
+      "firma": "factory/pendiente-ya-hecho-se-mide-no-se-rehace",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 62324b6 HEAD -- . ':(exclude).fabrica'", "extracto": "capa_estructura_sass/src/rutas/precios.test.tsx | 5 +++--" },
+        { "comando": "pnpm --filter @capabase/estructura test", "extracto": "Test Files 33 passed (33) · Tests 194 passed (194)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El código de salida de un comando con tubería es el del último (tail): el primer `pnpm typecheck | tail` dio 0 por tail; se volvió a medir sin tubería para afirmarlo.",
+      "firma": "plataforma:bash/exit-code-con-tuberia",
+      "alcance": "plataforma:bash",
+      "evidencia": [
+        { "comando": "pnpm typecheck >/dev/null 2>&1; echo TC=$?", "extracto": "TC=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

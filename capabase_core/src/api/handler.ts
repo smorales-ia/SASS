@@ -12,9 +12,17 @@ import { HttpError, textoTope } from "../util/misc";
 import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
 import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
+import { diasPrueba } from "../plataforma/suscripciones";
 import { type OperadorPublico, SESION_OPERADOR_S, operadorCookieName } from "../plataforma/operadores";
-import type { AccionEmpresa } from "../plataforma/acciones";
+import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
+import { facturaDe, historialDe } from "../cobro/historial";
+import { exigirSecretoCron } from "../tareas/tareas";
+import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
+import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
+
+/** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
+const RUTA_TAREAS = "POST plataforma/tareas";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -63,6 +71,9 @@ export function ipCliente(req: Request): string {
 /** Margen para el sobre multipart: separadores, cabeceras de cada parte y campos de texto como el folio */
 const MARGEN_MULTIPART = 64 * 1024;
 
+/** Tope del cuerpo de una notificación de pasarela (ruta pública): se corta por `content-length` antes de leerlo en memoria */
+const TOPE_NOTIFICACION = 64 * 1024;
+
 /**
  * Corte previo de una ruta de un solo archivo: si `content-length` viene y supera el tope de un archivo más el sobre,
  * responde el error de tamaño sin leer el cuerpo en memoria. Sin la cabecera, la ruta mira el tamaño del archivo después.
@@ -108,6 +119,29 @@ function tokenDe(req: Request, cookie: string): string | null {
 export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PATCH: Handler; PUT: Handler; DELETE: Handler } {
   const COOKIE = sessionCookieName(app.pack.id);
 
+  /** Las rutas `cobro/:proveedor/*` existen solo para el proveedor elegido, y nunca para `manual`: si no, 404 */
+  const proveedorDeRuta = (id: string) => {
+    const elegido = app.cobro.proveedor;
+    if (id !== elegido.id || elegido.id === "manual") throw new HttpError(404, "Ruta no encontrada");
+    return elegido;
+  };
+  /**
+   * Vuelta del navegador desde la pasarela: si el adaptador sabe consultarla (`procesarVuelta`), aplica solo lo que sale
+   * de esa consulta (nunca un pago: lo confirma la notificación) y redirige a la pantalla del plan. Una consulta fallida
+   * no cambia nada ni impide la redirección: la notificación o la sincronización recuperan el pago.
+   */
+  const vueltaDePago = async (id: string, url: URL) => {
+    const proveedor = proveedorDeRuta(id);
+    if (proveedor.procesarVuelta) {
+      try {
+        await app.cobro.aplicar(proveedor.id, await proveedor.procesarVuelta(Object.fromEntries(url.searchParams)));
+      } catch (e) {
+        console.error(`[capabase] la vuelta de ${proveedor.id} no pudo consultar al proveedor: ${(e as Error)?.message ?? e}`);
+      }
+    }
+    return new Response(null, { status: 303, headers: { Location: enlaceApp(`${PANTALLA_PLAN}?pago=confirmando`), "Cache-Control": "no-store" } });
+  };
+
   // ── públicas (las de `RUTAS` con `sesion: false`) ──
   const publicas: Record<string, Accion<Peticion>> = {
     "GET health": () => json({ ok: true, pack: app.pack.id, ai: app.gateway.provider }),
@@ -141,8 +175,22 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const { token, session } = await app.acceptInvitation(p.token, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
-    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados
-    "GET plans": async () => json({ items: await planesVisibles(app.store) }),
+    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11)
+    "GET plans": async () => json({ items: await planesVisibles(app.store), diasPrueba: diasPrueba() }),
+    // Notificación del proveedor de cobro (RF-18): la valida y consulta su adaptador; lo que confirma se aplica una vez.
+    // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
+    "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {
+      const proveedor = proveedorDeRuta(p.proveedor);
+      const largo = Number(req.headers.get("content-length"));
+      if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(400, "La notificación es demasiado grande");
+      const cabeceras: Record<string, string> = {};
+      req.headers.forEach((v, k) => void (cabeceras[k.toLowerCase()] = v));
+      const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo: await req.text() });
+      await app.cobro.aplicar(proveedor.id, eventos);
+      return json({ ok: true });
+    },
+    "GET cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
+    "POST cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
@@ -158,6 +206,23 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   const conSesion: Record<string, Accion<ConSesion>> = {
     "GET auth/me": ({ s }) => json(s),
     "GET account": async ({ s }) => json(await app.account(s)),
+    "POST account/subscribe": async ({ req, s }) => json(await app.subscribe(s, await body(req))),
+    // Cambiar, cancelar y reanudar el plan (RF-24): solo un admin, sin exigir el correo confirmado (`cobro/cambios.ts`)
+    "POST account/change-plan": async ({ req, s }) => (await app.changePlan(s, await body(req)), json({ ok: true })),
+    "POST account/cancel": async ({ s }) => (await app.cancelPlan(s), json({ ok: true })),
+    "POST account/resume": async ({ s }) => (await app.resumePlan(s), json({ ok: true })),
+    // Historial de cobros y factura (RF-22): solo un admin, el rol antes de buscar el cobro; también con la cuenta suspendida
+    "GET account/payments": async ({ s }) => {
+      app.requireRole(s, "admin");
+      return json({ items: await historialDe(app.cobrosPlataforma, s.org.id) });
+    },
+    "GET account/payments/:id/invoice": async ({ s, p }) => {
+      app.requireRole(s, "admin");
+      const f = await facturaDe(app.store, app.storage, s.org.id, p.id);
+      return new Response(new Uint8Array(f.data), { headers: { "Content-Type": "application/pdf", "Content-Disposition": contentDisposition(f.fileName, false), "Cache-Control": "private, no-store" } });
+    },
+    "GET account/billing-profile": async ({ s }) => json(await app.billingProfile(s)),
+    "PUT account/billing-profile": async ({ req, s }) => json(await app.saveBillingProfile(s, await body(req))),
     "POST auth/verify/resend": async ({ s }) => (await app.verificacion.reenviar(s), json({ ok: true })),
     "PATCH auth/profile": async ({ req, s, sid }) => json(await app.updateProfile(s, await body(req), sid)),
     "POST auth/password": async ({ req, s, sid }) => {
@@ -174,7 +239,19 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET notifications/preferences": async ({ s }) => json(await app.avisos.preferencias.listar(s.user.id)),
     "PUT notifications/preferences": async ({ req, s }) => json(await app.avisos.preferencias.guardar(s.user.id, await body(req))),
     "GET stats": async ({ s }) => json(await app.stats(s)),
-    "GET team": async ({ s }) => json(await app.team(s)),
+    // Bienvenida (RF-31): cualquier rol lee; omitir y ocultar, solo un admin. También con la cuenta suspendida (RF-13)
+    "GET onboarding": async ({ s }) => json(await estadoBienvenida(app.store, s.org.id)),
+    "POST onboarding/skip": async ({ req, s }) => {
+      app.requireRole(s, "admin");
+      return json(await omitirPaso(app.store, s.org.id, (await body<{ paso?: unknown }>(req)).paso));
+    },
+    "POST onboarding/hide": async ({ s }) => {
+      app.requireRole(s, "admin");
+      return json(await ocultarLista(app.store, s.org.id));
+    },
+    // Trabajo de muestra (RF-32): los roles, la cuenta activa y el cupo los exige `createJob`
+    "POST onboarding/sample-job": async ({ s }) => json(await crearTrabajoDeMuestra(app, s), 201),
+    "GET team":async ({ s }) => json(await app.team(s)),
     "POST team": async ({ req, s }) => json(await app.invite(s, await body(req)), 201),
     "POST team/:id/reset-link": async ({ s, p }) => json(await app.sendResetLink(s, p.id)),
     "POST team/invitations/:id/resend": async ({ s, p }) => json(await app.resendInvitation(s, p.id)),
@@ -289,6 +366,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, token, SESION_OPERADOR_S, "Strict") });
     },
     "POST plataforma/auth/logout": () => json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, "", 0, "Strict") }),
+    // tareas programadas (RF-28): sin la variable, 404; sin el Bearer del secreto, 401; con él, corre lo pendiente
+    [RUTA_TAREAS]: async ({ req }) => {
+      exigirSecretoCron(req.headers.get("authorization"));
+      return json(await app.tareas.correr());
+    },
   };
   // Acción sobre una empresa (RF-16): la lógica, el motivo y las bitácoras viven en `plataforma/acciones.ts`
   const accionEmpresa =
@@ -296,6 +378,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     async ({ req, op, p }) =>
       json(await app.accionesConsola.sobreEmpresa(op, p.id, accion, await body(req)), status);
   const conOperador: Record<string, Accion<ConOperador>> = {
+    // el operador de la sesión (respuesta RF-41 · P1): solo nombre y correo, nunca su id, contraseña, TOTP ni códigos
+    "GET plataforma/me": async ({ op }) => json({ nombre: op.nombre, email: op.email }),
     "GET plataforma/operators": async () => json({ items: await app.operadores.listar() }),
     "POST plataforma/operators": async ({ req, op }) => json(await app.operadores.invitar((await body<{ email?: unknown }>(req)).email, op), 201),
     "DELETE plataforma/operators/:id": async ({ op, p }) => (await app.operadores.desactivar(op, p.id), json({ ok: true })),
@@ -366,6 +450,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
 
       // ── del operador: fuera de las IP permitidas no existe; después, su propia sesión (nunca la de una empresa) ──
       if (segs[0] === "plataforma") {
+        // la única excepción a la lista de IP (respuesta RF-28 · P1): la llama una máquina, con el Bearer del secreto
+        if (ruta && claveRuta(ruta.ruta) === RUTA_TAREAS) return await operadorSinSesion[RUTA_TAREAS](pet);
         app.operadores.exigirIp(ip);
         if (ruta && !ruta.ruta.sesion) return await operadorSinSesion[claveRuta(ruta.ruta)](pet);
         const op = await app.operadores.sesion(readCookie(req, COOKIE_OP));

@@ -24,6 +24,12 @@ if (existsSync(dest)) {
   console.error(`Ya existe ${dest}`);
   process.exit(1);
 }
+const COOKIE_GENERICO = 'sessionCookieName("generico")';
+const middleware = readFileSync(path.join(src, "middleware.ts"), "utf8");
+if (!middleware.includes(COOKIE_GENERICO)) {
+  console.error(`No encontré ${COOKIE_GENERICO} en ${path.join(src, "middleware.ts")}`);
+  process.exit(1);
+}
 const skip = new Set(["node_modules", ".next", ".data", "next-env.d.ts", "tsconfig.tsbuildinfo"]);
 cpSync(src, dest, { recursive: true, filter: (p) => !skip.has(path.basename(p)) });
 
@@ -33,6 +39,10 @@ pkg.name = `capausuario_nicho_${nombre}`;
 pkg.scripts.dev = `next dev -p ${puerto}`;
 pkg.scripts.start = `next start -p ${puerto}`;
 writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+
+// La cookie de sesión del middleware debe coincidir con `pack.id` del nicho nuevo (cada SaaS tiene la suya).
+// El montaje de @capabase/estructura (rutas comunes, marco, matcher y destino /entrar) llega con la copia del genérico.
+writeFileSync(path.join(dest, "middleware.ts"), middleware.replaceAll(COOKIE_GENERICO, `sessionCookieName("${nombre}")`));
 
 writeFileSync(
   path.join(dest, "lib", "pack.ts"),

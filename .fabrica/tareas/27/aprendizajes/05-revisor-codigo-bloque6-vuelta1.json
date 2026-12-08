@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T06:20:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Dos new Date() independientes en la misma funcion que mezcla uso del mes y mes siguiente",
+      "firma": "calidad/reloj-duplicado-en-funcion",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/plataforma/cuenta.ts", "extracto": "function franjaCuota(usados: number, limites: Cuenta[\"limites\"], ahora: Date = new Date())" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Marcado de fila de aviso y handlers de contenedor duplicados entre campana y pagina",
+      "firma": "reutilizacion/fila-aviso-duplicada",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "extracto": "const contenido = (" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

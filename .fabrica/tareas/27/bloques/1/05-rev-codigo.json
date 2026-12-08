@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/app/page.tsx",
+      "linea": 1,
+      "detalle": "Las portadas de los dos nichos pierden los formularios de ingreso y /entrar, /crear-cuenta responden 404 (stubs con notFound()) hasta que RF-36 construya las pantallas. Lo piden RF-35 C15/C16, pero entre bloques la rama no deja entrar a nadie.",
+      "sugerencia": "Sin cambio de código: el bloque 2 (RF-36) debe cerrar este hueco antes del PR final de la tanda; que el aprobador lo anote como pendiente de integración (INT-1)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/package.json",
+      "linea": 34,
+      "detalle": "@types/node ^26.6.10 en el paquete mientras los nichos usan ^20; el gate ya avisa de pares no resueltos con vitest. Fuera del tope pedido por la spec, solo deuda de coherencia.",
+      "sugerencia": "Alinear @types/node con el de los nichos (o dejarlo igual y registrar la razón) en un bloque posterior."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/nuevo-nicho.mjs",
+      "linea": 43,
+      "detalle": "El comentario dice que el montaje llega con la copia del genérico: es cierto, pero el script sigue sin tocar el railway.json (ya anotado como fuera de alcance por el constructor).",
+      "sugerencia": "Ninguna acción ahora; seguir en la nota de FA-128 para RF-35 §8."
+    }
+  ]
+}

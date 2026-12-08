@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Supuestos de firma", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "seccion": "ListaError, useCarga", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/lib/formato.ts", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "pack, plans, trialDays", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/paquete.test.ts", "seccion": "RF-34 · C18–C21", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Bajo `// @vitest-environment jsdom`, `new URL(\"./x\", import.meta.url)` usa el URL global de jsdom y da un `http:`; `readFileSync` lo rechaza con «The URL must be of scheme file».",
+      "sintoma": "src/rutas/precios.test.tsx › C19: TypeError: The URL must be of scheme file, en la lectura del archivo, después de que las aserciones de pantalla pasaron.",
+      "causa_raiz": "En jsdom el URL global no es el de Node: con base file:///… la ruta relativa sale con protocolo http:.",
+      "solucion": "No se tocó el test (candado): se midió con una prueba temporal ya borrada y se propuso `path.resolve(__dirname, …)` en «Tests que creo mal».",
+      "prevencion": "En una prueba jsdom que lee archivos, usar `path.resolve(__dirname, …)` (como src/plataforma/codigo-qr.test.tsx) o `URL` de `node:url`.",
+      "firma": "tests/jsdom-url-import-meta",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/publico/zz-diagnostico.test.ts (temporal, borrada)", "extracto": "Received: \"file:///home/user/SASS/capa_estructura_sass/src/publico/zz-diagnostico.test.ts | http:\"" },
+        { "ruta": "capa_estructura_sass/src/rutas/precios.test.tsx", "linea": 38 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"new URL(.*import.meta.url)\" en tests con `@vitest-environment jsdom`",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un grep de rubro de una spec sin --exclude de los tests encuentra las palabras en el nombre del caso del propio test (p. ej. «enlaces legales»).",
+      "sintoma": "C21, segundo comando: imprime src/publico/precios.test.tsx:165 y :179 aunque el código del bloque esté limpio.",
+      "causa_raiz": "El primer grep de C21 excluye *.test.tsx y el segundo no; el probador nombró el caso con la palabra vetada.",
+      "solucion": "Anotado en «Tests que creo mal»: correrlo con --exclude='*.test.tsx' o renombrar el caso.",
+      "prevencion": "Un criterio grep sobre una carpeta con tests lleva el mismo --exclude en todos sus comandos; el nombre de un caso no usa la palabra que el grep veta.",
+      "firma": "spec/grep-criterio-sin-exclude-tests",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rniE \"…\\blegal…\" capa_estructura_sass/src/publico capa_estructura_sass/src/rutas/precios.tsx", "extracto": "capa_estructura_sass/src/publico/precios.test.tsx:165:  it(\"C8 · cabecera y pie sin enlaces legales\", …" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: antes de escribir el error con «Reintentar» y la carga del contenedor se buscó en src/comun/ y se reutilizaron ListaError y useCarga en vez de una tercera copia.",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx" },
+        { "ruta": "capa_estructura_sass/src/publico/pagina-precios.tsx", "linea": 9 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: se midió que api.plans, api.trialDays, correoSoporte, formatoCLP y formatoNumero ya existían antes de tocar client.ts o formato.ts; no se tocaron.",
+      "firma": "metodo/premisa-medida-antes-de-construir",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 251 },
+        { "ruta": "capa_estructura_sass/src/lib/formato.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: el guardia bloqueó copiar el test del candado a un temporal con sed; no se rodeó y la propuesta quedó en el informe.",
+      "firma": "factory/candado-no-se-rodea",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "sed … src/rutas/precios.test.tsx > scratchpad/zz-c19.test.tsx", "extracto": "Bloqueado por el candado del constructor: es un test de la etapa 2 (bajo candado)." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

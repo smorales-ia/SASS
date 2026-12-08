@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T04:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Supuestos de los tests", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/3/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/configuracion/components/estructura/configuracion", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/montaje.test.ts", "seccion": "C5", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 tabla «Textos de avisos»", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125 e INT-1 · P3: antes de adaptar la v0 de configuración se leyó src/comun/ (bloque 2) y el SDK. useAccion, BotonAccion, MensajeError, Campo, CampoPassword, MINIMO_PASSWORD, correoValido, etiquetaRol y descripcionRol se importan; resendVerification ya existía en client.ts y no se duplicó.",
+      "firma": "proyecto/piezas-comunes-desde-src-comun",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run (capa_estructura_sass)", "extracto": "Test Files 17 passed · Tests 102 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Al llenar un módulo que dejó un bloque anterior, sus pruebas siguen mirando el texto del archivo. montaje.test.ts (RF-35 · C5) exige la cadena «export default» en cada src/rutas/*.tsx: un re-export `export { X as default } from …` es equivalente para el código pero rompe esa prueba. Se usó `import { X } …; export default X;`.",
+      "sintoma": "montaje.test.ts › C5 falló con «configuracion-perfil: export default: expected false to be true» en los dos nichos.",
+      "causa_raiz": "La prueba del bloque 1 lee el módulo como texto con /export\\s+default\\b/.",
+      "solucion": "Importar con nombre y exportar `export default X;`.",
+      "prevencion": "Antes de reescribir un archivo de un bloque cerrado, buscar con Grep qué pruebas lo leen como texto (rutas, regex) y correr también las suites de los nichos.",
+      "firma": "proyecto/rutas-paquete-export-default-literal",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run (capausuario_nicho_generico)", "extracto": "Test Files 3 passed · Tests 11 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Testing Library getByText falla con varias coincidencias: un <caption class=\"sr-only\"> con el mismo texto que el título de la tarjeta («Invitaciones pendientes») duplica el texto. Con tabla y lista móvil dibujadas a la vez, el nombre accesible va en aria-label (atributo, no texto). Igual con role=\"status\": la carga de una pantalla debe tener un solo estado anunciado si la prueba usa findByRole(\"status\").",
+      "sintoma": "Riesgo detectado al leer C15 y C22 contra la v0 antes de construir.",
+      "causa_raiz": "La v0 repite textos en sr-only y dibuja un ListaCargando por bloque.",
+      "solucion": "aria-label en las tablas y una sola carga combinada por pantalla.",
+      "prevencion": "Revisar cada getByText/getByRole sin «All» contra los textos sr-only y los roles repetidos del marcado de la v0.",
+      "firma": "plataforma/testing-library-texto-unico-sr-only",
+      "alcance": "plataforma:testing-library",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/contenedores/configuracion/pagina-equipo.test.tsx", "extracto": "Tests 8 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todos los archivos se escribieron con Write o Edit; los dos borrados de la §4 (profile-tab.tsx, team-tab.tsx) con git rm, sin sed ni heredoc.",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "D  capausuario_nicho_generico/components/app/settings/profile-tab.tsx" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

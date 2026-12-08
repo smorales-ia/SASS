@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOutIcon, MenuIcon, SettingsIcon, ShieldCheckIcon } from "lucide-react";
+import { CampanaAvisos } from "@capabase/estructura/marco";
 import { BrandLogo } from "@/components/app/brand-logo";
 import { useSession } from "@/components/app/session-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -110,6 +111,7 @@ export function TopNav() {
             <ShieldCheckIcon className="size-3.5 text-success" aria-hidden />
             No entrenamos modelos con tus datos
           </span>
+          <CampanaAvisos />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label={`Cuenta de ${user.name}`}>

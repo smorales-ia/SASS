@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T13:00:00Z",
+  "paso": "pruebas-bloque-1-vuelta-2",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-manual.test.ts", "seccion": "C7", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C10", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un test de «sin efectos» que antes hace un ingreso de soporte debe limpiar los mocks de correo después del ingreso, porque ese ingreso envía un aviso propio.",
+      "causa_raiz": "Se afirmó que no hubo correos sin descontar el correo del impersonate (RF-17).",
+      "prevencion": "Llamar mockClear tras cualquier paso previo que emita efectos y antes de lo que se mide.",
+      "firma": "proyecto/sin-efectos-tras-impersonate",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 36 passed (36) · Tests 510 passed (510)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

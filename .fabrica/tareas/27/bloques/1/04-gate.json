@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "b0f9ab342bd8776de2e4afc3aa0161764fc9f21a",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (package.json y pnpm-lock.yaml cambiaron frente a dev; se instaló sin error)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico: sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en los nichos: 0 errores, 0 avisos" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capausuario_nicho_generico 10/10 · capausuario_nicho_juridico 14/14 (capa_estructura_sass y capabase_core, sin salida de error)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pasan, 0 fallan, 26 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); los avisos no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "113 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build de capausuario_nicho_generico y capausuario_nicho_juridico: Done, sin error" }
+  ],
+  "fecha": "2026-12-07T01:07:15Z"
+}

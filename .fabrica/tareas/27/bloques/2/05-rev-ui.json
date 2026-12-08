@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/comun/piezas.tsx",
+      "linea": 24,
+      "detalle": "Botones y campos usan h-10 (40 px) y el boton de ver contrasena w-10. La skill stack-app no marca ninguna interfaz como de telefono, por eso no sube de baja. Sin fotos de capturas en esta vuelta. Los cambios de la vuelta 2 (opcion mantenerTrasExito en use-accion.ts y su uso en tres formularios) no tocan aspecto: el boton sigue deshabilitado con su gerundio y aria-busy, sin nada nuevo que revisar.",
+      "sugerencia": "Si las pantallas de acceso se declaran de telefono, subir a h-11 (44 px)."
+    }
+  ]
+}

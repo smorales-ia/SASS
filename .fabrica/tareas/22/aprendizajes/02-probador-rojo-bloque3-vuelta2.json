@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T17:30:00Z",
+  "paso": "pruebas-bloque-3-vuelta-2",
+  "lecturas": { "archivos": [ { "ruta": "capabase_core/test/historial-cobros.test.ts", "seccion": "C7", "util": "si" } ], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Decodificar un cuerpo JSON con tildes como latin1 rompe la igualdad exacta con el texto canonico; usar utf8.",
+      "causa_raiz": "El handler responde application/json con charset utf-8 y el test leia el buffer como latin1.",
+      "prevencion": "En tests que comparan cuerpos con tildes, decodificar con utf8 o res.text().",
+      "firma": "test/decodificacion-latin1-en-cuerpo-utf8",
+      "alcance": "plataforma:vitest",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/historial-cobros.test.ts", "extracto": "Tests 9 passed (9)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

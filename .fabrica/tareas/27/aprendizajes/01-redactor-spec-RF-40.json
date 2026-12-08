@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-40", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cuenta.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "formatMonthLong, santiagoMonth", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/avisos/components/estructura/avisos/franja-cuenta.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/avisos/lib/mock.ts", "seccion": "franjas de ejemplo", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "seccion": "C15, C17, C18-C20", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "S1, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "seccion": "§4", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "seccion": "§4", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "seccion": "§3 NO, C31, C32, §7", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué etiqueta lleva la acción de la franja pago_pendiente si «Actualizar medio de pago» queda fuera?",
+        "donde_busco": ["issue.md §Respuestas RF-39 · P2", "capabase_core/src/plataforma/cuenta.ts:46", ".fabrica/tareas/27/01-spec-RF-39.md §7"],
+        "respuesta_hallada_en": "En ninguna parte: la spec deja el texto del núcleo y lo pregunta sin bloqueo (§7 P1)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La franja pago_pendiente del núcleo dice «Actualizar medio de pago» y enlaza a Plan, pero la Respuesta RF-39 · P2 deja esa función fuera y Plan no tendrá el botón",
+      "sintoma": "La etiqueta promete una acción que la pantalla de destino no ofrece en esta tanda.",
+      "causa_raiz": "La respuesta fija qué dice la franja («qué pasó») y a dónde lleva (Plan), no la etiqueta del enlace.",
+      "solucion": "La spec no cambia el texto del núcleo (§3 NO) y deja la pregunta sin bloqueo (§7 P1).",
+      "firma": "spec/franja-pago-pendiente-etiqueta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-40", "RF-39", "RF-11"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/cuenta.ts", "linea": 46, "extracto": "accion: { etiqueta: \"Actualizar medio de pago\", href: PANTALLA_PLAN }" },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 40 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec RF-40 sigue sin los textos de la franja de cuota (80 % y 100 %) ni la regla «sin cuota con la cuenta suspendida» que fijó la Respuesta RF-40 · P1",
+      "sintoma": "La regla vive solo en issue.md §Respuestas y en la spec de la tarea; la Spec dice «cuota ≥ 80 %» sin excepciones.",
+      "causa_raiz": "Las respuestas de una tanda deciden producto y la tarea no edita docs/_md/.",
+      "solucion": "La spec construye con la respuesta (C1-C3, C17); queda para que el responsable sume la regla a la Spec en un cambio propio.",
+      "firma": "spec/respuesta-sin-llevar-a-la-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-40", "RF-11", "RF-12"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 141 },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 42 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "«Al 100 %» de la franja de cuota se leyó como uso ≥ límite, el mismo borde en que el núcleo deja de crear trabajos",
+      "solucion": "S2 de la spec, con la fuente plataforma/limites.ts:51; C2 (c) lo prueba con 35 de 30.",
+      "firma": "spec/cuota-100-es-mayor-o-igual",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-12", "RF-40"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/limites.ts", "linea": 51, "extracto": "if ((await trabajosDelMes(deps.store, orgId)) >= n) {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

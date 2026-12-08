@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { ChevronDown, LogOut, Menu, Settings } from "lucide-react";
+import { CampanaAvisos } from "@capabase/estructura/marco";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +60,7 @@ export function AppHeader() {
       </div>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <ThemeToggle />
+        <CampanaAvisos />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="gap-2 px-2" aria-label={`Menú de ${user.name}`}>

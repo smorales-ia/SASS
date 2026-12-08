@@ -1,0 +1,665 @@
+{
+  "id": "22",
+  "titulo": "Tanda: capa estructural B · cobro, tareas y bienvenida",
+  "rama": "fabrica/22-capa-estructural-b-cobro",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-05T22:55:02.241Z",
+      "sesion": "cse_019NUukAPq2W66AbDaAZnUeW"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T22:56:26.884Z",
+      "sesion": "cse_019NUukAPq2W66AbDaAZnUeW"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-05T23:23:00.797Z",
+      "sesion": "cse_019NUukAPq2W66AbDaAZnUeW"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-06T00:54:00.164Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (6 bloques)",
+      "fecha": "2026-12-06T03:10:09.716Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/6 «proveedor, contrato y facturación»: empieza",
+      "fecha": "2026-12-06T03:10:09.722Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T03:20:28.630Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T03:33:10.721Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T03:41:26.143Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-06T03:41:26.270Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-06T03:42:55.304Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T03:46:39.737Z",
+      "sesion": "cse_019NUukAVemxYh4CSKi1rbfH"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "retomada",
+      "fecha": "2026-12-06T15:52:55.124Z",
+      "sesion": "cse_012gisQPeQt5ZjdQ84giBdh4"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "en espera: relevo de sesión: la factory pasó a la cuenta Pro y la sesión de la cuenta anterior quedó cortada",
+      "fecha": "2026-12-06T15:58:01.901Z"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2026-12-06T15:58:35.201Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-06T16:06:37.050Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-06T16:12:56.407Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T16:14:10.899Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/6 «Mercado Pago»: empieza",
+      "fecha": "2026-12-06T16:14:10.914Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T16:18:35.410Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T16:25:00.947Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-06T16:31:44.537Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-06T16:38:18.338Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-06T16:39:33.191Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T16:41:41.981Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-06T16:48:53.708Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-06T16:53:05.052Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T16:53:53.078Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/6 «historial, morosidad y cambios»: empieza",
+      "fecha": "2026-12-06T16:53:53.095Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T17:01:32.023Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T17:14:12.018Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T17:22:06.260Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-06T17:22:08.532Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-06T17:23:35.740Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T17:26:22.733Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-06T17:33:54.770Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-06T17:41:14.983Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T17:42:21.465Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/6 «tareas programadas»: empieza",
+      "fecha": "2026-12-06T17:42:21.479Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/6 «tareas programadas»",
+      "fecha": "2026-12-06T17:42:29.027Z",
+      "sesion": "cse_012gisQM5QxgCDmy28rnkhKZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-06T17:52:59.073Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T17:57:28.477Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T18:05:03.762Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-06T18:14:14.658Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-06T18:19:27.874Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T18:20:57.300Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/6 «bienvenida»: empieza",
+      "fecha": "2026-12-06T18:20:57.312Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T18:29:21.794Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T18:37:42.940Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T18:46:04.487Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-06T18:46:04.543Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-06T18:47:43.699Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T18:51:55.767Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-06T19:01:00.553Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-06T19:06:12.851Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T19:07:32.669Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/6 «integración»: empieza",
+      "fecha": "2026-12-06T19:07:32.686Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-06T19:15:49.507Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T19:18:45.766Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-06T19:27:20.367Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-06T19:31:20.996Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-06T19:32:45.779Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-06T19:32:45.791Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-12-06T19:32:59.478Z",
+      "sesion": "cse_012gisQNAYoJbJMpct31W44T"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "reanudada",
+      "fecha": "2026-12-06T19:53:09.357Z",
+      "sesion": "cse_012gisQPdQc143F8LGPcbYGh"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-06T19:55:48.499Z",
+      "sesion": "cse_012gisQPdQc143F8LGPcbYGh"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "en espera: relevo de sesión: la sesión de la auditoría se cortó por el límite de uso de la cuenta (17:04); sigue la auditoría",
+      "fecha": "2026-12-06T21:29:00.088Z",
+      "sesion": "cse_012gisQNuYgAYmoxRjJJyxyZ"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "reanudada",
+      "fecha": "2026-12-06T21:31:41.532Z",
+      "sesion": "cse_012gisQMHn6jjtT8o42HZ1RR"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-06T21:44:42.777Z",
+      "sesion": "cse_012gisQMHn6jjtT8o42HZ1RR"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/23",
+      "fecha": "2026-12-06T21:48:16.516Z",
+      "sesion": "cse_012gisQMHn6jjtT8o42HZ1RR"
+    }
+  ],
+  "tanda": {
+    "fase": "cerrada",
+    "rfs": [
+      "RF-18",
+      "RF-19",
+      "RF-20",
+      "RF-21",
+      "RF-22",
+      "RF-23",
+      "RF-24",
+      "RF-28",
+      "RF-31",
+      "RF-32",
+      "RF-33",
+      "INT-1"
+    ],
+    "bloque_actual": 6,
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "proveedor, contrato y facturación",
+        "rfs": [
+          "RF-18",
+          "RF-19",
+          "RF-20"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "6f470af3e3dc143424aa4a9fbe3ce2e631e01b6b",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/contratar.ts",
+          "capabase_core/src/cobro/contrato.test-kit.ts",
+          "capabase_core/src/cobro/manual.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/cuentas/facturacion.ts",
+          "capabase_core/src/cuentas/invitaciones.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/acciones.ts",
+          "capabase_core/src/plataforma/cobros.ts",
+          "capabase_core/src/plataforma/limites.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/src/util/chile.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-contratar.ts",
+          "capabase_core/test/aislamiento/casos-facturacion.ts",
+          "capabase_core/test/cobro-contrato.test.ts",
+          "capabase_core/test/cobro-manual.test.ts",
+          "capabase_core/test/cobro-proveedor.test.ts",
+          "capabase_core/test/consola-acciones.test.ts",
+          "capabase_core/test/facturacion.test.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts"
+        ]
+      },
+      {
+        "k": 2,
+        "nombre": "Mercado Pago",
+        "rfs": [
+          "RF-21"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "c24d49fb63192e15012494642fede022dd86f44a",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/cobro/contratar.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/test/cobro-mercadopago.test.ts"
+        ]
+      },
+      {
+        "k": 3,
+        "nombre": "historial, morosidad y cambios",
+        "rfs": [
+          "RF-22",
+          "RF-23",
+          "RF-24"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "47c9b84f240f7dda5e231e85c6f7671434ada942",
+        "archivos": [
+          ".claude/agents/bibliotecario.md",
+          ".claude/hooks/CLAUDE.md",
+          ".claude/hooks/guardia-comandos.check.mjs",
+          ".claude/hooks/guardia-comandos.mjs",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/cambios.ts",
+          "capabase_core/src/cobro/emisor-dte.ts",
+          "capabase_core/src/cobro/historial.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/morosidad.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/acciones.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/plataforma/limites.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/server.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-cambios-plan.ts",
+          "capabase_core/test/aislamiento/casos-historial-cobros.ts",
+          "capabase_core/test/cobro-cambios.test.ts",
+          "capabase_core/test/cobro-morosidad.test.ts",
+          "capabase_core/test/historial-cobros.test.ts",
+          "docs/brain/puesta-en-marcha.md",
+          "scripts/fabrica/carril-registro.check.mjs",
+          "scripts/fabrica/carril-registro.mjs",
+          "scripts/fabrica/config.mjs",
+          "scripts/fabrica/crear-issues.check.mjs",
+          "scripts/fabrica/crear-issues.mjs",
+          "scripts/fabrica/entradas.mjs",
+          "scripts/fabrica/estado-en-fuente.check.mjs",
+          "scripts/fabrica/frenos.mjs",
+          "scripts/fabrica/issues-pedidos.mjs",
+          "scripts/fabrica/parte-diario.mjs",
+          "scripts/fabrica/proyecto-minimo.mjs",
+          "scripts/fabrica/recoger.check.mjs",
+          "scripts/fabrica/recoger.mjs",
+          "scripts/fabrica/recolectar-senales.mjs",
+          "scripts/fabrica/respuestas-fabrica.check.mjs",
+          "scripts/fabrica/respuestas-fabrica.mjs",
+          "scripts/fabrica/sembrar-registro.mjs",
+          "scripts/fabrica/vuelta-fabrica.check.mjs"
+        ]
+      },
+      {
+        "k": 4,
+        "nombre": "tareas programadas",
+        "rfs": [
+          "RF-28"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "227dedb96847288cbd24e06a7a0143ac7a320190",
+        "archivos": [
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/intentos.ts",
+          "capabase_core/src/auth/sesiones.ts",
+          "capabase_core/src/auth/tokens.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/operadores.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/tareas/cuota.ts",
+          "capabase_core/src/tareas/limpieza.ts",
+          "capabase_core/src/tareas/prueba.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/tareas.test.ts"
+        ]
+      },
+      {
+        "k": 5,
+        "nombre": "bienvenida",
+        "rfs": [
+          "RF-31",
+          "RF-32",
+          "RF-33"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "2facfebc7970abcbc5d68f6215c6a954c5d5b2da",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/avisos.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/bienvenida/estado.ts",
+          "capabase_core/src/bienvenida/muestra.ts",
+          "capabase_core/src/bienvenida/secuencia.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-bienvenida.ts",
+          "capabase_core/test/aislamiento/casos-muestra.ts",
+          "capabase_core/test/bienvenida-secuencia.test.ts",
+          "capabase_core/test/bienvenida.test.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/muestra.test.ts",
+          "capabase_core/test/verificacion.test.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/tests/muestra.test.ts"
+        ]
+      },
+      {
+        "k": 6,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "97cd9cbc524fd56c091da9c5bc12eb99af541db1",
+        "archivos": [
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/cobro/contratar.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/test/integracion-bienvenida.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts"
+        ]
+      }
+    ]
+  },
+  "issue_huella": "98d199de8ad48646"
+}

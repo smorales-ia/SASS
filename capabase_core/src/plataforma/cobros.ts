@@ -60,7 +60,8 @@ export class CobrosPlataforma {
 
   /**
    * Pago manual `{ monto, fecha, medio, periodo }` de una empresa que ya se comprobó: un cobro `pagado` de proveedor
-   * `manual`, registrado por el operador. Un campo inválido → 400 sin escribir. No cambia la suscripción (RF-20, tanda B).
+   * `manual`, registrado por el operador. Un campo inválido → 400 sin escribir. La suscripción la cambia después la acción
+   * de la consola, que aplica este cobro como pago confirmado (`cobro/aplicar.ts`, RF-20).
    */
   async registrarPago(op: Pick<OperadorPublico, "id">, orgId: string, input: Record<string, unknown>): Promise<Cobro> {
     const monto = typeof input.monto === "string" ? input.monto : "";

@@ -1,0 +1,741 @@
+/**
+ * RF-21 · adaptador de cobro Mercado Pago (`capabase_core/src/cobro/mercadopago.ts`): suscripción con pago pendiente,
+ * firma de la notificación, consulta al proveedor y batería de contrato. Datos inventados (RO-86). Nada de red: `fetch`
+ * es un doble (`vi.stubGlobal`), el correo es un doble y la base es un MemoryStore. C13 y la parte de C26 que cuenta
+ * texto leen el archivo fuente; sus comandos están en 02-pruebas.md.
+ *
+ * Forma de `POR_CONFIRMAR_MP` que fija esta prueba (la Spec solo dice qué trae; el adaptador la lee y nada más):
+ *   campoEnlacePago          "init_point"
+ *   registroNotificacion     texto: cómo se registra la URL de notificación
+ *   parametroVuelta          nombre del parámetro de la vuelta con el id de la suscripción
+ *   consultaCobro            ruta con `{id}`: GET del cobro autorizado
+ *   busquedaCobros           ruta con `{id}` (id de la suscripción): GET de la búsqueda de cobros autorizados
+ *   campoCobro               { estado, importe, fecha, suscripcion } (nombres de campo del cobro; el id es `id`)
+ *   estadoCobro              { pagado, rechazado, enProceso }
+ *   estadoSuscripcionCancelada
+ *   unidadTs                 texto: unidad de `ts` de la firma
+ * Formas de respuesta que simula: cobro = objeto plano con esos campos; búsquedas = `{ results: [...] }`;
+ * suscripción = `{ id, status, external_reference }`; importe = número JSON.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
+import { inspect } from "node:util";
+import os from "node:os";
+import path from "node:path";
+import { promises as fs, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } from "../src/server";
+import type { Correo } from "../src/avisos/correo";
+import { hashPassword } from "../src/auth/auth";
+import { HttpError } from "../src/util/misc";
+import type { Org, Pack, Plan, Suscripcion } from "../src/types";
+import { cobroFromEnv, type EventoCobro, type NotificacionCobro, type ProveedorCobro } from "../src/cobro/proveedor";
+import { probarContrato } from "../src/cobro/contrato.test-kit";
+import { entrarComoOperador } from "./ayudantes/operador";
+
+type Env = Record<string, string | undefined>;
+type Reg = Record<string, any>;
+type Ent = { id: string } & Record<string, any>;
+type Handlers = ReturnType<typeof createHandlers>;
+
+interface Tabla {
+  campoEnlacePago: string;
+  registroNotificacion: string;
+  parametroVuelta: string;
+  consultaCobro: string;
+  busquedaCobros: string;
+  campoCobro: { estado: string; importe: string; fecha: string; suscripcion: string };
+  estadoCobro: { pagado: string; rechazado: string; enProceso: string };
+  estadoSuscripcionCancelada: string;
+  unidadTs: string;
+}
+interface ModuloMP {
+  mercadoPagoFromEnv: (env: Env, o: { producto: string }) => ProveedorCobro | null;
+  POR_CONFIRMAR_MP: Tabla;
+}
+
+// El módulo lo crea esta tarea: se importa al usarlo, así cada caso mide su comportamiento y no solo la existencia del archivo.
+const RUTA_MP = fileURLToPath(new URL("../src/cobro/mercadopago", import.meta.url));
+const cargar = async () => (await import(/* @vite-ignore */ RUTA_MP)) as ModuloMP;
+const tabla = async () => (await cargar()).POR_CONFIRMAR_MP;
+const cobroDeEnv = cobroFromEnv as (env: Env, o?: { producto: string }) => ProveedorCobro;
+
+const T = Date.parse("2026-12-05T15:00:00.000Z");
+const IP = "203.0.113.7";
+const BASE = "https://mp.ejemplo.test";
+const TOKEN = "token-falso-de-prueba";
+const SECRETO = "secreto-falso-de-prueba";
+const LINK = "https://mp.ejemplo.test/pagar/pre-1";
+const FECHA_PAGO = "2026-12-05T15:00:00Z";
+const GENERICO = "Algo no salió bien. Inténtalo de nuevo en unos segundos.";
+const YA_CONTRATADO = "Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar plan.";
+const ENV: Env = { MP_ACCESS_TOKEN: TOKEN, MP_WEBHOOK_SECRET: SECRETO, MP_API_URL: BASE, CAPABASE_APP_URL: "https://app.ejemplo.test", CAPABASE_COBRO: "mercadopago" };
+const PRODUCTO = "Producto Prueba";
+
+const pack: Pack = {
+  id: "demo",
+  name: "Demo",
+  branding: { productName: PRODUCTO, jobNoun: { singular: "documento", plural: "documentos" } },
+  documentTypes: [],
+  fields: [],
+  templates: [{ id: "t", name: "T", description: "", category: "", mode: "dynamic", review: "optional" }],
+};
+
+const PERFIL = { razonSocial: "Empresa Prueba SpA", rut: "11.111.111-1", giro: "Servicios de prueba", direccion: "Calle Falsa 123", comuna: "Providencia", correoFacturacion: "facturas@ejemplo.test" };
+const ORG = { id: "org_prueba", name: "Empresa Prueba", packId: "demo", settings: { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 }, createdAt: "2026-12-01T12:00:00.000Z", perfilFacturacion: PERFIL } as unknown as Org;
+const plan = (id: string, nombre: string, precio: string): Plan => ({ id, nombre, descripcion: "", precioMensual: precio, limites: { trabajosMes: 30, miembros: 3 }, visible: true, orden: 1 });
+const PROFESIONAL = plan("profesional", "Profesional", "29900");
+const SUS: Suscripcion = { id: "sus_org_prueba", orgId: "org_prueba", planId: "inicial", estado: "activa", pruebaHasta: "2026-12-30T00:00:00.000Z", periodoInicio: "2026-12-01T12:00:00.000Z", periodoFin: "2026-12-30T00:00:00.000Z" };
+
+// ───────────── el doble de `fetch` ─────────────
+interface Llamada {
+  metodo: string;
+  url: string;
+  init: RequestInit;
+  cuerpo?: any;
+}
+type Ruta = () => Response | Promise<Response>;
+const ok = (cuerpo: unknown, status = 200): Ruta => () => new Response(JSON.stringify(cuerpo), { status, headers: { "content-type": "application/json" } });
+const U = (p: string) => `${BASE}${p}`;
+
+/** Instala el doble: una respuesta por «MÉTODO url»; lo que no está responde 404 (o `porDefecto`). Anota cada llamada. */
+function simular(rutas: Record<string, Ruta>, porDefecto?: Ruta) {
+  const llamadas: Llamada[] = [];
+  const fn = vi.fn(async (entrada: unknown, init: RequestInit = {}) => {
+    const url = String(entrada);
+    const metodo = (init.method ?? "GET").toUpperCase();
+    llamadas.push({ metodo, url, init, cuerpo: typeof init.body === "string" ? JSON.parse(init.body) : undefined });
+    const r = rutas[`${metodo} ${url}`] ?? porDefecto;
+    return r ? r() : new Response("{}", { status: 404 });
+  });
+  vi.stubGlobal("fetch", fn);
+  return { fn, llamadas, rutas };
+}
+
+const urlCobro = (t: Tabla, id: string) => U(t.consultaCobro.replace("{id}", id));
+const urlBusquedaCobros = (t: Tabla, id: string) => U(t.busquedaCobros.replace("{id}", id));
+const urlBusquedaSus = (orgId: string) => U(`/preapproval/search?external_reference=${orgId}`);
+const PRE = (orgId: string, status = "authorized") => ({ id: "pre-1", status, external_reference: orgId });
+const cobroMP = (t: Tabla, id: string, estado: "pagado" | "rechazado" | "enProceso", monto = 29900, fecha = FECHA_PAGO) => ({
+  id,
+  [t.campoCobro.estado]: t.estadoCobro[estado],
+  [t.campoCobro.importe]: monto,
+  [t.campoCobro.fecha]: fecha,
+  [t.campoCobro.suscripcion]: "pre-1",
+});
+/** «Cobro MP X pagado (rechazado, en proceso) por M el F»: la consulta del cobro y la de su suscripción */
+function rutasCobro(t: Tabla, orgId: string, id: string, estado: "pagado" | "rechazado" | "enProceso", monto = 29900, fecha = FECHA_PAGO): Record<string, Ruta> {
+  return { [`GET ${urlCobro(t, id)}`]: ok(cobroMP(t, id, estado, monto, fecha)), [`GET ${U("/preapproval/pre-1")}`]: ok(PRE(orgId)) };
+}
+
+// ───────────── firma ─────────────
+const tsActual = () => Math.floor(T / 1000);
+function firmar(dataId: string, o: { ts?: number; secreto?: string; textoId?: string; req?: string } = {}): Record<string, string> {
+  const ts = o.ts ?? tsActual();
+  const req = o.req ?? "req-1";
+  const texto = `id:${o.textoId ?? dataId.toLowerCase()};request-id:${req};ts:${ts};`;
+  const v1 = createHmac("sha256", o.secreto ?? SECRETO).update(texto).digest("hex");
+  return { "x-signature": `ts=${ts},v1=${v1}`, "x-request-id": req };
+}
+const TIPO_PAGO = "subscription_authorized_payment";
+const notif = (dataId: string, tipo = TIPO_PAGO, cabeceras: Record<string, string> = firmar(dataId)): NotificacionCobro => ({ cabeceras, query: { "data.id": dataId, type: tipo }, cuerpo: "{}" });
+const sinFirmaValida = (c: Record<string, string>) => ({ ...c, "x-signature": c["x-signature"].replace(/.$/, (u) => (u === "0" ? "1" : "0")) });
+
+async function adaptador(env: Env = ENV): Promise<ProveedorCobro> {
+  const a = (await cargar()).mercadoPagoFromEnv(env, { producto: PRODUCTO });
+  if (!a) throw new Error("mercadoPagoFromEnv devolvió null con las variables completas");
+  return a;
+}
+async function errorDe(p: Promise<unknown>): Promise<any> {
+  try {
+    await p;
+  } catch (e) {
+    return e;
+  }
+  return undefined;
+}
+
+// ───────────── el motor y las llamadas HTTP ─────────────
+const dirs: string[] = [];
+const esperaReal = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const cookieDe = (res: Response) => (res.headers.get("set-cookie") ?? "").split(";")[0];
+
+async function llamar(h: Handlers, metodo: string, ruta: string, init: { cookie?: string; body?: unknown; raw?: string; cabeceras?: Record<string, string> } = {}) {
+  const [camino, consulta] = ruta.split("?");
+  const req = new Request(`http://localhost/api/${camino}${consulta ? `?${consulta}` : ""}`, {
+    method: metodo,
+    headers: {
+      "x-forwarded-for": IP,
+      ...(init.cookie ? { cookie: init.cookie } : {}),
+      ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(init.cabeceras ?? {}),
+    },
+    body: init.raw !== undefined ? init.raw : init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  return (h as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>)[metodo](req, { params: Promise.resolve({ path: camino.split("/") }) });
+}
+
+interface Mundo {
+  app: Capabase;
+  h: Handlers;
+  store: MemoryStore;
+  enviar: ReturnType<typeof vi.fn>;
+  A: { oid: string; uid: string; cookie: string };
+  B: { oid: string; uid: string };
+}
+/** «Motor MP» con «Empresa lista»; `env` pisa valores comunes (`undefined` los quita) */
+async function mundo(o: { estado?: Suscripcion["estado"]; suspendidaPor?: string; env?: Env } = {}): Promise<Mundo> {
+  for (const [k, v] of Object.entries({ ...ENV, ...(o.env ?? {}) })) vi.stubEnv(k, v ?? "");
+  vi.stubEnv("CAPABASE_OPERADOR_IPS", "");
+  vi.stubEnv("CAPABASE_DIAS_PRUEBA", "");
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cobro-mp-"));
+  dirs.push(dir);
+  const enviar = vi.fn(async (_m: unknown) => undefined);
+  const correo = { proveedor: "brevo", enviar } as unknown as Correo;
+  const store = new MemoryStore();
+  const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo } as never);
+  await app.whenReady();
+  const planes = store.collection<Ent>("planes");
+  await planes.update("inicial", (x) => void ((x.precioMensual = "19900"), (x.nombre = "Inicial")));
+  await planes.update("profesional", (x) => void ((x.precioMensual = "29900"), (x.nombre = "Profesional")));
+  await planes.update("empresa", (x) => void ((x.precioMensual = ""), (x.nombre = "Empresa")));
+  const h = createHandlers(app);
+  const reg = async (orgName: string, name: string, email: string) => {
+    const res = await llamar(h, "POST", "auth/register", { body: { orgName, name, email, password: "secreta123" } });
+    expect(res.status).toBe(201);
+    const j = await res.json();
+    await store.collection<Ent>("users").update(j.user.id, (u) => void (u.correoVerificado = true));
+    return { oid: j.org.id as string, uid: j.user.id as string, cookie: cookieDe(res) };
+  };
+  const A = await reg("Empresa Prueba", "Ana Prueba", "admin@prueba.test");
+  const B = await reg("Otra Empresa", "Beto Prueba", "admin@otra.test");
+  await store.collection<Ent>("orgs").update(A.oid, (x) => void (x.perfilFacturacion = { ...PERFIL }));
+  await store.collection<Ent>("users").insert({ id: "u_editor", orgId: A.oid, email: "editor@prueba.test", name: "Edu Editor", role: "editor", passwordHash: await hashPassword("secreta123"), correoVerificado: true, createdAt: new Date(T).toISOString() });
+  await store.paraEmpresa(A.oid).collection<Ent>("suscripciones").update(`sus_${A.oid}`, (s) => {
+    s.planId = "inicial";
+    s.estado = o.estado ?? "prueba";
+    if (o.suspendidaPor) s.suspendidaPor = o.suspendidaPor;
+  });
+  await esperaReal(60); // los correos del registro no son de esta prueba
+  enviar.mockClear();
+  return { app, h, store, enviar, A, B };
+}
+const subDe = async (w: Mundo, oid = w.A.oid) => (await w.store.paraEmpresa(oid).collection<Ent>("suscripciones").find())[0];
+const cobrosDe = (w: Mundo, oid: string) => w.store.paraEmpresa(oid).collection<Ent>("cobros").find();
+const eventosCobro = (w: Mundo) => w.store.collection<Ent>("eventos_cobro").find();
+const subscribe = (w: Mundo, planId: string, cookie = w.A.cookie) => llamar(w.h, "POST", "account/subscribe", { cookie, body: { planId } });
+const notificar = (w: Mundo, dataId: string, o: { cabeceras?: Record<string, string>; raw?: string } = {}) =>
+  llamar(w.h, "POST", `cobro/mercadopago/notificacion?data.id=${dataId}&type=${TIPO_PAGO}`, { cabeceras: o.cabeceras ?? firmar(dataId), raw: o.raw ?? "{}" });
+const silenciar = () => ({
+  error: vi.spyOn(console, "error").mockImplementation(() => undefined),
+  warn: vi.spyOn(console, "warn").mockImplementation(() => undefined),
+  info: vi.spyOn(console, "info").mockImplementation(() => undefined),
+  log: vi.spyOn(console, "log").mockImplementation(() => undefined),
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(T);
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  for (const d of dirs.splice(0)) await fs.rm(d, { recursive: true, force: true });
+});
+
+describe("RF-21 · adaptador de cobro Mercado Pago", () => {
+  it("C1 · contratar crea la suscripción con pago pendiente", async () => {
+    const sim = simular({ [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201) });
+    const a = await adaptador();
+    expect(a.id).toBe("mercadopago");
+    const r = await a.iniciar(ORG, PROFESIONAL);
+    expect(sim.fn).toHaveBeenCalledTimes(1);
+    const l = sim.llamadas[0];
+    expect(l.metodo).toBe("POST");
+    expect(l.url).toBe(U("/preapproval"));
+    const cab = new Headers(l.init.headers as HeadersInit);
+    expect(cab.get("authorization")).toBe(`Bearer ${TOKEN}`);
+    expect(cab.get("content-type")).toBe("application/json");
+    expect(Object.keys(l.cuerpo).sort()).toEqual(["auto_recurring", "back_url", "external_reference", "payer_email", "reason", "status"]);
+    expect(l.cuerpo).toEqual({
+      reason: "Producto Prueba · plan Profesional",
+      external_reference: "org_prueba",
+      payer_email: "facturas@ejemplo.test",
+      auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: 29900, currency_id: "CLP" },
+      back_url: "https://app.ejemplo.test/api/cobro/mercadopago/vuelta",
+      status: "pending",
+    });
+    expect(r).toEqual({ tipo: "redirigir", url: LINK });
+  });
+
+  it("C2 · subscribe con Mercado Pago redirige al enlace de pago", async () => {
+    const sim = simular({ [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201) });
+    const w = await mundo();
+    sim.llamadas.length = 0;
+    const res = await subscribe(w, "profesional");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ tipo: "redirigir", url: LINK });
+    expect(sim.llamadas).toHaveLength(1);
+    expect(sim.llamadas[0].metodo).toBe("POST");
+    expect(sim.llamadas[0].url).toBe(U("/preapproval"));
+    expect(sim.llamadas[0].cuerpo.reason).toBe("Producto Prueba · plan Profesional");
+    expect(await subDe(w)).toMatchObject({ planProximo: "profesional", planId: "inicial", estado: "prueba" });
+    expect(await cobrosDe(w, w.A.oid)).toEqual([]);
+  });
+
+  it("C3 · sin sus variables queda el cobro manual", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const casos: Env[] = [{ ...ENV, MP_WEBHOOK_SECRET: undefined }, { ...ENV, MP_ACCESS_TOKEN: undefined }, { ...ENV, CAPABASE_APP_URL: undefined }];
+    for (const env of casos) {
+      const sim = simular({});
+      expect((await cargar()).mercadoPagoFromEnv(env, { producto: PRODUCTO })).toBeNull();
+      const antes = warn.mock.calls.length;
+      const p = cobroDeEnv(env, { producto: PRODUCTO });
+      expect(p.id).toBe("manual");
+      expect(warn.mock.calls.length - antes).toBe(1);
+      const texto = String(warn.mock.calls[warn.mock.calls.length - 1][0]);
+      expect(texto).toContain("CAPABASE_COBRO");
+      expect(texto).toContain("manual");
+      expect(texto).not.toContain(TOKEN);
+      expect(texto).not.toContain(SECRETO);
+      const w = await mundo({ env });
+      const res = await subscribe(w, "profesional");
+      expect(res.status).toBe(200);
+      expect((await res.json()).tipo).toBe("instrucciones");
+      expect(sim.fn).not.toHaveBeenCalled();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("C4 · MP_API_URL por omisión y APP_URL sin barra final", async () => {
+    const defecto = "https://api.mercadopago.com";
+    const sim = simular({ [`POST ${defecto}/preapproval`]: ok({ id: "pre-1", init_point: LINK }, 201), [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201) });
+    const sinUrl = await adaptador({ ...ENV, MP_API_URL: undefined });
+    await sinUrl.iniciar(ORG, PROFESIONAL);
+    const vacia = await adaptador({ ...ENV, MP_API_URL: "" });
+    await vacia.iniciar(ORG, PROFESIONAL);
+    expect(sim.llamadas.map((l) => l.url)).toEqual([`${defecto}/preapproval`, `${defecto}/preapproval`]);
+    const conBarra = await adaptador({ ...ENV, CAPABASE_APP_URL: "https://app.ejemplo.test/" });
+    await conBarra.iniciar(ORG, PROFESIONAL);
+    expect(sim.llamadas[2].cuerpo.back_url).toBe("https://app.ejemplo.test/api/cobro/mercadopago/vuelta");
+  });
+
+  it("C5 · un plan sin precio no va a Mercado Pago", async () => {
+    const sim = simular({});
+    const w = await mundo();
+    const res = await subscribe(w, "empresa");
+    expect(res.status).toBe(200);
+    expect((await res.json()).tipo).toBe("instrucciones");
+    expect(sim.fn).not.toHaveBeenCalled();
+  });
+
+  it("C6 · una cuenta con plan contratado no contrata otra vez", async () => {
+    const sim = simular({});
+    const casos: Array<[string, Mundo]> = [
+      ["activa", await mundo({ estado: "activa" })],
+      ["pago_pendiente", await mundo({ estado: "pago_pendiente" })],
+    ];
+    const manual = await mundo({ estado: "activa", env: { CAPABASE_COBRO: "" } });
+    await entrarComoOperador(manual.app, manual.h, { email: "olga@prueba.test", nombre: "Olga Operadora", ip: IP });
+    await esperaReal(60);
+    manual.enviar.mockClear();
+    casos.push(["manual con operador", manual]);
+    for (const [nombre, w] of casos) {
+      const antes = structuredClone(await subDe(w));
+      const res = await subscribe(w, "profesional");
+      expect(res.status, nombre).toBe(409);
+      expect(await res.json(), nombre).toEqual({ error: YA_CONTRATADO });
+      expect(sim.fn, nombre).not.toHaveBeenCalled();
+      await esperaReal(60);
+      expect(w.enviar, nombre).not.toHaveBeenCalled();
+      expect(await subDe(w), nombre).toEqual(antes);
+    }
+  });
+
+  it("C7 · el 409 va después de rol, plan y datos de facturación", async () => {
+    const sim = simular({});
+    const w = await mundo({ estado: "activa" });
+    const login = await llamar(w.h, "POST", "auth/login", { body: { email: "editor@prueba.test", password: "secreta123" } });
+    expect(login.status).toBe(200);
+    const editor = await subscribe(w, "profesional", cookieDe(login));
+    expect(editor.status).toBe(403);
+    expect(await editor.json()).toEqual({ error: "Tu rol no permite esta acción" });
+    const sinPlan = await subscribe(w, "no_existe");
+    expect(sinPlan.status).toBe(400);
+    expect(await sinPlan.json()).toEqual({ error: "El plan no existe" });
+    await w.store.collection<Ent>("orgs").update(w.A.oid, (x) => void (x.perfilFacturacion = { ...PERFIL, rut: "" }));
+    const sinDatos = await subscribe(w, "profesional");
+    expect(sinDatos.status).toBe(400);
+    expect(await sinDatos.json()).toEqual({ error: "Completa los datos de facturación de tu empresa" });
+    expect(sim.fn).not.toHaveBeenCalled();
+    // gemelo de presencia: con los datos completos, el mismo pedido sí llega al 409
+    await w.store.collection<Ent>("orgs").update(w.A.oid, (x) => void (x.perfilFacturacion = { ...PERFIL }));
+    expect((await subscribe(w, "profesional")).status).toBe(409);
+  });
+
+  it("C8 · desde suspendida se vuelve a contratar", async () => {
+    simular({ [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201) });
+    const w = await mundo({ estado: "suspendida", suspendidaPor: "impago" });
+    const res = await subscribe(w, "profesional");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ tipo: "redirigir", url: LINK });
+  });
+
+  it("C9 · la vuelta consulta y nunca activa sola", async () => {
+    const t = await tabla();
+    const w = await mundo();
+    const sim = simular({ [`GET ${U("/preapproval/pre-1")}`]: ok(PRE(w.A.oid)) });
+    const destino = "https://app.ejemplo.test/configuracion/plan?pago=confirmando";
+    const con = await llamar(w.h, "GET", `cobro/mercadopago/vuelta?${t.parametroVuelta}=pre-1`);
+    const sin = await llamar(w.h, "GET", "cobro/mercadopago/vuelta");
+    for (const res of [con, sin]) {
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toBe(destino);
+    }
+    expect(sim.llamadas.map((l) => `${l.metodo} ${l.url}`)).toEqual([`GET ${U("/preapproval/pre-1")}`]);
+    expect((await subDe(w)).estado).toBe("prueba");
+    expect(await cobrosDe(w, w.A.oid)).toEqual([]);
+    expect(await eventosCobro(w)).toEqual([]);
+  });
+
+  it("C10 · firma inválida: 401 sin efectos", async () => {
+    const sim = simular({});
+    const w = await mundo();
+    const res = await notificar(w, "PAGO-ABC", { cabeceras: sinFirmaValida(firmar("PAGO-ABC")) });
+    expect(res.status).toBe(401);
+    expect(sim.fn).not.toHaveBeenCalled();
+    expect(await cobrosDe(w, w.A.oid)).toEqual([]);
+    expect(await eventosCobro(w)).toEqual([]);
+  });
+
+  it("C11 · ts viejo o datos de firma ausentes: 401", async () => {
+    const t = await tabla();
+    const sim = simular(rutasCobro(t, "org_prueba", "pago-abc", "enProceso"));
+    const a = await adaptador();
+    const { "x-signature": firma, "x-request-id": req } = firmar("pago-abc");
+    const sinQuery: NotificacionCobro = { cabeceras: firmar("pago-abc"), query: { type: TIPO_PAGO }, cuerpo: "{}" };
+    const rechazadas: Array<[string, NotificacionCobro]> = [
+      ["ts de hace 11 minutos", notif("pago-abc", TIPO_PAGO, firmar("pago-abc", { ts: tsActual() - 660 }))],
+      ["sin x-signature", notif("pago-abc", TIPO_PAGO, { "x-request-id": req })],
+      ["sin x-request-id", notif("pago-abc", TIPO_PAGO, { "x-signature": firma })],
+      ["sin data.id", sinQuery],
+    ];
+    for (const [nombre, n] of rechazadas) {
+      const e = await errorDe(a.procesarNotificacion(n));
+      expect(e, nombre).toBeInstanceOf(HttpError);
+      expect(e.status, nombre).toBe(401);
+    }
+    expect(sim.fn).not.toHaveBeenCalled();
+    // gemelo de presencia: 9 minutos es válido, consulta y no confirma nada
+    const eventos = await a.procesarNotificacion(notif("pago-abc", TIPO_PAGO, firmar("pago-abc", { ts: tsActual() - 540 })));
+    expect(sim.fn).toHaveBeenCalled();
+    expect(eventos).toEqual([]);
+  });
+
+  it("C12 · el id del texto firmado va en minúsculas", async () => {
+    const t = await tabla();
+    const sim = simular(rutasCobro(t, "org_prueba", "PAGO-ABC", "enProceso"));
+    const a = await adaptador();
+    await a.procesarNotificacion(notif("PAGO-ABC", TIPO_PAGO, firmar("PAGO-ABC", { textoId: "pago-abc" })));
+    expect(sim.fn).toHaveBeenCalled();
+    sim.fn.mockClear();
+    const e = await errorDe(a.procesarNotificacion(notif("PAGO-ABC", TIPO_PAGO, firmar("PAGO-ABC", { textoId: "PAGO-ABC" }))));
+    expect(e).toBeInstanceOf(HttpError);
+    expect(e.status).toBe(401);
+    expect(sim.fn).not.toHaveBeenCalled();
+  });
+
+  it("C13 · la firma se compara en tiempo constante", () => {
+    const fuente = readFileSync(`${RUTA_MP}.ts`, "utf8");
+    expect(fuente).toContain("timingSafeEqual");
+    expect(fuente).toMatch(/from ["']node:crypto["']/);
+    const comparaV1 = fuente.split("\n").filter((l) => /\bv1 (===|!==)|(===|!==) v1([^.\w]|$)/.test(l));
+    expect(comparaV1).toEqual([]);
+  });
+
+  it("C14 · pago confirmado una sola vez aunque llegue repetido", async () => {
+    const t = await tabla();
+    const w = await mundo();
+    simular(rutasCobro(t, w.A.oid, "PAGO-ABC", "pagado"));
+    expect((await notificar(w, "PAGO-ABC")).status).toBe(200);
+    expect((await notificar(w, "PAGO-ABC")).status).toBe(200);
+    const cobros = await cobrosDe(w, w.A.oid);
+    expect(cobros).toHaveLength(1);
+    expect(cobros[0]).toMatchObject({ estado: "pagado", monto: "29900", proveedor: "mercadopago", idExterno: "PAGO-ABC", periodo: "2026-12" });
+    expect((await eventosCobro(w)).map((e) => e.id)).toEqual(["mercadopago:PAGO-ABC"]);
+    expect(await subDe(w)).toMatchObject({ estado: "activa", proveedor: "mercadopago", periodoInicio: "2026-12-05T15:00:00.000Z" });
+  });
+
+  it("C15 · manda la consulta, no el aviso: pago rechazado", async () => {
+    const t = await tabla();
+    const w = await mundo();
+    simular(rutasCobro(t, w.A.oid, "PAGO-ABC", "rechazado"));
+    const res = await notificar(w, "PAGO-ABC", { raw: '{"status":"approved"}' });
+    expect(res.status).toBe(200);
+    expect((await cobrosDe(w, w.A.oid)).filter((c) => c.estado === "pagado")).toEqual([]);
+    expect((await subDe(w)).estado).toBe("pago_pendiente");
+  });
+
+  it("C16 · cobro en proceso: sin efectos", async () => {
+    const t = await tabla();
+    const w = await mundo();
+    const sim = simular(rutasCobro(t, w.A.oid, "PAGO-ABC", "enProceso"));
+    const res = await notificar(w, "PAGO-ABC");
+    expect(res.status).toBe(200);
+    expect(sim.fn).toHaveBeenCalled();
+    expect((await subDe(w)).estado).toBe("prueba");
+    expect(await cobrosDe(w, w.A.oid)).toEqual([]);
+  });
+
+  it("C17 · la empresa sale de la consulta", async () => {
+    const t = await tabla();
+    const w = await mundo();
+    simular(rutasCobro(t, w.A.oid, "PAGO-ABC", "pagado"));
+    const res = await notificar(w, "PAGO-ABC", { raw: JSON.stringify({ external_reference: w.B.oid }) });
+    expect(res.status).toBe(200);
+    expect(await cobrosDe(w, w.A.oid)).toHaveLength(1);
+    expect(await cobrosDe(w, w.B.oid)).toEqual([]);
+  });
+
+  it("C18 · suscripción cancelada por el proveedor", async () => {
+    const t = await tabla();
+    simular({ [`GET ${U("/preapproval/pre-1")}`]: ok({ id: "pre-1", status: t.estadoSuscripcionCancelada, external_reference: "org_prueba" }) });
+    const a = await adaptador();
+    const eventos = await a.procesarNotificacion(notif("pre-1", "subscription_preapproval"));
+    expect(eventos).toHaveLength(1);
+    expect(eventos[0]).toMatchObject({ tipo: "suscripcion_cancelada", orgId: "org_prueba" });
+    // gemelo de presencia: otro estado no produce evento
+    simular({ [`GET ${U("/preapproval/pre-1")}`]: ok(PRE("org_prueba", "authorized")) });
+    expect(await (await adaptador()).procesarNotificacion(notif("pre-1", "subscription_preapproval"))).toEqual([]);
+  });
+
+  it("C19 · tópico ajeno: sin consulta ni eventos", async () => {
+    const sim = simular({});
+    const a = await adaptador();
+    expect(await a.procesarNotificacion(notif("pre-1", "subscription_preapproval_plan"))).toEqual([]);
+    expect(sim.fn).not.toHaveBeenCalled();
+  });
+
+  it("C20 · sincronizar recupera un pago sin notificación", async () => {
+    const t = await tabla();
+    simular({
+      [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba")] }),
+      [`GET ${urlBusquedaCobros(t, "pre-1")}`]: ok({ results: [cobroMP(t, "PAGO-XYZ", "pagado")] }),
+    });
+    const a = await adaptador();
+    const eventos = await a.sincronizar(SUS);
+    const pagos = eventos.filter((e): e is Extract<EventoCobro, { tipo: "pago_confirmado" }> => e.tipo === "pago_confirmado");
+    expect(pagos).toHaveLength(1);
+    expect(pagos[0]).toMatchObject({ orgId: "org_prueba", idExterno: "PAGO-XYZ", monto: "29900", moneda: "CLP" });
+  });
+
+  it("C21 · cambiar, cancelar y reanudar en Mercado Pago", async () => {
+    const sim = simular({
+      [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba", "authorized")] }),
+      [`PUT ${U("/preapproval/pre-1")}`]: ok({ id: "pre-1" }),
+    });
+    const a = await adaptador();
+    await a.cambiarPlan(SUS, plan("pro", "Pro", "49900"));
+    await a.cancelar(SUS);
+    await a.reanudar(SUS);
+    const puts = sim.llamadas.filter((l) => l.metodo === "PUT");
+    expect(puts).toHaveLength(3);
+    expect(puts.map((l) => l.url)).toEqual([U("/preapproval/pre-1"), U("/preapproval/pre-1"), U("/preapproval/pre-1")]);
+    expect(puts.map((l) => l.cuerpo)).toEqual([{ auto_recurring: { transaction_amount: 49900, currency_id: "CLP" } }, { status: "paused" }, { status: "authorized" }]);
+    // cada PUT va precedido de un GET a la búsqueda
+    expect(sim.llamadas.map((l) => `${l.metodo} ${l.url}`)).toEqual([
+      `GET ${urlBusquedaSus("org_prueba")}`, `PUT ${U("/preapproval/pre-1")}`,
+      `GET ${urlBusquedaSus("org_prueba")}`, `PUT ${U("/preapproval/pre-1")}`,
+      `GET ${urlBusquedaSus("org_prueba")}`, `PUT ${U("/preapproval/pre-1")}`,
+    ]);
+  });
+
+  it("C22 · error con el status, sin secretos ni cuerpo", async () => {
+    const espias = silenciar();
+    simular({}, () => new Response("detalle-interno", { status: 500 }));
+    const t = await tabla();
+    void t;
+    const a = await adaptador();
+    const llamadas: Array<[string, () => Promise<unknown>]> = [
+      ["iniciar", () => a.iniciar(ORG, PROFESIONAL)],
+      ["sincronizar", () => a.sincronizar(SUS)],
+      ["procesarNotificacion", () => a.procesarNotificacion(notif("PAGO-ABC"))],
+    ];
+    for (const [nombre, f] of llamadas) {
+      const e = await errorDe(f());
+      expect(e, nombre).toBeInstanceOf(Error);
+      expect(e.message, nombre).toBe("Mercado Pago respondió 500");
+    }
+    const escrito = Object.values(espias).flatMap((e) => e.mock.calls.flat().map(String)).join("\n");
+    for (const prohibido of [TOKEN, SECRETO, "detalle-interno"]) expect(escrito).not.toContain(prohibido);
+  });
+
+  it("C23 · consulta fallida: 500 para que Mercado Pago reintente", async () => {
+    silenciar();
+    const t = await tabla();
+    const w = await mundo();
+    let n = 0;
+    const buenas = rutasCobro(t, w.A.oid, "PAGO-ABC", "pagado");
+    simular({ ...buenas, [`GET ${urlCobro(t, "PAGO-ABC")}`]: () => (n++ === 0 ? new Response("{}", { status: 503 }) : buenas[`GET ${urlCobro(t, "PAGO-ABC")}`]()) });
+    const antes = structuredClone(await subDe(w));
+    const primera = await notificar(w, "PAGO-ABC");
+    expect(primera.status).toBe(500);
+    expect(await primera.json()).toEqual({ error: GENERICO });
+    expect(await eventosCobro(w)).toEqual([]);
+    expect(await cobrosDe(w, w.A.oid)).toEqual([]);
+    expect(await subDe(w)).toEqual(antes);
+    const segunda = await notificar(w, "PAGO-ABC");
+    expect(segunda.status).toBe(200);
+    expect((await cobrosDe(w, w.A.oid)).filter((c) => c.estado === "pagado")).toHaveLength(1);
+  });
+
+  it("C24 · cada llamada se corta a los 10 segundos", async () => {
+    silenciar();
+    const t = await tabla();
+    const espia = vi.spyOn(AbortSignal, "timeout");
+    const sim = simular({
+      [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201),
+      ...rutasCobro(t, "org_prueba", "PAGO-ABC", "pagado"),
+      [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba")] }),
+      [`GET ${urlBusquedaCobros(t, "pre-1")}`]: ok({ results: [] }),
+      [`PUT ${U("/preapproval/pre-1")}`]: ok({ id: "pre-1" }),
+    });
+    const a = await adaptador();
+    await a.iniciar(ORG, PROFESIONAL);
+    await a.procesarNotificacion(notif("PAGO-ABC"));
+    await a.sincronizar(SUS);
+    await a.cancelar(SUS);
+    expect(sim.llamadas.length).toBeGreaterThanOrEqual(4);
+    const señales = espia.mock.results.map((r) => r.value);
+    for (const l of sim.llamadas) expect(señales.includes(l.init.signal), `${l.metodo} ${l.url}`).toBe(true);
+    expect(espia.mock.calls.length).toBeGreaterThan(0);
+    for (const c of espia.mock.calls) expect(c).toEqual([10000]);
+
+    // con el corte: el adaptador, la ruta de notificación y subscribe
+    const w = await mundo();
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new DOMException("corte", "TimeoutError"); }));
+    const cortado = await adaptador();
+    const e = await errorDe(cortado.iniciar(ORG, PROFESIONAL));
+    expect(e).toBeInstanceOf(Error);
+    expect(e.message).toBe("Mercado Pago no respondió a tiempo");
+    const n = await notificar(w, "PAGO-ABC");
+    expect(n.status).toBe(500);
+    expect(await n.json()).toEqual({ error: GENERICO });
+    expect(await eventosCobro(w)).toEqual([]);
+    const s = await subscribe(w, "profesional");
+    expect(s.status).toBe(500);
+    expect(await s.json()).toEqual({ error: GENERICO });
+  });
+
+  it("C25 · el adaptador no muestra sus secretos", async () => {
+    const a = await adaptador();
+    const salidas = [JSON.stringify(a), inspect(a, { depth: 10, showHidden: true })];
+    for (const s of salidas) {
+      expect(s).not.toContain(TOKEN);
+      expect(s).not.toContain(SECRETO);
+    }
+  });
+
+  it("C26 · una sola tabla por confirmar", async () => {
+    const t = await tabla();
+    expect(t.campoEnlacePago).toBe("init_point");
+    for (const k of ["registroNotificacion", "parametroVuelta", "consultaCobro", "busquedaCobros", "estadoSuscripcionCancelada", "unidadTs"] as const) {
+      expect(typeof t[k], k).toBe("string");
+      expect(t[k].length, k).toBeGreaterThan(0);
+    }
+    expect(t.consultaCobro).toContain("{id}");
+    expect(t.busquedaCobros).toContain("{id}");
+    expect(Object.keys(t.campoCobro).sort()).toEqual(["estado", "fecha", "importe", "suscripcion"]);
+    expect(Object.values(t.campoCobro).every((v) => typeof v === "string" && v.length > 0)).toBe(true);
+    expect(Object.keys(t.estadoCobro).sort()).toEqual(["enProceso", "pagado", "rechazado"]);
+    expect(new Set(Object.values(t.estadoCobro)).size).toBe(3);
+    const fuente = readFileSync(`${RUTA_MP}.ts`, "utf8");
+    expect(fuente.split('"init_point"').length - 1).toBe(1);
+  });
+});
+
+// ───────────── C27 · la batería de contrato sobre el adaptador, con `fetch` simulado ─────────────
+const ORG_CONTRATO = { ...ORG } as Org;
+const PLAN_CONTRATO = plan("inicial", "Inicial", "29900");
+const SUS_CONTRATO: Suscripcion = { ...SUS, estado: "prueba" };
+
+/** El adaptador real, resuelto en el primer uso (así un módulo ausente rompe cada caso, no la colección) */
+function adaptadorDiferido(): ProveedorCobro {
+  let real: Promise<ProveedorCobro> | undefined;
+  const r = () => (real ??= adaptador());
+  return {
+    id: "mercadopago",
+    iniciar: async (...a) => (await r()).iniciar(...a),
+    cambiarPlan: async (...a) => (await r()).cambiarPlan(...a),
+    cancelar: async (...a) => (await r()).cancelar(...a),
+    reanudar: async (...a) => (await r()).reanudar(...a),
+    procesarNotificacion: async (...a) => (await r()).procesarNotificacion(...a),
+    sincronizar: async (...a) => (await r()).sincronizar(...a),
+  };
+}
+
+function armarArnes() {
+  const peticiones: Array<{ metodo: string; url: string }> = [];
+  const adapter = adaptadorDiferido();
+  const simulador = async (entrada: unknown, init: RequestInit = {}): Promise<Response> => {
+    const url = String(entrada);
+    const metodo = (init.method ?? "GET").toUpperCase();
+    peticiones.push({ metodo, url });
+    const t = await tabla();
+    const rutas: Record<string, Ruta> = {
+      [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201),
+      [`GET ${U("/preapproval/pre-1")}`]: ok(PRE("org_prueba")),
+      [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba")] }),
+      [`GET ${urlBusquedaCobros(t, "pre-1")}`]: ok({ results: [cobroMP(t, "PAGO-PERDIDO-1", "pagado")] }),
+      [`GET ${urlCobro(t, "PAGO-OK-1")}`]: ok(cobroMP(t, "PAGO-OK-1", "pagado")),
+      [`GET ${urlCobro(t, "PAGO-NO-1")}`]: ok(cobroMP(t, "PAGO-NO-1", "rechazado")),
+      [`PUT ${U("/preapproval/pre-1")}`]: ok({ id: "pre-1" }),
+    };
+    const r = rutas[`${metodo} ${url}`];
+    return r ? r() : new Response("{}", { status: 404 });
+  };
+
+  let mundoC: Promise<Capabase> | undefined;
+  const motor = () =>
+    (mundoC ??= (async () => {
+      const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cobro-mp-kit-"));
+      dirs.push(dir);
+      const store = new MemoryStore();
+      const correo = { proveedor: "brevo", enviar: async () => undefined } as unknown as Correo;
+      const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo, cobro: adapter } as never);
+      await app.whenReady();
+      await store.collection<Ent>("planes").update("inicial", (x) => void (x.precioMensual = "29900"));
+      await store.collection<Ent>("orgs").insert(ORG_CONTRATO as never);
+      await store.collection<Ent>("users").insert({ id: "usr_arnes", orgId: "org_prueba", email: "admin@prueba.test", name: "Ana Prueba", role: "admin", passwordHash: "x", createdAt: ORG_CONTRATO.createdAt });
+      await store.paraEmpresa("org_prueba").collection<Ent>("suscripciones").insert(structuredClone(SUS_CONTRATO) as never);
+      return app;
+    })());
+
+  const valida = notif("PAGO-OK-1");
+  return {
+    adaptador: adapter,
+    org: ORG_CONTRATO,
+    plan: PLAN_CONTRATO,
+    suscripcion: SUS_CONTRATO,
+    fetch: simulador as unknown as typeof fetch,
+    peticiones,
+    notificaciones: {
+      valida,
+      firmaInvalida: notif("PAGO-OK-1", TIPO_PAGO, sinFirmaValida(firmar("PAGO-OK-1"))),
+      rechazo: notif("PAGO-NO-1"),
+    },
+    pagoInformado: { idExterno: "PAGO-OK-1", monto: "29900" },
+    pagoPerdido: { idExterno: "PAGO-PERDIDO-1", monto: "29900" },
+    esperadas: {
+      cambiarPlan: { metodo: "PUT", url: "/preapproval/pre-1" },
+      cancelar: { metodo: "PUT", url: "/preapproval/pre-1" },
+      reanudar: { metodo: "PUT", url: "/preapproval/pre-1" },
+    },
+    aplicar: async (eventos: EventoCobro[]) => void (await ((await motor()) as any).cobro.aplicar("mercadopago", eventos)),
+    contarCobros: async () => (await (await motor()).store.paraEmpresa("org_prueba").collection("cobros").find()).length,
+  };
+}
+
+probarContrato("mercadopago", armarArnes());

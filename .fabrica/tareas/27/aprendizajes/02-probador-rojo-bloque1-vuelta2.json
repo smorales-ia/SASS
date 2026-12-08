@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T02:00:00Z",
+  "paso": "pruebas",
+  "lecturas": { "archivos": [ { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" } ], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Un cast a Record<string, any> en un test rompe el lint del gate; tipar el objeto concreto.",
+      "sintoma": "El gate cayó en lint por no-explicit-any en montaje.test.ts de los dos nichos.",
+      "causa_raiz": "El test se probó con vitest y typecheck, pero no con eslint.",
+      "solucion": "Cast a as unknown as { transpilePackages: string[]; serverExternalPackages: string[]; experimental: unknown }.",
+      "prevencion": "Correr eslint sobre los tests propios además de vitest y typecheck.",
+      "firma": "tests/lint-no-explicit-any",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_generico exec eslint . && pnpm --filter capausuario_nicho_generico exec vitest run montaje.test.ts", "extracto": "eslint sin salida; Tests 7 passed (7)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

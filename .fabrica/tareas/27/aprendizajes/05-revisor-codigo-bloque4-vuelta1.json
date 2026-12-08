@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T05:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b4-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Rótulos de avisos de la capa común duplican los asuntos del núcleo sin prueba que los ate",
+      "firma": "datos/constante-con-dos-fuentes-asuntos",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts", "extracto": "contrasena_cambiada: () => \"Tu contraseña cambió\"" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

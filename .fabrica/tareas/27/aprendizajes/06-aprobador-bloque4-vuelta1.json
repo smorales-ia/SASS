@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T04:25:00Z",
+  "paso": "aprobacion-bloque-4",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§2 · §3 · §5 C34-C37", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "seccion": "línea 63 y C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" },
+      { "ruta": ".claude/agents/revisor-ui.md", "seccion": "§Revisas · §Capturas", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/2/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/3/05-rev-ui.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-equipo.tsx", "seccion": "líneas 259, 305, 340-360, 425-439", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/ui/button.tsx", "seccion": "variantes de tamaño", "util": "si" }
+    ],
+    "no_encontrado": [".claude/skills/stack-app/SKILL.md §Móvil"]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 4 listo en la vuelta 1: gate verde en el sha probado sin código posterior, ningún bloqueante ni alta, C1-C37 cubiertos; la única media (rev-ui, toques < 44 px) se descarta porque la regla solo vale para interfaces de teléfono y stack-app no marca ninguna.",
+      "sintoma": "rev-ui subió a media los blancos de toque de 28 px a 375 px en Equipo y Seguridad; en los bloques 2 y 3 el mismo hallazgo salió baja porque stack-app no declara la APP como de teléfono.",
+      "solucion": "Contraste con revisor-ui.md (toques solo en interfaces de stack-app §Móvil) y grep de stack-app sin §Móvil; RF-34 define móvil como «sin desborde» (C17). Descarte con razón escrita y la vía para cambiarlo (marcar la APP como de teléfono y subir las primitivas en INT-1).",
+      "prevencion": "Si stack-app no tiene §Móvil, el revisor-ui no debería clasificar toques, cortes ni alcance a 375 px como media; conviene que la ficha de stack-app del proyecto diga explícitamente qué interfaces son de teléfono para que la severidad no varíe entre bloques.",
+      "firma": "factory/severidad-movil-sin-seccion-movil-en-stack-app",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111", "FA-139"],
+      "evidencia": [
+        { "ruta": ".claude/agents/revisor-ui.md", "linea": 40, "extracto": "Lo de celular (toques, cortes y alcance a 375 px) vale solo para las interfaces de teléfono de la skill stack-app §Móvil" },
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "comando": "grep -rn -i \"móvil|teléfono\" .claude/skills/stack-app/", "extracto": "sin salida (exit 1)" },
+        { "ruta": ".fabrica/tareas/27/04-gate.json", "comando": "git diff --stat 535b5b4..HEAD -- . ':(exclude).fabrica'", "extracto": "sin archivos de código tras el sha probado" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Deuda baja del bloque 4: asuntos de avisos duplicados del núcleo, validarRut replicado en cliente, recarga de equipo sin esperar, mensaje de error sin respaldo en privacy-section, pestaña activa fuera de vista a 375 px, relleno doble en el jurídico, rótulo «Avisos por correo» repetido y puntuación de éxitos.",
+      "sintoma": "Hallazgos baja de rev-codigo (etiquetas-avisos.ts:14, rut.ts:31, pagina-equipo.tsx:66), rev-seguridad (privacy-section.tsx:36), rev-ui (configuracion-marco.tsx:56, documentos/page.tsx:44) y rev-ux (documentos/page.tsx:84, privacidad.tsx:27).",
+      "solucion": "Sin pendiente; candidatos para el bloque de integración (INT-1), en especial exportar los asuntos desde @capabase/core/client y el relleno del marco en el jurídico.",
+      "firma": "spec/deuda-baja-configuracion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "extracto": "Los asuntos de cada evento repiten los de capabase_core/src/avisos/textos.ts (TEXTOS_AVISOS)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

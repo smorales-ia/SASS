@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T18:45:00Z",
+  "paso": "construccion-bloque-5",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-31, RF-32, RF-33 §3–§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Avisos para el constructor, Cn sin test propio", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "cargarModulos, C4, C7, C8, C10", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "countTokens", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir, destinatarios", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor (cuerpos de Tareas), register, createJob, addFiles", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando una RF agrega un correo al registro, la suite completa del núcleo encuentra tests que indexan los correos por posición, fuera de la lista que la spec manda reescribir. Se corre la suite entera antes de cerrar y esos tests se reportan, sin tocarlos.",
+      "causa_raiz": "verificacion.test.ts C19 e integracion-cuentas.test.ts C22 toman estado.llamadas[1] y el último correo de la persona; el correo bienvenida nuevo ocupa ese lugar.",
+      "solucion": "Suite completa del núcleo (2 fallos, 665 en verde). Los dos casos van a «Tests que creo mal» con una propuesta: filtrar por asunto «Confirma tu correo».",
+      "firma": "capabase/correo-nuevo-en-registro-rompe-indices",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run (capabase_core)", "extracto": "Test Files 2 failed | 42 passed (44) · Tests 2 failed | 665 passed (667)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una prueba que exige que un literal aparezca una sola vez en src/ (C18 de RF-31) también cuenta los comentarios: el literal no se repite en ningún comentario, ni en el del archivo que lo define.",
+      "causa_raiz": "C18 parte cada .ts de capabase_core/src por el literal y cuenta las apariciones, sin distinguir código de comentario.",
+      "solucion": "Los comentarios hablan del «nombre por omisión»; el literal vive solo en la constante NOMBRE_POR_OMISION, y el motor la importa.",
+      "firma": "capabase/literal-unico-incluye-comentarios",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rn \"Mi organización\" capabase_core/src", "extracto": "una sola línea: bienvenida/estado.ts:22" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de crear un contador de invitaciones nuevo se buscó lo que ya había (FA-125): countTokens de auth/tokens.ts cuenta en cualquier estado con un filtro y una fecha desde. Con new Date(0) cubre todas, y no hizo falta tocar auth/ (fuera de §4 y de riesgo alto).",
+      "causa_raiz": "La spec pide contar invitaciones sin abrir la colección tokens fuera de auth/tokens.ts.",
+      "solucion": "countTokens(store, { tipo: \"invitacion\", oid }, new Date(0)) desde bienvenida/estado.ts.",
+      "firma": "capabase/reutilizar-counttokens",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/bienvenida.test.ts", "extracto": "C3 y C18 en verde (17/17)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T01:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 RF-18..RF-24", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "seccion": "§3, §4, S11", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-19.md", "seccion": "§3, C9-C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "seccion": "§3 iniciar(org, plan), NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "seccion": "§3, S5, S6", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "cabecera, listar", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "casos-*.ts se descubren solos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Contratar el plan actual borra un planProximo pedido antes?",
+        "donde_busco": ["issue.md §Respuestas RF-20 · P1", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-20"],
+        "respuesta_hallada_en": "Sin respuesta explícita: la spec lo supone (S10) y lo deja en P1, sin bloquear"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las respuestas del 06-12 fijan reglas de contratar (planProximo, 409 doble suscripción, plan oculto, reintento a operadores) que la Spec RF-20 no tiene.",
+      "sintoma": "Spec §1.6 RF-20 solo nombra la respuesta de instrucciones, el aviso y el pago del operador; las reglas nuevas viven solo en issue.md §Respuestas.",
+      "solucion": "La spec de tarea las aplica con cita **Respuesta:**; la Spec del producto debería recogerlas para que no se pierdan en la próxima RF.",
+      "firma": "spec/respuestas-sin-volver-a-la-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-21", "RF-24", "RF-25"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 85 },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 31, "extracto": "RF-20 · P1: sí se guarda ... planProximo ..." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "No está dicho si contratar el plan actual borra un planProximo anterior; la spec supone que sí (S10, P1 sin bloquear).",
+      "firma": "spec/contratar-plan-actual-plan-proximo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-24"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 31, "extracto": "(si es el planId actual, sin planProximo)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una respuesta que reparte trabajo por bloque («nace en el bloque 1», «el orden de contratar») sin decir qué spec lo toma arriesga que dos specs rehechas en paralelo lo dupliquen o lo dejen.",
+      "sintoma": "RF-21 · P4 (409 doble suscripción) va rotulada RF-21 pero vive en contratar.ts, que construye RF-20 en el bloque 1; planProximo y el paso de aplicar van rotulados RF-20 pero tocan cobro/aplicar.ts de RF-18.",
+      "solucion": "La spec de RF-20 los toma en su SÍ (dueña de contratar.ts) y lo dice en §2 y §4; la de RF-21 y la de RF-18 deberían dejarlos en su NO con → #22 RF-20.",
+      "prevencion": "En el modo respuestas, antes de escribir, buscar en issue.md §Respuestas las líneas de otras RF que nombran archivos o rutas de esta spec.",
+      "firma": "factory/respuestas-reparten-alcance-entre-specs",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 30, "extracto": "Orden fijo de contratar: rol → correo → plan → datos → plan ya contratado (409, RF-21 · P4) → miembros → proveedor y aviso" },
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 37 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

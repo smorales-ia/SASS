@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 22,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T17:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§3 SÍ/NO · §5 C10-C13, C22-C25 · §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes del aprobador · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes[0] (texto exacto del tope pedido)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "seccion": "sha 15758fd", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler · §Sentry · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "no" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente de seguridad de la vuelta 1 (tope por content-length antes de req.text() en la notificación pública) se aplicó tal cual y se verificó con las líneas del archivo, no con el informe del constructor.",
+      "firma": "api/webhook-cuerpo-sin-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-18"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 176, "extracto": "const largo = Number(req.headers.get(\"content-length\"));\nif (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(400, \"La notificación es demasiado grande\");" },
+        { "comando": "git show 15758fd --stat -- capabase_core/", "extracto": "capabase_core/src/api/handler.ts | 5 ++  (único archivo de código de la vuelta 2)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'TOPE_NOTIFICACION\\|req.text()' capabase_core/src/api/handler.ts: el uso de la constante aparece en una línea anterior al único `req.text()` de la acción de notificación.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un tope por content-length en una ruta pública no cubre un cuerpo chunked (sin la cabecera): el corte robusto es leer el stream acotado; vale anotarlo como resto conocido y no reabrirlo como hallazgo nuevo.",
+      "sintoma": "handler.ts:176 `Number(req.headers.get(\"content-length\"))` da 0 sin la cabecera y `req.text()` (línea 180) lee el cuerpo entero. Mismo patrón aceptado en `exigirLargo` (líneas 73-76).",
+      "causa_raiz": "El pendiente del aprobador fijó «sin la cabecera se lee igual» porque Mercado Pago siempre la manda; la API Request estándar no trae un lector acotado listo.",
+      "prevencion": "Para una ruta pública que lee cuerpos de internet, preferir un lector acotado (`req.body.getReader()` con corte al pasar el tope) sobre el chequeo de `content-length`; si se elige el chequeo, dejar escrito el resto chunked en el informe.",
+      "firma": "api/content-length-no-cubre-chunked",
+      "alcance": "plataforma:nodejs",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 176, "extracto": "const largo = Number(req.headers.get(\"content-length\"));" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 180, "extracto": "cuerpo: await req.text() });" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un pendiente de seguridad redactado con «sin tocar tests» deja la corrección sin prueba de regresión: el constructor obedeció y el tope de 64 KiB no tiene test.",
+      "sintoma": "06-aprobacion.json pendientes[0]: «Sin tocar tests ni archivos fuera de §4»; 03-construccion.md línea 25: «No agregué un test propio del 400 por tamaño: el pendiente pedía no tocar tests». `grep -n 'demasiado grande' capabase_core/test/` no da nada.",
+      "causa_raiz": "El aprobador restringe tests para que el constructor no toque los del probador-rojo (candado), pero la frase también prohíbe un caso nuevo en un archivo propio.",
+      "prevencion": "Cuando el pendiente corrige una exposición (tope, firma, origen), el aprobador pide a la vez el caso que la fija (archivo propio del núcleo o del constructor), en vez de «sin tocar tests».",
+      "firma": "factory/pendiente-seguridad-sin-test",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "linea": 5, "extracto": "Sin tocar tests ni archivos fuera de §4 — verifica: grep -n \"TOPE_NOTIFICACION\" …" },
+        { "ruta": ".fabrica/tareas/22/03-construccion.md", "linea": 25, "extracto": "No agregué un test propio del 400 por tamaño: el pendiente pedía no tocar tests ni salir de §4." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Barrido de secretos sobre las líneas agregadas del diff completo de la tanda (no solo del bloque): solo valores de prueba obvios; ningún .env*, idea_base/ ni .data/ en el PR.",
+      "firma": "secretos/barrido-diff-tanda",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- ':(exclude).fabrica' | grep -E '^\\+' | grep -Ei 'bearer [a-z0-9_-]{8,}|x-api-key|AKIA|sk_(live|test)_|eyJ|-----BEGIN|TOKEN\\s*=|SECRET\\s*=|[a-f0-9]{40,}'", "extracto": "+const TOKEN = \"token-falso-de-prueba\";  (única coincidencia; valor inventado de la spec §5)" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -Ei '\\.env|adjuntos|\\.claude/|\\.github/|\\.check\\.mjs|idea_base|\\.data/'", "extracto": "ninguno" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo grep sobre las líneas agregadas del diff contra la rama de integración, en cada vuelta.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

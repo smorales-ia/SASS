@@ -1,0 +1,208 @@
+/**
+ * Morosidad (Spec RF-23 · RF-11 · RF-13 · RF-18 · RF-30 · RN-02 · RN-09 · respuestas RF-23 · P1–P5, RF-18 · P3 y P4,
+ * INT-1 · P3) y las dos tareas diarias del cobro, `cobros` y `morosidad` (funciones del núcleo con `ahora` como
+ * parámetro; el endpoint, el candado y la corrida al arrancar son de RF-28).
+ *
+ * - Entrar en mora: la cuenta pasa a `pago_pendiente` con `morosaDesde` y `motivoMora` (un rechazo aplicado en
+ *   `cobro/aplicar.ts`, desde `activa` o `prueba`; o un período manual vencido, desde `activa`) y los admins reciben
+ *   `pago_fallido`, el aviso del día 0. Ya en mora, otro rechazo no cambia nada.
+ * - Tarea `morosidad`: `pago_fallido` los días 3 y 7 desde `morosaDesde` (una vez cada uno: la clave del aviso lleva el
+ *   día) y, al cumplirse `CAPABASE_DIAS_GRACIA` días (10 si falta o no es un entero positivo) sin pago, `suspendida
+ *   (impago)` con su `cuenta_suspendida` («falta de pago»), con período `morosaDesde`: una mora nueva vuelve a avisar.
+ * - Tarea `cobros`, empresa por empresa (un error en una no detiene a las demás y queda en `console.error`): primero
+ *   cierra la cancelación vencida (`cobro/cambios.ts`, RF-24); después, con cobro manual (el `proveedor` de la
+ *   suscripción es `manual` o falta), abre la mora de una cuenta `activa` cuyo `periodoFin` ya pasó; y, si el proveedor
+ *   elegido no es `manual`, sincroniza las cuentas `activa`, `pago_pendiente` o en `prueba` con plan próximo.
+ * - Sincronizar una empresa es una sola función, la de la tarea y la de `POST plataforma/orgs/:id/sync`: lo que devuelve
+ *   el `sincronizar` del proveedor elegido se aplica en el punto único (`app.cobro.aplicar`); si el proveedor falla, 502.
+ *
+ * Los días son períodos completos de 24 h desde `morosaDesde`; la fecha límite del aviso es el día de `morosaDesde` más
+ * los días de gracia en America/Santiago («20 de diciembre de 2026»).
+ */
+import type { Avisos } from "../avisos/avisos";
+import { PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
+import { planPorId } from "../plataforma/planes";
+import { type Suscripciones, cancelacionVencida } from "../plataforma/suscripciones";
+import type { Store } from "../store/store";
+import type { Org, Suscripcion } from "../types";
+import { formatDateLong } from "../util/chile";
+import { HttpError } from "../util/misc";
+import { cerrarCancelacionVencida } from "./cambios";
+import type { EventoCobro, ProveedorCobro } from "./proveedor";
+
+type Env = Record<string, string | undefined>;
+
+const DIA_MS = 86_400_000;
+const DIAS_GRACIA = 10;
+/** Días de la mora con aviso `pago_fallido` (el 0 sale al entrar), del mayor al menor */
+const DIAS_AVISO = [7, 3];
+/** `{motivo}` del `pago_fallido` de un período manual vencido (respuesta RF-23 · P2) */
+export const MOTIVO_MANUAL = "no recibimos el pago del período";
+/** `{motivo}` del `cuenta_suspendida` por impago (respuesta RF-23 · P1) */
+const MOTIVO_IMPAGO = "falta de pago";
+/** El 502 de sincronizar cuando el proveedor falla: nunca lleva su mensaje */
+export const PROVEEDOR_CAIDO = "No pudimos consultar al proveedor de cobro. Vuelve a intentar en unos minutos.";
+
+/** Lo que las tareas usan de `app.cobro`: el proveedor elegido y el punto único que aplica los eventos */
+export interface CobroTareas {
+  readonly proveedor: ProveedorCobro;
+  aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number>;
+}
+
+/** Lo que necesita entrar en mora (también desde `cobro/aplicar.ts`) */
+export interface DepsMora {
+  store: Store;
+  suscripciones: Pick<Suscripciones, "entrarEnMora">;
+  avisos: Pick<Avisos, "emitir">;
+}
+
+/** Lo que reciben las tareas: los del motor (`app.store`, `app.suscripciones`, `app.avisos`, `app.cobro`) */
+export interface DepsMorosidad {
+  store: Store;
+  suscripciones: Suscripciones;
+  avisos: Pick<Avisos, "emitir">;
+  cobro: CobroTareas;
+}
+
+/** Días de gracia de `CAPABASE_DIAS_GRACIA`; sin valor o con uno que no es un entero positivo, 10 */
+export function diasGracia(env: Env = process.env): number {
+  const n = Number((env.CAPABASE_DIAS_GRACIA ?? "").trim());
+  return Number.isInteger(n) && n > 0 ? n : DIAS_GRACIA;
+}
+
+/** «AAAA-MM-DD» del instante en America/Santiago */
+function diaEnSantiago(t: Date): string {
+  const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(t);
+  const p = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
+  return `${p("year")}-${p("month")}-${p("day")}`;
+}
+
+const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const orgs = (store: Store) => store.collection<Org>("orgs").find();
+
+/** `pago_fallido` del día `dia` de la mora: `{plan}` = el plan próximo si lo hay (respuesta INT-1 · P3) */
+async function avisarMora(deps: Pick<DepsMora, "store" | "avisos">, org: Org, sus: Suscripcion, dia: number): Promise<void> {
+  const desde = sus.morosaDesde ?? "";
+  const plan = await planPorId(deps.store, sus.planProximo ?? sus.planId);
+  const limite = new Date(Date.parse(desde) + diasGracia() * DIA_MS);
+  await deps.avisos.emitir("pago_fallido", {
+    orgId: org.id,
+    // la clave del aviso lleva la mora y el día: cada día avisa una vez por mora
+    periodo: `${desde}:dia${dia}`,
+    plan: plan?.nombre,
+    empresa: org.name,
+    motivo: sus.motivoMora,
+    enlace: enlaceApp(PANTALLA_PLAN),
+    fecha: formatDateLong(diaEnSantiago(limite)),
+  });
+}
+
+/** Entra en mora si `puede` acepta la suscripción al escribir, y avisa el día 0. `null` si no cambió */
+async function entrarEnMora(deps: DepsMora, org: Org, motivo: string, ahora: Date, puede: (x: Suscripcion) => boolean): Promise<Suscripcion | null> {
+  const sus = await deps.suscripciones.entrarEnMora(org.id, motivo, ahora, puede);
+  if (sus) await avisarMora(deps, org, sus, 0);
+  return sus;
+}
+
+/**
+ * Un `pago_rechazado` (lo llama solo `cobro/aplicar.ts`): desde `activa` o `prueba` entra en mora con el motivo del
+ * rechazo; ya en mora o `suspendida` (cualquier motivo), nada cambia ni se avisa (respuesta RF-18 · P3). `null` si no cambió
+ */
+export function moraPorRechazo(deps: DepsMora, org: Org, motivo: string, ahora: Date): Promise<Suscripcion | null> {
+  return entrarEnMora(deps, org, motivo, ahora, (x) => x.estado === "activa" || x.estado === "prueba");
+}
+
+/** Cobro manual con el período vencido: cuenta `activa`, `proveedor` `manual` o sin valor (RN-09) y `periodoFin` ≤ `ahora` */
+const manualVencido = (x: Suscripcion, ahora: Date) => x.estado === "activa" && (x.proveedor ?? "manual") === "manual" && Date.parse(x.periodoFin) <= ahora.getTime();
+
+/** Lo que la tarea `cobros` sincroniza: nunca una `suspendida` ni una `prueba` sin plan próximo (respuesta RF-23 · P4) */
+const seSincroniza = (x: Suscripcion) => x.estado === "activa" || x.estado === "pago_pendiente" || (x.estado === "prueba" && !!x.planProximo);
+
+/**
+ * Sincroniza una empresa con el proveedor elegido (tarea `cobros` y `POST plataforma/orgs/:id/sync`): aplica lo que
+ * devuelve su `sincronizar` y dice cuántos eventos fueron nuevos. Con `manual`, `null` (no hay a quién consultar). Si el
+ * proveedor falla, `HttpError(502)` sin cambios; su mensaje va solo al log.
+ */
+export async function sincronizarEmpresa(cobro: CobroTareas, sus: Suscripcion): Promise<{ proveedor: string; nuevos: number } | null> {
+  const p = cobro.proveedor;
+  if (p.id === "manual") return null;
+  let eventos: EventoCobro[];
+  try {
+    eventos = await p.sincronizar(sus);
+  } catch (e) {
+    console.error(`[capabase] ${p.id} falló al sincronizar la empresa ${sus.orgId}: ${mensaje(e)}`);
+    throw new HttpError(502, PROVEEDOR_CAIDO);
+  }
+  return { proveedor: p.id, nuevos: await cobro.aplicar(p.id, eventos) };
+}
+
+/** Tarea diaria `morosidad`: avisos de los días 3 y 7 y suspensión por impago al cumplirse los días de gracia */
+export async function morosidad(deps: Pick<DepsMorosidad, "store" | "suscripciones" | "avisos">, ahora: Date): Promise<{ suspendidas: number; errores: number }> {
+  const gracia = diasGracia();
+  const r = { suspendidas: 0, errores: 0 };
+  for (const org of await orgs(deps.store)) {
+    try {
+      const sus = await deps.suscripciones.deEmpresa(org.id);
+      const desde = Date.parse(sus.morosaDesde ?? "");
+      if (sus.estado !== "pago_pendiente" || Number.isNaN(desde)) continue;
+      const dias = (ahora.getTime() - desde) / DIA_MS;
+      if (dias >= gracia) {
+        const suspendida = await deps.suscripciones.suspenderPorImpago(org.id);
+        if (!suspendida) continue; // un pago llegó entre medio: gana el pago
+        r.suspendidas += 1;
+        await deps.avisos.emitir("cuenta_suspendida", { orgId: org.id, periodo: sus.morosaDesde, empresa: org.name, motivo: MOTIVO_IMPAGO, enlace: enlaceApp(PANTALLA_PLAN) });
+        continue;
+      }
+      const dia = DIAS_AVISO.find((d) => dias >= d);
+      if (dia !== undefined) await avisarMora(deps, org, sus, dia);
+    } catch (e) {
+      r.errores += 1;
+      console.error(`[capabase] tarea morosidad: la empresa ${org.id} falló: ${mensaje(e)}`);
+    }
+  }
+  return r;
+}
+
+/** Tarea diaria `cobros`: cierre de las cancelaciones vencidas, mora del período manual vencido y sincronización */
+export async function cobros(deps: DepsMorosidad, ahora: Date): Promise<{ cerradas: number; enMora: number; sincronizadas: number; errores: number }> {
+  const r = { cerradas: 0, enMora: 0, sincronizadas: 0, errores: 0 };
+  const fallo = (paso: string, org: Org, e: unknown) => {
+    r.errores += 1;
+    console.error(`[capabase] tarea cobros (${paso}): la empresa ${org.id} falló: ${mensaje(e)}`);
+  };
+  for (const org of await orgs(deps.store)) {
+    let sus: Suscripcion;
+    try {
+      sus = await deps.suscripciones.deEmpresa(org.id);
+      // 1. la cancelación vencida se cierra antes que todo: una cuenta cancelada no entra en mora (RF-24)
+      if (cancelacionVencida(sus, ahora)) {
+        if (await cerrarCancelacionVencida(deps, org, sus, ahora)) r.cerradas += 1;
+        continue;
+      }
+    } catch (e) {
+      fallo("cancelación", org, e); // queda igual y sin aviso: se reintenta en la próxima corrida
+      continue;
+    }
+    // 2. cobro manual con el período vencido: entra en mora con su motivo
+    if (manualVencido(sus, ahora)) {
+      try {
+        const enMora = await entrarEnMora(deps, org, MOTIVO_MANUAL, ahora, (x) => manualVencido(x, ahora));
+        if (enMora) {
+          sus = enMora;
+          r.enMora += 1;
+        }
+      } catch (e) {
+        fallo("mora", org, e);
+      }
+    }
+    // 3. sincronizar con el proveedor elegido
+    if (deps.cobro.proveedor.id === "manual" || !seSincroniza(sus)) continue;
+    try {
+      await sincronizarEmpresa(deps.cobro, sus);
+      r.sincronizadas += 1;
+    } catch (e) {
+      fallo("sincronizar", org, e);
+    }
+  }
+  return r;
+}

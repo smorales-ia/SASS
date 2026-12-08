@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T01:05:00Z",
+  "paso": "aprobacion-bloque-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-34 C1-C21 · RF-35 C1-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/montaje.test.ts", "seccion": "C2 · transpilePackages", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 1 vuelve a la etapa 2: el lint cae por un `any` en los dos montaje.test.ts escritos por el probador-rojo, que el candado deja fuera del constructor.",
+      "sintoma": "04-gate.json: lint con 1 error en capausuario_nicho_generico/montaje.test.ts:58; typecheck, test, build y demás pasos en verde. Revisión omitida por el gate rojo.",
+      "causa_raiz": "El probador-rojo usó `as Record<string, any>` para leer next.config en el test de C2 y no corrió eslint sobre sus tests; el gemelo del jurídico tiene el mismo defecto (57:75) y quedó oculto porque `pnpm -r lint` paró en el primer paquete.",
+      "solucion": "Pendiente [probador-rojo] para ambos archivos: tipo concreto en el cast sin tocar las aserciones; luego gate completo y los cuatro revisores.",
+      "prevencion": "El probador-rojo corre `pnpm exec eslint <sus tests>` en cada paquete que tenga lint antes de cerrar la etapa 2; el gate podría usar `pnpm -r --no-bail lint` para mostrar todos los errores de una vez.",
+      "firma": "tests/lint-no-explicit-any-en-test-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_generico/montaje.test.ts", "linea": 58, "comando": "pnpm exec eslint . (en capausuario_nicho_generico)", "extracto": "58:75 error Unexpected any. Specify a different type @typescript-eslint/no-explicit-any" },
+        { "ruta": "capausuario_nicho_juridico/montaje.test.ts", "linea": 57, "comando": "pnpm exec eslint . (en capausuario_nicho_juridico)", "extracto": "57:75 error Unexpected any. Specify a different type @typescript-eslint/no-explicit-any" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm lint en la raíz con código 0 al cerrar la etapa 2 (ignorando los errores de archivos que el bloque no crea).",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

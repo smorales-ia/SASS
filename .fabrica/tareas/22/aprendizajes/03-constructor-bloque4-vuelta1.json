@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T18:05:00Z",
+  "paso": "construccion-bloque-4",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§3 Alcance, §4 Archivos, §5 Criterios", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Forma que fija la prueba", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "completo", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "MemoryStore", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un candado que se toma con insert y depende del error «Duplicado» no vale con MemoryStore: su insert sobrescribe. El candado mira antes con get y lleva un Set en proceso para dos llamadas a la vez; entre servidores manda el Duplicado de FileStore y PostgresStore.",
+      "causa_raiz": "MemoryStore.insert hace m.set sin comprobar si el id ya existe, distinto de FileStore (file-store.ts:67) y PostgresStore (postgres-store.ts:189).",
+      "solucion": "Antes de basar el candado en la semántica del store (FA-125), leí los tres insert; store/ no estaba en §4, así que el candado lo cubre sin tocar el store.",
+      "firma": "capabase/memorystore-insert-sin-duplicado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n Duplicado capabase_core/src/store/*.ts", "extracto": "file-store.ts:67 y postgres-store.ts:189; MemoryStore sin comprobación" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/tareas.test.ts", "extracto": "C5 · dos llamadas a la vez corren cada tarea una vez: verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Si una tarea hace que el arranque del motor corra trabajo nuevo, hay que correr la suite completa del núcleo, no solo los tests del bloque: cada new Capabase de los demás tests ejecuta ahora ese trabajo.",
+      "causa_raiz": "init() pasa de solo purgeExpired a las 7 diarias (prueba, cobros, morosidad, cuota, limpieza…).",
+      "solucion": "Suite completa del núcleo y el jurídico en verde antes de cerrar el informe.",
+      "firma": "capabase/arranque-con-efectos-suite-completa",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files  41 passed (41) · Tests  616 passed (616)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El candado del constructor bloquea git stash, aunque solo sirva para comparar con la base: para comparar un chequeo con la rama de integración, usar git show o mirar el exit code sobre el árbol actual.",
+      "causa_raiz": "Quise comparar brain:check con y sin los cambios usando git stash; el hook lo niega porque reescribe archivos en bloque.",
+      "solucion": "Miré el código de salida de brain:check sobre el árbol actual (0 errores) y no reintenté (FA-141).",
+      "firma": "factory/constructor-sin-git-stash",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git stash", "extracto": "Bloqueado por el candado del constructor: «git stash» reescribe archivos en bloque" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

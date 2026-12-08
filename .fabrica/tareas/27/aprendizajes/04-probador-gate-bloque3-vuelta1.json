@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-07T03:30:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea · Candado por agente · Dónde se compila · §Tanda", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138, FA-46, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo y entorno", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.entorno (TZ=UTC en test)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "bloque 3/9 · RF-37 · §4 Archivos a tocar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

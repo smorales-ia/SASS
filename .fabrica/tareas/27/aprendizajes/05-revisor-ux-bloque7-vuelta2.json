@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T13:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/controlador.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La bitácora de la consola muestra el código interno de la acción («suspend», «crear-plan») en vez de una etiqueta.",
+      "sintoma": "Un identificador técnico visible al operador en dos bitácoras.",
+      "causa_raiz": "La spec (C10) y el v0 fijan la acción cruda; no hay tabla de etiquetas.",
+      "solucion": "Tabla de etiquetas en una tarea aparte.",
+      "prevencion": "Al especificar una lista de eventos, pedir la etiqueta legible junto al código.",
+      "firma": "ui/codigo-interno-visible",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/plataforma/bitacora-plataforma.tsx", "linea": 71 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "confirmada"
+    }
+  ]
+}

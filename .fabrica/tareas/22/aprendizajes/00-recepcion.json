@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T23:10:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro, La fábrica en este proyecto", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Capa estructural (ADR-034)", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "seccion": "Decisión y Consecuencias", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-18…RF-33 y §1.6–§1.8", "util": "si" },
+      { "ruta": "capa_estructura_sass/02-plan-construccion-tandas.md", "seccion": "§4 Tanda B y §9", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura y riesgo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits, interfaces, riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué código de cobro ya existe en capabase_core antes de crear cobro/?",
+        "donde_busco": ["docs/brain/INDICE.md", "capabase_core/README.md"],
+        "respuesta_hallada_en": "capabase_core/src/plataforma/cobros.ts, suscripciones.ts; capabase_core/src/datos/cobros-plataforma.ts (Glob)"
+      }
+    ]
+  },
+  "items": []
+}

@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T03:50:00Z",
+  "paso": "aprobacion-bloque-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-18 §4 y C22–C27; RF-20 · C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "seccion": "§4 (integracion-cuentas.test.ts)", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una prueba de la etapa 2 exige «sin correos» tras abrir una sesión de soporte, que por RF-17 siempre manda un correo a la admin.",
+      "sintoma": "cobro-manual › C7 falla en la vuelta «editor»: enviar recibió «Ingreso de soporte en tu cuenta».",
+      "causa_raiz": "El probador abrió la sesión de soporte antes del bucle y no limpió el espía del correo; el efecto viene de RF-17, no de contratar.",
+      "solucion": "w.enviar.mockClear() tras el impersonate.",
+      "prevencion": "Al preparar un caso con un efecto previo (ingreso de soporte, invitación), limpiar los espías antes de afirmar «sin efectos».",
+      "firma": "tests/espia-sin-limpiar-tras-preparar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-17", "RF-20"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-manual.test.ts", "linea": 257, "extracto": "impersonate antes del bucle; sinEfectos exige w.enviar sin llamadas" },
+        { "ruta": "capabase_core/src/plataforma/soporte.ts", "linea": 59, "extracto": "await deps.avisos.emitir(\"soporte_ingreso\", …)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run cobro-manual -t \"C7\"",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La spec sumó rutas públicas y actualizó aislamiento.test.ts, pero no otra prueba que fija la lista exacta (integracion-cuentas › C10).",
+      "sintoma": "integracion-cuentas › C10 falla: RUTAS trae 3 públicas cobro/:proveedor/* que la lista no espera; C22 y C27 quedan en conflicto.",
+      "causa_raiz": "El redactor buscó solo PUBLICAS_PERMITIDAS; no buscó toda prueba que compara la lista de rutas públicas con toEqual.",
+      "solucion": "Sumar las tres rutas a la lista de integracion-cuentas › C10 y el archivo a §4 del bloque.",
+      "prevencion": "Una spec que agrega una ruta pública busca en capabase_core/test/ cada lista exacta de RUTAS («!r.sesion») y las pone todas en §4.",
+      "firma": "spec/lista-exacta-de-rutas-en-varias-pruebas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 490, "extracto": "const publicas = RUTAS.filter((r) => !r.sesion && !r.operador)…; expect(publicas).toEqual([...])" },
+        { "ruta": ".fabrica/tareas/22/01-spec.md", "linea": 186, "extracto": "§4 de RF-18 solo nombra aislamiento.test.ts (PUBLICAS_PERMITIDAS)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"!r.sesion\" capabase_core/test/",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T13:10:00Z",
+  "paso": "aprobacion-bloque-9",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "seccion": "tanda.bloques · historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "INT-1 §4, C2, C5", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "C5", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/montaje.test.ts", "seccion": "C5, líneas 74-91", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/bienvenida.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque de integración rompe una prueba de un bloque cerrado: `export { X as default } from` no cumple el `export default` literal que mide RF-35 · C5 (d).",
+      "sintoma": "Gate rojo: montaje.test.ts:89 «bienvenida: export default» en los dos nichos (genérico 11/12, jurídico 15/16). Las 12 pruebas de src/integracion pasan. Revisores omitidos.",
+      "causa_raiz": "El constructor eligió la re-exportación con alias para unir src/rutas/bienvenida.tsx con PaginaBienvenida; la prueba del bloque 1 busca /export\\s+default\\b/. El constructor corrió solo permisos-integracion en los nichos, no sus suites enteras, y no vio la regresión.",
+      "solucion": "Pendiente [gate]: `import { PaginaBienvenida } …; export default PaginaBienvenida;`, la forma que ya usan los demás módulos de src/rutas (configuracion-perfil.tsx:4).",
+      "prevencion": "Constructor del bloque de integración de una tanda: correr la suite entera de cada paquete que toca o que importa lo tocado (incluidos los nichos), no solo las pruebas del bloque; al cambiar un módulo, copiar la forma de exportar de sus vecinos.",
+      "firma": "tests/integracion-tanda-suite-entera-de-nichos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_generico/montaje.test.ts", "linea": 89, "extracto": "expect(/export\\s+default\\b/.test(readFileSync(modulo, \"utf8\")), `${r.modulo}: export default`).toBe(true);" },
+        { "ruta": "capa_estructura_sass/src/rutas/bienvenida.tsx", "linea": 5, "extracto": "export { PaginaBienvenida as default } from \"../bienvenida/pagina-bienvenida\";" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/constructor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En la tanda, el constructor anota en 03-construccion.md la salida de `pnpm -r test` (o de cada paquete afectado) y no solo la de las pruebas del bloque.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T12:45:00Z",
+  "paso": "aprobacion-bloque-8",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-42 §4, C15, C19-C23", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/pagina-precios.tsx", "seccion": "imports y línea 65", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "seccion": "ListaError, useCarga", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un grep de verificación que nombra un modelo de IA (C21) no se puede correr por Bash: el guardia de comandos lo lee como lanzar otra sesión. Se mide con la herramienta Grep.",
+      "sintoma": "Al correr el primer grep de RF-42 · C21 (patrón con «Claude» entre los nombres prohibidos) por Bash, el guardia de comandos lo bloqueó con «una sesión no lanza otra sesión de Claude» (ADR-060).",
+      "causa_raiz": "El guardia busca el nombre del CLI en el texto del comando sin distinguir si va dentro de un patrón de grep.",
+      "solucion": "Los mismos patrones se midieron con la herramienta Grep (glob !*.test.tsx): sin coincidencias.",
+      "prevencion": "Redactor-spec y agentes que verifican: un criterio que busca nombres de modelos o proveedores se verifica con la herramienta Grep, no con grep en Bash; la spec puede decirlo en su «Verifica».",
+      "firma": "guardia/grep-con-nombre-de-modelo-bloqueado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 356, "extracto": "grep -rnE --exclude='*.test.tsx' \"¡|OpenAI|Anthropic|Claude|ChatGPT|..." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

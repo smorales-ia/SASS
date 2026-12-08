@@ -1,0 +1,110 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T16:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-18 §3 SÍ/NO y §6 riesgo de seguridad · RF-19 §3 · RF-20 §3", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "§Candado", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cuál es «el archivo de docs/brain/reglas/ de la capa de servidor» que el prompt del revisor pide leer si el diff la toca? En este proyecto docs/brain/reglas/ solo tiene comandos.md.",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "No existe: las reglas de sesión y rol del handler están en el propio código (capabase_core/src/api/handler.ts, engine/capabase.ts requireRole) y en la skill reglas-proyecto."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "El prompt del revisor-seguridad nombra la captura `05-revisor-seguridad-vueltaK.json`; en una tanda la referencia §Tanda exige `-bloque<k>` en el nombre para no pisar otro bloque.",
+      "sintoma": "Dos nombres posibles para la misma captura en modo tanda; si el revisor sigue el prompt, la captura del bloque 2 sobrescribe la del bloque 1.",
+      "causa_raiz": "El prompt del agente trae el nombre de la tarea de siempre y no la variante de tanda que sí describe referencia.md línea 106.",
+      "solucion": "Seguí la referencia (gana en modo tanda): `aprendizajes/05-revisor-seguridad-bloque1-vuelta2.json`.",
+      "prevencion": "En el prompt de cada revisor, decir «K = vuelta; en una tanda, `-bloque<k>` antes de `-vueltaK` (referencia §Tanda)».",
+      "firma": "factory/nombre-captura-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 106, "extracto": "Capturas: con el bloque o la RF en el nombre, para no pisar otra: aprendizajes/<NN>-<agente>-bloque<k>[-vueltaK].json" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'vueltaK' .claude/agents/revisor-*.md | grep -v bloque",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El aviso del log por un proveedor de cobro pedido sin sus variables nombra `CAPABASE_COBRO` y nunca su valor: la regla de Doppler (un secreto se comprueba por nombre, no se imprime) se cumplió desde la spec.",
+      "firma": "secretos/log-nombra-variable-no-valor",
+      "alcance": "plataforma:doppler",
+      "reglas_relacionadas": ["RN-09"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/proveedor.ts", "linea": 52, "extracto": "console.warn(\"[capabase] CAPABASE_COBRO pide un proveedor de cobro que no existe o no tiene sus variables: se usa el cobro manual\")" },
+        { "ruta": ".fabrica/tareas/22/01-spec.md", "linea": 86, "extracto": "una sola línea `console.warn` que nombra `CAPABASE_COBRO` y `manual`, nunca un valor de variable (RF-18 · RN-09 · skill `stack-app` §Doppler)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'console.warn' capabase_core/src/cobro/proveedor.ts | grep -v 'env\\.'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Una ruta pública que recibe cuerpos de internet (webhook de pago) debe acotar el tamaño antes de leerlos; el núcleo ya tiene `exigirLargo` pero la spec de RF-18 no lo pidió para la notificación.",
+      "sintoma": "`POST cobro/:proveedor/notificacion` hace `await req.text()` sin tope; hoy sin exposición porque responde 404 antes (solo existe `manual`), pero RF-21 la abre.",
+      "causa_raiz": "La spec de RF-18 fijó qué entra al adaptador (cabeceras, query, cuerpo crudo) y dejó la firma al adaptador, sin pensar el tope del cuerpo como regla de la ruta.",
+      "prevencion": "Al redactar una spec con una ruta pública que lee cuerpo, pedir el tope de tamaño como criterio (el núcleo tiene `exigirLargo(req, maxBytes)` en api/handler.ts).",
+      "firma": "api/webhook-sin-tope-de-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-21"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 164, "extracto": "const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo: await req.text() });" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 70, "extracto": "function exigirLargo(req: Request, maxBytes: number): void" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'req.text()' capabase_core/src/api/handler.ts && grep -n -B3 'req.text()' capabase_core/src/api/handler.ts | grep exigirLargo",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Los textos libres que el núcleo guarda llevan tope de largo (`medio` 120, `folio` 60); el perfil de facturación nuevo no lo lleva: conviene que la spec lo pida junto con la validación de RUT y correo.",
+      "firma": "api/texto-libre-sin-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-19"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/facturacion.ts", "linea": 41, "extracto": "for (const k of CAMPOS) perfil[k] = typeof b[k] === \"string\" ? (b[k] as string).trim() : \"\";" },
+        { "ruta": "capabase_core/src/plataforma/cobros.ts", "linea": 73, "extracto": "const medio = texto(input.medio).slice(0, 120);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'slice(0' capabase_core/src/cuentas/facturacion.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

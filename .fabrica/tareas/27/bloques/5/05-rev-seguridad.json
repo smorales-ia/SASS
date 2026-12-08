@@ -1,0 +1,38 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "alcance": "Tarea 27 · tanda C · bloque 5/9 «plan y facturación» (RF-39) · vuelta 2. Diff del bloque: e8ef36d...HEAD (18 archivos, 2217+/7-). El diff de toda la tanda (origin/dev...HEAD) se recorrió solo para el barrido de secretos y archivos prohibidos; los bloques 1-4 ya tienen su 05-rev-seguridad.json en bloques/<k>/.",
+  "verificado": [
+    "Secretos: ninguna clave, token, Bearer, x-api-key, webhook ni .env* en las líneas agregadas del bloque ni en la lista de archivos de la tanda (grep sobre git diff; solo URLs de prueba pago.ejemplo.cl y localhost en tests).",
+    "Datos personales: los únicos RUT, correos y nombres del diff son los valores de prueba que fija la spec §5 (11.111.111-1, facturas@ejemplo.cl, persona@ejemplo.cl, Empresa Prueba SpA, Persona Prueba). Sin idea_base/, .data/ ni adjuntos (no hay <T>/adjuntos/ ni mención en issue.md).",
+    "Cliente: los componentes «use client» solo importan el SDK del núcleo (@capabase/core/client, same-origin a /api); sin process.env, NEXT_PUBLIC_* ni fetch a base, orquestador o almacenamiento.",
+    "Permisos: la pantalla no toca la capa de servidor. Las rutas que consume exigen sesión (rutas.ts emp()) y las de admin exigen requireRole(s, \"admin\"): subscribe/changePlan/cancelPlan/resumePlan en engine/capabase.ts:473,484,490,496 y account/payments e invoice en api/handler.ts:216,220 (403 «Tu rol no permite esta acción», capabase.ts:438). El rol en la pantalla (configuracion-plan.tsx:77) es solo presentación y a quien no es admin no se le piden las rutas de admin (test C25).",
+    "Inyección: sin dangerouslySetInnerHTML; el id del cobro va con encodeURIComponent (client.ts:252); ?pago= solo se compara con «confirmando» y «error» (aviso-vuelta-pago.tsx:32), nada del query string se refleja.",
+    "Datos: las pruebas simulan el SDK y fetch (vi.mock / vi.stubGlobal), sin red, base ni Mercado Pago; sin ids fijos de ambiente. Cambiar, cancelar, reanudar y contratar con precio pasan por un diálogo de confirmación (ADR-010).",
+    "SDK: send() conserva el manejo de 401 (evento capabase:unauthorized) y ApiError con el mensaje del núcleo para la ruta nueva de la factura (client.ts:60-83); respuesta de error nunca muestra stack.",
+    "Factory: el bloque no toca .claude/, .github/, hooks ni el guardia; tampoco la tanda completa (grep sobre name-only de origin/dev...HEAD sin resultados)."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+      "linea": 142,
+      "detalle": "window.location.assign(inicio.url) (también dialogo-contratar.tsx:91) navega a la URL que entrega el núcleo sin comprobar el esquema en el cliente. Hoy no es explotable: el único proveedor valida url.startsWith(\"https://\") antes de responder (capabase_core/src/cobro/mercadopago.ts:188) y la ruta exige admin. Un proveedor futuro que implemente InicioCobro (cobro/proveedor.ts:15) sin esa comprobación dejaría a la pantalla sin red de seguridad (una url javascript: ejecutaría en el origen de la app).",
+      "sugerencia": "Fuera de este bloque (client.ts solo suma métodos; INT-1 o un issue del núcleo): un ayudante único irAPagar(url) en src/comun/ que acepte solo new URL(url).protocol === \"https:\" y, si no, muestre el error genérico; o mover la comprobación al tipo InicioCobro del núcleo para que valga para todo proveedor."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/historial-de-cobros.tsx",
+      "linea": 38,
+      "detalle": "mensajeDeError(e) (src/comun/use-accion.ts:9, bloque 2) devuelve e.message de cualquier Error, no solo de ApiError. Este bloque suma caminos que pueden lanzar errores que no son del núcleo: guardarArchivo (configuracion-plan.tsx:47-56: URL.createObjectURL, document.createElement) dentro de onDescargarFactura, y window.location.assign dentro de contactar/useAccion. Si alguno lanza, su mensaje técnico del navegador se muestra tal cual en la fila o la tarjeta. No es una fuga de datos ni de secretos; es texto técnico frente al usuario.",
+      "sugerencia": "Fuera de este bloque (use-accion.ts está en §4 como «sin cambiar lo existente»): en mensajeDeError dejar pasar solo e instanceof ApiError y, para el resto, ERROR_GENERICO; además console.error del error original para el log del hosting (skill stack-app, Sentry: primero console.error)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+      "linea": 140,
+      "detalle": "contactar(plan) llama api.subscribe(plan.id) con un solo clic en «Contactar», sin diálogo de confirmación; el efecto en el núcleo es irreversible fuera de la app (correo a los operadores, cobro/contratar.ts:49-56, y la suscripción manual pendiente). Es lo que manda la spec (§3 línea 89-90 y C12, desde demo-plan.tsx), así que el código cumple; pero la misma spec dice en §6 línea 366 que «cada acción pasa por un clic de confirmación en un diálogo (ADR-010)», y esta no. Un clic accidental dispara el aviso a los operadores (el núcleo frena un segundo intento con 409).",
+      "sugerencia": "No cambiar código en este bloque: es una decisión de producto. Anotar en los pendientes del PR para smorales-ia si «Contactar» debe pasar por el diálogo de contratar (como «Elegir este plan») o si basta el clic; si se mantiene, corregir la frase de §6 en 01-spec-RF-39.md para que no contradiga §3."
+    }
+  ]
+}

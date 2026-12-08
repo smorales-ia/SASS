@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/cambios.ts",
+      "linea": 113,
+      "detalle": "Cierre de una cancelación vencida (tarea `cobros`): `proveedor.cerrarCancelacion(sus)` hace el `PUT /preapproval/{id}` con `status: \"canceled\"` (mercadopago.ts:196), que no se deshace en Mercado Pago, ANTES del `update` local que revalida la regla (`suscripciones.cerrarCancelacion`, suscripciones.ts:216-229). Si esa revalidación devuelve `null` (un `pago_confirmado` aplicado entre la lectura de la línea 178 de morosidad.ts y el `PUT`: `pagoConfirmado` corre `periodoFin` y no borra `cancelarAlFinal`, suscripciones.ts:131-152), la preaprobación ya quedó cancelada en el proveedor, la cuenta local sigue `activa` con `cancelarAlFinal: true` y no queda registro de la llamada: ni fila de bitácora (la spec RF-24 §3 NO las excluye) ni `eventos_cobro`. La única traza del cierre normal es el aviso `cuenta_suspendida` (línea 116) y `suspendidaPor`. Es el orden que fija la spec (RF-24 S7, «primero el proveedor»), la ventana es de una corrida diaria y la escritura irreversible está en el proveedor, no en la base; el constructor ya dejó «pago confirmado con `cancelarAlFinal: true`» como nota fuera de alcance (03-construccion.md línea 26). No cambia ningún C1..C24.",
+      "sugerencia": "Mantener en «Pendientes» del PR para el responsable: (a) una fila de bitácora de empresa al cerrar la cancelación («plan cancelado al fin del período», como hace `AccionesConsola` con `anotarEnEmpresa`), para que `GET audit` muestre cuándo dejó de cobrarse; (b) decidir si `pagoConfirmado` debe borrar `cancelarAlFinal` o si el `PUT canceled` debe ir después de marcar el cierre local. Ninguna de las dos es de este bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/morosidad.ts",
+      "linea": 133,
+      "detalle": "Verificado, sin cambio pedido: `sincronizarEmpresa` escribe en `console.error` el `message` del error del proveedor (`mensaje(e)`) junto al id de la empresa, y responde 502 con el texto fijo `PROVEEDOR_CAIDO` (línea 134), sin el mensaje. Con el adaptador de Mercado Pago el mensaje es solo el status o el corte (mercadopago.ts:103-113) y el token vive en el cierre del adaptador; un adaptador futuro que lance con el cuerpo de la respuesta lo dejaría en el log del hosting (no en la respuesta). El mismo patrón ya existe en `vueltaDePago` (handler.ts:132).",
+      "sugerencia": "Opcional, para la batería de contrato de `ProveedorCobro` (`contrato.test-kit.ts`): un caso que afirme que ningún error lanzado por el adaptador contiene el token ni el cuerpo de la respuesta, así la garantía la cumple todo adaptador que se enchufe (Flow, Lemon Squeezy) y no solo Mercado Pago."
+    }
+  ]
+}

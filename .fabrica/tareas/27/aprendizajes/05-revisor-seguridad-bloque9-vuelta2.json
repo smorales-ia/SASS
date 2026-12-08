@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 27,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-07T13:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Valores del proyecto · §Tanda · §Escala de severidad · §Contrato de riesgo (sha del gate)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§2 Código medido · §3 Alcance NO · §4 Archivos · §5 C5-C7, C10-C13 · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Archivos de la vuelta 2 (solo src/rutas/bienvenida.tsx) · Pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "seccion": "sha 7df60fc", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (export default literal; revisores omitidos)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/27/00-recepcion.md", "seccion": "líneas 4 y 75: sin llave, sin adjuntos", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/8/05-rev-seguridad.json", "seccion": "hallazgo abierto de client.ts:67 y método del diff por bloque", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/7/05-rev-seguridad.json", "seccion": "cómo se trató la clave TOTP de ejemplo", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-036-quien-lee-los-adjuntos.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx", "seccion": "cargar 34-38 · otro-rol 75 · escrituras 134-142", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/primera-vez.ts", "seccion": "localStorage 7, 21", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/volver.ts", "seccion": "destinoTrasEntrar 6-12", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/middleware.ts", "seccion": "volver 15 · matcher 30", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En el bloque de integración, la revisión de seguridad relee los módulos que el cableado deja alcanzables por una ruta real (aunque su bloque ya los revisó) y comprueba middleware, filtro de rol y que cada escritura vaya al servidor.",
+      "firma": "factory/integracion-relee-lo-que-el-cableado-expone",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-35", "RF-37", "ADR-010"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/bienvenida.tsx", "linea": 9, "extracto": "export default PaginaBienvenida;" },
+        { "ruta": "capausuario_nicho_generico/middleware.ts", "linea": 30, "extracto": "\"/bienvenida/:path*\"," },
+        { "ruta": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx", "linea": 36, "extracto": "if (sesion.user.role !== \"admin\") return { tipo: \"otro-rol\" };" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "para cada archivo de §4 que sea un re-export o un default nuevo, leer entero el módulo destino y grep de su ruta en el matcher del middleware de cada nicho",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una clave TOTP o un token que la spec fija como dato de prueba y que es el ejemplo público de una RFC no es un secreto; se confirma con git grep que solo vive en tests y mocks, nunca en fuentes ni config.",
+      "firma": "secretos/fixture-de-rfc-no-es-secreto",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-41"],
+      "evidencia": [
+        { "comando": "git grep -n '<clave TOTP de ejemplo de la spec>' -- ':(exclude).fabrica'", "extracto": "src/integracion/navegacion.test.tsx:169-170 · src/plataforma/{acceso-operador,codigo-qr}.test.tsx · controlador.test.ts · v0/plataforma/lib/mock.ts: solo tests y mock de diseño" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git grep del valor fuera de .fabrica: ninguna ruta sin .test. ni v0/",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "request() del SDK devuelve res.json() sin try/catch: un 200 con cuerpo no JSON llega como SyntaxError técnico a la pantalla. Abierto desde el bloque 5; con INT-1 alcanza /bienvenida y la lista del inicio. Pide un issue del núcleo.",
+      "firma": "api/sdk-json-sin-try-catch-texto-tecnico",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-002"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 67, "extracto": "return (await res.json()) as T;" },
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 9, "extracto": "return e instanceof Error && e.message ? e.message : ERROR_GENERICO;" },
+        { "ruta": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx", "linea": 109, "extracto": "<MensajeError mensaje={carga.mensaje} />" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test en capabase_core/test/: fetch simulado que responde 200 con texto plano → api.me() rechaza con ApiError y mensaje humano, no SyntaxError",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "En una tanda, el revisor acota el diff al bloque (commit de cierre del bloque anterior...HEAD) y usa el diff completo solo para el barrido de rutas prohibidas; lo que sale ahí se contrasta con el informe del bloque que lo tocó.",
+      "firma": "factory/diff-por-bloque-y-barrido-completo",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff bd98e73...HEAD --stat -- ':(exclude).fabrica'", "extracto": "10 files changed, 1476 insertions(+), 22 deletions(-)" },
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -Ei 'middleware|next.config|railway|doppler|sentry|.github|.claude|hooks|candado|llave|check.mjs|package.json|lock'", "extracto": "solo middleware.ts, next.config.ts, package.json y pnpm-lock.yaml del bloque 1 (bloques/1/05-rev-seguridad.json); sin .github, .claude ni hooks" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat <cierre del bloque anterior> HEAD -- ':(exclude).fabrica' coincide con la tabla de archivos de 03-construccion.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

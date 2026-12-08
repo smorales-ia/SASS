@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQKtBVQ39kpk1C1RGFZ",
+  "fecha": "2026-12-07T14:15:06Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 23,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Una tanda llegó a la integración con CE1 en FALLA (capabase_core/test/integracion-consola.test.ts fuera de la §4 de toda spec): el aprobador del bloque 7 lo descartó como fila faltante y nadie la agregó, y el auditor dio FALLA solo por eso. Conviene que el cierre de bloque corra alcance.mjs verificar y frene si CE1 falla.",
+      "firma": "tanda/ce1-sin-freno-al-cerrar-bloque",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/alcance.mjs verificar 27 --sin-brain", "extracto": "CE1 FALLA · capabase_core/test/integracion-consola.test.ts" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "En la fase de integración de una tanda, «estado.mjs pedido» rechaza el pedido; el prompt de riesgo y auditoría se arma a mano como «Tarea <N> · carpeta .fabrica/tareas/<N>/ · vuelta <K> · modo tanda: referencia.md §Tanda», y SKILL.md no lo dice explícito.",
+      "firma": "tanda/pedido-integracion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs pedido 27", "extracto": "RECHAZADO: «27» es una tanda: el pedido lleva el bloque y la RF" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

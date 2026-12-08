@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-07T00:00:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, Carril, Candado y Dónde se compila", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 · gate local", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate, pasos de gate.completo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo y gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§5 C15 y §4 Archivos a tocar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El test C5 de RF-35 (montaje.test.ts:89) falla en el genérico y en el jurídico: export default no se ve en rutas/bienvenida.tsx",
+      "sintoma": "pnpm run test: AssertionError «bienvenida: export default: expected false to be true» en capausuario_nicho_generico/montaje.test.ts:89; el jurídico da lo mismo en su corrida aparte",
+      "causa_raiz": "src/rutas/bienvenida.tsx re-exporta con «export { PaginaBienvenida as default } from …»; la regex del test /export\\s+default\\b/ solo acepta la forma «export default». La forma es válida, la regex es estrecha",
+      "solucion": "Lo decide el constructor: o el módulo usa «export default» directo, o la prueba acepta la re-exportación con «as default». Las pruebas de RF-35 están en bloque cerrado y no se tocan desde esta tarea",
+      "prevencion": "Al medir «exporta por defecto» con una regex, incluir la forma «export { X as default }», o medirlo importando el módulo y mirando su default",
+      "firma": "tests/export-default-reexport",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "INT-1"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_generico/montaje.test.ts",
+          "linea": 89,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "AssertionError: bienvenida: export default: expected false to be true // Object.is equality · ❯ montaje.test.ts:89:102 · Tests 1 failed | 11 passed (12)"
+        },
+        {
+          "ruta": "capa_estructura_sass/src/rutas/bienvenida.tsx",
+          "linea": 4,
+          "comando": "cat capa_estructura_sass/src/rutas/bienvenida.tsx",
+          "extracto": "export { PaginaBienvenida as default } from \"../bienvenida/pagina-bienvenida\";"
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"export\" capa_estructura_sass/src/rutas/bienvenida.tsx y la regex del test montaje.test.ts:77 y :89",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "pnpm run test se corta al primer nicho en rojo: el jurídico no corrió en el gate y hay que correrlo aparte",
+      "sintoma": "ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL capausuario_nicho_generico@0.1.0 test; en el log del gate no hay línea «Test Files» del jurídico",
+      "causa_raiz": "pnpm run test recursivo termina al primer paquete fallido, así que el resultado del jurídico (la prueba de revisor-codigo) no aparece",
+      "solucion": "Corregir el fallo del genérico y volver a correr el gate; el jurídico se prueba entonces en el mismo run. Para diagnóstico, pnpm --filter capausuario_nicho_juridico test",
+      "prevencion": "En el resumen del gate, anotar cada paquete de test que no llegó a correr, en vez de leer solo el código de salida",
+      "firma": "tests/recursivo-corta-juridico",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-36"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "package.json",
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  capausuario_nicho_generico@0.1.0 test: `vitest run` · sin resultado de capausuario_nicho_juridico"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

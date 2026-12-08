@@ -340,7 +340,7 @@ describe("RF-16 · acciones de la consola", () => {
     expect(cobros[0].orgId).toBe(w.A.oid);
     expect(cobros[0].monto === "45000").toBe(true);
     expect(cobros[0]).toMatchObject({ moneda: "CLP", estado: "pagado", proveedor: "manual", fecha: "2026-11-30", periodo: "2026-12", medio: "transferencia", registradoPor: w.olga.id });
-    expect((await subDe(w, w.A.oid)).estado).toBe("prueba");
+    expect((await subDe(w, w.A.oid)).estado).toBe("activa");
     const plat = await bitPlat(w);
     expect(plat).toHaveLength(antes.bitPlat.length + 1);
     expect(plat[plat.length - 1].accion).toBe("payments");

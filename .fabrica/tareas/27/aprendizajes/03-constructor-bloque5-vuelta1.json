@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T05:15:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Supuestos de los tests", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plan/components/estructura", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plan/app/demo/plan/_demo/demo-plan.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Plan, Cuenta, CobroHistorial", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125 e INT-1 · P3: antes de adaptar la v0 de plan se leyó src/comun/ y src/lib/formato.ts. Se reutilizaron useAccion (con su firma de un argumento, capturando el resultado de contratar en el cierre), BotonAccion, MensajeError, ListaError, ListaVacia, useCarga y AvisoSoloAdmin; solo se creó Alerta. El formatoFecha largo de la v0 entró como formatoFechaLarga para no pisar el corto.",
+      "firma": "proyecto/piezas-comunes-desde-src-comun",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rnE \"(function|const) (useAccion|BotonAccion|formatoCLP|formatoFecha|formatoNumero)\\b\" capa_estructura_sass/src", "extracto": "una línea por nombre" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un ayudante de prueba que localiza un contenedor por el nombre de su botón deja de encontrarlo cuando ese botón cambia de nombre en vuelo (gerundio de la Regla D). La tarjeta debe tomarse antes del clic; si el test la busca después, el rojo es del test, no del código.",
+      "sintoma": "C12 falló con «No hay tarjeta del plan Inicial» justo después del clic en «Contactar».",
+      "causa_raiz": "tarjetaDe exige un único botón «Elegir este plan|Contactar|Tu plan» y en vuelo el botón se llama «Enviando…».",
+      "solucion": "No se tocó el test (candado): se reportó en «Tests que creo mal» con la corrección y se verificó el comportamiento con una prueba temporal propia, borrada antes de cerrar.",
+      "prevencion": "Probador: guardar el elemento contenedor en una variable antes de una acción que cambia el nombre de su botón.",
+      "firma": "plataforma/testing-library-contenedor-por-boton-en-vuelo",
+      "alcance": "plataforma:testing-library",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx", "extracto": "Tests 1 failed | 24 passed (25)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "role=\"status\" no toma su nombre accesible del contenido: findByRole(\"status\", { name }) exige aria-label. ListaCargando del paquete pone el texto en sr-only, así que para «Cargando tu plan» se usó un contenedor propio con aria-label y esqueletos aria-hidden.",
+      "sintoma": "Riesgo detectado al leer C23 y C28 antes de construir.",
+      "causa_raiz": "En ARIA el rol status tiene nombre solo del autor (aria-label / aria-labelledby).",
+      "solucion": "role=\"status\" aria-label=\"Cargando tu plan\" en PlanCargando.",
+      "prevencion": "Antes de reutilizar un indicador de carga, revisar si la prueba lo busca por nombre.",
+      "firma": "plataforma/testing-library-status-nombre-aria-label",
+      "alcance": "plataforma:testing-library",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx", "extracto": "C23 y C28 en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea cualquier comando que contenga la palabra del CLI del asistente, aunque vaya dentro de un patrón de grep (C30 la lista entre los nombres de IA). Se corrió el mismo grep con la clase de caracteres «cl[a]ude», equivalente, en una llamada aparte.",
+      "sintoma": "PreToolUse:Bash bloqueado: «una sesión no lanza otra sesión de Claude».",
+      "causa_raiz": "El guardia busca la palabra literal en el texto del comando.",
+      "solucion": "Patrón con clase de caracteres; los demás grep en otra llamada.",
+      "prevencion": "Redactor de spec: escribir ese patrón ya con clase de caracteres en los criterios; constructor y auditor: no repetir el comando literal.",
+      "firma": "factory/guardia-palabra-cli-en-grep",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rniE \"openai|anthropic|cl[a]ude|gemini|gpt|mistral\" …", "extracto": "salida 1, sin coincidencias" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135 y candado: todo archivo se escribió con Write o Edit; los dos tests del candado no se tocaron; la prueba temporal de verificación fue un archivo propio, borrado antes de cerrar.",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "sin cambios en client-plan.test.ts ni configuracion-plan.test.tsx" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

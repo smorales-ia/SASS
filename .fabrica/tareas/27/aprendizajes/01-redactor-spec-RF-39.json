@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T00:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 RF-34…RF-42 (líneas 131-143)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "seccion": "§4 y S2 (módulos de src/rutas/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "seccion": "§2, §3, §4, C4-C5 (ConfiguracionMarco)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "seccion": "§4, C9, S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "seccion": "§4 y C4", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plan/app/demo/plan/_demo/demo-plan.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/plan/lib/formato.ts", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 178, 205-226", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Session, Plan, Cuenta, CobroHistorial, PerfilFacturacion", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos y revisarRecursivo", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo pasa el nicho las entradas extra del menú de Configuración (Respuesta RF-38 · P2): prop por página o configuración común?",
+        "donde_busco": ["issue.md §Respuestas RF-38 · P2", ".fabrica/tareas/27/01-spec-RF-38.md (aún sin rehacer)"],
+        "respuesta_hallada_en": "Lo fija la spec rehecha de RF-38; esta spec pide «los mismos valores que la página de Perfil» para no depender del mecanismo"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El texto de suspensión por impago del v0 pide «Actualiza tu medio de pago» y la Respuesta RF-39 · P2 deja fuera esa acción sin decir el texto.",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/plan-actual.tsx", "linea": 18, "extracto": "Suspendimos tu cuenta porque no pudimos cobrar tu plan. Actualiza tu medio de pago para reactivarla; …" },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 40, "extracto": "RF-39 · P2: se deja fuera en esta tanda … «Actualizar medio de pago» va a un issue de seguimiento del núcleo." }
+      ],
+      "firma": "spec/texto-suspension-sin-accion",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "configuracion-plan.test.tsx › C19",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-39", "RF-23"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Un grep -r en un criterio sobre carpetas que aún no existen lo marca la ceguera como búsqueda sobre .fabrica: lleva --exclude-dir=.fabrica.",
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 202, "extracto": "if (rutas.length > 0 && !rutas.some(...)) continue — sin rutas existentes, devuelve el motivo" }
+      ],
+      "firma": "factory/grep-recursivo-ruta-inexistente",
+      "alcance": "factory",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "criteriosCiegos con un criterio «grep -rn x capa_nueva/src» (ruta inexistente) devuelve hallazgo",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "Las clases de estado del v0 usan text-success/warning/destructive-foreground, que la Respuesta RF-34 · P1 deja fuera; la spec las prohíbe con un grep (C31).",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/plan/components/estructura/plan/etiquetas.ts", "linea": 12, "extracto": "activa: \"bg-success text-success-foreground\"" }
+      ],
+      "firma": "ui/v0-usa-foreground-fuera-de-tema",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnE \"(destructive|warning|success)-foreground\" capa_estructura_sass/src",
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-34", "RF-39"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_tomada",
+      "resumen": "Plan se dibuja dentro de ConfiguracionMarco en el bloque 5 (no en INT-1): la nota de solo admin es del marco (Respuesta RF-39 · P1).",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "linea": 168, "extracto": "Dado el marco con puedeEditar={false} … «Solo un administrador puede cambiar esto.»" },
+        { "ruta": ".fabrica/tareas/27/01-spec-INT-1.md", "linea": 85, "extracto": "src/rutas/configuracion-plan.tsx · modificar · dibuja el contenedor de RF-39 dentro de ConfiguracionMarco" }
+      ],
+      "firma": "spec/plan-dentro-del-marco",
+      "alcance": "proyecto",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "configuracion-plan.test.tsx › C27",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-38", "RF-39"]
+    }
+  ]
+}

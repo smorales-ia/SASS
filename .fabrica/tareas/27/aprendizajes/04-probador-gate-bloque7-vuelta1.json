@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T11:25:30Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "reglas de comandos", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril, Tanda, Candado", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "Un test de INT-1 cuenta a mano las rutas plataforma/ (28); la ruta nueva GET plataforma/me de RF-41 lo deja en 29.",
+      "sintoma": "pnpm run test: 1 fallo en integracion-consola.test.ts:146, expected 28 got 29 (AssertionError sobre RUTAS filtradas por plataforma/).",
+      "causa_raiz": "El test de INT-1 (ya en dev) fija el conteo de rutas plataforma/ en 28. Esta rama suma opr(\"GET\", \"plataforma/me\", true) en rutas.ts:117 y no toca ese test.",
+      "solucion": "El constructor actualiza la cifra del test (29) o cuenta solo las rutas del grupo esperado, en capabase_core/test/integracion-consola.test.ts:146. El probador no edita tests.",
+      "prevencion": "Un conteo fijo de rutas cambia con cada ruta nueva: la spec de una ruta nueva debe nombrar las pruebas de conteo que toca.",
+      "firma": "tests/conteo-rutas-fijo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-41"],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-consola.test.ts",
+          "linea": 146,
+          "comando": "pnpm run test",
+          "extracto": "AssertionError: expected [ { metodo: 'GET', …(3) }, …(28) ] to have a length of 28 but got 29"
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'toHaveLength(28)' capabase_core/test/integracion-consola.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

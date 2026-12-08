@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/cuenta.ts",
+      "linea": 49,
+      "detalle": "franjaCuota usa su propio new Date() por defecto y trabajosDelMes (limites.ts:27) otro: en el cambio de mes de Santiago el uso y el {mes} podrian salir de meses distintos (ventana de milisegundos).",
+      "sugerencia": "Tomar una sola constante ahora = new Date() en cuentaDe y pasarla a trabajosDelMes y a franjaCuota."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/campana-avisos.tsx",
+      "linea": 148,
+      "detalle": "El marcado de cada fila de aviso esta casi duplicado en campana-avisos.tsx y pagina-avisos.tsx (linea 135).",
+      "sugerencia": "Extraer una pieza FilaAviso en src/avisos/ usada por la campana y la pagina."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/campana-avisos.tsx",
+      "linea": 20,
+      "detalle": "Los contenedores marco/campana-avisos.tsx y rutas/avisos.tsx repiten onMarcarTodo y onLeer (llamada al SDK y actualizacion del estado).",
+      "sugerencia": "Un hook useAvisosApp() en src/avisos/ con estado, recargar, marcarTodo y leer, usado por ambos contenedores."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
+      "linea": 148,
+      "detalle": "Vuelta 3: unica linea nueva, una espera en abrir() de una prueba del bloque 5 (fuera de la tabla 4 de la spec). Llega en un commit test(...) de la etapa 2 (33fad25) por pedido del aprobador, no cambia lo que afirma ningun caso y la espera no pasa en vacio (el status 'Cargando planes' existe en selector-de-planes.tsx:58). Aceptable; debe ir en Pendientes del PR.",
+      "sugerencia": "Dejarla anotada en los pendientes del PR; no hace falta cambio."
+    }
+  ]
+}

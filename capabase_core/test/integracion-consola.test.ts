@@ -143,12 +143,13 @@ describe("INT-1 · consola, soporte y baja", () => {
     const tokenAna = (login.headers.get("set-cookie") ?? "").split(";")[0].split("=")[1];
     expect(tokenAna).toBeTruthy();
     const plat = RUTAS.filter((r) => r.patron.startsWith("plataforma/"));
-    expect(plat).toHaveLength(27);
+    expect(plat).toHaveLength(29);
     expect(plat.every((r) => r.operador === true)).toBe(true);
     expect(plat.filter((r) => r.patron.startsWith("plataforma/auth/") && !r.sesion)).toHaveLength(5);
     expect(plat.filter((r) => r.patron.startsWith("plataforma/auth/"))).toHaveLength(5);
-    const conSesion = plat.filter((r) => !r.patron.startsWith("plataforma/auth/"));
-    expect(conSesion).toHaveLength(22);
+    expect(plat.filter((r) => !r.sesion)).toHaveLength(6);
+    const conSesion = plat.filter((r) => !r.patron.startsWith("plataforma/auth/") && r.patron !== "plataforma/tareas");
+    expect(conSesion).toHaveLength(23);
     expect(conSesion.every((r) => r.sesion)).toBe(true);
     let n = 0;
     for (const r of conSesion) {
@@ -166,7 +167,7 @@ describe("INT-1 · consola, soporte y baja", () => {
         n++;
       }
     }
-    expect(n).toBe(44);
+    expect(n).toBe(46);
     const sum = await llamar(m.h, "GET", "plataforma/summary", { cookie: m.OP });
     expect(sum.status).toBe(200);
     expect((await sum.json()).porEstado.prueba).toBe(1);
@@ -217,7 +218,8 @@ describe("INT-1 · consola, soporte y baja", () => {
     const plat: Reg[] = (await (await llamar(m.h, "GET", "plataforma/audit", { cookie: m.OP })).json()).items;
     for (const a of ["suspend", "reactivate"]) expect(plat.some((e) => e.accion === a && e.orgId === m.orgId), a).toBe(true);
     await m.esperar(n0 + 2);
-    const nuevos = m.de("ana@prueba.test").slice(1);
+    const delRegistro = ["Confirma tu correo", "Tu cuenta en Producto Prueba está lista"];
+    const nuevos = m.de("ana@prueba.test").filter((c) => !delRegistro.includes(c.subject));
     expect(nuevos.map((c) => c.subject)).toEqual(["Tu cuenta quedó suspendida", "Tu cuenta está activa"]);
     expect(nuevos[0].texto).toContain("quedó suspendida (Motivo de prueba)");
     expect(botones(nuevos[0])).toEqual([{ href: "https://app.prueba.test/configuracion/plan", texto: "Abrir Producto Prueba" }]);
@@ -373,10 +375,10 @@ describe("INT-1 · consola, soporte y baja", () => {
 
   it("C21 · la baja borra lo de la empresa y conserva sus cobros y la bitácora de plataforma", async () => {
     const m = await mundo();
-    const pago = await llamar(m.h, "POST", `plataforma/orgs/${m.orgId}/payments`, { cookie: m.OP, body: { monto: "45000", fecha: "2026-11-30", medio: "transferencia", periodo: "2026-12", ...M } });
-    expect(pago.status).toBe(201);
     const ext = await llamar(m.h, "POST", `plataforma/orgs/${m.orgId}/extend-trial`, { cookie: m.OP, body: { dias: 7, ...M } });
     expect(ext.status).toBe(200);
+    const pago = await llamar(m.h, "POST", `plataforma/orgs/${m.orgId}/payments`, { cookie: m.OP, body: { monto: "45000", fecha: "2026-11-30", medio: "transferencia", periodo: "2026-12", ...M } });
+    expect(pago.status).toBe(201);
     const cobros0 = structuredClone(await m.store.paraEmpresa(m.orgId).collection<Reg>("cobros").find());
     const bit0 = structuredClone(await m.store.collection<Reg>("bitacora_plataforma").find());
     expect(cobros0.length).toBe(1);

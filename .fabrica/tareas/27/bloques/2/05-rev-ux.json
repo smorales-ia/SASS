@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 114,
+      "detalle": "Un error que no es 410 al confirmar el correo o al leer la invitacion deja solo el aviso de error dentro del marco, sin titulo ni salida. La persona sabe que fallo pero no que sigue. Cumple C22 y S4.",
+      "sugerencia": "Anadir debajo del aviso un enlace «Volver a entrar» con href=\"/entrar\"."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/form-restablecer.tsx",
+      "linea": 44,
+      "detalle": "Al pasar a los estados finales el boton con foco desaparece y el foco se pierde para quien usa teclado. Los estados vivos tienen role=status.",
+      "sugerencia": "Llevar el foco al titulo del estado (tabIndex=-1) o al primer enlace de salida."
+    }
+  ]
+}

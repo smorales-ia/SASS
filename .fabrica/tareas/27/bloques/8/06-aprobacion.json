@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "constructor",
+      "hallazgo": "RF-42 · C21, segundo grep: imprime capa_estructura_sass/src/publico/precios.test.tsx:165 («C8 · cabecera y pie sin enlaces legales») y :179 (`/legal/i`)",
+      "razon": "La regla no aplica a esas líneas: son la prueba del candado y el nombre del caso es el que fija la propia spec en el «Verifica» de C8. C21 mide el código del bloque (RN-06, ADR-045) y el primer grep ya excluye los *.test.tsx. Sobre el código del bloque (src/publico sin tests y src/rutas/precios.tsx) el segundo grep no imprime nada (medido de nuevo por el aprobador en la vuelta 2). Mismo descarte de la vuelta 1; el director lo avisa en el PR para el auditor."
+    }
+  ]
+}

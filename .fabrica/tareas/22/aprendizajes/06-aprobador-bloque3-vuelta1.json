@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T17:35:00Z",
+  "paso": "aprobacion-bloque-3",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-22 · C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/test/historial-cobros.test.ts", "seccion": "C7, líneas 185-199", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "json() y las rutas de RF-22", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "requireRole", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una prueba en rojo decodificó el cuerpo HTTP como latin1 y comparó con un texto en español: ninguna respuesta UTF-8 correcta la pone en verde.",
+      "sintoma": "Gate rojo 591/592: historial-cobros.test.ts:194 recibe «acciÃ³n» en vez de «acción»; el 403 sí llega. El constructor lo marcó en «Tests que creo mal» y no lo tocó (candado).",
+      "causa_raiz": "El probador-rojo usó Buffer.toString(\"latin1\") para poder buscar los bytes %PDF- en cualquier cuerpo, y con el mismo texto comparó el mensaje JSON con tilde, que el handler envía en UTF-8 (charset=utf-8).",
+      "solucion": "Relanzar la etapa 2 solo para C7 de RF-22: leer el cuerpo con toString(\"utf8\") o res.text(); las marcas buscadas son ASCII y siguen funcionando.",
+      "prevencion": "Una prueba que compara el cuerpo de una respuesta con un texto en español lo decodifica como UTF-8; latin1 solo sirve para buscar marcas binarias ASCII, nunca para comparar con toBe.",
+      "firma": "tests/cuerpo-latin1",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-22"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/historial-cobros.test.ts", "linea": 192, "extracto": "const texto = Buffer.from(await res.arrayBuffer()).toString(\"latin1\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 25, "extracto": "headers: { \"Content-Type\": \"application/json; charset=utf-8\", ..." }
+      ],
+      "costo": { "vueltas_aprobador": 1, "reintentos_gate": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'toString(\"latin1\")' capabase_core/test debe quedar vacío o sin toBe sobre ese texto",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

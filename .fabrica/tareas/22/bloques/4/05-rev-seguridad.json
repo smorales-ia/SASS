@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/tareas.ts",
+      "linea": 77,
+      "detalle": "`exigirSecretoCron` es la única barrera de `POST plataforma/tareas` y la ruta se atiende antes de `exigirIp` (handler.ts:437), así que el Bearer se puede probar desde cualquier IP sin ningún límite de intentos: ni `Intentos` (solo cubre los ingresos) ni otro freno en el handler (`grep -n 'createLimiter\\|limiter\\|intentos' capabase_core/src/api/handler.ts` solo da el comentario de la línea 54). La comparación es en tiempo constante sobre SHA-256 y el 401 es un texto fijo, de modo que la única defensa frente a una fuerza bruta es la entropía de `CAPABASE_CRON_SECRET`. Es el diseño que fija la respuesta RF-28 · P1 y la spec lo reconoce en §6 («un secreto corto o filtrado expone la ruta»); no cambia ningún C1..C28.",
+      "sugerencia": "Para «Pendientes» del PR, sin tocar código: al cargar `CAPABASE_CRON_SECRET` en Doppler (`capa_estructura_sass/02-plan-construccion-tandas.md:49`), generarlo con al menos 32 bytes aleatorios (p. ej. base64url de `randomBytes(32)`) y anotar ese largo mínimo en la fila de la variable de `capa_estructura_sass/01-diseno-construccion.md:595`. Si más adelante se quiere un freno por IP sobre los 401 de esta ruta, reutilizar `Intentos` con un espacio de claves propio, como hace `plataforma/operadores.ts`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 302,
+      "detalle": "`init()` ahora espera `tareas.correr(new Date(), { solo: \"diarias\" })` (antes solo `purgeExpired`), y `handle` espera `app.whenReady()` antes de atender cualquier ruta, incluida `GET health` (handler.ts:423 y 144). Con `CAPABASE_COBRO` distinto de `manual`, el cuerpo de `cobros` (capabase.ts:229 → `cobro/morosidad.ts:199` y siguientes) consulta al proveedor de pago empresa por empresa dentro del arranque, así que la primera respuesta de `/api/health` tras un despliegue depende de la red hacia el proveedor y del tamaño de la base; el candado limita esto a una vez por día y por base. Es lo que pide la respuesta RF-28 · P4 (las diarias esperadas en `init()`) y el constructor ya lo anotó en 03-construccion.md §Notas fuera de alcance; la skill `stack-app` pide un chequeo de salud «sin datos y con respuesta fija».",
+      "sugerencia": "Para «Pendientes» del PR: al configurar el servicio en Railway (`railway.json` de cada app), dar al chequeo de salud un tiempo de espera inicial que cubra la corrida de arranque, o decidir con el responsable si `GET health` debe responder antes de `whenReady()` (eso cambia `api/handler.ts`, fuera de este bloque)."
+    }
+  ]
+}

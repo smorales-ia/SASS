@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { CloudOffIcon, FileCheck2Icon, LockKeyholeIcon, ShieldCheckIcon } from "lucide-react";
-import { AccessCard } from "@/components/app/access-card";
 import { BrandLogo } from "@/components/app/brand-logo";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { pack } from "@/lib/pack";
 
 const TRUST = [
@@ -48,7 +50,20 @@ export default function LandingPage() {
           </section>
 
           <section aria-label="Acceso" className="order-first lg:order-none lg:pt-2">
-            <AccessCard showDemoHint={process.env.NODE_ENV === "development"} />
+            <Card className="mx-auto w-full max-w-md shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl font-semibold">Entra a tu cuenta</CardTitle>
+                <CardDescription>Usa el correo y la contraseña de tu organización, o crea un espacio privado para ella.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <Button asChild size="lg" className="h-10 text-base">
+                  <Link href="/entrar">Entrar</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="h-10 text-base">
+                  <Link href="/crear-cuenta">Crear una cuenta</Link>
+                </Button>
+              </CardContent>
+            </Card>
           </section>
         </div>
       </main>

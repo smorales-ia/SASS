@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T12:50:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§4 y C2, C5, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Observaciones para el constructor", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de tocar `src/acceso/destino.ts` (fila «modificar» de §4) se leyó el archivo y ya re-exportaba `destinoTrasEntrar` de `../comun/volver` desde el bloque 2; se dejó sin cambio y se midió C13 con su grep y el test.",
+      "firma": "factory/fila-modificar-ya-hecha-se-mide",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cat capa_estructura_sass/src/acceso/destino.ts", "extracto": "export { destinoTrasEntrar } from \"../comun/volver\";" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la unión de un punto de montaje se hace con un re-export (`export { X as default } from …`) del contenedor existente, no con un envoltorio nuevo: así la identidad de módulo (`toBe`) que miden los tests de integración se cumple.",
+      "firma": "plataforma:typescript/union-por-reexport-conserva-identidad",
+      "alcance": "plataforma:typescript",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/integracion", "extracto": "Test Files 6 passed (6) · Tests 12 passed (12)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El código de salida de `pnpm typecheck | tail` es el de tail; se midió de nuevo redirigiendo a un archivo y leyendo `$?` del propio comando.",
+      "firma": "plataforma:bash/exit-code-con-tuberia",
+      "alcance": "plataforma:bash",
+      "evidencia": [
+        { "comando": "pnpm typecheck > tc.log 2>&1; echo $?", "extracto": "typecheck raiz=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

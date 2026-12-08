@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T13:30:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/pagina-precios.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "En /precios, si falla la lectura del pack, la cabecera y el pie quedan sin nombre del producto.",
+      "sintoma": "Marca vacía en el estado de error de una página pública.",
+      "causa_raiz": "El nombre sale del mismo GET pack que se reintenta; sin respaldo mientras falla.",
+      "solucion": "Un nombre de respaldo del nicho o conservar el último valor leído.",
+      "prevencion": "Al especificar una página pública conectada, decir qué se muestra en la marca si el pack no carga.",
+      "firma": "ui/marca-vacia-en-error",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/publico/precios-conectada.tsx", "linea": 21 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "confirmada"
+    }
+  ]
+}

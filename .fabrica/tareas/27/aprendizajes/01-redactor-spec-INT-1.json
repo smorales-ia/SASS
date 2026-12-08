@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T02:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/tanda.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-34.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-37.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-40.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-41.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "invite, updateSettings y literales de C14", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "líneas 62-65", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "línea 141", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién dibuja el marco de Configuración alrededor de Plan: el layout del nicho (RF-38) o el contenedor de Plan (RF-39 · C27)?",
+        "donde_busco": ["01-spec-RF-38.md §3 y §6", "01-spec-RF-39.md §3 y C27", "issue.md §Respuestas RF-38 · P2"],
+        "respuesta_hallada_en": "RF-39 §3 NO deja el marco a RF-38; INT-1 sigue a RF-38 (C4) y deja P1 para corregir RF-39 · C27 antes del bloque 5"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "Al rehacer las specs de una tanda con las Respuestas, dos specs hermanas quedaron con contratos opuestos: RF-38 pone el marco de Configuración en el layout del nicho y RF-39 · C27 lo exige dentro de su contenedor",
+      "sintoma": "Construidas las dos, /configuracion/plan mostraría dos encabezados «Configuración» y dos menús; RF-39 §2 cita props de ConfiguracionMarco (seccionActiva, puedeEditar) que la RF-38 rehecha ya no tiene.",
+      "causa_raiz": "Las specs se rehicieron en paralelo y RF-39 leyó la versión previa de RF-38; ninguna fase cruza las specs rehechas entre sí antes de la INT-1.",
+      "solucion": "INT-1 · C4 exige un solo marco (el del layout) y §7 P1 propone corregir RF-39 · C27 antes de construir el bloque 5.",
+      "prevencion": "Tras rehacer las specs de una tanda con Respuestas, la INT-1 (o el director) cruza cada componente que una spec crea con las specs que lo usan, comparando nombres de props y quién lo monta.",
+      "firma": "spec/tanda-respec-contratos-cruzados",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-38", "RF-39"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-38.md", "linea": 416 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 305 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-39.md", "linea": 51 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "Dos specs hermanas crean la misma función pura en dos carpetas: destinoTrasEntrar en src/comun/volver.ts (RF-35) y en src/acceso/destino.ts (RF-36), contra la Respuesta INT-1 · P3 de una sola ubicación",
+      "sintoma": "El revisor de código vería duplicación y una de las dos reglas de redirección podría divergir de la otra (RF-35 · C14 prueba más casos que RF-36 · C11).",
+      "causa_raiz": "La Respuesta RF-35 · P1 la reparten dos bloques (el middleware y Entrar) y cada spec la definió en su propio bloque.",
+      "solucion": "INT-1 · C13 exige una sola definición y la fila de §4 hace que src/acceso/destino.ts la re-exporte; §7 P2 propone corregir RF-36 antes del bloque 2.",
+      "prevencion": "Cuando una Respuesta toca dos bloques, la spec del primero crea la pieza y la del segundo la cita por ruta en su §2 en vez de crearla.",
+      "firma": "spec/tanda-pieza-duplicada-entre-bloques",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-35", "RF-36"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-35.md", "linea": 112 },
+        { "ruta": ".fabrica/tareas/27/01-spec-RF-36.md", "linea": 187 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Respuestas aplicadas en la INT-1: INT-1 · P2 sacó package.json y el lockfile del §4 (jsdom lo suma RF-34) y RF-35 · P1 cambió la matriz del middleware a /entrar?volver= con un criterio de vuelta extremo a extremo",
+      "firma": "spec/respuestas-mandan-int-1",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 24 },
+        { "ruta": ".fabrica/tareas/27/issue.md", "linea": 52 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

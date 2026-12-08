@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-06T12:00:00Z",
+  "paso": "pruebas-bloque-1",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-18, RF-19, RF-20", "util": "si" },
+      { "ruta": "capabase_core/test/consola-acciones.test.ts", "seccion": "mundo, llamar, C9", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "PUBLICAS_PERMITIDAS, cargarModulos", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "ES_TEST, zona probador-rojo", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué forma tiene el arnés que recibe casosContrato/probarContrato?",
+        "donde_busco": [".fabrica/tareas/22/01-spec.md RF-18 §3 y S9"],
+        "respuesta_hallada_en": "no está: la spec lista el contenido, no los nombres; la prueba los fija y 02-pruebas.md los documenta"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una spec que manda crear archivos `aislamiento/casos-*.ts` choca con el candado del probador (solo *.test.ts): esos casos quedan para el constructor y se documentan en 02-pruebas.md.",
+      "causa_raiz": "El candado de probador-rojo solo abre `*.test.ts(x)`; los módulos de casos de la matriz de aislamiento no son tests aunque sean parte de la prueba.",
+      "prevencion": "El redactor-spec debería poner los `casos-*.ts` en una nota de «no es de probador-rojo» o la factory permitir ese patrón.",
+      "firma": "factory/casos-aislamiento-fuera-del-candado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 122, "extracto": "export const ES_TEST = /(\\.(test|spec)\\.[cm]?[jt]sx?|\\.check\\.mjs)$/i" },
+        { "comando": "Write capabase_core/test/aislamiento/casos-facturacion.ts", "extracto": "Bloqueado por el candado de probador-rojo: está fuera de lo que probador-rojo puede escribir" }
+      ],
+      "destino_sugerido": "hook",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una ruta pública inexistente responde 401 (el handler pide sesión antes del 404): una aserción de 404 sobre ella pasa antes de construir, así que lleva un gemelo de presencia (la ruta que sí existe responde 200).",
+      "firma": "tests/ruta-inexistente-401-no-404",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/cobro-proveedor.test.ts", "extracto": "C20 · manual: expected 401 to be 404" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "Importar con una ruta absoluta en una variable y `@vite-ignore` permite que un módulo que la spec aún no crea falle caso por caso, no el archivo entero.",
+      "firma": "tests/import-dinamico-modulo-por-crear",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/cobro-proveedor.test.ts", "extracto": "C1 y C2: Cannot find module '/src/cobro/proveedor'; el resto falla por su comportamiento" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

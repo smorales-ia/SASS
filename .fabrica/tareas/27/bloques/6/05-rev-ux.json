@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/campana-avisos.tsx",
+      "linea": 73,
+      "detalle": "Mientras carga o si la carga falla, el aria-label dice «Avisos, 0 sin leer» y un lector de pantalla afirma que no hay avisos cuando no se sabe.",
+      "sugerencia": "Con cargando o error usar aria-label=\"Avisos\" (C5 solo fija el texto con datos cargados)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/campana-avisos.tsx",
+      "linea": 187,
+      "detalle": "El error de marcar leído un aviso no se limpia al cerrar el panel; al reabrirlo reaparece un error viejo.",
+      "sugerencia": "Exponer un reinicio del error en useAbrirAviso y llamarlo al cerrar el panel."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/avisos/franja-cuenta.tsx",
+      "linea": 29,
+      "detalle": "La acción de las franjas cuota y pago_pendiente usa text-warning sobre bg-card; el contraste puede quedar bajo 4.5:1 según el tema (no verificable sin la paleta renderizada).",
+      "sugerencia": "Si el contraste es bajo, usar text-foreground con borde warning para esas acciones."
+    }
+  ]
+}

@@ -33,9 +33,21 @@ export const RUTAS: Ruta[] = [
   pub("GET", "auth/invitation/:token"),
   pub("POST", "auth/invitation/:token/accept"),
   pub("GET", "plans"),
+  // cobro (RF-18): la notificación del proveedor y la vuelta del navegador desde la pasarela, sin sesión ni origen
+  pub("POST", "cobro/:proveedor/notificacion"),
+  pub("GET", "cobro/:proveedor/vuelta"),
+  pub("POST", "cobro/:proveedor/vuelta"),
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("GET", "account"),
+  emp("POST", "account/subscribe"),
+  emp("POST", "account/change-plan"),
+  emp("POST", "account/cancel"),
+  emp("POST", "account/resume"),
+  emp("GET", "account/payments"),
+  emp("GET", "account/payments/:id/invoice"),
+  emp("GET", "account/billing-profile"),
+  emp("PUT", "account/billing-profile"),
   emp("POST", "auth/verify/resend"),
   emp("PATCH", "auth/profile"),
   emp("POST", "auth/password"),
@@ -48,6 +60,11 @@ export const RUTAS: Ruta[] = [
   emp("GET", "notifications/preferences"),
   emp("PUT", "notifications/preferences"),
   emp("GET", "stats"),
+  // bienvenida (RF-31, RF-32): el estado de la empresa, omitir `equipo`, ocultar la lista y el trabajo de muestra
+  emp("GET", "onboarding"),
+  emp("POST", "onboarding/skip"),
+  emp("POST", "onboarding/hide"),
+  emp("POST", "onboarding/sample-job"),
   emp("GET", "team"),
   emp("POST", "team"),
   emp("POST", "team/:id/reset-link"),
@@ -96,6 +113,8 @@ export const RUTAS: Ruta[] = [
   opr("POST", "plataforma/auth/login", false),
   opr("POST", "plataforma/auth/totp", false),
   opr("POST", "plataforma/auth/logout", false),
+  // quién es el operador de la sesión (respuesta RF-41 · P1): solo lectura, nombre y correo
+  opr("GET", "plataforma/me", true),
   opr("GET", "plataforma/operators", true),
   opr("POST", "plataforma/operators", true),
   opr("DELETE", "plataforma/operators/:id", true),
@@ -119,6 +138,8 @@ export const RUTAS: Ruta[] = [
   opr("GET", "plataforma/notifications", true),
   opr("POST", "plataforma/notifications/:id/retry", true),
   opr("GET", "plataforma/audit", true),
+  // tareas programadas (RF-28): sin sesión de operador y fuera de la lista de IP; su llave es el Bearer del secreto
+  opr("POST", "plataforma/tareas", false),
 ];
 
 /** Clave de una ruta: `"<METODO> <patron>"` */

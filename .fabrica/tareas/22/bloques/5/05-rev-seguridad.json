@@ -1,0 +1,24 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "5/6",
+  "vuelta": 2,
+  "sha_revisado": "79ef1d9f01de4487bb16a3ab3518eb727fd1292b",
+  "resumen": "Bloque 5 (RF-31, RF-32, RF-33). Diff del bloque: 227dedb...HEAD sin .fabrica. Sin secretos en código, tests, fixtures ni informes; sin .env*, idea_base/, .data/, .claude/, .github/ ni *.check.mjs tocados; sin adjuntos en el pedido. Las cuatro rutas nuevas están en RUTAS con sesion: true (401 sin sesión, RF-03); skip y hide exigen app.requireRole(s, 'admin') antes de escribir; sample-job hereda cuenta activa, rol editor y cupo de createJob y el 403 de soporte del handler; CSRF del mismo origen para las POST con cookie. El body de skip se valida con igualdad estricta (paso === 'equipo'). Aislamiento: todo se lee por s.org.id, jobs por paraEmpresa, invitaciones por auth/tokens.ts (C18 lo mide); avisos.emitir con uid rechaza a quien no es admin de esa empresa (C13). Las rutas de los archivos de muestra salen solo del pack (código), con path.basename y safeFileName en addFiles, y no salen en la respuesta ({ id }). El error de la bienvenida va a console.error con el id de la persona, sin correo (C4). Tests con MemoryStore, carpetas temporales y datos inventados: ninguna escritura posible a producción. Los nombres de archivo del pack jurídico («… ejemplo - Rojas Muñoz») son los ficticios de muestras/ que ya existen en dev (README del nicho; RO-86). Dos hallazgos bajos, ninguno bloquea.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/bienvenida/muestra.ts",
+      "linea": 27,
+      "detalle": "crearTrabajoDeMuestra lee todos los archivos de pack.muestras.files desde disco (Promise.all + fs.readFile) y consulta los mantenedores (listCatalog) antes de que createJob compruebe cuenta activa, rol editor y cupo del mes. Con una sesión de lector, una cuenta suspendida o el cupo agotado el servidor igual carga los 4 PDF/XLSX en memoria en cada llamada y después responde 403/402. No hay fuga (la respuesta es la misma) ni ruta controlada por la petición, pero es trabajo de I/O antes de la autorización. La spec RF-32 (S6) aceptó apoyarse en los chequeos de createJob, por eso queda baja.",
+      "sugerencia": "Antes de leer los archivos, repetir las dos primeras guardas de createJob (exigirCuentaActiva y app.requireRole(s, 'editor')) o exponer desde el motor una comprobación previa; C4, C5 y C11 siguen igual y C7 (todo leído antes de crear) se mantiene."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/bienvenida/estado.ts",
+      "linea": 96,
+      "detalle": "omitirPaso y ocultarLista escriben equipoOmitido y oculta en el registro de orgs de la empresa sin fila en la bitácora de la empresa (ningún logOrg) y no existe ruta para deshacerlas: una lista oculta queda oculta para toda la empresa. La spec lo deja fuera a propósito (§6 «No hay ruta para deshacerlas» y §8 «Una fila en la bitácora… la Spec no la pide»), así que no es un desvío; se anota porque es una escritura sin vuelta atrás ni rastro de quién la hizo.",
+      "sugerencia": "Para el responsable, no para esta vuelta: considerar en INT-1 o en RF-37 una fila de bitácora («bienvenida: lista oculta» con el correo del admin) o una ruta para volver a mostrar la lista."
+    }
+  ]
+}

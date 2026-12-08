@@ -1,0 +1,1111 @@
+{
+  "id": "27",
+  "titulo": "Tanda: capa estructural C · interfaces comunes",
+  "rama": "fabrica/27-capa-estructural-c-interfaces",
+  "etapa": "cerrada",
+  "vueltas": 2,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-06T22:15:06.086Z",
+      "sesion": "cse_012gisQM1Y3duNzXwxvwuvpD"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-06T22:16:44.677Z",
+      "sesion": "cse_012gisQM1Y3duNzXwxvwuvpD"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-06T22:56:25.717Z",
+      "sesion": "cse_012gisQM1Y3duNzXwxvwuvpD"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-06T23:55:33.444Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (9 bloques)",
+      "fecha": "2026-12-07T00:26:06.311Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/9 «paquete y montaje»: empieza",
+      "fecha": "2026-12-07T00:26:06.316Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T00:31:13.245Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T00:47:05.846Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T00:55:22.515Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-07T00:55:22.573Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-07T00:56:50.293Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T00:59:27.775Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T01:07:35.668Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-07T01:16:38.249Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T01:17:50.771Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/9 «acceso»: empieza",
+      "fecha": "2026-12-07T01:17:50.793Z",
+      "sesion": "cse_012gisQLQjXJANK8iJJRMj7L"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: la sesión se cortó por el límite de uso de la cuenta (22:18) justo después de cerrar el bloque 1/9; sigue el bloque 2 (acceso)",
+      "fecha": "2026-12-07T02:17:37.594Z",
+      "sesion": "cse_012gisQNuYgAYmoxRjJJyxyZ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-07T02:18:24.728Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T02:21:59.030Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T02:33:19.778Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T02:40:51.498Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-07T02:45:33.073Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-07T02:47:34.413Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T02:50:36.469Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T03:06:27.164Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-07T03:10:17.402Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T03:11:21.736Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/9 «bienvenida»: empieza",
+      "fecha": "2026-12-07T03:11:21.749Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T03:14:38.946Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T03:24:07.579Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T03:31:14.406Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-07T03:37:08.433Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T03:38:39.437Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/9 «configuración»: empieza",
+      "fecha": "2026-12-07T03:38:39.451Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T03:43:52.802Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T04:01:41.184Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T04:09:19.886Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-07T04:15:56.228Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T04:17:44.126Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/9 «plan y facturación»: empieza",
+      "fecha": "2026-12-07T04:17:44.143Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 5/9 «plan y facturación»",
+      "fecha": "2026-12-07T04:17:56.966Z",
+      "sesion": "cse_012gisQLRhKM3suzz5v2vzCP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-07T04:53:01.084Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T04:57:11.530Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T05:09:17.454Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T05:18:59.979Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-07T05:19:00.157Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-07T05:20:23.649Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T05:23:22.121Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T05:32:51.858Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-07T05:38:58.691Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T05:40:33.654Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/9 «avisos y franjas»: empieza",
+      "fecha": "2026-12-07T05:40:33.672Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T05:45:16.510Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T05:55:59.223Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T06:05:30.578Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-07T06:09:32.767Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-07T06:11:05.769Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T06:13:21.148Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T06:23:03.334Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-07T06:23:03.490Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-07T06:26:15.909Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T06:30:30.533Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T06:40:16.957Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-07T06:43:32.959Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T06:44:38.168Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/9 «consola del operador»: empieza",
+      "fecha": "2026-12-07T06:44:38.185Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T06:52:54.854Z",
+      "sesion": "cse_012gisQNtYAAa1AYhRHUkyar"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "retomada",
+      "fecha": "2026-12-07T10:53:02.755Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T11:17:34.333Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T11:26:17.473Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-07T11:26:17.523Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-07T11:29:04.556Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T11:32:33.822Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T11:40:34.719Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-07T11:48:18.758Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T11:50:01.570Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/9 «precios»: empieza",
+      "fecha": "2026-12-07T11:50:01.585Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T11:52:05.090Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T11:58:49.120Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T12:13:56.932Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-07T12:13:56.986Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-07T12:15:59.955Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T12:18:45.487Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T12:26:55.518Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-07T12:33:32.743Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T12:34:54.178Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 9/9 «integración»: empieza",
+      "fecha": "2026-12-07T12:34:54.193Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T12:43:20.806Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T12:45:53.697Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-07T13:02:26.719Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-07T13:02:26.795Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-07T13:03:59.368Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-07T13:05:50.667Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-07T13:14:35.966Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-07T13:19:04.336Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-07T13:20:18.756Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-07T13:20:18.775Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-12-07T13:20:31.396Z",
+      "sesion": "cse_012gisQPXk3TqvEHyrdU8mw6"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "reanudada",
+      "fecha": "2026-12-07T13:53:23.338Z",
+      "sesion": "cse_012gisQKtBVQ39kpk1C1RGFZ"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-07T13:56:20.779Z",
+      "sesion": "cse_012gisQKtBVQ39kpk1C1RGFZ"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "FALLA",
+      "fecha": "2026-12-07T14:14:16.228Z",
+      "sesion": "cse_012gisQKtBVQ39kpk1C1RGFZ"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/28",
+      "fecha": "2026-12-07T14:17:34.396Z",
+      "sesion": "cse_012gisQKtBVQ39kpk1C1RGFZ"
+    }
+  ],
+  "tanda": {
+    "fase": "cerrada",
+    "rfs": [
+      "RF-34",
+      "RF-35",
+      "RF-36",
+      "RF-37",
+      "RF-38",
+      "RF-39",
+      "RF-40",
+      "RF-41",
+      "RF-42",
+      "INT-1"
+    ],
+    "bloque_actual": 9,
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "paquete y montaje",
+        "rfs": [
+          "RF-34",
+          "RF-35"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "1a57a1955d2bd77017dea61c43f7e66850849f9d",
+        "archivos": [
+          "capa_estructura_sass/components.json",
+          "capa_estructura_sass/package.json",
+          "capa_estructura_sass/src/comun/volver.test.ts",
+          "capa_estructura_sass/src/comun/volver.ts",
+          "capa_estructura_sass/src/index.ts",
+          "capa_estructura_sass/src/lib/utils.ts",
+          "capa_estructura_sass/src/marco/campana-avisos.tsx",
+          "capa_estructura_sass/src/marco/franja-cuenta.tsx",
+          "capa_estructura_sass/src/marco/index.ts",
+          "capa_estructura_sass/src/marco/lista-bienvenida.tsx",
+          "capa_estructura_sass/src/paquete.test.ts",
+          "capa_estructura_sass/src/rutas/acceso.tsx",
+          "capa_estructura_sass/src/rutas/avisos.tsx",
+          "capa_estructura_sass/src/rutas/bienvenida.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-avisos.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-empresa.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-equipo.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-perfil.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-plan.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-privacidad.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-seguridad.tsx",
+          "capa_estructura_sass/src/rutas/crear-cuenta.tsx",
+          "capa_estructura_sass/src/rutas/entrar.tsx",
+          "capa_estructura_sass/src/rutas/plataforma.tsx",
+          "capa_estructura_sass/src/rutas/precios.tsx",
+          "capa_estructura_sass/src/ui/accordion.tsx",
+          "capa_estructura_sass/src/ui/alert-dialog.tsx",
+          "capa_estructura_sass/src/ui/alert.tsx",
+          "capa_estructura_sass/src/ui/badge.tsx",
+          "capa_estructura_sass/src/ui/button.tsx",
+          "capa_estructura_sass/src/ui/card.tsx",
+          "capa_estructura_sass/src/ui/checkbox.tsx",
+          "capa_estructura_sass/src/ui/dialog.tsx",
+          "capa_estructura_sass/src/ui/dropdown-menu.tsx",
+          "capa_estructura_sass/src/ui/index.ts",
+          "capa_estructura_sass/src/ui/input.tsx",
+          "capa_estructura_sass/src/ui/label.tsx",
+          "capa_estructura_sass/src/ui/popover.tsx",
+          "capa_estructura_sass/src/ui/primitivas-dom.test.tsx",
+          "capa_estructura_sass/src/ui/primitivas.test.tsx",
+          "capa_estructura_sass/src/ui/progress.tsx",
+          "capa_estructura_sass/src/ui/select.tsx",
+          "capa_estructura_sass/src/ui/separator.tsx",
+          "capa_estructura_sass/src/ui/sheet.tsx",
+          "capa_estructura_sass/src/ui/skeleton.tsx",
+          "capa_estructura_sass/src/ui/sonner.tsx",
+          "capa_estructura_sass/src/ui/switch.tsx",
+          "capa_estructura_sass/src/ui/table.tsx",
+          "capa_estructura_sass/src/ui/tabs.tsx",
+          "capa_estructura_sass/src/ui/textarea.tsx",
+          "capa_estructura_sass/tsconfig.json",
+          "capa_estructura_sass/vitest.config.ts",
+          "capausuario_nicho_generico/app/(app)/avisos/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/avisos/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/empresa/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/equipo/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/perfil/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/plan/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/privacidad/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/seguridad/page.tsx",
+          "capausuario_nicho_generico/app/(app)/dashboard/page.tsx",
+          "capausuario_nicho_generico/app/(app)/layout.tsx",
+          "capausuario_nicho_generico/app/acceso/[...ruta]/page.tsx",
+          "capausuario_nicho_generico/app/bienvenida/page.tsx",
+          "capausuario_nicho_generico/app/crear-cuenta/page.tsx",
+          "capausuario_nicho_generico/app/entrar/page.tsx",
+          "capausuario_nicho_generico/app/globals.css",
+          "capausuario_nicho_generico/app/page.tsx",
+          "capausuario_nicho_generico/app/plataforma/[[...ruta]]/page.tsx",
+          "capausuario_nicho_generico/app/precios/page.tsx",
+          "capausuario_nicho_generico/components/app/access-card.tsx",
+          "capausuario_nicho_generico/components/app/top-nav.tsx",
+          "capausuario_nicho_generico/middleware.test.ts",
+          "capausuario_nicho_generico/middleware.ts",
+          "capausuario_nicho_generico/montaje.test.ts",
+          "capausuario_nicho_generico/next.config.ts",
+          "capausuario_nicho_generico/package.json",
+          "capausuario_nicho_juridico/app/(app)/avisos/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/avisos/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/empresa/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/equipo/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/perfil/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/plan/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/privacidad/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/seguridad/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/inicio/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/layout.tsx",
+          "capausuario_nicho_juridico/app/acceso/[...ruta]/page.tsx",
+          "capausuario_nicho_juridico/app/bienvenida/page.tsx",
+          "capausuario_nicho_juridico/app/crear-cuenta/page.tsx",
+          "capausuario_nicho_juridico/app/entrar/page.tsx",
+          "capausuario_nicho_juridico/app/globals.css",
+          "capausuario_nicho_juridico/app/page.tsx",
+          "capausuario_nicho_juridico/app/plataforma/[[...ruta]]/page.tsx",
+          "capausuario_nicho_juridico/app/precios/page.tsx",
+          "capausuario_nicho_juridico/components/app/app-header.tsx",
+          "capausuario_nicho_juridico/middleware.test.ts",
+          "capausuario_nicho_juridico/middleware.ts",
+          "capausuario_nicho_juridico/montaje.test.ts",
+          "capausuario_nicho_juridico/next.config.ts",
+          "capausuario_nicho_juridico/package.json",
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml",
+          "scripts/nuevo-nicho.mjs",
+          "scripts/nuevo-nicho.test.mjs"
+        ]
+      },
+      {
+        "k": 2,
+        "nombre": "acceso",
+        "rfs": [
+          "RF-36"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "ab853c57ee7078bd7b94703b42d9f9cd03cdc9b1",
+        "archivos": [
+          "capa_estructura_sass/src/acceso/acceso-marco.tsx",
+          "capa_estructura_sass/src/acceso/componentes.test.tsx",
+          "capa_estructura_sass/src/acceso/destino.ts",
+          "capa_estructura_sass/src/acceso/estado-verificacion.tsx",
+          "capa_estructura_sass/src/acceso/form-crear-cuenta.tsx",
+          "capa_estructura_sass/src/acceso/form-entrar.tsx",
+          "capa_estructura_sass/src/acceso/form-olvide.tsx",
+          "capa_estructura_sass/src/acceso/form-restablecer.tsx",
+          "capa_estructura_sass/src/acceso/index.ts",
+          "capa_estructura_sass/src/acceso/paginas.test.tsx",
+          "capa_estructura_sass/src/acceso/paginas.tsx",
+          "capa_estructura_sass/src/acceso/partes.tsx",
+          "capa_estructura_sass/src/acceso/rutas.test.tsx",
+          "capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/roles.ts",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/rutas/acceso.tsx",
+          "capa_estructura_sass/src/rutas/crear-cuenta.tsx",
+          "capa_estructura_sass/src/rutas/entrar.tsx",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/client-acceso.test.ts",
+          "capabase_core/test/planes-dias-prueba.test.ts",
+          "capabase_core/test/planes.test.ts",
+          "capausuario_nicho_generico/app/acceso/[...ruta]/page.tsx",
+          "capausuario_nicho_generico/app/crear-cuenta/page.tsx",
+          "capausuario_nicho_generico/app/entrar/page.tsx",
+          "capausuario_nicho_juridico/app/acceso/[...ruta]/page.tsx",
+          "capausuario_nicho_juridico/app/crear-cuenta/page.tsx",
+          "capausuario_nicho_juridico/app/entrar/page.tsx"
+        ]
+      },
+      {
+        "k": 3,
+        "nombre": "bienvenida",
+        "rfs": [
+          "RF-37"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "fb7435173ba9777a0ebb06e4cc5ece481a0ad1c7",
+        "archivos": [
+          "capa_estructura_sass/src/bienvenida/asistente-bienvenida.tsx",
+          "capa_estructura_sass/src/bienvenida/errores.ts",
+          "capa_estructura_sass/src/bienvenida/index.ts",
+          "capa_estructura_sass/src/bienvenida/indicador-pasos.tsx",
+          "capa_estructura_sass/src/bienvenida/lista-bienvenida-vista.tsx",
+          "capa_estructura_sass/src/bienvenida/lista-bienvenida.test.tsx",
+          "capa_estructura_sass/src/bienvenida/lista-bienvenida.tsx",
+          "capa_estructura_sass/src/bienvenida/marco-paso.tsx",
+          "capa_estructura_sass/src/bienvenida/pagina-bienvenida.test.tsx",
+          "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx",
+          "capa_estructura_sass/src/bienvenida/paso-empresa.tsx",
+          "capa_estructura_sass/src/bienvenida/paso-equipo.tsx",
+          "capa_estructura_sass/src/bienvenida/paso-listo.tsx",
+          "capa_estructura_sass/src/bienvenida/paso-primer-trabajo.tsx",
+          "capa_estructura_sass/src/bienvenida/primera-vez.ts",
+          "capa_estructura_sass/src/bienvenida/textos.ts",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/roles.ts",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-bienvenida.test.ts"
+        ]
+      },
+      {
+        "k": 4,
+        "nombre": "configuración",
+        "rfs": [
+          "RF-38"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "d430739c565a84a30bc82ac53cdfedffbfdcb050",
+        "archivos": [
+          "capa_estructura_sass/package.json",
+          "capa_estructura_sass/src/componentes/configuracion/configuracion-marco.test.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/configuracion-marco.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+          "capa_estructura_sass/src/componentes/configuracion/index.ts",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-avisos.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-equipo.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-perfil.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-privacidad.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+          "capa_estructura_sass/src/comun/confirmar-accion.tsx",
+          "capa_estructura_sass/src/comun/estados-lista.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/roles.ts",
+          "capa_estructura_sass/src/comun/tarjeta-seccion.tsx",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/contenedores/configuracion/index.ts",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-equipo.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-equipo.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-perfil.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-perfil.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx",
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/lib/rut.ts",
+          "capa_estructura_sass/src/rutas/configuracion-avisos.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-empresa.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-equipo.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-perfil.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-privacidad.tsx",
+          "capa_estructura_sass/src/rutas/configuracion-seguridad.tsx",
+          "capa_estructura_sass/src/rutas/configuracion.test.tsx",
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/src/client-types.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-configuracion.test.ts",
+          "capausuario_nicho_generico/app/(app)/configuracion/documentos/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/layout.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/page.tsx",
+          "capausuario_nicho_generico/app/(app)/configuracion/privacidad/page.tsx",
+          "capausuario_nicho_generico/components/app/settings/preferences-tab.tsx",
+          "capausuario_nicho_generico/components/app/settings/privacy-section.tsx",
+          "capausuario_nicho_generico/components/app/settings/profile-tab.tsx",
+          "capausuario_nicho_generico/components/app/settings/team-tab.tsx",
+          "capausuario_nicho_generico/configuracion.test.ts",
+          "capausuario_nicho_juridico/app/(app)/configuracion/documentos/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/layout.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/privacidad/page.tsx",
+          "capausuario_nicho_juridico/components/app/privacidad.tsx",
+          "capausuario_nicho_juridico/configuracion.test.ts"
+        ]
+      },
+      {
+        "k": 5,
+        "nombre": "plan y facturación",
+        "rfs": [
+          "RF-39"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "76c8d9ee379f63e4c9963afee69bc2dfeef1d762",
+        "archivos": [
+          "capa_estructura_sass/src/componentes/plan/aviso-vuelta-pago.tsx",
+          "capa_estructura_sass/src/componentes/plan/dialogo-cambiar-plan.tsx",
+          "capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx",
+          "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+          "capa_estructura_sass/src/componentes/plan/etiquetas.ts",
+          "capa_estructura_sass/src/componentes/plan/historial-de-cobros.tsx",
+          "capa_estructura_sass/src/componentes/plan/index.ts",
+          "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+          "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx",
+          "capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx",
+          "capa_estructura_sass/src/comun/alerta.tsx",
+          "capa_estructura_sass/src/comun/estados-lista.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/rutas/configuracion-plan.tsx",
+          "capa_estructura_sass/src/ui/progress.tsx",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-plan.test.ts",
+          "capausuario_nicho_generico/app/(app)/configuracion/plan/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/configuracion/plan/page.tsx"
+        ]
+      },
+      {
+        "k": 6,
+        "nombre": "avisos y franjas",
+        "rfs": [
+          "RF-40"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 3,
+        "causa": null,
+        "commit": "eb5cd55fea5730762b3923c83532616fe7c42025",
+        "archivos": [
+          "capa_estructura_sass/src/avisos/aviso-de-api.ts",
+          "capa_estructura_sass/src/avisos/campana-avisos.tsx",
+          "capa_estructura_sass/src/avisos/estilo.test.ts",
+          "capa_estructura_sass/src/avisos/franja-cuenta.tsx",
+          "capa_estructura_sass/src/avisos/pagina-avisos.tsx",
+          "capa_estructura_sass/src/avisos/use-abrir-aviso.ts",
+          "capa_estructura_sass/src/comun/estados-lista.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/marco/campana-avisos.test.tsx",
+          "capa_estructura_sass/src/marco/campana-avisos.tsx",
+          "capa_estructura_sass/src/marco/franja-cuenta.test.tsx",
+          "capa_estructura_sass/src/marco/franja-cuenta.tsx",
+          "capa_estructura_sass/src/rutas/avisos.test.tsx",
+          "capa_estructura_sass/src/rutas/avisos.tsx",
+          "capabase_core/src/client-types.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/client-avisos.test.ts",
+          "capabase_core/test/cuenta-cuota.test.ts"
+        ]
+      },
+      {
+        "k": 7,
+        "nombre": "consola del operador",
+        "rfs": [
+          "RF-41"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "32039ed1f43da86457fafd8d703c3ef5e528db65",
+        "archivos": [
+          "capa_estructura_sass/package.json",
+          "capa_estructura_sass/src/comun/estados-lista.tsx",
+          "capa_estructura_sass/src/comun/piezas.tsx",
+          "capa_estructura_sass/src/comun/use-accion.ts",
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/plataforma/acceso-operador.test.tsx",
+          "capa_estructura_sass/src/plataforma/alta-operador.tsx",
+          "capa_estructura_sass/src/plataforma/bitacora-plataforma.tsx",
+          "capa_estructura_sass/src/plataforma/catalogo.test.tsx",
+          "capa_estructura_sass/src/plataforma/codigo-qr.test.tsx",
+          "capa_estructura_sass/src/plataforma/codigo-qr.tsx",
+          "capa_estructura_sass/src/plataforma/comunes.tsx",
+          "capa_estructura_sass/src/plataforma/consola-plataforma.tsx",
+          "capa_estructura_sass/src/plataforma/consola.test.tsx",
+          "capa_estructura_sass/src/plataforma/contenedor.tsx",
+          "capa_estructura_sass/src/plataforma/controlador.test.ts",
+          "capa_estructura_sass/src/plataforma/controlador.ts",
+          "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+          "capa_estructura_sass/src/plataforma/dialogo-accion.tsx",
+          "capa_estructura_sass/src/plataforma/empresas.test.tsx",
+          "capa_estructura_sass/src/plataforma/entrar-operador.tsx",
+          "capa_estructura_sass/src/plataforma/index.ts",
+          "capa_estructura_sass/src/plataforma/insignias.tsx",
+          "capa_estructura_sass/src/plataforma/lista-cobros.tsx",
+          "capa_estructura_sass/src/plataforma/lista-empresas.tsx",
+          "capa_estructura_sass/src/plataforma/lista-envios-avisos.tsx",
+          "capa_estructura_sass/src/plataforma/lista-operadores.tsx",
+          "capa_estructura_sass/src/plataforma/lista-planes.tsx",
+          "capa_estructura_sass/src/plataforma/resumen-plataforma.tsx",
+          "capa_estructura_sass/src/plataforma/secciones.test.ts",
+          "capa_estructura_sass/src/plataforma/secciones.ts",
+          "capa_estructura_sass/src/plataforma/tabla-responsiva.tsx",
+          "capa_estructura_sass/src/rutas/plataforma.test.tsx",
+          "capa_estructura_sass/src/rutas/plataforma.tsx",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/client-types.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-plataforma.test.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/plataforma-me.test.ts",
+          "pnpm-lock.yaml"
+        ]
+      },
+      {
+        "k": 8,
+        "nombre": "precios",
+        "rfs": [
+          "RF-42"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "bd98e73bffccdec48b07bd5e1a56dbd94251f450",
+        "archivos": [
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/publico/cabecera-publica.tsx",
+          "capa_estructura_sass/src/publico/cargar-precios.ts",
+          "capa_estructura_sass/src/publico/index.ts",
+          "capa_estructura_sass/src/publico/pagina-precios.tsx",
+          "capa_estructura_sass/src/publico/pie-publico.tsx",
+          "capa_estructura_sass/src/publico/precios-conectada.test.tsx",
+          "capa_estructura_sass/src/publico/precios-conectada.tsx",
+          "capa_estructura_sass/src/publico/precios.test.tsx",
+          "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx",
+          "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+          "capa_estructura_sass/src/rutas/precios.test.tsx",
+          "capa_estructura_sass/src/rutas/precios.tsx",
+          "capabase_core/src/client.ts",
+          "capabase_core/test/client-precios.test.ts"
+        ]
+      },
+      {
+        "k": 9,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "75a98f7393bbe32db56e031ec8643e6b80bd0371",
+        "archivos": [
+          "capa_estructura_sass/src/acceso/destino.ts",
+          "capa_estructura_sass/src/integracion/compartido.test.ts",
+          "capa_estructura_sass/src/integracion/documentos.test.tsx",
+          "capa_estructura_sass/src/integracion/estados.test.tsx",
+          "capa_estructura_sass/src/integracion/navegacion.test.tsx",
+          "capa_estructura_sass/src/integracion/permisos.test.tsx",
+          "capa_estructura_sass/src/integracion/rutas.test.ts",
+          "capa_estructura_sass/src/marco/lista-bienvenida.tsx",
+          "capa_estructura_sass/src/rutas/bienvenida.tsx",
+          "capausuario_nicho_generico/permisos-integracion.test.ts",
+          "capausuario_nicho_juridico/permisos-integracion.test.ts"
+        ]
+      }
+    ]
+  },
+  "issue_huella": "88b5612289502d83"
+}

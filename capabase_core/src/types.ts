@@ -248,6 +248,10 @@ export interface PackBranding {
   /** Nombre del "trabajo" en este nicho: "documento", "operación"... */
   jobNoun: { singular: string; plural: string };
   locale?: string;
+  /** Hasta 3 textos del panel «Así funciona» de las pantallas de acceso; sin ellos, no hay panel */
+  lineasAcceso?: string[];
+  /** Correo del pie «¿Necesitas ayuda?» de las pantallas de acceso; sin él, no hay pie */
+  correoSoporte?: string;
 }
 
 export interface Pack {
@@ -262,6 +266,11 @@ export interface Pack {
   compare?: CompareConfig[];
   /** Instrucciones de dominio comunes para el lector de IA */
   extractionInstructions?: string;
+  /**
+   * Documentos de muestra (RF-32, `bienvenida/muestra.ts`): la plantilla del trabajo de muestra y las rutas absolutas de
+   * sus archivos ficticios del repo. Sin este campo, `POST onboarding/sample-job` responde 404. No sale en `PackInfo`
+   */
+  muestras?: { templateId: string; files: string[] };
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -455,6 +464,13 @@ export interface Org {
   packId: string;
   settings: OrgSettings;
   createdAt: string;
+  /** Datos de facturación (RF-19): solo en el registro de `orgs`; ninguna sesión los entrega (`cuentas/facturacion.ts`) */
+  perfilFacturacion?: PerfilFacturacion;
+  /**
+   * Bienvenida de la empresa (RF-31, `bienvenida/estado.ts`): `equipoOmitido` y `oculta` los deja un admin; las marcas
+   * `equipoHecho` y `primerTrabajoHecho` solo la tarea diaria `bienvenida` (RF-33), y no se borran
+   */
+  bienvenida?: { equipoOmitido?: true; oculta?: true; equipoHecho?: true; primerTrabajoHecho?: true };
 }
 
 export interface OrgSettings {
@@ -587,11 +603,21 @@ export interface Suscripcion {
   periodoFin: string;
   /** Solo con `estado` suspendida */
   suspendidaPor?: MotivoSuspension;
+  /** Proveedor de cobro que confirmó el último pago (RF-18); sin valor se lee `manual` (RN-09) */
+  proveedor?: string;
+  /** Plan pedido al contratar (RF-20) o al cambiar de plan (RF-24): pasa a `planId` cuando se confirma el pago */
+  planProximo?: string;
+  /** Inicio de la mora (RF-23): instante ISO en que la cuenta pasó a `pago_pendiente`; se borra al salir de la mora */
+  morosaDesde?: string;
+  /** Por qué entró en mora (RF-23): el motivo del rechazo o el del período manual vencido */
+  motivoMora?: string;
+  /** Cancelación pedida por el admin (RF-24): la cuenta se suspende al llegar a `periodoFin` */
+  cancelarAlFinal?: boolean;
 }
 
 /** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */
 export interface Franja {
-  tipo: "prueba" | "pago_pendiente" | "suspendida" | "correo_sin_verificar" | "soporte";
+  tipo: "prueba" | "pago_pendiente" | "suspendida" | "cuota" | "correo_sin_verificar" | "soporte";
   texto: string;
   accion?: { etiqueta: string; href: string };
 }
@@ -611,6 +637,10 @@ export interface Cuenta {
   /** Los del plan; `null` sin plan */
   limites: Plan["limites"] | null;
   franjas: Franja[];
+  /** La cancelación pedida al final del período (RF-24); siempre presente */
+  cancelarAlFinal: boolean;
+  /** El plan que rige desde el próximo período (RF-20, RF-24); solo si la suscripción lo tiene */
+  planProximo?: Plan;
 }
 
 // ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────
@@ -632,6 +662,18 @@ export interface Cobro {
   /** Id del operador que lo registró */
   registradoPor?: string;
   factura?: { folio: string; archivo: string };
+  /** Id del pago en el proveedor de cobro (RF-18) */
+  idExterno?: string;
+}
+
+/** Un ítem de `GET account/payments` (RF-22): `folio` solo si el cobro tiene factura */
+export interface CobroHistorial {
+  id: string;
+  fecha: string;
+  periodo?: string;
+  monto: string;
+  estado: Cobro["estado"];
+  folio?: string;
 }
 
 /** Un registro de la bitácora de plataforma (RN-04): ids, nunca correos ni nombres de personas de una empresa */
@@ -666,8 +708,15 @@ export interface EmpresaResumen {
   alta: string;
 }
 
-/** Perfil de facturación de una empresa (lo escribe RF-19; la consola solo lo lee) */
-export type PerfilFacturacion = Record<string, string>;
+/** Perfil de facturación de una empresa (lo escribe RF-19 en `orgs`; la consola solo lo lee). Campo sin dato: `""` */
+export interface PerfilFacturacion {
+  razonSocial: string;
+  rut: string;
+  giro: string;
+  direccion: string;
+  comuna: string;
+  correoFacturacion: string;
+}
 
 /** Un aviso como lo ve el operador: el registro del envío, nunca su asunto ni su cuerpo */
 export interface AvisoConsola {

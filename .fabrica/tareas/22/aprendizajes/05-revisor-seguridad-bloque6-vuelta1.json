@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T19:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "§4 · §5 datos comunes · §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Observación · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/bloques/5/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "exigirMismoOrigen", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · herramientas", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El nombre de la captura del revisor en una tanda lleva el bloque? El prompt del agente dice 05-revisor-seguridad-vueltaK.json y la referencia §Tanda dice <NN>-<agente>-bloque<k>[-vueltaK].json",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda", "prompt del agente"],
+        "respuesta_hallada_en": "las capturas ya existentes en .fabrica/tareas/22/aprendizajes/ (05-revisor-seguridad-bloque5-vuelta2.json): se sigue la referencia"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las pruebas de integración mutan con cookie sin cabecera Origin y pasan: la guarda CSRF del handler solo actúa si la cabecera viene, así que INT-1 no la ejercita",
+      "sintoma": "01-spec.md:169-170 pide Origin en las mutaciones con cookie; los ayudantes `llamar` de integracion-cobro.test.ts:78-93 e integracion-bienvenida.test.ts:52-65 no lo mandan y los 14 casos salen en verde",
+      "causa_raiz": "exigirMismoOrigen (capabase_core/src/api/handler.ts:50-53) es permisiva sin Origin (conducta habitual: el navegador siempre lo manda en una mutación); un test que omite la cabecera no lo nota y 02-pruebas.md no anotó el desvío",
+      "solucion": "Hallazgo bajo en 05-rev-seguridad.json: agregar Origin en `llamar` y un paso de C6 con origen ajeno esperando 403",
+      "prevencion": "En una spec de integración de clase «permisos», un dato común que fija una cabecera de seguridad (Origin, x-signature, Authorization) debería tener un criterio que mida su ausencia o su valor ajeno, no solo el camino feliz",
+      "firma": "tests/csrf-origin-no-ejercitado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 83, "extracto": "headers: { \"x-forwarded-for\": IP, ...(init.cookie ? { cookie: init.cookie } : {}), ...(init.bearer ? ... ) } — sin origin" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 52, "extracto": "if (origin && new URL(origin).host !== (req.headers.get(\"x-forwarded-host\") ?? url.host)) throw new HttpError(403, \"Origen no permitido\");" },
+        { "ruta": ".fabrica/tareas/22/01-spec.md", "linea": 169, "extracto": "Llamadas por `createHandlers(app)` con `Request` estándar (las mutaciones con cookie llevan el `Origin` que exige el handler)." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L 'origin' capabase_core/test/integracion-*.test.ts (lista los archivos de integración que nunca mandan la cabecera)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un bloque de integración sin cambios de código se revisa igual: leer entero cada test nuevo y barrer los secretos del PR completo frente a la rama de integración, no solo el diff del bloque",
+      "sintoma": "El diff del bloque 6 fuera de .fabrica son solo dos tests; el PR entero suma 64 archivos y 9101 líneas de los bloques 1-5",
+      "causa_raiz": "La referencia pide git diff origin/<integración>...HEAD; en una tanda ese diff es todo lo construido y el riesgo y la auditoría van una vez sobre la tanda completa",
+      "solucion": "Barrido de patrones de secreto (sk-, AKIA, ghp_, Bearer con valor, webhooks, x-api-key, BEGIN PRIVATE) sobre las líneas agregadas del PR entero sin .fabrica, más la lista de archivos prohibidos (.env*, idea_base, .data, .claude, .github, *.check.mjs, railway.json, doppler.yaml); todo limpio",
+      "prevencion": "En el bloque de integración de una tanda el revisor de seguridad hace dos pasadas: la fina sobre el diff del bloque y la de secretos sobre el PR entero",
+      "firma": "secretos/barrido-pr-entero-en-tanda",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD ':(exclude).fabrica' | grep '^+' | grep -Ei '<patrones de secreto>'", "extracto": "sin coincidencias salvo claves de prueba «secreta123/456» en auth/register y auth/login de los tests" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -Ei '\\.env|idea_base|\\.data/|\\.claude/|\\.github/|\\.check\\.mjs|railway\\.json|doppler\\.yaml|package\\.json'", "extracto": "ninguno" },
+        { "comando": "git diff 2facfeb...HEAD --name-status ':(exclude).fabrica'", "extracto": "A capabase_core/test/integracion-bienvenida.test.ts · A capabase_core/test/integracion-cobro.test.ts" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Las pruebas de integración de cobro sustituyen fetch, correo y base (MemoryStore, mkdtemp) y afirman que una notificación sin firma no llama al proveedor ni escribe eventos_cobro: ninguna escritura posible a producción",
+      "firma": "tests/sin-red-ni-produccion",
+      "alcance": "plataforma:mercadopago",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 650, "extracto": "sinFirma → 401; expect(llamadas).toHaveLength(llamadasAntes); expect(await eventosCobro(w)).toHaveLength(eventosAntes)" },
+        { "ruta": "capabase_core/test/integracion-bienvenida.test.ts", "linea": 77, "extracto": "vi.fn(async () => { throw new Error(\"la prueba no debe usar la red\"); })" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'stubGlobal' capabase_core/test/integracion-*.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

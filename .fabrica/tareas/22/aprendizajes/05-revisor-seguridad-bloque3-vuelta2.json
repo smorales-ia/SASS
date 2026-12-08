@@ -1,0 +1,127 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 22,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-06T17:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro · idea_base fuera de git", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-22 §3, C1-C10, §6 · RF-23 §3, §6 · RF-24 §3, §6 S6-S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/04-gate.json", "seccion": "sha 56e933a (= último commit de código de la rama)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/06-aprobacion.json", "seccion": "pendientes[0] (solo del probador-rojo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«dejan su auditoría» (contrastado con la spec RF-24 §3 NO)", "util": "parcial" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler · §Sentry · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Con el gate rojo la revisión de la vuelta 1 se omite: en la vuelta 2 el revisor cubre el diff completo del bloque (desde la mezcla de dev), no solo el delta de la vuelta.",
+      "sintoma": "El commit 3263fe0 («revision de la vuelta 1») solo trae estado.json y tanda.md con el mensaje «Revisión omitida por gate rojo»; no existe 05-rev-seguridad.json del bloque 3 antes de esta vuelta. 03-construccion.md dice «Sin cambios de código».",
+      "causa_raiz": "El flujo salta a los revisores cuando el gate falla (aquí por un test latin1/UTF-8 del probador-rojo), así que el primer código del bloque llega al revisor recién en la vuelta 2.",
+      "prevencion": "Antes de revisar, mirar `git log` de la rama y los `05-rev-*` presentes: si la vuelta anterior no tuvo revisión, el alcance es `git diff <mezcla dev>..HEAD` del bloque entero y cada archivo tocado completo.",
+      "firma": "factory/revision-omitida-gate-rojo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git show 3263fe0 --stat", "extracto": "Revisión omitida por gate rojo.\n .fabrica/tareas/22/estado.json | 10 ++++++++--\n .fabrica/tareas/22/tanda.md    |  4 ++--" },
+        { "comando": "git diff 31d2528..HEAD --stat -- ':(exclude).fabrica'", "extracto": "20 files changed, 1972 insertions(+), 34 deletions(-)  (todo el bloque 3: handler.ts, rutas.ts, cobro/{cambios,morosidad,historial,emisor-dte}.ts, suscripciones.ts, acciones.ts, cuenta.ts, …)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Las cinco rutas nuevas miran el rol admin antes de buscar el registro: editor, lector y soporte reciben el mismo 403 con id ajeno o inexistente; lo ajeno responde 404 igual al inexistente.",
+      "firma": "api/rol-antes-de-buscar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-22", "RF-24", "RN-01"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 213, "extracto": "app.requireRole(s, \"admin\");\nconst f = await facturaDe(app.store, app.storage, s.org.id, p.id);" },
+        { "ruta": "capabase_core/src/cobro/historial.ts", "linea": 30, "extracto": "const cobro = await store.paraEmpresa(orgId).collection<Cobro>(\"cobros\").get(id);\nif (!cobro) throw new HttpError(404, COBRO_NO_EXISTE);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 459, "extracto": "this.requireRole(s, \"admin\");\nawait cambiarPlan(this.cambios, s, input);" },
+        { "ruta": "capabase_core/test/historial-cobros.test.ts", "linea": 190, "extracto": "for (const ruta of [\"account/payments\", \"account/payments/cob_a1/invoice\", \"account/payments/cob_no_existe/invoice\"]) … expect(res.status).toBe(403)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/historial-cobros.test.ts test/cobro-cambios.test.ts -t 'C7|C13|C6' en verde; `grep -n requireRole capabase_core/src/api/handler.ts` muestra la línea anterior a cada `facturaDe`/`historialDe`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una llamada irreversible al proveedor (PUT canceled) antes de la revalidación local deja una ventana sin registro: si el update devuelve null, el proveedor ya canceló y ninguna bitácora lo anota.",
+      "sintoma": "cambios.ts:113 llama `proveedor.cerrarCancelacion(sus)` y recién en la 114 `suscripciones.cerrarCancelacion(org.id, ahora)`, que puede devolver `null` si un `pago_confirmado` corrió `periodoFin` entre medio (pagoConfirmado no borra `cancelarAlFinal`). El cierre no deja fila de bitácora: la spec RF-24 §3 NO las excluye.",
+      "causa_raiz": "La spec fija «primero el proveedor y después el cambio local» para que un fallo del proveedor no suspenda la cuenta; con una acción irreversible en el proveedor ese orden invierte el riesgo.",
+      "prevencion": "Cuando la llamada externa no se deshace (cancelar en la pasarela), pedir en la spec una traza persistente (bitácora o evento) antes o junto a la llamada, y decidir qué pasa con `cancelarAlFinal` al confirmarse un pago.",
+      "firma": "api/irreversible-externo-sin-traza",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RN-02"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 113, "extracto": "if (proveedor?.cerrarCancelacion) await proveedor.cerrarCancelacion(sus);\nconst cerrada = await deps.suscripciones.cerrarCancelacion(org.id, ahora);\nif (!cerrada) return false;" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 196, "extracto": "cerrarCancelacion: (sus) => cambiar(sus, { status: \"canceled\" })," },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 139, "extracto": "if (x.planProximo) { x.planId = x.planProximo; delete x.planProximo; }  (no toca cancelarAlFinal)" },
+        { "ruta": ".fabrica/tareas/22/03-construccion.md", "linea": 26, "extracto": "pago confirmado con `cancelarAlFinal: true` … siguen abiertas" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Barrido de secretos y datos reales en las líneas agregadas del bloque 3 y los archivos nuevos de la tanda: solo valores de prueba obvios; ningún .env*, .data/, idea_base/, .claude/ ni .github/.",
+      "firma": "secretos/barrido-diff-bloque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RO-45"],
+      "evidencia": [
+        { "comando": "git diff 31d2528..HEAD -- ':(exclude).fabrica' | grep -nE '^\\+' | grep -iE 'bearer|x-api-key|api[_-]?key|secret|token|password|webhook'", "extracto": "MP_WEBHOOK_SECRET ← \"secreto-falso-de-prueba\" · TOKEN = \"token-de-prueba\" · password: \"secreta123\" (solo tests, valores inventados); RUT 11.111.111-1 es el que fija la spec RF-22 C9" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -iE '(^|/)\\.env|\\.data/|idea_base|^\\.claude/|^\\.github/|scripts/fabrica'", "extracto": "ninguno" },
+        { "comando": "git diff 56e933a..HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío: el sha del gate es el último commit de código)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los mismos dos grep en cada vuelta, con el rango del bloque (desde la mezcla de dev) y el del PR completo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "leccion",
+      "resumen": "El error del proveedor va solo al log (502 fijo al operador); que ese mensaje no traiga el token lo garantiza hoy solo el adaptador de Mercado Pago, no la batería de contrato.",
+      "sintoma": "morosidad.ts:133 `console.error(\\`[capabase] ${p.id} falló al sincronizar la empresa ${sus.orgId}: ${mensaje(e)}\\`)`; mercadopago.ts:103-113 lanza solo con status o corte. `grep -n 'token' capabase_core/src/cobro/contrato.test-kit.ts` no da un caso sobre el texto de los errores.",
+      "prevencion": "Agregar a la batería de contrato un caso: todo error lanzado por `sincronizar`, `cambiarPlan`, `cancelar`, `reanudar` y `cerrarCancelacion` no contiene el valor de las variables del adaptador ni el cuerpo de la respuesta.",
+      "firma": "secretos/error-proveedor-en-log",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-21"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 133, "extracto": "console.error(`[capabase] ${p.id} falló al sincronizar la empresa ${sus.orgId}: ${mensaje(e)}`);\nthrow new HttpError(502, PROVEEDOR_CAIDO);" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 107, "extracto": "throw new Error(`Mercado Pago respondió ${res.status}`);" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/src/cobro/contrato.test-kit.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un caso en la batería de contrato que haga fallar `fetch` con un cuerpo que contenga una marca y afirme que `error.message` no la contiene ni contiene el valor de `MP_ACCESS_TOKEN` de prueba.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

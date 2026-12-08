@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "issue": 27,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-07T11:35:00Z",
+  "paso": "aprobacion-bloque-7",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "§4 · RF-41 C7, C10, C40", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "Desvíos · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-consola.test.ts", "seccion": "líneas 140-170", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/plataforma.test.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/secciones.test.ts", "seccion": "C10", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/plataforma.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/lib/formato.ts", "seccion": "claveDia", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 7 vuelve por tres pruebas mal escritas, no por el código: un conteo de rutas viejo de #22, un beforeEach que devuelve el mock y una hora de verano de Chile mal supuesta.",
+      "sintoma": "Gate rojo: integracion-consola.test.ts:146 espera 28 rutas plataforma/ y llegan 29. El gate no mostró las otras dos fallas (pnpm -r test corta en el primer paquete rojo); al correr capa_estructura_sass fallan C7 (NEXT_NOT_FOUND tras la prueba) y C10 (claveDia da 2026-12-02 y la prueba espera 2026-12-01). Revisores omitidos.",
+      "causa_raiz": "(1) La spec suma una ruta al núcleo y no lista en §4 la prueba de integración anterior que cuenta las rutas. (2) `beforeEach(() => fn.mockClear())` con flecha sin llaves devuelve el vi.fn y vitest lo toma como limpieza; el mock lanza y la prueba falla siempre. (3) La spec y la prueba suponen UTC−4 en diciembre para America/Santiago; Chile continental está en UTC−3 de septiembre a abril.",
+      "solucion": "Tres pendientes [probador-rojo]: subir los conteos 28/22/44 a 29/23/46 (con la fila en §4), llaves en el beforeEach y la hora del dato de C10 a 02:00 UTC.",
+      "prevencion": "Redactor: cuando un criterio suma una ruta a RUTAS, grep de `toHaveLength(` y de `RUTAS.filter` en capabase_core/test y llevar a §4 la prueba que cuenta. Probador-rojo: un beforeEach o afterEach con flecha va siempre entre llaves; una fecha que cruza la medianoche en Chile se comprueba con Intl America/Santiago antes de fijar el valor esperado. Gate: pnpm -r test --no-bail para que se vean las fallas de todos los paquetes.",
+      "firma": "tests/prueba-roja-mal-escrita-bloquea-vuelta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-consola.test.ts", "linea": 146, "extracto": "expect(plat).toHaveLength(28);" },
+        { "ruta": "capa_estructura_sass/src/rutas/plataforma.test.tsx", "linea": 42, "extracto": "beforeEach(() => notFound.mockClear());" },
+        { "ruta": "capa_estructura_sass/src/plataforma/secciones.test.ts", "linea": 82, "extracto": "expect(claveDia(filas[1].fecha)).toBe(\"2026-12-01\");" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "En vitest, una flecha sin llaves en beforeEach que devuelve una función (como vi.fn().mockClear()) se ejecuta como limpieza tras cada prueba.",
+      "sintoma": "La prueba falla con el error que lanza el mock aunque todas sus aserciones pasan.",
+      "causa_raiz": "vitest acepta que beforeEach devuelva una función de limpieza; mockClear devuelve el propio mock, que es invocable.",
+      "solucion": "beforeEach(() => { mock.mockClear(); });",
+      "prevencion": "Hooks de vitest siempre con cuerpo entre llaves, salvo que devuelvan a propósito una limpieza.",
+      "firma": "tests/vitest-beforeeach-devuelve-limpieza",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/plataforma.test.tsx", "linea": 42, "extracto": "beforeEach(() => notFound.mockClear());" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T13:00:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/piezas.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Lista de mensajes literales y detalle del feedback de progreso (§Mensajes, §Regla D) que el agente dice leer en la skill reglas-proyecto", "donde_busco": [".claude/skills/reglas-proyecto/SKILL.md", "CLAUDE.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "El agente revisor-ux cita §Mensajes y §Regla D de reglas-proyecto, pero esa skill no las trae.",
+      "sintoma": "La skill reglas-proyecto no tiene secciones de mensajes ni de Regla D; hubo que inferirlas de la spec y del código.",
+      "causa_raiz": "El agente asume contenido del proyecto que la skill no define.",
+      "prevencion": "Agregar a reglas-proyecto la lista de mensajes canónicos y la Regla D, o quitar la cita del agente.",
+      "firma": "ui/skill-sin-mensajes-regla-d",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "extracto": "Sin sección Mensajes ni Regla D." }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "confirmada"
+    }
+  ]
+}

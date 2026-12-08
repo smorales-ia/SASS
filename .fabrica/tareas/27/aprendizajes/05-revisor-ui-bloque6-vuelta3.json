@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-07T08:10:00Z",
+  "issue": 27,
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/03-construccion.md", "seccion": "vuelta 3", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/avisos/pagina-avisos.tsx", "seccion": "resumen", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

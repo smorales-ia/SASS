@@ -1,12 +1,14 @@
 /**
  * `GET account` (Spec RF-11): el estado de la cuenta de la empresa de la sesión, para cualquier rol. Entrega el estado
  * (y su motivo si está suspendida), el plan, el período, los días de prueba restantes, el uso del mes y de miembros
- * (contados como RF-12, `plataforma/limites.ts`), los límites del plan y las franjas que la interfaz muestra (con una
+ * (contados como RF-12, `plataforma/limites.ts`), los límites del plan, la cancelación pendiente y el plan próximo
+ * (RF-24 · respuesta RF-24 · P5) y las franjas que la interfaz muestra (la de cuota desde el 80 %, RF-40; con una
  * sesión de soporte, además la franja `soporte` de RF-17, `plataforma/soporte.ts`). Solo lee:
  * no cambia el estado de la suscripción (una prueba vencida sigue en prueba con 0 días hasta que otra tarea la cierre).
  */
 import type { Store } from "../store/store";
 import type { Cuenta, Franja, Session } from "../types";
+import { formatMonthLong, formatNumber, santiagoMonth } from "../util/chile";
 import { miembrosDe, trabajosDelMes } from "./limites";
 import { planPorId } from "./planes";
 import { CUENTA_SUSPENDIDA } from "./solo-lectura";
@@ -33,7 +35,10 @@ export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user"
     uso: { trabajosMes: await trabajosDelMes(deps.store, orgId), miembros: await miembrosDe(deps.store, orgId) },
     limites: plan?.limites ?? null,
     franjas: [],
+    cancelarAlFinal: !!sus.cancelarAlFinal,
   };
+  const proximo = sus.planProximo ? await planPorId(deps.store, sus.planProximo) : undefined;
+  if (proximo) cuenta.planProximo = proximo;
   if (sus.estado === "suspendida" && sus.suspendidaPor) cuenta.motivoSuspension = sus.suspendidaPor;
   if (sus.estado === "prueba") cuenta.pruebaDiasRestantes = Math.max(0, Math.ceil((Date.parse(sus.pruebaHasta) - Date.now()) / DIA_MS));
 
@@ -41,8 +46,34 @@ export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user"
   if (sus.estado === "prueba") franjas.push({ tipo: "prueba", texto: `Te quedan ${cuenta.pruebaDiasRestantes} días de prueba`, accion: { etiqueta: "Elegir plan", href: PANTALLA_PLAN } });
   if (sus.estado === "pago_pendiente") franjas.push({ tipo: "pago_pendiente", texto: "No pudimos cobrar tu plan", accion: { etiqueta: "Actualizar medio de pago", href: PANTALLA_PLAN } });
   if (sus.estado === "suspendida") franjas.push({ tipo: "suspendida", texto: CUENTA_SUSPENDIDA });
+  const cuota = sus.estado === "suspendida" ? null : franjaCuota(cuenta.uso.trabajosMes, cuenta.limites);
+  if (cuota) franjas.push(cuota);
   if (s.user.correoVerificado === false) franjas.push({ tipo: "correo_sin_verificar", texto: "Confirma tu correo" });
   if (s.soporte) franjas.push(franjaSoporte(s.soporte));
   cuenta.franjas = franjas;
   return cuenta;
+}
+
+/**
+ * Franja `cuota` (RF-40 · respuesta RF-40 · P1): desde el 80 % del límite de trabajos del mes avisa cuánto lleva y, en el
+ * límite o sobre él (el mismo borde en que crear responde 402, `limites.ts`), que no podrá iniciar trabajos nuevos hasta
+ * el 1 del mes siguiente de Santiago. Sin límites (plan fuera del catálogo) no hay franja. Números con punto de miles.
+ */
+function franjaCuota(usados: number, limites: Cuenta["limites"], ahora: Date = new Date()): Franja | null {
+  if (!limites) return null;
+  const limite = limites.trabajosMes;
+  if (usados * 100 < limite * 80) return null;
+  const mes = mesSiguiente(ahora);
+  const texto =
+    usados >= limite
+      ? `Llegaste al límite de ${formatNumber(limite)} trabajos de este mes. Podrás iniciar trabajos nuevos el 1 de ${mes} o al cambiar de plan.`
+      : `Usaste ${formatNumber(usados)} de ${formatNumber(limite)} trabajos de este mes. Al llegar al límite no podrás iniciar trabajos nuevos hasta el 1 de ${mes}.`;
+  return { tipo: "cuota", texto, accion: { etiqueta: "Ver planes", href: PANTALLA_PLAN } };
+}
+
+/** Nombre en minúscula del mes que sigue al mes calendario de Santiago en curso («enero» en diciembre) */
+function mesSiguiente(ahora: Date): string {
+  const [anio, mes] = (santiagoMonth(ahora) ?? "").split("-").map(Number);
+  const siguiente = mes === 12 ? `${anio + 1}-01` : `${anio}-${String(mes + 1).padStart(2, "0")}`;
+  return formatMonthLong(siguiente).replace(/ de \d{4}$/, "");
 }

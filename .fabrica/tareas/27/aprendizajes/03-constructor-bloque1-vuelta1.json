@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T00:50:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "seccion": "RF-34 y RF-35", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Notas para el constructor y Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/components/ui/button.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/accordion.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Reutilizar las primitivas radix-nova de los nichos en vez de las de v0 (base-nova) evitó reescribir 22 componentes; solo se adaptaron los colores.",
+      "sintoma": "La fuente visual v0 declara style base-nova, distinto del radix-nova que fija RF-34.",
+      "solucion": "Se copiaron las primitivas de capausuario_nicho_generico y del jurídico y se cambiaron popover por card, bg-black por bg-foreground y se quitaron dark: y accent.",
+      "firma": "ui/primitivas-reutilizar-nicho",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/v0/acceso/components.json", "extracto": "\"style\": \"base-nova\"" },
+        { "comando": "pnpm exec vitest run (capa_estructura_sass)", "extracto": "Test Files 4 passed (4) · Tests 21 passed (21)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El guarda RN-06 marca la utilidad Tailwind con importante al final (size-3!) si queda justo antes de la comilla de cierre.",
+      "sintoma": "La clase [&>svg]:size-3! al final del texto de cva produce 3!\" y cumple la regex de exclamación de C18.",
+      "causa_raiz": "La regex de C18 busca una letra o número seguido de ! y de una comilla.",
+      "solucion": "Se movió la utilidad a mitad del texto de clases, donde la sigue un espacio.",
+      "prevencion": "En el paquete, no terminar un texto de clases con una utilidad con ! final.",
+      "firma": "ui/importante-tailwind-vs-guarda-exclamacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/paquete.test.ts", "linea": 111, "extracto": "const exclamacion = /[\\p{L}\\p{N}]!\\s*[\"'`<]/u;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El propio C18 de capa_estructura_sass/src/paquete.test.ts.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todo archivo se escribió con Write o Edit; el borrado del componente sin uso fue con git rm.",
+      "firma": "factory/escribir-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git status --short capausuario_nicho_generico/components", "extracto": "D  capausuario_nicho_generico/components/app/access-card.tsx" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "decision_tomada",
+      "resumen": "Con dos specs del mismo bloque en choque (RF-34 no crea src/comun, RF-35 crea src/comun/volver.ts en su §4) manda la fila explícita de §4.",
+      "firma": "spec/choque-entre-rf-del-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/27/01-spec.md", "linea": 426, "extracto": "| `capa_estructura_sass/src/comun/volver.ts` | crear | `destinoTrasEntrar(volver, hrefInicio)` (C14) |" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+      "linea": 164,
+      "detalle": "Tras reanudar o cancelar con exito, la nueva lectura de la cuenta va con void: el boton Reanudar plan vuelve a quedar habilitado (y Cancelar plan visible) con la cuenta vieja hasta que llega la lectura. Un segundo clic en esa ventana recibe el 409 del nucleo, que se muestra tal cual.",
+      "sugerencia": "Esperar la lectura (await recargarCuenta()) antes de que la accion termine, para que el boton siga en vuelo hasta ver el estado nuevo."
+    },
+    {
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "severidad": "baja",
+      "linea": 15,
+      "detalle": "El texto de suspension por impago pide actualizar el medio de pago, pero la pantalla no ofrece esa accion (Respuesta RF-39 P2 la deja fuera de la tanda): el usuario no sabe como hacerlo. Es el literal que fija C19.",
+      "sugerencia": "Cuando exista el issue de seguimiento, enlazar o agregar la accion; mientras tanto, dejar el literal de C19."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+      "linea": 83,
+      "detalle": "Si la redireccion a la pagina de pago no ocurre, el dialogo queda en Te estamos llevando a la pagina de pago sin cierre ni reintento (bloqueado). Caso raro.",
+      "sugerencia": "Opcional: tras unos segundos ofrecer Volver a intentar."
+    }
+  ]
+}

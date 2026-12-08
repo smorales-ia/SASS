@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T06:31:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/02-pruebas.md", "seccion": "Vuelta 3", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/04-gate.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "seccion": "línea 58", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 y FA-111: el pendiente de la vuelta ya estaba hecho por el probador-rojo (33fad25). Antes de tocar nada se midió en el disco: diff de una línea, nombre «Cargando planes» presente en la app (la espera no pasa en vacío) y 10 corridas 25/25; el constructor no cambió código.",
+      "firma": "factory/pendiente-ya-hecho-se-mide-no-se-rehace",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rn \"Cargando planes\" capa_estructura_sass/src --include=*.tsx", "extracto": "src/componentes/plan/selector-de-planes.tsx:58: role=\"status\" aria-label=\"Cargando planes\"" },
+        { "comando": "for i in 1..10; TZ=UTC pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx", "extracto": "Tests 25 passed (25) x10" },
+        { "comando": "TZ=UTC pnpm exec vitest run (capa_estructura_sass)", "extracto": "Test Files 22 passed (22) · Tests 144 passed (144)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Testing Library: un waitFor sobre queryByRole(...).toBeNull() pasa en el acto si el nombre accesible no coincide con ninguno de la app; para que la espera sirva contra una carrera hay que comprobar que ese role y nombre existen en el componente.",
+      "firma": "plataforma:testing-library/waitfor-null-con-nombre-real",
+      "alcance": "plataforma:testing-library",
+      "evidencia": [
+        { "comando": "git show 33fad25 -- capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "extracto": "+ await waitFor(() => expect(screen.queryByRole(\"status\", { name: \"Cargando planes\" })).toBeNull());" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

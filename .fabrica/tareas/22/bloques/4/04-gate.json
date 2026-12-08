@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "d56153890ee9d67b488974b11b2e5fd3c02f5bfb",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico (3 de 4 proyectos del workspace)." },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico ni capausuario_nicho_juridico; capabase_core sin script lint." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core: 41/41 archivos, 616/616 pruebas. capausuario_nicho_juridico: 2/2 archivos, 3/3 pruebas." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 950 pruebas, 924 pasan, 0 fallan, 26 saltadas (no fallan)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES (0). Hay avisos de [tamano] y [excepcion-nucleo] en .claude/ (no cuentan)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha e0eda7ea98033e9a); 113 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: capausuario_nicho_generico y capausuario_nicho_juridico compilan; Next.js build sin errores." }
+  ],
+  "fecha": "2026-12-06T18:13:49Z"
+}

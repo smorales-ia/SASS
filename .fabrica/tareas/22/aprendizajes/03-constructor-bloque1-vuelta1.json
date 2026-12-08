@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T03:45:00Z",
+  "paso": "construccion-bloque-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec.md", "seccion": "RF-18, RF-19, RF-20", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/02-pruebas.md", "seccion": "Decisiones que fija la prueba, Sin test", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos, cargarModulos", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C10, C17", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Lanzan «Duplicado» los tres stores ante un insert con id repetido?",
+        "donde_busco": [".fabrica/tareas/22/01-spec.md RF-18 §2"],
+        "respuesta_hallada_en": "capabase_core/src/store/file-store.ts: MemoryStore.insert sobrescribe en silencio; solo FileStore y PostgresStore lanzan"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La spec dio por hecho que insert con id repetido lanza «Duplicado» en los stores; MemoryStore sobrescribe en silencio y la deduplicación falló en las pruebas.",
+      "sintoma": "C17 de cobro-proveedor dejó dos cobros: la segunda notificación volvió a aplicar el evento.",
+      "causa_raiz": "MemoryStore.insert hace m.set sin mirar si el id existe; FileStore y PostgresStore sí lanzan.",
+      "solucion": "Mirar con get antes de insertar y tratar «Duplicado» como ya registrado (mismo patrón de Avisos.crear).",
+      "prevencion": "Una deduplicación por id que corre en pruebas con MemoryStore mira primero con get; o alinear MemoryStore con los otros stores.",
+      "firma": "tests/memorystore-insert-sin-duplicado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 143, "extracto": "insert: async (item) => { m.set(item.id, structuredClone(item)); return structuredClone(item); }" },
+        { "comando": "pnpm exec vitest run test/cobro-proveedor.test.ts", "extracto": "C17 · expected [ { …(9) }, { …(9) } ] to have a length of 1 but got 2" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "una prueba de store que inserte dos veces el mismo id en MemoryStore y espere «Duplicado»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Sumar rutas públicas rompe una prueba de una tanda cerrada que fija la lista exacta; el probador solo ajustó PUBLICAS_PERMITIDAS de la matriz.",
+      "causa_raiz": "integracion-cuentas.test.ts C10 compara la lista de rutas públicas con toEqual; no estaba en §4 ni en el candado de la etapa 2.",
+      "prevencion": "Al agregar una ruta pública, el redactor y el probador buscan con Grep toda prueba que liste RUTAS públicas (no solo aislamiento.test.ts).",
+      "firma": "spec/rutas-publicas-listadas-en-pruebas-cerradas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 492, "extracto": "const publicas = RUTAS.filter((r) => !r.sesion && !r.operador).map(k).sort(); expect(publicas).toEqual([...])" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "C10 · RUTAS trae las rutas de toda la tanda con su marca · expected [ … (13) ] to deeply equal [ … (10) ]" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"RUTAS.filter((r) => !r.sesion\" capabase_core/test",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Las pruebas que leen el código como texto (C16, C25, aislamiento C10, integracion-cuentas C17) se miraron antes de escribir: literales y comentarios se ajustaron a ellas.",
+      "causa_raiz": "formatNumber( contiene Number( y C16 prohíbe una línea con monto y Number(; un .collection( con argumento no literal rompe la lista blanca de aislamiento.",
+      "solucion": "Leer las pruebas de texto antes de escribir (FA-125) y partir el monto en dos líneas; colecciones siempre con literal.",
+      "firma": "tests/pruebas-de-texto-sobre-src",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-proveedor.test.ts", "linea": 416, "extracto": "expect(linea.includes(\"monto\") && linea.includes(\"Number(\"), `${r}:${i + 1}`).toBe(false);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "cobro-manual C7 abre una sesión de soporte (que envía soporte_ingreso a la admin) y después exige el correo sin llamadas: la prueba falla sin importar el código.",
+      "causa_raiz": "El ingreso de soporte avisa por correo a los admins (RF-17, no apagable) antes del bucle que mide «sin efectos».",
+      "solucion": "Propuesto al aprobador: mockClear del correo después del impersonate.",
+      "firma": "tests/efecto-previo-en-sin-efectos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-manual.test.ts", "linea": 257, "extracto": "const sop = await llamar(w.h, \"POST\", `plataforma/orgs/${w.oid}/impersonate`, …); … await sinEfectos(w, antes, quien);" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

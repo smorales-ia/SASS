@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "issue": 27,
+  "fecha": "2026-12-07T02:30:00Z",
+  "paso": "pruebas-bloque-2",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/27/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/acceso/form-entrar.tsx", "seccion": "props de los componentes", "util": "si" },
+      { "ruta": "capabase_core/test/planes.test.ts", "seccion": "molde de llamar() y crear()", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un criterio solo de tipos (campo opcional en PackBranding) no puede quedar rojo en vitest; el rojo es el typecheck.",
+      "sintoma": "C7 pasa en vitest antes de construir porque packInfo entrega branding tal cual.",
+      "causa_raiz": "El cambio exigido es solo de tipo; en tiempo de ejecución el motor ya lo cumple.",
+      "solucion": "Dejar el caso con tipos reales (objeto literal con lineasAcceso) para que pnpm typecheck falle, y decirlo en 02-pruebas.md.",
+      "prevencion": "En la spec, marcar los criterios de solo tipo con su verificación por typecheck.",
+      "firma": "tests/criterio-solo-de-tipo-no-rojo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/client-acceso.test.ts test/planes-dias-prueba.test.ts test/planes.test.ts", "extracto": "Test Files 2 failed | 1 passed (3); Tests 6 failed | 12 passed (18); C7 pasa" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "En la nube faltaba node_modules del paquete nuevo: vitest not found no es un rojo.",
+      "sintoma": "ERR_PNPM Command \"vitest\" not found en @capabase/estructura.",
+      "causa_raiz": "capa_estructura_sass no tenía node_modules instalados.",
+      "solucion": "pnpm install --frozen-lockfile antes de correr vitest.",
+      "prevencion": "Regla FA-138 ya la cubre.",
+      "firma": "entorno/node-modules-paquete-nuevo",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run src/acceso", "extracto": "ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command \"vitest\" not found" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

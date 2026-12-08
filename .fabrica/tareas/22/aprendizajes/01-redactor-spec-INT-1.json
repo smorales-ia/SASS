@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "issue": 22,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-06T03:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas (líneas 19-73)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/tanda.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-19.md", "seccion": "criterios", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-20.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-22.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-31.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-32.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-33.md", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "líneas 26-28 y 49", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/planes.ts", "seccion": "líneas 14-16", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "cuerpos de bienvenida, pago_recibido y cuenta_suspendida", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "líneas 335-358", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Una Respuesta dada para otra RF (RF-21 · P4: 409 al contratar con la cuenta activa) cambió en silencio la fila de Ana en INT-1 C6 (subscribe pasaba de 200 a 409), sin que la Respuesta nombrara a INT-1. Al rehacer la spec de integración hay que recorrer cada criterio contra todas las Respuestas, no solo las que la citan.",
+      "firma": "factory/tanda-respuesta-cambia-criterio-de-integracion",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 37, "extracto": "`POST account/subscribe` con la cuenta `activa` o `pago_pendiente` responde 409" },
+        { "ruta": ".fabrica/tareas/22/01-spec-INT-1.md", "linea": 264, "extracto": "| `POST account/subscribe` | 409 | 403 | 403 | 403 | 401 |" }
+      ],
+      "solucion": "INT-1 C6 se rehízo con 409 y el texto de la Respuesta RF-21 · P4; C7 ganó resume (409) porque RF-24 · P2 ya fija su texto.",
+      "prevencion": "En la reescritura de INT-1 con Respuestas, cruzar cada fila de la tabla de permisos y cada estado de los recorridos con todas las Respuestas de la tanda.",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "Las marcas equipoHecho y primerTrabajoHecho de la bienvenida (un paso hecho no se deshace aunque limpieza borre la invitación) las fija la Respuesta INT-1 · P1; la Spec RF-31 solo dice «al menos una persona invitada» y RF-28 «tokens vencidos». Conviene que la Spec lo recoja.",
+      "firma": "spec/bienvenida-marcas-pasos-hechos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "RF-31", "RF-33"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/issue.md", "linea": 70, "extracto": "un paso hecho no se deshace solo: `Org.bienvenida` suma `equipoHecho?: true` y `primerTrabajoHecho?: true`" },
+        { "ruta": ".fabrica/tareas/22/01-spec-INT-1.md", "linea": 369, "extracto": "C14 · Dado el motor manual recién creado en T0 y la empresa D" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "El plan de prueba por omisión es profesional: contratar profesional desde la prueba no deja planProximo (Respuesta RF-20 · P1), así que la tarea cobros no sincroniza esa prueba (RF-23 · P4: solo prueba con planProximo). Una spec de integración tiene que medir el plan de prueba real antes de suponer planProximo.",
+      "firma": "spec/plan-prueba-profesional-sin-plan-proximo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 28, "extracto": "return (process.env.CAPABASE_PLAN_PRUEBA ?? \"\").trim() || PLAN_PRUEBA;" }
+      ],
+      "solucion": "INT-1 C1 mide que la suscripción queda sin planProximo y GET account sin la clave; C9 mide planProximo con el plan empresa.",
+      "prevencion": "Leer suscripciones.ts (plan y días de prueba por omisión) antes de fijar los Dado de una spec de cobro.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
