@@ -52,3 +52,37 @@ anterior: la deja en relevo y lanza una sesión nueva. Si el Reanudador de la cu
 del botón, quedan dos sesiones con la misma tarea. Revisar con `list_runs` del Reanudador nuevo y archivar en claude.ai
 la sesión más vieja (la que no hizo el último commit de la rama). Mejor aún: apretar el botón antes de encender el
 Reanudador de la cuenta nueva.
+
+## Ambientes de la app (8-dic-2026)
+
+Dos ambientes del nicho jurídico, sin qa hasta el primer cliente (ADR-048). Cómo se configura cada servicio y qué
+variable va en cada uno: [despliegue.md](despliegue.md). Aquí solo identificadores, nunca valores secretos.
+
+| Pieza | Estado | Identificador |
+|---|---|---|
+| Workspace de Railway | el que ya se paga (Hobby), compartido con otros proyectos de iapro; SASS va en su propio proyecto | `afeba0b2-f155-40b1-842a-76b62dae712a` |
+| Proyecto `sass` de Railway | ambientes `production` (rama `main`) y `dev` (rama `dev`), región US East (Virginia) | `ab6a7297-d83a-4652-8a3f-e51e758ea4c8` |
+| Ambiente `production` | servicio `juridico` en línea · `https://juridico.iapro.cl/api/health` y `https://juridico-production-73df60b5.up.railway.app/api/health` responden 200 · `DEMO_DISABLED=true` | `384f8682-c15c-4433-96a1-52f0528428c2` |
+| Ambiente `dev` | servicio `juridico` en línea · `https://juridico-dev.up.railway.app/api/health` responde 200 · con usuario de demostración | `1caebc5a-37a3-49c8-8efd-ce2d8046861c` |
+| Servicio `juridico` (mismo id en los dos ambientes) | build, arranque, chequeo y watch paths en el panel (sin Config as Code), «Wait for CI» encendido, puerto 8080 | `abb10f83-c2de-4ea0-9ed9-1324eb4f8658` |
+| Postgres (uno por ambiente) | volumen `postgres-volume`; la app entra por la red privada (`DATABASE_SSL=false`) | servicio `5eb2edd2-64f3-465a-ab4f-a445f75f8649` |
+| Bucket S3 (uno por ambiente, privado) | `shelved-lockerbox`, endpoint `https://t3.storageapi.dev`, región `auto`, prefijo `juridico` | `1c7e89a1-fc8b-4e88-b9b5-ad253168941c` |
+| App de Railway en GitHub | con acceso a `smorales-ia/SASS` | instalación `144479042` |
+| DNS en Cloudflare (`iapro.cl`, nube gris) | `juridico` CNAME a Railway y `_railway-verify.juridico` TXT; `correo.juridico` TXT con el código de Brevo, `brevo1._domainkey.correo.juridico` y `brevo2._domainkey.correo.juridico` CNAME (DKIM), `_dmarc.correo.juridico` TXT | — |
+| Brevo (cuenta de iapro, plan gratuito) | dominio `correo.juridico.iapro.cl` autenticado; remitente «Escritura en un clic» `no-responder@correo.juridico.iapro.cl` verificado; bloqueo de IP desconocidas apagado para API y SMTP. Claves API `sass-juridico-dev` y `sass-juridico-prd` (8-dic-2026, acceso restringido a «Emails transaccionales», caducan el 8-dic-2027 o tras 90 días sin uso). Queda un `juridico.iapro.cl` sin autenticar que se puede borrar | — |
+| Doppler (workplace `iapro`, plan Developer) | proyecto `sass-juridico` con configs `dev` y `prd` (la `stg` queda vacía). Conexión `railway-sass` (token de cuenta) con dos sincronizaciones «In Sync»: `dev` → `sass` / `dev` / `juridico` y `prd` → `sass` / `production` / `juridico`, con redespliegue al sincronizar. Ya tienen `SESSION_SECRET` y `CAPABASE_CRON_SECRET` (generados en Doppler, distintos por config) `BREVO_API_KEY` (una clave de Brevo por config), y `MP_ACCESS_TOKEN` (de prueba en `dev`, de producción en `prd`) y `MP_WEBHOOK_SECRET` (el mismo en las dos) | `sass-juridico` |
+| Mercado Pago | la cuenta cobra como «iapro» (su otra aplicación, «Baratin Chile», es de otro negocio y no se toca). Aplicación **«Escritura en un clic»** (número 4997758294189483), solución «Suscripciones», con credenciales de producción activas (industria «Servicio de informática», sitio `https://juridico.iapro.cl`). El formulario «Crear aplicación» del panel respondía **403** (`POST /developers/panel/api/applications`, código DXP07-TC8OVYZWCE1N) aunque obtenía el token de reCAPTCHA; la creó el asistente de Developers → Soporte → Contáctanos. Cada entrada a crear o abrir una aplicación pide un código por SMS o WhatsApp. Webhooks: modo prueba → `https://juridico-dev.up.railway.app/api/cobro/mercadopago/notificacion`; modo productivo → `https://juridico.iapro.cl/api/cobro/mercadopago/notificacion`; evento «Planes y suscripciones». La «Clave secreta» es una sola para la aplicación (no tocar «Restablecer firma secreta»: cambia la de los dos ambientes). Las credenciales de prueba son las del vendedor de prueba que Mercado Pago crea solo (Credenciales de prueba); con ellas se prueban las suscripciones en `dev`. Comprobado el 8-dic-2026: una notificación sin firma responde 401 en los dos ambientes (sin credenciales respondía 404) | `4997758294189483` |
+| Sentry | **sin proyecto todavía**: la app no trae el SDK. Se crea junto con esa tarea, con los ambientes `dev` y `production` | — |
+
+**Pendiente del responsable:** el correo para `CAPABASE_OPERADOR_EMAIL` (alta del operador de la consola `/plataforma`).
+Falta además una contratación de punta a punta con un comprador de prueba de Mercado Pago en `dev`.
+
+**Para renovar la clave de Brevo** (una por ambiente, para poder revocarlas por separado): en Brevo → Settings → SMTP y API →
+Claves API y MCP → «Generar clave API», nombre `sass-juridico-dev` (después `sass-juridico-prd`), acceso «Restringido»
+con «Emails transaccionales: Todos» y nada más (la app solo llama a `/v3/smtp/email`), botón «Generar», copiar la clave
+(se muestra una sola vez) y pegarla en Doppler → `sass-juridico` → config `dev` (o `prd`) → fila `BREVO_API_KEY` → Save.
+La clave caduca al año o tras 90 días sin uso. Brevo puede pedir antes un código de 6 dígitos enviado al correo de la
+cuenta. Al guardar, Doppler la lleva a Railway y redespliega; la prueba es que un aviso de cuenta llegue por correo en
+vez de quedar en el log. Doppler ya no deja entrar con correo y clave desde el navegador integrado de Claude (su
+verificación anti-robots falla ahí): se entra desde Chrome y se importan al panel solo las cookies de
+`dashboard.doppler.com`.
