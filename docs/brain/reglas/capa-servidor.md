@@ -10,3 +10,10 @@ que responde a una ruta. Numeración: la de `comandos.md`.
   determinista y una lectura que confirma, y su prueba corre en los tres almacenes. Una spec no da por hecho «lanza
   Duplicado» sin citar el almacén. Síntoma: contadores, idempotencia y unicidad resueltos a mano módulo por módulo en
   #18; la spec de #22 asumió «Duplicado» en los tres. Desde 2026-12-08, #18 · #22.
+- **RO-110 · Todo cuerpo que llega de internet se acota antes de leerlo:** una ruta que lee `formData()`, `req.text()`
+  o un archivo exige primero su tope: `exigirLargo(req, app.maxFileBytes)` (`capabase_core/src/api/handler.ts:81`)
+  para archivos y un tope propio para avisos de proveedores (`TOPE_NOTIFICACION`). El tope por `content-length` no
+  cubre un envío por partes sin esa cabecera: es un resto conocido que se anota, no un hallazgo nuevo. Hoy
+  `POST jobs/:id/files` lee `formData()` sin `exigirLargo` antes (`handler.ts:308`). Síntoma: la subida de la factura
+  sin tope costó la vuelta del bloque 7 en #18 y el aviso de pago leído entero antes de validar la firma, la del bloque
+  2 en #22. Desde 2026-12-08, #18 · #22.
