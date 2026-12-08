@@ -52,3 +52,30 @@ anterior: la deja en relevo y lanza una sesión nueva. Si el Reanudador de la cu
 del botón, quedan dos sesiones con la misma tarea. Revisar con `list_runs` del Reanudador nuevo y archivar en claude.ai
 la sesión más vieja (la que no hizo el último commit de la rama). Mejor aún: apretar el botón antes de encender el
 Reanudador de la cuenta nueva.
+
+## Ambientes de la app (8-dic-2026)
+
+Dos ambientes del nicho jurídico, sin qa hasta el primer cliente (ADR-048). Cómo se configura cada servicio y qué
+variable va en cada uno: [despliegue.md](despliegue.md). Aquí solo identificadores, nunca valores secretos.
+
+| Pieza | Estado | Identificador |
+|---|---|---|
+| Workspace de Railway | el que ya se paga (Hobby), compartido con otros proyectos de iapro; SASS va en su propio proyecto | `afeba0b2-f155-40b1-842a-76b62dae712a` |
+| Proyecto `sass` de Railway | ambientes `production` (rama `main`) y `dev` (rama `dev`), región US East (Virginia) | `ab6a7297-d83a-4652-8a3f-e51e758ea4c8` |
+| Ambiente `production` | servicio `juridico` en línea · `https://juridico.iapro.cl/api/health` y `https://juridico-production-73df60b5.up.railway.app/api/health` responden 200 · `DEMO_DISABLED=true` | `384f8682-c15c-4433-96a1-52f0528428c2` |
+| Ambiente `dev` | servicio `juridico` en línea · `https://juridico-dev.up.railway.app/api/health` responde 200 · con usuario de demostración | `1caebc5a-37a3-49c8-8efd-ce2d8046861c` |
+| Servicio `juridico` (mismo id en los dos ambientes) | build, arranque, chequeo y watch paths en el panel (sin Config as Code), «Wait for CI» encendido, puerto 8080 | `abb10f83-c2de-4ea0-9ed9-1324eb4f8658` |
+| Postgres (uno por ambiente) | volumen `postgres-volume`; la app entra por la red privada (`DATABASE_SSL=false`) | servicio `5eb2edd2-64f3-465a-ab4f-a445f75f8649` |
+| Bucket S3 (uno por ambiente, privado) | `shelved-lockerbox`, endpoint `https://t3.storageapi.dev`, región `auto`, prefijo `juridico` | `1c7e89a1-fc8b-4e88-b9b5-ad253168941c` |
+| App de Railway en GitHub | con acceso a `smorales-ia/SASS` | instalación `144479042` |
+| DNS en Cloudflare (`iapro.cl`, nube gris) | `juridico` CNAME a Railway y `_railway-verify.juridico` TXT; `correo.juridico` TXT con el código de Brevo, `brevo1._domainkey.correo.juridico` y `brevo2._domainkey.correo.juridico` CNAME (DKIM), `_dmarc.correo.juridico` TXT | — |
+| Brevo (cuenta de iapro, plan gratuito) | dominio `correo.juridico.iapro.cl` autenticado; remitente «Escritura en un clic» `no-responder@correo.juridico.iapro.cl` verificado; bloqueo de IP desconocidas apagado para API y SMTP. Queda un `juridico.iapro.cl` sin autenticar que se puede borrar | — |
+| Doppler (workplace `iapro`, plan Developer) | proyecto `sass-juridico` con configs `dev` y `prd` (la `stg` queda vacía). **Falta** la sincronización con Railway y los secretos | `sass-juridico` |
+| Mercado Pago | la cuenta cobra como «iapro». **Falta** la aplicación de SASS y sus webhooks: modo prueba → `https://juridico-dev.up.railway.app/api/cobro/mercadopago/notificacion`; producción → `https://juridico.iapro.cl/api/cobro/mercadopago/notificacion`; eventos `subscription_preapproval` y `subscription_authorized_payment` | — |
+| Sentry | **sin proyecto todavía**: la app no trae el SDK. Se crea junto con esa tarea, con los ambientes `dev` y `production` | — |
+
+**Pendiente del responsable (en este orden):** token de Railway para Doppler y la sincronización de las dos configs
+(eligiendo importar lo que ya hay en Railway); `SESSION_SECRET` y `CAPABASE_CRON_SECRET` distintos por config;
+`BREVO_API_KEY`; aplicación de Mercado Pago con `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` (prueba en `dev`, producción
+solo en `prd`); el correo para `CAPABASE_OPERADOR_EMAIL`. Hasta entonces la app funciona sin correo (avisos en la
+consola), con cobro manual y con sesiones que se pierden en cada despliegue.

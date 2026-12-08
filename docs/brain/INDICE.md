@@ -12,6 +12,7 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Núcleo: API, pack, variables | [capabase_core/README.md](../../capabase_core/README.md) |
 | Contrato para construir o reemplazar una interfaz (endpoints, flujo, estados, errores) | [CONTRATO-UI.md](../../capabase_core/docs/CONTRATO-UI.md) |
 | Despliegue en Railway: servicios, variables, volumen y lo que hace el responsable | [despliegue.md](despliegue.md) |
+| Ambientes de la app (dev y prd del nicho jurídico): URLs, identificadores de Railway, DNS, Brevo, Doppler y lo pendiente (ADR-048) | [puesta-en-marcha.md §Ambientes de la app](puesta-en-marcha.md#ambientes-de-la-app-8-dic-2026) |
 | Nicho jurídico: dominio, plantilla, muestras | [lib/pack.ts](../../capausuario_nicho_juridico/lib/pack.ts) · spec del cliente en `idea_base/spec/` (local, fuera de git) |
 | Nicho genérico: pantallas | `idea_base/prototipo/PROMPT_V0_SAAS_DOCUMENTAL.txt` (local, fuera de git) |
 | Capa estructural de todo SaaS: diseño, plan por tandas, requisitos, prompts de v0 y APIs de pago (ADR-034) | [capa_estructura_sass/](../../capa_estructura_sass/README.md) |
