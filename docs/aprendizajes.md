@@ -103,3 +103,18 @@ campos obligatorios en 6 del revisor de UI) · 23 «no encontrado» · 1 fuga de
   navega, código interno visible en la bitácora de la consola, llamada al SDK con token vacío, mailto sin validar.
 **Destino:** 35 lecciones nuevas al buzón (90 en total); la prueba previa frágil pasa a regla con issue de código; el
 mensaje técnico y la copia de nicho, a issue de código; §Innegociables y §Móvil a `stack-app`.
+
+### 2026-11-26 — Instalación de la fábrica 1.1.0 en un proyecto nuevo (smorales-ia/SASS) y puesta en marcha
+**Contexto:** Primera instalación con «instalar.mjs nuevo» en un proyecto consumidor distinto del origen. Cada ítem es un
+hueco que apareció en el gate o en la primera corrida del Reanudador y cómo se resolvió del lado del proyecto; varios
+piden un arreglo en la fábrica. (Sesión manual `sesion-local`, captura `.fabrica/sesiones/2026-11-26-instalacion-fabrica-en-sass.json`, PR #1.)
+**Inconvenientes:**
+- `fabrica/consumidor-sin-libro-mayor`: el barrido y el parte diario exigían un libro mayor que la instalación no creaba
+  (`sesion-01`). Hoy ya hay semilla (2026-12-07).
+- `fabrica/numeracion-consumidor`: los números de ADR y RO del proyecto chocan con los DF y FA de la fábrica; el
+  proyecto usa números libres y bajos (`sesion-02`). Tras este barrido quedan sin usar todos los números libres que
+  anota `docs/brain/reglas/comandos.md`.
+- `fabrica/esqueleto-nuevo-incompleto`: faltaban `.nvmrc`, rutas de Railway que la ficha daba por existentes y una regla
+  de gitleaks de una plataforma que el proyecto no usa (`sesion-03`).
+- `fabrica/nombres-plataforma`: nombres de plataforma que rompían la portabilidad o el guardia (`sesion-04`).
+**Destino:** las cuatro al buzón de salida (alcance fábrica).

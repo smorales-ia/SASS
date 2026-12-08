@@ -8,7 +8,9 @@
     22,
     27
   ],
-  "sesiones_procesadas": [],
+  "sesiones_procesadas": [
+    "2026-11-26-instalacion-fabrica-en-sass"
+  ],
   "barrido": {
     "version_fabrica": "1.1.4",
     "ultimo": "2026-12-08"
@@ -437,6 +439,10 @@
     "spec/deuda-baja-plan": {"alcance":"proyecto","critica":false,"escalon":"captura","destino_actual":"decisión tomada en la tarea (solo historia)","origen":"barrido","ultima_cita":"2026-12-07","guarda":null,"alias":[],"ocurrencias":[{"issue":27,"fecha":"2026-12-07","agente":"aprobador","captura":"06-aprobador-bloque5-vuelta2","tipo":"decision_tomada","fuga":false}],"fugas":0,"carpetas":[]},
     "factory/tanda-test-inestable-de-bloque-cerrado": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"cita (regla_aplicada)","origen":"barrido","ultima_cita":"2026-12-07","guarda":null,"alias":[],"ocurrencias":[{"issue":27,"fecha":"2026-12-07","agente":"aprobador","captura":"06-aprobador-bloque6-vuelta2","tipo":"regla_aplicada","fuga":false}],"fugas":0,"carpetas":[]},
     "factory/pendiente-probador-rojo-con-linea-exacta": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"cita (regla_aplicada)","origen":"barrido","ultima_cita":"2026-12-07","guarda":null,"alias":[],"ocurrencias":[{"issue":27,"fecha":"2026-12-07","agente":"aprobador","captura":"06-aprobador-bloque6-vuelta3","tipo":"regla_aplicada","fuga":false}],"fugas":0,"carpetas":[]},
-    "gate/tanda-comando-de-criterio-fuera-del-gate": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"cita (regla_aplicada) · FA-111","origen":"barrido","ultima_cita":"2026-12-07","guarda":null,"alias":[],"ocurrencias":[{"issue":27,"fecha":"2026-12-07","agente":"aprobador","captura":"06-aprobador-bloque9-vuelta2","tipo":"regla_aplicada","fuga":false}],"fugas":0,"carpetas":[]}
+    "gate/tanda-comando-de-criterio-fuera-del-gate": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"cita (regla_aplicada) · FA-111","origen":"barrido","ultima_cita":"2026-12-07","guarda":null,"alias":[],"ocurrencias":[{"issue":27,"fecha":"2026-12-07","agente":"aprobador","captura":"06-aprobador-bloque9-vuelta2","tipo":"regla_aplicada","fuga":false}],"fugas":0,"carpetas":[]},
+    "fabrica/consumidor-sin-libro-mayor": {"alcance":"factory","critica":false,"escalon":"enviada","destino_actual":"buzón de salida (FB-08) · .fabrica/aprendizajes/para-la-fabrica.json","origen":"barrido","ultima_cita":"2026-11-26","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":"2026-11-26-instalacion-fabrica-en-sass","fecha":"2026-11-26","agente":"sesion-local","captura":"2026-11-26-instalacion-fabrica-en-sass","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[],"enviada":"2026-12-08"},
+    "fabrica/numeracion-consumidor": {"alcance":"factory","critica":false,"escalon":"enviada","destino_actual":"buzón de salida (FB-08) · .fabrica/aprendizajes/para-la-fabrica.json","origen":"barrido","ultima_cita":"2026-11-26","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":"2026-11-26-instalacion-fabrica-en-sass","fecha":"2026-11-26","agente":"sesion-local","captura":"2026-11-26-instalacion-fabrica-en-sass","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[],"enviada":"2026-12-08"},
+    "fabrica/esqueleto-nuevo-incompleto": {"alcance":"factory","critica":false,"escalon":"enviada","destino_actual":"buzón de salida (FB-08) · .fabrica/aprendizajes/para-la-fabrica.json","origen":"barrido","ultima_cita":"2026-11-26","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":"2026-11-26-instalacion-fabrica-en-sass","fecha":"2026-11-26","agente":"sesion-local","captura":"2026-11-26-instalacion-fabrica-en-sass","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[],"enviada":"2026-12-08"},
+    "fabrica/nombres-plataforma": {"alcance":"factory","critica":false,"escalon":"enviada","destino_actual":"buzón de salida (FB-08) · .fabrica/aprendizajes/para-la-fabrica.json","origen":"barrido","ultima_cita":"2026-11-26","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":"2026-11-26-instalacion-fabrica-en-sass","fecha":"2026-11-26","agente":"sesion-local","captura":"2026-11-26-instalacion-fabrica-en-sass","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[],"enviada":"2026-12-08"}
   }
 }

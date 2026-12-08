@@ -1456,6 +1456,70 @@
       ],
       "tarea": 27,
       "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "fabrica/consumidor-sin-libro-mayor",
+      "alcance": "factory",
+      "resumen": "En un proyecto consumidor, frenos.mjs barrido y el workflow fabrica-parte (parte diario) exigen .fabrica/aprendizajes/registro.json en origin/dev, pero instalar.mjs nuevo no lo crea; y si el proyecto…",
+      "sintoma": "Primera corrida del Reanudador: «no pude leer .fabrica/aprendizajes/registro.json en origin/dev». Con un registro vacío: cerebro ok=false, «la regla 1 es del proyecto: su fila va con «no»». El parte diario (fabrica-parte.yml, schedule) publica su issue pero termina en rojo: «no pude leer el libro mayor de dev».",
+      "causa_raiz": "El barrido supone el libro mayor del origen; el cerebro solo omite esas comprobaciones cuando NO hay libro mayor (caso «copia de la fábrica en otro proyecto»).",
+      "prevencion": "En la fábrica: que frenos.mjs barrido diga «sin libro mayor: copia de la fábrica, no hay barrido» y salga 0 en un proyecto consumidor (es_fabrica false), o que instalar.mjs nuevo siembre un libro mayor que cerebro.mjs acepte.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-11-26-instalacion-fabrica-en-sass.json",
+          "linea": 18
+        }
+      ],
+      "tarea": "2026-11-26-instalacion-fabrica-en-sass",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "fabrica/numeracion-consumidor",
+      "alcance": "factory",
+      "resumen": "Un ADR o una RO del proyecto consumidor con el mismo número que un DF o una FA se lee como su origen (sin-flecha / promovida); y un rango alto (900+) para evitarlo infla verificar-brain --json hasta …",
+      "sintoma": "gate rojo: «falta la línea «→ DF-001»»; después, «Unterminated string in JSON at position 146110» con ~900 avisos adr-salto.",
+      "causa_raiz": "La numeración del cerebro de la fábrica comparte el espacio de números del proyecto de origen; los consumidores no tienen dónde numerar sin chocar.",
+      "prevencion": "En la fábrica: separar el espacio de números del origen del de los consumidores (prefijo o rango reservado sin avisos de salto) y que sembrar-registro.mjs no use las tablas de clasificación del origen en otro proyecto.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-11-26-instalacion-fabrica-en-sass.json",
+          "linea": 45
+        }
+      ],
+      "tarea": "2026-11-26-instalacion-fabrica-en-sass",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "fabrica/esqueleto-nuevo-incompleto",
+      "alcance": "factory",
+      "resumen": "instalar.mjs nuevo deja tres trampas para el primer gate: no crea .nvmrc (gate.yml lo exige), la sección railway de stack-app nombra railway.json/railway.toml/nixpacks.toml (brain:check da ruta inexi…",
+      "sintoma": "gate: «The specified node version file at .nvmrc does not exist»; brain:check: 3 errores de ruta; secretos: F8 no detecta la clave de Clerk.",
+      "causa_raiz": "El esqueleto del proyecto nuevo y las pruebas asumen archivos y plataformas del origen.",
+      "prevencion": "En la fábrica: que instalar.mjs nuevo cree .nvmrc, que la ficha railway no cite rutas como existentes y que F8 dependa de la ficha clerk elegida.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-11-26-instalacion-fabrica-en-sass.json",
+          "linea": 68
+        }
+      ],
+      "tarea": "2026-11-26-instalacion-fabrica-en-sass",
+      "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "fabrica/nombres-plataforma",
+      "alcance": "factory",
+      "resumen": "El nombre de una plataforma en factory.config.json que también aparece en el código de la fábrica (p. ej. «n8n») rompe portabilidad.check.mjs; y los nombres solo aceptan [\\w .-] (sin tildes ni parént…",
+      "sintoma": "«código de la factory sin palabras del proyecto»; antes, guardia: «plataformas.datos.nombre falta o es inválido» con la config ya en el remoto.",
+      "causa_raiz": "portabilidad busca las palabras de la config en el código; RE_NOMBRE del guardia es más estricto que la validación de config.mjs.",
+      "prevencion": "En la fábrica: que config.mjs validar aplique el mismo RE_NOMBRE que el guardia y avise si un nombre choca con palabras de la fábrica.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-11-26-instalacion-fabrica-en-sass.json",
+          "linea": 91
+        }
+      ],
+      "tarea": "2026-11-26-instalacion-fabrica-en-sass",
+      "version_fabrica": "1.1.4"
     }
   ]
 }
