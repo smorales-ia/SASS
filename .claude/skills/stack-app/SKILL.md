@@ -7,6 +7,22 @@ description: Lo propio de Fabrica SaaS documental para los agentes de la fábric
 
 Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta skill y se reporta.
 
+## Innegociables
+- Mismo stack en el paquete `capa_estructura_sass/` y en los dos nichos: Next.js 15.5, React 19.1, Tailwind CSS 4,
+  primitivas de `radix-ui` estilo `radix-nova`, iconos `lucide-react`, avisos `sonner`; nunca Next 16 ni
+  `@base-ui/react` (`capa_estructura_sass/01-diseno-construccion.md` §13.1, RF-34).
+- Pantallas comunes con las primitivas propias de `capa_estructura_sass/src/ui/`; colores solo por las variables CSS
+  de tema de RF-34 (nada de clases de color fijas ni utilidades fuera del tema), así cada nicho aplica el suyo.
+- Componentes por props y contenedores que llaman al SDK (`@capabase/core/client`); la fuente visual `v0/` se adapta,
+  nunca se copia lo simulado. Ningún término de un rubro en las pantallas comunes (ADR-045).
+- Textos y feedback: skill `reglas-proyecto` §Mensajes y §Regla D.
+
+## Móvil
+- Interfaces de teléfono: todas las pantallas de los dos nichos y del paquete `capa_estructura_sass/` (RF-34, diseño
+  §13.1). A 375 px nada se desborda en horizontal y las tablas pasan a tarjetas apiladas
+  (`capa_estructura_sass/04-prompts-v0.md`, «CALIDAD OBLIGATORIA»).
+- Teclado: foco visible, etiqueta en cada campo, diálogos con título, botones con texto o `aria-label`.
+
 <!-- plataforma railway · inicio (la pone instalar.mjs desde su ficha; no la edites aquí) -->
 ## Railway
 
