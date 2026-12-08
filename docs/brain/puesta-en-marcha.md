@@ -74,8 +74,9 @@ variable va en cada uno: [despliegue.md](despliegue.md). Aquí solo identificado
 | Mercado Pago | la cuenta cobra como «iapro» (su otra aplicación, «Baratin Chile», es de otro negocio y no se toca). Aplicación **«Escritura en un clic»** (número 4997758294189483), solución «Suscripciones», con credenciales de producción activas (industria «Servicio de informática», sitio `https://juridico.iapro.cl`). El formulario «Crear aplicación» del panel respondía **403** (`POST /developers/panel/api/applications`, código DXP07-TC8OVYZWCE1N) aunque obtenía el token de reCAPTCHA; la creó el asistente de Developers → Soporte → Contáctanos. Cada entrada a crear o abrir una aplicación pide un código por SMS o WhatsApp. Webhooks: modo prueba → `https://juridico-dev.up.railway.app/api/cobro/mercadopago/notificacion`; modo productivo → `https://juridico.iapro.cl/api/cobro/mercadopago/notificacion`; evento «Planes y suscripciones». La «Clave secreta» es una sola para la aplicación (no tocar «Restablecer firma secreta»: cambia la de los dos ambientes). Las credenciales de prueba son las del vendedor de prueba que Mercado Pago crea solo (Credenciales de prueba); con ellas se prueban las suscripciones en `dev`. Comprobado el 8-dic-2026: una notificación sin firma responde 401 en los dos ambientes (sin credenciales respondía 404) | `4997758294189483` |
 | Sentry | **sin proyecto todavía**: la app no trae el SDK. Se crea junto con esa tarea, con los ambientes `dev` y `production` | — |
 
-**Pendiente del responsable:** terminar el alta en `/plataforma` con el enlace del correo de alta de operador (llegó uno por ambiente, desde
-`no-responder@correo.juridico.iapro.cl`), con su segundo factor. Falta además una
+**Operador de la consola:** en `prd` ya existe (alta hecha el 8-dic-2026, con segundo factor). En `dev` el enlace de alta
+llegó al mismo correo y vence a las 24 horas; si vence, basta reiniciar el servicio de
+`dev`: al arrancar sin operadores ni enlace vigente, envía uno nuevo (`capabase_core/src/plataforma/operadores.ts`). **Pendiente del responsable:** una
 contratación de punta a punta con un comprador de prueba de Mercado Pago en `dev`.
 
 **Para renovar la clave de Brevo** (una por ambiente, para poder revocarlas por separado): en Brevo → Settings → SMTP y API →
