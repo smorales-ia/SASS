@@ -69,18 +69,21 @@ variable va en cada uno: [despliegue.md](despliegue.md). Aquí solo identificado
 | Bucket S3 (uno por ambiente, privado) | `shelved-lockerbox`, endpoint `https://t3.storageapi.dev`, región `auto`, prefijo `juridico` | `1c7e89a1-fc8b-4e88-b9b5-ad253168941c` |
 | App de Railway en GitHub | con acceso a `smorales-ia/SASS` | instalación `144479042` |
 | DNS en Cloudflare (`iapro.cl`, nube gris) | `juridico` CNAME a Railway y `_railway-verify.juridico` TXT; `correo.juridico` TXT con el código de Brevo, `brevo1._domainkey.correo.juridico` y `brevo2._domainkey.correo.juridico` CNAME (DKIM), `_dmarc.correo.juridico` TXT | — |
-| Brevo (cuenta de iapro, plan gratuito) | dominio `correo.juridico.iapro.cl` autenticado; remitente «Escritura en un clic» `no-responder@correo.juridico.iapro.cl` verificado; bloqueo de IP desconocidas apagado para API y SMTP. Queda un `juridico.iapro.cl` sin autenticar que se puede borrar | — |
-| Doppler (workplace `iapro`, plan Developer) | proyecto `sass-juridico` con configs `dev` y `prd` (la `stg` queda vacía). Conexión `railway-sass` (token de cuenta) con dos sincronizaciones «In Sync»: `dev` → `sass` / `dev` / `juridico` y `prd` → `sass` / `production` / `juridico`, con redespliegue al sincronizar. Ya tienen `SESSION_SECRET` y `CAPABASE_CRON_SECRET` (generados en Doppler, distintos por config). **Faltan** los de Brevo y Mercado Pago | `sass-juridico` |
+| Brevo (cuenta de iapro, plan gratuito) | dominio `correo.juridico.iapro.cl` autenticado; remitente «Escritura en un clic» `no-responder@correo.juridico.iapro.cl` verificado; bloqueo de IP desconocidas apagado para API y SMTP. Claves API `sass-juridico-dev` y `sass-juridico-prd` (8-dic-2026, acceso restringido a «Emails transaccionales», caducan el 8-dic-2027 o tras 90 días sin uso). Queda un `juridico.iapro.cl` sin autenticar que se puede borrar | — |
+| Doppler (workplace `iapro`, plan Developer) | proyecto `sass-juridico` con configs `dev` y `prd` (la `stg` queda vacía). Conexión `railway-sass` (token de cuenta) con dos sincronizaciones «In Sync»: `dev` → `sass` / `dev` / `juridico` y `prd` → `sass` / `production` / `juridico`, con redespliegue al sincronizar. Ya tienen `SESSION_SECRET` y `CAPABASE_CRON_SECRET` (generados en Doppler, distintos por config) y `BREVO_API_KEY` (una clave de Brevo por config). **Faltan** los de Mercado Pago | `sass-juridico` |
 | Mercado Pago | la cuenta cobra como «iapro». **Falta** la aplicación de SASS y sus webhooks: modo prueba → `https://juridico-dev.up.railway.app/api/cobro/mercadopago/notificacion`; producción → `https://juridico.iapro.cl/api/cobro/mercadopago/notificacion`; eventos `subscription_preapproval` y `subscription_authorized_payment` | — |
 | Sentry | **sin proyecto todavía**: la app no trae el SDK. Se crea junto con esa tarea, con los ambientes `dev` y `production` | — |
 
-**Pendiente del responsable (en este orden):** `BREVO_API_KEY`; aplicación de Mercado Pago con `MP_ACCESS_TOKEN` y
-`MP_WEBHOOK_SECRET` (prueba en `dev`, producción solo en `prd`); el correo para `CAPABASE_OPERADOR_EMAIL`. Hasta
-entonces la app funciona sin correo (avisos en la consola) y con cobro manual.
+**Pendiente del responsable (en este orden):** aplicación de Mercado Pago con `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`
+(prueba en `dev`, producción solo en `prd`); el correo para `CAPABASE_OPERADOR_EMAIL`. Hasta entonces el cobro queda
+manual.
 
-**Para retomar Brevo** (una clave por ambiente, para poder revocarlas por separado): en Brevo → Settings → SMTP y API →
+**Para renovar la clave de Brevo** (una por ambiente, para poder revocarlas por separado): en Brevo → Settings → SMTP y API →
 Claves API y MCP → «Generar clave API», nombre `sass-juridico-dev` (después `sass-juridico-prd`), acceso «Restringido»
 con «Emails transaccionales: Todos» y nada más (la app solo llama a `/v3/smtp/email`), botón «Generar», copiar la clave
 (se muestra una sola vez) y pegarla en Doppler → `sass-juridico` → config `dev` (o `prd`) → fila `BREVO_API_KEY` → Save.
-La clave caduca al año o tras 90 días sin uso. Al guardar, Doppler la lleva a Railway y redespliega; la prueba es que
-un aviso de cuenta llegue por correo en vez de quedar en el log.
+La clave caduca al año o tras 90 días sin uso. Brevo puede pedir antes un código de 6 dígitos enviado al correo de la
+cuenta. Al guardar, Doppler la lleva a Railway y redespliega; la prueba es que un aviso de cuenta llegue por correo en
+vez de quedar en el log. Doppler ya no deja entrar con correo y clave desde el navegador integrado de Claude (su
+verificación anti-robots falla ahí): se entra desde Chrome y se importan al panel solo las cookies de
+`dashboard.doppler.com`.

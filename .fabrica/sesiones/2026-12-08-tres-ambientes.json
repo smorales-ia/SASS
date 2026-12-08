@@ -9,7 +9,14 @@
   "fecha": "2026-12-08T16:00:00Z",
   "paso": "cierre",
   "pr": "https://github.com/smorales-ia/SASS/pull/33",
-  "lecturas": { "archivos": ["docs/brain/despliegue.md", "docs/brain/puesta-en-marcha.md", "capausuario_nicho_juridico/railway.json"], "no_encontrado": [] },
+  "lecturas": {
+    "archivos": [
+      "docs/brain/despliegue.md",
+      "docs/brain/puesta-en-marcha.md",
+      "capausuario_nicho_juridico/railway.json"
+    ],
+    "no_encontrado": []
+  },
   "items": [
     {
       "id": "sesion-01",
@@ -22,7 +29,12 @@
       "firma": "railway/config-as-code-obsoleto",
       "alcance": "plataforma:railway",
       "fuga": false,
-      "evidencia": [{ "comando": "panel de Railway → Settings → Config-as-code", "extracto": "Starting 2026-08-28, services that have never used Config as Code cannot opt in." }],
+      "evidencia": [
+        {
+          "comando": "panel de Railway → Settings → Config-as-code",
+          "extracto": "Starting 2026-08-28, services that have never used Config as Code cannot opt in."
+        }
+      ],
       "destino_sugerido": "ficha_plataforma",
       "destino_ruta": "docs/brain/despliegue.md",
       "verificable_con_codigo": false,
@@ -40,7 +52,12 @@
       "firma": "dns/cname-con-txt-de-correo",
       "alcance": "plataforma:brevo",
       "fuga": false,
-      "evidencia": [{ "comando": "Brevo → Dominios → Añadir → registros manuales", "extracto": "TXT juridico brevo-code:… junto al CNAME juridico → iy8qv4ek.up.railway.app" }],
+      "evidencia": [
+        {
+          "comando": "Brevo → Dominios → Añadir → registros manuales",
+          "extracto": "TXT juridico brevo-code:… junto al CNAME juridico → iy8qv4ek.up.railway.app"
+        }
+      ],
       "destino_sugerido": "ficha_plataforma",
       "destino_ruta": "docs/brain/decisiones/ADR-048-dos-ambientes-en-railway.md",
       "verificable_con_codigo": false,
@@ -58,7 +75,12 @@
       "firma": "navegador/panel-oculto-sin-pintar",
       "alcance": "plataforma:claude-desktop",
       "fuga": false,
-      "evidencia": [{ "comando": "computer screenshot", "extracto": "This screenshot is hidden (all grey) because the browser could not be sure that it had covered everything it should." }],
+      "evidencia": [
+        {
+          "comando": "computer screenshot",
+          "extracto": "This screenshot is hidden (all grey) because the browser could not be sure that it had covered everything it should."
+        }
+      ],
       "destino_sugerido": "ninguno",
       "destino_ruta": "",
       "verificable_con_codigo": false,
@@ -76,9 +98,37 @@
       "firma": "doppler/generate-y-sync-sin-borrado",
       "alcance": "plataforma:doppler",
       "fuga": false,
-      "evidencia": [{ "comando": "Railway → servicio juridico → Variables", "extracto": "17 Service Variables después de sincronizar (14 previas + 3 DOPPLER_*); 19 después de los dos secretos" }],
+      "evidencia": [
+        {
+          "comando": "Railway → servicio juridico → Variables",
+          "extracto": "17 Service Variables después de sincronizar (14 previas + 3 DOPPLER_*); 19 después de los dos secretos"
+        }
+      ],
       "destino_sugerido": "ficha_plataforma",
       "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-05",
+      "tipo": "leccion",
+      "resumen": "Doppler ya no deja entrar con correo y clave desde el navegador integrado de Claude: su verificación anti-robots falla y POST /login responde 400 con el botón pegado en «Loading». Se entra desde Chrome y se importan al panel solo las cookies de dashboard.doppler.com.",
+      "sintoma": "El responsable no podía entrar a Doppler con correo y clave; el formulario solo pide el correo y queda en «Loading».",
+      "causa_raiz": "Doppler pasó a ingreso en dos pasos con reCAPTCHA; en el panel integrado la verificación no pasa (la consola muestra la conexión a recaptcha bloqueada por la CSP).",
+      "solucion": "Iniciar sesión en el Chrome del responsable e importar al panel del navegador las cookies de dashboard.doppler.com solamente.",
+      "prevencion": "docs/brain/puesta-en-marcha.md §Para renovar la clave de Brevo lo deja escrito. Brevo además puede pedir un código de 6 dígitos por correo al generar una clave API: lo pone el responsable.",
+      "firma": "doppler/login-recaptcha-panel-integrado",
+      "alcance": "plataforma:doppler",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "read_network_requests en dashboard.doppler.com",
+          "extracto": "POST https://dashboard.doppler.com/login → 400"
+        }
+      ],
+      "destino_sugerido": "ficha_plataforma",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
