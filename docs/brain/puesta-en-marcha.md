@@ -76,8 +76,15 @@ variable va en cada uno: [despliegue.md](despliegue.md). Aquí solo identificado
 
 **Operador de la consola:** en `prd` ya existe (alta hecha el 8-dic-2026, con segundo factor). En `dev` el enlace de alta
 llegó al mismo correo y vence a las 24 horas; si vence, basta reiniciar el servicio de
-`dev`: al arrancar sin operadores ni enlace vigente, envía uno nuevo (`capabase_core/src/plataforma/operadores.ts`). **Pendiente del responsable:** una
-contratación de punta a punta con un comprador de prueba de Mercado Pago en `dev`.
+`dev`: al arrancar sin operadores ni enlace vigente, envía uno nuevo (`capabase_core/src/plataforma/operadores.ts`). **Prueba de cobro en `dev` (8-dic-2026, a medias):** el plan «Inicial» de `dev` tiene un precio de prueba (.000; en `prd`
+los tres planes siguen «A convenir» hasta que el responsable fije precios). Una notaría de prueba contrata, la app crea
+la suscripción y lleva al pago de Mercado Pago. Aprendido: (1) el correo de facturación debe ser el **correo real del
+comprador de prueba** (`test_user_<número>@testuser.com`, que el panel no muestra pero está en el HTML de «Cuentas de
+prueba»); con otro correo `POST /preapproval` responde 400; (2) pagar con «Tarjeta» sin cuenta falla («Una de las
+partes … es de prueba»): hay que entrar como el comprador de prueba (usuario y contraseña de «Cuentas de prueba»; el
+código de verificación es el que muestra la misma tarjeta); (3) con la Mastercard de prueba y titular APRO el pago
+salió rechazado dos veces, y la app siguió en prueba sin activar nada (correcto). **Pendiente:** conseguir un pago
+aprobado en el entorno de prueba de suscripciones.
 
 **Para renovar la clave de Brevo** (una por ambiente, para poder revocarlas por separado): en Brevo → Settings → SMTP y API →
 Claves API y MCP → «Generar clave API», nombre `sass-juridico-dev` (después `sass-juridico-prd`), acceso «Restringido»
