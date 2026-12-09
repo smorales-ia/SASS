@@ -87,11 +87,15 @@ salió rechazado dos veces; con **«Dinero disponible»** del comprador de prueb
 («Ya te suscribiste», próximo cobro el 9 de enero); (4) las notificaciones de ese pago llegaron a `prd`, no a `dev`,
 y `prd` respondió con error (Mercado Pago 404 y 403: su credencial no ve pagos de prueba): en `dev` el cobro solo
 entra por la tarea `cobros` o por «Acciones → Sincronizar con el procesador de pagos» en la consola; (5) esa
-sincronización dio «0 eventos nuevos» y la empresa siguió en prueba: `POR_CONFIRMAR_MP`
-(`capabase_core/src/cobro/mercadopago.ts`) compara el `status` de la cuota con `approved`/`rejected`, pero en
+sincronización dio primero «0 eventos nuevos»: el adaptador comparaba el `status` de la cuota con `approved`, pero en
 `/authorized_payments` ese campo es el de la cuota (`scheduled`, `processed`, `recycling`, `canceled`) y el
-resultado del pago va en `payment.status`; además la primera cuota aparece cerca de 1 hora después de suscribirse.
-**Pendiente:** corregir la lectura de la cuota en el adaptador y repetir la sincronización de la notaría de prueba.
+resultado del pago va en `payment.status`. Corregido en el PR #37 (`POR_CONFIRMAR_MP` de
+`capabase_core/src/cobro/mercadopago.ts`); tras desplegarlo, la misma sincronización dio «1 eventos nuevos» y la
+notaría quedó **activa en el plan Inicial**, con el cobro de $1.000 «Pagado» en su historial (sin folio: no hay emisor
+de boletas configurado). **Flujo de cobro con Mercado Pago comprobado de punta a punta en `dev`.** (6) Railway espera
+el CI antes de desplegar: si falla cualquier chequeo de GitHub, aunque no sea del código (el 8-dic-2026 fue
+`fabrica-cierre.yml`, inválido en la fábrica 1.1.5), salta el despliegue («CI check suite failed»). Con el `gate` en
+verde se despliega a mano: Railway → servicio `juridico` → el despliegue «SKIPPED» → ⋮ → «Deploy commit».
 
 **Para renovar la clave de Brevo** (una por ambiente, para poder revocarlas por separado): en Brevo → Settings → SMTP y API →
 Claves API y MCP → «Generar clave API», nombre `sass-juridico-dev` (después `sass-juridico-prd`), acceso «Restringido»
