@@ -94,10 +94,25 @@ async function llamar(h: Handlers, metodo: string, ruta: string, init: { cookie?
 const cookieDe = (res: Response) => (res.headers.get("set-cookie") ?? "").split(";")[0];
 
 // ───────────── Mercado Pago simulado ─────────────
+/** La cuota con la forma real de `/authorized_payments`: `status` de la cuota y el resultado en `payment` */
 function cobroMP(id: string) {
   const c = cobrosMP.get(id)!;
-  const t = POR_CONFIRMAR_MP;
-  return { id, [t.campoCobro.estado]: c.estado === "pagado" ? t.estadoCobro.pagado : t.estadoCobro.rechazado, [t.campoCobro.importe]: c.monto, [t.campoCobro.fecha]: c.fecha, [t.campoCobro.suscripcion]: "pre-1" };
+  const pagado = c.estado === "pagado";
+  return {
+    id,
+    type: "scheduled",
+    date_created: c.fecha,
+    last_modified: c.fecha,
+    preapproval_id: "pre-1",
+    external_reference: orgActual,
+    currency_id: "CLP",
+    transaction_amount: c.monto,
+    debit_date: c.fecha,
+    retry_attempt: 0,
+    status: "processed",
+    summarized: "pending",
+    payment: { id: 19951521071, status: pagado ? "approved" : "rejected", status_detail: pagado ? "accredited" : "cc_rejected_insufficient_amount" },
+  };
 }
 function instalarFetch() {
   vi.stubGlobal(
@@ -418,7 +433,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     expect(recibidos).toHaveLength(4);
     expect(recibidos.filter((a) => a.cuerpo === "Recibimos el pago de $19.900 por el plan Inicial de Empresa Prueba, período enero de 2027. Gracias.")).toHaveLength(2);
     expect(await avisosDe(w, "cuenta_suspendida")).toHaveLength(2);
-    expect((await eventosCobro(w)).map((e) => e.id).sort()).toEqual(["mercadopago:PAGO-1", "mercadopago:PAGO-2", "mercadopago:PAGO-3"]);
+    expect((await eventosCobro(w)).map((e) => e.id).sort()).toEqual(["mercadopago:PAGO-1", "mercadopago:PAGO-2:rechazado", "mercadopago:PAGO-3"]);
   });
 
   it("C4 · cancelar, reanudar y el cierre al fin del período", async () => {
