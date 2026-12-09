@@ -5,6 +5,7 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Tema | Dónde |
 |---|---|
 | Puesta en marcha: los pasos del responsable con su botón exacto | [puesta-en-marcha.md](puesta-en-marcha.md) |
+| Trabajo con el responsable (idioma, qué pedirle, mergear) y gajes del entorno (Actions, guardia, Windows, v0, n8n) | [trabajo-con-el-responsable.md](trabajo-con-el-responsable.md) |
 | Arquitectura y por qué de cada pieza | [ARQUITECTURA.md](../../ARQUITECTURA.md) |
 | Decisiones del proyecto (ADR) | [decisiones/README.md](decisiones/README.md) |
 | Reglas de comandos (RO) | [reglas/comandos.md](reglas/comandos.md) |
