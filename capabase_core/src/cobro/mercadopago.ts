@@ -25,8 +25,9 @@ import type { EventoCobro, NotificacionCobro, ProveedorCobro } from "./proveedor
 type Env = Record<string, string | undefined>;
 
 /**
- * Lo que se confirma en el entorno de prueba de Mercado Pago (Spec RF-21; referencia `mercadopago-suscripciones.md`
- * líneas 28, 35 y 50-52). Valores provisionales: si la prueba real dice otra cosa, se cambia solo aquí.
+ * Lo que se confirma en el entorno de prueba de Mercado Pago (Spec RF-21; referencia `mercadopago-suscripciones.md`).
+ * La cuota de `/authorized_payments` quedó confirmada con la prueba real en `dev` del 8-dic-2026 y la referencia de la
+ * API; si el proveedor cambia algo, se cambia solo aquí.
  */
 export const POR_CONFIRMAR_MP = {
   /** Campo de la respuesta de `POST /preapproval` con el enlace de pago */
@@ -39,10 +40,23 @@ export const POR_CONFIRMAR_MP = {
   consultaCobro: "/authorized_payments/{id}",
   /** Búsqueda de los cobros autorizados de una suscripción (`{id}` = id de la suscripción) */
   busquedaCobros: "/authorized_payments/search?preapproval_id={id}",
-  /** Campos del cobro autorizado (el id es `id`) */
-  campoCobro: { estado: "status", importe: "transaction_amount", fecha: "date_created", suscripcion: "preapproval_id" },
-  /** Estados del cobro autorizado */
+  /**
+   * Campos de la cuota (el cobro autorizado; el id es `id`). El `status` de primer nivel es el de la cuota (`scheduled`,
+   * `processed`, `recycling`, `canceled`) y el resultado del pago va anidado: `payment.status` (`approved`,
+   * `rejected`, `pending`…) con `payment.status_detail` (`accredited`…). El pago anidado no trae fecha: la del cobro es
+   * la primera válida de `fechas` (`debit_date`, el día del débito; si no viene, `date_created`). El importe
+   * (`transaction_amount`) puede venir como número o como texto («25»).
+   */
+  campoCobro: { estadoCuota: "status", pago: "payment", estadoPago: "status", importe: "transaction_amount", fechas: ["debit_date", "date_created"], suscripcion: "preapproval_id" },
+  /** Estados del pago de la cuota (`payment.status`) */
   estadoCobro: { pagado: "approved", rechazado: "rejected", enProceso: "pending" },
+  /**
+   * Estado de la cuota mientras Mercado Pago reintenta un pago rechazado (hasta 4 veces en 10 días). Un rechazo con la
+   * cuota así no produce `pago_rechazado`: se espera, para que la cuenta no entre en mora (ni la suspendan los días 3 y
+   * 7) por un cobro que el reintento todavía puede aprobar. Con la cuota en cualquier otro estado (`processed`,
+   * `canceled`…) el rechazo cuenta.
+   */
+  estadoCuotaEnReintento: "recycling",
   /** Estado de una suscripción cancelada */
   estadoSuscripcionCancelada: "cancelled",
   /** Unidad de `ts` en `x-signature` */
@@ -125,19 +139,26 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
     await llamar("PUT", `/preapproval/${encodeURIComponent(texto(vigente.id))}`, cambio);
   };
 
-  /** Lo que confirma un cobro autorizado: la empresa sale de su suscripción, nunca de la notificación */
+  /**
+   * Lo que confirma una cuota: el resultado sale de su pago anidado y la empresa de su suscripción, nunca de la
+   * notificación. El rechazo lleva su propia clave (`<id>:rechazado`): `cobro/aplicar.ts` deduplica por id, así que
+   * con la misma clave un pago aprobado después en esa cuota se descartaría como repetido.
+   */
   const eventosDeCobro = async (cobro: Cobro, orgDeSuscripcion?: string): Promise<EventoCobro[]> => {
     const campo = POR_CONFIRMAR_MP.campoCobro;
-    const estado = cobro[campo.estado];
+    const pago = cobro[campo.pago];
+    const estado = pago && typeof pago === "object" ? (pago as Registro)[campo.estadoPago] : undefined;
     const idExterno = texto(cobro.id);
     if (!idExterno) return [];
-    if (estado !== POR_CONFIRMAR_MP.estadoCobro.pagado && estado !== POR_CONFIRMAR_MP.estadoCobro.rechazado) return [];
+    const pagado = estado === POR_CONFIRMAR_MP.estadoCobro.pagado;
+    const rechazado = estado === POR_CONFIRMAR_MP.estadoCobro.rechazado && cobro[campo.estadoCuota] !== POR_CONFIRMAR_MP.estadoCuotaEnReintento;
+    if (!pagado && !rechazado) return [];
     const orgId = orgDeSuscripcion ?? texto((await suscripcion(texto(cobro[campo.suscripcion]))).external_reference);
     if (!orgId) return [];
-    if (estado === POR_CONFIRMAR_MP.estadoCobro.rechazado) return [{ tipo: "pago_rechazado", orgId, idExterno, motivo: MOTIVO_RECHAZO }];
-    const instante = new Date(texto(cobro[campo.fecha]));
-    const periodo = santiagoMonth(instante);
-    if (!periodo) throw new Error("Mercado Pago informó un cobro sin fecha válida");
+    if (rechazado) return [{ tipo: "pago_rechazado", orgId, idExterno: `${idExterno}:rechazado`, motivo: MOTIVO_RECHAZO }];
+    const instante = campo.fechas.map((f) => new Date(texto(cobro[f]))).find((d) => !Number.isNaN(d.getTime()));
+    const periodo = instante && santiagoMonth(instante);
+    if (!instante || !periodo) throw new Error("Mercado Pago informó un cobro sin fecha válida");
     return [{ tipo: "pago_confirmado", orgId, idExterno, monto: montoClp(cobro[campo.importe]), moneda: "CLP", fecha: diaEnSantiago(instante), periodo }];
   };
 

@@ -38,3 +38,8 @@ Un núcleo común (`capabase_core`) + una capa de usuario por nicho (`capausuari
   `docs/brain/puesta-en-marcha.md`.
 - Al cerrar una sesión con inconvenientes, deja una captura en `.fabrica/sesiones/<AAAA-MM-DD>-<slug>.json`
   (formato en `.fabrica/plantillas/sesion.json`); el bibliotecario de la fábrica la destila.
+
+## Bitácora
+`docs/aprendizajes.md`: historia de los inconvenientes de cada tarea y sesión (formato en su cabecera). Solo la escribe
+el bibliotecario, solo agregando al final; nunca es fuente de un dato actual. Sobre ~1500 líneas, la parte vieja se
+archiva en `docs/_archivo/aprendizajes-<AAAA>.md` en un PR aparte.

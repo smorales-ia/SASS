@@ -10,12 +10,15 @@
  *   parametroVuelta          nombre del parámetro de la vuelta con el id de la suscripción
  *   consultaCobro            ruta con `{id}`: GET del cobro autorizado
  *   busquedaCobros           ruta con `{id}` (id de la suscripción): GET de la búsqueda de cobros autorizados
- *   campoCobro               { estado, importe, fecha, suscripcion } (nombres de campo del cobro; el id es `id`)
- *   estadoCobro              { pagado, rechazado, enProceso }
+ *   campoCobro               { estadoCuota, pago, estadoPago, importe, fechas, suscripcion } (campos de la cuota; el id es `id`)
+ *   estadoCobro              { pagado, rechazado, enProceso } (estados de `payment.status`)
+ *   estadoCuotaEnReintento   estado de la cuota mientras Mercado Pago reintenta un rechazo
  *   estadoSuscripcionCancelada
  *   unidadTs                 texto: unidad de `ts` de la firma
- * Formas de respuesta que simula: cobro = objeto plano con esos campos; búsquedas = `{ results: [...] }`;
- * suscripción = `{ id, status, external_reference }`; importe = número JSON.
+ * Formas de respuesta que simula: la cuota con la forma real de `/authorized_payments` (referencia de la API y prueba
+ * real en `dev` del 8-dic-2026): `status` de la cuota (`scheduled`, `processed`, `recycling`) y el resultado en
+ * `payment { id, status, status_detail }`; búsquedas = `{ results: [...], paging }`; suscripción =
+ * `{ id, status, external_reference }`; importe = número JSON (o texto, como en el ejemplo de la referencia).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
@@ -44,8 +47,9 @@ interface Tabla {
   parametroVuelta: string;
   consultaCobro: string;
   busquedaCobros: string;
-  campoCobro: { estado: string; importe: string; fecha: string; suscripcion: string };
+  campoCobro: { estadoCuota: string; pago: string; estadoPago: string; importe: string; fechas: readonly string[]; suscripcion: string };
   estadoCobro: { pagado: string; rechazado: string; enProceso: string };
+  estadoCuotaEnReintento: string;
   estadoSuscripcionCancelada: string;
   unidadTs: string;
 }
@@ -116,15 +120,34 @@ const urlCobro = (t: Tabla, id: string) => U(t.consultaCobro.replace("{id}", id)
 const urlBusquedaCobros = (t: Tabla, id: string) => U(t.busquedaCobros.replace("{id}", id));
 const urlBusquedaSus = (orgId: string) => U(`/preapproval/search?external_reference=${orgId}`);
 const PRE = (orgId: string, status = "authorized") => ({ id: "pre-1", status, external_reference: orgId });
-const cobroMP = (t: Tabla, id: string, estado: "pagado" | "rechazado" | "enProceso", monto = 29900, fecha = FECHA_PAGO) => ({
-  id,
-  [t.campoCobro.estado]: t.estadoCobro[estado],
-  [t.campoCobro.importe]: monto,
-  [t.campoCobro.fecha]: fecha,
-  [t.campoCobro.suscripcion]: "pre-1",
+type EstadoPago = "pagado" | "rechazado" | "enProceso";
+/** La cuota de cada resultado del pago, como la deja Mercado Pago: un rechazo sin más reintentos queda `processed` */
+const CUOTA_DE: Record<EstadoPago, string> = { pagado: "processed", rechazado: "processed", enProceso: "scheduled" };
+const PAGO_DE: Record<EstadoPago, { status: string; status_detail: string }> = {
+  pagado: { status: "approved", status_detail: "accredited" },
+  rechazado: { status: "rejected", status_detail: "cc_rejected_insufficient_amount" },
+  enProceso: { status: "pending", status_detail: "pending_contingency" },
+};
+/** Una cuota de `/authorized_payments` con la forma real (los nombres literales de la API, no los de la tabla) */
+const cuotaMP = (o: { id: string; estado?: EstadoPago; cuota?: string; monto?: number | string; fecha?: string; debito?: string | null; pago?: unknown }) => ({
+  id: o.id,
+  type: "scheduled",
+  date_created: o.fecha ?? FECHA_PAGO,
+  last_modified: o.fecha ?? FECHA_PAGO,
+  preapproval_id: "pre-1",
+  reason: `${PRODUCTO} · plan Profesional`,
+  external_reference: "org_prueba",
+  currency_id: "CLP",
+  transaction_amount: o.monto ?? 29900,
+  ...(o.debito === null ? {} : { debit_date: o.debito ?? o.fecha ?? FECHA_PAGO }),
+  retry_attempt: 0,
+  status: o.cuota ?? CUOTA_DE[o.estado ?? "pagado"],
+  summarized: "pending",
+  payment: o.pago !== undefined ? o.pago : { id: 19951521071, ...PAGO_DE[o.estado ?? "pagado"] },
 });
+const cobroMP = (_t: Tabla, id: string, estado: EstadoPago, monto = 29900, fecha = FECHA_PAGO) => cuotaMP({ id, estado, monto, fecha });
 /** «Cobro MP X pagado (rechazado, en proceso) por M el F»: la consulta del cobro y la de su suscripción */
-function rutasCobro(t: Tabla, orgId: string, id: string, estado: "pagado" | "rechazado" | "enProceso", monto = 29900, fecha = FECHA_PAGO): Record<string, Ruta> {
+function rutasCobro(t: Tabla, orgId: string, id: string, estado: EstadoPago, monto = 29900, fecha = FECHA_PAGO): Record<string, Ruta> {
   return { [`GET ${urlCobro(t, id)}`]: ok(cobroMP(t, id, estado, monto, fecha)), [`GET ${U("/preapproval/pre-1")}`]: ok(PRE(orgId)) };
 }
 
@@ -531,6 +554,59 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
     expect(pagos[0]).toMatchObject({ orgId: "org_prueba", idExterno: "PAGO-XYZ", monto: "29900", moneda: "CLP" });
   });
 
+  describe("C20b · la cuota real de /authorized_payments", () => {
+    /** La búsqueda de la suscripción con estas cuotas, y `sincronizar` */
+    async function sincronizarCon(...cuotas: unknown[]): Promise<EventoCobro[]> {
+      const t = await tabla();
+      simular({
+        [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba")] }),
+        [`GET ${urlBusquedaCobros(t, "pre-1")}`]: ok({ paging: { offset: 0, limit: 20, total: cuotas.length }, results: cuotas }),
+      });
+      return (await adaptador()).sincronizar(SUS);
+    }
+
+    it("cuota scheduled con el pago approved (la forma del ejemplo de la referencia): pago confirmado", async () => {
+      const cuota = { ...cuotaMP({ id: "6114264375", cuota: "scheduled", monto: "19900", fecha: "2026-12-08T11:12:25.892-03:00" }), retry_attempt: 4 };
+      expect(cuota).toMatchObject({ status: "scheduled", payment: { status: "approved", status_detail: "accredited" } });
+      const eventos = await sincronizarCon(cuota);
+      expect(eventos).toEqual([{ tipo: "pago_confirmado", orgId: "org_prueba", idExterno: "6114264375", monto: "19900", moneda: "CLP", fecha: "2026-12-08", periodo: "2026-12" }]);
+    });
+
+    it("el status de la cuota no es el del pago: processed sin pago aprobado ni rechazado no confirma nada", async () => {
+      const eventos = await sincronizarCon(
+        cuotaMP({ id: "C-1", cuota: "processed", estado: "enProceso" }),
+        cuotaMP({ id: "C-2", cuota: "scheduled", pago: null }),
+        { ...cuotaMP({ id: "C-3" }), payment: undefined },
+        { ...cuotaMP({ id: "C-4", cuota: "approved", pago: null }) },
+      );
+      expect(eventos).toEqual([]);
+    });
+
+    it("rechazo con la cuota en recycling: espera; el reintento aprobado de la misma cuota confirma", async () => {
+      expect(await sincronizarCon(cuotaMP({ id: "C-9", cuota: "recycling", estado: "rechazado" }))).toEqual([]);
+      const eventos = await sincronizarCon(cuotaMP({ id: "C-9", cuota: "processed", estado: "pagado" }));
+      expect(eventos.map((e) => [e.tipo, e.idExterno])).toEqual([["pago_confirmado", "C-9"]]);
+    });
+
+    it("rechazo sin más reintentos: pago_rechazado con su propia clave, que no tapa un pago aprobado después", async () => {
+      const rechazo = await sincronizarCon(cuotaMP({ id: "C-7", cuota: "processed", estado: "rechazado" }));
+      expect(rechazo).toEqual([{ tipo: "pago_rechazado", orgId: "org_prueba", idExterno: "C-7:rechazado", motivo: "Mercado Pago rechazó el cobro" }]);
+      const cancelada = await sincronizarCon(cuotaMP({ id: "C-8", cuota: "canceled", estado: "rechazado" }));
+      expect(cancelada.map((e) => e.tipo)).toEqual(["pago_rechazado"]);
+      const aprobado = await sincronizarCon(cuotaMP({ id: "C-7", cuota: "processed", estado: "pagado" }));
+      expect(aprobado.map((e) => e.idExterno)).toEqual(["C-7"]);
+    });
+
+    it("la fecha es la del débito y, si no viene, la de creación; el importe puede venir como texto", async () => {
+      const [conDebito] = await sincronizarCon(cuotaMP({ id: "F-1", fecha: "2026-11-30T23:00:00Z", debito: "2026-12-02T15:00:00Z", monto: "29900.00" }));
+      expect(conDebito).toMatchObject({ fecha: "2026-12-02", periodo: "2026-12", monto: "29900" });
+      const [sinDebito] = await sincronizarCon(cuotaMP({ id: "F-2", fecha: "2026-11-30T23:00:00Z", debito: null }));
+      expect(sinDebito).toMatchObject({ fecha: "2026-11-30", periodo: "2026-11" });
+      const e = await errorDe(sincronizarCon({ ...cuotaMP({ id: "F-3", debito: null }), date_created: "sin fecha" }));
+      expect(e?.message).toBe("Mercado Pago informó un cobro sin fecha válida");
+    });
+  });
+
   it("C21 · cambiar, cancelar y reanudar en Mercado Pago", async () => {
     const sim = simular({
       [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba", "authorized")] }),
@@ -647,10 +723,10 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
     }
     expect(t.consultaCobro).toContain("{id}");
     expect(t.busquedaCobros).toContain("{id}");
-    expect(Object.keys(t.campoCobro).sort()).toEqual(["estado", "fecha", "importe", "suscripcion"]);
-    expect(Object.values(t.campoCobro).every((v) => typeof v === "string" && v.length > 0)).toBe(true);
-    expect(Object.keys(t.estadoCobro).sort()).toEqual(["enProceso", "pagado", "rechazado"]);
-    expect(new Set(Object.values(t.estadoCobro)).size).toBe(3);
+    expect(Object.keys(t.campoCobro).sort()).toEqual(["estadoCuota", "estadoPago", "fechas", "importe", "pago", "suscripcion"]);
+    expect(t.campoCobro).toEqual({ estadoCuota: "status", pago: "payment", estadoPago: "status", importe: "transaction_amount", fechas: ["debit_date", "date_created"], suscripcion: "preapproval_id" });
+    expect(t.estadoCobro).toEqual({ pagado: "approved", rechazado: "rejected", enProceso: "pending" });
+    expect(t.estadoCuotaEnReintento).toBe("recycling");
     const fuente = readFileSync(`${RUTA_MP}.ts`, "utf8");
     expect(fuente.split('"init_point"').length - 1).toBe(1);
   });

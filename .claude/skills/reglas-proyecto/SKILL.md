@@ -22,6 +22,22 @@ Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta s
 - `idea_base/` tiene datos personales reales: no se lee para fixtures ni se copia al código; usar `muestras/` (RO-86).
 - Textos visibles en español sobrio sin signos de exclamación; código en inglés.
 
+## Mensajes
+- Literales de la Spec (RN-06 y tablas de textos) o del núcleo; nunca inventados. Español de Chile, tuteo, segunda
+  persona singular, sin exclamaciones ni emojis, sin culpar; dicen qué pasó y qué hacer.
+- Canónicos del SDK (`capabase_core/src/client.ts`): sin red, «No hay conexión con el servidor. Revisa tu conexión e
+  inténtalo de nuevo.»; error sin detalle, «Algo no salió bien. Inténtalo de nuevo.». Ningún texto técnico
+  (`SyntaxError`, código interno, mensaje crudo de un proveedor) llega a la pantalla: se usa `mensajeDeError` de
+  `capa_estructura_sass/src/comun/use-accion.ts`.
+- El resumen de una lista no se deriva de una lista vacía por error («Estás al día.» junto a un error de carga).
+
+## Regla D · feedback de progreso en mutaciones
+- Mientras la acción está en vuelo, el botón queda deshabilitado con su texto en gerundio y «…» (U+2026), p. ej.
+  «Guardando…»; doble envío imposible. Con error, vuelve a habilitarse y el mensaje va junto al formulario.
+- Excepción: si el éxito cambia de pantalla (entrar, crear cuenta, aceptar invitación), el botón sigue en vuelo hasta
+  que la pantalla cambie (`mantenerTrasExito` de `useAccion`); solo un error lo rehabilita.
+- Lo que no se puede deshacer pide confirmación antes (ADR-010).
+
 ## Qué mira cada agente
 - **revisor-seguridad:** sesión y roles en cada ruta nueva del handler; nada de `.data/`, `.env*` ni `idea_base/` en el PR.
 - **revisor-codigo:** que el cambio del núcleo tenga prueba en `capabase_core/test/` y que la prueba del jurídico siga en verde.

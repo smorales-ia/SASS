@@ -1,0 +1,28 @@
+# Reglas de la capa de servidor del núcleo
+
+Las lee el revisor de seguridad cuando el diff toca `capabase_core/src/api/**`, `src/store/**` o un módulo del motor
+que responde a una ruta. Numeración: la de `comandos.md`.
+
+- **RO-106 · Los tres almacenes cumplen el mismo contrato:** `MemoryStore`, `FileStore` y `PostgresStore` responden
+  igual a la misma operación. Hoy no: `MemoryStore.insert` sobrescribe un id repetido
+  (`capabase_core/src/store/file-store.ts:143`) y los otros dos lanzan «Duplicado». Mientras no lo cierre una prueba de
+  contrato que corra los tres, la unicidad o la idempotencia no se apoya en que `insert` falle: se arma con un id
+  determinista y una lectura que confirma, y su prueba corre en los tres almacenes. Una spec no da por hecho «lanza
+  Duplicado» sin citar el almacén. Síntoma: contadores, idempotencia y unicidad resueltos a mano módulo por módulo en
+  #18; la spec de #22 asumió «Duplicado» en los tres. Desde 2026-12-08, #18 · #22.
+- **RO-110 · Todo cuerpo que llega de internet se acota antes de leerlo:** una ruta que lee `formData()`, `req.text()`
+  o un archivo exige primero su tope: `exigirLargo(req, app.maxFileBytes)` (`capabase_core/src/api/handler.ts:81`)
+  para archivos y un tope propio para avisos de proveedores (`TOPE_NOTIFICACION`). El tope por `content-length` no
+  cubre un envío por partes sin esa cabecera: es un resto conocido que se anota, no un hallazgo nuevo. Hoy
+  `POST jobs/:id/files` lee `formData()` sin `exigirLargo` antes (`handler.ts:308`). Síntoma: la subida de la factura
+  sin tope costó la vuelta del bloque 7 en #18 y el aviso de pago leído entero antes de validar la firma, la del bloque
+  2 en #22. Desde 2026-12-08, #18 · #22.
+- **RO-118 · Sesión y rol en cada ruta del handler:** toda ruta nueva tiene su fila en `RUTAS`
+  (`capabase_core/src/api/rutas.ts`), pública o con sesión, y su caso de aislamiento; una pública nueva sin fila falla al
+  arrancar. El rol se exige (`app.requireRole`) antes de buscar o escribir: un rol sin permiso no dispara ninguna
+  escritura antes de su 403, y lo ajeno responde 404 igual que lo inexistente (RN-01). La sesión de soporte es lector:
+  `requireRole(s, "admin")` ya la deja fuera, también en GET. Bloquear todo lo que no es GET no basta para solo lectura:
+  las GET que entregan todo (exportar, bitácora) exigen rol. Una ruta pública que pasa a escribir en la base entra en la
+  comprobación CSRF, y una prueba que mute con cookie manda la cabecera `Origin` para ejercitarla. Una ruta inexistente
+  responde 401 antes que 404 (el handler pide sesión primero). La pantalla no decide permisos: los decide el servidor.
+  Síntoma: el revisor de seguridad buscó esta regla y no existía en #18, #22 y #27. Desde 2026-12-08, #18 · #22 · #27.

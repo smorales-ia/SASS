@@ -32,7 +32,8 @@
 | Pausar | `PUT /preapproval/{id}` | `status: "paused"` |
 | Reactivar | `PUT /preapproval/{id}` | `status: "authorized"` |
 | Cancelar | `PUT /preapproval/{id}` | `status: "canceled"` |
-| Consultar un cobro de la suscripción | `GET /authorized_payments/{id}` | **confirmar** la ruta exacta y sus estados en la referencia de la API |
+| Consultar un cobro de la suscripción | `GET /authorized_payments/{id}` | — (forma de la respuesta en «La cuota», abajo) |
+| Buscar los cobros de una suscripción | `GET /authorized_payments/search` | `preapproval_id` (también `payment_id`, `payer_id`); responde `{ paging, results }` |
 
 ## Cobros y reintentos (modelo de pago autorizado)
 - El primer cobro se acredita aproximadamente en 1 hora tras suscribirse. Al validar la tarjeta, Mercado Pago puede
@@ -42,6 +43,24 @@
 - Una cuota rechazada se reintenta hasta 4 veces dentro de una ventana de 10 días.
 - Tras 3 cuotas con pago rechazado, Mercado Pago da de baja la suscripción y avisa al vendedor por correo.
 - El resultado de una cuota no afecta a las siguientes.
+
+### La cuota (`/authorized_payments`)
+Confirmado el 8-dic-2026 con la referencia de la API («Search in invoices») y la prueba real en `dev`: el `status` de
+primer nivel es **el de la cuota**, no el del pago; el resultado del pago va anidado en `payment`.
+
+```json
+{ "id": 6114264375, "type": "scheduled", "date_created": "…", "last_modified": "…",
+  "preapproval_id": "2c93…", "reason": "…", "external_reference": "…", "currency_id": "CLP",
+  "transaction_amount": "25", "debit_date": "…", "retry_attempt": 4, "status": "scheduled",
+  "summarized": "pending", "payment": { "id": 19951521071, "status": "approved", "status_detail": "accredited" } }
+```
+
+- `status` (cuota): `scheduled`, `processed`, `recycling` (rechazada, en reintentos), `canceled`.
+- `payment.status` (pago): `approved`, `rejected`, `pending`…, con `payment.status_detail` (`accredited`…). El pago
+  anidado no trae fecha: la del cobro es `debit_date` (o `date_created` si falta).
+- `transaction_amount` puede venir como texto.
+- Cómo lo lee el adaptador (pago confirmado, rechazo que espera mientras la cuota está en `recycling`): tabla
+  `POR_CONFIRMAR_MP` de `capabase_core/src/cobro/mercadopago.ts`.
 
 ## Notificaciones (webhooks)
 - Tópicos de suscripciones: `subscription_preapproval` (creación y cambios de una suscripción),

@@ -5,11 +5,18 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Tema | Dónde |
 |---|---|
 | Puesta en marcha: los pasos del responsable con su botón exacto | [puesta-en-marcha.md](puesta-en-marcha.md) |
+| Trabajo con el responsable (idioma, qué pedirle, mergear) y gajes del entorno (Actions, guardia, Windows, v0, n8n) | [trabajo-con-el-responsable.md](trabajo-con-el-responsable.md) |
 | Arquitectura y por qué de cada pieza | [ARQUITECTURA.md](../../ARQUITECTURA.md) |
 | Decisiones del proyecto (ADR) | [decisiones/README.md](decisiones/README.md) |
 | Reglas de comandos (RO) | [reglas/comandos.md](reglas/comandos.md) |
+| Reglas de la capa de servidor: sesión y rol por ruta, tope de cuerpo, contrato de los almacenes (RO) | [reglas/capa-servidor.md](reglas/capa-servidor.md) |
+| Reglas de pruebas: un agregado no rompe pruebas viejas (RO) | [reglas/tests.md](reglas/tests.md) |
+| Bitácora de aprendizajes (historia, no fuente de datos actuales) | [aprendizajes.md](../aprendizajes.md) |
 | Especificación (capítulos por interfaz) | [Especificación](../_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md) · mapa: [spec-mapa.md](spec-mapa.md) |
 | Núcleo: API, pack, variables | [capabase_core/README.md](../../capabase_core/README.md) |
+| Núcleo por carpeta: cuenta y sus estados, planes, cobros y suscripciones de la plataforma (`src/plataforma/`), proveedores de cobro (`src/cobro/`), almacenes (`src/store/`), rutas (`src/api/rutas.ts`) | [capabase_core/src/](../../capabase_core/src/index.ts) |
+| Variables de entorno nuevas del núcleo y dónde se anota un secreto nuevo | [diseño §15](../../capa_estructura_sass/01-diseno-construccion.md) · su valor solo en Doppler (skill `stack-app`) |
+| Pantallas comunes ya construidas (paquete `@capabase/estructura`) | [capa_estructura_sass/src/](../../capa_estructura_sass/src/index.ts) |
 | Contrato para construir o reemplazar una interfaz (endpoints, flujo, estados, errores) | [CONTRATO-UI.md](../../capabase_core/docs/CONTRATO-UI.md) |
 | Despliegue en Railway: servicios, variables, volumen y lo que hace el responsable | [despliegue.md](despliegue.md) |
 | Ambientes de la app (dev y prd del nicho jurídico): URLs, identificadores de Railway, DNS, Brevo, Doppler y lo pendiente (ADR-048) | [puesta-en-marcha.md §Ambientes de la app](puesta-en-marcha.md#ambientes-de-la-app-8-dic-2026) |
