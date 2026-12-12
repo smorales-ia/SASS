@@ -27,6 +27,6 @@
     { "id": "BC-20", "ambito": "proyecto", "pregunta": "¿Dónde está el código de las pantallas comunes (entrar, configuración, avisos) que montan todos los nichos?", "claves": ["capa_estructura_sass/src"], "fuente_esperada": ["docs/brain/INDICE.md"] },
     { "id": "BC-21", "ambito": "proyecto", "pregunta": "¿Cómo se suman y comparan montos de dinero en el proyecto?", "claves": ["sumDecimals", "equalDecimals"], "fuente_esperada": ["CLAUDE.md", ".claude/skills/reglas-proyecto/SKILL.md"] },
     { "id": "BC-22", "ambito": "proyecto", "pregunta": "Tras un éxito que cambia de pantalla (entrar, crear cuenta), ¿qué pasa con el botón que lanzó la acción?", "claves": ["mantenerTrasExito"], "fuente_esperada": [".claude/skills/reglas-proyecto/SKILL.md", "capa_estructura_sass/src/comun/use-accion.ts"] },
-    { "id": "BC-23", "ambito": "factory", "pregunta": "¿Qué rama despliega cada ambiente de Railway en este proyecto?", "claves": ["dev", "qa", "prd"], "fuente_esperada": [".claude/skills/stack-app/SKILL.md"] }
+    { "id": "BC-23", "ambito": "factory", "pregunta": "Según la sección de Railway que la fábrica pone en la skill stack-app, ¿a qué ambiente corresponde cada rama protegida, y qué ambientes usa este proyecto hoy?", "claves": ["prd", "main"], "fuente_esperada": [".claude/skills/stack-app/SKILL.md", "docs/brain/decisiones/ADR-048-dos-ambientes-en-railway.md"] }
   ]
 }
