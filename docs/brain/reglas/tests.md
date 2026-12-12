@@ -1,0 +1,12 @@
+# Reglas de pruebas del proyecto
+
+Reglas RO sobre cómo se escriben las pruebas del núcleo y de los nichos. Numeración: la de `comandos.md`.
+
+- **RO-99 · Un cambio que solo agrega no rompe pruebas viejas:** una prueba no fija a mano lo que una tarea futura
+  puede ampliar. El número o la lista de rutas sale de la tabla `RUTAS` de `capabase_core/src/api/rutas.ts`, no de un
+  número escrito en la prueba; un correo se busca por asunto y destinatario, nunca por posición ni «el último»; un
+  cuerpo de respuesta se compara por los campos que la prueba mide, no entero; un espía se limpia después de preparar
+  el caso y antes de medir «sin efectos». Quien redacta una spec que agrega una ruta, un correo o un campo busca con
+  grep las pruebas que los cuentan y las lista en §4. Síntoma: pruebas de bloques cerrados se rompieron por un agregado
+  (gate rojo en #18, vueltas de los bloques 1 y 5 en #22, vuelta del bloque 7 y CE1 en la auditoría de #27). Causa: la
+  prueba fijaba un conteo o una posición. Desde 2026-12-08, #18 · #22 · #27.
