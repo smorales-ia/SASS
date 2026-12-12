@@ -15,7 +15,10 @@
       "docs/brain/puesta-en-marcha.md",
       "capausuario_nicho_juridico/railway.json",
       "capabase_core/src/cobro/mercadopago.ts",
-      "capabase_core/src/api/handler.ts"
+      "capabase_core/src/api/handler.ts",
+      "capabase_core/src/cobro/morosidad.ts",
+      "capa_estructura_sass/referencias/mercadopago-suscripciones.md",
+      ".github/workflows/fabrica-cierre.yml"
     ],
     "no_encontrado": []
   },
@@ -37,7 +40,7 @@
           "extracto": "Starting 2026-08-28, services that have never used Config as Code cannot opt in."
         }
       ],
-      "destino_sugerido": "ficha_plataforma",
+      "destino_sugerido": "dato_brain",
       "destino_ruta": "docs/brain/despliegue.md",
       "verificable_con_codigo": false,
       "severidad": "media",
@@ -60,7 +63,7 @@
           "extracto": "TXT juridico brevo-code:… junto al CNAME juridico → iy8qv4ek.up.railway.app"
         }
       ],
-      "destino_sugerido": "ficha_plataforma",
+      "destino_sugerido": "dato_brain",
       "destino_ruta": "docs/brain/decisiones/ADR-048-dos-ambientes-en-railway.md",
       "verificable_con_codigo": false,
       "severidad": "media",
@@ -106,7 +109,7 @@
           "extracto": "17 Service Variables después de sincronizar (14 previas + 3 DOPPLER_*); 19 después de los dos secretos"
         }
       ],
-      "destino_sugerido": "ficha_plataforma",
+      "destino_sugerido": "dato_brain",
       "destino_ruta": "docs/brain/despliegue.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
@@ -129,7 +132,7 @@
           "extracto": "POST https://dashboard.doppler.com/login → 400"
         }
       ],
-      "destino_sugerido": "ficha_plataforma",
+      "destino_sugerido": "dato_brain",
       "destino_ruta": "docs/brain/puesta-en-marcha.md",
       "verificable_con_codigo": false,
       "severidad": "baja",
@@ -156,10 +159,83 @@
           "extracto": "dev 404 antes de sincronizar, 401 después; prd 401"
         }
       ],
-      "destino_sugerido": "ficha_plataforma",
+      "destino_sugerido": "dato_brain",
       "destino_ruta": "docs/brain/puesta-en-marcha.md",
       "verificable_con_codigo": false,
       "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-07",
+      "tipo": "leccion",
+      "resumen": "En /authorized_payments de Mercado Pago el `status` de primer nivel es el de la cuota (scheduled, processed, recycling, canceled); el resultado del pago va en `payment.status` (approved, rejected). El adaptador comparaba el de la cuota con approved y nunca confirmaba un cobro.",
+      "sintoma": "Pago de prueba aprobado en Mercado Pago («Ya te suscribiste»), pero la empresa siguió en prueba y «Sincronizar con el procesador de pagos» dio «0 eventos nuevos».",
+      "causa_raiz": "POR_CONFIRMAR_MP.campoCobro.estado = \"status\" con valores provisionales nunca contrastados con una respuesta real.",
+      "solucion": "PR #37: leer payment.status; un rechazo con la cuota en recycling espera los reintentos; fecha de debit_date o date_created. Tras desplegar, la sincronización dio 1 evento y la empresa quedó activa.",
+      "prevencion": "Los valores «por confirmar» de un proveedor se verifican con una prueba real de punta a punta antes de darlos por buenos; los simulacros de las pruebas deben tener la forma de la respuesta real.",
+      "firma": "mercadopago/cuota-status-vs-payment-status",
+      "alcance": "plataforma:mercadopago",
+      "fuga": true,
+      "evidencia": [
+        {
+          "comando": "bitácora de la consola de dev",
+          "extracto": "sync · mercadopago: 0 eventos nuevos → tras PR #37: 1 eventos nuevos"
+        },
+        {
+          "comando": "referencia API authorized-payment-search",
+          "extracto": "status: scheduled · payment.status: approved · status_detail: accredited"
+        }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-08",
+      "tipo": "leccion",
+      "resumen": "En el entorno de prueba de suscripciones de Mercado Pago la tarjeta de prueba con titular APRO salió rechazada dos veces; pagar con «Dinero disponible» del comprador de prueba salió aprobado. Hay que entrar como el comprador de prueba (pagar como invitado falla) y usar su correo real test_user_…@testuser.com como payer_email.",
+      "sintoma": "«Tu tarjeta rechazó el pago» con Mastercard de prueba y APRO; «Una de las partes … es de prueba» pagando como invitado; 400 en POST /preapproval con otro correo.",
+      "causa_raiz": "Las tarjetas de prueba documentadas son del checkout; el de suscripciones se comporta distinto.",
+      "solucion": "Entrar como el comprador de prueba y pagar con su saldo de prueba («Dinero disponible»).",
+      "prevencion": "docs/brain/puesta-en-marcha.md, párrafo «Prueba de cobro en dev».",
+      "firma": "mercadopago/sandbox-suscripciones-dinero-disponible",
+      "alcance": "plataforma:mercadopago",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "checkout de Mercado Pago en el navegador del panel",
+          "extracto": "congrats?collection_status=approved&payment_type=account_money"
+        }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-09",
+      "tipo": "leccion",
+      "resumen": "fabrica-cierre.yml de la fábrica 1.1.5 es inválido: el ` #` de run-name sin comillas se lee como comentario YAML y deja el `${{` sin cerrar. Cada push crea una corrida fallida sin jobs y Railway («Wait for CI») salta el despliegue aunque el gate esté en verde.",
+      "sintoma": "Railway: «SKIPPED · CI check suite failed» tras mergear a dev; GitHub: «Invalid workflow file … (Line: 42, Col: 11): The expression is not closed».",
+      "causa_raiz": "Valor YAML sin comillas con «PR #{0}» dentro de una expresión.",
+      "solucion": "Desplegar a mano en Railway (⋮ → «Deploy commit») con el gate en verde; issue smorales-ia/fabrica#26 con el arreglo (comillas) y la sugerencia de validar workflows con actionlint.",
+      "prevencion": "Validar los workflows de la fábrica antes de publicar una versión.",
+      "firma": "fabrica/workflow-yaml-comentario-en-expresion",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        {
+          "comando": "página de la corrida 48208199529",
+          "extracto": "Invalid workflow file: .github/workflows/fabrica-cierre.yml#L1 (Line: 42, Col: 11)"
+        }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "smorales-ia/fabrica#26",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
       "confianza": "medida"
     }
   ]
