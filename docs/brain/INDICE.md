@@ -11,10 +11,11 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Reglas de comandos (RO) | [reglas/comandos.md](reglas/comandos.md) |
 | Reglas de la capa de servidor: sesión y rol por ruta, tope de cuerpo, contrato de los almacenes (RO) | [reglas/capa-servidor.md](reglas/capa-servidor.md) |
 | Reglas de pruebas: un agregado no rompe pruebas viejas (RO) | [reglas/tests.md](reglas/tests.md) |
+| Reglas de la fábrica (FA: comandos, grep, guardia, carriles; no se editan aquí) | [.fabrica/brain/reglas.md](../../.fabrica/brain/reglas.md) |
 | Bitácora de aprendizajes (historia, no fuente de datos actuales) | [aprendizajes.md](../aprendizajes.md) |
 | Especificación (capítulos por interfaz) | [Especificación](../_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md) · mapa: [spec-mapa.md](spec-mapa.md) |
 | Núcleo: API, pack, variables | [capabase_core/README.md](../../capabase_core/README.md) |
-| Núcleo por carpeta: cuenta y sus estados, planes, cobros y suscripciones de la plataforma (`src/plataforma/`), proveedores de cobro (`src/cobro/`), almacenes (`src/store/`), rutas (`src/api/rutas.ts`) | [capabase_core/src/](../../capabase_core/src/index.ts) |
+| Núcleo por carpeta: estados de la cuenta (los cambia `src/plataforma/suscripciones.ts`; `cuenta.ts` solo los lee), planes, cobros de la consola (`src/plataforma/cobros.ts`), proveedores de cobro (`src/cobro/`), almacenes (`src/store/`), rutas (`src/api/rutas.ts`) | [capabase_core/src/](../../capabase_core/src/index.ts) |
 | Variables de entorno nuevas del núcleo y dónde se anota un secreto nuevo | [diseño §15](../../capa_estructura_sass/01-diseno-construccion.md) · su valor solo en Doppler (skill `stack-app`) |
 | Pantallas comunes ya construidas (paquete `@capabase/estructura`) | [capa_estructura_sass/src/](../../capa_estructura_sass/src/index.ts) |
 | Contrato para construir o reemplazar una interfaz (endpoints, flujo, estados, errores) | [CONTRATO-UI.md](../../capabase_core/docs/CONTRATO-UI.md) |

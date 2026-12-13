@@ -34,8 +34,6 @@ Un núcleo común (`capabase_core`) + una capa de usuario por nicho (`capausuari
   esos archivos: se reemplazan al actualizar; un ajuste propio va en `factory.config.json`, en las 4 skills de proyecto
   (`reglas-proyecto`, `stack-app`, `plataforma-datos`, `plataforma-automatizacion`) o como `deriva` del manifiesto.
 - Se actualiza sola: `fabrica-actualizar.yml` abre un PR a `dev` cuando `smorales-ia/fabrica` publica una versión mayor.
-- Hasta que exista el remoto `smorales-ia/SASS` con la rama `dev`, el guardia de comandos no deja correr nada:
-  `docs/brain/puesta-en-marcha.md`.
 - Al cerrar una sesión con inconvenientes, deja una captura en `.fabrica/sesiones/<AAAA-MM-DD>-<slug>.json`
   (formato en `.fabrica/plantillas/sesion.json`); el bibliotecario de la fábrica la destila.
 
