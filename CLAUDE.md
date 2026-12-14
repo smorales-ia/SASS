@@ -9,8 +9,12 @@ Un núcleo común (`capabase_core`) + una capa de usuario por nicho (`capausuari
 ## Cómo trabajar aquí
 1. **Al empezar:** `docs/brain/INDICE.md` → el tema que vas a tocar. Antes de proponer un comando, lee
    `docs/brain/reglas/comandos.md`.
-2. **Autonomía:** el responsable pide que se le consulte solo lo estrictamente necesario (credenciales, decisiones de
-   negocio). Lo técnico se decide con criterio y se documenta como ADR si cambia la arquitectura.
+2. **Autonomía:** el responsable no está frente a ninguna pantalla (ni PC ni celular). Se le consulta solo lo
+   estrictamente necesario (un secreto que falta, dinero, lo destructivo fuera del repo, el merge a `main`, un cambio
+   de alcance del producto) y nunca a mitad de camino: lo bloqueado queda `bloqueada` con su PR borrador, lo demás se
+   termina y las preguntas van juntas en el informe final. Lo técnico se decide con criterio y se documenta como ADR
+   si cambia la arquitectura; un requisito ambiguo se construye con el supuesto escrito en la spec y él corrige en la
+   revisión. Vale también en una sesión manual del PC (regla de la fábrica «interacción nula», desde la versión 1.1.11).
 3. **Tandas largas con la fábrica:** el trabajo grande entra como issue con la etiqueta `fabrica` (skill `fabrica`);
    piezas independientes por carpeta corren en paralelo.
 
