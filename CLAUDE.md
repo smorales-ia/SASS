@@ -45,3 +45,8 @@ Un núcleo común (`capabase_core`) + una capa de usuario por nicho (`capausuari
 `docs/aprendizajes.md`: historia de los inconvenientes de cada tarea y sesión (formato en su cabecera). Solo la escribe
 el bibliotecario, solo agregando al final; nunca es fuente de un dato actual. Sobre ~1500 líneas, la parte vieja se
 archiva en `docs/_archivo/aprendizajes-<AAAA>.md` en un PR aparte.
+
+<!-- fabrica · metodologia · inicio (la pone instalar.mjs; se cambia en .fabrica/metodologia.md por PR a la fábrica, no aquí) -->
+## Metodología de trabajo del responsable (fábrica · DF-111 · DF-112)
+@.fabrica/metodologia.md
+<!-- fabrica · metodologia · fin -->
