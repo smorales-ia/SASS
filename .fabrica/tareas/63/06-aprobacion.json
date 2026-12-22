@@ -1,20 +1,30 @@
 {
   "decision": "otra_vuelta",
-  "vuelta": 1,
+  "vuelta": 2,
   "pendientes": [
-    "[rev-codigo] capabase_core/src/plataforma/suscripciones.ts:179 — en el `update` de `pagoConfirmado`, después de `x.estado = \"activa\"` y de borrar la mora (no en el retorno temprano de `suspendidaPor === \"operador\"`), agregar `cancelarAlFinal = true` solo cuando el pago viene de la pasarela (`pagado` definido), `pagado.suscripcionExterna === x.suscripcionExterna` y `x.suscripcionExternaCancelada === x.suscripcionExterna`; así un reintento cobrado de la suscripción que el cliente ya canceló en Mercado Pago (cancelación llegada en `pago_pendiente`, `prueba` o `suspendida (impago)`, RF-23 · C13) deja acceso hasta el nuevo `periodoFin` y la tarea `cobros` la cierra (respuesta RF-23 · P4); hoy queda `activa` sin fin porque con proveedor externo nada abre la mora al vencer el período (`cobro/morosidad.ts:127` solo mira `manual`). Un pago manual o de otra suscripción (INT-1 · C5/C6: `pre-3` tras cancelar `pre-2`) no cambia. Sin tocar pruebas ni archivos fuera de §4 — verifica: `grep -n suscripcionExternaCancelada capabase_core/src/plataforma/suscripciones.ts` muestra la comparación dentro de `pagoConfirmado` (entre la línea 142 y el cierre del método), y `pnpm --filter @capabase/core test` y el comando del bloque de 02-pruebas.md terminan con código 0",
-    "[rev-codigo] capabase_core/src/cobro/morosidad.ts:151 — en `sincronizarEmpresa`, pasar a `cobro.aplicar` los eventos con los `pago_confirmado` primero y orden estable para el resto (p. ej. `[...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"))`), para que la regla de la mora falsa (alcance SÍ, `issue.md:24`) vea el pago aprobado que llega en el mismo lote que un rechazo o una devolución anteriores y no salgan `pago_fallido` ni `operador_pago_devuelto` por error; con un rechazo o devolución del mismo día o posterior el resultado no cambia (C2). La notificación no cambia — verifica: `grep -n pago_confirmado capabase_core/src/cobro/morosidad.ts` muestra el orden dentro de `sincronizarEmpresa` y `pnpm --filter @capabase/core test` termina con código 0"
+    "[probador-rojo] capabase_core/test/cobro-morosidad-cierre.test.ts (junto a «C13 · la cancelación no cambia el estado…», línea 311) — agregar el caso «C13 · un cobro de la suscripción que la pasarela ya informó cancelada deja la cuenta activa hasta el nuevo fin»: cuenta `pago_pendiente` (y otra en `suspendida` por impago) con `suscripcionExterna` y `suscripcionExternaCancelada` = `pre-1`, se aplica `pago_confirmado` de `pre-1` y queda `estado: \"activa\"` con `cancelarAlFinal: true`; y dos controles sin marca: pago manual, y pago de `pre-3` por un intento con `pre-2` cancelada. Cubre `capabase_core/src/plataforma/suscripciones.ts:187`, que hoy no tiene prueba en el repo (si se borra esa línea la suite sigue en verde). Solo prueba, sin tocar código; debe salir en verde con el código actual — verifica: comentar la línea 187 hace fallar el caso nuevo, y el comando del bloque de 02-pruebas.md termina con código 0 con la línea restaurada",
+    "[probador-rojo] capabase_core/test/cobro-morosidad-cierre.test.ts (junto a «C1 · un rechazo anterior al último pago no abre la mora», línea 159) — agregar el caso «C1 · en un mismo lote de sincronizar, el pago confirmado se aplica antes que un rechazo o una devolución anteriores»: el proveedor de ensayo devuelve en `sincronizar` `[rechazo o devolución con fecha 2026-12-09, pago_confirmado con fecha 2026-12-10]` (en ese orden), se corre `sincronizarEmpresa` (o la tarea `cobros`) y la cuenta queda `activa`, sin `pago_fallido` ni `operador_pago_devuelto` emitidos, y el arreglo que devolvió el proveedor no cambia de orden. Cubre `capabase_core/src/cobro/morosidad.ts:153`, hoy sin prueba en el repo. Solo prueba, sin tocar código; debe salir en verde con el código actual — verifica: pasar `eventos` en vez de `orden` en `morosidad.ts:154` hace fallar el caso nuevo, y el comando del bloque de 02-pruebas.md termina con código 0 con el código restaurado"
   ],
   "descartes": [
     {
       "origen": "rev-codigo",
-      "hallazgo": "capabase_core/src/cobro/aplicar.ts:87 — el aviso a operadores (emitir con periodo, empresa, monto, enlace y try/catch al log) está escrito dos veces, en `rechazado` y en `confirmado` (línea 124)",
-      "razon": "baja: estilo; queda como deuda, no frena el bloque"
+      "hallazgo": "capabase_core/src/cobro/morosidad.ts:153 — con los pagos primero, un rechazo y un pago del mismo día que llegan en el mismo lote sin notificar dejan la cuenta en `pago_pendiente` aunque el proveedor liste el rechazo antes",
+      "razon": "baja: es lo que pide RF-23 · C2 («del mismo día o posterior se aplica») y la misma salida que da hoy la notificación por separado; si un rechazo del mismo día que un pago aprobado debe abrir la mora es decisión de producto: va a las preguntas del informe final para el responsable, no a este bloque"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/plataforma/suscripciones.ts:101 — `reactivar` (operador) deja `activa` sin `cancelarAlFinal` una cuenta cuya suscripción pagada la pasarela ya informó cancelada",
+      "razon": "baja: requiere una acción manual del operador sobre una cuenta suspendida y no la cubre ningún criterio de RF-23/RF-24; queda como deuda para INT-1 o una tarea aparte"
     },
     {
       "origen": "rev-seguridad",
-      "hallazgo": "capabase_core/src/plataforma/suscripciones.ts:284 — `deshacerCancelacion` borra `cancelarAlFinal` y deja `suscripcionExternaCancelada`; si la pasarela reautorizara esa suscripción, el cierre omitiría el `PUT canceled`",
-      "razon": "baja: el propio revisor la da por no concretable hoy (Mercado Pago no reautoriza una preaprobación cancelada y reanudar sobre ella queda como hoy, §7 P1 de RF-23); queda como deuda para INT-1 o una tarea aparte"
+      "hallazgo": "capabase_core/src/plataforma/suscripciones.ts:291 — `deshacerCancelacion` borra `cancelarAlFinal` y deja `suscripcionExternaCancelada`; si la pasarela reautorizara esa suscripción, el cierre omitiría el `PUT canceled`",
+      "razon": "baja, igual que en la vuelta 1: no se concreta hoy (Mercado Pago no reautoriza una preaprobación cancelada, §7 P1 de RF-23) y la vuelta 2 no la agrava; queda como deuda para INT-1 o una tarea aparte"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/aplicar.ts:87 — el aviso a operadores está escrito dos veces (`rechazado` y `confirmado`)",
+      "razon": "baja de la vuelta 1, sin cambios: estilo; queda como deuda"
     }
   ]
 }
