@@ -1,35 +1,28 @@
-# Construcción · tarea 64 · bloque 2/7 «límites por IP e inactividad» · vuelta 2
+# Construcción · tarea 64 · bloque 2/7 «límites por IP e inactividad» · vuelta 3
 Estado: LISTA
 
 ## Archivos
-Vuelta 2: **ningún archivo de código cambió**. Los 12 pendientes de `06-aprobacion.json` son uno del gate y once
-`[probador-rojo]`; las once pruebas viejas ya las ajustó el probador-rojo en 5ae94ee (solo preparación, RO-99) y
-están en el candado de `02-pruebas.md`. Mi parte fue medir que con el código de la vuelta 1 la suite queda en verde.
+Vuelta 3: solo los cuatro pendientes de `06-aprobacion.json` (vuelta 2). Todas las rutas están en §4 de la spec del bloque.
 
-El código del bloque sigue siendo el de la vuelta 1 (ab20a7a):
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
-| capabase_core/src/auth/intentos.ts | M | RF-47: conteos por IP sola (`comprobarIp`, `falloIp`, `pedidoPorIp`) con huella `sha256("IP\|<TIPO>\|<ip>")`; `borrarViejos` respeta la ventana de cada registro |
-| capabase_core/src/api/handler.ts | M | RF-47: límite por IP en `auth/login`, `auth/register` (tras el 403 de registro cerrado) y `auth/forgot` |
-| capabase_core/docs/PRIVACIDAD.md | M | RF-47 · C15 |
-| capabase_core/src/types.ts | M | RF-52: `OrgSettings.inactividadMinutos?`, `RegistroSesion.cierre?` |
-| capabase_core/src/auth/sesiones.ts | M | RF-52: plazo de inactividad, 401 `sesion_inactiva`, `listar` sin las inactivas |
-| capabase_core/src/engine/capabase.ts | M | RF-52: 480 por omisión, validación en `updateSettings`, etiqueta de bitácora |
-| capabase_core/src/client.ts | M | RF-52: `capabase:unauthorized` con `detail: { code }` |
-| capabase_core/docs/CONTRATO-UI.md | M | RF-52: línea «401» de §2 |
-| capa_estructura_sass/src/comun/volver.ts | M | RF-52 · C11: `entradaPorInactividad` |
-| capa_estructura_sass/src/marco/index.ts | M | exporta `entradaPorInactividad` |
-| capa_estructura_sass/src/rutas/entrar.tsx | M | RF-52 · C12 |
-| capa_estructura_sass/src/acceso/paginas.tsx | M | RF-52 · C13: aviso «Tu sesión se cerró por inactividad.» |
-| capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx | M | RF-52 · C15 a C18: `TarjetaInactividad` |
-| capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx | M | RF-52: carga y guarda el plazo |
-| capausuario_nicho_juridico/components/session-provider.tsx | M | RF-52 · C14 |
+| capabase_core/src/types.ts | M | fuente única de RF-52: `PLAZOS_INACTIVIDAD`, `PLAZO_INACTIVIDAD_OMISION`, `SESION_INACTIVA`, `CODIGO_SESION_INACTIVA` y `plazoInactividad`, tras `OrgSettings` (el archivo sigue sin imports: sirve al navegador) |
+| capabase_core/src/auth/sesiones.ts | M | ya no las declara: las importa de `../types` y las re-exporta, así `engine/capabase.ts` no cambia; sale el `import type OrgSettings` que ya no se usa |
+| capabase_core/src/client.ts | M | la línea del 401 usa `CODIGO_SESION_INACTIVA`; re-exporta las cinco con `export { … } from "./types"` |
+| capa_estructura_sass/src/comun/volver.ts | M | `entradaPorInactividad` compara con `CODIGO_SESION_INACTIVA` de `@capabase/core/client`; sale la constante local |
+| capa_estructura_sass/src/acceso/paginas.tsx | M | el aviso de Entrar pasa a `<Alerta tono="warning" icono={Clock} role="status" className="mb-6">{SESION_INACTIVA}</Alerta>`; salen la caja hecha a mano (`text-warning`) y `AVISO_INACTIVIDAD` |
+| capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx | M | `PLAZOS` queda solo como mapa minuto → rótulo (mismo orden); salen `PLAZO_POR_OMISION` y `plazoDeEmpresa`; `SelectTrigger` con `data-[size=default]:h-11 sm:data-[size=default]:h-10` y cada `SelectItem` con `py-3 sm:py-1.5` (44 px de toque a 375 px); `ui/select.tsx` sin tocar |
+| capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx | M | usa `plazoInactividad` del SDK en vez de `plazoDeEmpresa`; tras `api.updateSettings` hace `actualizar((d) => ({ ...d, inactividadMinutos: minutos }))` |
+
+El resto del código del bloque sigue como quedó en la vuelta 1 (ab20a7a): `intentos.ts`, `handler.ts`, `PRIVACIDAD.md`,
+`engine/capabase.ts`, `CONTRATO-UI.md`, `marco/index.ts`, `rutas/entrar.tsx` y `session-provider.tsx` del jurídico.
 
 ## Criterios → test que lo cubre
 Medido en esta vuelta, desde la raíz:
-- `(cd capabase_core && TZ=UTC pnpm exec vitest run)` → **70 archivos, 851 pasados, 0 fallidos** (incluye los 25 de
-  `intentos-ip`, `inactividad` y `client-inactividad`, y las 11 pruebas viejas ajustadas).
-- `(cd capa_estructura_sass && pnpm exec vitest run src/comun/volver.test.ts src/acceso/rutas.test.tsx src/acceso/paginas.test.tsx src/contenedores/configuracion/pagina-seguridad.test.tsx)` → 33 pasados.
+- `(cd capabase_core && TZ=UTC pnpm exec vitest run)` → **70 archivos, 851 pasados, 0 fallidos** (incluye `intentos-ip`,
+  `inactividad` y `client-inactividad`).
+- `(cd capa_estructura_sass && pnpm exec vitest run src/comun/volver.test.ts src/acceso/rutas.test.tsx src/acceso/paginas.test.tsx src/contenedores/configuracion/pagina-seguridad.test.tsx)` → 4 archivos, 33 pasados.
+- Suite completa de `capa_estructura_sass` → 39 archivos, 213 pasados. `capausuario_nicho_juridico` `pnpm test` → 8 archivos, 18 pasados.
 - `pnpm typecheck` → los 4 paquetes en 0.
 - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/64/01-spec.md` → «SIN PLANTILLAS», sale 0.
 
@@ -45,25 +38,26 @@ Medido en esta vuelta, desde la raíz:
 - RF-52 · C15 a C18 → `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx` (verdes)
 
 ## Pendientes del aprobador (vuelta 2)
-- `[gate]` bienvenida-secuencia y 16 más en rojo → atendido por los once ajustes del probador-rojo (5ae94ee); medido
-  arriba: `TZ=UTC pnpm exec vitest run` en `capabase_core` termina con 0 fallidos y los 25 casos nuevos siguen en verde.
-  Sin cambios en el código del núcleo, como pedía el pendiente.
-- Los once `[probador-rojo]` (`sesiones`, `bienvenida-secuencia`, `cobro-morosidad` ×2, `cobro-morosidad-cierre`,
-  `cuenta-cuota`, `integracion-cobro-seguro` ×2, `integracion-cobro` ×3, `invitaciones` ×2, `limites`, `suscripcion` ×2,
-  `verificacion`) → no son míos (candado); los atendió el probador-rojo. Revisé su diff: solo agregan preparación
-  (`inactividadMinutos: 0` directo en el store de la empresa del caso, o una `x-real-ip` `203.0.113.<n>` por alta);
-  ninguna aserción cambió y `integracion-cobro.test.ts` › «C8 · RUTAS final…» no se tocó.
+- `[rev-ui]` paginas.tsx:72, contraste del aviso → `Alerta` de `../comun/alerta` con `tono="warning"`, `icono={Clock}`,
+  `role="status"`, `className="mb-6"`: el texto va en `text-foreground` y el color queda en el icono. `grep -n "<Alerta"` → 1
+  línea (70); `grep -c "text-warning"` → 0; «C13 · aviso de cierre por inactividad» en verde.
+- `[rev-ui]` seccion-seguridad.tsx:112, 44 px a 375 px → clases en el `SelectTrigger` y en cada `SelectItem` de
+  `TarjetaInactividad`, sin tocar `ui/select.tsx`. `grep -n "data-\[size=default\]:h-11"` → 1 línea; `grep -c 'py-3 sm:py-1.5'`
+  → 1; C15 a C18 en verde.
+- `[rev-codigo]` fuente duplicada → las cinco viven en `capabase_core/src/types.ts`; `sesiones.ts` y `client.ts` las importan
+  y re-exportan; la UI las toma de `@capabase/core/client`. `grep -rn "PLAZO_POR_OMISION\|function plazoDeEmpresa\|const SESION_INACTIVA\|const AVISO_INACTIVIDAD" capa_estructura_sass/src`
+  no imprime nada; `"sesion_inactiva"` da 0 en `volver.ts`, `client.ts` y `sesiones.ts`; el texto literal da 0 en
+  `paginas.tsx` y `sesiones.ts` y 1 en `types.ts`. Typecheck y suites en verde (arriba). Comprobé que todos los
+  `vi.mock("@capabase/core/client", …)` de `capa_estructura_sass/src` usan el módulo real, así que no hubo que tocar mocks.
+- `[rev-codigo]` pagina-seguridad.tsx:69, estado viejo tras guardar → `actualizar` tras `await api.updateSettings(...)`.
+  `grep -n "inactividadMinutos: minutos"` → 2 líneas (70 y 71); C16 en verde.
 
 ## Desvíos
 - Ninguno en el código.
-- **CE1 falla en `alcance.mjs verificar 64`**: `capabase_core/test/bienvenida-secuencia.test.ts`,
-  `capabase_core/test/invitaciones.test.ts`, `capabase_core/test/sesiones.test.ts` y
-  `capabase_core/test/verificacion.test.ts` no están en la tabla «Archivos a tocar» de ninguna de las 15 specs de la
-  tanda (los otros siete archivos ajustados sí aparecen, en RF-56 o INT-1). No es algo que yo pueda arreglar: la §4 la
-  escribe el redactor-spec. Propuesta para el director: sumar esas cuatro rutas a §4 de `01-spec-RF-52.md` (o de
-  `01-spec-INT-1.md`) con la causa «preparación de pruebas viejas por RF-52 (RO-99), pendiente del aprobador de la
-  vuelta 1», antes de la auditoría de la tanda. CE2 y CE3 dicen OK (CE3 solo avisa del tamaño de
-  `.claude/agents/revisor-ux.md`, ajeno a la tarea).
+- Sigue en pie el aviso de la vuelta 2 sobre CE1 (cuatro archivos de `capabase_core/test/` que ajustó el probador-rojo
+  y no están en §4 de ninguna spec): no lo puedo arreglar yo; queda para el director antes de la auditoría.
+- Nota fuera de alcance (FA-128): el descarte del aprobador sobre `/bienvenida` (callejón tras un 401) va a «Pendientes»
+  del PR o a INT-1; no lo toqué.
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
 - Ninguno.

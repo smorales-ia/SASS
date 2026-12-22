@@ -39,21 +39,13 @@ export function SeccionSeguridad({ inactividad, ...sesiones }: SeccionSeguridadP
   );
 }
 
-/** Plazos que la empresa puede elegir (RF-52), en minutos; `0` = nunca. */
+/** Rótulo de cada plazo (RF-52), en el orden en que se ofrecen; los plazos válidos los decide el núcleo. */
 const PLAZOS: { minutos: number; etiqueta: string }[] = [
   { minutos: 30, etiqueta: "30 minutos" },
   { minutos: 60, etiqueta: "1 hora" },
   { minutos: 480, etiqueta: "8 horas" },
   { minutos: 0, etiqueta: "Nunca" },
 ];
-/** Plazo de una empresa que no tiene uno guardado (RF-52). */
-const PLAZO_POR_OMISION = 480;
-
-/** El plazo guardado de la empresa; sin un valor de la lista, 8 horas (RF-52). */
-export function plazoDeEmpresa(settings: { inactividadMinutos?: unknown } | null | undefined): number {
-  const v = settings?.inactividadMinutos;
-  return PLAZOS.some((p) => p.minutos === v) ? (v as number) : PLAZO_POR_OMISION;
-}
 
 export interface TarjetaInactividadProps {
   /** Minutos sin uso que cierran una sesión: 30, 60, 480 o 0 (nunca). */
@@ -109,12 +101,16 @@ export function TarjetaInactividad({ minutos, puedeEditar, onGuardar }: TarjetaI
             onValueChange={(v) => setElegido(Number(v))}
             disabled={!puedeEditar || guardar.pendiente}
           >
-            <SelectTrigger id={`${etiquetaId}-control`} className="w-full sm:w-56" aria-labelledby={etiquetaId}>
+            <SelectTrigger
+              id={`${etiquetaId}-control`}
+              className="w-full data-[size=default]:h-11 sm:w-56 sm:data-[size=default]:h-10"
+              aria-labelledby={etiquetaId}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {PLAZOS.map((p) => (
-                <SelectItem key={p.minutos} value={String(p.minutos)}>
+                <SelectItem key={p.minutos} value={String(p.minutos)} className="py-3 sm:py-1.5">
                   {p.etiqueta}
                 </SelectItem>
               ))}

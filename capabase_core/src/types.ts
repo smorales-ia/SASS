@@ -487,6 +487,20 @@ export interface OrgSettings {
   inactividadMinutos?: number;
 }
 
+/** Plazos de inactividad que una empresa puede elegir (RF-52), en minutos; `0` = nunca */
+export const PLAZOS_INACTIVIDAD: readonly number[] = [30, 60, 480, 0];
+/** Plazo de una empresa nueva y de una que no tiene la clave guardada (RF-52) */
+export const PLAZO_INACTIVIDAD_OMISION = 480;
+/** El 401 de una sesión cerrada por inactividad (RF-52): texto literal de la Spec y su código */
+export const SESION_INACTIVA = "Tu sesión se cerró por inactividad.";
+export const CODIGO_SESION_INACTIVA = "sesion_inactiva";
+
+/** Minutos de inactividad que cierran una sesión según los ajustes de la empresa; sin un valor válido, 480 (RF-52) */
+export function plazoInactividad(settings: Partial<OrgSettings> | null | undefined): number {
+  const v = settings?.inactividadMinutos;
+  return typeof v === "number" && PLAZOS_INACTIVIDAD.includes(v) ? v : PLAZO_INACTIVIDAD_OMISION;
+}
+
 export interface User {
   id: string;
   orgId: string;

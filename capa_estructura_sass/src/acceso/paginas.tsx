@@ -8,7 +8,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, Loader2 } from "lucide-react";
 
-import { ApiError, api, type DatosInvitacion } from "@capabase/core/client";
+import { ApiError, SESION_INACTIVA, api, type DatosInvitacion } from "@capabase/core/client";
+import { Alerta } from "../comun/alerta";
 import { MensajeError } from "../comun/piezas";
 import { mensajeDeError } from "../comun/use-accion";
 import { AccesoMarco } from "./acceso-marco";
@@ -57,22 +58,18 @@ function Marco({ valores, children }: { valores: ValoresAcceso; children: ReactN
   );
 }
 
-/** Aviso de Entrar cuando la sesión se cerró por inactividad (RF-52, texto literal de la Spec). */
-const AVISO_INACTIVIDAD = "Tu sesión se cerró por inactividad.";
-
 /**
- * `motivo` solo elige un aviso fijo: con `"inactividad"` (RF-52) se ve sobre el formulario; tras entrar se vuelve a
- * `volver` como siempre.
+ * `motivo` solo elige un aviso fijo: con `"inactividad"` (RF-52) se ve sobre el formulario el texto literal del núcleo;
+ * tras entrar se vuelve a `volver` como siempre.
  */
 export function PaginaEntrar({ volver, motivo, ...valores }: ValoresAcceso & { volver?: string; motivo?: string }) {
   const router = useRouter();
   return (
     <Marco valores={valores}>
       {motivo === "inactividad" ? (
-        <div role="status" className="mb-6 flex items-start gap-2.5 rounded-md bg-warning/10 px-3 py-2.5 text-sm leading-relaxed text-warning">
-          <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p>{AVISO_INACTIVIDAD}</p>
-        </div>
+        <Alerta tono="warning" icono={Clock} role="status" className="mb-6">
+          {SESION_INACTIVA}
+        </Alerta>
       ) : null}
       <FormEntrar
         productName={valores.productName}

@@ -5,12 +5,12 @@
  * cierre por inactividad de la empresa (RF-52), que solo un administrador cambia.
  */
 import * as React from "react";
-import { api } from "@capabase/core/client";
+import { api, plazoInactividad } from "@capabase/core/client";
 
 import { ListaCargando, ListaError, useCarga } from "../../comun/estados-lista";
 import { TarjetaSeccion } from "../../comun/tarjeta-seccion";
 import { mensajeDeError } from "../../comun/use-accion";
-import { SeccionSeguridad, plazoDeEmpresa } from "../../componentes/configuracion/seccion-seguridad";
+import { SeccionSeguridad } from "../../componentes/configuracion/seccion-seguridad";
 
 async function cargar() {
   const [pack, sesiones, sesion] = await Promise.all([api.pack(), api.sessions(), api.me()]);
@@ -18,7 +18,7 @@ async function cargar() {
     productName: pack.branding.productName,
     sesiones,
     esAdmin: sesion.user.role === "admin",
-    inactividadMinutos: plazoDeEmpresa(sesion.org.settings),
+    inactividadMinutos: plazoInactividad(sesion.org.settings),
   };
 }
 
@@ -68,6 +68,7 @@ export function PaginaSeguridad() {
         puedeEditar: estado.datos.esAdmin,
         onGuardar: async (minutos) => {
           await api.updateSettings({ inactividadMinutos: minutos });
+          actualizar((d) => ({ ...d, inactividadMinutos: minutos }));
         },
       }}
     />

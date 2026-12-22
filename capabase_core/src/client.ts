@@ -44,9 +44,12 @@ import type {
   Stats,
 } from "./client-types";
 import type { EstadoBienvenida, IdPaso } from "./bienvenida/estado";
+import { CODIGO_SESION_INACTIVA } from "./types";
 
 export type * from "./client-types";
 export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } from "./bienvenida/estado";
+/** Plazos, texto y código del cierre por inactividad (RF-52), la misma fuente que usa el servidor */
+export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, SESION_INACTIVA, plazoInactividad } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -86,7 +89,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
       /* respuesta sin JSON */
     }
     // `detail.code` dice el motivo; un cierre por inactividad (RF-52) se avisa en cualquier ruta, también `/auth/me`
-    if (res.status === 401 && typeof window !== "undefined" && (!path.startsWith("/auth/") || code === "sesion_inactiva")) {
+    if (res.status === 401 && typeof window !== "undefined" && (!path.startsWith("/auth/") || code === CODIGO_SESION_INACTIVA)) {
       window.dispatchEvent(new CustomEvent("capabase:unauthorized", { detail: { code } }));
     }
     throw new ApiError(res.status, msg, code);
