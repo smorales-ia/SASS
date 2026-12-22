@@ -5,23 +5,23 @@
     {
       "severidad": "media",
       "archivo": "capabase_core/src/plataforma/suscripciones.ts",
-      "linea": 179,
-      "detalle": "Una cancelacion de la suscripcion pagada que llega con la cuenta fuera de `activa` (pago_pendiente, prueba, suspendida por impago) solo anota `suscripcionExternaCancelada`. Si despues se confirma un pago de esa misma suscripcion (el reintento pendiente), `pagoConfirmado` deja la cuenta `activa` sin `cancelarAlFinal`. La pasarela ya no cobra, el evento `<id>:cancelada` esta deduplicado y no se reaplica, y la cuenta queda activa sin fin. Es el caso que RF-23 §1 quiere cerrar (sigue activa despues de que el cliente cancelo).",
-      "sugerencia": "En el `update` de `pagoConfirmado`, despues de dejar la cuenta `activa` (no en el retorno temprano de suspension por operador): `if (x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;`. Con esto el acceso sigue hasta el nuevo `periodoFin` (respuesta RF-23 · P4) y un pago de una suscripcion nueva no se ve afectado. No cambia C11 a C14."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/cobro/morosidad.ts",
-      "linea": 151,
-      "detalle": "La regla de mora falsa solo ve los cobros ya guardados, y `aplicar` procesa en el orden que entrega `sincronizar`. Si en una misma sincronizacion llegan una devolucion o un rechazo antiguo y, despues, el pago aprobado posterior que aun no estaba registrado (notificacion perdida), la cuenta entra en mora y salen `pago_fallido` y `operador_pago_devuelto` (que dice que la cuenta quedo con el pago pendiente); el pago siguiente la reactiva, pero los correos ya salieron.",
-      "sugerencia": "En `sincronizarEmpresa`, aplicar primero los pagos confirmados con un orden estable: `const orden = [...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"));` y pasar `orden` a `cobro.aplicar`. La notificacion no cambia."
+      "linea": 187,
+      "detalle": "Los dos arreglos de la vuelta 2 (esta marca de `cancelarAlFinal` y el orden del lote en `capabase_core/src/cobro/morosidad.ts:153`) quedaron sin prueba en el repo: solo se comprobaron con una prueba temporal fuera de el (03-construccion.md). Si se quita cualquiera de las dos lineas, la suite sigue en verde. La skill `reglas-proyecto` pide prueba del cambio del nucleo en `capabase_core/test/`. El codigo de los dos arreglos esta correcto; falta solo la prueba, que el constructor no puede escribir (candado).",
+      "sugerencia": "[probador-rojo] agregar en `capabase_core/test/cobro-morosidad-cierre.test.ts` (ya esta en la §4) dos casos: (a) cuenta `pago_pendiente` con `suscripcionExterna` y `suscripcionExternaCancelada` = `pre-1`, se aplica `pago_confirmado` de `pre-1` y queda `activa` con `cancelarAlFinal: true`; (b) `sincronizar` devuelve `[devolucion o rechazo con fecha 2026-12-09, pago_confirmado con fecha 2026-12-10]` y la cuenta queda `activa` sin `pago_fallido` ni `operador_pago_devuelto`. Commit `test(...)`; no cambia codigo."
     },
     {
       "severidad": "baja",
-      "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 87,
-      "detalle": "El aviso a operadores (emitir con `periodo` = registro, `empresa`, `monto`, `enlace`, dentro de un try/catch que solo escribe el log) queda escrito dos veces: en `rechazado` y en `confirmado` (linea 124).",
-      "sugerencia": "Extraer un metodo privado `avisarOperadores(evento, org, registro, monto, queAviso)` y usarlo en los dos sitios."
+      "archivo": "capabase_core/src/cobro/morosidad.ts",
+      "linea": 153,
+      "detalle": "Con los pagos primero, un rechazo y un pago del mismo dia que llegan sin notificar en el mismo lote terminan en `pago_pendiente` aunque el proveedor liste el rechazo antes (antes terminaba `activa`). El pago queda deduplicado, asi que la tarea `morosidad` podria suspender la cuenta al cumplirse la gracia. Cumple C2 (mismo dia se aplica) y es igual a la notificacion por separado; el constructor ya lo declara en sus desvios. Requiere dos notificaciones perdidas el mismo dia.",
+      "sugerencia": "No cambiar en este bloque. Llevarlo a las preguntas del informe final para `<responsable>`: si un rechazo del mismo dia que un pago aprobado debe abrir la mora."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 101,
+      "detalle": "`reactivar` (operador) deja `activa` sin `cancelarAlFinal` una cuenta cuya suscripcion pagada la pasarela ya informo cancelada (la cancelacion llego con la cuenta suspendida, o el pago de la linea 178 con suspension de operador). La pasarela no vuelve a cobrar y la cuenta queda sin fin. Requiere una accion manual del operador.",
+      "sugerencia": "En el `update` de `reactivar`: `if (x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;`. Puede entrar con INT-1 o en una tarea aparte."
     }
   ]
 }
