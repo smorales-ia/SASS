@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "958a2574d4716fd91c6daff02982667284f6d05b",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 proyectos del workspace: tsc --noEmit sin errores (capabase_core, capa_estructura_sass, capausuario_nicho_generico, capausuario_nicho_juridico)." },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico." },
+    { "nombre": "test", "ok": false, "resumen": "capabase_core 945/946; falla test/integracion-consola.test.ts:146 «C12 · la consola rechaza la sesión de una empresa»: expected 29 plataforma/ rutas, received 31 (RF-54 suma plataforma/contacts). Otros: estructura 273/273, juridico 25/25, generico 14/14." },
+    { "nombre": "test:hooks", "ok": false, "resumen": "1017 pasan, 5 fallan, 27 omitidas de 1049. Una sola causa: scripts/fabrica/adjuntos.check.mjs «revisión · textos hechos para trabar expresiones regulares se convierten en menos de 2 s» (1 !== 0); las 4 de proyecto-minimo la repiten. Posible carga por corridas en paralelo; no reintentado (no es de red)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0) · AVISOS (195). Exit 0." },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día; 126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin errores; nicho juridico construido (rutas estáticas y dinámicas). Exit 0." }
+  ],
+  "fecha": "2026-12-22T22:40:00Z"
+}
