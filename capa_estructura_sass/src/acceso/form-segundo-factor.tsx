@@ -94,7 +94,7 @@ export function PasoCodigo({ onVerificar, onVolver }: PasoCodigoProps) {
         <Button
           type="button"
           variant="link"
-          className="h-auto px-0"
+          className="h-auto min-h-11 px-0 sm:min-h-0"
           disabled={verificar.pendiente}
           onClick={() => {
             setModo((m) => (m === "app" ? "respaldo" : "app"));
@@ -103,14 +103,19 @@ export function PasoCodigo({ onVerificar, onVolver }: PasoCodigoProps) {
         >
           {modo === "app" ? "Usar un código de respaldo" : "Usar el código de tu app de autenticación"}
         </Button>
-        {onVolver ? (
-          <Button type="button" variant="link" className="h-auto px-0 text-muted-foreground" disabled={verificar.pendiente} onClick={onVolver}>
-            <ArrowLeft aria-hidden="true" />
-            Volver al correo y contraseña
-          </Button>
-        ) : null}
+        {onVolver ? <BotonVolverAlCorreo onVolver={onVolver} disabled={verificar.pendiente} /> : null}
       </div>
     </>
+  );
+}
+
+/** Vuelve al correo y la contraseña desde un paso del segundo factor al entrar (el código o la inscripción). */
+function BotonVolverAlCorreo({ onVolver, disabled }: { onVolver: () => void; disabled?: boolean }) {
+  return (
+    <Button type="button" variant="link" className="h-auto min-h-11 px-0 text-muted-foreground sm:min-h-0" disabled={disabled} onClick={onVolver}>
+      <ArrowLeft aria-hidden="true" />
+      Volver al correo y contraseña
+    </Button>
   );
 }
 
@@ -123,12 +128,14 @@ export interface InscribirFactorProps {
   onConfirmar: (codigo: string) => Promise<void>;
   /** Sin él no hay «Cancelar» (al entrar no se puede saltar la inscripción). */
   onCancelar?: () => void;
+  /** Al entrar: vuelve al correo y la contraseña (el paso vence; no salta la inscripción, que se pide de nuevo). */
+  onVolver?: () => void;
   /** Prefijo de los id de la pantalla que lo monta. */
   idBase?: string;
 }
 
 /** Inscribir la app de autenticación: QR, clave en grupos de 4 con «Copiar» y el primer código. */
-export function InscribirFactor({ secret, otpauth, onConfirmar, onCancelar, idBase = "factor" }: InscribirFactorProps) {
+export function InscribirFactor({ secret, otpauth, onConfirmar, onCancelar, onVolver, idBase = "factor" }: InscribirFactorProps) {
   const [codigo, setCodigo] = React.useState("");
   const confirmar = useAccion<string>(onConfirmar);
   const clave = secret.replace(/\s+/g, "");
@@ -166,7 +173,9 @@ export function InscribirFactor({ secret, otpauth, onConfirmar, onCancelar, idBa
           >
             {claveEnGrupos}
           </code>
-          <BotonCopiar texto={clave} describe={`${idBase}-clave`} />
+          <div className="shrink-0 [&>button]:min-h-11 sm:[&>button]:min-h-0">
+            <BotonCopiar texto={clave} describe={`${idBase}-clave`} />
+          </div>
         </div>
       </div>
       <Campo
@@ -195,6 +204,11 @@ export function InscribirFactor({ secret, otpauth, onConfirmar, onCancelar, idBa
           Confirmar
         </BotonAccion>
       </div>
+      {onVolver ? (
+        <div className="mt-1 border-t pt-4">
+          <BotonVolverAlCorreo onVolver={onVolver} disabled={confirmar.pendiente} />
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -218,15 +232,15 @@ export function CodigosRespaldo({ codigos, textoContinuar, onContinuar, idBase =
       <ol
         id={`${idBase}-codigos`}
         aria-label="Códigos de respaldo"
-        className="grid grid-cols-1 gap-2 rounded-lg border bg-muted/50 p-4 font-mono text-sm min-[360px]:grid-cols-2"
+        className="grid grid-cols-1 gap-2 rounded-lg border bg-muted/50 p-4 font-mono text-sm"
       >
         {codigos.map((c) => (
-          <li key={c} className="tabular-nums break-all">
+          <li key={c} className="tabular-nums whitespace-nowrap">
             {c}
           </li>
         ))}
       </ol>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 [&>button]:min-h-11 sm:[&>button]:min-h-0">
         <BotonCopiar texto={codigos.join("\n")} describe={`${idBase}-codigos`} />
       </div>
       <Button type="button" className="h-10" onClick={onContinuar}>

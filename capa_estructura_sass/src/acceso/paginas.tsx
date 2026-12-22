@@ -109,6 +109,7 @@ export function PaginaEntrar({
           secret={paso.secret}
           otpauth={paso.otpauth}
           idBase="entrar"
+          onVolver={() => setPaso(null)}
           onConfirmar={async (codigo) => {
             const r = await api.loginTotp(paso.challenge, codigo);
             if (r.backupCodes?.length) setCodigos(r.backupCodes);
@@ -167,6 +168,7 @@ export function PaginaGoogle({ volver, ...valores }: ValoresAcceso & { volver?: 
     <Marco valores={valores}>
       <FormEmpresaGoogle
         productName={valores.productName}
+        hrefEntrar={HREF_ENTRAR}
         onCrear={async ({ empresa }) => {
           await api.googleSignup(empresa);
           router.replace(destinoTrasEntrar(volver, valores.hrefInicio));

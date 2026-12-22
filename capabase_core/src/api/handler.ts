@@ -73,6 +73,7 @@ function conCookies(status: number, cookies: string[], data?: unknown, location?
 /** Tope del cuerpo JSON de las rutas públicas nuevas que escriben (RO-110): un pedido de este tamaño no lo necesita */
 const TOPE_JSON_PUBLICO = 16 * 1024;
 const ALGO_NO_SALIO = "Algo no salió bien. Inténtalo de nuevo.";
+const REGISTRO_CERRADO = "El registro está cerrado. Pide una invitación a tu administrador.";
 
 /** Cuerpo JSON acotado (RO-110): más grande que el tope, 400 sin leer el resto; ilegible o que no es un objeto, vacío */
 async function bodyAcotado<T = Record<string, unknown>>(req: Request): Promise<T> {
@@ -283,7 +284,14 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof ErrorGoogle ? e.message : "error inesperado"}`);
       return volverALaApp("/entrar?error=google");
     }
-    const r = await app.entrarConGoogle(datos, ini.invitacion, { ip, agente: agenteDe(req) });
+    let r;
+    try {
+      r = await app.entrarConGoogle(datos, ini.invitacion, { ip, agente: agenteDe(req) });
+    } catch (e) {
+      // un fallo del almacén o un 409 no deja al navegador con el JSON crudo: vuelve a Entrar con el aviso genérico
+      console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof HttpError ? e.status : "error inesperado"}`);
+      return volverALaApp("/entrar?error=google");
+    }
     const invitacion = ini.invitacion ? `/acceso/invitacion?t=${encodeURIComponent(ini.invitacion)}` : "";
     switch (r.tipo) {
       case "sesion":
@@ -334,7 +342,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "POST auth/google/cuenta": async ({ req, url, ip }) => {
       exigirGoogle();
       exigirMismoOrigen(req, url);
-      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
+      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
       const alta = app.cookiesGoogle.leerAlta(readCookie(req, COOKIE_GOOGLE_ALTA));
       if (!alta) throw new HttpError(400, ALGO_NO_SALIO);
       const b = await bodyAcotado<{ orgName?: unknown }>(req);
@@ -342,7 +350,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return conCookies(201, [sessionCookie(COOKIE, token, 14 * 86400), cookieGoogle(COOKIE_GOOGLE_ALTA, "", 0)], session);
     },
     "POST auth/register": async ({ req, ip }) => {
-      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
+      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
       // 5 por hora por IP (RF-47), antes de crear nada; cuenta todo pedido, también el que termina en 400 o 409
       await intentos.pedidoPorIp("crear-cuenta", ip);
       const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);

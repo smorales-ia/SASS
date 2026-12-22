@@ -5,6 +5,9 @@
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
 
+/** El texto del código errado: una sola fuente para los operadores (RF-14) y las personas (RF-51) */
+export const CODIGO_NO_VALIDO = "El código no es válido. Revisa tu app de autenticación y vuelve a intentar.";
+
 /** Segundos de cada paso */
 export const TOTP_PASO_S = 30;
 const DIGITOS = 6;

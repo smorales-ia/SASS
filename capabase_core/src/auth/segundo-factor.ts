@@ -13,7 +13,7 @@
  */
 import { createHmac, randomBytes } from "node:crypto";
 import type { Avisos } from "../avisos/avisos";
-import { base32Encode, decryptSecret, encryptSecret, hashCodigoRespaldo, nuevosCodigosRespaldo, verifyTotp } from "../plataforma/totp";
+import { CODIGO_NO_VALIDO, base32Encode, decryptSecret, encryptSecret, hashCodigoRespaldo, nuevosCodigosRespaldo, verifyTotp } from "../plataforma/totp";
 import type { Collection, Store } from "../store/store";
 import type { Org, PasoSegundoFactor, User } from "../types";
 import { formatDateLong, santiagoDay } from "../util/chile";
@@ -21,8 +21,6 @@ import { HttpError, newId, sha256 } from "../util/misc";
 import { type TokenPayload, signToken, verifyToken } from "./auth";
 import { Intentos } from "./intentos";
 
-/** El texto del código errado (el mismo de los operadores, RF-14) */
-export const CODIGO_NO_VALIDO = "El código no es válido. Revisa tu app de autenticación y vuelve a intentar.";
 const SESION_TERMINADA = "Tu sesión terminó. Vuelve a entrar.";
 const YA_ACTIVO = "El segundo factor ya está activo.";
 const EMPRESA_EXIGE = "Tu empresa exige el segundo factor.";

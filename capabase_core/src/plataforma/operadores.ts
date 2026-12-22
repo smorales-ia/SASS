@@ -24,7 +24,7 @@ import { type TokenPayload, hashPassword, signToken, verifyPassword, verifyToken
 import { Intentos } from "../auth/intentos";
 import { consumeToken, createToken, listTokens, readToken, revokeTokens, tokenLink } from "../auth/tokens";
 import { HttpError, newId, nowIso, sha256 } from "../util/misc";
-import { base32Encode, decryptSecret, encryptSecret, hashCodigoRespaldo, nuevosCodigosRespaldo, verifyTotp } from "./totp";
+import { CODIGO_NO_VALIDO, base32Encode, decryptSecret, encryptSecret, hashCodigoRespaldo, nuevosCodigosRespaldo, verifyTotp } from "./totp";
 import type { BitacoraPlataforma } from "./bitacora";
 
 /** Un registro de la colección `operadores` (diseño §3). Nada en claro: contraseña con hash, TOTP cifrado, códigos con hash */
@@ -56,7 +56,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 /** Marca de los tokens firmados de este módulo (sesión y challenge) */
 const PLATAFORMA = "plataforma";
 
-const M_CODIGO = "El código no es válido. Revisa tu app de autenticación y vuelve a intentar.";
+const M_CODIGO = CODIGO_NO_VALIDO;
 const M_CREDENCIALES = "El correo o la contraseña no coinciden";
 const M_SESION = "Tu sesión terminó. Vuelve a entrar.";
 const M_ENVIO = "No pudimos enviar el correo de acceso. Vuelve a intentar en unos minutos.";

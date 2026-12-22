@@ -103,7 +103,21 @@ export class Invitaciones {
     const passwordHash = await hashPassword(password);
     const usada = await consumeToken(this.o.store, "invitacion", token);
     const nombre = (typeof input?.name === "string" ? input.name.trim() : "") || usada.nombre || usada.email.split("@")[0];
-    const user: User = { id: newId("usr_"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, passwordHash, createdAt: nowIso(), correoVerificado: true };
+    return this.crearInvitado(org, usada, nombre, { passwordHash }, origen);
+  }
+
+  /**
+   * Crea a la persona de una invitación ya gastada (empresa y rol de la invitación, correo verificado) y abre su sesión.
+   * La usan `aceptar` (con su contraseña) y `aceptarConGoogle` (sin contraseña y con su `sub`).
+   */
+  private async crearInvitado(
+    org: Org,
+    usada: TokenGuardado,
+    nombre: string,
+    extra: { passwordHash: string; googleSub?: string },
+    origen: { ip?: string; agente?: string },
+  ): Promise<{ token: string; session: Session }> {
+    const user: User = { id: newId("usr_"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, createdAt: nowIso(), correoVerificado: true, ...extra };
     await this.users.insert(user);
     return { token: await this.o.sesiones.crear(user, origen), session: { user: this.o.publico(user), org: sinPerfil(org) } };
   }
@@ -126,9 +140,7 @@ export class Invitaciones {
       const org = await this.empresa(inv);
       const usada = await consumeToken(this.o.store, "invitacion", token);
       const nombre = google.nombre || usada.nombre || usada.email.split("@")[0];
-      const user: User = { id: newId("usr_"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, passwordHash: "", createdAt: nowIso(), correoVerificado: true, googleSub: google.sub };
-      await this.users.insert(user);
-      return { tipo: "sesion", token: await this.o.sesiones.crear(user, origen), session: { user: this.o.publico(user), org: sinPerfil(org) } };
+      return { tipo: "sesion", ...(await this.crearInvitado(org, usada, nombre, { passwordHash: "", googleSub: google.sub }, origen)) };
     } catch (e) {
       if (e instanceof HttpError && e.status === 410) return { tipo: "vencida" };
       throw e;
