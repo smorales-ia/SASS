@@ -52,10 +52,13 @@ const dirs: string[] = [];
 const esperaReal = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const enT = (iso: string) => vi.setSystemTime(Date.parse(iso));
 
+/** Cada alta llega desde su propia IP inventada: el límite de crear cuenta por IP (RF-47) no es lo que se mide aquí */
+let altas = 0;
+
 async function llamar(h: Handlers, metodo: string, ruta: string, init: { cookie?: string; body?: unknown } = {}) {
   const req = new Request(`http://localhost/api/${ruta}`, {
     method: metodo,
-    headers: { "x-forwarded-for": IP, ...(init.cookie ? { cookie: init.cookie } : {}), ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    headers: { "x-forwarded-for": IP, ...(ruta === "auth/register" ? { "x-real-ip": `203.0.113.${++altas}` } : {}),...(init.cookie ? { cookie: init.cookie } : {}), ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}) },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
   return (h as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>)[metodo](req, { params: Promise.resolve({ path: ruta.split("/") }) });

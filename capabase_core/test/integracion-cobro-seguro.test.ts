@@ -242,6 +242,8 @@ async function sesion(w: Mundo, quien: Quien): Promise<string> {
   return cookie;
 }
 
+/** Sin cierre por inactividad (RF-52): estos recorridos reutilizan la cookie con el reloj días después */
+const sinCierrePorInactividad = (w: Mundo) => w.store.collection<Ent>("orgs").update(w.orgId, (o) => void (o.settings = { ...(o.settings as object), inactividadMinutos: 0 }));
 const avisosDe = async (w: Mundo, evento?: string) => (await w.store.paraEmpresa(w.orgId).collection<Ent>("avisos").find()).filter((a) => !evento || a.evento === evento);
 const subDe = async (w: Mundo): Promise<Ent> => structuredClone((await w.store.paraEmpresa(w.orgId).collection<Ent>("suscripciones").find())[0]);
 const cobrosDe = (w: Mundo) => w.store.paraEmpresa(w.orgId).collection<Ent>("cobros").find();
@@ -364,6 +366,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
 
   it("C2 · cancelar y reanudar van a la suscripción pagada y su devolución abre la mora", async () => {
     const w = await crearMundo();
+    await sinCierrePorInactividad(w);
     await base(w);
     const { baja, alta, antes, aviso } = await cancelarReanudarDevolver(w);
     expect(baja.status).toBe(200);
@@ -458,6 +461,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
 
   it("C6 · el pago de la nueva reactiva la cuenta y cancelar va a la nueva", async () => {
     const w = await crearMundo();
+    await sinCierrePorInactividad(w);
     const { res } = await recontratarDesdeImpago(w);
     expect(res.status).toBe(200);
     expect((await notificarSuscripcion(w, "pre-2")).status).toBe(200);

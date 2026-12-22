@@ -230,6 +230,8 @@ async function sesion(w: Mundo, quien: "ana" | "beto" | "lia"): Promise<string> 
   sesiones.set(quien, { cookie, en: Date.now() });
   return cookie;
 }
+/** Sin cierre por inactividad (RF-52): estos recorridos reutilizan la cookie con el reloj horas o días después */
+const sinCierrePorInactividad = (w: Mundo) => w.store.collection<Ent>("orgs").update(w.orgId, (o) => void (o.settings = { ...(o.settings as object), inactividadMinutos: 0 }));
 const entrarOp = (w: Mundo) => entrarComoOperador(w.app, w.h, { email: "operador@prueba.test", nombre: "Operador Prueba" });
 
 const avisosDe = async (w: Mundo, evento?: string) => (await w.store.paraEmpresa(w.orgId).collection<Ent>("avisos").find()).filter((a) => !evento || a.evento === evento);
@@ -328,6 +330,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
 
   it("C2 · el pago llega por notificación, por la tarea y por la consola y se aplica una vez", async () => {
     const w = await crearMundo(true);
+    await sinCierrePorInactividad(w);
     await hastaC2(w);
     expect((await notificar(w, "PAGO-1")).status).toBe(200);
     const corrida = await tareas(w, T1);
@@ -363,6 +366,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
 
   it("C3 · cambio de plan, mora por tareas, suspensión por impago y reactivación", async () => {
     const w = await crearMundo(true);
+    await sinCierrePorInactividad(w);
     await hastaC2(w);
     const ana = await sesion(w, "ana");
     // (a) cambio de plan: el plan nuevo rige desde el próximo período
@@ -440,6 +444,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
 
   it("C4 · cancelar, reanudar y el cierre al fin del período", async () => {
     const w = await crearMundo(true);
+    await sinCierrePorInactividad(w);
     await hastaC2(w);
     const ana = await sesion(w, "ana");
     vi.setSystemTime(Date.parse(T1) + HORA);

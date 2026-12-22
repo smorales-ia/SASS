@@ -157,6 +157,8 @@ describe("RF-11 · suscripción y estados", () => {
   it("C4 · días de prueba restantes", async () => {
     const m = await armar();
     const ana = await m.registrar("Estudio Prueba", "Ana", "ana@example.com");
+    // sin cierre por inactividad (RF-52): la misma cookie se usa días después
+    await m.store.collection<any>("orgs").update(ana.oid, (o) => void (o.settings = { ...o.settings, inactividadMinutos: 0 }));
     enT(T + 3 * D);
     const a = await m.cuenta(ana.cookie);
     expect(a.status).toBe(200);
@@ -247,6 +249,8 @@ describe("RF-11 · suscripción y estados", () => {
     const m = await armar();
     const ana = await m.registrar("Estudio Prueba", "Ana", "ana@example.com");
     await m.agregar(ana.oid, "usr_beto", "beto@example.com", "editor");
+    // sin cierre por inactividad (RF-52): la misma cookie se usa días después
+    await m.store.collection<any>("orgs").update(ana.oid, (o) => void (o.settings = { ...o.settings, inactividadMinutos: 0 }));
     const inv = await llamar(m.h, "POST", "team", { cookie: ana.cookie, body: { email: "dani@example.com", role: "lector" } });
     expect(inv.status).toBe(201);
     enT(T + D);

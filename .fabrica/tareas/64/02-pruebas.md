@@ -72,8 +72,45 @@ Vuelta 0. Ninguna spec pide `*.check.mjs`; todo son pruebas de la app.
   como `combobox` con la etiqueta de la spec y el error como `role="alert"` dentro de la tarjeta.
 - C16 entrega a `updateSettings` una respuesta `{ id, name, settings: { inactividadMinutos: 30 } }`.
 
+## Vuelta 2 · pruebas viejas ajustadas (pendientes `[probador-rojo]` de `06-aprobacion.json`)
+RF-52 (480 min por omisión) y RF-47 (5 altas por hora por IP) cambian a propósito lo que estas pruebas daban por hecho.
+Ninguna aserción cambió: solo la preparación (RO-99). RF-52: la empresa del caso guarda `inactividadMinutos: 0` directo
+en el store (sin entrada de bitácora). RF-47: cada `POST auth/register` manda su propia `x-real-ip` `203.0.113.<n>`.
+Todos los archivos son de `capabase_core/test/`. «Fallaba con» se midió antes del ajuste, con el código ya construido.
+
+| Cn que lo pide | Archivo | Caso | Fallaba con |
+|---|---|---|---|
+| RF-52 · C5 | `sesiones.test.ts` | C6 · la sesión vence a los 14 días | `expected 401 to be 200` |
+| RF-52 · C5 | `bienvenida-secuencia.test.ts` | C18 · al vencer la prueba… | `expected 401 to be 200` |
+| RF-52 · C5 | `cobro-morosidad.test.ts` | C6 · día 10 sin pago… | `expected 401 to be 200` |
+| RF-47 · C7 | `cobro-morosidad.test.ts` | C16 · cobros sincroniza activas… | `expected 429 to be 201` |
+| RF-47 · C7 | `cobro-morosidad-cierre.test.ts` | C18 · cobros sincroniza las suspendidas… | `expected 429 to be 201` |
+| RF-47 · C7 | `cuenta-cuota.test.ts` | C2 · bordes y textos de la franja… | `expected 429 to be 201` |
+| RF-52 · C5 | `integracion-cobro-seguro.test.ts` | C2, C6 | `expected 401 to be 200` |
+| RF-52 · C5 | `integracion-cobro.test.ts` | C2, C3, C4 (C8 sin tocar) | `expected 401 to be 200` / `expected undefined to be 'activa'` |
+| RF-52 · C5 | `invitaciones.test.ts` | C12, C13 | `expected 1 to be greater than or equal to 2` / `expected 401 to be 200` |
+| RF-52 · C5 | `limites.test.ts` | C12 · una invitación vencida… | `expected 401 to be 201` |
+| RF-52 · C5 | `suscripcion.test.ts` | C4, C10 | `expected 401 to be 200` |
+| RF-52 · C5 | `verificacion.test.ts` | C6 · el enlace vence a las 24 horas | 401 en `auth/me` (línea 198) |
+
+- `TZ=UTC pnpm exec vitest run` en `capabase_core`: antes 17 fallidos y 834 pasados (11 archivos); después 851 pasados,
+  0 fallidos (70 archivos), incluidos los 25 de `intentos-ip`, `inactividad` y `client-inactividad`.
+- `pnpm typecheck`: los 4 paquetes sin errores.
+- No hay rojo nuevo en esta vuelta: la construcción ya existe y los pendientes piden dejar en verde las pruebas viejas.
+
 ## Candado
 El constructor no puede editarlos:
+- `capabase_core/test/sesiones.test.ts`
+- `capabase_core/test/bienvenida-secuencia.test.ts`
+- `capabase_core/test/cobro-morosidad.test.ts`
+- `capabase_core/test/cobro-morosidad-cierre.test.ts`
+- `capabase_core/test/cuenta-cuota.test.ts`
+- `capabase_core/test/integracion-cobro-seguro.test.ts`
+- `capabase_core/test/integracion-cobro.test.ts`
+- `capabase_core/test/invitaciones.test.ts`
+- `capabase_core/test/limites.test.ts`
+- `capabase_core/test/suscripcion.test.ts`
+- `capabase_core/test/verificacion.test.ts`
 - `capabase_core/test/intentos-ip.test.ts`
 - `capabase_core/test/inactividad.test.ts`
 - `capabase_core/test/client-inactividad.test.ts`
