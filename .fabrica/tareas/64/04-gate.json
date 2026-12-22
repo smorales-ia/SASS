@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "1426d197e9faa177bf3baae7d8cd8e861a233910",
+  "sha": "28ef33c56bd1a9a2c6d7de81319b59257670f3ea",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores ni avisos en 4 de 5 proyectos del workspace" },
-    { "nombre": "test", "ok": true, "resumen": "vitest 1095/1095 (851 core + 213 estructura + 13 + 18 juridico); TZ=UTC" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test 1022 pasan, 0 fallan, 27 omitidas de 1049" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; avisos de tamaño (61-62 líneas, máx. 60) en 6 agentes de .claude/agents" },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build termina; nicho juridico compila, middleware incluido; TZ=UTC" }
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico ni capausuario_nicho_juridico; capa y core sin salida de error" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en los dos nichos (deuda conocida no cuenta)" },
+    { "nombre": "test", "ok": true, "resumen": "core 851/851 (70 archivos) · capa_estructura_sass 213/213 (39) · generico 13/13 (5) · juridico 18/18 (8); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 tests, 1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0) · AVISOS (195); solo cuentan los errores" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build compilado en generico (23/23 páginas) y juridico (25/25); 0 errores en el log" }
   ],
-  "fecha": "2026-12-22T19:00:00Z"
+  "fecha": "2026-12-22T19:18:16Z"
 }
