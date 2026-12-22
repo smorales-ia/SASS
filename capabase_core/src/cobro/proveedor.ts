@@ -29,11 +29,15 @@ export interface NotificacionCobro {
  * `suscripcion_cancelada`, `idExterno` es la clave que le pone el adaptador (si no trae, el evento no se deduplica).
  * En `pago_confirmado`, `suscripcionExterna` es la suscripción de la pasarela que se pagó (todo adaptador de pasarela la
  * informa; el pago manual no la trae).
+ *
+ * En `pago_rechazado` (RF-23, #63): `fecha` es el día del cobro en America/Santiago (sin ella, el rechazo se aplica sin
+ * mirar los pagos); `devuelto` marca la devolución o el contracargo de un pago ya cobrado, con su `monto` si se pudo leer.
+ * En `suscripcion_cancelada`, `suscripcionExterna` es la suscripción de la pasarela que se canceló.
  */
 export type EventoCobro =
   | { tipo: "pago_confirmado"; orgId: string; idExterno: string; monto: string; moneda: "CLP"; fecha: string; periodo: string; suscripcionExterna?: string }
-  | { tipo: "pago_rechazado"; orgId: string; idExterno: string; motivo: string }
-  | { tipo: "suscripcion_cancelada"; orgId: string; idExterno?: string };
+  | { tipo: "pago_rechazado"; orgId: string; idExterno: string; motivo: string; fecha?: string; devuelto?: true; monto?: string }
+  | { tipo: "suscripcion_cancelada"; orgId: string; idExterno?: string; suscripcionExterna?: string };
 
 export interface ProveedorCobro {
   /** `manual`, `mercadopago`, …: el `:proveedor` de las rutas `cobro/:proveedor/*` y el prefijo de `eventos_cobro` */

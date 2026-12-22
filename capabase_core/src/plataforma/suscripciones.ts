@@ -199,6 +199,21 @@ export class Suscripciones {
     });
   }
 
+  /**
+   * La pasarela informó cancelada la suscripción `suscripcionExterna` (#63 RF-23; lo llama solo `cobro/aplicar.ts`). Solo si
+   * es la suscripción pagada de la cuenta: queda en `suscripcionExternaCancelada`, en cualquier estado, y una cuenta
+   * `activa` sin cancelación pendiente pasa a `cancelarAlFinal` con el mismo período (el acceso sigue hasta `periodoFin`,
+   * RF-24). Estado, plan, período, mora y motivo no cambian. Si no es la pagada (un intento abandonado, otra suscripción) o
+   * la cuenta no tiene una guardada, nada cambia. Todo en un solo `update`.
+   */
+  async canceladaEnProveedor(orgId: string, suscripcionExterna: string): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      if (!x.suscripcionExterna || x.suscripcionExterna !== suscripcionExterna) return;
+      x.suscripcionExternaCancelada = suscripcionExterna;
+      if (x.estado === "activa" && !x.cancelarAlFinal) x.cancelarAlFinal = true;
+    });
+  }
+
   // ───────────── mora (RF-23): la regla va dentro del `update`, así un pago que llega entre medio gana ─────────────
 
   /**

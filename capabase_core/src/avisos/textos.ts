@@ -22,7 +22,7 @@ const CUOTA: TextoAviso = {
   cuerpo: "{empresa} usó {usados} de {limite} trabajos del plan {plan} este mes. Puedes cambiar de plan en {enlace}.",
 };
 
-/** Los 17 eventos de la tabla, en su orden, y `operador_pago_sin_plan` (#63) */
+/** Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63) */
 export const TEXTOS_AVISOS = {
   bienvenida: {
     asunto: "Tu cuenta en {producto} está lista",
@@ -90,6 +90,11 @@ export const TEXTOS_AVISOS = {
   operador_pago_sin_plan: {
     asunto: "Pago sin plan asociado",
     cuerpo: "{empresa} pagó {monto} y el pago no corresponde a ningún plan pedido. Revísalo en la consola: {enlace}.",
+  },
+  // #63 · respuesta RF-23 · P1: aún no está en la tabla de RF-30 (la fila la agrega una sesión aparte)
+  operador_pago_devuelto: {
+    asunto: "Pago devuelto",
+    cuerpo: "El pago de {monto} de {empresa} fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.",
   },
 } satisfies Record<string, TextoAviso>;
 

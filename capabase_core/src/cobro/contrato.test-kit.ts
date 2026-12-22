@@ -29,7 +29,13 @@ export interface ArnesContrato {
   fetch: typeof fetch;
   /** Las peticiones que el simulador anota */
   peticiones: PeticionCobro[];
-  notificaciones: { valida: NotificacionCobro; firmaInvalida: NotificacionCobro; rechazo: NotificacionCobro };
+  /** `devolucion`: la notificación de un pago ya cobrado que se devolvió o se desconoció (#63 RF-23) */
+  notificaciones: { valida: NotificacionCobro; firmaInvalida: NotificacionCobro; rechazo: NotificacionCobro; devolucion: NotificacionCobro };
+  /**
+   * Una parte de la URL de un intento de contratar que la empresa abandonó sin pagar (#63 RF-24): cambiar, cancelar y
+   * reanudar nunca piden algo con ella
+   */
+  intentoAbandonado: string;
   /** El pago que el simulador informa para la notificación válida, con la suscripción de la pasarela que se pagó */
   pagoInformado: { idExterno: string; monto: string; suscripcionExterna: string };
   /** Un pago que el simulador informa a `sincronizar` sin haberlo notificado, con su suscripción */
@@ -107,6 +113,11 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
     caso("rechazo produce pago_rechazado", async () => {
       const eventos = await a.procesarNotificacion(arnes.notificaciones.rechazo);
       exigir(Array.isArray(eventos) && eventos.some((e) => e?.tipo === "pago_rechazado"), "un pago rechazado debe devolver pago_rechazado");
+      const devolucion = await a.procesarNotificacion(arnes.notificaciones.devolucion);
+      exigir(
+        Array.isArray(devolucion) && devolucion.some((e) => e?.tipo === "pago_rechazado" && e.devuelto === true),
+        "la devolución de un pago debe devolver pago_rechazado con devuelto",
+      );
     }),
     caso("cambiar, cancelar y reanudar llaman al proveedor", async () => {
       const pasos: Array<[keyof ArnesContrato["esperadas"], () => Promise<void>]> = [
@@ -117,6 +128,8 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       for (const [metodo, llamar] of pasos) {
         arnes.peticiones.length = 0;
         await llamar();
+        // todas las peticiones de la acción, no solo la primera
+        exigir(!arnes.peticiones.some((p) => p.url.includes(arnes.intentoAbandonado)), `${metodo} no debe actuar sobre un intento abandonado`);
         exigir(hizo(arnes.esperadas[metodo]), `${metodo} debe hacer su petición al proveedor`);
       }
     }),

@@ -16,8 +16,12 @@
  *   `suscripcionExterna` (#63 RF-18), el plan sale de la suscripción pagada o de su intento; si no calza con ninguno, solo
  *   queda el cobro y se avisa a los operadores (`operador_pago_sin_plan`).
  * - `pago_rechazado`: desde `activa` o `prueba` la cuenta entra en mora (`cobro/morosidad.ts`: `pago_pendiente` con
- *   `morosaDesde` y `motivoMora`, y el `pago_fallido` del día 0); ya en mora o suspendida, no cambia ni avisa.
- * - `suscripcion_cancelada`: solo queda registrado; no cambia el estado ni corta una mora (respuesta RF-23 · P5).
+ *   `morosaDesde` y `motivoMora`, y el `pago_fallido` del día 0); ya en mora o suspendida, no cambia ni avisa. Un rechazo
+ *   con `fecha` anterior a un pago ya cobrado no cambia nada (#63 RF-23). Una devolución (`devuelto`) entra con el motivo
+ *   fijo de la devolución y, si dejó la cuenta en mora, avisa a los operadores (`operador_pago_devuelto`).
+ * - `suscripcion_cancelada`: no cambia el estado ni corta una mora (respuesta RF-23 · P5). Si es la suscripción pagada
+ *   (`suscripcionExterna`), queda anotada y una cuenta `activa` pasa a cancelarse al fin del período (#63 RF-23,
+ *   `plataforma/suscripciones.ts`); la de un intento abandonado u otra suscripción solo queda registrada.
  *
  * Devuelve cuántos eventos fueron nuevos (los que no estaban en `eventos_cobro`): lo anota la sincronización de la consola.
  *
@@ -31,7 +35,7 @@ import type { Store } from "../store/store";
 import type { Cobro, Org } from "../types";
 import { formatMonthLong, formatNumber } from "../util/chile";
 import { newId, nowIso } from "../util/misc";
-import { moraPorRechazo } from "./morosidad";
+import { MOTIVO_DEVUELTO, moraPorRechazo } from "./morosidad";
 import type { EventoCobro } from "./proveedor";
 
 /** Un registro de `eventos_cobro`: qué evento llegó, de qué proveedor y de qué empresa (sin montos ni datos de personas) */
@@ -45,7 +49,7 @@ interface RegistroEventoCobro {
 
 export interface DepsAplicar {
   store: Store;
-  suscripciones: Pick<Suscripciones, "pagoConfirmado" | "entrarEnMora">;
+  suscripciones: Pick<Suscripciones, "pagoConfirmado" | "entrarEnMora" | "canceladaEnProveedor">;
   avisos: Pick<Avisos, "emitir">;
 }
 
@@ -62,9 +66,28 @@ export class AplicadorCobro {
       const org = await this.o.store.collection<Org>("orgs").get(ev.orgId);
       if (!org) continue; // una empresa que ya no existe: el evento queda registrado y nada más
       if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev);
-      else if (ev.tipo === "pago_rechazado") await moraPorRechazo(this.o, org, ev.motivo, new Date());
+      else if (ev.tipo === "pago_rechazado") await this.rechazado(id, org, ev);
+      else if (ev.tipo === "suscripcion_cancelada" && ev.suscripcionExterna) await this.o.suscripciones.canceladaEnProveedor(org.id, ev.suscripcionExterna);
     }
     return nuevos;
+  }
+
+  /**
+   * Un rechazo o una devolución (#63 RF-23): entra en mora salvo que sea anterior a un pago ya cobrado. La devolución entra
+   * con su motivo fijo y, solo si dejó la cuenta en mora, avisa a los operadores (`operador_pago_devuelto`, un aviso por
+   * evento); un correo caído no hace fallar la aplicación
+   */
+  private async rechazado(registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>): Promise<void> {
+    const enMora = await moraPorRechazo(this.o, org, ev.devuelto ? MOTIVO_DEVUELTO : ev.motivo, new Date(), ev.fecha);
+    if (!enMora || !ev.devuelto) return;
+    // texto canónico: solo se le pone el separador de miles; sin importe, la variable sale `______` (ADR-010)
+    const importe = ev.monto;
+    const conMiles = importe ? `$${formatNumber(importe)}` : undefined;
+    try {
+      await this.o.avisos.emitir("operador_pago_devuelto", { orgId: org.id, periodo: registro, empresa: org.name, monto: conMiles, enlace: enlaceApp("/plataforma") });
+    } catch (e) {
+      console.error(`[capabase] no se pudo avisar a los operadores el pago devuelto de ${org.id}: ${(e as Error)?.message ?? e}`);
+    }
   }
 
   /** `false` si el evento ya estaba registrado (también si otra llamada igual lo registró al mismo tiempo) */

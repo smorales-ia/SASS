@@ -617,6 +617,11 @@ export interface Suscripcion {
   intentos?: IntentoCobro[];
   /** La suscripción de la pasarela que se pagó (RF-18): la que se renueva cada mes */
   suscripcionExterna?: string;
+  /**
+   * La suscripción pagada que la pasarela informó cancelada (RF-23, #63): con el mismo valor que `suscripcionExterna`,
+   * el cierre de la cancelación al fin del período no vuelve a pedirle al proveedor que la cancele
+   */
+  suscripcionExternaCancelada?: string;
 }
 
 /**
