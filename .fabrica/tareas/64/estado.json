@@ -2,8 +2,8 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -127,6 +127,12 @@
       "resultado": "bloque 2/7 «límites por IP e inactividad»: empieza",
       "fecha": "2026-12-22T18:06:55.926Z",
       "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T18:10:26.398Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
     }
   ],
   "tanda": {
@@ -161,7 +167,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "3569dcf30f16663a5a63859d768bfc4078416e8e",
         "archivos": [
           "capabase_core/src/api/handler.ts",
           "capabase_core/src/engine/capabase.ts",
@@ -185,9 +191,9 @@
           "RF-52"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [

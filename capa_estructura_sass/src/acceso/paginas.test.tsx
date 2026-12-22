@@ -429,3 +429,30 @@ describe("RF-36 · contenedores de acceso", () => {
     expect(mock.acceptInvitation).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("RF-52 · cierre por inactividad", () => {
+  const AVISO = "Tu sesión se cerró por inactividad.";
+  const conMotivo = (motivo: string): Record<string, string> => ({ motivo });
+
+  it("C13 · aviso de cierre por inactividad", async () => {
+    mock.login.mockResolvedValue({});
+    const a = render(<PaginaEntrar {...valores} volver="/operaciones/abc" {...conMotivo("inactividad")} />);
+    const aviso = screen.getByText(AVISO);
+    expect(aviso.closest('[role="status"]')).not.toBeNull();
+    const antesDelFormulario = aviso.compareDocumentPosition(screen.getByLabelText("Correo")) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(antesDelFormulario).toBeTruthy();
+    await entrarCon(userEvent.setup());
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(replace).toHaveBeenCalledWith("/operaciones/abc");
+    a.unmount();
+
+    const b = render(<PaginaEntrar {...valores} />);
+    expect(screen.getByLabelText("Correo")).toBeTruthy();
+    expect(screen.queryByText(AVISO)).toBeNull();
+    b.unmount();
+
+    render(<PaginaEntrar {...valores} {...conMotivo("otro")} />);
+    expect(screen.getByLabelText("Correo")).toBeTruthy();
+    expect(screen.queryByText(AVISO)).toBeNull();
+  });
+});
