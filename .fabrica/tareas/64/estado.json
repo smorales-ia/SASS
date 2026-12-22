@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 4/7 «operaciones como unidad e IVA»",
+    "desde": "2026-12-22T20:33:33.194Z",
+    "ultima": "2026-12-22T20:33:33.194Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -271,6 +275,12 @@
       "resultado": "bloque 4/7 «operaciones como unidad e IVA»: empieza",
       "fecha": "2026-12-22T20:33:26.780Z",
       "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/7 «operaciones como unidad e IVA»",
+      "fecha": "2026-12-22T20:33:33.194Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
     }
   ],
   "tanda": {
@@ -382,7 +392,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "0b6959e2787c82938161300f0b3aabe1d7a06d7e",
         "archivos": [
           "capa_estructura_sass/src/acceso/boton-google.tsx",
           "capa_estructura_sass/src/acceso/form-crear-cuenta.tsx",
