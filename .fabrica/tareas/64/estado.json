@@ -2,8 +2,8 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "construccion",
+  "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -91,6 +91,12 @@
       "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-22T17:48:23.143Z",
       "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-22T17:49:36.804Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
     }
   ],
   "tanda": {
@@ -121,9 +127,9 @@
           "RF-46"
         ],
         "base": true,
-        "etapa": "aprobacion",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 2,
+        "vueltas": 3,
         "causa": null,
         "commit": null,
         "archivos": [
