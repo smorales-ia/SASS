@@ -110,3 +110,22 @@ crea: `capabase_core` (`pack-venta.test.ts`: `PackVenta`, `PackBranding.venta`) 
 - `capausuario_nicho_juridico/legal.test.ts` (nuevo)
 - `capausuario_nicho_juridico/montaje.test.ts`
 - `capausuario_nicho_generico/contacto.test.ts` (nuevo)
+- `capabase_core/test/integracion-consola.test.ts` (vuelta 2)
+
+## Vuelta 2 · pendiente [probador-rojo] de `06-aprobacion.json`
+
+| Cn | Archivo · caso | Falla con (antes del cambio) |
+|---|---|---|
+| RF-53 · C17 (suite del núcleo en 0) | `capabase_core/test/integracion-consola.test.ts` · C12 · la consola rechaza la sesión de una empresa | `expected 29 plataforma/ rutas, received 31` (`04-gate.json`): cuentas escritas a mano |
+
+Cambio (RO-99): las cuentas salen de `RUTAS` (`n` = `conSesion.length * 2`; sin largo fijo para `plat` ni `conSesion`).
+Se mantienen: todas de operador, 5 de `plataforma/auth/` sin sesión, 6 sin sesión, `conSesion` todas con sesión y 401
+con M5 a la cookie y al bearer de una empresa. Presencia (contra un barrido vacío): `conSesion` contiene
+`GET plataforma/summary` y las dos rutas de consola de RF-54. No es una prueba en rojo: el código ya está construido,
+pasa. No queda nada para el constructor en este archivo.
+
+| Comando | Resultado |
+|---|---|
+| `cd capabase_core && pnpm exec vitest run test/integracion-consola.test.ts` | 7 pasados |
+| `cd capabase_core && pnpm typecheck` | sin errores |
+| `pnpm --filter @capabase/core test` | 77 archivos, 946 pasados, 0 fallidos |
