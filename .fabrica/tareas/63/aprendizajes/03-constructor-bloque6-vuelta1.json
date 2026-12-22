@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T07:06:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "bloque 6 · INT-1", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/bloques/5/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: el bloque de integración nacía en verde (13/13 y los comandos C14-C17 en 0); se midió antes de tocar src y no se abrió ninguno de los cinco archivos «solo si falta» de §4, así el bloque no agrega diff de código ni sube el riesgo por sí solo.",
+      "firma": "spec/arreglo-condicional-solo-si-rojo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-128"],
+      "evidencia": [{ "comando": "cd capabase_core && pnpm exec vitest run test/integracion-cobro-seguro.test.ts", "extracto": "Test Files 1 passed (1) · Tests 13 passed (13)" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat HEAD -- capabase_core/src (sin cambios de este bloque)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: antes de vitest y typecheck en la nube, `test -d node_modules || pnpm install --frozen-lockfile`; las cuatro suites de C17 corrieron sin «vitest: not found».",
+      "firma": "nube/instalar-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [{ "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 65 passed (65) · Tests 810 passed (810)" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test (exit 0)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
