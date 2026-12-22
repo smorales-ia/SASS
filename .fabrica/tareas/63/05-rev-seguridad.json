@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 284,
+      "detalle": "`deshacerCancelacion` (lo llama `reanudarPlan`, `cobro/cambios.ts:102-103`, tras el `PUT status authorized` del proveedor) borra `cancelarAlFinal` pero deja `suscripcionExternaCancelada`. Si la pasarela aceptara volver a autorizar esa suscripción, al cancelar de nuevo y vencer el período `cerrarCancelacionVencida` (`cambios.ts:114-116`) omitiría el `PUT canceled` por la marca vieja y la suscripción quedaría viva en el proveedor. Hoy no se concreta: Mercado Pago no reautoriza una preaprobación `cancelled` (el `PUT` falla y la cuenta queda igual, como fija la pregunta P1 de la spec), y un pago nuevo cambia `suscripcionExterna` y deshace la igualdad. Es deuda, no un defecto activo.",
+      "sugerencia": "En el mismo `update` de `deshacerCancelacion`, borrar `suscripcionExternaCancelada` cuando se reanuda; o, al cerrar, exigir además que el proveedor haya confirmado el estado `cancelled` en la última sincronización. Puede entrar con INT-1 o en una tarea aparte."
+    }
+  ]
+}

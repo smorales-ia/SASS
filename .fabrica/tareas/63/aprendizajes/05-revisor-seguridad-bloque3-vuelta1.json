@@ -1,0 +1,137 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T05:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §El diff de la tarea · §Capturas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-23 §3, §5 C4-C7, C11-C17, §6 Riesgo de datos y de seguridad · RF-24 §3, §5 C1-C4, C10, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "seccion": "ADR y RO que aplican", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "parcial" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque2-vuelta1.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cuándo se limpia una marca que hace omitir una escritura irreversible en un proveedor externo (aquí `suscripcionExternaCancelada`), y qué regla del brain lo exige?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", ".fabrica/tareas/63/01-spec.md §6 S5"],
+        "respuesta_hallada_en": "No hay regla; la spec RF-23 S5 crea el campo y el constructor anotó en Desvíos que no se borra. Queda como hallazgo baja."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El efecto nuevo de `suscripcion_cancelada` (cancelar al fin del período) sale solo del estado que el proveedor confirma por GET, nunca de la notificación ni de la vuelta del navegador",
+      "solucion": "`eventosDeSuscripcion` (`mercadopago.ts:203-207`) arma el evento con `pre.status` y `pre.external_reference` de la respuesta del proveedor; `procesarNotificacion` exige la firma antes (`:267`); `canceladaEnProveedor` (`suscripciones.ts:209-215`) solo actúa si el id coincide con `suscripcionExterna` de la empresa. La ruta pública de la vuelta (`handler.ts:160-166`) aplica lo mismo: quien la llama con un `preapproval_id` ajeno no cambia nada porque el id no es la suscripción pagada de su empresa.",
+      "firma": "api/efecto-desde-estado-confirmado-del-proveedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 203 },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 211 },
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 292, "extracto": "C12 · la cancelación de un intento abandonado u otra suscripción no toca la cuenta" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest test/cobro-morosidad-cierre.test.ts (C12, C13) y test/cobro-mercadopago-cierre.test.ts (C10)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Omitir una escritura irreversible externa (el `PUT canceled` del cierre) se condiciona a una confirmación del proveedor que quedó registrada en la base, no a una inferencia",
+      "solucion": "`cerrarCancelacionVencida` (`cambios.ts:114-116`) salta al proveedor solo si `suscripcionExternaCancelada === suscripcionExterna`; esa marca la pone únicamente `canceladaEnProveedor` al aplicar un `suscripcion_cancelada` que el proveedor confirmó, y el evento queda en `eventos_cobro` con su clave (`aplicar.ts:63-64`). C14 fija que con otra marca (`pre-0`) o sin marca el `PUT` sí se hace.",
+      "firma": "api/irreversible-externo-omitido-con-confirmacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24", "ADR-034"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 114 },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 70 },
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 329, "extracto": "C14 · el cierre no llama al proveedor si la suscripción pagada ya está cancelada" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest test/cobro-morosidad-cierre.test.ts (C14) y test/cobro-mercadopago-cierre.test.ts (C15)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La marca `suscripcionExternaCancelada` no se limpia al reanudar: una reautorización aceptada por la pasarela dejaría que un cierre posterior omita el `PUT canceled`",
+      "sintoma": "`deshacerCancelacion` (`suscripciones.ts:284-289`) borra solo `cancelarAlFinal`; `reanudarPlan` (`cambios.ts:98-104`) llama antes a `reanudar` del proveedor. La igualdad que hace saltar el `PUT` de cierre sigue válida después.",
+      "causa_raiz": "La spec RF-23 (S5) creó el campo para el cierre y no dijo cuándo se borra; el constructor lo anotó en Desvíos y la pregunta P1 de la spec deja `resume` como hoy.",
+      "prevencion": "Cuando una spec agregue una marca que omite una escritura irreversible externa, exigir que diga también qué la limpia (o por qué no hace falta).",
+      "firma": "api/marca-de-omision-sin-limpieza",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 287, "extracto": "delete x.cancelarAlFinal;" },
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 114 },
+        { "ruta": ".fabrica/tareas/63/03-construccion.md", "linea": 39 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'suscripcionExternaCancelada' capabase_core/src/plataforma/suscripciones.ts debe mostrar también un `delete` en `deshacerCancelacion` si se adopta la sugerencia",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos ni datos reales en el bloque 3: dobles de prueba, dominios `.test`, MemoryStore, `fetch` simulado y textos de error fijos",
+      "solucion": "Grep de patrones de secreto, RUT, teléfono y correo sobre las líneas agregadas del bloque: solo `token-de-prueba`, `secreto-falso-de-prueba`, `secreta123`, `secret: \"s\"`, un RUT de relleno evidente y correos `@prueba.test`/`@ejemplo.test`. Ningún `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/` ni `*.check.mjs` en el diff. El 409 nuevo y los `console.error` llevan textos fijos o el status, nunca el token ni el cuerpo del proveedor (`mercadopago.ts:93, 135-145`; `aplicar.ts:89`). La carpeta de la tarea no trae adjuntos.",
+      "firma": "secretos/pruebas-con-dobles",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '(^|/)\\.env|\\.data/|idea_base|\\.claude/|\\.github/|check\\.mjs|hooks/'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/test/cobro-mercadopago-cierre.test.ts", "linea": 23 },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 139 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "CE2 de `node scripts/fabrica/alcance.mjs verificar 63`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "leccion",
+      "resumen": "El prompt del revisor nombra la captura `05-revisor-seguridad-vueltaK.json`, pero en una tanda la referencia exige `-bloque<k>-vuelta<K>`; sin el bloque, la captura del bloque 2 se pisaría",
+      "sintoma": "El agente `.claude/agents/revisor-seguridad.md` no contiene la palabra «bloque» en la sección «Al terminar»; `referencia.md` §Tanda · Capturas sí pide `<NN>-<agente>-bloque<k>[-vueltaK].json`. Los bloques 1 y 2 ya usaron el sufijo.",
+      "prevencion": "En la sección «Al terminar» de cada revisor, decir: «en una tanda, `-bloque<k>` antes de `-vueltaK`» (o remitir a referencia.md §Tanda · Capturas).",
+      "firma": "factory/nombre-captura-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -n 'bloque' .claude/agents/revisor-seguridad.md", "extracto": "44: amplían permisos o debilitan un bloqueo. · 48: … · 49: `bloqueante`: … (ninguna sobre el nombre de la captura)" },
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 109 },
+        { "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque2-vuelta1.json" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'bloque<k>' .claude/agents/revisor-*.md debe dar al menos 1 por archivo",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

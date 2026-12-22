@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 179,
+      "detalle": "Una cancelacion de la suscripcion pagada que llega con la cuenta fuera de `activa` (pago_pendiente, prueba, suspendida por impago) solo anota `suscripcionExternaCancelada`. Si despues se confirma un pago de esa misma suscripcion (el reintento pendiente), `pagoConfirmado` deja la cuenta `activa` sin `cancelarAlFinal`. La pasarela ya no cobra, el evento `<id>:cancelada` esta deduplicado y no se reaplica, y la cuenta queda activa sin fin. Es el caso que RF-23 §1 quiere cerrar (sigue activa despues de que el cliente cancelo).",
+      "sugerencia": "En el `update` de `pagoConfirmado`, despues de dejar la cuenta `activa` (no en el retorno temprano de suspension por operador): `if (x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;`. Con esto el acceso sigue hasta el nuevo `periodoFin` (respuesta RF-23 · P4) y un pago de una suscripcion nueva no se ve afectado. No cambia C11 a C14."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/cobro/morosidad.ts",
+      "linea": 151,
+      "detalle": "La regla de mora falsa solo ve los cobros ya guardados, y `aplicar` procesa en el orden que entrega `sincronizar`. Si en una misma sincronizacion llegan una devolucion o un rechazo antiguo y, despues, el pago aprobado posterior que aun no estaba registrado (notificacion perdida), la cuenta entra en mora y salen `pago_fallido` y `operador_pago_devuelto` (que dice que la cuenta quedo con el pago pendiente); el pago siguiente la reactiva, pero los correos ya salieron.",
+      "sugerencia": "En `sincronizarEmpresa`, aplicar primero los pagos confirmados con un orden estable: `const orden = [...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"));` y pasar `orden` a `cobro.aplicar`. La notificacion no cambia."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 87,
+      "detalle": "El aviso a operadores (emitir con `periodo` = registro, `empresa`, `monto`, `enlace`, dentro de un try/catch que solo escribe el log) queda escrito dos veces: en `rechazado` y en `confirmado` (linea 124).",
+      "sugerencia": "Extraer un metodo privado `avisarOperadores(evento, org, registro, monto, queAviso)` y usarlo en los dos sitios."
+    }
+  ]
+}
