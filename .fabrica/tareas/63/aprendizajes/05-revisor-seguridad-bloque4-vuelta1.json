@@ -1,0 +1,113 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T06:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §El diff de la tarea · §Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-22 §3 SÍ/NO · §5 C1–C8 · §6 Riesgo de seguridad · §8", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Archivos · Desvíos · Notas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "seccion": "ADR y RO que aplican", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "Topes (#46) · Respuestas RF-22 · P1", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque3-vuelta3.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 4 limpio de secretos y de datos reales: el diff del bloque son handler.ts y dos tests con dobles (MemoryStore, mkdtemp, correos @prueba.test, IP de TEST-NET-3); nada de .env, .claude, .github, hooks ni adjuntos",
+      "solucion": "`git diff 20baae7..HEAD --stat -- . ':(exclude).fabrica'` = `handler.ts` (+73/-25), `consola-catalogo.test.ts` (+11/-?), `topes-cuerpo.test.ts` (+222). Grep de `bearer|x-api-key|token|secret|password|webhook|https?://` en las líneas agregadas devuelve solo `http://localhost`, `secret: \"s\"`, `password: \"secreta123\"` y `https://app.prueba.test` (valores de prueba obvios). `git diff origin/dev...HEAD --name-only` filtrado por `.env|.claude/|.github/|hooks|.check.mjs|.data/|idea_base` sin salida. El pedido no trae adjuntos (spec §2 «Pedido: sin adjuntos»; no existe `<T>/adjuntos/`).",
+      "firma": "secretos/diff-de-bloque-con-dobles",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 20baae7..HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -iE 'bearer|x-api-key|api[_-]?key|token|secret|password|webhook|https?://'", "extracto": "+  const req = new Request(`http://localhost/api/${ruta}`, { · + … secret: \"s\", correo, maxFileBytes: MAX }); · + … email: \"ana@prueba.test\", password: \"secreta123\" }); · +  vi.stubEnv(\"CAPABASE_APP_URL\", \"https://app.prueba.test\");" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -E '(^|/)\\.env|^\\.claude/|^\\.github/|hooks|\\.check\\.mjs$|^\\.data/|idea_base'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 20 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "CE2 de `node scripts/fabrica/alcance.mjs verificar 63`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110 queda cerrada para cuerpos no JSON: el grep literal de req.body|formData()|req.text|arrayBuffer en capabase_core/src solo da líneas de handler.ts detrás de bytesConTope, y la sesión sigue antes del tope",
+      "solucion": "El grep (FA-02) devuelve `handler.ts:85-86` (el lector de `bytesConTope`), `:115` (`textoNotificacion` → `bytesConTope`) y `:140` (`formularioDe` sobre bytes ya acotados). Las cinco rutas de archivo pasan por `formularioConTope`/`cuerpoDeArchivo` (`:259`, `:370`, `:398`, `:471`); `exigirLargo` ya solo se llama desde `cuerpoDeArchivo` (`:133`). El orden del enrutador no cambió: `sessionWithId` (`:533`) y CSRF (`:542`) antes de `conSesion[...]` (`:545`); `exigirIp` (`:520`), `operadores.sesion` (`:522`) y CSRF (`:523`) antes de `conOperador[...]` (`:525`). C5 lo fija. El 413 lleva solo `textoTope` (sin detalle técnico) y en la factura el `.catch(() => null)` quedó solo sobre `formularioDe` (`:472`), así que el tope ya no se traga.",
+      "firma": "api/tope-de-cuerpo-antes-de-leer",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118", "RF-22"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "rg -n 'req\\.(text|arrayBuffer|blob|body|formData)\\b|formData\\(\\)|\\.formData\\(' capabase_core/src", "extracto": "handler.ts:85: if (!req.body) return new Uint8Array(0); · :86: const lector = req.body.getReader(); · :115: … await bytesConTope(req, TOPE_NOTIFICACION, …) · :140: return new Response(bytes, …).formData();" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 93 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 533 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep de arriba debe seguir dando solo líneas dentro de `bytesConTope`/`formularioDe`; RO-110 debe citar `cuerpoDeArchivo`/`bytesConTope` y 413 en vez de `exigirLargo:81` y 400, y borrar «hoy `POST jobs/:id/files` lee `formData()` sin tope» (lo actualiza el bibliotecario)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un corte del cliente a mitad de la subida ahora sale como «error inesperado» (console.error + 500) en vez del 400 de antes en la factura: ruido en el log, no un riesgo",
+      "sintoma": "`bytesConTope` (`handler.ts:90`) deja pasar cualquier error de `lector.read()` que no sea el tope; el `catch` del handler (`:546-549`) lo trata como inesperado. El constructor lo anota como FA-128 en `03-construccion.md` §Notas.",
+      "causa_raiz": "La spec fijó el 413 y el camino feliz (C4, C7) pero no el error de lectura del flujo.",
+      "prevencion": "Cuando una spec cambie la lectura de un cuerpo por un lector por trozos, que fije también la respuesta a un flujo cortado (400 con literal del núcleo) para que no caiga en el 500 genérico.",
+      "firma": "api/flujo-cortado-como-error-inesperado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 90, "extracto": "const { done, value } = await lector.read();" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 548, "extracto": "console.error(\"[capabase] error inesperado:\", e);" },
+        { "ruta": ".fabrica/tareas/63/03-construccion.md", "linea": 30 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Una prueba con un `ReadableStream` cuyo `pull` lanza tras 2 trozos contra `PUT plataforma/payments/:id/invoice` debe responder 400 (si se adopta la sugerencia) y no 500",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Pre-existente y fuera de alcance (spec §8): body() lee req.json() sin tope en rutas públicas (login, register, forgot); con bytesConTope ya construido, cerrarlo es una tarea chica",
+      "sintoma": "`handler.ts:149-156` lee `req.json()` entero; `publicas` lo usa en `:212`, `:218`, `:229`. RO-110 nombra solo `formData()`, `req.text()` y archivos.",
+      "causa_raiz": "El issue pide topes para «archivos o avisos»; las rutas JSON quedaron en §8 de la spec, por decisión del redactor.",
+      "prevencion": "Abrir una tarea suelta: `body()` sobre `bytesConTope` con un tope chico (64 KiB) y ampliar RO-110 a «todo cuerpo», también JSON.",
+      "firma": "api/json-publico-sin-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 151, "extracto": "const b: unknown = await req.json();" },
+        { "ruta": ".fabrica/tareas/63/01-spec.md", "linea": 190 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'req\\.json\\(\\)' capabase_core/src debe dar cero resultados fuera de un lector con tope",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

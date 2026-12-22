@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 90,
+      "detalle": "Un cliente que corta la conexión a mitad de la subida hace que `lector.read()` rechace con un error que no es `HttpError`; el `catch` del handler (`:546-549`) lo registra con `console.error(\"[capabase] error inesperado:\", e)` y responde 500. Para el usuario el texto es el genérico (sin detalle técnico, correcto), pero un corte del cliente queda en el log como error del servidor: ruido que, si algún día el handler avisa a Sentry, llegaría como incidente. Antes, en la factura, ese caso caía en `.catch(() => null)` y respondía 400 (lo anota el constructor en `03-construccion.md` §Notas). No es un riesgo de seguridad: no filtra nada y no escribe nada.",
+      "sugerencia": "Que `bytesConTope` traduzca un error de lectura del flujo a un `HttpError(400, \"No llegó el archivo completo. Inténtalo de nuevo.\")` (o el literal que defina el núcleo), para que un corte del cliente no se registre como error inesperado. Opcional; puede quedar para INT-1 o una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 151,
+      "detalle": "Pre-existente en `dev` y fuera del alcance de este bloque (spec §3 NO y §8): `body()` lee `req.json()` sin tope, también en rutas públicas (`POST auth/login:211`, `POST auth/register:216`, `POST auth/forgot:229`). Un cuerpo JSON enorme se lee entero en memoria antes de que la ruta lo rechace. RO-110 nombra solo `formData()`, `req.text()` y archivos, así que no es un hallazgo del cambio; queda registrado para que no se pierda.",
+      "sugerencia": "Tarea aparte: `body()` con `bytesConTope(req, TOPE_JSON, …)` (el ayudante ya existe desde este bloque) y un tope chico (p. ej. 64 KiB) para las rutas JSON, con su prueba. Reutiliza lo construido aquí (FA-125)."
+    }
+  ]
+}
