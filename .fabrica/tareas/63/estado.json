@@ -2,7 +2,7 @@
   "id": "63",
   "titulo": "Tanda: cierre 1 · cobro seguro y robustez del núcleo",
   "rama": "fabrica/63-cobro-seguro-robustez-nucleo",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -343,10 +343,16 @@
       "resultado": "PASA",
       "fecha": "2026-12-22T07:38:25.085Z",
       "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/69",
+      "fecha": "2026-12-22T07:40:54.986Z",
+      "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-28",
       "RF-18",
