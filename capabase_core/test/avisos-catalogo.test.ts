@@ -26,6 +26,7 @@ const EVENTOS = [
   "cuota_80",
   "invitacion",
   "operador_pago_manual",
+  "operador_pago_sin_plan",
   "pago_fallido",
   "pago_recibido",
   "prueba_por_terminar",
@@ -36,7 +37,7 @@ const EVENTOS = [
   "verificar_correo",
 ];
 const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo"];
-const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual"];
+const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual", "operador_pago_sin_plan"];
 
 const A = "org_a_prueba";
 const B = "org_b_prueba";
@@ -58,14 +59,14 @@ async function sembrar() {
 }
 
 describe("RF-29 · catálogo de eventos", () => {
-  it("C1 · el catálogo trae los 17 eventos de RF-30", () => {
+  it("C1 · el catálogo trae los 18 eventos (RF-30 y el pago sin plan de #63)", () => {
     expect(Object.keys(catalogoAvisos).sort()).toEqual(EVENTOS);
   });
 
   it("C2 · destinatarios según la columna A quién", () => {
     const usuario = ["bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo"];
     for (const e of EVENTOS) {
-      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : e === "operador_pago_manual" ? "operadores" : "admins";
+      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan"].includes(e) ? "operadores" : "admins";
       expect(catalogoAvisos[e].destinatarios, e).toBe(esperado);
     }
   });

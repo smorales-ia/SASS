@@ -42,6 +42,7 @@ const EVENTOS = [
   "cuota_80",
   "invitacion",
   "operador_pago_manual",
+  "operador_pago_sin_plan",
   "pago_fallido",
   "pago_recibido",
   "prueba_por_terminar",
@@ -115,6 +116,10 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
     asunto: "Ingreso de soporte en tu cuenta",
     cuerpo: "Operador Prueba ingresó a Empresa Prueba en modo solo lectura el 5 de diciembre de 2026 por este motivo: Motivo Prueba.",
   },
+  operador_pago_sin_plan: {
+    asunto: "Pago sin plan asociado",
+    cuerpo: "Empresa Prueba pagó 12.000 y el pago no corresponde a ningún plan pedido. Revísalo en la consola: https://app.prueba.test/x.",
+  },
   operador_pago_manual: {
     asunto: "Pedido de plan con pago manual",
     cuerpo: "Empresa Prueba pidió el plan Profesional. Coordina el pago y regístralo en la consola: https://app.prueba.test/x.",
@@ -122,7 +127,7 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 17 eventos de la tabla", () => {
+  it("C1 · los 18 eventos (la tabla y el pago sin plan de #63)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 
