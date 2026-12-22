@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "ab20a7afae14a93352be1ff1f95cb90026ea47f5",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass y los dos nichos" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en los dos nichos (sin avisos contados; capabase_core y capa_estructura_sass no tienen script lint)" },
+    { "nombre": "test", "ok": false, "resumen": "17 fallos de 851 (834 ok) en 11 archivos de capabase_core; primero test/bienvenida-secuencia.test.ts:426 expected 401 to be 200. pnpm -r se detuvo al primer fallo (TZ=UTC)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 0 fallos" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; avisos (adr-salto, ro-salto, tamano, ruta) no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build en verde: nicho genérico y jurídico compilados" }
+  ],
+  "fecha": "2026-12-22T18:30:00Z"
+}
