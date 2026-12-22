@@ -3,11 +3,12 @@
   "issue": 63,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-22T05:00:00Z",
+  "fecha": "2026-12-22T06:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "§Respuestas", "util": "si" },
       { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "util": "si" },
       { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "util": "si" },
       { "ruta": ".fabrica/tareas/63/01-spec-RF-23.md", "util": "si" },
@@ -16,116 +17,89 @@
       { "ruta": ".fabrica/tareas/63/01-spec-RF-28.md", "util": "si" },
       { "ruta": ".fabrica/tareas/63/01-spec-RF-14.md", "util": "parcial" },
       { "ruta": ".fabrica/tareas/63/01-spec-RF-35.md", "util": "parcial" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 y §1.7 (líneas 79-122)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "confirmado", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "pago_recibido a operador_pago_manual", "util": "si" },
       { "ruta": "capabase_core/test/integracion-cobro.test.ts", "seccion": "arnés INT-1 de la tanda anterior", "util": "si" },
-      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "fijarPlanProximo, pagoConfirmado", "util": "si" },
-      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "topes y handle", "util": "si" },
-      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "util": "no" }
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "Qué es la «fila de auditoría de cada paso» que pide la clase estados de una spec INT-1 en este proyecto",
-        "donde_busco": [".claude/skills/spec-factory/SKILL.md §Tanda", ".claude/skills/plataforma-datos/SKILL.md"],
-        "respuesta_hallada_en": "La skill plataforma-datos está vacía; se usó eventos_cobro (Spec RF-18), tareas_corridas (RF-28) y avisos (RF-25)"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "regla_contradictoria",
-      "resumen": "En el bloque 2, RF-18 y RF-21 nombran distinto los mismos campos (intentos/suscripcionExterna vs intentosCobro/idExterno) y sus toEqual no pueden pasar juntos.",
-      "sintoma": "RF-18 C1 y C10 fijan Suscripcion.intentos e InicioCobro.suscripcionExterna; RF-21 C1 y C2 fijan intentosCobro con creado e InicioCobro.idExterno.",
-      "causa_raiz": "Las dos specs del mismo bloque se redactaron sin ver la otra (cada una dice que la hermana no existía aún).",
-      "solucion": "INT-1 C13 exige un solo nombre; RF-21 S2 deja al constructor elegir uno e informarlo.",
-      "prevencion": "En una tanda, redactar en serie las RF de un mismo bloque, o que la segunda lea la primera antes de fijar nombres de campo.",
-      "firma": "factory/tanda-specs-mismo-bloque-en-paralelo",
-      "alcance": "factory",
-      "candidata_fabrica": true,
-      "reglas_relacionadas": ["RF-18", "RF-21"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "linea": 146, "extracto": "intentos igual a [{ suscripcionExterna: \"sus-ext-1\", planId: \"inicial\", monto: \"49000\", proveedor: \"ensayo\" }" },
-        { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "linea": 156, "extracto": "intentosCobro igual a [{ proveedor: \"mercadopago\", idExterno: \"pre-1\", planId: \"profesional\", monto: \"29900\", creado:" }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "grep -cE \"^\\s+(intentos|intentosCobro)\\?:\" capabase_core/src/types.ts da 1",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-02",
-      "tipo": "leccion",
-      "resumen": "RF-18 C1 espera planProximo profesional tras contratar profesional en prueba, pero fijarPlanProximo lo borra si es el plan de prueba (profesional por omisión).",
-      "causa_raiz": "El plan de prueba por omisión es profesional (suscripciones.ts:20) y fijarPlanProximo borra planProximo cuando coincide con planId (:208).",
-      "solucion": "La prueba de RF-18 C1 necesita CAPABASE_PLAN_PRUEBA distinto de profesional; INT-1 no mide planProximo tras contratar.",
-      "firma": "spec/plan-prueba-borra-plan-proximo",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-18", "RF-20"],
-      "evidencia": [
-        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 208, "extracto": "if (planId === x.planId) delete x.planProximo;" },
-        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 317, "extracto": "expect(sub.planId).toBe(\"profesional\"); expect(sub.planProximo).toBeUndefined();" }
-      ],
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Correr RF-18 C1 sin CAPABASE_PLAN_PRUEBA: planProximo queda undefined",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-03",
-      "tipo": "regla_contradictoria",
-      "resumen": "En el bloque 3, RF-24 C2 pide que cerrarCancelacion haga solo el PUT y RF-23 C13 pide no hacer PUT si ya está cancelada, lo que exige consultar antes.",
-      "firma": "spec/cierre-cancelacion-conteo-llamadas",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-23", "RF-24"],
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/63/01-spec-RF-24.md", "linea": 120, "extracto": "Cuando se llama cerrarCancelacion(SUS) · Entonces el fetch simulado recibe exactamente 1 llamada: PUT" },
-        { "ruta": ".fabrica/tareas/63/01-spec-RF-23.md", "linea": 200, "extracto": "Cuando se llama cerrarCancelacion ... Entonces termina sin lanzar y el simulador no recibió ninguna petición PUT" }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Que RF-24 C2 cuente solo los PUT; INT-1 C7 mide el efecto",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "leccion",
-      "resumen": "Dentro de una tanda, una spec manda algo a la hermana («→ RF-18») sin que la hermana lo tenga en su SÍ: marcar el intento pagado quedó sin dueño hasta INT-1.",
-      "causa_raiz": "La comprobación de DF-063 (leer el SÍ de #B antes de escribir el NO) se aplica entre pedidos, no entre RF de la misma tanda.",
-      "prevencion": "Que el redactor de INT-1 (o el estado) cruce cada «→ RF-x de esta tanda» con el SÍ de esa spec y lo liste.",
+      "resumen": "Al rehacer RF-18 y RF-21 en paralelo, cada una mandó a la otra anotar el intento al contratar, el id de iniciar y suscripcionExterna en pago_confirmado: ningún SÍ lo tiene.",
+      "sintoma": "RF-18 §3 NO lo deja a RF-21; RF-21 §3 NO lo deja a RF-18 y su §2 dice que los campos los agrega RF-18. RF-24 C5 y C6 (bloque 3) e INT-1 C1, C5, C6 y C8 lo necesitan.",
+      "causa_raiz": "Las dos specs del mismo bloque se rehicieron a la vez, cada una leyendo la versión anterior de la otra.",
+      "solucion": "INT-1 lo toma como red en la última línea de su SÍ (solo si queda en rojo); se pide al director relanzar la spec de RF-21 o RF-18 para que el bloque 2 lo construya.",
+      "prevencion": "En una tanda, rehacer en serie las RF de un mismo bloque, o que el estado cruce cada «→ #<T> RF-x» con el SÍ de esa spec antes de pasar a construcción.",
       "firma": "factory/tanda-no-sin-dueno-entre-rf",
       "alcance": "factory",
       "candidata_fabrica": true,
       "reglas_relacionadas": ["RF-18", "RF-21"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "linea": 98, "extracto": "marcar el intento pagado: true, guardar Suscripcion.suscripcionExterna ... (→ RF-18 de esta tanda" }
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "linea": 99, "extracto": "Anotar el intento al contratar, que iniciar devuelva idExterno, que Mercado Pago ponga suscripcionExterna en sus pago_confirmado, declarar IntentoCobro… (→ #63 RF-21" },
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "linea": 118, "extracto": "Anotar el intento tras iniciar, la suscripcionExterna de iniciar y de pago_confirmado… (→ #63 RF-18" },
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "linea": 58, "extracto": "Suscripcion (capabase_core/src/types.ts:596-616) no tiene ni intentos ni suscripcionExterna: los agrega RF-18." }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de cada «→ #<T> RF-x» en las specs de la tanda contra el SÍ de 01-spec-RF-x.md; INT-1 C1, C5, C6 y C8 en verde",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "Las versiones rehechas de RF-18 y RF-21 intercambiaron los nombres de campo (intentosCobro/idExterno contra intentos/suscripcionExterna); RF-18 S6 manda usar los de RF-21.",
+      "firma": "factory/tanda-specs-mismo-bloque-en-paralelo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-18", "RF-21"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "linea": 299, "extracto": "Los nombres de campo (intentosCobro, IntentoCobro.idExterno, …) son los de 01-spec-RF-21.md §3 … Si la spec rehecha de RF-21 fija otros, el constructor usa los suyos" },
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "linea": 42, "extracto": "Suscripcion.intentos, cada uno { suscripcionExterna, planId, monto, proveedor } … Deja los de la versión anterior (intentosCobro, idExterno, creado, pagado)" }
       ],
       "destino_sugerido": "ninguno",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn intentosCobro capabase_core/src vacío y grep -cE \"^\\s+intentos\\?:\" capabase_core/src/types.ts da 1 (INT-1 C16)",
       "severidad": "media",
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-05",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Al volver a contratar desde impago, ¿se anula también la suscripción pagada de Mercado Pago? Cambia INT-1 C5.",
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "INT-1 C5 pasó a medir la anulación de la suscripción pagada al recontratar desde impago (Respuestas INT-1 · P1 y RF-21 · P1) y la cancelación que Mercado Pago informa después.",
       "firma": "spec/cobro-recontratar-suscripcion-pagada",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-21", "RF-23"],
       "evidencia": [
-        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 20, "extracto": "deja anulada la suscripción anterior sin pagar antes de crear otra" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "se aplica suscripcion_cancelada y el admin debe volver a contratar" }
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 44, "extracto": "Al volver a contratar desde suspendida (impago) también se anula la suscripción anterior pagada, antes de crear la nueva." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/integracion-cobro-seguro.test.ts › C5 y C7",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec (RF-30) no tiene los eventos operador_pago_sin_plan ni operador_pago_devuelto que las Respuestas mandan al código; falta la fila en la tabla de textos.",
+      "firma": "spec/avisos-operadores-sin-fila-rf30",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-18", "RF-23"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 41, "extracto": "Se agrega a la tabla de textos del código; la fila de la Spec la agrega después una sesión aparte." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "inferida"
+      "severidad": "baja",
+      "confianza": "medida"
     },
     {
-      "id": "redactor-spec-06",
+      "id": "redactor-spec-05",
       "tipo": "leccion",
       "resumen": "La clase «estados» de INT-1 pide la fila de auditoría de plataforma-datos, que en este proyecto está vacía: se usaron eventos_cobro, tareas_corridas y avisos.",
       "firma": "spec/tanda-estados-sin-auditoria",

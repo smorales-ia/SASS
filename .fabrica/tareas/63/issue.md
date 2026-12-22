@@ -6,7 +6,7 @@
 
 - **Etiquetas:** fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-22T02:33:07Z
+- **Recibido:** 2026-12-22T03:22:56Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -34,4 +34,22 @@ Notas (opcional): Estos requisitos ya están construidos; esta tanda corrige lo 
 La nube no llega a Mercado Pago: pruebas con `fetch` simulado y la batería de contrato de RF-18 ampliada con estos casos. Lo que dependa de confirmar un campo de su API queda en la tabla `POR_CONFIRMAR_MP`. Ya comprobado en vivo: en `/authorized_payments` el resultado del pago va en `payment.status`, no en `status`. Montos con `sumDecimals` y `equalDecimals`. Sin dependencias nuevas. Solo backend y scripts; ninguna pantalla.
 
 ## Respuestas
+
+Propuestas del equipo de expertos (cobro, núcleo y seguridad), escritas por la sesión del PC el 22-dic-2026 por encargo del responsable. Quedan aprobadas cuando él quita la etiqueta `revision-responsable` del PR #69.
+- RF-28 · P1: se acepta S2. Sin base de datos `GET health` sigue en 500: así el despliegue malo no reemplaza al que funciona.
+- RF-28 · P2: se acepta S3. Las demás rutas siguen como hoy; solo `GET health` deja de esperar.
+- RF-18 · P1: sí, evento `operador_pago_sin_plan` a operadores, solo correo, no se puede apagar. Asunto «Pago sin plan asociado»; cuerpo «{empresa} pagó {monto} y el pago no corresponde a ningún plan pedido. Revísalo en la consola: {enlace}.». Se agrega a la tabla de textos del código; la fila de la Spec la agrega después una sesión aparte.
+- RF-18 · P2: se acepta S4. Solo queda registrado; no se envía `pago_recibido`, porque no hay plan que nombrar.
+- RF-18 · P3: lo toma la spec de RF-21 en su SÍ, con los intentos de S1, y lo comprueba INT-1.
+- RF-21 · P1: sí. Al volver a contratar desde `suspendida (impago)` también se anula la suscripción anterior pagada, antes de crear la nueva. Si esa anulación falla, no se crea la nueva: 502 con el mensaje de proveedor que ya existe.
+- RF-23 · P1: sí, evento `operador_pago_devuelto` a operadores, solo correo, no se puede apagar. Asunto «Pago devuelto»; cuerpo «El pago de {monto} de {empresa} fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.».
+- RF-23 · P2: otro texto: `{motivo}` = «el pago fue devuelto o desconocido». Decir «rechazó el cobro» sería falso.
+- RF-23 · P3: sí, si basta leer el estado de la suscripción pagada que `sincronizar` ya consulta: cancelada en el proveedor se aplica una sola vez como `suscripcion_cancelada`.
+- RF-23 · P4: se acepta S3. Mantiene el acceso hasta `periodoFin`, igual que cancelar en la app (RF-24).
+- RF-24 · P1: las dos quedan en RF-23. Que se cancele un intento abandonado se registra y no cambia la cuenta.
+- RF-24 · P2: sí, 409 «No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan.», sin cambios en la cuenta.
+- RF-22 · P1: no hace falta. Se acepta S1: un archivo por petición, como hacen hoy las pantallas.
+- RF-14 · P1: sí, pero no en esta tanda: queda en la última etapa del cierre (#68).
+- RF-35 · P1: se acepta S1: tampoco se copia `.env.example`.
+- INT-1 · P1: C5 cambia según la respuesta a RF-21 · P1.
 ```

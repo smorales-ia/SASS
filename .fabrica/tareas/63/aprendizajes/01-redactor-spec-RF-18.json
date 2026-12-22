@@ -3,20 +3,25 @@
   "issue": 63,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-22T12:00:00Z",
+  "fecha": "2026-12-22T15:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18, §1.6, §1.10", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6, §1.7, §1.10", "util": "si" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18, RF-29, RF-30, RN-05, RN-06, §1.6, §1.7", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.1 RN-05/RN-06, §1.6, §1.7", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
       { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
-      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "util": "si" }
+      { "ruta": "docs/brain/decisiones/ADR-048-dos-ambientes-en-railway.md", "seccion": "Decisión", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "seccion": "§6 choques entre specs hermanas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-22.md", "seccion": "NO y S3 (413 de la notificación)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-23.md", "seccion": "aviso operador_pago_devuelto, batería", "util": "parcial" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué aviso y qué texto reciben los operadores cuando llega un pago que no calza con ningún intento?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-29/RF-30", "capabase_core/src/avisos/catalogo.ts", "capabase_core/src/avisos/textos.ts"]
+        "pregunta": "¿Con qué formato van {monto} y {enlace} en el aviso operador_pago_sin_plan?",
+        "donde_busco": ["issue.md §Respuestas RF-18 · P1", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-30"],
+        "respuesta_hallada_en": "capabase_core/src/cobro/aplicar.ts:87-93 (pago_recibido) y capabase_core/src/cobro/contratar.ts:52 (operador_pago_manual)"
       }
     ]
   },
@@ -24,53 +29,73 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "El issue pide avisar a los operadores de un pago que no calza, pero la Spec (RF-29/RF-30) no tiene ese evento ni su texto.",
-      "sintoma": "issue.md:19 pide «avisa a los operadores»; el catálogo tiene 17 eventos y el único de operadores es operador_pago_manual.",
+      "resumen": "El evento operador_pago_sin_plan y su texto entran al núcleo por la Respuesta RF-18 · P1, pero la tabla de RF-30 de la Spec aún no tiene su fila.",
+      "sintoma": "La Respuesta dice «la fila de la Spec la agrega después una sesión aparte»; la skill reglas-proyecto pide textos literales de la Spec o del núcleo.",
       "causa_raiz": "La tabla «Textos de avisos» de Spec §1.7 no cubre pagos sin plan asociado.",
-      "solucion": "Spec LISTA sin construir el aviso; P1 con texto propuesto para que smorales-ia lo apruebe.",
+      "solucion": "La spec construye el evento en avisos/textos.ts y avisos/catalogo.ts con el texto de la Respuesta y lo deja en §8; falta la fila en la Spec.",
+      "firma": "spec/aviso-sin-fila-en-rf30",
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 121, "extracto": "| `operador_pago_manual` | operadores | Pedido de plan con pago manual | ..." },
-        { "ruta": "capabase_core/src/avisos/catalogo.ts", "linea": 57 }
+        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 25 }
       ],
       "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de «operador_pago_sin_plan» en docs/_md/: debe aparecer en la tabla de RF-30 cuando la sesión aparte agregue la fila.",
       "severidad": "media",
       "confianza": "medida",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-18", "RF-29", "RF-30"]
+      "reglas_relacionadas": ["RF-29", "RF-30", "RN-06"]
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Un pago que no calza, ¿manda pago_recibido a los admins? El issue dice «se registra, no activa nada» y no habla del recibo.",
-      "evidencia": [ { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 89 } ],
+      "resumen": "Una suscripción de Mercado Pago creada antes del cambio no tiene intento: su cobro mensual no calzaría y la cuenta no se renovaría.",
+      "sintoma": "El punto 1 exige que el pago calce con la suscripción pagada o con un intento; los datos viejos no tienen ninguno.",
+      "causa_raiz": "El intento y suscripcionExterna nacen en esta tanda; no hay migración de datos.",
+      "solucion": "P1 no bloqueante: ADR-048 dice que aún no hay primer cliente; si hubiera suscripciones vivas, sembrar su intento antes de desplegar.",
+      "firma": "spec/migracion-intentos-cobro",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 140 },
+        { "ruta": "docs/brain/decisiones/ADR-048-dos-ambientes-en-railway.md", "linea": 5 }
+      ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "baja",
+      "severidad": "media",
       "confianza": "inferida",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-18"]
+      "reglas_relacionadas": ["RF-18", "RF-21", "ADR-048"]
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "En una tanda que corrige RF ya construidos, un punto del issue cruza varias RF (aplicar, contratar, adaptador): la spec reparte por RF y deja P para la hermana sin spec.",
-      "sintoma": "El punto 1 (plan pagado) necesita el intento que guarda contratar y el id que informa Mercado Pago; el punto 2 (RF-21) usa los mismos intentos.",
-      "solucion": "RF-18 toma la interfaz, los intentos, aplicar y el mínimo del adaptador que exige la batería; el punto 2 va al NO → RF-21 con P3 para que su spec lo tome.",
-      "evidencia": [ { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 47 }, { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 200 } ],
+      "resumen": "Dos specs del mismo bloque de una tanda nombraron distinto los mismos campos; al rehacer, una adopta los nombres de la otra y lo deja como supuesto.",
+      "sintoma": "INT-1 §6 halló Suscripcion.intentos e InicioCobro.suscripcionExterna (RF-18) contra intentosCobro e idExterno (RF-21): no podían pasar las dos.",
+      "causa_raiz": "Las specs de una tanda se escriben en paralelo sin un contrato de tipos común entre las RF del mismo bloque.",
+      "solucion": "RF-18 rehecha usa los nombres de RF-21 §3, deja a RF-21 la declaración de tipos y la anotación del intento, y toma lo que RF-21 le deja (marcar pagado, suscripcionExterna, no calza).",
+      "prevencion": "En la fase specs de una tanda, la segunda spec de un bloque lee la primera y reutiliza sus nombres de tipos antes de escribir criterios con toEqual.",
+      "firma": "factory/tanda-nombres-entre-specs-hermanas",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "linea": 266 },
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "linea": 83 }
+      ],
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
-      "severidad": "baja",
-      "confianza": "inferida",
+      "severidad": "media",
+      "confianza": "medida",
       "alcance": "factory"
     },
     {
       "id": "redactor-spec-04",
       "tipo": "regla_aplicada",
-      "resumen": "RO-99: el cambio de qué activa un pago de Mercado Pago rompe pruebas viejas que pagan sin contratar; se listan en §4.",
-      "evidencia": [ { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 481 } ],
+      "resumen": "RO-99: sumar un evento al catálogo rompe las listas fijas de 17 eventos de avisos-catalogo y avisos-textos; se listan en §4.",
+      "firma": "tests/lista-fija-de-eventos",
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-catalogo.test.ts", "linea": 61 },
+        { "ruta": "capabase_core/test/avisos-textos.test.ts", "linea": 125 }
+      ],
       "destino_sugerido": "ninguno",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run avisos-catalogo avisos-textos",
       "severidad": "baja",
       "confianza": "medida",
       "alcance": "proyecto",
