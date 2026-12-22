@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "88620946ca00bbf1c1dcaa9c3d88299dd0c1e814",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck (tsc --noEmit en capabase_core, capa_estructura_sass y los dos nichos): sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint (eslint en los dos nichos; 4 de 5 paquetes con lint): 0 errores" },
+    { "nombre": "test", "ok": true, "resumen": "112/112 archivos y 1018/1018 pruebas: core 62/784, capa_estructura_sass 39/206, generico 4/12, juridico 7/16 (TZ=UTC, de gate.entorno)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 0 fallos, 27 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (194): tamaño de .claude/agents, enlaces de núcleo exceptuado y rutas en docs/aprendizajes.md; no bloquean" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: tsc de capabase_core y next build de los dos nichos (Next.js 15.5.29) terminan sin error" }
+  ],
+  "fecha": "2026-12-22T05:08:00Z"
+}
