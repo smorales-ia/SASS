@@ -456,8 +456,9 @@ describe("RF-23 · morosidad", () => {
     await correr(w, "cobros", "2026-12-10T12:00:00.000Z");
 
     const llamadasA = (oid: string) => sim.sincronizar.mock.calls.filter((c) => (c[0] as any).orgId === oid).length;
-    for (const [nombre, oid] of [["A", w.A.oid], ["B", w.B.oid], ["D", D], ["F", F], ["G", G]] as const) expect(llamadasA(oid), nombre).toBe(1);
-    for (const [nombre, oid] of [["E", E], ["H", H]] as const) expect(llamadasA(oid), nombre).toBe(0);
+    // #63 RF-23: E, suspendida por impago, también se sincroniza
+    for (const [nombre, oid] of [["A", w.A.oid], ["B", w.B.oid], ["D", D], ["E", E], ["F", F], ["G", G]] as const) expect(llamadasA(oid), nombre).toBe(1);
+    expect(llamadasA(H), "H").toBe(0);
     expect(error).toHaveBeenCalled();
     expect(await subDe(w, w.A.oid)).toMatchObject({ estado: "pago_pendiente", morosaDesde: "2026-12-10T12:00:00.000Z" });
     const fallidos = delAdmin(await avisosDe(w, w.A.oid), "pago_fallido");

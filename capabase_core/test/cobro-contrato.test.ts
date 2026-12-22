@@ -53,9 +53,11 @@ const EMPRESA = { id: "org_arnes", name: "Empresa Prueba", packId: "demo", setti
 const PLAN: Plan = { id: "inicial", nombre: "Inicial", descripcion: "", precioMensual: "49000", limites: { trabajosMes: 30, miembros: 3 }, visible: true, orden: 1 };
 const SUSCRIPCION: Suscripcion = { id: "sus_org_arnes", orgId: "org_arnes", planId: "inicial", estado: "prueba", pruebaHasta: "2026-12-30T00:00:00.000Z", periodoInicio: "2026-12-01T12:00:00.000Z", periodoFin: "2026-12-30T00:00:00.000Z" };
 
-type Defecto = undefined | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l";
+type Defecto = undefined | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q";
 
 const SUS_EXTERNA = "sus-ensayo-1";
+/** La parte de la URL del intento que la empresa abandonó sin pagar (#63 RF-24) */
+const ABANDONADO = "sus-abandonada";
 
 const firmar = (cuerpo: string) => createHmac("sha256", SECRETO).update(cuerpo).digest("hex");
 const cuerpoDe = (id: string) => JSON.stringify({ data: { id } });
@@ -79,14 +81,17 @@ function adaptadorEnsayo(defecto: Defecto): ProveedorCobro {
       return { tipo: "redirigir", url: j.url, ...(defecto === "i" ? {} : { idExterno: SUS_EXTERNA }) };
     },
     async cambiarPlan(sub: Suscripcion) {
-      await pedir("PUT", `${BASE}/suscripciones/${sub.id}`);
+      await pedir("PUT", `${BASE}/suscripciones/${defecto === "n" ? ABANDONADO : sub.id}`);
+      if (defecto === "o") await pedir("PUT", `${BASE}/suscripciones/${ABANDONADO}`);
     },
     async cancelar(sub: Suscripcion) {
       if (defecto === "g") return;
-      await pedir("DELETE", `${BASE}/suscripciones/${sub.id}`);
+      await pedir("DELETE", `${BASE}/suscripciones/${defecto === "n" ? ABANDONADO : sub.id}`);
+      if (defecto === "p") await pedir("DELETE", `${BASE}/suscripciones/${ABANDONADO}`);
     },
     async reanudar(sub: Suscripcion) {
-      await pedir("POST", `${BASE}/suscripciones/${sub.id}/reanudar`);
+      await pedir("POST", `${BASE}/suscripciones/${defecto === "n" ? ABANDONADO : sub.id}/reanudar`);
+      if (defecto === "q") await pedir("GET", `${BASE}/suscripciones/${ABANDONADO}`);
     },
     async procesarNotificacion(n: { cabeceras: Record<string, string>; query: Record<string, string>; cuerpo: string }): Promise<EventoCobro[]> {
       if (n.cabeceras["x-firma"] !== firmar(n.cuerpo) && defecto !== "b") throw new HttpError(401, "Firma inválida");
@@ -95,6 +100,7 @@ function adaptadorEnsayo(defecto: Defecto): ProveedorCobro {
       if (defecto === "c") return [evento({ orgId: EMPRESA.id, monto: "49000", fecha: "2026-12-21", periodo: "2026-12" }, id, notificada)];
       const p = await pedir("GET", `${BASE}/pagos/${id}`);
       if (p.estado === "rejected") return defecto === "f" ? [] : [{ tipo: "pago_rechazado", orgId: p.orgId, idExterno: p.id, motivo: "Rechazado de prueba" }];
+      if (p.estado === "refunded") return defecto === "m" ? [] : [{ tipo: "pago_rechazado", orgId: p.orgId, idExterno: `${p.id}:devuelto`, motivo: "Devuelto de prueba", devuelto: true } as EventoCobro];
       return [evento(p, defecto === "e" ? `${p.id}-${llamadas}` : p.id, notificada)];
     },
     async sincronizar(sub: Suscripcion): Promise<EventoCobro[]> {
@@ -112,6 +118,7 @@ function armarArnes(defecto?: Defecto) {
   const pagos: Record<string, Reg> = {
     "pago-ok-1": { id: "pago-ok-1", estado: "approved", monto: "49000" },
     "pago-no-1": { id: "pago-no-1", estado: "rejected", monto: "49000" },
+    "pago-dev-1": { id: "pago-dev-1", estado: "refunded", monto: "49000" },
   };
   const completo = (p: Reg) => ({ ...p, orgId: EMPRESA.id, fecha: "2026-12-21", periodo: "2026-12" });
   const simulador = async (entrada: unknown, init?: RequestInit): Promise<Response> => {
@@ -155,7 +162,9 @@ function armarArnes(defecto?: Defecto) {
       valida,
       firmaInvalida: { cabeceras: { "x-firma": "firma-falsa" }, query: {}, cuerpo: valida.cuerpo },
       rechazo: { cabeceras: { "x-firma": firmar(cuerpoDe("pago-no-1")) }, query: {}, cuerpo: cuerpoDe("pago-no-1") },
+      devolucion: { cabeceras: { "x-firma": firmar(cuerpoDe("pago-dev-1")) }, query: {}, cuerpo: cuerpoDe("pago-dev-1") },
     },
+    intentoAbandonado: ABANDONADO,
     pagoInformado: { idExterno: "pago-ok-1", monto: "49000", suscripcionExterna: SUS_EXTERNA },
     pagoPerdido: { idExterno: "pago-perdido-1", monto: "49000", suscripcionExterna: SUS_EXTERNA },
     esperadas: {
@@ -224,6 +233,32 @@ describe("RF-18 · batería de contrato", () => {
     const casos = casosContrato(armarArnes());
     expect(casos.map((c) => c.nombre)).toEqual(NOMBRES);
     for (const c of casos) await expect(c.correr(), c.nombre).resolves.not.toThrow();
+  });
+
+  /** Los casos que rechazan con un adaptador con `defecto`, con su mensaje */
+  async function rechazados(defecto: Defecto) {
+    const fallas: Array<[string, string]> = [];
+    const casos = casosContrato(armarArnes(defecto));
+    expect(casos.map((c) => c.nombre)).toEqual(NOMBRES);
+    for (const c of casos) await c.correr().catch((e: Error) => fallas.push([c.nombre, e.message]));
+    return fallas;
+  }
+
+  it("RF-23 · C9 · la batería exige la devolución", async () => {
+    expect(await rechazados(undefined)).toEqual([]);
+    const fallas = await rechazados("m");
+    expect(fallas.map((f) => f[0])).toEqual([NOMBRES[3]]);
+    expect(fallas[0][1]).toContain("devolución");
+  });
+
+  it("RF-24 · C8 · la batería rechaza actuar sobre un intento abandonado", async () => {
+    expect(await rechazados(undefined)).toEqual([]);
+    // "n": las tres acciones van al intento; "o", "p" y "q": una sola de ellas lo usa además de su petición correcta
+    for (const defecto of ["n", "o", "p", "q"] as const) {
+      const fallas = await rechazados(defecto);
+      expect(fallas.map((f) => f[0]), defecto).toEqual([NOMBRES[4]]);
+      expect(fallas[0][1], defecto).toContain("intento abandonado");
+    }
   });
 
   it("C25 · la batería no entra al código de producción", async () => {
