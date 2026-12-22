@@ -15,7 +15,7 @@ pendiente; el cliente paga en su página) y cobro **manual** se construyen prime
 como requisitos escritos (RF-43, RF-44) que se construyen con una tarea suelta cuando exista la cuenta. La lógica vive en
 módulos nuevos de `capabase_core` (`datos`, `cuentas`, `plataforma`, `cobro`, `avisos`, `tareas`, `bienvenida`) y las
 pantallas comunes en el paquete `@capabase/estructura` (`capa_estructura_sass/`), dibujadas en v0 y montadas por cada
-nicho. Requisitos: Spec v0.2.0 §1.1–§1.10. Diseño, plan por tandas, prompts de v0 y referencias de las APIs de pago:
+nicho. Requisitos: Spec §1.1–§1.10. Diseño, plan por tandas, prompts de v0 y referencias de las APIs de pago:
 `capa_estructura_sass/`.
 
 **Por qué.** El núcleo ya resolvía empresas, roles, equipo, sesiones firmadas, privacidad, Postgres y S3: un kit obligaba
