@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:55:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Vuelta 3 · caso de guarda", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/plantillas/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un test de guarda que «pasa hoy» se valida con una mutación local: invertir la condición y quitarla, correr el caso, revertir y comprobar el árbol limpio con git diff --stat antes de cerrar",
+      "firma": "tests/guarda-validada-con-mutacion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-04", "FA-02"],
+      "evidencia": [
+        { "comando": "(cd capabase_core && pnpm exec vitest run test/archivos-servidos.test.ts) con la condición de capabase.ts:1035 invertida", "extracto": "Tests  1 failed | 10 passed (11)" },
+        { "comando": "git diff --stat (tras revertir)", "extracto": "solo .fabrica/tareas/64/03-construccion.md" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Con un pendiente que pide no cambiar código, la vuelta del constructor es solo de verificación: suite del núcleo, typecheck y base-vigente, sin tocar archivos fuera del informe",
+      "firma": "constructor/vuelta-solo-verificacion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128", "FA-111"],
+      "evidencia": [
+        { "comando": "(cd capabase_core && pnpm exec vitest run)", "extracto": "Tests  826 passed (826)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
