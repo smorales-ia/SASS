@@ -81,13 +81,13 @@ export const TEXTOS_LEGALES: PackLegal = {
     {
       titulo: "Quién más los procesa",
       parrafos: [
-        "El proveedor de hosting donde corre el servicio y, si la lectura automática de documentos está activada, el proveedor que lee el texto de los documentos de cada operación. Ninguno recibe tu contraseña.",
+        "El proveedor de hosting donde corre el servicio y, si la lectura automática de documentos está activada, el proveedor que lee el texto de los documentos de cada operación. También los procesan el proveedor que envía los correos del servicio, el proveedor de pago cuando pagas tu plan y, si entras con Google, Google, que confirma tu identidad. Ninguno recibe tu contraseña.",
       ],
     },
     {
       titulo: "Cuánto tiempo los guardamos",
       parrafos: [
-        "Las operaciones, con sus documentos, se conservan los días que elige el administrador de tu estudio y después se borran.",
+        "Las operaciones, con sus documentos, se conservan los días que elige el administrador de tu estudio y después se borran. Las copias que quedan en la carpeta de entrega se mantienen mientras exista la cuenta.",
         "Los mensajes de contacto se borran a los doce meses. Los cobros y sus facturas se guardan el tiempo que exige la ley tributaria.",
       ],
     },

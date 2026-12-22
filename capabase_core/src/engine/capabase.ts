@@ -46,6 +46,7 @@ import type {
   StoredFile,
   User,
 } from "../types";
+import { ACEPTAR_TERMINOS } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
@@ -159,9 +160,6 @@ const SETTING_LABELS: Record<string, string> = {
 };
 
 /** Resultado de la vuelta de Google en el motor (RF-50): a dónde lleva la pantalla y, si entró, el token de su sesión */
-/** 400 de crear cuenta o aceptar una invitación sin aceptar los términos del pack (RF-55, respuesta RF-55 · P2) */
-export const ACEPTAR_TERMINOS = "Para crear la cuenta debes aceptar los términos y la política de privacidad.";
-
 export type ResultadoGoogle =
   | { tipo: "sesion"; token: string }
   | { tipo: "alta" }

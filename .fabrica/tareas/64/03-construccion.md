@@ -1,5 +1,34 @@
-# Construcción · tarea 64 · bloque 5/7 «página de venta, contacto y textos legales» (RF-53, RF-54, RF-55) · vuelta 2
+# Construcción · tarea 64 · bloque 5/7 «página de venta, contacto y textos legales» (RF-53, RF-54, RF-55) · vuelta 3
 Estado: LISTA
+
+## Vuelta 3 · archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| capa_estructura_sass/src/publico/pagina-precios.tsx | M | `ListaPlanesCargando` pasa a `export` (pendiente 1); no se suma a `publico/index.ts`: es interna del paquete |
+| capa_estructura_sass/src/publico/pagina-venta.tsx | M | importa `ListaPlanesCargando` de `./pagina-precios`; borrada la copia `PlanesCargando` y el import de `TarjetaPlanSkeleton` (pendiente 1) |
+| capabase_core/src/types.ts | M | `export const ACEPTAR_TERMINOS`, única definición, junto a `CODIGO_SESION_INACTIVA` (pendiente 2) |
+| capabase_core/src/engine/capabase.ts | M | importa `ACEPTAR_TERMINOS` de `../types` y borra la suya; el JSDoc de `ResultadoGoogle` queda otra vez sobre su tipo. No la reexporta: nadie la importaba de ahí (`grep -rn ACEPTAR_TERMINOS capabase_core`) ni `server.ts`/`index.ts` la exponían (pendiente 2) |
+| capabase_core/src/client.ts | M | reexporta `ACEPTAR_TERMINOS` de `./types` (pendiente 2) |
+| capa_estructura_sass/src/acceso/casilla-terminos.tsx | M | importa `ACEPTAR_TERMINOS` de `@capabase/core/client` y la reexporta; `acceso/index.ts` y los tres formularios siguen igual (pendiente 2) |
+| capausuario_nicho_juridico/lib/pack.ts | M | `resguardo` · «Tú decides cuánto se guardan» con la frase de la carpeta de entrega, literal del pendiente 3 |
+| capausuario_nicho_juridico/lib/legal.ts | M | «Cuánto tiempo los guardamos» con la frase de la carpeta de entrega (pendiente 3) · «Quién más los procesa» con la frase de correos, pago y Google (pendiente 4), puesta antes de «Ninguno recibe tu contraseña.» para que esa frase cubra a todos |
+| capa_estructura_sass/src/plataforma/lista-contactos.tsx | M | columna «Correo»: `break-all` → `break-words` y `className: "lg:min-w-48"` (solo computador; `tabla-responsiva.tsx` aplica `c.className` a la celda y la tarjeta a 375 px no cambia) (pendiente 5) |
+
+## Vuelta 3 · pendientes del aprobador
+1. [rev-codigo] `PlanesCargando` duplicada → atendido. `grep -n 'PlanesCargando\|TarjetaPlanSkeleton' …/pagina-venta.tsx` → solo `12: import { ListaPlanesCargando }` y `96: <ListaPlanesCargando />`.
+2. [rev-codigo] `ACEPTAR_TERMINOS` dos veces → atendido. `grep -rn 'Para crear la cuenta debes aceptar' capabase_core/src capa_estructura_sass/src` → `capabase_core/src/types.ts:556` y además `capa_estructura_sass/src/acceso/terminos.test.tsx:34` (la constante `ACEPTAR` de la prueba, en el candado: no la toco; en código queda una sola).
+3. [rev-ux] carpeta de entrega → atendido con los dos literales del pendiente. `grep -c 'carpeta de entrega'` → pack.ts 1 · legal.ts 1.
+4. [rev-codigo] quién más procesa → atendido con el literal del pendiente. `grep -n 'envía los correos' …/legal.ts` → una línea (84).
+5. [rev-ui] correo partido → atendido. `grep -c 'break-all' …/lista-contactos.tsx` → 0.
+
+## Vuelta 3 · verificación
+- `pnpm --filter @capabase/core test` → 77 archivos · 946/946 · `capa_estructura_sass` (incluye `src/publico`, `contactos.test.tsx` C19, `terminos.test.tsx`, `paginas.test.tsx`) → 50 · 273/273 · jurídico (incluye `venta.test.ts` C3 y `legal.test.ts` C27) → 12 · 25/25 · genérico → 6 · 14/14.
+- `pnpm typecheck` → los cuatro paquetes sin errores, salida 0.
+- `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/64/01-spec.md` → «SIN PLANTILLAS», salida 0.
+- `node scripts/fabrica/alcance.mjs verificar 64` → CE2 y CE3 OK; CE1 FALLA con la misma lista de la vuelta 2 (`consola-plataforma.tsx`, `integracion-consola.test.ts` y cinco pruebas del núcleo de los bloques 2 y 3). Esta vuelta no suma ningún archivo fuera de §4. Sigue pendiente del director (descarte de `06-aprobacion.json`).
+
+## Vuelta 3 · desvíos
+- Ninguno. Los textos de los pendientes 3 y 4 van literales; la única decisión fue dónde poner la frase del pendiente 4 dentro del párrafo (antes de «Ninguno recibe tu contraseña.»).
 
 ## Vuelta 2 · archivos
 | Ruta | A/M/D | Qué y por qué |

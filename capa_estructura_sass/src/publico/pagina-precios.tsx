@@ -90,7 +90,7 @@ export function PaginaPrecios({
   );
 }
 
-function ListaPlanesCargando() {
+export function ListaPlanesCargando() {
   return (
     <>
       <div role="status" aria-live="polite">

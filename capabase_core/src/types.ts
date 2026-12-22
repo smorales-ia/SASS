@@ -552,6 +552,9 @@ export const PLAZO_INACTIVIDAD_OMISION = 480;
 export const SESION_INACTIVA = "Tu sesión se cerró por inactividad.";
 export const CODIGO_SESION_INACTIVA = "sesion_inactiva";
 
+/** 400 de crear cuenta o aceptar una invitación sin aceptar los términos del pack y error de la casilla sin marcar (RF-55, respuesta RF-55 · P2) */
+export const ACEPTAR_TERMINOS = "Para crear la cuenta debes aceptar los términos y la política de privacidad.";
+
 /** Minutos de inactividad que cierran una sesión según los ajustes de la empresa; sin un valor válido, 480 (RF-52) */
 export function plazoInactividad(settings: Partial<OrgSettings> | null | undefined): number {
   const v = settings?.inactividadMinutos;

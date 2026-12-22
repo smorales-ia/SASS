@@ -31,7 +31,7 @@ const idNombre = (c: Contacto) => `contacto-${c.id}-nombre`;
 export function ListaContactos({ contactos, onMarcar, cargando, error, onReintentar }: ListaContactosProps) {
   const columnas: Columna<Contacto>[] = [
     { id: "nombre", encabezado: "Nombre", principal: true, celda: (c) => <span id={idNombre(c)}>{c.nombre}</span> },
-    { id: "correo", encabezado: "Correo", celda: (c) => <span className="break-all">{c.correo}</span> },
+    { id: "correo", encabezado: "Correo", className: "lg:min-w-48", celda: (c) => <span className="break-words">{c.correo}</span> },
     { id: "empresa", encabezado: "Empresa", celda: (c) => c.empresa },
     { id: "telefono", encabezado: "Teléfono", celda: (c) => <span className="whitespace-nowrap">{c.telefono || "Sin teléfono"}</span> },
     { id: "mensaje", encabezado: "Mensaje", className: "lg:max-w-md", celda: (c) => <span className="whitespace-pre-wrap break-words">{c.mensaje}</span> },

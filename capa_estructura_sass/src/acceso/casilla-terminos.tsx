@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { ACEPTAR_TERMINOS } from "@capabase/core/client";
 
 import { Checkbox } from "../ui/checkbox";
 
-/** Texto del 400 del núcleo y del error de la casilla sin marcar (RF-55, respuesta RF-55 · P2) */
-export const ACEPTAR_TERMINOS = "Para crear la cuenta debes aceptar los términos y la política de privacidad.";
+/** Texto del 400 del núcleo y del error de la casilla sin marcar (RF-55, respuesta RF-55 · P2), del SDK */
+export { ACEPTAR_TERMINOS };
 
 export interface CasillaTerminosProps {
   id: string;

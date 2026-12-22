@@ -9,7 +9,8 @@ import { ListaError } from "../comun/estados-lista";
 import { CabeceraPublica } from "./cabecera-publica";
 import { PiePublico } from "./pie-publico";
 import { PreguntasFrecuentes } from "./preguntas-frecuentes";
-import { TarjetaPlan, TarjetaPlanSkeleton } from "./tarjeta-plan";
+import { ListaPlanesCargando } from "./pagina-precios";
+import { TarjetaPlan } from "./tarjeta-plan";
 
 const HREF_CREAR_CUENTA = "/crear-cuenta";
 const HREF_CONTACTO = "/contacto";
@@ -92,7 +93,7 @@ export function PaginaVenta({
               Planes
             </h2>
             {cargando ? (
-              <PlanesCargando />
+              <ListaPlanesCargando />
             ) : error ? (
               <ListaError titulo="No pudimos mostrar los planes" mensaje={error} onReintentar={onReintentar} />
             ) : (
@@ -153,20 +154,5 @@ function SeccionPasos({ seccion }: { seccion: SeccionVenta }) {
         ))}
       </ol>
     </section>
-  );
-}
-
-function PlanesCargando() {
-  return (
-    <>
-      <div role="status" aria-live="polite">
-        <span className="sr-only">Cargando planes</span>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <TarjetaPlanSkeleton />
-        <TarjetaPlanSkeleton />
-        <TarjetaPlanSkeleton />
-      </div>
-    </>
   );
 }

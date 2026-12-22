@@ -54,6 +54,8 @@ export type * from "./client-types";
 export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } from "./bienvenida/estado";
 /** Plazos, texto y código del cierre por inactividad (RF-52), la misma fuente que usa el servidor */
 export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, SESION_INACTIVA, plazoInactividad } from "./types";
+/** Texto del 400 sin aceptar los términos y del error de la casilla sin marcar (RF-55), la misma fuente que usa el servidor */
+export { ACEPTAR_TERMINOS } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {

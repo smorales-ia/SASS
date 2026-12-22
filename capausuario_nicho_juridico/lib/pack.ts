@@ -344,7 +344,7 @@ export const pack: Pack = {
         titulo: "Tus datos, resguardados",
         items: [
           { titulo: "Cada estudio en su espacio", texto: "Los documentos y los datos de tu estudio nunca se muestran a otro estudio." },
-          { titulo: "Tú decides cuánto se guardan", texto: "El administrador elige por cuántos días se conservan las operaciones; al vencer el plazo se borran." },
+          { titulo: "Tú decides cuánto se guardan", texto: "El administrador elige por cuántos días se conservan las operaciones; al vencer el plazo se borran. Las copias de la carpeta de entrega se mantienen mientras exista la cuenta." },
           { titulo: "Exporta o da de baja cuando quieras", texto: "Descargas todos los datos de tu estudio en un archivo y, si te vas, la baja los borra." },
         ],
       },
