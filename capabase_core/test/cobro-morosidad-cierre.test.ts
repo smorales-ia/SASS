@@ -9,7 +9,7 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } from "../src/server";
 import type { Correo } from "../src/avisos/correo";
-import { cobros } from "../src/cobro/morosidad";
+import { cobros, sincronizarEmpresa } from "../src/cobro/morosidad";
 import type { EventoCobro, ProveedorCobro } from "../src/cobro/proveedor";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
@@ -168,6 +168,35 @@ describe("#63 RF-23 · mora falsa", () => {
     expect(await deEvento(w, "pago_fallido")).toHaveLength(0);
   });
 
+  it("C1 · en un mismo lote de sincronizar, el pago confirmado se aplica antes que un rechazo o una devolución anteriores", async () => {
+    const pago = (w: Mundo) =>
+      ({ tipo: "pago_confirmado", orgId: w.A, idExterno: "cuota-12", monto: "49000", fecha: "2026-12-10", periodo: "2026-12", suscripcionExterna: "pre-1" }) as EventoCobro;
+    const casos: Array<[string, (w: Mundo) => EventoCobro]> = [
+      ["rechazo", (w) => rechazo(w, "cuota-11:rechazado", "2026-12-09")],
+      ["devolución", (w) => devolucion(w, "cuota-11:devuelto", "2026-12-09")],
+    ];
+    for (const [nombre, anterior] of casos) {
+      const w = await mundo();
+      await fijarSub(w, { proveedor: "ensayo", suscripcionExterna: "pre-1" });
+      // el proveedor lista el rechazo o la devolución antes que el pago
+      const lote = [anterior(w), pago(w)];
+      const ids = lote.map((e) => e.idExterno);
+      w.sim.sincronizar.mockResolvedValue(lote);
+      expect(await sincronizarEmpresa(w.app.cobro, (await subDe(w)) as never), nombre).toEqual({ proveedor: "ensayo", nuevos: 2 });
+      expect(w.sim.sincronizar, nombre).toHaveBeenCalledTimes(1);
+      expect(await eventosCobro(w), nombre).toEqual(expect.arrayContaining(ids.map((id) => `ensayo:${id}`)));
+      const sub = await subDe(w);
+      expect(sub.estado, nombre).toBe("activa");
+      expect(Object.keys(sub), nombre).not.toContain("morosaDesde");
+      expect(Object.keys(sub), nombre).not.toContain("motivoMora");
+      expect(await deEvento(w, "pago_recibido"), nombre).not.toHaveLength(0);
+      expect(await deEvento(w, "pago_fallido"), nombre).toHaveLength(0);
+      expect(await deEvento(w, "operador_pago_devuelto"), nombre).toHaveLength(0);
+      // el arreglo que devolvió el proveedor no cambia de orden
+      expect(lote.map((e) => e.idExterno), nombre).toEqual(ids);
+    }
+  });
+
   it("C2 · un rechazo del mismo día o posterior al último pago abre la mora", async () => {
     for (const [id, fecha] of [["cuota-2:rechazado", "2026-12-10"], ["cuota-3:rechazado", "2026-12-14"]]) {
       const w = await mundo();
@@ -324,6 +353,41 @@ describe("#63 RF-23 · cancelación en la pasarela", () => {
       expect(await subDe(w), nombre).toEqual({ ...antes.sub, suscripcionExternaCancelada: "pre-1" });
       expect(await avisosDe(w), nombre).toEqual(antes.avisos);
     }
+  });
+
+  it("C13 · un cobro de la suscripción que la pasarela ya informó cancelada deja la cuenta activa hasta el nuevo fin", async () => {
+    const NUEVO_FIN = "2027-01-15T12:00:00.000Z";
+    const CANCELADA = { ...PAGADA, suscripcionExternaCancelada: "pre-1" };
+    const pago = (w: Mundo, suscripcionExterna?: string) =>
+      ({ tipo: "pago_confirmado", orgId: w.A, idExterno: "cuota-13", monto: "49000", fecha: "2026-12-15", periodo: "2026-12", ...(suscripcionExterna ? { suscripcionExterna } : {}) }) as EventoCobro;
+
+    const conMarca: Array<[string, Reg]> = [
+      ["en mora", { estado: "pago_pendiente", morosaDesde: "2026-12-10T12:00:00.000Z", motivoMora: MOTIVO_TARJETA }],
+      ["suspendida por impago", { estado: "suspendida", suspendidaPor: "impago" }],
+    ];
+    for (const [nombre, cambios] of conMarca) {
+      const w = await mundo();
+      await fijarSub(w, { ...CANCELADA, ...cambios });
+      expect(await aplicar(w, pago(w, "pre-1")), nombre).toBe(1);
+      expect(await subDe(w), nombre).toMatchObject({ estado: "activa", cancelarAlFinal: true, periodoFin: NUEVO_FIN, suscripcionExterna: "pre-1", suscripcionExternaCancelada: "pre-1" });
+    }
+
+    // control: un pago manual no marca la cancelación
+    const manual = await mundo();
+    await fijarSub(manual, { ...CANCELADA, estado: "suspendida", suspendidaPor: "impago" });
+    expect(await (manual.app as any).cobro.aplicar("manual", [pago(manual)])).toBe(1);
+    const subManual = await subDe(manual);
+    expect(subManual).toMatchObject({ estado: "activa", proveedor: "manual", periodoInicio: FIN, periodoFin: "2027-02-10T12:00:00.000Z" });
+    expect(Object.keys(subManual)).not.toContain("cancelarAlFinal");
+
+    // control: el pago de `pre-3` por un intento, con `pre-2` cancelada, tampoco
+    const otra = await mundo();
+    const intento = { proveedor: "ensayo", suscripcionExterna: "pre-3", planId: "inicial", monto: "49000", creado: AHORA };
+    await fijarSub(otra, { ...PAGADA, estado: "suspendida", suspendidaPor: "impago", suscripcionExterna: "pre-2", suscripcionExternaCancelada: "pre-2", intentos: [intento] });
+    expect(await aplicar(otra, pago(otra, "pre-3"))).toBe(1);
+    const subOtra = await subDe(otra);
+    expect(subOtra).toMatchObject({ estado: "activa", periodoFin: NUEVO_FIN, suscripcionExterna: "pre-3", suscripcionExternaCancelada: "pre-2" });
+    expect(Object.keys(subOtra)).not.toContain("cancelarAlFinal");
   });
 
   it("C14 · el cierre no llama al proveedor si la suscripción pagada ya está cancelada", async () => {

@@ -7,6 +7,20 @@
 2. El arnés de Mercado Pago ahora trae `suscripcionExterna: "pre-1"` y lista primero un intento `pending`.
 3. Las pruebas van en `capabase_core/test/` (skill `reglas-proyecto`), no co-ubicadas.
 
+## Vuelta 3 · pendientes del aprobador (dos pruebas de regresión)
+Cubren código que ya existe: salen en verde y su valor se comprobó mutando el código en memoria al transformarlo (sin
+editar ningún archivo de la app). Ambas en `capabase_core/test/cobro-morosidad-cierre.test.ts`.
+
+| Cn | Caso | Falla con (mutación) |
+|---|---|---|
+| RF-23 · C13 | C13 · un cobro de la suscripción que la pasarela ya informó cancelada deja la cuenta activa hasta el nuevo fin | sin el `cancelarAlFinal` de `suscripciones.ts:187`: `en mora: expected {…} to match object { estado: 'activa', … }` |
+| RF-23 · C1 | C1 · en un mismo lote de sincronizar, el pago confirmado se aplica antes que un rechazo o una devolución anteriores | `aplicar(p.id, eventos)`: `rechazo: expected [ …(2) ] to have a length of +0`; `eventos.sort` en el mismo arreglo: orden distinto |
+
+- El mismo comando del bloque (abajo), tras la vuelta 3: 11 archivos, **193 pasados, 0 fallidos**, código 0.
+  `pnpm typecheck`: código 0.
+- En el control del pago manual el nuevo período parte del fin vigente (`FIN`) y termina el 2027-02-10, no un mes
+  desde hoy.
+
 ## Cn → prueba
 Rutas relativas a `capabase_core/test/`.
 
