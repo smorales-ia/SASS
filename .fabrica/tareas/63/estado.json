@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 4/6 «historial y topes de cuerpo»",
-    "desde": "2026-12-22T06:10:04.762Z",
-    "ultima": "2026-12-22T06:10:04.762Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -209,6 +205,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 4/6 «historial y topes de cuerpo»",
       "fecha": "2026-12-22T06:10:04.762Z",
       "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-22T06:11:15.463Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
     }
   ],
   "tanda": {
