@@ -3,80 +3,74 @@
   "issue": 64,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-22T16:30:00Z",
+  "fecha": "2026-12-22T18:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda (respuestas: issue.md), §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y «Respuestas» (línea 21, RF-45 · P1)", "util": "si" },
       { "ruta": ".fabrica/tareas/64/00-recepcion.md", "seccion": "Requisitos, Dudas", "util": "si" },
-      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Cuerpo y notas", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-45, §1.11", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 151-166", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 158-161, 280-411", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "addFiles, fileContent, importFromFolder, lectura con IA", "util": "si" },
-      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "mimeFromName", "util": "si" },
-      { "ruta": "capabase_core/src/readers/index.ts", "seccion": "SUPPORTED_EXTENSIONS", "util": "si" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "parcial" },
-      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
-      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "arnés llamar()", "util": "si" },
-      { "ruta": "capabase_core/test/historial-cobros.test.ts", "seccion": "C4 factura", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4 y §5", "util": "parcial" },
-      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
+      { "ruta": ".fabrica/tareas/64/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "C17 (visor con dos CSP)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-46.md", "seccion": "§6 riesgo con RF-45", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-45, RF-46, §1.11", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 159-160", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 283, 324, 339, 375, 383, 411 (medidas otra vez)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 887 y 1031", "util": "si" },
+      { "ruta": "capabase_core/src/ai/prompts.ts", "seccion": "línea 44 (f.type es tipo de campo)", "util": "parcial" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "textoDe, línea 312", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "seccion": "línea 510 (factura application/pdf)", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "Qué valor de Content-Security-Policy usar en respuestas con archivo sin romper el visor de PDF del navegador",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.11", "docs/brain/INDICE.md", "capabase_core/docs/PRIVACIDAD.md"],
-        "respuesta_hallada_en": "no está en el brain; supuesto S4 de 01-spec-RF-45.md, a confirmar en navegador real (P1)"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_tomada",
-      "resumen": "RF-45 no dice si «solo cinco tipos en línea» vale para las salidas generadas; se aplicó a toda respuesta con archivo (md, html y docx de salidas pasan a descarga).",
+      "resumen": "El responsable aceptó la CSP de archivos (antes S4): pasa a valor fijado en §5; la prueba en navegador real la hace él en dev tras el merge.",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 159, "extracto": "Solo PDF, PNG, JPG, WEBP y texto plano se muestran en línea; todo lo demás se descarga. Toda respuesta con un archivo lleva …" },
-        { "ruta": "capabase_core/src/api/handler.ts", "linea": 409, "extracto": "const inline = url.searchParams.get(\"download\") !== \"1\";" }
-      ],
-      "firma": "spec/rf45-alcance-salidas",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-45"],
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/archivos-servidos.test.ts › C8",
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec pide una CSP «que no deja ejecutar código» en archivos y que el visor siga funcionando, sin fijar el valor; S4 elige uno sin sandbox ni default-src 'none'.",
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 159, "extracto": "una Content-Security-Policy que no deja ejecutar código" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 160, "extracto": "El visor de documentos y el paso a la página de pago siguen funcionando." }
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 21, "extracto": "RF-45 · P1: se acepta S4. La apertura de un PDF en Chrome, Firefox y Safari de teléfono la prueba el responsable en dev después del merge; si no abre, se ajusta solo ese valor." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 159, "extracto": "una Content-Security-Policy que no deja ejecutar código" }
       ],
       "firma": "spec/csp-archivos-visor-pdf",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-45", "RF-46"],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/archivos-servidos.test.ts › C5 (CSP literal, sin sandbox, object-src 'none' ni default-src 'none')",
       "severidad": "media",
-      "confianza": "inferida"
+      "confianza": "medida"
     },
     {
-      "id": "redactor-spec-03",
-      "tipo": "regla_aplicada",
-      "resumen": "RO-99: antes de cambiar cabeceras de archivos se buscaron los tests que miden content-type y content-disposition; ninguno fija files/:archivo ni outputs.",
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "El Grep de RO-99 de la primera spec buscaba un solo formato de cabecera y omitió integracion-cobro.test.ts:510 y aislamiento.test.ts:312; sin distinguir mayúsculas salen todos.",
+      "sintoma": "S6 de la spec anterior listaba 3 tests que miden el tipo de respuestas con archivo; hay 5.",
+      "causa_raiz": "Búsqueda con un patrón ligado a la forma `get(\"content-type\")` y no al nombre de la cabecera sin importar mayúsculas.",
+      "solucion": "Grep -i de content-type|content-disposition en capabase_core/test/ y descartar a mano los que solo arman peticiones JSON.",
+      "prevencion": "Al medir RO-99 sobre cabeceras HTTP, buscar el nombre de la cabecera sin distinguir mayúsculas.",
       "evidencia": [
-        { "comando": "Grep content-type\"\\) capabase_core/test", "extracto": "historial-cobros.test.ts:154, privacidad.test.ts:347, solo-lectura.test.ts:275 (factura y exportación, siguen valiendo)" }
+        { "comando": "Grep -i \"content-type|content-disposition\" capabase_core/test", "extracto": "integracion-cobro.test.ts:510 expect(descarga.headers.get(\"content-type\")).toBe(\"application/pdf\") · aislamiento.test.ts:312 const tipo = res.headers.get(\"content-type\")" }
       ],
       "firma": "tests/cabeceras-archivo-ro99",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RO-99"],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "DF-047: la respuesta que acepta un supuesto también se aplica: el supuesto sale de §6, la pregunta de §7 y los criterios que lo usan citan **Respuesta:**.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-45.md", "extracto": "C2, C5, C8, C9 y C11 llevan «· **Respuesta:** issue.md §Respuestas RF-45 · P1»; §7: Ninguna." }
+      ],
+      "firma": "spec/respuesta-acepta-supuesto",
+      "alcance": "factory",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     }

@@ -3,48 +3,42 @@
   "issue": 64,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-22T17:30:00Z",
+  "fecha": "2026-12-22T18:10:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Respuestas RF-46 · P1 e INT-1 · P1", "util": "si" },
       { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-46", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "C22, §6 choques, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "seccion": "§3, §4, C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-45.md", "seccion": "§3 NO, §6", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-46 y §1.11", "util": "si" },
       { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 151-167", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "parcial" },
       { "ruta": "capausuario_nicho_juridico/next.config.ts", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/next.config.ts", "util": "si" },
       { "ruta": "capausuario_nicho_juridico/montaje.test.ts", "seccion": "C2", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/components/review/source-viewer.tsx", "util": "si" },
       { "ruta": "capabase_core/src/index.ts", "util": "si" },
-      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, revisarGit (líneas 149-241)", "util": "si" }
+      { "ruta": "capabase_core/package.json", "util": "si" },
+      { "ruta": "node_modules/.pnpm/next@15.5.29_@types+node@26.6.10_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/next-config-ts/require-hook.js", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "revisarGit, revisarRecursivo, criteriosCiegos", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "Qué orígenes externos usa la interfaz (para la CSP de RF-46)",
-        "donde_busco": ["docs/brain/INDICE.md", "capa_estructura_sass/01-diseno-construccion.md"],
-        "respuesta_hallada_en": "ninguno: Grep \"https?://\" en capa_estructura_sass/src y capausuario_nicho_juridico/{app,components,lib} sin tests no da resultados; el SDK usa BASE=/api (capabase_core/src/client.ts:57)"
-      },
-      {
-        "pregunta": "Dónde vive el visor de documentos que RF-46 dice que debe seguir funcionando",
-        "donde_busco": ["docs/brain/INDICE.md", "capa_estructura_sass/src"],
-        "respuesta_hallada_en": "capausuario_nicho_juridico/components/review/source-viewer.tsx (fetch al mismo origen y enlace «Abrir original»)"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-46 no define «producción» ni los valores de HSTS y Permissions-Policy; la spec toma NODE_ENV=production y max-age=31536000 sin includeSubDomains.",
+      "tipo": "decision_tomada",
+      "resumen": "Respuesta RF-46 · P1 aplicada: HSTS = max-age=31536000 sin includeSubDomains ni preload (la app vive en un subdominio). Queda fijado en C1.",
       "firma": "spec/rf46-hsts-valores",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 160, "extracto": "y, en producción, `Strict-Transport-Security`" }
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 22, "extracto": "RF-46 · P1: no. HSTS queda sin `includeSubDomains` ni `preload`" }
       ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cabeceras-seguridad.test.ts › C1 compara el valor exacto de Strict-Transport-Security",
       "severidad": "baja",
       "confianza": "medida",
       "reglas_relacionadas": ["RF-46"]
@@ -52,51 +46,35 @@
     {
       "id": "redactor-spec-02",
       "tipo": "leccion",
-      "resumen": "Para probar cabeceras de next.config sin levantar el servidor sirve unstable_getResponseFromNextConfig de next/experimental/testing/server (Next 15.5).",
-      "firma": "tests/next-config-cabeceras",
+      "resumen": "En una tanda, un criterio «el archivo no cambia» (diff vacío) choca con otros bloques que sí lo cambian: se mide el nombre del caso protegido con grep -c -F y la suite en verde.",
+      "firma": "spec/tanda-sin-diff-vacio",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 49, "extracto": "se reescriben para medir por nombre los casos que protegen, sin exigir un `git diff` vacío" },
+        { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "linea": 442, "extracto": "`01-spec-RF-46.md` · C9 exige sin cambios `*montaje.test.ts`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RO-99"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Next 15.5 compila con SWC (require-hook) los .ts que importa next.config.ts, así que puede importar @capabase/core (main = ./src/index.ts); el build (C8) lo confirma.",
+      "firma": "entorno/next-config-importa-ts",
       "alcance": "plataforma:nextjs",
       "evidencia": [
-        { "ruta": "node_modules/.pnpm/next@15.5.29_@babel+core@7.29.13_@types+node@20.19.43_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/experimental/testing/server/config-testing-utils.d.ts", "linea": 26 }
+        { "ruta": "node_modules/.pnpm/next@15.5.29_@types+node@26.6.10_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/next-config-ts/require-hook.js", "linea": 36, "extracto": "const extensions = ['.ts', '.cts', '.mts', '.cjs', '.mjs'];" }
       ],
       "destino_sugerido": "dato_brain",
       "destino_ruta": "docs/brain/reglas/tests.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "test co-ubicado que pasa una URL por unstable_getResponseFromNextConfig y mira response.headers",
+      "propuesta_verificacion": "pnpm build con next.config.ts que importa securityHeaders de @capabase/core termina con código 0",
       "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-03",
-      "tipo": "decision_tomada",
-      "resumen": "La CSP de RF-46 va en una función pura del núcleo usada por los dos next.config.ts; RF-48 y RF-50 agregan sus orígenes sobre la misma función.",
-      "firma": "spec/cabeceras-en-nucleo",
-      "alcance": "proyecto",
-      "evidencia": [
-        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 22, "extracto": "const src = path.join(root, \"capausuario_nicho_generico\");" }
-      ],
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep \"securityHeaders\" en capausuario_nicho_*/next.config.ts",
-      "severidad": "baja",
-      "confianza": "medida",
-      "reglas_relacionadas": ["ADR-002", "RF-46"]
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "leccion",
-      "resumen": "criteriosCiegos revisa cada fragmento entre backticks de un Cn por separado: una mención corta como `git diff` en la línea «Verifica» se rechaza aunque el comando completo, en la línea de arriba, ya traiga ':(exclude).fabrica'. En la prosa de un criterio, «git diff» se nombra sin backticks o con el comando completo.",
-      "firma": "spec/git-diff-suelto-en-backticks",
-      "alcance": "factory",
-      "evidencia": [
-        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 229, "extracto": "for (const [, cmd] of b.texto.matchAll(/`([^`\\n]+)`/g)) {" }
-      ],
-      "destino_sugerido": "skill",
-      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "criteriosCiegos sobre un Cn cuyo Verifica dice «el `git diff` citado» devuelve un hallazgo; sin backticks, ninguno",
-      "severidad": "baja",
-      "confianza": "medida",
-      "reglas_relacionadas": ["FA-137"]
+      "confianza": "inferida"
     }
   ]
 }

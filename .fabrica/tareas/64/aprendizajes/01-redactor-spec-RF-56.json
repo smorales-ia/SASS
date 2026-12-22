@@ -3,34 +3,33 @@
   "issue": 64,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-22T17:30:00Z",
+  "fecha": "2026-12-22T18:10:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
       { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 (168-177), §1.4 RF-10 a RF-12, RF-30 tabla, RF-71", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4 supuestos", "util": "si" },
-      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y Respuestas (RF-56 · P1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-57.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "§2 lo que las hermanas dejan", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 fila RF-56 (175)", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "línea 14 (#66)", "util": "si" },
       { "ruta": "capabase_core/src/plataforma/planes.ts", "util": "si" },
       { "ruta": "capabase_core/src/plataforma/limites.ts", "util": "si" },
-      { "ruta": "capabase_core/src/plataforma/cuenta.ts", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/cuota.ts", "util": "si" },
-      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createJob, deleteJob, process, compare, deleteOrg", "util": "si" },
-      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA", "util": "parcial" },
-      { "ruta": "capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx", "util": "si" },
-      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "util": "si" },
-      { "ruta": "capa_estructura_sass/src/publico/tarjeta-plan.tsx", "util": "si" },
-      { "ruta": ".fabrica/tareas/27/01-spec-RF-37.md", "seccion": "RF-37 · P2 género", "util": "si" }
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Job, JobSummary, JobStatus", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "summary, deleteJob", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/components/app/job-actions.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/package.json", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/informe-final.test.ts", "seccion": "cabecera", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "Qué significa que una operación «ya se procesó» para no devolver el cupo al borrarla",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.12", "capa_estructura_sass/06-plan-cierre-tandas.md §4"],
-        "respuesta_hallada_en": "no está; supuesto S2: tiene startedAt (capabase.ts:1050)"
+        "pregunta": "Cómo sabe la lista de operaciones si una ya se procesó, para mostrar el aviso del cupo",
+        "donde_busco": ["capabase_core/src/types.ts JobSummary", "capabase_core/src/engine/capabase.ts summary()"],
+        "respuesta_hallada_en": "no está: JobSummary no trae startedAt; la spec lo agrega (C18)"
       }
     ]
   },
@@ -53,6 +52,23 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso «Borrarla no devuelve el cupo del mes.» viene de una respuesta del issue, no de la Spec: RF-56 debería traerlo; y en femenino no calza con el genérico («documento»), que queda sin cambio (S7)",
+      "firma": "spec/rf56-aviso-cupo-al-borrar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-56", "RN-06", "ADR-045"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 33, "extracto": "RF-56 · P1: sí, solo si la operación ya se procesó. El diálogo agrega «Borrarla no devuelve el cupo del mes.»." },
+        { "ruta": "capausuario_nicho_generico/lib/pack.ts", "linea": 14, "extracto": "jobNoun: { singular: \"documento\", plural: \"documentos\" }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/lib/borrar-operacion.test.ts › C19",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
       "resumen": "La franja de cuota dice «trabajos nuevos»: con el sustantivo del pack el adjetivo choca en género; la spec la cambia a «más {plural}» siguiendo RF-37 · P2",
       "firma": "spec/rf56-genero-franja-cuota",
       "alcance": "proyecto",
@@ -67,7 +83,23 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-03",
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El nicho jurídico no tiene entorno de pruebas de pantallas (sin jsdom ni Testing Library): un texto de su interfaz se prueba sacándolo a una función pura de lib/ y un grep sobre la página",
+      "firma": "tests/juridico-sin-pruebas-de-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/package.json", "extracto": "devDependencies sin jsdom ni @testing-library; ningún *.test.tsx en el nicho (Glob)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Glob capausuario_nicho_juridico/**/*.test.tsx sin resultados",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
       "tipo": "leccion",
       "resumen": "Cambiar la semilla del catálogo rompe unas 25 pruebas del núcleo que usan el plan sembrado «inicial» o sus límites; RO-99 obliga a listarlas en §4",
       "firma": "tests/semilla-de-planes-y-pruebas-viejas",

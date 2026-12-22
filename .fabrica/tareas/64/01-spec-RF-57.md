@@ -3,13 +3,14 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #64 (tanda, bloque 4 de 7)
+- **Vuelta de respuestas:** reescrita entera con `issue.md` §Respuestas (RF-57 · P1 y P2, 22-dic-2026).
 
 ## 1. Objetivo
 `precioMensual` de cada plan pasa a ser un precio neto. Las pantallas lo muestran con «+ IVA», el diálogo de
 contratar muestra neto, IVA y total, y al proveedor de cobro se le pide el total (neto + `CAPABASE_IVA` %, 19 por
-omisión, redondeado al peso con aritmética decimal del núcleo). Cada cobro guarda su neto y su IVA junto al total.
-Afecta al admin de la empresa (pantalla Plan), al operador (consola) y a la batería de contrato de las pasarelas de
-todos los nichos.
+omisión, redondeado al peso con aritmética decimal del núcleo). Cada cobro guarda su neto y su IVA junto al total, y la
+consola propone el total con IVA al registrar un pago manual. Afecta al admin de la empresa (pantalla Plan), al operador
+(consola) y a la batería de contrato de las pasarelas de todos los nichos.
 
 ## 2. Contexto (fuentes)
 - Spec §1.12 · **RF-57** (fila de la tabla; el mapa no la marca con ⚠): `precioMensual` neto; «{precio} + IVA»; al
@@ -27,7 +28,10 @@ todos los nichos.
 - `capa_estructura_sass/06-plan-cierre-tandas.md` §4: «Precio · neto en la consola; se cobra con IVA».
 - Issue #64, Notas (`issue.md:16`): supuesto más simple escrito en la spec; «Mercado Pago: el monto cobrado cambia por el
   IVA; amplía la batería de contrato»; sin precios reales (los montos de abajo son inventados).
-- Código medido (FA-48, 22-dic-2026):
+- **Respuestas** (`issue.md` §Respuestas, líneas 34–35):
+  - RF-57 · P1: se acepta el desglose desde el total pagado con la tasa vigente (antes S3) → C3, C10, C11.
+  - RF-57 · P2: la consola propone el total con IVA al registrar un pago manual y el operador lo puede cambiar → C22–C24.
+- Código medido (FA-48, 22-dic-2026, de nuevo en esta vuelta):
   - `capabase_core/src/cobro/mercadopago.ts:241` y `:260`: `iniciar` y `cambiarPlan` mandan `montoJson(plan.precioMensual)`
     (el neto); no hay IVA en ninguna parte del núcleo (Grep `IVA` en `capabase_core/src`: sin resultados).
   - `capabase_core/src/cobro/contratar.ts:54`: el intento se anota con `monto: plan.precioMensual`.
@@ -35,15 +39,28 @@ todos los nichos.
     `precioMensual` del plan, y `plataforma/suscripciones.ts:153-156` lo compara con el monto pagado para pasar a
     `planProximo`.
   - `capabase_core/src/plataforma/cobros.ts:75` (`registrarPago`): cobro manual solo con `monto`.
-  - `capabase_core/src/plataforma/planes.ts:51-54` (`planesVisibles`, `GET plans`): entrega solo los 7 campos del plan.
+  - `capabase_core/src/plataforma/planes.ts:38-54` (`planPublico`, `planesVisibles`, `GET plans`): solo los 7 campos del plan.
+  - `capabase_core/src/plataforma/consola.ts:104` (`detalle`, `GET plataforma/orgs/:id`): `plan` sale de `planPorId`, con
+    los mismos 7 campos. `capa_estructura_sass/src/plataforma/controlador.ts:138,154`: la consola relee ese detalle tras
+    cada acción.
+  - `capa_estructura_sass/src/plataforma/detalle-empresa.tsx:66-69` (`pagoInicial`): el campo «Monto en CLP» del diálogo
+    «Registrar pago manual» parte con `plan?.precioMensual` (el neto); `:161` lo valida con `/^0*[1-9]\d*$/`; `:385-392` el
+    campo es editable.
   - `capabase_core/src/util/chile.ts`: hay `sumDecimals` y `equalDecimals` (BigInt), no hay multiplicación ni redondeo.
   - `capabase_core/src/cobro/contrato.test-kit.ts`: seis casos; `PeticionCobro` solo con método y URL, sin monto.
-  - Pantallas: `capa_estructura_sass/src/publico/tarjeta-plan.tsx:35` ya muestra «+ IVA» (RF-42); no lo muestran
-    `componentes/plan/selector-de-planes.tsx:127`, `plan-actual.tsx:76`, `dialogo-cambiar-plan.tsx:35`,
-    `dialogo-contratar.tsx:166-169` («Monto mensual»), `plataforma/lista-planes.tsx:59` y `:143`, ni
-    `plataforma/detalle-empresa.tsx:229` y `:343`.
-  - `capa_estructura_sass/01-diseno-construccion.md` §15 no tiene `CAPABASE_IVA`.
-- Specs hermanas: RF-56 (mismo bloque 4) aún no tiene spec; Grep `→ #64` en `.fabrica/tareas/`: nada deja algo a RF-57.
+  - Pantallas: `capa_estructura_sass/src/publico/tarjeta-plan.tsx:35` ya muestra «+ IVA» (RF-42; la prueba
+    `publico/precios.test.tsx:134,149` lo fija); no lo muestran `componentes/plan/selector-de-planes.tsx:127`,
+    `plan-actual.tsx:76`, `dialogo-cambiar-plan.tsx:35`, `dialogo-contratar.tsx:166-169` («Monto mensual»),
+    `plataforma/lista-planes.tsx:59` y `:143`, ni `plataforma/detalle-empresa.tsx:229` y `:343`.
+  - `capa_estructura_sass/01-diseno-construccion.md` §15 no tiene `CAPABASE_IVA` (Grep: 0 apariciones).
+- Specs hermanas:
+  - `01-spec-RF-56.md` (mismo bloque 4): cambia la semilla de `planes.ts` y la unidad («operaciones») en
+    `selector-de-planes.tsx`, `dialogo-contratar.tsx`, `dialogo-cambiar-plan.tsx`, `tarjeta-plan.tsx`, `detalle-empresa.tsx`
+    y `lista-planes.tsx`; deja a esta el precio neto, «+ IVA» y el total (su §3 NO). El constructor junta los dos cambios.
+  - `01-spec-RF-53.md` §3 NO: «ni el texto "+ IVA" o el precio (→ #64 RF-57, bloque 4 · Spec §1.12): `TarjetaPlan` no se toca
+    aquí» → entra al SÍ de esta (C25: ya cumple, se fija con una prueba).
+  - `01-spec-INT-1.md` C19 une RF-56 · C1 con RF-57 · C5, C6 y C8: esos números no cambian en esta vuelta.
+  - Grep `→ #64` en `.fabrica/tareas/`: ninguna otra línea deja algo a RF-57.
 
 ## 3. Alcance
 **SÍ**
@@ -51,29 +68,38 @@ todos los nichos.
   neto, y neto e IVA desde un total; montos en texto canónico, redondeo al peso con aritmética decimal (sin `Number`).
 - `GET plans` entrega en cada plan `precioIva` y `precioTotal` (texto canónico; `""` si el plan no tiene precio), sin
   guardarlos en la colección `planes`.
+- `GET plataforma/orgs/:id` entrega su `plan` con `precioIva` y `precioTotal` (mismas reglas), sin guardarlos.
 - Mercado Pago pide el total: `POST /preapproval` al contratar y `PUT /preapproval/{id}` al cambiar de plan llevan el
   total en `auto_recurring.transaction_amount`.
 - El intento de cobro se anota con el total, y una renovación pasa a `planProximo` cuando se cobra el total de ese plan.
-- Cada cobro nuevo (de pasarela y manual de la consola) guarda `neto` e `iva`; `monto` sigue siendo el total pagado.
+- Cada cobro nuevo (de pasarela y manual de la consola) guarda `neto` e `iva`; `monto` sigue siendo el total pagado. El
+  desglose sale siempre del total pagado con la tasa vigente: `neto` = total × 100 / (100 + tasa) redondeado al peso,
+  `iva` = total − `neto` (Respuesta RF-57 · P1).
 - Una suscripción vigente que sigue cobrando su monto anterior se renueva sin que nada le pida otro monto al proveedor.
 - La batería de contrato de RF-18 exige, en sus casos de contratar y de cambiar, que el adaptador pida el total con IVA
   (siguen siendo seis casos con los mismos nombres); el arnés de Mercado Pago la pasa.
 - Pantalla Plan: «+ IVA» junto a cada precio (selector de planes, plan actual, diálogo de cambiar plan); el diálogo de
   contratar muestra neto, IVA y total.
 - Consola: «+ IVA» junto al precio en la lista de planes, en su ayuda de precio y en el detalle de empresa.
+- Consola, «Registrar pago manual»: el campo «Monto en CLP» parte con el `precioTotal` del plan de la empresa (el total
+  con IVA) y el operador lo puede cambiar antes de registrar (Respuesta RF-57 · P2).
+- `/precios` y la portada de venta (`TarjetaPlan`) siguen mostrando «{precio} + IVA»: ya lo hacen y esta RF no cambia
+  `tarjeta-plan.tsx`; se fija con una prueba (lo deja aquí `01-spec-RF-53.md` §3 NO).
 - `CAPABASE_IVA` anotada en `capa_estructura_sass/01-diseno-construccion.md` §15.
 
 **NO**
-- La semilla de planes y el cambio de «trabajos» a «operaciones» en los textos (RF-56, bloque 4 de esta misma tanda #64 ·
-  Spec §1.12).
-- `/precios` (`tarjeta-plan.tsx`): ya muestra «+ IVA» y no se toca.
+- La semilla de planes y el cambio de «trabajos» a «operaciones» en los textos, también en `tarjeta-plan.tsx`
+  (→ #64 RF-56, bloque 4 · Spec §1.12; está en el SÍ de `01-spec-RF-56.md`).
 - `GET account` (`plan`, `planProximo`), `GET plataforma/plans`, `GET account/payments` y el historial de cobros: no ganan
   campos ni cambian textos; el historial sigue mostrando `monto` (lo pagado).
-- El monto que propone la consola al registrar un pago manual (`detalle-empresa.tsx:68`, hoy el neto del plan): no cambia (P2).
+- El rótulo «Monto en CLP», su ayuda y su validación en el pago manual: no cambian; la pantalla no calcula el total (lo
+  entrega el servidor).
 - «Ingreso mensual recurrente» de la consola (suma de netos): no cambia.
 - Pedirle a Mercado Pago que cambie el monto de las suscripciones vigentes, migrar cobros viejos o completar su
   desglose: no se hace.
-- Cambiar la firma de `ProveedorCobro` (`iniciar`, `cambiarPlan`), el adaptador `manual`, Flow o Lemon Squeezy (tanda 5 · #67).
+- Cambiar la firma de `ProveedorCobro` (`iniciar`, `cambiarPlan`), el adaptador `manual`, Flow o Lemon Squeezy (tanda 5 ·
+  #67 · `capa_estructura_sass/06-plan-cierre-tandas.md` §1 y §4; esa tanda aún no tiene carpeta ni spec, y nada de eso lo
+  pide RF-57).
 - Entradas nuevas en `POR_CONFIRMAR_MP`, rutas nuevas, `capabase_core/src/api/**`, `app/api/[...path]/route.ts`,
   dependencias nuevas y la carpeta `capa_estructura_sass/v0/`.
 
@@ -88,16 +114,17 @@ todos los nichos.
 | `capabase_core/src/cobro/contrato.test-kit.ts` | modificar | `PeticionCobro.monto?`; los casos «contratar redirige» y «cambiar, cancelar y reanudar llaman al proveedor» exigen el total con IVA |
 | `capabase_core/src/plataforma/cobros.ts` | modificar | `registrarPago` guarda `neto` e `iva` |
 | `capabase_core/src/plataforma/planes.ts` | modificar | `planesVisibles` agrega `precioIva` y `precioTotal` a la respuesta, sin escribirlos en `planes` |
+| `capabase_core/src/plataforma/consola.ts` | modificar | `detalle`: el `plan` de la respuesta agrega `precioIva` y `precioTotal` |
 | `capabase_core/src/types.ts` | modificar | `Cobro.neto?`, `Cobro.iva?`; `Plan.precioIva?`, `Plan.precioTotal?` (solo en respuestas) |
-| `capabase_core/src/client.ts` | modificar | solo si el tipo de `plans()` necesita cambiar |
+| `capabase_core/src/client.ts` | modificar | solo si el tipo de `plans()` o de `org()` necesita cambiar |
 | `capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx` | modificar | «+ IVA» junto al precio |
 | `capa_estructura_sass/src/componentes/plan/plan-actual.tsx` | modificar | «+ IVA» junto al precio |
 | `capa_estructura_sass/src/componentes/plan/dialogo-cambiar-plan.tsx` | modificar | «{precio} + IVA al mes» |
 | `capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx` | modificar | filas «Neto mensual», «IVA» y «Total mensual» en vez de «Monto mensual» |
 | `capa_estructura_sass/src/plataforma/lista-planes.tsx` | modificar | celda y ayuda de precio con «+ IVA» |
-| `capa_estructura_sass/src/plataforma/detalle-empresa.tsx` | modificar | línea «Plan» y opciones de «Nuevo plan» con «+ IVA» |
+| `capa_estructura_sass/src/plataforma/detalle-empresa.tsx` | modificar | línea «Plan» y opciones de «Nuevo plan» con «+ IVA»; `pagoInicial` parte con `plan.precioTotal` |
 | `capa_estructura_sass/01-diseno-construccion.md` | modificar | §15: fila de `CAPABASE_IVA` |
-| `capabase_core/test/iva.test.ts` | crear | C1–C3, C5–C11 |
+| `capabase_core/test/iva.test.ts` | crear | C1–C3, C5–C11, C22 |
 | `capabase_core/test/cobro-contrato.test.ts` | modificar | arnés de ensayo: anota el monto de cada petición, defectos «pide el neto» en contratar y en cambiar; C12 |
 | `capabase_core/test/cobro-mercadopago.test.ts` | modificar | arnés: anota `transaction_amount` como `monto`; C13; montos esperados viejos (`transaction_amount` 29900 y 49900) pasan a su total |
 | `capabase_core/test/cobro-cambios.test.ts` | modificar | solo los montos esperados que pasan del neto al total (línea 295 y cuotas de la línea 513) |
@@ -108,16 +135,17 @@ todos los nichos.
 | `capabase_core/test/planes.test.ts` | modificar | C5: la lista de claves de `GET plans` suma `precioIva` y `precioTotal` |
 | `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` | modificar | C8: «Monto mensual» pasa a las tres filas; los planes simulados traen `precioIva` y `precioTotal` |
 | `capa_estructura_sass/src/plataforma/empresas.test.tsx` | modificar | C29: «Profesional · $49.000 + IVA al mes» |
-| `capa_estructura_sass/src/componentes/plan/precio-iva.test.tsx` | crear | C14–C18 |
-| `capa_estructura_sass/src/plataforma/precio-iva.test.tsx` | crear | C19–C20 |
+| `capa_estructura_sass/src/componentes/plan/precio-iva.test.tsx` | crear | C14–C18, C25 |
+| `capa_estructura_sass/src/plataforma/precio-iva.test.tsx` | crear | C19, C20, C23, C24 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 64`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio** (montos inventados; `CAPABASE_IVA` sin valor salvo que el criterio diga otra cosa, con `vi.stubEnv`;
-sin mutación nueva en pantalla: la Regla D del botón «Continuar al pago» / «Preparando el pago…» no cambia):
+**Del cambio** (montos inventados; `CAPABASE_IVA` sin valor salvo que el criterio diga otra cosa, con `vi.stubEnv`. La
+única mutación en pantalla que toca esta RF es «Registrar pago manual» (C24), con su Regla D de siempre; la de
+«Continuar al pago» / «Preparando el pago…» no cambia):
 - **C1** · Dado `CAPABASE_IVA` sin valor · Cuando se llama `conIva("49000")`, `conIva("12350")` y `conIva("10001")` ·
   Entonces devuelven `{ neto: "49000", iva: "9310", total: "58310" }`, `{ neto: "12350", iva: "2347", total: "14697" }`
   (2346,5 sube) y `{ neto: "10001", iva: "1900", total: "11901" }` (1900,19 baja), todos como texto
@@ -129,6 +157,7 @@ sin mutación nueva en pantalla: la Regla D del botón «Continuar al pago» / �
 - **C3** · Dado `CAPABASE_IVA` sin valor · Cuando se llama `desgloseDeTotal("58310")`, `desgloseDeTotal("14697")` y
   `desgloseDeTotal("49000")` · Entonces devuelven `{ neto: "49000", iva: "9310", total: "58310" }`,
   `{ neto: "12350", iva: "2347", total: "14697" }` y `{ neto: "41176", iva: "7824", total: "49000" }`
+  · **Respuesta:** issue.md §Respuestas RF-57 · P1
   · **Verifica:** `capabase_core/test/iva.test.ts` › «C3 · neto e IVA desde un total»
 - **C4** · Dado la rama terminada · Cuando se corre `grep -nE 'Number\(|parseFloat|parseInt|toFixed|Math\.' capabase_core/src/cobro/iva.ts`
   · Entonces no imprime nada (los montos no pasan por punto flotante: RN-05; es un `grep` porque mide el código, no un
@@ -158,11 +187,16 @@ sin mutación nueva en pantalla: la Regla D del botón «Continuar al pago» / �
 - **C10** · Dado una cuenta `activa` con `suscripcionExterna: "pre-1"` contratada antes de este cambio (intento `pre-1`
   con `monto: "49000"` y `pagado: true`), sin `planProximo` · Cuando se aplica un pago confirmado de `pre-1` por `"49000"`
   · Entonces la cuenta queda `activa` con un período nuevo y el mismo `planId`, el cobro guardado tiene `monto: "49000"`,
-  `neto: "41176"` e `iva: "7824"`, y el `fetch` simulado no recibió ningún `PUT` (la suscripción vigente conserva su monto)
+  `neto: "41176"` e `iva: "7824"` (desglose desde el total con la tasa vigente), y el `fetch` simulado no recibió ningún
+  `PUT` (la suscripción vigente conserva su monto)
+  · **Respuesta:** issue.md §Respuestas RF-57 · P1
   · **Verifica:** `capabase_core/test/iva.test.ts` › «C10 · una suscripción vigente conserva su monto»
 - **C11** · Dado un operador con sesión en la consola y una empresa con suscripción · Cuando llama
-  `POST /api/plataforma/orgs/:id/payments` con un cuerpo válido de pago manual y `monto: "58310"` · Entonces responde 201
-  y el cobro guardado tiene `monto: "58310"`, `neto: "49000"` e `iva: "9310"`
+  `POST /api/plataforma/orgs/:id/payments` con un cuerpo válido de pago manual y `monto: "58310"`, y en otra empresa igual
+  con `monto: "50000"` · Entonces las dos responden 201; el primer cobro guardado tiene `monto: "58310"`, `neto: "49000"` e
+  `iva: "9310"`, y el segundo `monto: "50000"`, `neto: "42017"` e `iva: "7983"` (desglose desde el total con la tasa
+  vigente, aunque no salga de un precio con IVA)
+  · **Respuesta:** issue.md §Respuestas RF-57 · P1
   · **Verifica:** `capabase_core/test/iva.test.ts` › «C11 · el pago manual guarda neto e IVA»
 - **C12** · Dado el arnés de ensayo de `cobro-contrato.test.ts` (plan `precioMensual: "49000"`) con un adaptador cuyo
   `iniciar` pide `"49000"`, y otro cuyo `cambiarPlan` pide `"49000"` · Cuando se corren los casos «contratar redirige» y
@@ -203,16 +237,48 @@ sin mutación nueva en pantalla: la Regla D del botón «Continuar al pago» / �
 - **C21** · Dado la rama terminada · Cuando se corre `grep -c -F 'CAPABASE_IVA' capa_estructura_sass/01-diseno-construccion.md`
   · Entonces imprime un número ≥ 1 (hoy imprime 0; es un `.md`, por eso un `grep`)
   · **Verifica:** el comando y su salida.
+- **C22** · Dado un operador con sesión, una empresa `A` en el plan `profesional` (`precioMensual: "49000"`) y una empresa
+  `B` en el plan `inicial` (`precioMensual: ""`) · Cuando el operador llama `GET /api/plataforma/orgs/:id` de `A` y de `B` ·
+  Entonces la de `A` responde 200 con `plan.precioMensual: "49000"`, `plan.precioIva: "9310"` y `plan.precioTotal: "58310"`;
+  la de `B`, `plan.precioIva: ""` y `plan.precioTotal: ""`; y los registros de `store.collection("planes")` no tienen las
+  claves `precioIva` ni `precioTotal`
+  · **Respuesta:** issue.md §Respuestas RF-57 · P2
+  · **Verifica:** `capabase_core/test/iva.test.ts` › «C22 · el detalle de la consola entrega el total del plan»
+- **C23** · Dado `DetalleEmpresa` de una empresa activa con `plan` Profesional (`precioMensual: "49000"`,
+  `precioIva: "9310"`, `precioTotal: "58310"`) · Cuando se abre la acción «Registrar pago manual» · Entonces el campo
+  «Monto en CLP» vale `"58310"` y su ayuda dice «$58.310». Con un `plan` con `precioMensual: "49000"` sin `precioTotal`, con
+  un plan con `precioTotal: ""` o con `plan: null`, el campo abre vacío (`""`, nunca `"49000"` ni un total calculado en la
+  pantalla) y el botón «Registrar pago» está deshabilitado
+  · **Respuesta:** issue.md §Respuestas RF-57 · P2
+  · **Verifica:** `capa_estructura_sass/src/plataforma/precio-iva.test.tsx` › «C23 · el pago manual propone el total con IVA»
+- **C24** · Dado el diálogo de C23 abierto con «Monto en CLP» en `"58310"` y `onRegistrarPago` que no resuelve hasta que
+  la prueba lo decide · Cuando el operador borra el monto, escribe `60000`, escribe el motivo «Pago recibido» y hace clic en
+  «Registrar pago» · Entonces `onRegistrarPago` se llama una vez con `monto: "60000"` y `motivo: "Pago recibido"`; mientras
+  no resuelve, el botón dice «Registrando…», está deshabilitado y un segundo clic no hace otra llamada; si rechaza con
+  `Error("Revisa el pago")`, el diálogo sigue abierto, muestra «Revisa el pago» en un `role="alert"` y el botón vuelve a
+  «Registrar pago» habilitado (Regla D)
+  · **Respuesta:** issue.md §Respuestas RF-57 · P2
+  · **Verifica:** `capa_estructura_sass/src/plataforma/precio-iva.test.tsx` › «C24 · el operador cambia el monto propuesto»
+- **C25** · Dado `TarjetaPlan` con un plan de `precioMensual: "49000"` y otro con `precioMensual: ""` · Cuando se
+  renderiza cada uno · Entonces el primero muestra «$49.000» seguido de un elemento con el texto exacto «+ IVA», y el
+  segundo muestra «A convenir» sin «+ IVA» (es la tarjeta de `/precios` y de la portada de venta; `tarjeta-plan.tsx` no
+  cambia por esta RF)
+  · **Verifica:** `capa_estructura_sass/src/componentes/plan/precio-iva.test.tsx` › «C25 · la tarjeta pública sigue con + IVA»
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** escribe en las colecciones por empresa `cobros` (dos campos nuevos en cobros nuevos) y
   `suscripciones` (el `monto` de los intentos nuevos); nada al orquestador. Con `CAPABASE_COBRO=mercadopago` y
   credenciales reales, **cada contratación y cada cambio de plan nuevos cobran un 19 % más**: un cobro hecho no se deshace
-  desde el repo. Dev no tiene datos reales (skill `stack-app`, ADR-048) y los precios siguen sin decidir.
+  desde el repo. El pago manual propuesto también sube un 19 % (C23): el operador lo revisa antes de registrar. Dev no
+  tiene datos reales (skill `stack-app`, ADR-048) y los precios siguen sin decidir.
 - **Riesgo de pruebas (RO-99):** con 19 % por omisión, las pruebas viejas que esperan el neto en `transaction_amount` o
   que pagan el neto para calzar con un intento o un plan próximo cambian de resultado. Están en §4 con «solo los montos
   esperados»: ajustarlas es parte de la etapa 2 (probador), nunca cambiar lo que miden. Si cae otra no listada, el
-  constructor lo avisa como pendiente.
+  constructor lo avisa como pendiente. `empresas.test.tsx` › «C32 · formularios de las acciones» sigue en verde sin cambio:
+  su plan simulado no trae `precioTotal`, el campo abre vacío y la prueba escribe `49000`.
+- **Mismo bloque que RF-56:** `planes.ts`, `selector-de-planes.tsx`, `dialogo-contratar.tsx`, `dialogo-cambiar-plan.tsx`,
+  `detalle-empresa.tsx`, `lista-planes.tsx`, `planes.test.ts` y `empresas.test.tsx` los cambian las dos RF; el constructor
+  junta los dos cambios en el mismo archivo.
 - **Nivel esperado: alto** — `capabase_core/src/cobro/**` y `capabase_core/src/plataforma/**` son alto en
   `riesgo.reglas_proyecto` de `factory.config.json`. Nada lo baja; tocar `capabase_core/src/api/**` o `package.json`
   (fuera de alcance) lo dejaría igual.
@@ -222,26 +288,24 @@ sin mutación nueva en pantalla: la Regla D del botón «Continuar al pago» / �
   · `issue.md:16`.
 - **S2** · Redondeo al peso: medio peso o más sube. El total es `neto + iva`, con `iva` = neto × tasa / 100 redondeado ·
   Fuente: RF-57 («redondeado al peso») · `issue.md:16`.
-- **S3** · El cobro guarda `monto` (el total pagado, como hoy), `neto` e `iva`, con `neto + iva = monto`. El desglose sale
-  del total pagado con la tasa vigente (`neto` = total × 100 / (100 + tasa) redondeado); para un total calculado con la
-  misma tasa devuelve el neto exacto (C3). Vale igual para la pasarela y para el pago manual · Fuente: RF-57 · `issue.md:16`.
-- **S4** · El operador registra en la consola el total que recibió (el campo «Monto en CLP» no cambia) · Fuente: RF-20 ·
-  RF-16.
-- **S5** · «Las pantallas» son todas las que muestran `precioMensual`: pantalla Plan, `/precios` (ya cumple) y consola.
-  El IVA y el total los calcula el servidor; la pantalla nunca hace aritmética de montos · Fuente: RF-57 · `CLAUDE.md`
-  (montos con precisión decimal) · ADR-010.
-- **S6** · El adaptador de Mercado Pago calcula el total con `conIva` sin cambiar la firma de `ProveedorCobro` (cambiarla
+- **S3** · «Las pantallas» son todas las que muestran `precioMensual`: pantalla Plan, `/precios` y la portada (ya cumplen)
+  y consola. El IVA y el total los calcula el servidor; la pantalla nunca hace aritmética de montos · Fuente: RF-57 ·
+  `CLAUDE.md` (montos con precisión decimal) · ADR-010.
+- **S4** · El adaptador de Mercado Pago calcula el total con `conIva` sin cambiar la firma de `ProveedorCobro` (cambiarla
   rompería unas 45 llamadas de pruebas viejas) · Fuente: Grep `iniciar(|cambiarPlan(` en `capabase_core`.
-- **S7** · `POR_CONFIRMAR_MP` no gana entradas: Mercado Pago cobra el `transaction_amount` entero en CLP; lo que se compruebe
+- **S5** · `POR_CONFIRMAR_MP` no gana entradas: Mercado Pago cobra el `transaction_amount` entero en CLP; lo que se compruebe
   con la cuenta real lo anota el responsable en la etapa C del plan de cierre · Fuente: RF-21 · `06-plan-cierre-tandas.md` §5.
+- **S6** · El total que propone la consola sale del `plan` de `GET plataforma/orgs/:id` (el plan vigente de la empresa,
+  `datos.plan`, como hoy el neto), no de `GET plataforma/plans` ni del `planProximo` · Fuente: `detalle-empresa.tsx:66-69,146`
+  · `consola.ts:104` · Respuesta RF-57 · P2 («la consola propone el total con IVA, que es lo que la empresa debe pagar»).
 
 ## 7. Preguntas abiertas
-- P1 · ¿El desglose de un cobro que no sale de un precio con IVA (suscripción vigente que paga su monto anterior, pago
-  manual de cualquier monto) se calcula desde el total con la tasa vigente (S3), o queda con IVA 0? · **Bloquea:** no ·
-  **Se resuelve con:** Spec §1.12 RF-57 (no lo dice).
-- P2 · ¿El monto que propone la consola al registrar un pago manual pasa del neto al total con IVA? Hoy propone el neto y
-  queda igual · **Bloquea:** no · **Se resuelve con:** Spec §1.6 RF-20 y §1.9 RF-41 (no lo dicen).
+Ninguna. Las dos de la vuelta anterior (P1 desglose, P2 monto propuesto) las contestó `issue.md` §Respuestas y están
+aplicadas en C3, C10, C11 y C22–C24.
 
 ## 8. Fuera de la Spec
 - La ampliación de la batería de contrato la pide el issue (`issue.md:16`), no RF-18. Entra al alcance porque solo
   comprueba en las pasarelas lo que RF-57 ya exige («al proveedor de cobro se le pide el total»), sin agregar casos.
+- Que la consola proponga el total con IVA en el pago manual no lo dice RF-20 ni RF-41: entra por la Respuesta RF-57 · P2
+  de `issue.md`. Conviene que la Spec lo recoja en RF-57 o RF-41 en su próxima versión (no se toca aquí).
+- El desglose desde el total con la tasa vigente (Respuesta RF-57 · P1) tampoco está en la Spec; misma nota.
