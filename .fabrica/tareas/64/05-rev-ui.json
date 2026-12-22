@@ -1,13 +1,13 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capa_estructura_sass/src/plataforma/lista-contactos.tsx",
       "linea": 34,
-      "detalle": "RF-54 · C19: en computador el correo se puede partir a mitad de palabra. La tabla tiene 8 columnas; el correo lleva break-all (ancho mínimo de una letra) y «Mensaje» (hasta 4000 caracteres) se queda con casi todo el ancho libre. A 1280 px, con la barra lateral de 240 px, la columna Correo queda en unos 70 px y una dirección corriente sale en 3 líneas. Es el dato con el que el operador responde. Estimado desde las clases; no hay fotos.",
-      "sugerencia": "Darle a la columna un ancho mínimo (p. ej. className \"lg:min-w-48\" en la columna correo, o break-words en vez de break-all) y, si aun así no cabe, juntar correo y teléfono bajo el nombre o la empresa para quitar columnas."
+      "detalle": "El pendiente del correo quedó atendido (sin break-all, con lg:min-w-48). Como contrapartida, con 8 columnas los anchos mínimos estimados a 1280 px (contenido útil cercano a 976 px) pueden pasar el ancho, y la columna de «Marcar respondido» quedaría tras el desplazamiento horizontal de la propia tabla (lg:overflow-x-auto; la página no se mueve). Estimado desde las clases; no hay fotos.",
+      "sugerencia": "Confirmarlo en las capturas; si ocurre, juntar correo y teléfono bajo el nombre para quitar columnas."
     },
     {
       "severidad": "baja",
