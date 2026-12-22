@@ -2,8 +2,8 @@
   "id": "63",
   "titulo": "Tanda: cierre 1 · cobro seguro y robustez del núcleo",
   "rama": "fabrica/63-cobro-seguro-robustez-nucleo",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -103,6 +103,18 @@
       "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-22T04:36:44.123Z",
       "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T04:38:13.287Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/6 «morosidad, devoluciones y cancelación»: empieza",
+      "fecha": "2026-12-22T04:38:13.307Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
     }
   ],
   "tanda": {
@@ -118,7 +130,7 @@
       "RF-35",
       "INT-1"
     ],
-    "bloque_actual": 2,
+    "bloque_actual": 3,
     "bloques": [
       {
         "k": 1,
@@ -154,8 +166,8 @@
           "RF-21"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 1,
         "causa": null,
         "commit": null,
@@ -171,12 +183,14 @@
           "capabase_core/src/plataforma/suscripciones.ts",
           "capabase_core/src/types.ts",
           "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
           "capabase_core/test/avisos-textos.test.ts",
           "capabase_core/test/cobro-contrato.test.ts",
           "capabase_core/test/cobro-mercadopago.test.ts",
           "capabase_core/test/cobro-notificacion-tope.test.ts",
           "capabase_core/test/cobro-plan-pagado.test.ts",
-          "capabase_core/test/integracion-cobro.test.ts"
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts"
         ]
       },
       {
@@ -187,12 +201,34 @@
           "RF-24"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/cambios.ts",
+          "capabase_core/src/cobro/contrato.test-kit.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/morosidad.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/cobro-cambios.test.ts",
+          "capabase_core/test/cobro-contrato.test.ts",
+          "capabase_core/test/cobro-mercadopago-cierre.test.ts",
+          "capabase_core/test/cobro-mercadopago.test.ts",
+          "capabase_core/test/cobro-morosidad-cierre.test.ts",
+          "capabase_core/test/cobro-morosidad.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts"
+        ]
       },
       {
         "k": 4,

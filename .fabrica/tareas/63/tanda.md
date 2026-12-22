@@ -2,15 +2,15 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 2/6 «aplicar pagos, contratar y tope de notificación»
-- **Bloques:** 6 · listos 1 · parciales 0 · bloqueados 0 · por hacer 5
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 3/6 «morosidad, devoluciones y cancelación»
+- **Bloques:** 6 · listos 2 · parciales 0 · bloqueados 0 · por hacer 4
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
 | 1 | tareas programadas y salud | RF-28 | sí | cerrada | listo | 1 | — |
-| 2 | aplicar pagos, contratar y tope de notificación | RF-18, RF-21 | no | aprobacion | — | 1 | — |
-| 3 | morosidad, devoluciones y cancelación | RF-23, RF-24 | no | spec | — | 0 | — |
+| 2 | aplicar pagos, contratar y tope de notificación | RF-18, RF-21 | no | cerrada | listo | 1 | — |
+| 3 | morosidad, devoluciones y cancelación | RF-23, RF-24 | no | pruebas | — | 0 | — |
 | 4 | historial y topes de cuerpo | RF-22 | no | spec | — | 0 | — |
 | 5 | alta de operador y nicho nuevo | RF-14, RF-35 | no | spec | — | 0 | — |
 | 6 | integración | INT-1 | no | spec | — | 0 | — |
