@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "cuerpo, puntos 3-6 y nota final (líneas 21-34)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/00-recepcion.md", "seccion": "Bloques y Dudas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 (RF-18, RF-21, RF-23, RF-24), §1.7 (RF-28, RF-30)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-18..RF-28, §1.6, §1.7", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-23.md", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "POR_CONFIRMAR_MP, eventosDeCobro, eventosDeSuscripcion, cambiar", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-contrato.test.ts", "seccion": "NOMBRES, C23, C24", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "C20b, líneas 557-598", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad.test.ts", "seccion": "C16", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué evento y qué texto lleva el aviso a los operadores por una devolución o un contracargo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-29 y RF-30", "capabase_core/src/avisos/catalogo.ts", "capabase_core/src/avisos/textos.ts"]
+      },
+      {
+        "pregunta": "¿Qué efecto tiene suscripcion_cancelada sobre una cuenta activa (cancelación del cliente en Mercado Pago)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.6 RF-23 y RF-24", ".fabrica/tareas/22/issue.md §Respuestas RF-23 · P5"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El issue pide avisar a los operadores por una devolución o un contracargo, pero la Spec no tiene ese evento ni su texto en RF-29/RF-30; quedó fuera del alcance con P1.",
+      "firma": "spec/aviso-operadores-devolucion-sin-texto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-29", "RF-30", "RN-06"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 22, "extracto": "una devolución o un contracargo del cobro vigente pasa la cuenta a pago_pendiente con aviso al admin y a los operadores" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 121, "extracto": "operador_pago_manual | operadores | Pedido de plan con pago manual" }
+      ],
+      "solucion": "§8 y P1 de 01-spec-RF-23.md: se construye sin el aviso a operadores hasta que la Spec agregue la fila en RF-30.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-23 dice que suscripcion_cancelada obliga a volver a contratar, pero no dice qué pasa con una cuenta activa con período pagado; la spec supone el modelo de RF-24 (acceso hasta periodoFin).",
+      "firma": "spec/cancelacion-pasarela-cuenta-activa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "se aplica suscripcion_cancelada y el admin debe volver a contratar" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 89, "extracto": "POST account/cancel deja de cobrar y mantiene el acceso hasta el final del período pagado" }
+      ],
+      "solucion": "S3 y P4 (no bloquea) en 01-spec-RF-23.md.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Devolución y contracargo no figuran en RF-18 ni RF-23 (solo tres eventos normalizados); la spec los normaliza como pago_rechazado con el motivo literal existente.",
+      "firma": "spec/devolucion-como-rechazo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-23", "RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 83, "extracto": "Los eventos normalizados (pago_confirmado, pago_rechazado, suscripcion_cancelada)" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 74, "extracto": "const MOTIVO_RECHAZO = \"Mercado Pago rechazó el cobro\";" }
+      ],
+      "solucion": "S2 y P2 (no bloquea) en 01-spec-RF-23.md.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, la spec de una RF depende de un campo que crea una RF hermana aún sin spec (el id externo guardado de RF-24): la spec no le puede poner nombre y deja el calce para INT-1.",
+      "firma": "factory/tanda-dependencia-campo-de-hermana-sin-spec",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 21, "extracto": "cambiar, cancelar y reanudar actúan sobre la suscripción pagada (su id externo guardado)" }
+      ],
+      "solucion": "S4 de 01-spec-RF-23.md: las pruebas usan el campo que defina 01-spec-RF-24.md; si falta al construir, es hallazgo de integración.",
+      "prevencion": "Cuando dos RF de un mismo bloque comparten un dato nuevo, la recepción podría nombrar la RF dueña del dato en la tabla de bloques.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

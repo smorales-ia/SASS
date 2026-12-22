@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T03:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-14 · §1.5", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.5 (líneas 70-77)", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/01-spec-RF-14.md", "seccion": "§2 Respuesta RF-14 · P3", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 160, 200, 207, 288", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "C4-C7, C20, C29, C30", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "util": "si" },
+      { "ruta": "capabase_core/test/correo.test.ts", "seccion": "ENV_BREVO y ENV_WEBHOOK", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿La respuesta de POST plataforma/operators trae el enlace de alta según el proveedor de correo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.5 (RF-14, RF-16)"],
+        "respuesta_hallada_en": ".fabrica/tareas/18/01-spec-RF-14.md §2 (Respuesta RF-14 · P3) y capabase_core/src/plataforma/operadores.ts:310"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice qué trae la respuesta de POST plataforma/operators: que con consola lleva el enlace y con un proveedor real nunca lo fijó una respuesta de la tarea #18, no la Spec.",
+      "sintoma": "RF-16 solo nombra la ruta; RF-14 solo dice «sin correo, sale una vez en el log». El criterio C3 se apoya en la Respuesta RF-14 · P3 de #18.",
+      "causa_raiz": "La decisión quedó en el issue de #18 y en el código, no en la Spec.",
+      "solucion": "Quien mantenga la Spec agrega a RF-14 una línea: con proveedor de correo, el enlace de alta solo va en el correo (ni log ni respuesta).",
+      "firma": "spec/rf14-enlace-respuesta-invitacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-16"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 310, "extracto": "return this.o.correo.proveedor === \"consola\" ? { ok: true, email, enlace: enviado.enlace } : { ok: true, email };" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Un pedido de «comprobar con una prueba» sobre código ya construido sale con pruebas en verde de partida; la spec lo dice como supuesto y deja el archivo de producción en §4 solo como arreglo condicional.",
+      "sintoma": "El issue pide solo una prueba (sin cambio de producto) y la premisa medida muestra que operadores.ts ya cumple: el probador-rojo no tendrá un rojo.",
+      "solucion": "S1 de la spec: «verde de partida» con la cita al código; §4 con la prueba nueva y operadores.ts marcado «solo si C1–C5 quedan en rojo».",
+      "firma": "spec/prueba-de-regresion-verde-de-partida",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 32, "extracto": "sin cambio de producto en esta tanda. Solo comprobar con una prueba" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Las pruebas de RF-14 medían la fuga del enlace con un doble { proveedor: \"brevo\", enviar }, no con el adaptador que arma correoFromEnv; un cambio en el adaptador o en la elección del proveedor no lo veían.",
+      "sintoma": "Ninguna prueba medía el log del arranque con un proveedor distinto de consola.",
+      "solucion": "Prueba nueva sin la opción correo, con variables de brevo y webhook y fetch simulado (C1–C5).",
+      "firma": "tests/correo-real-por-variables",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/operadores.test.ts", "linea": 117, "extracto": "function dobleCorreo(ctl: Ctl, proveedor: \"brevo\" | \"webhook\" | \"consola\" = \"brevo\")" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

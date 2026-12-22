@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "líneas 26 y 34", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/00-recepcion.md", "seccion": "Archivos probables, Bloques", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-28, §1.7", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 RF-25, RF-28", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-28.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas RF-28 · P1–P5", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§12", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor, init, whenReady", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "health, handle", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "santiagoMonth", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "cabecera y ayudantes", "util": "si" },
+      { "ruta": "capabase_core/test/postgres-store.test.ts", "seccion": "PGlite", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién dispara cada hora las tareas de RF-28 en producción?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md RF-28", "docs/brain/despliegue.md", "docs/brain/puesta-en-marcha.md"],
+        "respuesta_hallada_en": "capa_estructura_sass/01-diseno-construccion.md §12 (n8n, no normativo); el issue #63 lo cambia a una revisión dentro del proceso"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-28 no dice quién dispara las tareas cada hora; el issue #63 fija la revisión dentro del proceso y el diseño §12 aún dice n8n: conviene llevarlo a la Spec.",
+      "firma": "spec/tareas-revision-en-proceso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "ADR-034"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 98, "extracto": "Al arrancar el servidor corren las diarias pendientes." },
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 481, "extracto": "Quién la llama: un workflow de n8n en el n8n del responsable ... cada hora" },
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 26, "extracto": "El proceso del servidor las revisa solo cada hora, con el mismo candado tareas_corridas" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El dato «hoy» de los documentos generados se calcula en UTC (engine/data.ts:62-63): de noche en Santiago sale con el día siguiente.",
+      "firma": "spec/hoy-documentos-utc",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-12"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/data.ts", "linea": 62, "extracto": "data.hoy = formatDateLong(ctx.now.toISOString().slice(0, 10));" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 711, "extracto": "const month = new Date().toISOString().slice(0, 7);" }
+      ],
+      "solucion": "Fuera del alcance de RF-28 en #63 (cambia documentos y pantallas); queda en §8 de la spec para smorales-ia.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"toISOString().slice(0, 1[0]\\|toISOString().slice(0, 7)\" capabase_core/src",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "La recepción listó consola.ts y limites.ts como copias del día de Santiago; ya usan santiagoMonth de util, y faltaba avisos/contrasena.ts.",
+      "firma": "spec/premisa-dia-santiago",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "Grep Intl.DateTimeFormat|timeZone en capabase_core/src", "extracto": "contrasena.ts, secuencia.ts, mercadopago.ts, morosidad.ts, soporte.ts, tareas.ts, util/chile.ts (7 archivos)" }
+      ],
+      "solucion": "La spec mide las 6 copias reales y fija C3 con grep -rlE sobre capabase_core/src.",
+      "prevencion": "Medir con Grep la lista de archivos de un refactor antes de copiarla de la recepción (FA-48).",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106: la garantía «dos réplicas no repiten» se prueba sobre PostgresStore (PGlite), citando su insert, no sobre MemoryStore que sobrescribe.",
+      "firma": "spec/candado-entre-replicas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106", "RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 143, "extracto": "insert: async (item) => { m.set(item.id, structuredClone(item));" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 186, "extracto": "on conflict (collection, id) do nothing returning id" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

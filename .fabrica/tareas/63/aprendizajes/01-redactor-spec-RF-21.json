@@ -1,0 +1,119 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T04:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18 · RF-21 · RF-24 · §1.6 · §1.10", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 (líneas 79-90) · §1.10", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "TOPE_NOTIFICACION · notificación", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "ayudantes y toEqual de :293 y :572", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué parte de un mismo punto del pedido es de RF-18 y cuál de RF-21 cuando los dos van en el mismo bloque y ninguna spec hermana existe aún",
+        "donde_busco": [".fabrica/tareas/63/00-recepcion.md", ".claude/skills/spec-factory/SKILL.md §4"],
+        "respuesta_hallada_en": "No está: la regla de NO con «→ #B» es para otros pedidos; dentro de una tanda se repartió con citas a la RF y al bloque"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Volver a contratar desde suspendida (impago) deja viva la suscripción pagada de Mercado Pago: ¿se anula también?",
+      "sintoma": "El pedido dice anular la anterior «sin pagar»; una pagada en mora sigue reintentando su cuota y puede cobrar junto a la nueva.",
+      "causa_raiz": "La Spec RF-23 solo dice que el admin vuelve a contratar tras la cancelación del proveedor; no regula la suscripción pagada al contratar otra.",
+      "firma": "spec/cobro-recontratar-suscripcion-pagada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 20, "extracto": "deja anulada la suscripción anterior sin pagar antes de crear otra" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "se aplica suscripcion_cancelada y el admin debe volver a contratar" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "El pedido #63 pide guardar el id externo de la suscripción; la Respuesta INT-1 · P2 de #22 decía no guardarlo.",
+      "sintoma": "Una spec vieja deja en su NO «Guardar el id de la preaprobación»; el pedido nuevo pide actuar sobre «su id externo guardado».",
+      "causa_raiz": "Las respuestas de una tanda viven solo en su spec; la Spec no dice si el id se guarda.",
+      "solucion": "Manda el pedido nuevo del mismo responsable; anotado como S1 en la spec de RF-21.",
+      "firma": "spec/respuesta-vieja-contra-pedido-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-24"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/22/01-spec-RF-21.md", "linea": 142, "extracto": "Guardar el id de la preaprobación o un campo nuevo en Suscripcion (types.ts): manda la búsqueda por external_reference (Respuesta INT-1 · P2)" },
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 21, "extracto": "actúan sobre la suscripción pagada (su id externo guardado)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El intento de cobro (id externo, plan, monto, anulado) no está en la Spec RF-18/RF-21: sale solo del pedido #63.",
+      "firma": "spec/cobro-intento-sin-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-21"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 19, "extracto": "Un pago que no calza con ningún intento se registra, no activa nada y avisa a los operadores." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, dos RF del mismo bloque se reparten un punto del pedido sin ver la spec hermana: el contrato de campos va escrito en ambas.",
+      "sintoma": "El punto 1 (plan de la suscripción pagada) necesita el adaptador (RF-21) y el aplicador (RF-18); las specs se redactan en paralelo.",
+      "solucion": "La spec declara los nombres de campo del contrato y deja la unión a INT-1.",
+      "prevencion": "La skill spec-factory podría pedir, para RF del mismo bloque, una línea «contrato con RF-x» con los nombres de campo compartidos.",
+      "firma": "spec/tanda-contrato-entre-rf-del-bloque",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/00-recepcion.md", "linea": 64, "extracto": "| 2 | aplicar pagos, contratar y tope de notificación | RF-18, RF-21 | no |" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Un Request de prueba con cuerpo de texto no trae content-length: la prueba del tope tiene que ponerla a mano o usar un flujo.",
+      "firma": "tests/request-sin-content-length",
+      "alcance": "plataforma:node",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 188, "extracto": "new Request(... body: init.raw ...) sin cabecera content-length" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "new Request(url,{method:'POST',body:'x'}).headers.get('content-length') === null",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

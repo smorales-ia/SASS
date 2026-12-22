@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T05:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9 · RF-35", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.9 (líneas 131-144)", "util": "parcial" },
+      { "ruta": "scripts/nuevo-nicho.mjs", "util": "si" },
+      { "ruta": "scripts/nuevo-nicho.test.mjs", "util": "si" },
+      { "ruta": ".claude/hooks/guardia-comandos.mjs", "seccion": "RE_LEE_ENV (líneas 434-449)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/aprendizajes/05-revisor-seguridad-bloque1-vuelta2.json", "seccion": "revisor-seguridad-04", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-28.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué comando del gate corre scripts/nuevo-nicho.test.mjs",
+        "donde_busco": ["package.json (scripts test y test:hooks)", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Ninguno: pnpm -r test no incluye la raíz y test:hooks solo corre .claude/hooks y scripts/fabrica (lo midió el revisor-riesgo de #27)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-35 no dice que nuevo-nicho.mjs excluya .env*; la regla viene solo del pedido y de stack-app §Doppler.",
+      "sintoma": "issue.md:30 pide «nunca copia .env*»; Spec §1.9 RF-35 solo dice «crea nichos con todo montado». Tampoco dice si .env.example se excluye (se construye que sí, P1 no bloqueante).",
+      "firma": "spec/nuevo-nicho-env",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 136, "extracto": "`scripts/nuevo-nicho.mjs` crea nichos con todo montado." },
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 33, "extracto": "const skip = new Set([\"node_modules\", \".next\", \".data\", \"next-env.d.ts\", \"tsconfig.tsbuildinfo\"]);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Una prueba que crea un .env de mentira choca con la guardia si lo lee: el comando node --test queda bloqueado.",
+      "sintoma": "guardia-comandos.mjs abre el script que un comando corre y bloquea si una línea tiene readFileSync/open seguido de un texto terminado en .env.",
+      "solucion": "La spec limita la prueba a existsSync, writeFileSync, rmSync y readdirSync con esas rutas y lo verifica con un grep (C4).",
+      "prevencion": "Al especificar una prueba que toca archivos .env*, decir qué operaciones de fs puede usar y no comparar contenidos.",
+      "firma": "tests/prueba-env-y-guardia",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": ".claude/hooks/guardia-comandos.mjs", "linea": 434, "extracto": "const RE_LEE_ENV = /\\b(readFileSync|readFile|createReadStream|openSync|loadEnvFile|ReadAllText|ReadAllLines|open)\\b[^\\n;]{0,80}?\\.env(?!\\.example)…" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"(readFileSync|readFile|createReadStream|openSync|loadEnvFile)[^;]*\\.env\" scripts/nuevo-nicho.mjs scripts/nuevo-nicho.test.mjs sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "scripts/nuevo-nicho.test.mjs sigue fuera del gate: la tanda #63 la vuelve a tocar y solo la corren el constructor y el auditor a mano.",
+      "sintoma": "El revisor-riesgo de #27 ya lo anotó y propuso test:scripts; no se hizo.",
+      "solucion": "Queda en «Fuera de la Spec» para el responsable (toca package.json, riesgo alto).",
+      "firma": "tests/scripts-raiz-fuera-del-gate",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [{ "ruta": "package.json", "linea": 9, "extracto": "\"test\": \"pnpm -r test\"," }],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un paso del gate que corra node --test \"scripts/*.test.mjs\"",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

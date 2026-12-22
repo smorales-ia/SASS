@@ -1,0 +1,245 @@
+# Spec · tarea 63 · RF-28 · Tareas programadas y salud (bloque 1 de la tanda, base)
+
+Estado: LISTA
+
+- **Interfaz:** APP (núcleo `capabase_core`, solo backend) · **Tipo:** fix · **Scope:** fabrica-saas-documental · **Issue:** #63
+
+## 1. Objetivo
+Las tareas programadas de RF-28 dejan de depender de un reinicio o de un servicio externo: el propio proceso del servidor
+las revisa cada hora con el mismo candado `tareas_corridas` (dos réplicas no repiten) y `POST plataforma/tareas` se
+conserva. `GET health` responde aunque las diarias del arranque sigan corriendo, y el día de America/Santiago se calcula
+en un solo lugar de `capabase_core/src/util/`. Sirve a todos los SaaS (núcleo) y a quien opera el despliegue.
+
+## 2. Contexto (fuentes)
+- **RF-28** (Spec §1.7, Tareas programadas): lista de 8 tareas, frecuencias (7 diarias, `avisos` horaria), candado en
+  `tareas_corridas` con `<tarea>:<fecha America/Santiago>` o por hora, «se salta si ya corrió», resumen por tarea y «al
+  arrancar el servidor corren las diarias pendientes». Sin ⚠ en el mapa (`docs/brain/spec-mapa.md:76`).
+- **RF-25** (Spec §1.7): los reintentos de correo corren «en la tarea horaria»: sin quien la llame cada hora, no corren.
+- **RF-12** (Spec §1.4): mes calendario de America/Santiago (hoy `santiagoMonth`, `util/chile.ts:300`).
+- **Pedido** (`issue.md:26`, cuerpo literal): «el proceso del servidor las revisa solo cada hora, con el mismo candado
+  `tareas_corridas` de RF-28 (dos réplicas no repiten); `POST plataforma/tareas` se conserva. `GET health` responde al tiro
+  aunque las tareas del arranque sigan pendientes. El día en America/Santiago se calcula en un solo lugar de
+  `capabase_core/src/util/`». `issue.md:34`: sin dependencias nuevas, solo backend.
+- **Respuestas de #22 que siguen vigentes** (`.fabrica/tareas/22/issue.md` §Respuestas): RF-28 · P1 (la ruta fuera de
+  `CAPABASE_OPERADOR_IPS`), P2 (401 «No autorizado»), P3 (una tarea con error borra su candado), P4 (las diarias del
+  arranque se esperan dentro de `init()`; un error no impide que el motor quede listo). Esta tanda no las cambia.
+- **ADR-034** (tareas por endpoint idempotente; `tareas`, `engine`, `api` de riesgo alto) · **ADR-002** (todo en el núcleo).
+- **RO-106** (`docs/brain/reglas/capa-servidor.md`): `MemoryStore.insert` sobrescribe un id repetido
+  (`store/file-store.ts:143-145`); `PostgresStore.insert` usa `on conflict do nothing` y lanza «Duplicado»
+  (`store/postgres-store.ts:186-189`). La garantía entre réplicas se prueba sobre Postgres (PGlite), citando el almacén.
+- **RO-99** (`docs/brain/reglas/tests.md`): las pruebas viejas de RF-28 (`capabase_core/test/tareas.test.ts`, C1–C27 de
+  #22) siguen en verde sin tocarlas. **RO-118**: `GET health` conserva su fila pública en `RUTAS` (`api/rutas.ts:25`).
+- Diseño de referencia, no normativo: `capa_estructura_sass/01-diseno-construccion.md` §12 «Quién la llama» (n8n cada
+  hora). El pedido lo reemplaza por la revisión dentro del proceso (§8).
+- **Código medido (FA-48):**
+  - `tareas/tareas.ts:1-5` dice «La hora la pone quien llama: aquí no hay programador dentro del proceso»; no hay
+    `setInterval` ni `unref` en `capabase_core/src` (Grep: 0). El arranque corre `correr(new Date(), { solo: "diarias" })`
+    dentro de `init()` (`engine/capabase.ts:302`).
+  - `api/handler.ts:440`: `handle` hace `await app.whenReady()` antes de toda ruta, también `GET health`
+    (`handler.ts:147`): hoy `GET health` espera a que terminen las diarias del arranque.
+  - Día de Santiago calculado en 6 copias fuera de `util/`: `avisos/contrasena.ts:10`, `bienvenida/secuencia.ts:50`,
+    `cobro/mercadopago.ts:272`, `cobro/morosidad.ts:74`, `plataforma/soporte.ts:26` (día y `HH:MM`) y
+    `tareas/tareas.ts:62` (día y hora); `util/chile.ts:300` tiene el mes. `grep -rlE "Intl\.DateTimeFormat|timeZone"
+    capabase_core/src` da hoy 7 archivos. `plataforma/consola.ts`, `limites.ts`, `cuenta.ts` y `tareas/cuota.ts` ya
+    usan `santiagoMonth` de `util/chile.ts` (no cambian, al revés de lo que suponía la recepción).
+
+## 3. Alcance
+**SÍ**
+- **Día de Santiago en un solo lugar:** `capabase_core/src/util/chile.ts` exporta `santiagoDay(at)` → `"AAAA-MM-DD"` y
+  `santiagoDateTime(at)` → `{ dia: "AAAA-MM-DD", hora: "HH" (00–23), minuto: "MM" }`, ambos con `at: Date | string |
+  number` y `null` si `at` no es una fecha; `santiagoMonth` sigue igual. Las 6 copias de §2 pasan a usar esas funciones
+  (mismo resultado que hoy) y ningún archivo de `capabase_core/src` fuera de `util/chile.ts` crea un
+  `Intl.DateTimeFormat` ni nombra `timeZone`.
+- **Revisión cada hora dentro del proceso:** cada motor (`Capabase`) revisa las tareas cada hora llamando a
+  `this.tareas.correr(ahora)` (las 8 de la lista, con el candado de siempre: las diarias se saltan hasta que cambie el día
+  de Santiago, `avisos` corre una vez por hora de Santiago). La primera revisión llega dentro de los primeros 60 minutos
+  desde que se crea el motor, nunca en el instante del arranque (al arrancar corren solo las diarias: RF-28, P4 de #22).
+- El temporizador de la revisión no mantiene vivo el proceso (`unref()`), y una revisión que falla (también si `correr`
+  rechaza) va a `console.error` y no corta las revisiones siguientes ni deja una promesa rechazada sin manejar.
+- **Dos réplicas no repiten:** con dos instancias de `Tareas` sobre la misma base Postgres, cada tarea de un período corre
+  una sola vez entre las dos (RO-106: lo garantiza el `insert` de `PostgresStore`).
+- `POST plataforma/tareas` se conserva igual (Bearer, 404/401, resumen) y comparte el candado con la revisión.
+- **Salud sin esperar las tareas:** `GET /api/health` responde 200 con `{ ok: true, pack, ai }` aunque las diarias del
+  arranque sigan corriendo. `whenReady()` sigue esperando esas diarias (P4 de #22) y el resto de rutas no cambia.
+- Los comentarios que hoy dicen lo contrario se corrigen: la cabecera de `tareas/tareas.ts` («aquí no hay programador
+  dentro del proceso») y el de `readonly tareas` en `engine/capabase.ts:183` («las dispara `POST plataforma/tareas`»).
+
+**NO**
+- Tope 413 de la notificación pública de cobro antes de validar la firma (→ #63 RF-18/RF-21, bloque 2 · Spec §1.6 ·
+  `issue.md:28`) y tope 413 de las demás rutas que reciben archivos o avisos (→ #63 RF-22, bloque 4 · Spec §1.6 ·
+  `issue.md:28`). Las specs hermanas de la tanda aún no están escritas: se cita la línea del issue (skill `spec-factory` §4).
+- Los puntos 1–6 de cobro (`aplicar.ts`, `contratar.ts`, estados de `mercadopago.ts`, `morosidad.ts`,
+  `suscripciones.ts`, `plataforma/cobros.ts`) (→ #63 RF-18/RF-21, bloque 2 y RF-23/RF-24, bloque 3 · Spec §1.6 ·
+  `issue.md:19-24`). En `cobro/mercadopago.ts` y `cobro/morosidad.ts` este bloque **solo** cambia su `diaEnSantiago`
+  por la función de `util/chile.ts`.
+- Alta de operador y `scripts/nuevo-nicho.mjs` (→ #63 RF-14/RF-35, bloque 5 · Spec §1.5 y §1.9 · `issue.md:30-32`).
+- Cambiar la lista de tareas, sus cuerpos, el candado de `Tareas.tomar`, `exigirSecretoCron`, el texto «No autorizado» o
+  la regla de IP de `POST plataforma/tareas`.
+- Una variable de entorno o una opción de `CapabaseConfig` para apagar o cambiar la frecuencia de la revisión, una
+  dependencia de cron o cualquier dependencia nueva (`issue.md:34`).
+- Cambiar el cuerpo de `GET health`, su fila en `RUTAS` o agregar rutas.
+- Cambiar los cálculos en UTC que no son «día de Santiago» hoy: `engine/data.ts:62-63` (`hoy` de los documentos),
+  `engine/capabase.ts:711` (`thisMonth` de `stats`) y `engine/capabase.ts:757` (nombre por defecto de un trabajo). Cambian
+  documentos y pantallas: van a §8.
+- La Spec (`docs/_md/`), `capa_estructura_sass/01-diseno-construccion.md` §12, `docs/brain/despliegue.md`, el SDK y
+  `app/api/[...path]/route.ts` de los nichos.
+
+## 4. Archivos a tocar
+| Ruta | Acción | Qué |
+|---|---|---|
+| `capabase_core/src/util/chile.ts` | modificar | `santiagoDay(at)` y `santiagoDateTime(at)`; el único lugar con `Intl.DateTimeFormat` de Santiago (también el de `santiagoMonth`) |
+| `capabase_core/src/avisos/contrasena.ts` | modificar | Quita su `diaEnSantiago`; usa `santiagoDay` |
+| `capabase_core/src/bienvenida/secuencia.ts` | modificar | Quita su `diaEnSantiago`; usa `santiagoDay` |
+| `capabase_core/src/cobro/mercadopago.ts` | modificar | Solo quita su `diaEnSantiago` (y `fmtDia`); usa `santiagoDay` |
+| `capabase_core/src/cobro/morosidad.ts` | modificar | Solo quita su `diaEnSantiago`; usa `santiagoDay` |
+| `capabase_core/src/plataforma/soporte.ts` | modificar | Quita `enSantiago` y `fmtSantiago`; usa `santiagoDateTime` (`dia` y `hora:minuto`) |
+| `capabase_core/src/tareas/tareas.ts` | modificar | `claveCandado` usa `santiagoDateTime`; comentario de cabecera con la revisión cada hora; si el constructor la pone aquí, el temporizador de la revisión |
+| `capabase_core/src/engine/capabase.ts` | modificar | Arranca la revisión cada hora (con `unref()`) al crear el motor; deja a `GET health` responder sin esperar las diarias del arranque; comentario de `readonly tareas` |
+| `capabase_core/src/api/handler.ts` | modificar | `GET health` no espera las diarias del arranque; las demás rutas siguen esperando `whenReady()` |
+| `capabase_core/test/dia-santiago.test.ts` | crear | Pruebas de C1 y C2 |
+| `capabase_core/test/tareas-hora.test.ts` | crear | Pruebas de C5–C8, C10 y C11 (MemoryStore y PGlite, temporizadores simulados, sin red) |
+
+## 5. Criterios de aceptación
+**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 63`; no se repiten abajo):
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
+`brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
+
+**Del cambio.** Datos comunes: pack `demo` («Producto Prueba»), `LocalGateway`, correo doble, `secret: "s"`,
+`demo: false`, `CAPABASE_CRON_SECRET=cron-prueba-0000-0000` (inventado, `vi.stubEnv`), `CAPABASE_OPERADOR_IPS` vacía.
+Reloj de partida `X = 2026-11-20T15:10:00.000Z` (12:10 del 20 de noviembre en Santiago, UTC−3); `H = 3 600 000` ms.
+En C5–C8 los temporizadores se simulan **antes** de crear el motor con
+`vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] })` y
+`vi.setSystemTime(X)`, y el tiempo avanza con `await vi.advanceTimersByTimeAsync(ms)`. «Ids de avisos» = los ids de
+`tareas_corridas` que empiezan con `avisos:`, ordenados.
+
+*Día de Santiago en un solo lugar*
+- **C1** · Dado `santiagoDay` importado de `capabase_core/src/util/chile.ts` · Cuando se llama con
+  `new Date("2026-11-21T02:30:00.000Z")`, con el texto `"2026-11-21T03:00:00.000Z"`, con `new Date("2026-07-15T03:30:00.000Z")`,
+  con el número `Date.parse("2026-07-15T04:00:00.000Z")` y con `"no es fecha"` · Entonces devuelve `"2026-11-20"`,
+  `"2026-11-21"`, `"2026-07-14"`, `"2026-07-15"` y `null`; y `santiagoMonth(new Date("2026-12-01T02:30:00.000Z"))` sigue
+  devolviendo `"2026-11"`
+  · **Verifica:** `capabase_core/test/dia-santiago.test.ts` › «C1 · día de Santiago en verano e invierno»
+- **C2** · Dado `santiagoDateTime` importado de `capabase_core/src/util/chile.ts` · Cuando se llama con
+  `new Date("2026-11-21T02:30:00.000Z")`, `new Date("2026-11-21T03:00:00.000Z")`, `new Date("2026-07-15T03:30:00.000Z")` y
+  `"no es fecha"` · Entonces devuelve `{ dia: "2026-11-20", hora: "23", minuto: "30" }`,
+  `{ dia: "2026-11-21", hora: "00", minuto: "00" }`, `{ dia: "2026-07-14", hora: "23", minuto: "30" }` y `null`
+  · **Verifica:** `capabase_core/test/dia-santiago.test.ts` › «C2 · día, hora y minuto de Santiago»
+- **C3** · Dado `capabase_core/src` · Cuando se buscan formateadores de zona horaria · Entonces
+  `grep -rlE "Intl\.DateTimeFormat|timeZone" capabase_core/src` da exactamente una línea, `capabase_core/src/util/chile.ts`
+  (hoy da 7 archivos: medido con Grep), y `grep -rnE "function (diaEnSantiago|enSantiago)\b" capabase_core/src` da 0
+  líneas (hoy 5)
+  · **Verifica:** los dos `grep` de arriba
+- **C4** · Dado el cambio de C3 · Cuando se corren las pruebas que ya miden esas fechas · Entonces
+  `pnpm --filter @capabase/core test -- avisos-textos cobro-mercadopago cobro-morosidad soporte bienvenida-secuencia tareas`
+  termina en verde sin cambiar ninguno de esos archivos de prueba (p. ej. «cambió el 4 de diciembre de 2026» y `fecha:
+  "2026-12-02"` siguen iguales)
+  · **Verifica:** el comando de arriba, y `git diff origin/dev...HEAD --stat -- 'capabase_core/test/avisos-textos.test.ts' 'capabase_core/test/cobro-mercadopago.test.ts' 'capabase_core/test/cobro-morosidad.test.ts' 'capabase_core/test/soporte.test.ts' 'capabase_core/test/bienvenida-secuencia.test.ts' 'capabase_core/test/tareas.test.ts' ':(exclude).fabrica'` sin salida
+
+*Revisión cada hora (motor con `MemoryStore`, temporizadores simulados)*
+- **C5** · Dado un motor recién creado en `X` y `whenReady()` resuelto, con `tareas_corridas` = los 7 ids diarios
+  `<tarea>:2026-11-20` y ningún id de avisos, y `vi.spyOn(app.avisos, "reintentar").mockResolvedValue({ intentados: 0 })`
+  creado después de `whenReady()` · Cuando se avanza `H` ms y después otros `H` ms · Entonces tras el primer avance
+  `reintentar` se llamó exactamente 1 vez y los ids de avisos son exactamente `["avisos:2026-11-20T13"]`; tras el segundo,
+  2 veces y `["avisos:2026-11-20T13", "avisos:2026-11-20T14"]`; los 7 registros diarios conservan su `inicio` y no hay
+  otros registros
+  · **Verifica:** `capabase_core/test/tareas-hora.test.ts` › «C5 · el proceso revisa las tareas cada hora sin que nadie llame»
+- **C6** · Dado un motor recién creado en `X` y `whenReady()` resuelto · Cuando se avanza `12 × H` ms (pasa la
+  medianoche de Santiago del 20 al 21 de noviembre) · Entonces `tareas_corridas` tiene los 7 ids diarios `<tarea>:2026-11-21`
+  además de los 7 de `2026-11-20`, y exactamente 12 ids de avisos, de `avisos:2026-11-20T13` a `avisos:2026-11-20T23` y
+  `avisos:2026-11-21T00`
+  · **Verifica:** `capabase_core/test/tareas-hora.test.ts` › «C6 · las diarias del día siguiente corren sin reinicio»
+- **C7** · Dado un motor recién creado en `X` y `whenReady()` resuelto,
+  `vi.spyOn(app.tareas, "correr").mockRejectedValueOnce(new Error("falla de revisión 789"))` y `console.error` espiado ·
+  Cuando se avanza `H` ms y después otros `H` ms · Entonces tras el primer avance `correr` se llamó 1 vez,
+  `console.error` se llamó al menos una vez y no hay ids de avisos; tras el segundo, `correr` se llamó 2 veces y los ids
+  de avisos son exactamente `["avisos:2026-11-20T14"]`; vitest no informa ninguna promesa rechazada sin manejar
+  («Unhandled Rejection») al correr el archivo
+  · **Verifica:** `capabase_core/test/tareas-hora.test.ts` › «C7 · una revisión que falla no corta las siguientes»
+- **C8** · Dado un motor recién creado en `X`, `whenReady()` resuelto y avanzado `H` ms (la revisión ya dejó
+  `avisos:2026-11-20T13`) · Cuando llega `POST /api/plataforma/tareas` con `Authorization: Bearer cron-prueba-0000-0000` ·
+  Entonces responde 200 con `{ "tareas": [...] }` de 8 entradas, todas con `estado: "saltada"` (la ruta y la revisión
+  comparten el candado)
+  · **Verifica:** `capabase_core/test/tareas-hora.test.ts` › «C8 · POST plataforma/tareas se conserva y comparte el candado»
+- **C9** · Dado `engine/capabase.ts` y `tareas/tareas.ts` · Cuando se buscan el temporizador y el comentario viejo ·
+  Entonces `grep -n "unref()" capabase_core/src/engine/capabase.ts capabase_core/src/tareas/tareas.ts` da al menos 1 línea
+  (hoy 0) y `grep -c "no hay programador dentro del proceso" capabase_core/src/tareas/tareas.ts` da `0` (hoy 1). No se
+  prueba con vitest que el proceso termine: depende del ciclo de eventos de Node, no de un valor observable en la prueba
+  · **Verifica:** los dos `grep` de arriba
+
+*Dos réplicas (Postgres embebido)*
+- **C10** · Dado un `PGlite` nuevo y dos `new Tareas({ store: new PostgresStore(db), cuerpos })` (`a` y `b`, cada una con
+  su propio `PostgresStore` sobre el mismo `db`) que comparten los mismos 8 cuerpos espía `vi.fn(async () => ({}))` ·
+  Cuando se llama `Promise.all([a.correr(t0), b.correr(t0)])` con `t0 = new Date(X)` y después
+  `Promise.all([a.correr(t1), b.correr(t1)])` con `t1 = new Date(Date.parse(X) + H)` · Entonces tras la primera cada uno
+  de los 8 cuerpos se llamó exactamente 1 vez y, por tarea, un resumen la trae `corrida` y el otro `saltada`; tras la
+  segunda solo el cuerpo de `avisos` sumó 1 llamada (2 en total) y los otros 7 siguen en 1. (Hoy ya se cumple por el
+  `insert` de `PostgresStore`: queda fijado, RO-106.)
+  · **Verifica:** `capabase_core/test/tareas-hora.test.ts` › «C10 · dos réplicas sobre la misma base no repiten una tarea»
+
+*Salud*
+- **C11** · Dado `vi.useFakeTimers({ toFake: ["Date"] })` en `X`,
+  `vi.spyOn(Capabase.prototype, "purgeExpired").mockReturnValue(new Promise(() => {}))` (la primera diaria del arranque
+  no termina nunca) y un motor recién creado con `createHandlers(app)` · Cuando llega `GET /api/health` · Entonces la
+  respuesta llega antes de 2 000 ms reales (`Promise.race` con un `setTimeout` real) con 200 y un cuerpo que incluye
+  `{ ok: true, pack: "demo", ai: "local" }`; y en ese momento `whenReady()` sigue pendiente (`Promise.race` con 50 ms
+  reales devuelve el lado del plazo)
+  · **Verifica:** `capabase_core/test/tareas-hora.test.ts` › «C11 · health responde aunque las diarias del arranque sigan»
+
+Comando del bloque (en la nube, antes: `test -d node_modules || pnpm install --frozen-lockfile`, FA-138):
+`pnpm --filter @capabase/core test -- dia-santiago tareas-hora tareas`. La suite completa del núcleo sigue en verde
+(`pnpm --filter @capabase/core test`), en especial `tareas.test.ts` C17 (tras `whenReady()` no hay ids de avisos) y C18
+(`GET /api/health` 200 tras un arranque con error). Diff del bloque para el auditor:
+`git diff origin/dev...HEAD -- 'capabase_core/src/**' 'capabase_core/test/dia-santiago.test.ts' 'capabase_core/test/tareas-hora.test.ts' ':(exclude).fabrica'`.
+
+## 6. Riesgos y supuestos
+- **Riesgo de datos (irreversible):** desde este cambio las 8 tareas corren solas cada hora en todo proceso que crea el
+  motor: `limpieza` **borra** tokens, sesiones e intentos; `prueba` y `morosidad` **suspenden** cuentas; `cuota`,
+  `morosidad`, `prueba` y `avisos` **envían correos** si `CORREO_PROVEEDOR` está configurado; `cobros` consulta al
+  proveedor de cobro (Mercado Pago en `dev` con credenciales de prueba). Pasa en `dev` y en `production` (ADR-048) sin que
+  nadie configure n8n, y también en `pnpm dev:generico` / `dev:juridico` locales. Las pruebas usan `MemoryStore` o PGlite,
+  correo doble y datos inventados; nunca la base ni el correo reales.
+- **Riesgo de réplicas:** la garantía «dos réplicas no repiten» descansa en `PostgresStore.insert` («Duplicado»,
+  `store/postgres-store.ts:186-189`). Con `MemoryStore` o `FileStore` (un solo proceso) la cubre `enCurso` de `Tareas`
+  (`tareas/tareas.ts:94,113`) dentro de una instancia; dos motores sobre el mismo `MemoryStore` no son un caso de
+  producción (RO-106).
+- **Riesgo de la suite:** cada `new Capabase(...)` de las pruebas crea un temporizador de una hora; con `unref()` y
+  temporizadores reales no se dispara durante la suite (ninguna prueba dura una hora y todas las demás simulan solo
+  `Date`: medido con Grep `useFakeTimers` en `capabase_core/test`). Si `next build` importa el motor, el temporizador no
+  mantiene vivo el build (`unref()`).
+- **Riesgo de seguridad:** ninguna ruta nueva; `GET health` sigue pública con su respuesta fija sin datos (skill
+  `stack-app` §Railway). El revisor-seguridad mira que `console.error` de la revisión no imprima secretos ni datos de
+  empresas.
+- **Nivel esperado: alto.** `capabase_core/src/engine/**` y `src/api/**` son alto por `riesgo.reglas_proyecto` de
+  `factory.config.json`; `tareas`, `cobro` y `plataforma` por ADR-034 y la skill `reglas-proyecto`. Nada de `.claude/`,
+  `.github/` ni `*.check.mjs`.
+- **S1** · La revisión corre las 8 tareas (`correr(ahora)` sin `solo`) y deja al candado decidir qué se salta. Fuente:
+  `issue.md:26` («con el mismo candado») y RF-28.
+- **S2** · `GET health` deja de esperar **solo** las diarias del arranque: si falla el resto del arranque (secreto, planes,
+  operadores, trabajos interrumpidos, cuenta demo), sigue respondiendo como hoy (500 «Algo no salió bien. Inténtalo de
+  nuevo en unos segundos.», `api/handler.ts:481-484`), así Railway no da por sano un servicio sin base. Fuente:
+  `issue.md:26` («aunque las tareas del arranque sigan pendientes») y `handler.ts:440`. Ver P1.
+- **S3** · `whenReady()` y las demás rutas siguen esperando las diarias del arranque (Respuesta RF-28 · P4 de #22,
+  `tareas.test.ts` C17). Ver P2.
+- **S4** · La revisión corre en todo proceso, sin variable que la apague (§3 NO). Fuente: `issue.md:26` («sin depender de
+  un reinicio ni de un servicio externo») y `issue.md:34` (sin dependencias nuevas).
+- **S5** · Los nombres `santiagoDay` y `santiagoDateTime` siguen la forma de `santiagoMonth` (`util/chile.ts:300`). Si el
+  constructor necesita otro nombre, lo dice en su informe y C1–C2 lo siguen; C3 no cambia.
+
+## 7. Preguntas abiertas
+- P1 · Si el arranque base falla (sin base de datos), ¿`GET health` debe seguir respondiendo 500 como hoy (S2) o
+  responder 200 siempre (solo «el proceso vive»)? · **Bloquea:** no · **Se resuelve con:** `issue.md:26` (solo nombra las
+  tareas) y `api/handler.ts:440,481-484`; se construye S2.
+- P2 · ¿Las demás rutas también deben dejar de esperar las diarias del arranque (hoy las espera todo, Respuesta RF-28 · P4
+  de #22)? · **Bloquea:** no · **Se resuelve con:** `issue.md:26` solo nombra `GET health`; se construye S3.
+
+## 8. Fuera de la Spec
+- RF-28 dice «al arrancar el servidor corren las diarias pendientes» pero no quién la llama cada hora; el pedido fija la
+  revisión dentro del proceso. Conviene que la Spec lo recoja en RF-28 en su próxima versión, y que
+  `capa_estructura_sass/01-diseno-construccion.md` §12 «Quién la llama» (n8n cada hora) y la tarea «importar el workflow
+  de tareas en n8n» (`capa_estructura_sass/02-plan-construccion-tandas.md:49,177`) se actualicen (decisión de
+  smorales-ia; no entra aquí).
+- Cálculos de fecha en UTC que no son de Santiago: `engine/data.ts:62-63` (`hoy` y `hoy_palabras` de los documentos
+  generados: entre las 21:00 y las 24:00 de Santiago salen con el día siguiente), `engine/capabase.ts:711` (`thisMonth` de
+  `stats`) y `engine/capabase.ts:757` (fecha del nombre por defecto con la zona del servidor). Cambiarlos cambia
+  documentos y pantallas: queda como decisión pendiente para smorales-ia.
+- Avisar a Sentry cuando una revisión falla: el núcleo no tiene ayudante de Sentry; queda en `console.error`.

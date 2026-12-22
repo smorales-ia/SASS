@@ -1,0 +1,99 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T04:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.6 · RF-24", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 (líneas 79-90)", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "seccion": "líneas 13 y 32-34", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde se guarda el id de la suscripción del proveedor que el cliente pagó",
+        "donde_busco": ["docs/_md (Spec §1.6 RF-18, RF-21, RF-24)", "capabase_core/src/types.ts", "capabase_core/src/plataforma/suscripciones.ts"],
+        "respuesta_hallada_en": "En ningún lado: nadie lo escribe; la cuota de Mercado Pago lo trae en preapproval_id (mercadopago.ts:50)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice qué hace suscripcion_cancelada con una cuenta activa cuando el cliente cancela dentro de Mercado Pago.",
+      "sintoma": "issue.md:22 pide aplicarla como suscripcion_cancelada; aplicar.ts:18 solo la registra (respuesta RF-23 · P5 de #22) y la cuenta sigue activa sin cobro.",
+      "causa_raiz": "Spec §1.6 RF-18 lista el evento sin su efecto; RF-23 solo dice «se aplica suscripcion_cancelada y el admin debe volver a contratar» para el caso de rechazos.",
+      "firma": "spec/suscripcion-cancelada-efecto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-23", "RF-24"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 88, "extracto": "Si el proveedor cancela la suscripción por cobros rechazados (...), se aplica suscripcion_cancelada y el admin debe volver a contratar." },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 18, "extracto": "suscripcion_cancelada: solo queda registrado; no cambia el estado ni corta una mora" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "El adaptador de Mercado Pago elegía la primera preaprobación no cancelada: nadie guardaba el id de la suscripción pagada.",
+      "sintoma": "cambiar, cancelar, reanudar y cerrar la cancelación podían hacer el PUT sobre un intento pending abandonado.",
+      "causa_raiz": "La spec de #22 (respuesta INT-1 · P2) decidió no guardar el id y ubicarlo por external_reference; con varios intentos por empresa eso no basta.",
+      "solucion": "Guardar el preapproval_id del pago confirmado en la suscripción y, sin él, filtrar por authorized o paused.",
+      "prevencion": "Cuando un adaptador ubica un recurso externo por búsqueda, la spec dice qué pasa con varios resultados.",
+      "firma": "api/mercadopago-preaprobacion-pagada",
+      "alcance": "plataforma:mercadopago",
+      "reglas_relacionadas": ["RF-21", "RF-24"],
+      "evidencia": [{ "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 137, "extracto": "(await buscarSuscripciones(sus.orgId)).find((p) => p.status !== POR_CONFIRMAR_MP.estadoSuscripcionCancelada && texto(p.id))" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-mercadopago.test.ts › RF-24 · C1 y C3 (búsqueda con un pending primero)",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Spec RF-24 escribe status canceled y el adaptador lee cancelled: el valor leído no está confirmado en POR_CONFIRMAR_MP.",
+      "firma": "api/mercadopago-canceled-cancelled",
+      "alcance": "plataforma:mercadopago",
+      "reglas_relacionadas": ["RF-21", "RF-24"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 61, "extracto": "estadoSuscripcionCancelada: \"cancelled\"" },
+        { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "linea": 34, "extracto": "| Cancelar | PUT /preapproval/{id} | status: \"canceled\" |" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "La regla «→ #B confirmado en su spec» no cubre a una RF hermana de la misma tanda cuya spec aún no existe.",
+      "sintoma": "RF-24 y RF-23 comparten el bloque 3; el punto 4 del issue cae entre las dos y la spec de RF-23 todavía no estaba escrita.",
+      "solucion": "Se mandó al NO con la cita del issue y una P no bloqueante para que vuelva si RF-23 no lo toma.",
+      "prevencion": "spec-factory §4 podría decir cómo citar una RF hermana de la tanda (→ #T RF-xx, bloque k) y que el estado compruebe que lo dejado a otra RF esté en su SÍ.",
+      "firma": "spec/tanda-alcance-entre-rf-hermanas",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": ".fabrica/tareas/63/issue.md", "linea": 22, "extracto": "4. Activa sin pago: una devolución o un contracargo (...) Una cancelación hecha por el cliente dentro de Mercado Pago se aplica como suscripcion_cancelada." }],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

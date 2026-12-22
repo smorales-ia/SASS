@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T03:10:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-22 · §1.6", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 (líneas 79-90)", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-22.md", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cobros.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/historial.ts", "util": "si" },
+      { "ruta": "capabase_core/test/consola-catalogo.test.ts", "seccion": "prueba del tope de la factura", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cuál es el tope de tamaño del cuerpo y el código de error de las rutas que reciben archivos?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md (grep 413, MB, demasiado grande)", "docs/brain/spec-mapa.md"],
+        "respuesta_hallada_en": "issue #63 (413) y RO-110 + capabase_core/src/api/handler.ts (maxFileBytes + MARGEN_MULTIPART)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija tope de tamaño ni el 413 de las rutas de archivo; ni si POST jobs/:id/files admite varios archivos sobre el tope de uno.",
+      "sintoma": "El issue pide 413 «sobre el tope» y la Spec no tiene tope; la spec usa el de un archivo más el sobre (S1) y deja P1 sin bloquear.",
+      "causa_raiz": "Los topes viven solo en el código y en RO-110, no en la Spec.",
+      "solucion": "Supuesto S1 con fuente RO-110 y las dos interfaces que suben un archivo por petición; P1 para smorales-ia.",
+      "firma": "spec/tope-cuerpo-sin-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-22"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 160, "extracto": "uploadFiles arma un FormData con varios archivos en una sola petición" },
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 13, "extracto": "RO-110 · exigirLargo(req, app.maxFileBytes) para archivos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "RO-110 dice que POST jobs/:id/files lee formData() sin tope en handler.ts:308; tras esta tanda tendrá tope y 413, y exigirLargo dejará de dar 400.",
+      "sintoma": "RO-110 describe el estado de hoy (400 por content-length, resto conocido sin cabecera) que este bloque cambia.",
+      "solucion": "Al cerrar la tanda, el bibliotecario actualiza RO-110: 413, corte también sin content-length.",
+      "firma": "brain/ro-110-tope-413",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 17, "extracto": "Hoy `POST jobs/:id/files` lee `formData()` sin `exigirLargo` antes (`handler.ts:308`)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'HttpError(400, textoTope' capabase_core/src/api/handler.ts sin resultados tras el bloque 4",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Para medir «sin leer el cuerpo» conviene req.bodyUsed y no un espía en req.formData: una lectura por flujo acotado nunca llama a formData.",
+      "sintoma": "La prueba vieja de la factura espía req.formData; con un lector acotado el espía pasa aunque se lea el cuerpo, o falla el caso del borde.",
+      "solucion": "Los criterios C1, C2 y C5 miden req.bodyUsed === false.",
+      "firma": "tests/cuerpo-sin-leer-bodyused",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "ruta": "capabase_core/test/consola-catalogo.test.ts", "linea": 289, "extracto": "const leer = vi.spyOn(req, \"formData\");" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

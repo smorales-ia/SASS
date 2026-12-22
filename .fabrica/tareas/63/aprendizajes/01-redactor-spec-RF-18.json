@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18, §1.6, §1.10", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6, §1.7, §1.10", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-18.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué aviso y qué texto reciben los operadores cuando llega un pago que no calza con ningún intento?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md §1.7 RF-29/RF-30", "capabase_core/src/avisos/catalogo.ts", "capabase_core/src/avisos/textos.ts"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El issue pide avisar a los operadores de un pago que no calza, pero la Spec (RF-29/RF-30) no tiene ese evento ni su texto.",
+      "sintoma": "issue.md:19 pide «avisa a los operadores»; el catálogo tiene 17 eventos y el único de operadores es operador_pago_manual.",
+      "causa_raiz": "La tabla «Textos de avisos» de Spec §1.7 no cubre pagos sin plan asociado.",
+      "solucion": "Spec LISTA sin construir el aviso; P1 con texto propuesto para que smorales-ia lo apruebe.",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 121, "extracto": "| `operador_pago_manual` | operadores | Pedido de plan con pago manual | ..." },
+        { "ruta": "capabase_core/src/avisos/catalogo.ts", "linea": 57 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-29", "RF-30"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Un pago que no calza, ¿manda pago_recibido a los admins? El issue dice «se registra, no activa nada» y no habla del recibo.",
+      "evidencia": [ { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 89 } ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda que corrige RF ya construidos, un punto del issue cruza varias RF (aplicar, contratar, adaptador): la spec reparte por RF y deja P para la hermana sin spec.",
+      "sintoma": "El punto 1 (plan pagado) necesita el intento que guarda contratar y el id que informa Mercado Pago; el punto 2 (RF-21) usa los mismos intentos.",
+      "solucion": "RF-18 toma la interfaz, los intentos, aplicar y el mínimo del adaptador que exige la batería; el punto 2 va al NO → RF-21 con P3 para que su spec lo tome.",
+      "evidencia": [ { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 47 }, { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 200 } ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "factory"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: el cambio de qué activa un pago de Mercado Pago rompe pruebas viejas que pagan sin contratar; se listan en §4.",
+      "evidencia": [ { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 481 } ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"]
+    }
+  ]
+}
