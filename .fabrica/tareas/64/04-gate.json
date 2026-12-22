@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "8c9cb451de8da02b8a61e826fbf6d1edd6fd9905",
+  "sha": "59249fe8e5d6e5b5c896f9eddffa0a5a1266b152",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico (4 de 5 proyectos del workspace)." },
-    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico (capabase_core y capa_estructura_sass no tienen script lint)." },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 946/946 (77 archivos); capa_estructura_sass 273/273 (50); capausuario_nicho_generico 14/14 (6); capausuario_nicho_juridico 25/25 (12)." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pasan, 0 fallan (de 1046 pruebas ejecutadas en el log)." },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0) · AVISOS (195). Exit 0; los avisos no cuentan en el gate." },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check y --refs: 126 archivos revisados · 0 errores · 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: ✓ Compiled successfully en capausuario_nicho_generico y capausuario_nicho_juridico. Exit 0." }
+    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 paquetes con tsc --noEmit sin errores (capabase_core, capa_estructura_sass, capausuario_nicho_generico, capausuario_nicho_juridico)" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint en los 2 nichos sin errores (solo errores cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "core 946/946 (77 archivos) · estructura 273/273 (50) · generico 14/14 (6) · juridico 25/25 (12); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped de 1049" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195), todos de tamaño y excepciones de cita, no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día; 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build terminó con código 0; rutas de juridico incluidas (/terminos, /privacidad, /precios)" }
   ],
-  "fecha": "2026-12-22T23:06:00Z"
+  "fecha": "2026-12-22T23:30:00Z"
 }
