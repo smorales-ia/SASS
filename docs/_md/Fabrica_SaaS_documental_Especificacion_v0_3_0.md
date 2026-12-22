@@ -1,22 +1,16 @@
 # Fabrica SaaS documental · Especificación
 
-**v0.2.0** · Spec del proyecto: un capítulo por interfaz de factory.config.json. Es el único documento normativo.
+**v0.3.0** · Spec del proyecto: un capítulo por interfaz de factory.config.json. Es el único documento normativo.
 
 Historial de versiones:
 
+- 0.3.0 · 21-dic-2026 · cierre del producto (§1.11–§1.15): RN-10…RN-12 y RF-45…RF-82; RF-43 y RF-44 entran al plan de cierre.
 - 0.2.0 · 05-dic-2026 · capa estructural de todo SaaS (§1.1–§1.10): RN-01…RN-09 y RF-01…RF-44.
 - 0.1.0 · 25-nov-2026 · Spec vacía creada por la fábrica (instalar.mjs nuevo).
 
 # 1. App
 
 Capítulo de la interfaz APP (scope de commits `fabrica-saas-documental`).
-
-» y «— fin del texto para
-> la Spec —» va debajo de `# 1. App` en la Spec, reemplazando la frase «Aún sin requisitos.». La versión del cuerpo sube a **v0.2.0** con
-> una fila en el historial.
-> **Diseño que lo explica:** [01-diseno-construccion.md](01-diseno-construccion.md). Si algo choca, manda la Spec.
-
-— inicio del texto para la Spec —
 
 ## 1.1 Alcance de la capa estructural
 
@@ -144,11 +138,85 @@ pantallas: `capa_estructura_sass/v0/`. Referencias de los proveedores de pago: `
 
 ## 1.10 Proveedores de pago preparados
 
-Estos requisitos **no** se piden en las tandas A, B ni C: se construyen con una tarea suelta cuando el responsable
-abra la cuenta del proveedor. Cada adaptador se enchufa en la interfaz de RF-18, pasa su batería de contrato y no
-cambia nada más.
+Estos requisitos no se pidieron en las tandas A, B ni C; se construyen en la tanda 5 del plan de cierre
+(`capa_estructura_sass/06-plan-cierre-tandas.md`) y quedan apagados hasta que el responsable abra la cuenta del proveedor
+y ponga sus variables. Cada adaptador se enchufa en la interfaz de RF-18, pasa su batería de contrato y no cambia nada
+más.
 
 | ID | Requisito |
 |---|---|
 | RF-43 | **Flow.** Adaptador `flow` para empresas chilenas: plan en Flow la primera vez (`plans/create`, `interval=3`, `currency=CLP`, `urlCallback` = `{APP_URL}/api/cobro/flow/notificacion`; un cambio de precio crea `<planId>_v<n>`), cliente (`customer/create` con `externalId` = id de la empresa), registro de tarjeta (`customer/register` con `url_return` = `{APP_URL}/api/cobro/flow/vuelta`, vuelta con `token` → `customer/getRegisterStatus`), suscripción (`subscription/create` con `external_subscription_id` = id de la empresa y `trial_period_days=0`), pagos por la `urlCallback` confirmados siempre con `payment/getStatus`, vencidos con `invoice/getOverDue`, cambio con `subscription/changePlan` (`startDateOfNewPlan` = fin del período) y cancelación con `subscription/cancel` (`at_period_end=1`). Firma `s` según `capa_estructura_sass/referencias/flow-api-suscripciones.md`. Variables `FLOW_API_URL`, `FLOW_API_KEY`, `FLOW_SECRET_KEY`. Pasa la batería de contrato de RF-18. |
 | RF-44 | **Lemon Squeezy.** Adaptador `lemonsqueezy` para clientes fuera de Chile que pagan en dólares: el plan guarda el id de su variante y `precioUsd` (solo para mostrar); contratar crea un checkout con el id de la empresa en `checkout_data.custom` y redirige a su URL; las notificaciones se aceptan solo si la cabecera `X-Signature` es igual al HMAC-SHA256 hexadecimal del cuerpo crudo con `LEMONSQUEEZY_WEBHOOK_SECRET` (tiempo constante), y se confirman con `GET /v1/subscriptions/{id}`; cambiar plan con «Update a subscription», cancelar con «Cancel a subscription» (vence al final del período) y reanudar antes de que venza. Para estos clientes el perfil de facturación pide país y nombre legal en vez de RUT. Variables `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`. Referencia: `capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md`. Pasa la batería de contrato de RF-18. |
+
+## 1.11 Seguridad y operación
+
+Los requisitos de §1.11 a §1.15 completan el producto (plan: `capa_estructura_sass/06-plan-cierre-tandas.md` · ADR-050).
+Los que dependen de una cuenta o clave externa se construyen y prueban con respuestas simuladas, quedan apagados sin sus
+variables y se confirman con la cuenta real en la última etapa del plan.
+
+| ID | Requisito |
+|---|---|
+| RF-45 | **Archivos servidos sin riesgo.** El tipo de un archivo se decide por su extensión y su contenido, nunca por lo que declara quien lo sube (tampoco para los ya guardados). Solo PDF, PNG, JPG, WEBP y texto plano se muestran en línea; todo lo demás se descarga. Toda respuesta con un archivo lleva `X-Content-Type-Options: nosniff` y una `Content-Security-Policy` que no deja ejecutar código. Un `.txt` subido como `text/html` se entrega como texto plano. |
+| RF-46 | **Cabeceras de seguridad.** Los nichos responden con `Content-Security-Policy` (sin orígenes ajenos salvo los que la app usa, `frame-ancestors 'self'`), `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` sin cámara, micrófono ni ubicación y, en producción, `Strict-Transport-Security`. El visor de documentos y el paso a la página de pago siguen funcionando. |
+| RF-47 | **Límite por dirección IP.** Además de RF-05: 30 ingresos fallidos en 15 minutos desde una IP, con cualquier correo, la bloquean 15 minutos; crear cuenta admite 5 por hora por IP y recuperar contraseña 10 por hora por IP. Responde 429 con el mensaje de RF-05. Se guarda en `intentos`, con la IP resumida (SHA-256). |
+| RF-48 | **Registro de errores.** Con `SENTRY_DSN`, los errores 500 de la API, los de las tareas programadas y los de las pantallas se envían a Sentry con ambiente, versión y ruta; nunca con cuerpos, documentos, nombres, correos, RUT ni cookies (se filtran antes de salir). Sin la variable, solo el log actual. Si Sentry falla, la respuesta al usuario no cambia. |
+| RF-49 | **Respaldo diario.** La tarea `respaldo` (diaria, RF-28) guarda todas las colecciones comprimidas en `respaldos/` del almacenamiento privado, conserva 14 diarios y 8 semanales y borra los demás. Ninguna ruta de empresa los entrega. La consola muestra fecha y tamaño del último y avisa a los operadores si pasan 48 horas sin uno. Un comando restaura un respaldo solo sobre una base vacía y se niega si tiene datos. |
+| RF-50 | **Ingreso con Google.** Con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, Entrar y Crear cuenta muestran «Continuar con Google» (OpenID Connect con código, `state`, `nonce` y PKCE); sin ellas el botón no aparece. Se exige correo verificado por Google. Si el correo ya tiene cuenta, la enlaza y entra; si no, pide el nombre de la empresa y crea la cuenta con el correo ya confirmado; una invitación vigente se puede aceptar así solo con el mismo correo. No se guarda ningún token de Google. RN-08 y RF-51 se mantienen. |
+| RF-51 | **Segundo factor.** Cada persona puede activar en Seguridad un segundo factor TOTP con 10 códigos de respaldo de un uso, con las mismas piezas de RF-14. Con él activo, entrar (con contraseña o con Google) pide el código. Un admin puede exigirlo a toda su empresa: quien no lo tenga lo inscribe al entrar. Un admin puede quitar el de otra persona de su empresa; queda en la bitácora y se avisa por correo a la persona. |
+| RF-52 | **Cierre por inactividad.** Cada empresa elige en Seguridad cuándo se cierra una sesión sin uso: 30 minutos, 1 hora, 8 horas (por omisión) o nunca. Al volver, la persona ve «Tu sesión se cerró por inactividad.» y, tras entrar, llega a la pantalla donde estaba. |
+
+## 1.12 Venta y planes por operación
+
+| ID | Requisito |
+|---|---|
+| RF-53 | **Página de venta.** La portada pública del nicho jurídico presenta el producto con sus tres entregables (escritura, cotejo del visto bueno e informe final), cómo funciona en pasos, la regla «la escritura sale de tu matriz; nada se envía sin tu aprobación», el resguardo de datos, los planes visibles (RF-42), preguntas frecuentes y los botones «Crear cuenta» y «Contactar». Los textos viven en el pack del nicho; sin cifras de ahorro no comprobadas ni testimonios inventados. |
+| RF-54 | **Contacto.** `/contacto` pide nombre, correo, empresa, teléfono (opcional) y mensaje; `POST contacto` lo guarda, avisa a los operadores y responde «Recibimos tu mensaje. Te respondemos por correo.». Admite 5 por hora por IP y descarta los envíos automáticos con un campo trampa. La consola los lista y permite marcarlos respondidos; se borran a los 12 meses. El botón «Contactar» de `/precios` lleva aquí. |
+| RF-55 | **Términos y privacidad públicos.** `/terminos` y `/privacidad` muestran los textos del nicho, con versión y fecha, enlazados desde el pie, crear cuenta y contacto. Crear cuenta exige aceptarlos y guarda versión y fecha; cuando cambia la versión, cada persona la acepta al volver a entrar. Los textos de partida son un borrador con los datos legales de la empresa en `______` y se muestran como «Versión preliminar» hasta que el responsable los apruebe. |
+| RF-56 | **El límite cuenta operaciones.** `trabajosMes` cuenta operaciones: la escritura, sus cotejos y su informe final (RF-71) son una sola. Borrar una operación que ya se procesó no devuelve el cupo. Los textos de RF-12, RF-30 y de las pantallas dicen `pack.branding.jobNoun` («operaciones»). La semilla de RF-10 pasa a: `independiente` «Independiente» (10 operaciones, 1 persona), `estudio` «Estudio» (30, 3), `profesional` «Profesional» (100, 10) y `empresa` «Empresa» (400, 50), sin precio; una base que ya tiene planes no cambia. |
+| RF-57 | **Precio e IVA.** `precioMensual` es neto. Las pantallas muestran «{precio} + IVA» y, al contratar, neto, IVA y total. Al proveedor de cobro se le pide el total: neto más `CAPABASE_IVA` por ciento (19 por omisión), redondeado al peso con las funciones decimales del núcleo. El cobro guarda neto, IVA y total; las suscripciones vigentes conservan su monto hasta el próximo cambio de plan. |
+
+## 1.13 Escritura: matrices, datos e insumos
+
+| ID | Regla |
+|---|---|
+| RN-10 | La escritura sale solo de una matriz vigente de la mutuaria de la operación. Sin matriz que corresponda no se genera nada: nunca se usa la de otra. |
+| RN-11 | Ningún documento llega a la carpeta del cliente ni sale de la app sin la aprobación de una persona con rol para aprobar. |
+| RN-12 | Ningún dato personal real entra al repositorio, a un issue ni a una prueba: solo muestras ficticias. |
+
+| ID | Requisito |
+|---|---|
+| RF-58 | **Matrices por mutuaria y proyecto.** Cada empresa mantiene en Plantillas sus matrices Word: mutuaria, proyecto (opcional), versión, estado (`borrador`, `vigente`, `retirada`) y quién la subió. Al generar se usa la vigente de esa mutuaria y proyecto o, si no hay, la de la mutuaria sin proyecto (RN-10); si falta: «No hay una matriz vigente para {mutuaria} y {proyecto}. Súbela en Plantillas.». Subir valida las etiquetas y muestra las que faltan o sobran; una versión nueva no altera lo ya generado. La salida guarda matriz, versión y huella. El modelo de ejemplo sirve solo para la operación de muestra. |
+| RF-59 | **Segundo comprador.** Una operación admite un segundo comprador con los mismos datos y reglas de confirmación que el primero. La plantilla de ejemplo, el cotejo, el informe final y el nombre de los archivos lo consideran; sin segundo comprador, el documento queda igual que hoy. |
+| RF-60 | **Datos de las personas.** Tipo de cédula (nacional o de extranjería) para comprador, cónyuge, fiador y mandatario, con su texto en la escritura; RUT en palabras disponible como etiqueta de la matriz; y régimen patrimonial y cónyuge del fiador casado, de confirmación obligatoria. |
+| RF-61 | **Mantenedores completos.** Se agregan Bancos alzantes (razón social, RUT, representante, personería) y Apoderados (nombre, RUT, mutuaria o vendedor que representa, personería, vigencia). Proyectos suma mutuarias asociadas, vendedor, direcciones y roles por unidad. Al elegir proyecto y unidad, esos datos se proponen con origen «mantenedor». Cada cambio queda versionado, como hoy. |
+| RF-62 | **Encontrar una operación.** Inicio y la lista muestran identificador, comprador, mutuaria, proyecto y estado; se filtra por mutuaria, proyecto, estado y fechas, y se busca por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas. Una operación se puede archivar y recuperar. Dos operaciones del mismo comprador y proyecto usan carpetas distintas y nunca se pisan archivos. |
+| RF-63 | **Insumos completos.** Al subir se rechaza un archivo dañado o con clave, con su motivo. Cada archivo muestra su tipo, que se puede corregir. Si una página no se puede leer se indica cuál antes de seguir. Cada mutuaria define los insumos exigidos (por omisión, la ODE); la operación muestra una lista de recibidos y faltantes y prepara un correo para pedir los que faltan, que solo sale si la persona lo confirma. |
+| RF-64 | **Validaciones cruzadas.** Tras leer, reglas fijas comparan ODE, hoja resumen, resolución del subsidio y certificados: RUT y nombre del comprador, precio, crédito, ahorro, subsidio, plazo, tasa, número y fecha de la resolución, y estado civil contra el certificado. Una diferencia muestra ambos valores con su documento y exige que la persona elija. Un insumo de otra persona bloquea la aprobación hasta quitarlo o confirmarlo con motivo. |
+| RF-65 | **Origen y confianza por dato.** Cada dato leído guarda documento, página y fragmento, y un nivel (alto, medio, bajo) calculado con reglas: coincidencia literal con el texto, formato válido y acuerdo entre documentos. Pulsar el dato abre el documento en esa página con el fragmento resaltado o, en una imagen, la página. La revisión ordena primero los de nivel bajo. |
+| RF-66 | **Crear desde insumos y en lote.** Se puede crear una operación soltando la ODE: mutuaria, proyecto y comprador se proponen y la persona confirma. En lote se sueltan archivos de varios compradores y la app los agrupa por RUT, muestra los grupos y crea hasta 30 operaciones tras la confirmación; lo que no se pudo asociar queda a la vista, sin adivinar. |
+
+## 1.14 Visto bueno, informe final y seguimiento
+
+| ID | Requisito |
+|---|---|
+| RF-67 | **Etapas de la operación.** Cada operación muestra su etapa: en preparación, por revisar, escritura lista, en visto bueno, con reparos, visto bueno dado, en el Conservador, informe final listo. Inicio agrupa lo que espera a la persona («Vistos buenos pendientes», «Informes por cerrar»), la lista filtra por etapa y la operación muestra responsable asignado, próximo paso y tiempo en cada etapa. La etapa solo avanza por un hecho registrado o por una persona. |
+| RF-68 | **Cotejo por mutuaria.** Cada mutuaria define qué datos se cotejan (por omisión, los actuales más CAE, régimen, segundo comprador, fiador, fecha y región de la resolución). Un dato «calza» solo si aparece completo y en su contexto; un RUT, monto o fecha exige igualdad exacta. Lo que no se puede comprobar queda «Revísalo tú», nunca como coincidente. |
+| RF-69 | **Correo de visto bueno.** Con `CORREO_ENTRADA_DOMINIO` y `CORREO_ENTRADA_SECRETO`, cada empresa recibe una dirección propia e imposible de adivinar a la que reenvía los correos de visto bueno; la app no lee la casilla de nadie. `POST entrada/correo/:secreto` acepta solo remitentes autorizados por mutuaria, con tope de tamaño y sin repetir un mismo mensaje. El borrador adjunto se asocia por RUT, nombre u operación: si hay una sola coincidencia se coteja y se avisa antes de 15 minutos; sin adjunto, sin coincidencia o con varias, queda en «Por asociar» y la persona decide. Los no asociados se borran a los 30 días. Sin las variables, se sigue subiendo el PDF a mano. |
+| RF-70 | **Responder el visto bueno.** Desde el cotejo se prepara la respuesta (texto fijo de visto bueno, o las diferencias encontradas), editable. Al confirmar, con destinatarios a la vista, se envía con el nombre del estudio, respuesta dirigida al correo de la persona, copia para ella y las cabeceras de la misma cadena. Queda registrado quién confirmó, cuándo y el texto exacto. Nada se envía solo. Sin correo configurado se ofrece copiar el texto o abrir el programa de correo. |
+| RF-71 | **Informe final de la operación.** El informe final vive en la misma operación de la escritura: toma sus datos aprobados sin volver a pedir la ODE. Con los papeles del Conservador se leen fojas, número y año de dominio, hipoteca y prohibiciones, se cotejan con la escritura, la persona los aprueba y se genera el informe definitivo, que reemplaza el borrador en la carpeta y conserva ambos en el historial. También registra la carátula del Conservador y su enlace de seguimiento. |
+| RF-72 | **Plazos y vencimientos.** La operación guarda fechas con vencimiento (certificados del Conservador, resolución del subsidio, personerías y otras que agregue la persona), con días de aviso configurables por empresa (7 y 1 por omisión). La tarea diaria `vencimientos` avisa en la app y por correo al responsable; Inicio muestra los próximos 14 días. Una fecha que no está en los documentos queda vacía. |
+| RF-73 | **Seguimiento por enlace.** Una persona puede crear, por operación, un enlace de solo lectura con etapa, fechas y próximo paso para la mutuaria, la inmobiliaria o el comprador. No muestra documentos, montos, RUT ni datos de contacto. El enlace es de 32 bytes aleatorios, vence a los 90 días, se puede anular y no lo indexan los buscadores. |
+| RF-74 | **Reportes.** Desde la lista se exporta a Excel lo filtrado (identificador, comprador, mutuaria, proyecto, etapas y fechas), protegido contra fórmulas. Una vista mensual muestra operaciones por mutuaria y etapa, tiempo por etapa y datos corregidos por campo; el día 1 llega un resumen por correo a los admins que lo tengan activo. |
+| RF-75 | **Registro y eliminación.** La bitácora registra también ver, descargar y exportar documentos, y Privacidad la muestra a los admins con filtros. Eliminar una operación borra además sus archivos en la carpeta de la app, los correos asociados y sus enlaces. La empresa elige la retención: por plazo (24 meses por omisión en el nicho jurídico), indefinida o anonimizar, que conserva solo fechas, mutuaria, proyecto y tiempos. |
+
+## 1.15 Carpeta, trabajo en cola y envíos
+
+| ID | Requisito |
+|---|---|
+| RF-76 | **Volver a depositar.** Si la carpeta falla al recibir un documento, este queda generado y disponible, la operación muestra «No se pudo guardar en la carpeta» con el motivo y el botón «Volver a guardar», y la app reintenta sola hasta 5 veces. Una falla al copiar un insumo también se informa. |
+| RF-77 | **Carpeta del cliente.** La carpeta de entrega se separa del almacenamiento interno detrás de una interfaz con implementaciones `interna` (la actual), `onedrive` y `google_drive`, elegida por empresa. Un admin conecta su cuenta con el permiso mínimo y puede desconectarla; las credenciales se guardan cifradas con `CAPABASE_CLAVE_CIFRADO` y nunca se muestran. La app escribe solo bajo la carpeta elegida, con la estructura mutuaria, proyecto y operación, y nunca borra ni pisa un archivo que no creó. Si el acceso vence, avisa y sigue guardando en la interna. Todas pasan una misma batería de contrato. |
+| RF-78 | **Carpeta vigilada.** Si la empresa lo activa, una tarea revisa cada 15 minutos la carpeta de entrada elegida, crea o completa operaciones en borrador con lo que se pueda asociar (RF-66) y avisa. No procesa el mismo archivo dos veces ni aprueba nada. |
+| RF-79 | **Cola persistente.** Leer y generar pasan por una cola guardada en la base: un reinicio del servidor retoma lo pendiente, dos servidores no toman el mismo trabajo, cada uno se reintenta hasta 3 veces y ninguna empresa ocupa toda la capacidad. Las pantallas y los estados actuales no cambian. |
+| RF-80 | **Trabajo nocturno.** Función apagada por omisión que el operador habilita por empresa. La persona marca una o varias operaciones «Para la noche» (si faltan insumos exigidos no entran y dice cuáles), las ordena o las quita; también puede procesarlas «Ahora». Desde las 22:00 (America/Santiago) se leen, validan y dejan con una vista previa marcada «Borrador sin revisar» en cada página, que no se descarga ni llega a la carpeta (RN-11). A las 06:00 lo pendiente pasa a la cola de día. En la mañana, Inicio y un correo resumen lo listo, lo que tiene alertas y lo no procesado con su motivo. Al aprobar se genera de nuevo desde los datos aprobados. |
+| RF-81 | **Envío a la notaría.** Con la escritura aprobada, la persona puede enviarla por correo a la notaría (contacto guardado en el mantenedor Notarías) con texto fijo editable y confirmación, con el registro de RF-70. |
+| RF-82 | **Correcciones que se repiten.** Si una persona corrige tres veces el mismo valor leído de un campo por el mismo valor nuevo, la app propone guardarlo como equivalencia de la empresa (por ejemplo, una profesión). Aceptada, se aplica a lecturas futuras con origen «equivalencia», visible y editable. Nunca aplica a RUT, montos, fechas, nombres, deslindes ni superficies. |
