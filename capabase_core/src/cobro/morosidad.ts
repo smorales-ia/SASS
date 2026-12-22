@@ -148,7 +148,10 @@ export async function sincronizarEmpresa(cobro: CobroTareas, sus: Suscripcion): 
     console.error(`[capabase] ${p.id} falló al sincronizar la empresa ${sus.orgId}: ${mensaje(e)}`);
     throw new HttpError(502, PROVEEDOR_CAIDO);
   }
-  return { proveedor: p.id, nuevos: await cobro.aplicar(p.id, eventos) };
+  // los pagos confirmados primero (orden estable para el resto): la regla de la mora falsa ve el pago del mismo lote que
+  // llega después de un rechazo o una devolución anteriores (#63 RF-23)
+  const orden = [...eventos].sort((a, b) => Number(b.tipo === "pago_confirmado") - Number(a.tipo === "pago_confirmado"));
+  return { proveedor: p.id, nuevos: await cobro.aplicar(p.id, orden) };
 }
 
 /** Tarea diaria `morosidad`: avisos de los días 3 y 7 y suspensión por impago al cumplirse los días de gracia */

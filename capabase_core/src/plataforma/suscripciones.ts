@@ -137,7 +137,8 @@ export class Suscripciones {
    * - si no, el intento de ese proveedor con esa suscripción y ese monto (anulado o no) deja su plan, queda `pagado` y su
    *   suscripción pasa a ser la pagada;
    * - si nada calza, la suscripción no cambia en nada y `calzo` es `false`.
-   * Los montos se comparan con `equalDecimals` (RN-05).
+   * Los montos se comparan con `equalDecimals` (RN-05). Si la suscripción cobrada es la que la pasarela informó cancelada
+   * (`suscripcionExternaCancelada`), la cuenta queda además con `cancelarAlFinal` (#63 RF-23).
    */
   async pagoConfirmado(
     orgId: string,
@@ -181,6 +182,9 @@ export class Suscripciones {
       // sale de la mora (RF-23)
       delete x.morosaDesde;
       delete x.motivoMora;
+      // un cobro de la suscripción que la pasarela ya informó cancelada: el acceso sigue hasta el nuevo `periodoFin` y la
+      // tarea `cobros` cierra la cuenta (#63 RF-23 · C13, respuesta P4); un pago manual o de otra suscripción no cambia
+      if (pagado && pagado.suscripcionExterna === x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;
     });
     return { sus, salioDe, calzo };
   }
