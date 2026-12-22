@@ -1616,6 +1616,138 @@
       ],
       "tarea": "2026-12-08-tres-ambientes",
       "version_fabrica": "1.1.4"
+    },
+    {
+      "firma": "tanda/specs-paralelas-se-contradicen",
+      "alcance": "factory",
+      "resumen": "En una tanda, dos specs del mismo bloque rehechas a la vez se devolvieron el mismo alcance y nombraron distinto los mismos campos: ninguna SÍ los tenía.",
+      "sintoma": "RF-18 §3 NO lo deja a RF-21; RF-21 §3 NO lo deja a RF-18 y su §2 dice que los campos los agrega RF-18. RF-24 C5 y C6 (bloque 3) e INT-1 C1, C5, C6 y C8 lo necesitan.",
+      "causa_raiz": "Las dos specs del mismo bloque se rehicieron a la vez, cada una leyendo la versión anterior de la otra.",
+      "prevencion": "En una tanda, rehacer en serie las RF de un mismo bloque, o que el estado cruce cada «→ #<T> RF-x» con el SÍ de esa spec antes de pasar a construcción.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/01-redactor-spec-INT-1.json",
+          "linea": 30
+        },
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/01-redactor-spec-RF-18.json",
+          "linea": 69
+        },
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/01-redactor-spec-RF-24.json",
+          "linea": 54
+        },
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/01-redactor-spec-RF-21.json",
+          "linea": 29
+        }
+      ],
+      "tarea": 63,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/respuesta-sin-rf-duena",
+      "alcance": "factory",
+      "resumen": "Una Respuesta del responsable que deja algo a una tarea futura sin spec choca con la regla del NO de spec-factory §4, que solo prevé el hermano de una serie N/M.",
+      "sintoma": "RF-14 · P1: «sí, pero no en esta tanda: queda en la última etapa del cierre (#68)». #68 no tiene carpeta ni spec; la regla diría SÍ o BLOQUEADO «alcance sin dueño», pero la respuesta manda (DF-047) y la nube no puede hacer la comprobación con Brevo real.",
+      "causa_raiz": "spec-factory §4 contempla un hermano sin spec solo en una serie N/M (citando el issue de #B), no el caso en que el responsable asigna el dueño en §Respuestas.",
+      "prevencion": "Agregar a spec-factory §4: una Respuesta del responsable que nombra al dueño (#N) vale como la línea del issue de #B, citando issue.md:<n>.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/01-redactor-spec-RF-14.json",
+          "linea": 50
+        }
+      ],
+      "tarea": 63,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/criterio-encadenado-recuenta-estado",
+      "alcance": "factory",
+      "resumen": "Un criterio «Dado el mundo de Cn» pedía que una colección no tuviera registros que el criterio previo ya deja: no se podía cumplir.",
+      "sintoma": "«Dado el mundo de C3» + «bitacora_plataforma no tiene ningún registro invitar-operador»; C3 exige que exista uno.",
+      "causa_raiz": "Un criterio encadenado a otro no recontó el estado que deja el criterio previo.",
+      "prevencion": "Al encadenar «Dado el mundo de Cn», recontar cada colección que el Entonces mide.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/01-redactor-spec-RF-14.json",
+          "linea": 69
+        }
+      ],
+      "tarea": 63,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "api/promesa-arranque-manejada",
+      "alcance": "plataforma:node",
+      "resumen": "Una promesa de arranque guardada en un campo y esperada más tarde, sin .catch donde se crea, deja un Unhandled Rejection si el arranque falla antes de la primera petición.",
+      "sintoma": "C12 fallaba con [Error: sin base 123] como rechazo suelto: nadie esperaba whenReady() durante los primeros 50 ms.",
+      "causa_raiz": "this.ready = this.init() sin ningún .catch adjunto; al derivar ready de started, las dos promesas rechazan sin oyente.",
+      "prevencion": "Toda promesa guardada en un campo y esperada solo más tarde lleva un .catch en el mismo lugar donde se crea.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/03-constructor-bloque1-vuelta1.json",
+          "linea": 24
+        }
+      ],
+      "tarea": 63,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "comandos/gate-en-serie",
+      "alcance": "factory",
+      "resumen": "El probador de gate corrió test y test:hooks en paralelo: 5 pruebas de cobro pasaron los 5000 ms por la carga; en serie, todo verde sin cambiar código.",
+      "sintoma": "Pasada anterior: test y test:hooks en paralelo, 5 pruebas de 5000 ms en rojo (cobro-morosidad-cierre, cobro-manual). Pasada de reintento, en serie: test 1020/1020 y test:hooks 1022/1049 sin fallos.",
+      "causa_raiz": "La carga simultánea de dos suites pesadas en la misma máquina superó el tiempo de 5000 ms de vitest en algunas pruebas de cobro; no hubo cambio de código entre las dos pasadas.",
+      "prevencion": "Al probar el gate, nunca lanzar dos pasos pesados a la vez; test:hooks tarda unos 7 min y se corre en segundo plano sin otro paso encima.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/04-probador-gate-bloque3-vuelta3-reintento.json",
+          "linea": 22
+        },
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/04-probador-gate-bloque3-vuelta3.json",
+          "linea": 24
+        }
+      ],
+      "tarea": 63,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/glob-no-ve-dotfiles",
+      "alcance": "factory",
+      "resumen": "La spec dio por hecho que no había ningún .env* porque Glob devolvió 0, pero había un .env.example versionado: Glob no ve los archivos que empiezan con punto.",
+      "sintoma": "01-spec.md (RF-35 §2): «Hoy no hay ningún .env* en capausuario_nicho_generico/ (Glob capausuario_nicho_generico/**/.env*: 0 archivos)». `git ls-tree origin/dev capausuario_nicho_generico/.env.example` lo lista (blob 31b9050, 1963 bytes); `git log` lo trae desde 387d216 (PostgresStore). No lo trae esta tarea.",
+      "causa_raiz": "La herramienta Glob omite los archivos que empiezan con punto; el redactor la usó como única medida (FA-48) y no contrastó con `git ls-files` o `find`.",
+      "prevencion": "Cuando una spec mida la existencia de dotfiles (.env*, .data, .npmrc…), usar `git ls-files -- '<carpeta>/.*'` o `find <carpeta> -maxdepth 2 -name '.env*'` y citar esa salida; Glob no cuenta como medida para nombres con punto inicial.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque5-vuelta1.json",
+          "linea": 51
+        }
+      ],
+      "tarea": 63,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/gate-resumen-sin-paquete-del-nucleo",
+      "alcance": "factory",
+      "resumen": "El resumen del paso test del gate nombró solo los dos nichos y no el paquete del núcleo, donde estaban las pruebas nuevas: el aprobador tuvo que correrlas a mano.",
+      "sintoma": "04-gate.json:7: «TZ=UTC · genérico 12/12 y jurídico 16/16 en verde (exit 0)». `pnpm test` = `pnpm -r test` (package.json:9) incluye capabase_core, y el constructor corrió `operadores-correo-real.test.ts` a mano (03-construccion.md:17, 5 pasadas), pero el gate no lo dice.",
+      "causa_raiz": "El probador-gate resumió la salida de `pnpm -r test` con los dos nichos y omitió el recuento del núcleo (FA-141: una salida resumida no está completa).",
+      "prevencion": "El resumen del paso «test» del gate nombra cada paquete del workspace con su recuento, en especial el que contiene los tests nuevos de la tarea.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque5-vuelta1.json",
+          "linea": 98
+        },
+        {
+          "ruta": ".fabrica/tareas/63/aprendizajes/06-aprobador-bloque5-vuelta1.json",
+          "linea": 42
+        }
+      ],
+      "tarea": 63,
+      "version_fabrica": "1.1.15"
     }
   ]
 }
