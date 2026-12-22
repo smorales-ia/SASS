@@ -2,13 +2,13 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 1/7 «archivos y cabeceras»
+- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 1/7 «archivos y cabeceras»
 - **Bloques:** 7 · listos 0 · parciales 0 · bloqueados 0 · por hacer 7
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | archivos y cabeceras | RF-45, RF-46 | sí | revision | — | 1 | — |
+| 1 | archivos y cabeceras | RF-45, RF-46 | sí | aprobacion | — | 1 | — |
 | 2 | límites por IP e inactividad | RF-47, RF-52 | no | spec | — | 0 | — |
 | 3 | ingreso con Google y segundo factor | RF-50, RF-51 | no | spec | — | 0 | — |
 | 4 | operaciones como unidad e IVA | RF-56, RF-57 | no | spec | — | 0 | — |

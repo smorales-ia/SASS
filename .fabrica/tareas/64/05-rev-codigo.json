@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1032,
+      "detalle": "La lectura con IA toma el tipo de detectFileType, que da application/octet-stream cuando los bytes no calzan con la extensión (p. ej. un PNG guardado como .jpg). readDocument marca needsVision solo por la extensión, así que ese archivo llega a attachVision (ai/prompts.ts:29) como image_url «data:application/octet-stream;base64,...». El gateway lanza ante el 400 del proveedor (ai/gateway.ts:114) y falla la extracción de toda la operación. Antes viajaba con image/jpeg. No hay prueba del caso.",
+      "sugerencia": "En readAll, calcular const tipo = detectFileType(f.name, data). Si tipo.mime === \"application/octet-stream\", no hacer vision.push y marcar nf.readStatus = \"ilegible\" y nf.readError con el literal que ya usa readers/index.ts:54 («No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.»), sacado a una constante exportada de readers para no tener dos fuentes. Si no, vision.push con tipo.mime (C13 se sigue cumpliendo)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/util/file-type.ts",
+      "linea": 68,
+      "detalle": "La lista de tipos en línea de isInlineMime repite a mano los mime que ya declaran SIGNATURES y la rama txt del mismo archivo (FA-05): al agregar un tipo hay que tocar dos sitios.",
+      "sugerencia": "Declarar un Set INLINE_MIMES = new Set([...Object.values(SIGNATURES).map((s) => s.mime), \"text/plain\"]) y usarlo en isInlineMime."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/util/file-type.ts",
+      "linea": 50,
+      "detalle": "extension() es casi igual a extensionOf de readers/index.ts:19. Solo difiere en un nombre sin punto, donde esta devuelve cadena vacía.",
+      "sugerencia": "Reutilizar extensionOf con la guarda name.includes(\".\"), o dejar un comentario que diga por qué difiere."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/util/file-type.ts",
+      "linea": 9,
+      "detalle": "El comentario de inline dice que solo van en línea los tipos «con su firma correcta», pero txt va en línea sin mirar el contenido (S2).",
+      "sugerencia": "Cambiarlo por «PDF, PNG, JPG y WEBP con su firma correcta, y texto plano por su extensión»."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 169,
+      "detalle": "En `conArchivo` el objeto `extra` se esparce después de `Content-Type` y `Content-Disposition` y antes de `FILE_SECURITY_HEADERS`. Las cabeceras de seguridad (`nosniff` y la CSP) quedan protegidas porque van al final, pero un llamador futuro podría pisar `Content-Type` o `Content-Disposition` pasando esas claves en `extra` y saltarse la decisión de `detectFileType`. Hoy los 5 llamadores solo pasan `Cache-Control` o `X-Template-Custom`, así que no hay riesgo real en este diff.",
+      "sugerencia": "Esparcir `extra` primero (`{ ...extra, \"Content-Type\": a.mime, \"Content-Disposition\": ..., ...FILE_SECURITY_HEADERS }`) o tipar `extra` como `Record<Exclude<string, \"Content-Type\" | \"Content-Disposition\">, string>` para que el tipo y la disposición solo salgan de `a`. Mejora opcional."
+    }
+  ],
+  "notas": [
+    "Secretos: ninguno en las líneas agregadas. Los únicos valores con forma de credencial son de prueba y obvios (`secret: \"s\"`, una clave de usuario inventado, `SENTRY_DSN` vacío en `vi.stubEnv`). Ningún `.env*`, `.data/`, `idea_base/`, `.claude/` ni `.github/` entra al diff.",
+    "Sesión y rol (RO-118): no hay rutas nuevas (`capabase_core/src/api/rutas.ts` no está en el diff). Las 5 rutas con archivo siguen en `conSesion`; `GET jobs/:id/files/:archivo` pasa por `app.fileContent`, que resuelve el trabajo con `getJob(s, id)` antes de leer el almacén y responde 404 «El archivo no existe» a lo inexistente (`capabase.ts:910-915`). `account/payments/:id/invoice` conserva `requireRole(s, \"admin\")` (`handler.ts:290`).",
+    "RO-110: `POST jobs/:id/files` lee el formulario con `formularioConTope` (`handler.ts:379`); no cambió.",
+    "XSS almacenado corregido: el tipo sale de `detectFileType(name, bytes)` (`file-type.ts:54-61`), nunca del `mime` registrado ni del `type` declarado (C13 medido: `rg '\\b(f|file)\\.mime\\b' capabase_core/src` y `rg 'f\\.type' handler.ts` sin salida). `.html` y `.svg` no están en firmas ni en `DOWNLOAD_ONLY`, así que salen `application/octet-stream` con `attachment`. Toda respuesta con archivo lleva `nosniff` y `script-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'` por el único armado `conArchivo` (C12 medido: una sola línea con `\"Content-Disposition\"`, `handler.ts:169`).",
+    "Nombre del archivo en la cabecera: `safeFileName` quita separadores y caracteres de control al guardar (`misc.ts:38-42`) y `contentDisposition` sustituye todo lo que no es ASCII imprimible (`handler.ts:160`): sin inyección de cabeceras. No cambió.",
+    "RF-46: `securityHeaders` es pura, sin imports de Node ni de Next (`security-headers.ts`), exportada por la entrada segura para navegador (`index.ts:8`); su CSP no trae ningún host, `*`, `http:`, `https:`, `ws:` ni `wss:` (C3 del test lo fija). HSTS `max-age=31536000` solo con `NODE_ENV === \"production\"` y sin `includeSubDomains` ni `preload`, como manda la respuesta RF-46 · P1. `'unsafe-inline'` en `script-src` y `style-src` está aceptado por la spec (S2); una CSP con nonce queda fuera por decisión escrita.",
+    "Datos: los tests usan `MemoryStore`, `LocalStorage` sobre `os.tmpdir()` y `LocalGateway`; ninguna base ni almacén de producción, ningún ID fijo de ambiente (DF-004). Ninguna escritura irreversible nueva: `addFiles` e `importFromFolder` escriben el mismo registro y conservan su auditoría («archivos agregados» / «archivos tomados de la carpeta»).",
+    "Candado: el constructor no tocó los tests de la etapa 2 (`git diff 299be4a d032f26 -- '*.test.ts'` vacío). Gate `sha` d032f26 = último commit con código; nada fuera de `.fabrica/` cambió después.",
+    "Fuera de este bloque (ya anotado por el constructor e INT-1 · C17): `/:path*` de `next.config.ts` también cubre `/api/jobs/:id/files/:archivo`, así que esa respuesta llevará la CSP de RF-46 además de la de RF-45; ninguna de las dos trae `sandbox`, `object-src 'none'` ni `default-src 'none'`. Cómo las combina Next y si el PDF abre en un navegador real lo mide INT-1 y lo prueba el responsable en dev (`issue.md:21`).",
+    "Permisos de la factory: ningún archivo de `.claude/`, `.github/`, hooks ni guardia en el diff."
+  ]
+}
