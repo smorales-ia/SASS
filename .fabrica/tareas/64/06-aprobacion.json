@@ -1,0 +1,12 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/operaciones.test.ts:226 — RF-56 · C10: arrancar el motor antes del día de la tarea (enHora(\"2026-11-15T15:00:00.000Z\") antes de armar) y poner el reloj en 2026-11-16 antes de m.app.tareas.correr(new Date(\"2026-11-16T15:00:00.000Z\")); hoy whenReady() corre las diarias del 16 (runDailyOnStart, capabase_core/src/engine/capabase.ts:350, ya en dev) con la empresa aún sin trabajos y toma el candado cuota:2026-11-16, así que la corrida del caso sale «saltada» y no deja avisos. El cuerpo esperado y los canales app y correo no cambian — verifica: pnpm --filter @capabase/core exec vitest run test/operaciones.test.ts pasa C10",
+    "[probador-rojo] capabase_core/test/planes.test.ts:233 — RF-10 · C9: el gemelo de presencia espera toHaveLength(3) y la semilla de RF-56 · C1 tiene 4 planes; cambiar a toHaveLength(4) sin tocar lo demás del caso (RO-99) — verifica: pnpm --filter @capabase/core exec vitest run test/planes.test.ts en verde",
+    "[probador-rojo] capa_estructura_sass/src/plataforma/operaciones.test.tsx:46 — RF-56 · C16: el diálogo de editar plan usa el Switch de radix, que necesita ResizeObserver y jsdom no lo trae («ReferenceError: ResizeObserver is not defined», medido); agregar un beforeAll con el mismo simulado de src/plataforma/catalogo.test.tsx:84 (ResizeObserver ??= class { observe/unobserve/disconnect }) — verifica: pnpm --filter @capabase/estructura exec vitest run src/plataforma/operaciones.test.tsx pasa C16 y C17",
+    "[probador-rojo] capa_estructura_sass/src/plataforma/precio-iva.test.tsx:69 — RF-57 · C19: mismo ReferenceError de ResizeObserver; sumar el simulado de src/plataforma/catalogo.test.tsx:84 al beforeAll que ya existe en la línea 69 — verifica: pnpm --filter @capabase/estructura exec vitest run src/plataforma/precio-iva.test.tsx pasa C19, C20, C23 y C24",
+    "[gate] 04-gate.json paso test — el resumen solo trae los 2 fallos de @capabase/core (pnpm -r se detiene en el primer paquete rojo); en la vuelta 2 el gate tiene que correr la suite de @capabase/estructura y de los dos nichos y anotar sus cuentas — verifica: el resumen del paso test nombra los cuatro paquetes con sus totales"
+  ],
+  "descartes": []
+}
