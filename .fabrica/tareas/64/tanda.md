@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 5/7 «página de venta, contacto y textos legales»
+- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 5/7 «página de venta, contacto y textos legales»
 - **Bloques:** 7 · listos 4 · parciales 0 · bloqueados 0 · por hacer 3
 
 ## Bloques
@@ -12,7 +12,7 @@
 | 2 | límites por IP e inactividad | RF-47, RF-52 | no | cerrada | listo | 3 | — |
 | 3 | ingreso con Google y segundo factor | RF-50, RF-51 | no | cerrada | listo | 2 | — |
 | 4 | operaciones como unidad e IVA | RF-56, RF-57 | no | cerrada | listo | 2 | — |
-| 5 | página de venta, contacto y textos legales | RF-53, RF-54, RF-55 | no | aprobacion | — | 1 | — |
+| 5 | página de venta, contacto y textos legales | RF-53, RF-54, RF-55 | no | construccion | — | 2 | — |
 | 6 | errores y respaldo | RF-48, RF-49 | no | spec | — | 0 | — |
 | 7 | integración | INT-1 | no | spec | — | 0 | — |
 

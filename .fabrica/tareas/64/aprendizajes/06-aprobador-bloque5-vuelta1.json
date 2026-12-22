@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T22:50:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Desvíos; Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-54 §4; RF-55 C10, C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/bloques/2/06-aprobacion.json", "seccion": "precedente RO-99 por la vía probador-rojo", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-consola.test.ts", "seccion": "C12, líneas 140-170", "util": "si" },
+      { "ruta": "capabase_core/test/terminos.test.ts", "seccion": "enlace(), C10, C11", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "terminosAceptados", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Dos rutas nuevas de la consola rompieron una prueba vieja que cuenta a mano las rutas plataforma/ (29, 23, 46); la §4 de RF-54 no la listó",
+      "sintoma": "Gate rojo en test: integracion-consola.test.ts:146 expected 29, received 31; RF-53 · C17 (suite del núcleo en 0) no se cumple.",
+      "causa_raiz": "La prueba C12 de INT-1 fija números en vez de derivarlos de RUTAS (viola RO-99); el redactor buscó las listas de públicas (aislamiento, integracion-cobro, integracion-cuentas) y no las cuentas de rutas de operador.",
+      "solucion": "Derivar las cuentas de RUTAS sin cambiar lo que mide, por la vía [probador-rojo], y sumar el archivo a §4 de RF-54.",
+      "prevencion": "Una spec que agrega una ruta al núcleo corre `rg -n 'toHaveLength\\(|toBe\\([0-9]+\\)' capabase_core/test/ | rg -i 'rutas|plat|RUTAS'` y lista en §4 cada prueba que cuenta rutas del mismo tipo (pública, operador, máquina).",
+      "firma": "spec/ruta-nueva-rompe-cuenta-fija-de-rutas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-54"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-consola.test.ts", "linea": 146 },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 157 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'RUTAS\\.filter' capabase_core/test/ y revisar que ninguna cuenta se compare con un número literal",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "vi.waitFor con el reloj falso de Date adelanta la fecha 50 ms por revisión: una prueba que espera la fecha exacta de AHORA después de esperar un correo falla por milisegundos",
+      "sintoma": "terminos.test.ts C10 y C11 esperaban fecha 2026-12-22T12:00:00.000Z y recibían +100 ms; el constructor guardó la fecha al segundo para que pasen.",
+      "causa_raiz": "enlace() usa vi.waitFor, que con fake timers llama a advanceTimersByTime en cada intento.",
+      "solucion": "Aceptado tal como quedó: la fecha al segundo sigue siendo el momento de la aceptación y cumple la spec (C10, C11 la fijan en .000Z). No es pendiente.",
+      "prevencion": "Una prueba con vi.useFakeTimers que compara una fecha exacta vuelve a fijar la hora con vi.setSystemTime justo antes de la acción medida si antes llamó a vi.waitFor.",
+      "firma": "tests/waitfor-adelanta-reloj-falso",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RF-55"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/terminos.test.ts", "linea": 83 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 457 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'vi.waitFor' capabase_core/test/ cruzado con aserciones de fecha exacta en el mismo caso",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/integracion-consola.test.ts:146 — «C12 · la consola rechaza la sesión de una empresa» fija a mano 29 rutas plataforma/ (l. 146), 23 con sesión (l. 152) y 46 llamadas (l. 170); las dos rutas de consola de RF-54 (rutas.ts:157-158, operador y con sesión) las llevan a 31, 25 y 50. Por RO-99, derivar las cuentas de RUTAS en vez de escribirlas (p. ej. `expect(n).toBe(conSesion.length * 2)` y sin largo fijo para plat y conSesion; se mantienen las aserciones de forma: todas operador, 5 de plataforma/auth sin sesión, 6 sin sesión), sin cambiar lo que mide: cada ruta de consola con sesión responde 401 con M5 a la cookie y al bearer de una empresa. El director suma esta ruta y capa_estructura_sass/src/plataforma/consola-plataforma.tsx (icono de «Contactos», exigido por el tipo Record<SeccionPlataforma, LucideIcon>) a §4 de 01-spec-RF-54.md para CE1 — verifica: `pnpm --filter @capabase/core test` termina en 0 (RF-53 · C17) y `node scripts/fabrica/alcance.mjs verificar 64` ya no nombra esos dos archivos en CE1",
+    "[gate] falla ajena: scripts/fabrica/adjuntos.check.mjs:674 — «revisión · textos hechos para trabar expresiones regulares se convierten en menos de 2 s» (y sus 4 repeticiones de proyecto-minimo): prueba de la fábrica que el diff y la spec no tocan; no es del constructor. El director mezcla dev y repite test:hooks — verifica: `pnpm test:hooks` sin fallos o la falla registrada como ajena en 04-gate.json"
+  ],
+  "descartes": []
+}
