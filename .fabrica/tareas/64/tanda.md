@@ -2,14 +2,14 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 2/7 «límites por IP e inactividad»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 2/7 «límites por IP e inactividad»
 - **Bloques:** 7 · listos 1 · parciales 0 · bloqueados 0 · por hacer 6
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
 | 1 | archivos y cabeceras | RF-45, RF-46 | sí | cerrada | listo | 3 | — |
-| 2 | límites por IP e inactividad | RF-47, RF-52 | no | construccion | — | 1 | — |
+| 2 | límites por IP e inactividad | RF-47, RF-52 | no | gate | — | 1 | — |
 | 3 | ingreso con Google y segundo factor | RF-50, RF-51 | no | spec | — | 0 | — |
 | 4 | operaciones como unidad e IVA | RF-56, RF-57 | no | spec | — | 0 | — |
 | 5 | página de venta, contacto y textos legales | RF-53, RF-54, RF-55 | no | spec | — | 0 | — |

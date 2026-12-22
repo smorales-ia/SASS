@@ -53,8 +53,12 @@ Datos que guarda el servidor y no son de una organización: el secreto que firma
 salvo que venga en `SESSION_SECRET`) y el conteo de intentos fallidos de ingreso, en la colección `intentos`, para
 frenar ataques de fuerza bruta: cada registro se identifica con la huella SHA-256 del correo y la dirección IP (no
 guarda ni el correo ni la IP en claro) y lleva solo el número de fallos y sus fechas. 8 fallos en 15 minutos bloquean
-esa combinación por 15 minutos; un ingreso correcto borra su registro. El conteo es el mismo para todos los servidores
-que usan la misma base.
+esa combinación por 15 minutos; un ingreso correcto borra su registro. La misma colección guarda tres conteos por
+dirección IP sola, identificados con la huella SHA-256 de la dirección IP y el tipo de conteo (tampoco guardan la IP
+en claro, y no llevan correo): 30 ingresos fallidos en 15 minutos, con cualquier correo, bloquean la IP por 15 minutos
+(un ingreso correcto no borra ese conteo); crear cuenta admite 5 por hora y pedir el enlace para recuperar la
+contraseña, 10 por hora. La tarea de limpieza borra cada conteo cuando su ventana venció. Los conteos son los mismos
+para todos los servidores que usan la misma base.
 
 ## 3. Qué NO se guarda
 

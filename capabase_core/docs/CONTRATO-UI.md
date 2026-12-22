@@ -27,7 +27,11 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
   `DocBlock`, `CompareResult`, `CatalogItem`, `Stats`, `Session`, `Org`, `PublicUser` (ver `src/types.ts`).
 - **Sesión:** cookie `HttpOnly` `cb_session_<pack.id>` (14 días) que pone `login`/`register` y borra `logout`. El
   navegador la envía sola (`credentials: "same-origin"`). Para integraciones de servidor: `Authorization: Bearer <token>`.
-- **401:** el SDK emite en `window` el evento `capabase:unauthorized`; la UI vuelve al ingreso.
+- **401:** el SDK emite en `window` el evento `capabase:unauthorized` con `detail.code`, el `code` del error (o
+  `undefined`), salvo en las rutas `/auth/*`; la UI vuelve al ingreso. Una sesión cerrada por inactividad (RF-52)
+  responde `{ "error": "Tu sesión se cerró por inactividad.", "code": "sesion_inactiva" }`, y ese 401 se emite en
+  cualquier ruta, también en `/auth/me`: la UI lo manda a `/entrar?volver=<ruta>&motivo=inactividad`
+  (`entradaPorInactividad` de `@capabase/estructura/marco`).
 - **CSRF:** las mutaciones con cookie deben venir del mismo origen (cabecera `Origin`), que el navegador pone sola.
 - **Errores:** siempre `{ "error": "<mensaje en español>", "code"?: "<código>" }` con su status HTTP (400 datos,
   401 sesión, 403 rol u origen, 404 no existe, 409 estado incompatible, 422 no se pudo leer, 429 demasiados intentos).

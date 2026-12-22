@@ -56,7 +56,7 @@ import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
 import { hashPassword, verifyPassword } from "../auth/auth";
-import { Sesiones } from "../auth/sesiones";
+import { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, Sesiones, plazoInactividad } from "../auth/sesiones";
 import { Intentos } from "../auth/intentos";
 import { deleteOrgTokens } from "../auth/tokens";
 import { Verificacion, conCorreoVerificado, exigirCorreoVerificado } from "../cuentas/verificacion";
@@ -122,7 +122,14 @@ export interface CobroMotor {
   aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number>;
 }
 
-const DEFAULT_SETTINGS: OrgSettings = { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 };
+const DEFAULT_SETTINGS: OrgSettings = {
+  language: "es",
+  defaultFormat: "docx",
+  defaultLevel: "equilibrado",
+  notifyByEmail: false,
+  retentionDays: 90,
+  inactividadMinutos: PLAZO_INACTIVIDAD_OMISION,
+};
 const BORRADOR_NOTICE = "Este es un borrador generado automáticamente. Revísalo antes de usarlo o compartirlo.";
 const STEPS: Array<Pick<JobStep, "id" | "label">> = [
   { id: "leer", label: "Leyendo tus archivos" },
@@ -143,6 +150,7 @@ const SETTING_LABELS: Record<string, string> = {
   defaultLevel: "nivel por defecto",
   notifyByEmail: "avisos por correo",
   retentionDays: "días de retención",
+  inactividadMinutos: "cierre por inactividad",
 };
 
 export class Capabase {
@@ -201,7 +209,8 @@ export class Capabase {
     this.gateway = cfg.gateway ?? gatewayFromEnv();
     this.maxFileBytes = cfg.maxFileBytes ?? 25 * 1024 * 1024;
     this.sessionMs = (cfg.sessionDays ?? 14) * 86_400_000;
-    this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs);
+    // el plazo de inactividad (RF-52) se lee de la empresa en cada validación: un cambio vale desde la petición siguiente
+    this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs, async (oid) => plazoInactividad((await this.orgs.get(oid))?.settings));
     this.intentos = new Intentos(this.store);
     this.correo = cfg.correo ?? correoFromEnv(process.env);
     this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
@@ -439,11 +448,20 @@ export class Capabase {
     return { token: await this.sesiones.crear(user, { ip, agente }), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
 
+  /** La sesión de un token, o `null` si no vale (también si se cerró por inactividad) */
   async session(token: string | null | undefined): Promise<Session | null> {
-    return (await this.sessionWithId(token))?.session ?? null;
+    try {
+      return (await this.sessionWithId(token))?.session ?? null;
+    } catch (e) {
+      if (e instanceof HttpError && e.code === CODIGO_SESION_INACTIVA) return null;
+      throw e;
+    }
   }
 
-  /** La sesión de un token y el id de su registro (`sid`); la validación del token vive en `auth/sesiones.ts` */
+  /**
+   * La sesión de un token y el id de su registro (`sid`); la validación del token vive en `auth/sesiones.ts`. Una sesión
+   * cerrada por inactividad (RF-52) lanza 401 con el código `sesion_inactiva`, que la API responde tal cual
+   */
   async sessionWithId(token: string | null | undefined): Promise<{ session: Session; sid: string } | null> {
     await this.ready;
     const p = await this.sesiones.validar(token);
@@ -611,6 +629,11 @@ export class Capabase {
 
   async updateSettings(s: Session, patch: Partial<OrgSettings> & { orgName?: string }) {
     this.requireRole(s, "admin");
+    // RF-52: solo los plazos de la lista; otro valor no cambia nada
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "inactividadMinutos")) {
+      const v = patch.inactividadMinutos;
+      if (typeof v !== "number" || !PLAZOS_INACTIVIDAD.includes(v)) throw new HttpError(400, "Plazo de inactividad no válido");
+    }
     const before = await this.orgs.get(s.org.id);
     const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();
@@ -620,7 +643,8 @@ export class Capabase {
     const changes: string[] = [];
     if (before && before.name !== org.name) changes.push(`nombre: ${before.name} → ${org.name}`);
     for (const k of Object.keys(org.settings) as Array<keyof OrgSettings>) {
-      const a = before?.settings[k];
+      // una empresa sin el plazo guardado vale 480 (RF-52)
+      const a = k === "inactividadMinutos" ? plazoInactividad(before?.settings) : before?.settings[k];
       const b = org.settings[k];
       if (a !== b) changes.push(`${SETTING_LABELS[k] ?? k}: ${a ?? "—"} → ${b}`);
     }

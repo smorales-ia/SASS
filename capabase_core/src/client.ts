@@ -85,8 +85,9 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
     } catch {
       /* respuesta sin JSON */
     }
-    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
-      window.dispatchEvent(new CustomEvent("capabase:unauthorized"));
+    // `detail.code` dice el motivo; un cierre por inactividad (RF-52) se avisa en cualquier ruta, también `/auth/me`
+    if (res.status === 401 && typeof window !== "undefined" && (!path.startsWith("/auth/") || code === "sesion_inactiva")) {
+      window.dispatchEvent(new CustomEvent("capabase:unauthorized", { detail: { code } }));
     }
     throw new ApiError(res.status, msg, code);
   }

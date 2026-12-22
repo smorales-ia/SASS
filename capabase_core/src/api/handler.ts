@@ -21,6 +21,7 @@ import { facturaDe, historialDe } from "../cobro/historial";
 import { exigirSecretoCron } from "../tareas/tareas";
 import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
 import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
+import { Intentos } from "../auth/intentos";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
 const RUTA_TAREAS = "POST plataforma/tareas";
@@ -189,6 +190,8 @@ function tokenDe(req: Request, cookie: string): string | null {
 
 export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PATCH: Handler; PUT: Handler; DELETE: Handler } {
   const COOKIE = sessionCookieName(app.pack.id);
+  /** Conteos por IP de las rutas públicas (RF-47): viven en el `Store`, igual que los de RF-05 */
+  const intentos = new Intentos(app.store);
 
   /** Las rutas `cobro/:proveedor/*` existen solo para el proveedor elegido, y nunca para `manual`: si no, 404 */
   const proveedorDeRuta = (id: string) => {
@@ -217,13 +220,21 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   const publicas: Record<string, Accion<Peticion>> = {
     "GET health": () => json({ ok: true, pack: app.pack.id, ai: app.gateway.provider }),
     "GET pack": () => json(app.packInfo()),
+    // Límite por IP (RF-47): el bloqueo de la IP va antes que el de correo + IP (RF-05) y que la contraseña; solo un 401
+    // suma a su conteo, y entrar bien no lo reinicia
     "POST auth/login": async ({ req, ip }) => {
+      await intentos.comprobarIp(ip);
       const b = await body<{ email: string; password: string }>(req);
-      const { token, session } = await app.login(b.email, b.password, ip, req.headers.get("user-agent") ?? "");
+      const { token, session } = await app.login(b.email, b.password, ip, req.headers.get("user-agent") ?? "").catch(async (e: unknown) => {
+        if (e instanceof HttpError && e.status === 401) await intentos.falloIp(ip);
+        throw e;
+      });
       return json(session, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
     "POST auth/register": async ({ req, ip }) => {
       if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
+      // 5 por hora por IP (RF-47), antes de crear nada; cuenta todo pedido, también el que termina en 400 o 409
+      await intentos.pedidoPorIp("crear-cuenta", ip);
       const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);
       const { token, session } = await app.register(b, { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
@@ -235,7 +246,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     // Enlaces de un solo uso del correo (RF-06…RF-09): sin sesión, el enlace puede abrirse en otro navegador
     "POST auth/verify": async ({ req }) => (await app.verificacion.verificar((await body<{ token?: unknown }>(req)).token), json({ ok: true })),
-    "POST auth/forgot": async ({ req }) => json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req)).email)),
+    // 10 por hora por IP (RF-47): la única excepción a la respuesta siempre igual de RF-07
+    "POST auth/forgot": async ({ req, ip }) => {
+      await intentos.pedidoPorIp("recuperar", ip);
+      return json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req)).email));
+    },
     "POST auth/reset": async ({ req }) => {
       const b = await body<{ token?: unknown; password?: unknown }>(req);
       await app.recuperacion.restablecer(b.token, b.password);

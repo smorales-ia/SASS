@@ -480,6 +480,11 @@ export interface OrgSettings {
   notifyByEmail: boolean;
   /** Días de retención de documentos; 0 = indefinido */
   retentionDays: number;
+  /**
+   * Minutos sin uso que cierran una sesión de usuario (RF-52): 30, 60, 480 o 0 (nunca). Una empresa nueva nace con 480;
+   * una que no tiene la clave guardada vale 480
+   */
+  inactividadMinutos?: number;
 }
 
 export interface User {
@@ -561,6 +566,8 @@ export interface RegistroSesion {
   agente: string;
   /** cuándo se cerró la sesión; `null` mientras siga abierta */
   revocada: string | null;
+  /** Solo si el núcleo la cerró por inactividad (RF-52): su 401 lo dice. Otro cierre no la lleva */
+  cierre?: "inactividad";
   /** Solo en una sesión de soporte (RF-17): sin persona de `users` como dueña, 30 minutos que no se renuevan */
   soporte?: SoporteSesion;
 }

@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:25:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-47 y RF-52", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: correr la suite completa del núcleo, no solo los tests de la etapa 2, mostró 17 pruebas viejas que un plazo por omisión y un límite por IP rompen; se avisan, no se reescriben",
+      "firma": "tests/suite-completa-antes-de-cerrar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-52", "RF-47"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Tests  17 failed | 834 passed (851)" },
+        { "comando": "(cd capabase_core && pnpm exec vitest run test/intentos-ip.test.ts test/inactividad.test.ts test/client-inactividad.test.ts)", "extracto": "Tests  25 passed (25)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Una spec que agrega un cierre por inactividad con valor por omisión debe buscar las pruebas que usan una sesión tras un salto de reloj (setSystemTime de horas o días) y listarlas en §4",
+      "sintoma": "14 pruebas viejas de cobro, invitaciones, suscripción y sesiones responden 401 tras un salto de días con la misma cookie",
+      "causa_raiz": "RF-52 §6 midió solo pruebas que cuentan registros; no buscó las que dejan una sesión sin uso más de 8 horas con el reloj simulado",
+      "prevencion": "Grep de setSystemTime/enT con saltos de horas o días en capabase_core/test cuando una spec acorta la vida de una sesión",
+      "firma": "spec/sesion-tras-salto-de-reloj",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-52"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/sesiones.test.ts", "linea": 204, "extracto": "RF-04 · C6 · la sesión vence a los 14 días: expected 401 to be 200" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un límite por IP en una ruta pública cuenta como una sola IP («») a todas las pruebas que llaman al handler sin x-real-ip: la medición de altas por caso debe sumar todas las del archivo que comparten app",
+      "sintoma": "3 pruebas que crean 6 o más cuentas por POST auth/register en una misma app reciben 429",
+      "causa_raiz": "RF-47 §6 contó 4 altas como máximo por caso; la medición no vio cobro-morosidad, cuenta-cuota ni cobro-morosidad-cierre",
+      "firma": "spec/limite-por-ip-en-pruebas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-47"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cuenta-cuota.test.ts", "linea": 137, "extracto": "RF-40 · C2: expected 429 to be 201" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
