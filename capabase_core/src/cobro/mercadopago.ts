@@ -2,12 +2,15 @@
  * Adaptador de cobro Mercado Pago (Spec RF-21 · RF-18 · RN-03 · RN-05 · respuestas RF-21 · P1–P4, INT-1 · P2).
  *
  * - Contratar crea una suscripción sin plan asociado con pago pendiente (`POST /preapproval`) y devuelve su enlace de
- *   pago: ningún dato de tarjeta pasa por el sistema.
+ *   pago y su id (el intento que anota `contratar`): ningún dato de tarjeta pasa por el sistema. Cada pago confirmado
+ *   dice de qué suscripción es (`suscripcionExterna`), y `anular` cancela una suscripción que ya no sirve (RF-21, #63).
  * - La notificación se acepta solo con firma válida (`x-signature`, HMAC-SHA256 con `MP_WEBHOOK_SECRET`, comparada en
  *   tiempo constante y con `ts` de menos de 10 minutos) y se aplica lo que dice la consulta al proveedor, nunca el aviso.
- * - La vuelta del navegador consulta la suscripción y nunca activa sola; `sincronizar` recupera los cobros autorizados.
- * - Cambiar, cancelar, reanudar y cerrar la cancelación al fin del período (RF-24) ubican la suscripción por
- *   `external_reference` (el id de la empresa: no se guarda el de Mercado Pago) y hacen un solo `PUT`.
+ * - La vuelta del navegador consulta la suscripción y nunca activa sola; `sincronizar` recupera los cobros autorizados,
+ *   sus rechazos y devoluciones, y la cancelación de la suscripción pagada (#63 RF-23).
+ * - Cambiar, cancelar, reanudar y cerrar la cancelación al fin del período (RF-24) hacen un solo `PUT` sobre la
+ *   suscripción pagada (`Suscripcion.suscripcionExterna`); sin ella, la ubican por `external_reference` entre las que están
+ *   en un estado de suscripción pagada y, si no hay ninguna, responden 409 sin tocar un intento (#63 RF-24).
  *
  * Cada llamada lleva `AbortSignal.timeout(10_000)`. Un error dice solo el status o el corte, nunca el token, el secreto ni
  * el cuerpo de la respuesta. El token y el secreto viven solo en el cierre del adaptador: el objeto no tiene propiedades
@@ -18,8 +21,9 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Org, Plan, Suscripcion } from "../types";
-import { santiagoMonth } from "../util/chile";
+import { santiagoDay, santiagoMonth } from "../util/chile";
 import { HttpError } from "../util/misc";
+import { MOTIVO_DEVUELTO } from "./morosidad";
 import type { EventoCobro, NotificacionCobro, ProveedorCobro } from "./proveedor";
 
 type Env = Record<string, string | undefined>;
@@ -51,6 +55,11 @@ export const POR_CONFIRMAR_MP = {
   /** Estados del pago de la cuota (`payment.status`) */
   estadoCobro: { pagado: "approved", rechazado: "rejected", enProceso: "pending" },
   /**
+   * Estados del pago de la cuota (`payment.status`) de un pago ya cobrado que se devolvió (`refunded`) o que el titular
+   * desconoció (`charged_back`): por confirmar en el entorno de prueba (#63 RF-23)
+   */
+  estadosCobroDevuelto: ["refunded", "charged_back"],
+  /**
    * Estado de la cuota mientras Mercado Pago reintenta un pago rechazado (hasta 4 veces en 10 días). Un rechazo con la
    * cuota así no produce `pago_rechazado`: se espera, para que la cuenta no entre en mora (ni la suspendan los días 3 y
    * 7) por un cobro que el reintento todavía puede aprobar. Con la cuota en cualquier otro estado (`processed`,
@@ -59,6 +68,13 @@ export const POR_CONFIRMAR_MP = {
   estadoCuotaEnReintento: "recycling",
   /** Estado de una suscripción cancelada */
   estadoSuscripcionCancelada: "cancelled",
+  /**
+   * Estados de una suscripción ya pagada (cobrándose o pausada al cancelar): sin el id guardado, cambiar, cancelar,
+   * reanudar y cerrar la cancelación solo actúan sobre una de estas, nunca sobre un intento `pending` (#63 RF-24)
+   */
+  estadosSuscripcionPagada: ["authorized", "paused"],
+  /** `status` que se manda en `PUT /preapproval/{id}` para anular una suscripción pendiente o autorizada (RF-21, RF-24) */
+  estadoAnulacion: "canceled",
   /** Unidad de `ts` en `x-signature` */
   unidadTs: "segundos",
 } as const;
@@ -73,6 +89,8 @@ const TOPICO_SUSCRIPCION = "subscription_preapproval";
 const MS_POR_TS = POR_CONFIRMAR_MP.unidadTs === "segundos" ? 1000 : 1;
 const MOTIVO_RECHAZO = "Mercado Pago rechazó el cobro";
 const FIRMA_INVALIDA = "La notificación no trae una firma válida";
+/** El 409 de cambiar, cancelar y reanudar sin una suscripción pagada que ubicar (#63, respuesta RF-24 · P2) */
+const SIN_SUSCRIPCION_PAGADA = "No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan.";
 
 /** Las variables que faltan para Mercado Pago (solo sus nombres): vacía si están todas */
 export function faltantesMercadoPago(env: Env): string[] {
@@ -132,19 +150,29 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
   const buscarSuscripciones = async (orgId: string): Promise<Registro[]> => resultados(await llamar("GET", `/preapproval/search?external_reference=${encodeURIComponent(orgId)}`));
   const cobrosDe = async (preId: string): Promise<Cobro[]> => resultados(await llamar("GET", conId(POR_CONFIRMAR_MP.busquedaCobros, preId)));
 
-  /** La suscripción vigente de la empresa (la primera no cancelada) y un `PUT` con el cambio */
+  /**
+   * Un `PUT` con el cambio sobre la suscripción pagada (#63 RF-24): la guardada (`suscripcionExterna`), sin buscar; sin
+   * ella, la primera de la búsqueda en un estado de suscripción pagada. Si no hay ninguna, 409 sin `PUT`: nunca se toca un
+   * intento sin pagar
+   */
   const cambiar = async (sus: Suscripcion, cambio: Registro): Promise<void> => {
-    const vigente = (await buscarSuscripciones(sus.orgId)).find((p) => p.status !== POR_CONFIRMAR_MP.estadoSuscripcionCancelada && texto(p.id));
-    if (!vigente) throw new Error("Mercado Pago no tiene una suscripción vigente de esta empresa");
-    await llamar("PUT", `/preapproval/${encodeURIComponent(texto(vigente.id))}`, cambio);
+    let id = sus.suscripcionExterna?.trim() ?? "";
+    if (!id) {
+      const pagadas: readonly unknown[] = POR_CONFIRMAR_MP.estadosSuscripcionPagada;
+      id = texto((await buscarSuscripciones(sus.orgId)).find((p) => pagadas.includes(p.status) && texto(p.id))?.id);
+    }
+    if (!id) throw new HttpError(409, SIN_SUSCRIPCION_PAGADA);
+    await llamar("PUT", `/preapproval/${encodeURIComponent(id)}`, cambio);
   };
 
   /**
    * Lo que confirma una cuota: el resultado sale de su pago anidado y la empresa de su suscripción, nunca de la
    * notificación. El rechazo lleva su propia clave (`<id>:rechazado`): `cobro/aplicar.ts` deduplica por id, así que
-   * con la misma clave un pago aprobado después en esa cuota se descartaría como repetido.
+   * con la misma clave un pago aprobado después en esa cuota se descartaría como repetido. La devolución o el contracargo
+   * de una cuota ya pagada (#63 RF-23) es un `pago_rechazado` con `devuelto`, su motivo fijo y su clave `<id>:devuelto`.
+   * El rechazo y la devolución llevan el día del cobro si tiene una fecha válida y nunca una inventada.
    */
-  const eventosDeCobro = async (cobro: Cobro, orgDeSuscripcion?: string): Promise<EventoCobro[]> => {
+  const eventosDeCobro = async (cobro: Cobro, deSuscripcion?: { orgId: string; preId: string }): Promise<EventoCobro[]> => {
     const campo = POR_CONFIRMAR_MP.campoCobro;
     const pago = cobro[campo.pago];
     const estado = pago && typeof pago === "object" ? (pago as Registro)[campo.estadoPago] : undefined;
@@ -152,21 +180,30 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
     if (!idExterno) return [];
     const pagado = estado === POR_CONFIRMAR_MP.estadoCobro.pagado;
     const rechazado = estado === POR_CONFIRMAR_MP.estadoCobro.rechazado && cobro[campo.estadoCuota] !== POR_CONFIRMAR_MP.estadoCuotaEnReintento;
-    if (!pagado && !rechazado) return [];
-    const orgId = orgDeSuscripcion ?? texto((await suscripcion(texto(cobro[campo.suscripcion]))).external_reference);
+    const devueltos: readonly unknown[] = POR_CONFIRMAR_MP.estadosCobroDevuelto;
+    const devuelto = devueltos.includes(estado);
+    if (!pagado && !rechazado && !devuelto) return [];
+    // la suscripción que se pagó: la que se está leyendo (`sincronizar`) o la de la cuota (notificación)
+    const suscripcionExterna = deSuscripcion?.preId ?? texto(cobro[campo.suscripcion]);
+    const orgId = deSuscripcion?.orgId ?? texto((await suscripcion(suscripcionExterna)).external_reference);
     if (!orgId) return [];
-    if (rechazado) return [{ tipo: "pago_rechazado", orgId, idExterno: `${idExterno}:rechazado`, motivo: MOTIVO_RECHAZO }];
     const instante = campo.fechas.map((f) => new Date(texto(cobro[f]))).find((d) => !Number.isNaN(d.getTime()));
+    const fecha = instante && santiagoDay(instante);
+    if (rechazado) return [{ tipo: "pago_rechazado", orgId, idExterno: `${idExterno}:rechazado`, motivo: MOTIVO_RECHAZO, ...(fecha ? { fecha } : {}) }];
+    if (devuelto) {
+      const monto = leerMontoClp(cobro[campo.importe]);
+      return [{ tipo: "pago_rechazado", orgId, idExterno: `${idExterno}:devuelto`, motivo: MOTIVO_DEVUELTO, ...(fecha ? { fecha } : {}), devuelto: true, ...(monto ? { monto } : {}) }];
+    }
     const periodo = instante && santiagoMonth(instante);
-    if (!instante || !periodo) throw new Error("Mercado Pago informó un cobro sin fecha válida");
-    return [{ tipo: "pago_confirmado", orgId, idExterno, monto: montoClp(cobro[campo.importe]), moneda: "CLP", fecha: diaEnSantiago(instante), periodo }];
+    if (!instante || !periodo || !fecha) throw new Error("Mercado Pago informó un cobro sin fecha válida");
+    return [{ tipo: "pago_confirmado", orgId, idExterno, monto: montoClp(cobro[campo.importe]), moneda: "CLP", fecha, periodo, ...(suscripcionExterna ? { suscripcionExterna } : {}) }];
   };
 
-  /** Lo que confirma el estado de una suscripción: solo la cancelación produce un evento */
-  const eventosDeSuscripcion = (pre: Registro): EventoCobro[] => {
-    const orgId = texto(pre.external_reference);
+  /** Lo que confirma el estado de una suscripción: solo la cancelación produce un evento, con la suscripción que se canceló */
+  const eventosDeSuscripcion = (pre: Registro, orgId = texto(pre.external_reference)): EventoCobro[] => {
+    const id = texto(pre.id);
     if (pre.status !== POR_CONFIRMAR_MP.estadoSuscripcionCancelada || !orgId) return [];
-    return [{ tipo: "suscripcion_cancelada", orgId, idExterno: `${texto(pre.id)}:cancelada` }];
+    return [{ tipo: "suscripcion_cancelada", orgId, idExterno: `${id}:cancelada`, ...(id ? { suscripcionExterna: id } : {}) }];
   };
 
   /** Rechaza con 401 lo que no trae una firma válida; no consulta nada */
@@ -207,7 +244,17 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
       });
       const url = r[POR_CONFIRMAR_MP.campoEnlacePago];
       if (typeof url !== "string" || !url.startsWith("https://")) throw new Error("Mercado Pago no devolvió el enlace de pago");
-      return { tipo: "redirigir", url };
+      // el id de la suscripción creada: `contratar` lo anota como intento (RF-21)
+      const idExterno = texto(r.id);
+      if (!idExterno) throw new Error("Mercado Pago no devolvió el id de la suscripción");
+      return { tipo: "redirigir", url, idExterno };
+    },
+
+    // al volver a contratar (RF-21): una suscripción ya cancelada no recibe otro `PUT`
+    async anular(id) {
+      const pre = await suscripcion(id);
+      if (pre.status === POR_CONFIRMAR_MP.estadoSuscripcionCancelada) return;
+      await llamar("PUT", `/preapproval/${encodeURIComponent(id)}`, { status: POR_CONFIRMAR_MP.estadoAnulacion });
     },
 
     cambiarPlan: (sus, plan) => cambiar(sus, { auto_recurring: { transaction_amount: montoJson(plan.precioMensual), currency_id: "CLP" } }),
@@ -233,11 +280,14 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
 
     async sincronizar(sus) {
       const eventos: EventoCobro[] = [];
+      const pagada = sus.suscripcionExterna?.trim();
       for (const pre of await buscarSuscripciones(sus.orgId)) {
         const preId = texto(pre.id);
         if (!preId) continue;
         const orgId = texto(pre.external_reference) || sus.orgId;
-        for (const cobro of await cobrosDe(preId)) eventos.push(...(await eventosDeCobro(cobro, orgId)));
+        for (const cobro of await cobrosDe(preId)) eventos.push(...(await eventosDeCobro(cobro, { orgId, preId })));
+        // la cancelación de la suscripción pagada, con la misma clave que su notificación (#63 RF-23); nunca la de otra
+        if (pagada && preId === pagada) eventos.push(...eventosDeSuscripcion(pre, orgId));
       }
       return eventos;
     },
@@ -259,19 +309,15 @@ function montoJson(canonico: string): number {
   return Number(canonico);
 }
 
-/** El importe que informa Mercado Pago como CLP en texto canónico sin decimales («29900», «29900.0» → «29900») */
-function montoClp(v: unknown): string {
-  const t = texto(v).trim();
-  const m = /^0*([1-9][0-9]*)(\.0+)?$/.exec(t);
-  if (!m) throw new Error("Mercado Pago informó un importe que no se puede leer");
-  return m[1];
+/** El importe que informa Mercado Pago como CLP en texto canónico sin decimales («29900», «29900.0» → «29900»); si no se lee, vacío */
+function leerMontoClp(v: unknown): string {
+  return /^0*([1-9][0-9]*)(\.0+)?$/.exec(texto(v).trim())?.[1] ?? "";
 }
 
-let fmtDia: Intl.DateTimeFormat | null = null;
-/** «AAAA-MM-DD» del instante en America/Santiago */
-function diaEnSantiago(t: Date): string {
-  fmtDia ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" });
-  const p = fmtDia.formatToParts(t);
-  const v = (tipo: string) => p.find((x) => x.type === tipo)?.value ?? "";
-  return `${v("year")}-${v("month")}-${v("day")}`;
+/** Como `leerMontoClp`, pero un importe que no se puede leer rechaza (el de un pago confirmado no se inventa) */
+function montoClp(v: unknown): string {
+  const m = leerMontoClp(v);
+  if (!m) throw new Error("Mercado Pago informó un importe que no se puede leer");
+  return m;
 }
+

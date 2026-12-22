@@ -25,7 +25,9 @@ const EVENTOS = [
   "cuota_100",
   "cuota_80",
   "invitacion",
+  "operador_pago_devuelto",
   "operador_pago_manual",
+  "operador_pago_sin_plan",
   "pago_fallido",
   "pago_recibido",
   "prueba_por_terminar",
@@ -36,9 +38,9 @@ const EVENTOS = [
   "verificar_correo",
 ];
 const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo"];
-const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual"];
+const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto"];
 
-const A = "org_a_prueba";
+const A ="org_a_prueba";
 const B = "org_b_prueba";
 const E = "usr_editor1";
 const F = "usr_editor_b";
@@ -58,14 +60,14 @@ async function sembrar() {
 }
 
 describe("RF-29 · catálogo de eventos", () => {
-  it("C1 · el catálogo trae los 17 eventos de RF-30", () => {
+  it("C1 · el catálogo trae los 19 eventos (RF-30, el pago sin plan y el pago devuelto de #63)", () => {
     expect(Object.keys(catalogoAvisos).sort()).toEqual(EVENTOS);
   });
 
   it("C2 · destinatarios según la columna A quién", () => {
     const usuario = ["bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo"];
     for (const e of EVENTOS) {
-      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : e === "operador_pago_manual" ? "operadores" : "admins";
+      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto"].includes(e) ? "operadores" : "admins";
       expect(catalogoAvisos[e].destinatarios, e).toBe(esperado);
     }
   });
@@ -176,5 +178,39 @@ describe("RF-29 · catálogo de eventos", () => {
       expect(r.cuerpo).not.toContain("{producto}");
     }
     vi.unstubAllEnvs();
+  });
+});
+
+describe("#63 RF-23 · el aviso del pago devuelto", () => {
+  it("RF-23 · C8 · operador_pago_devuelto va a operadores, solo por correo y no se apaga", async () => {
+    const asunto = "Pago devuelto";
+    const cuerpo = "El pago de {monto} de {empresa} fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.";
+    expect(catalogoAvisos.operador_pago_devuelto).toEqual({ destinatarios: "operadores", canales: ["correo"], apagable: false, asunto, cuerpo });
+    expect(TEXTOS_AVISOS.operador_pago_devuelto).toEqual({ asunto, cuerpo });
+
+    const pack: Pack = {
+      id: "demo",
+      name: "Demo",
+      branding: { productName: "Producto Prueba", jobNoun: { singular: "documento", plural: "documentos" } },
+      documentTypes: [],
+      fields: [],
+      templates: [{ id: "t", name: "T", description: "", category: "", mode: "dynamic", review: "optional" }],
+    };
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "catalogo-dev-"));
+    const app = new Capabase({ pack, dataDir, store: new MemoryStore(), storage: new LocalStorage(path.join(dataDir, "f")), gateway: new LocalGateway(), secret: "s", demo: false });
+    await app.whenReady();
+    const h = createHandlers(app) as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>;
+    const registro = await h.POST(
+      new Request("http://localhost/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orgName: "Empresa Prueba", name: "Admin Prueba", email: "admin@prueba.test", password: "secreta123" }) }),
+      { params: Promise.resolve({ path: ["auth", "register"] }) },
+    );
+    expect(registro.status).toBe(201);
+    const cookie = (registro.headers.get("set-cookie") ?? "").split(";")[0];
+    const res = await h.GET(new Request("http://localhost/api/notifications/preferences", { headers: { cookie } }), { params: Promise.resolve({ path: ["notifications", "preferences"] }) });
+    expect(res.status).toBe(200);
+    const items = (await res.json()).items as Array<{ evento: string }>;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.map((i) => i.evento)).not.toContain("operador_pago_devuelto");
+    await fs.rm(dataDir, { recursive: true, force: true });
   });
 });

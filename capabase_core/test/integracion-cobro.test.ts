@@ -367,6 +367,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     const ana = await sesion(w, "ana");
     // (a) cambio de plan: el plan nuevo rige desde el próximo período
     vi.setSystemTime(Date.parse(T1) + HORA);
+    const desde = llamadas.length;
     const cambio = await llamar(w.h, "POST", "account/change-plan", { cookie: ana, body: { planId: "inicial" } });
     expect(cambio.status).toBe(200);
     expect(await cambio.json()).toEqual({ ok: true });
@@ -374,7 +375,8 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     expect(puts).toHaveLength(1);
     expect(puts[0].url).toBe(`${MP}/preapproval/pre-1`);
     expect(puts[0].cuerpo.auto_recurring.transaction_amount).toBe(19900);
-    expect(llamadas[llamadas.indexOf(puts[0]) - 1]).toMatchObject({ metodo: "GET", url: `${MP}/preapproval/search?external_reference=${w.orgId}` });
+    // #63 RF-24: con la suscripción pagada guardada no se busca antes de cambiarla
+    expect(llamadas.slice(desde, llamadas.indexOf(puts[0])).filter((l) => l.url.includes("/preapproval/search"))).toEqual([]);
     expect(await subDe(w)).toMatchObject({ planId: "profesional", planProximo: "inicial" });
 
     // (b) el cobro del período nuevo se rechaza

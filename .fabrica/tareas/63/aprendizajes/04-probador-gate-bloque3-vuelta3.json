@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T12:00:00Z",
+  "paso": "gate",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "§Cómo trabajar aquí · §Comandos", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carril de la tarea · §Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate (pasos de gate.completo, entorno)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "bloque 3/6, RF-23 y RF-24 (qué tests son de la tarea)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
+      { "ruta": "package.json", "seccion": "scripts; sin cambios frente a origin/dev, node_modules presente: no hizo falta install", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "pnpm run test falla con 5 TestTimeoutError de 5000 ms en cobro-morosidad-cierre y cobro-manual.",
+      "sintoma": "5 de 786 pruebas de capabase_core superan el tiempo de 5000 ms; las demás pasan (781).",
+      "causa_raiz": "No verificada. Se lanzó test:hooks en paralelo y puede haber competido por CPU. No se reintentó: el reintento solo aplica a fallos de red.",
+      "solucion": "Correr pnpm run test solo, en aislado, y revisar si las pruebas C13 de cobro-morosidad-cierre.test.ts (líneas 340 y 358) y C11, C14 y C20 de cobro-manual.test.ts (líneas 296, 344 y 453) pasan sin la carga.",
+      "prevencion": "En el probador de gate, correr test y test:hooks en serie, no en paralelo, para no mezclar la carga con un timeout.",
+      "firma": "tests/timeout",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 340, "comando": "pnpm run test", "extracto": "FAIL test/cobro-morosidad-cierre.test.ts > #63 RF-23 · cancelación en la pasarela > C13 · la cancelación no cambia el estado de una cuenta en prueba, suspendida, en mora o ya cancelada. TestTimeoutError: Test timed out in 5000ms." },
+        { "ruta": "capabase_core/test/cobro-manual.test.ts", "linea": 296, "comando": "pnpm run test", "extracto": "FAIL test/cobro-manual.test.ts > RF-20 · cobro manual > C11 · con plan contratado se responde 409; prueba y suspendida contratan. TestTimeoutError: Test timed out in 5000ms." }
+      ],
+      "reglas_relacionadas": ["RO-36"],
+      "fuga": false,
+      "costo": { "reintentos_gate": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

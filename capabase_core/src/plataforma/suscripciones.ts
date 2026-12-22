@@ -12,7 +12,8 @@
  * (`tareas/prueba.ts`, RF-28).
  */
 import type { Store } from "../store/store";
-import type { MotivoSuspension, Suscripcion } from "../types";
+import type { IntentoCobro, MotivoSuspension, Suscripcion } from "../types";
+import { equalDecimals } from "../util/chile";
 import { HttpError } from "../util/misc";
 
 const DIA_MS = 86_400_000;
@@ -126,21 +127,54 @@ export class Suscripciones {
   /**
    * Pago confirmado por `proveedorId` (lo llama solo `cobro/aplicar.ts`). Período nuevo de un mes calendario desde el
    * instante `ahora` (respuesta RF-18 · P1); con `manual`, desde el más tardío entre `ahora` y el fin vigente (en prueba,
-   * `pruebaHasta`). Anota el proveedor, pasa `planProximo` a `planId` y deja la cuenta `activa`, salvo que la haya
-   * suspendido el operador: esa suspensión manda (respuesta RF-18 · P3). Devuelve el motivo de la suspensión de la que salió.
+   * `pruebaHasta`). Anota el proveedor, deja el plan que se pagó y la cuenta `activa`, salvo que la haya suspendido el
+   * operador: esa suspensión manda (respuesta RF-18 · P3). Devuelve el motivo de la suspensión de la que salió.
+   *
+   * El plan (#63 RF-18): sin `pagado` (pago manual), `planProximo` pasa a `planId`. Con `pagado` (la suscripción de la
+   * pasarela que se pagó y su monto):
+   * - si es la suscripción ya pagada, renueva: `planProximo` pasa a `planId` solo si el monto es el precio de ese plan
+   *   (`precioDe`, RF-24: el cambio rige cuando se cobra su precio); si no, el plan no cambia;
+   * - si no, el intento de ese proveedor con esa suscripción y ese monto (anulado o no) deja su plan, queda `pagado` y su
+   *   suscripción pasa a ser la pagada;
+   * - si nada calza, la suscripción no cambia en nada y `calzo` es `false`.
+   * Los montos se comparan con `equalDecimals` (RN-05). Si la suscripción cobrada es la que la pasarela informó cancelada
+   * (`suscripcionExternaCancelada`), la cuenta queda además con `cancelarAlFinal` (#63 RF-23).
    */
-  async pagoConfirmado(orgId: string, proveedorId: string, ahora: Date): Promise<{ sus: Suscripcion; salioDe?: MotivoSuspension }> {
+  async pagoConfirmado(
+    orgId: string,
+    proveedorId: string,
+    ahora: Date,
+    pagado?: { suscripcionExterna: string; monto: string; precioDe: (planId: string) => string | undefined },
+  ): Promise<{ sus: Suscripcion; salioDe?: MotivoSuspension; calzo: boolean }> {
     let salioDe: MotivoSuspension | undefined;
+    let calzo = true;
     const sus = await this.cambiar(orgId, (x) => {
+      if (pagado) {
+        const precio = x.planProximo ? pagado.precioDe(x.planProximo) : undefined;
+        const intento = x.intentos?.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === pagado.suscripcionExterna && equalDecimals(i.monto, pagado.monto));
+        if (x.suscripcionExterna === pagado.suscripcionExterna) {
+          if (x.planProximo && precio && equalDecimals(precio, pagado.monto)) {
+            x.planId = x.planProximo;
+            delete x.planProximo;
+          }
+        } else if (intento) {
+          x.planId = intento.planId;
+          delete x.planProximo;
+          x.suscripcionExterna = intento.suscripcionExterna;
+          intento.pagado = true;
+        } else {
+          calzo = false;
+          return;
+        }
+      } else if (x.planProximo) {
+        x.planId = x.planProximo;
+        delete x.planProximo;
+      }
       const finVigente = Date.parse(x.estado === "prueba" ? x.pruebaHasta : x.periodoFin);
       const inicio = proveedorId === "manual" && finVigente > ahora.getTime() ? new Date(finVigente) : ahora;
       x.periodoInicio = inicio.toISOString();
       x.periodoFin = unMesDespues(inicio).toISOString();
       x.proveedor = proveedorId;
-      if (x.planProximo) {
-        x.planId = x.planProximo;
-        delete x.planProximo;
-      }
       if (x.estado === "suspendida" && x.suspendidaPor === "operador") return;
       if (x.estado === "suspendida") salioDe = x.suspendidaPor;
       x.estado = "activa";
@@ -148,8 +182,40 @@ export class Suscripciones {
       // sale de la mora (RF-23)
       delete x.morosaDesde;
       delete x.motivoMora;
+      // un cobro de la suscripción que la pasarela ya informó cancelada: el acceso sigue hasta el nuevo `periodoFin` y la
+      // tarea `cobros` cierra la cuenta (#63 RF-23 · C13, respuesta P4); un pago manual o de otra suscripción no cambia
+      if (pagado && pagado.suscripcionExterna === x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;
     });
-    return { sus, salioDe };
+    return { sus, salioDe, calzo };
+  }
+
+  // ───────────── intentos de cobro (RF-21): los anota y los marca solo `cobro/contratar.ts` ─────────────
+
+  /** Suma el intento de la suscripción que la pasarela acaba de crear */
+  async anotarIntento(orgId: string, intento: IntentoCobro): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => void (x.intentos = [...(x.intentos ?? []), intento]));
+  }
+
+  /** Marca `anulado` el intento de ese proveedor y esa suscripción de la pasarela; el resto de la suscripción no cambia */
+  async marcarAnulado(orgId: string, proveedorId: string, suscripcionExterna: string): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      for (const i of x.intentos ?? []) if (i.proveedor === proveedorId && i.suscripcionExterna === suscripcionExterna) i.anulado = true;
+    });
+  }
+
+  /**
+   * La pasarela informó cancelada la suscripción `suscripcionExterna` (#63 RF-23; lo llama solo `cobro/aplicar.ts`). Solo si
+   * es la suscripción pagada de la cuenta: queda en `suscripcionExternaCancelada`, en cualquier estado, y una cuenta
+   * `activa` sin cancelación pendiente pasa a `cancelarAlFinal` con el mismo período (el acceso sigue hasta `periodoFin`,
+   * RF-24). Estado, plan, período, mora y motivo no cambian. Si no es la pagada (un intento abandonado, otra suscripción) o
+   * la cuenta no tiene una guardada, nada cambia. Todo en un solo `update`.
+   */
+  async canceladaEnProveedor(orgId: string, suscripcionExterna: string): Promise<Suscripcion> {
+    return this.cambiar(orgId, (x) => {
+      if (!x.suscripcionExterna || x.suscripcionExterna !== suscripcionExterna) return;
+      x.suscripcionExternaCancelada = suscripcionExterna;
+      if (x.estado === "activa" && !x.cancelarAlFinal) x.cancelarAlFinal = true;
+    });
   }
 
   // ───────────── mora (RF-23): la regla va dentro del `update`, así un pago que llega entre medio gana ─────────────

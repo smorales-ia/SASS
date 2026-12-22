@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/contratar.ts",
+      "linea": 79,
+      "detalle": "Al volver a contratar desde `suspendida (impago)`, la suscripción pagada que no tiene intento anotado (una pagada antes de este cambio; spec RF-21 · C9) se anula en Mercado Pago con `PUT /preapproval/{id}` (irreversible, fuera del repo) y no queda ningún rastro en la base: `marcarAnulado` (`suscripciones.ts:196-200`) solo marca intentos que existen, `sus.suscripcionExterna` sigue igual (`contratar.ts:86-94`) y no hay fila de bitácora (grep `bitacora|auditoria` en `cobro/contratar.ts`: 0). Solo un fallo deja log. Cumple la spec (C9 exige `intentos` = solo `pre-B`) y hoy no pesa (ADR-048, sin clientes), por eso es baja: es deuda de trazabilidad, no un incumplimiento.",
+      "sugerencia": "En un bloque futuro (no en este), dejar constancia de la anulación de la pagada sin intento: anotar un intento `{ suscripcionExterna, planId, monto, proveedor, creado, pagado: true, anulado: true }` dentro del mismo `update`, o una fila de la bitácora de la plataforma, para poder reconstruir qué se canceló en la pasarela sin entrar al panel de Mercado Pago."
+    }
+  ]
+}

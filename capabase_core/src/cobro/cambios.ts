@@ -106,10 +106,13 @@ export async function reanudarPlan(deps: DepsCambios, s: Session, ahora: Date = 
 /**
  * Cierra la cancelación vencida de una empresa (tarea `cobros`): primero el proveedor (con Mercado Pago, la suscripción
  * queda cancelada; su error sube y la cuenta queda igual, sin aviso), después `suspendida (cancelacion)` y el
- * `cuenta_suspendida` a los admins con período = el `periodoFin` cerrado. `false` si la cuenta ya no estaba para cerrar.
+ * `cuenta_suspendida` a los admins con período = el `periodoFin` cerrado. Si la pasarela ya informó cancelada la
+ * suscripción pagada (`suscripcionExternaCancelada` igual a `suscripcionExterna`, #63 RF-23), no se le pide de nuevo.
+ * `false` si la cuenta ya no estaba para cerrar.
  */
 export async function cerrarCancelacionVencida(deps: DepsCierre, org: Org, sus: Suscripcion, ahora: Date): Promise<boolean> {
-  const proveedor = proveedorDe(deps.cobro, sus);
+  const yaCancelada = !!sus.suscripcionExterna && sus.suscripcionExternaCancelada === sus.suscripcionExterna;
+  const proveedor = yaCancelada ? null : proveedorDe(deps.cobro, sus);
   if (proveedor?.cerrarCancelacion) await proveedor.cerrarCancelacion(sus);
   const cerrada = await deps.suscripciones.cerrarCancelacion(org.id, ahora);
   if (!cerrada) return false;

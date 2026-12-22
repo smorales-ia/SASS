@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T04:45:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-18 C1-C18 · RF-21 C15-C16 · §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-24.md", "seccion": "§4 · alcance de cerrarCancelacion", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Para el constructor y el director", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Media de rev-codigo (literal \"canceled\" en cerrarCancelacion) descartada: ya estaba en dev y cerrarCancelacion es de RF-24, bloque 3, que toca ese archivo",
+      "firma": "factory/descarte-media-de-otro-bloque-de-la-tanda",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show origin/dev:capabase_core/src/cobro/mercadopago.ts | grep -n canceled", "extracto": "217:    cerrarCancelacion: (sus) => cambiar(sus, { status: \"canceled\" })," },
+        { "comando": "grep -n cerrarCancelacion .fabrica/tareas/63/01-spec.md", "extracto": "(sin salida)" },
+        { "comando": "grep -n mercadopago.ts .fabrica/tareas/63/01-spec-RF-24.md", "extracto": "109:| `capabase_core/src/cobro/mercadopago.ts` | modificar | ..." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en una tanda, antes de pedir otra vuelta por una media, grep del símbolo en las 01-spec-<RF>.md de los bloques que faltan",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Listo en vuelta 1: gate verde sobre el sha del código (4e01c63), después solo informes; tests del candado intactos desde b6b1cce",
+      "firma": "factory/aprobar-con-sha-del-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --name-only 4e01c63 HEAD", "extracto": "solo archivos de .fabrica/tareas/63/" },
+        { "comando": "git diff --stat b6b1cce HEAD -- capabase_core/test/", "extracto": "(sin salida)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 63", "extracto": "CE1 OK · 75 archivos ... Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "Una spec de RF que agrega un evento al catálogo no puede exigir «avisos-preferencias.test.ts sin cambios»: el conteo de eventos obliga a tocarlo (RO-99)",
+      "firma": "spec/criterio-sin-cambios-contra-conteo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec.md", "linea": 267 },
+        { "ruta": ".fabrica/tareas/63/02-pruebas.md", "linea": 8 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "reglas_relacionadas": ["RO-99", "RF-18"],
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

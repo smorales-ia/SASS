@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "§Respuestas (RF-14 · P1, línea 52)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-14 · §1.5", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.5 RF-14 (línea 74)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "líneas 62, 93, 144-177, 303-311", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "createToken, listTokens, tokenLink", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 200, 207, 281-288", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "C6, C7, C20, C29, C30", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/operador.ts", "util": "si" },
+      { "ruta": "capabase_core/test/correo.test.ts", "seccion": "ENV_BREVO y ENV_WEBHOOK (22-27)", "util": "si" },
+      { "ruta": "scripts/fabrica/estado.mjs", "seccion": "criteriosCiegos (#408 · FA-137)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Tiene la tarea #68 una spec con la comprobación a mano de RF-14 en su SÍ?",
+        "donde_busco": [".fabrica/tareas/68/**", ".git/refs/remotes/origin"],
+        "respuesta_hallada_en": "Solo en la respuesta del responsable (.fabrica/tareas/63/issue.md:52); #68 aún no tiene carpeta ni spec"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice qué trae la respuesta de POST plataforma/operators según el proveedor de correo; lo fijó una respuesta de la tarea #18, no la Spec.",
+      "sintoma": "RF-16 solo nombra la ruta; RF-14 solo dice «sin correo, sale una vez en el log». C3 se apoya en la Respuesta RF-14 · P3 de #18.",
+      "causa_raiz": "La decisión quedó en el issue de #18 y en el código, no en la Spec.",
+      "solucion": "Quien mantenga la Spec agrega a RF-14 una línea: con proveedor de correo, el enlace de alta solo va en el correo (ni log ni respuesta).",
+      "firma": "spec/rf14-enlace-respuesta-invitacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-16"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 310, "extracto": "return this.o.correo.proveedor === \"consola\" ? { ok: true, email, enlace: enviado.enlace } : { ok: true, email };" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Una Respuesta que deja algo a un #N futuro sin spec choca con la regla del NO de spec-factory §4 (exige comprobarlo en la spec de #N o mandarlo al SÍ).",
+      "sintoma": "RF-14 · P1: «sí, pero no en esta tanda: queda en la última etapa del cierre (#68)». #68 no tiene carpeta ni spec; la regla diría SÍ o BLOQUEADO «alcance sin dueño», pero la respuesta manda (DF-047) y la nube no puede hacer la comprobación con Brevo real.",
+      "causa_raiz": "spec-factory §4 contempla un hermano sin spec solo en una serie N/M (citando el issue de #B), no el caso en que el responsable asigna el dueño en §Respuestas.",
+      "solucion": "Se dejó en el NO con «→ #68 · Spec §1.5 RF-14 · Respuesta: issue.md §Respuestas RF-14 · P1» y un supuesto S5 que explica por qué no es alcance sin dueño.",
+      "prevencion": "Agregar a spec-factory §4: una Respuesta del responsable que nombra al dueño (#N) vale como la línea del issue de #B, citando issue.md:<n>.",
+      "firma": "spec/respuesta-asigna-dueno-sin-spec",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 52, "extracto": "RF-14 · P1: sí, pero no en esta tanda: queda en la última etapa del cierre (#68)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "C4 de la versión anterior pedía que bitacora_plataforma no tuviera ningún registro invitar-operador, pero partía del mundo de C3, que ya deja uno: el criterio no se podía cumplir.",
+      "sintoma": "«Dado el mundo de C3» + «bitacora_plataforma no tiene ningún registro invitar-operador»; C3 exige que exista uno.",
+      "causa_raiz": "Un criterio encadenado a otro no recontó el estado que deja el criterio previo.",
+      "solucion": "C4 ahora dice: exactamente un registro invitar-operador, el de C3 (la llamada fallida no agrega otro).",
+      "prevencion": "Al encadenar «Dado el mundo de Cn», recontar cada colección que el Entonces mide.",
+      "firma": "spec/criterio-encadenado-recuenta-estado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-14.md", "extracto": "C4 · Dado el mundo de C3 después de su invitación … bitacora_plataforma tiene exactamente un registro con accion invitar-operador, el de C3" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

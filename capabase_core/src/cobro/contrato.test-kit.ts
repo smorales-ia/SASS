@@ -29,11 +29,17 @@ export interface ArnesContrato {
   fetch: typeof fetch;
   /** Las peticiones que el simulador anota */
   peticiones: PeticionCobro[];
-  notificaciones: { valida: NotificacionCobro; firmaInvalida: NotificacionCobro; rechazo: NotificacionCobro };
-  /** El pago que el simulador informa para la notificación válida */
-  pagoInformado: { idExterno: string; monto: string };
-  /** Un pago que el simulador informa a `sincronizar` sin haberlo notificado */
-  pagoPerdido: { idExterno: string; monto: string };
+  /** `devolucion`: la notificación de un pago ya cobrado que se devolvió o se desconoció (#63 RF-23) */
+  notificaciones: { valida: NotificacionCobro; firmaInvalida: NotificacionCobro; rechazo: NotificacionCobro; devolucion: NotificacionCobro };
+  /**
+   * Una parte de la URL de un intento de contratar que la empresa abandonó sin pagar (#63 RF-24): cambiar, cancelar y
+   * reanudar nunca piden algo con ella
+   */
+  intentoAbandonado: string;
+  /** El pago que el simulador informa para la notificación válida, con la suscripción de la pasarela que se pagó */
+  pagoInformado: { idExterno: string; monto: string; suscripcionExterna: string };
+  /** Un pago que el simulador informa a `sincronizar` sin haberlo notificado, con su suscripción */
+  pagoPerdido: { idExterno: string; monto: string; suscripcionExterna: string };
   esperadas: { cambiarPlan: PeticionCobro; cancelar: PeticionCobro; reanudar: PeticionCobro };
   /** Aplica eventos con el aplicador del motor sobre un store en memoria */
   aplicar(eventos: EventoCobro[]): Promise<void>;
@@ -77,6 +83,7 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       const r = await a.iniciar(arnes.org, arnes.plan);
       exigir(r?.tipo === "redirigir", "iniciar con un plan con precio debe redirigir a la pasarela");
       exigir(typeof r.url === "string" && r.url.startsWith("https://"), "la URL de pago debe empezar con https://");
+      exigir(typeof r.idExterno === "string" && r.idExterno.trim() !== "", "iniciar debe informar el id de la suscripción creada (idExterno)");
     }),
     caso("firma inválida se rechaza sin efectos", async () => {
       let error: unknown;
@@ -97,6 +104,7 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       exigir(pago, "la notificación válida debe devolver un pago_confirmado");
       exigir(pago.moneda === "CLP" && MONTO_CLP.test(pago.monto), "el monto debe ser CLP en texto canónico");
       exigir(equalDecimals(pago.monto, arnes.pagoInformado.monto), "el monto debe ser el que informó el proveedor");
+      exigir(pago.suscripcionExterna === arnes.pagoInformado.suscripcionExterna, "el pago confirmado debe decir qué suscripción se pagó (suscripcionExterna)");
       const segunda = await a.procesarNotificacion(arnes.notificaciones.valida);
       await arnes.aplicar(primera);
       await arnes.aplicar(segunda);
@@ -105,6 +113,11 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
     caso("rechazo produce pago_rechazado", async () => {
       const eventos = await a.procesarNotificacion(arnes.notificaciones.rechazo);
       exigir(Array.isArray(eventos) && eventos.some((e) => e?.tipo === "pago_rechazado"), "un pago rechazado debe devolver pago_rechazado");
+      const devolucion = await a.procesarNotificacion(arnes.notificaciones.devolucion);
+      exigir(
+        Array.isArray(devolucion) && devolucion.some((e) => e?.tipo === "pago_rechazado" && e.devuelto === true),
+        "la devolución de un pago debe devolver pago_rechazado con devuelto",
+      );
     }),
     caso("cambiar, cancelar y reanudar llaman al proveedor", async () => {
       const pasos: Array<[keyof ArnesContrato["esperadas"], () => Promise<void>]> = [
@@ -115,6 +128,8 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       for (const [metodo, llamar] of pasos) {
         arnes.peticiones.length = 0;
         await llamar();
+        // todas las peticiones de la acción, no solo la primera
+        exigir(!arnes.peticiones.some((p) => p.url.includes(arnes.intentoAbandonado)), `${metodo} no debe actuar sobre un intento abandonado`);
         exigir(hizo(arnes.esperadas[metodo]), `${metodo} debe hacer su petición al proveedor`);
       }
     }),
@@ -122,8 +137,8 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       const eventos = await a.sincronizar(arnes.suscripcion);
       const perdido = arnes.pagoPerdido;
       exigir(
-        confirmados(eventos).some((e) => e.idExterno === perdido.idExterno && equalDecimals(e.monto, perdido.monto)),
-        "sincronizar debe devolver el pago que el proveedor informa",
+        confirmados(eventos).some((e) => e.idExterno === perdido.idExterno && equalDecimals(e.monto, perdido.monto) && e.suscripcionExterna === perdido.suscripcionExterna),
+        "sincronizar debe devolver el pago que el proveedor informa, con la suscripción que se pagó",
       );
     }),
   ];

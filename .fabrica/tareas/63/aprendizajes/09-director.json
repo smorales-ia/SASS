@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQQVabc6e8NgsuKbseo",
+  "fecha": "2026-12-22T07:39:19Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 306,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "En la integración de una tanda, «estado.mjs pedido» no da el prompt; se arma a mano «Tarea N · carpeta · vuelta K · modo tanda». Conviene que lo imprima.",
+      "firma": "factory/pedido-tanda-integracion",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs pedido 63",
+          "extracto": "RECHAZADO: «63» es una tanda: el pedido lleva el bloque y la RF"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

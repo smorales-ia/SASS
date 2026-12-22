@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T07:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "INT-1 §3-§5 C1-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Cn → test · Cn sin test", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Archivos · Criterios → test · Notas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "seccion": "pasos · sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/05-rev-codigo.json", "seccion": "hallazgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/05-rev-seguridad.json", "seccion": "hallazgos", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro-seguro.test.ts", "seccion": "C1-C13 (líneas 331-657)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Listo en vuelta 1 del bloque de integración: gate verde sobre 54bb242 (después solo informes); el único archivo de código del bloque es la prueba del candado, intacta desde 63621f3; C14-C16 vueltos a medir con sus grep; CE1-CE3 cumplen; las dos bajas (revision() sin error si la tarea no cierra; doble de fetch que responde 404 a hosts ajenos) quedan como deuda del PR",
+      "firma": "factory/aprobar-con-sha-del-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 54bb242..HEAD -- ':(exclude).fabrica'", "extracto": "(sin salida)" },
+        { "comando": "git diff --stat 63621f3 HEAD -- capabase_core/test/integracion-cobro-seguro.test.ts", "extracto": "(sin salida)" },
+        { "comando": "grep -rlE \"Intl\\.DateTimeFormat|timeZone\" capabase_core/src", "extracto": "capabase_core/src/util/chile.ts" },
+        { "comando": "grep -cE \"^\\s+intentos\\?:\" capabase_core/src/types.ts", "extracto": "1" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 63", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Un bloque de integración que nace en verde (los bloques previos ya construyeron todo) no prueba que sus casos detecten una regresión: el probador-rojo no pudo romper src por el candado. Lo acepté porque la spec dice que no agrega comportamiento y cada bloque tuvo su rojo; la fábrica podría permitir una mutación temporal fuera del repo para medirlo",
+      "firma": "factory/integracion-sin-rojo-no-mide-deteccion",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/02-pruebas.md", "linea": 4 },
+        { "ruta": ".fabrica/tareas/63/03-construccion.md", "linea": 45 }
+      ],
+      "destino_sugerido": "agente:probador-rojo",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

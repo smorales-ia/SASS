@@ -1,0 +1,529 @@
+{
+  "id": "63",
+  "titulo": "Tanda: cierre 1 · cobro seguro y robustez del núcleo",
+  "rama": "fabrica/63-cobro-seguro-robustez-nucleo",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-22T02:33:06.919Z",
+      "sesion": "cse_012gisQPKLuwQ7ZovHBsLiBd"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T02:34:48.843Z",
+      "sesion": "cse_012gisQPKLuwQ7ZovHBsLiBd"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-22T02:54:58.624Z",
+      "sesion": "cse_012gisQPKLuwQ7ZovHBsLiBd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-22T03:22:56.444Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (6 bloques)",
+      "fecha": "2026-12-22T03:46:52.563Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/6 «tareas programadas y salud»: empieza",
+      "fecha": "2026-12-22T03:46:52.565Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T03:49:21.462Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T03:54:41.588Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T04:05:03.586Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T04:09:41.141Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T04:10:34.018Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/6 «aplicar pagos, contratar y tope de notificación»: empieza",
+      "fecha": "2026-12-22T04:10:34.041Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T04:16:02.255Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T04:22:25.111Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T04:33:23.882Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T04:36:44.123Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T04:38:13.287Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/6 «morosidad, devoluciones y cancelación»: empieza",
+      "fecha": "2026-12-22T04:38:13.307Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T04:43:07.741Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T04:53:14.954Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T05:06:54.871Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T05:10:53.402Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-22T05:13:09.266Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T05:17:21.779Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T05:30:52.489Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T05:34:12.937Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-22T05:35:31.348Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T05:42:02.451Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T06:06:01.563Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T06:08:46.367Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T06:09:54.413Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/6 «historial y topes de cuerpo»: empieza",
+      "fecha": "2026-12-22T06:09:54.433Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/6 «historial y topes de cuerpo»",
+      "fecha": "2026-12-22T06:10:04.762Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-22T06:11:15.463Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T06:13:18.860Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T06:18:38.005Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T06:31:46.560Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T06:34:58.611Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T06:35:49.000Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/6 «alta de operador y nicho nuevo»: empieza",
+      "fecha": "2026-12-22T06:35:49.020Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T06:37:58.460Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T06:39:35.969Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T06:50:46.336Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T06:55:55.926Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T06:57:02.206Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/6 «integración»: empieza",
+      "fecha": "2026-12-22T06:57:02.224Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T07:01:40.502Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T07:04:28.712Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T07:14:56.101Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T07:18:10.518Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T07:19:00.516Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-22T07:19:00.535Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-12-22T07:19:11.315Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "reanudada",
+      "fecha": "2026-12-22T07:20:17.870Z",
+      "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-22T07:22:46.848Z",
+      "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-22T07:38:25.085Z",
+      "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/69",
+      "fecha": "2026-12-22T07:40:54.986Z",
+      "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
+    }
+  ],
+  "tanda": {
+    "fase": "cerrada",
+    "rfs": [
+      "RF-28",
+      "RF-18",
+      "RF-21",
+      "RF-23",
+      "RF-24",
+      "RF-22",
+      "RF-14",
+      "RF-35",
+      "INT-1"
+    ],
+    "bloque_actual": 6,
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "tareas programadas y salud",
+        "rfs": [
+          "RF-28"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "75b4aba83864b11ac5cb5fdb970a809a317cc246",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/avisos/contrasena.ts",
+          "capabase_core/src/bienvenida/secuencia.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/morosidad.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/soporte.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/src/util/chile.ts",
+          "capabase_core/test/dia-santiago.test.ts",
+          "capabase_core/test/tareas-hora.test.ts"
+        ]
+      },
+      {
+        "k": 2,
+        "nombre": "aplicar pagos, contratar y tope de notificación",
+        "rfs": [
+          "RF-18",
+          "RF-21"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "4ac0cd384c260ad2fa46803abbff0843cce66271",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/contratar.ts",
+          "capabase_core/src/cobro/contrato.test-kit.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/cobro-contrato.test.ts",
+          "capabase_core/test/cobro-mercadopago.test.ts",
+          "capabase_core/test/cobro-notificacion-tope.test.ts",
+          "capabase_core/test/cobro-plan-pagado.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts"
+        ]
+      },
+      {
+        "k": 3,
+        "nombre": "morosidad, devoluciones y cancelación",
+        "rfs": [
+          "RF-23",
+          "RF-24"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 3,
+        "causa": null,
+        "commit": "b73762eda6fb394dcc44c7984fbe6081b1c62890",
+        "archivos": [
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/cambios.ts",
+          "capabase_core/src/cobro/contrato.test-kit.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/morosidad.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/cobro-cambios.test.ts",
+          "capabase_core/test/cobro-contrato.test.ts",
+          "capabase_core/test/cobro-mercadopago-cierre.test.ts",
+          "capabase_core/test/cobro-mercadopago.test.ts",
+          "capabase_core/test/cobro-morosidad-cierre.test.ts",
+          "capabase_core/test/cobro-morosidad.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts"
+        ]
+      },
+      {
+        "k": 4,
+        "nombre": "historial y topes de cuerpo",
+        "rfs": [
+          "RF-22"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "63ce92d193812dbb12d4a79217c0e78d12227b5a",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/test/consola-catalogo.test.ts",
+          "capabase_core/test/topes-cuerpo.test.ts"
+        ]
+      },
+      {
+        "k": 5,
+        "nombre": "alta de operador y nicho nuevo",
+        "rfs": [
+          "RF-14",
+          "RF-35"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "e8c5b43d2af4ec5adb181753e0978efe48878b1a",
+        "archivos": [
+          "capabase_core/src/plataforma/operadores.ts",
+          "capabase_core/test/operadores-correo-real.test.ts",
+          "scripts/nuevo-nicho.mjs",
+          "scripts/nuevo-nicho.test.mjs"
+        ]
+      },
+      {
+        "k": 6,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "45319f4bee6c8cb39e07dd8ac564c190eb9fb226",
+        "archivos": [
+          "capabase_core/src/cobro/contratar.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/cobro/proveedor.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/integracion-cobro-seguro.test.ts"
+        ]
+      }
+    ]
+  },
+  "issue_huella": "4f22818fe658d1e7"
+}

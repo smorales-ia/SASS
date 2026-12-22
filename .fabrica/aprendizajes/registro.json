@@ -2,7 +2,7 @@
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (DF-012). Lo escribe solo el bibliotecario en su barrido; nació como semilla de instalar.mjs (una lección por cada RO vigente).",
   "version": 1,
   "semilla": "2026-12-07",
-  "actualizado": "2026-12-15",
+  "actualizado": "2026-12-22",
   "tareas_procesadas": [
     18,
     22,
@@ -13,13 +13,13 @@
     "2026-12-08-tres-ambientes"
   ],
   "barrido": {
-    "version_fabrica": "1.1.12",
-    "ultimo": "2026-12-15",
-    "ultimo_completo": "2026-12-15"
+    "version_fabrica": "1.1.15",
+    "ultimo": "2026-12-22",
+    "ultimo_completo": "2026-12-22"
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-15",
+    "fecha": "2026-12-22",
     "ventana_tareas": 3,
     "vueltas_promedio_aprobador": 1.33,
     "vueltas_extra_promedio": 0.33,
@@ -29,10 +29,10 @@
     "no_encontrado_por_tarea": 24.67,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
-      "puntaje": 0.783,
+      "puntaje": 0.87,
       "factory": 0.4,
-      "proyecto": 0.889,
-      "fecha": "2026-12-15"
+      "proyecto": 1,
+      "fecha": "2026-12-22"
     },
     "fugas": 9,
     "fabrica": {
@@ -41,7 +41,7 @@
       "fugas_fa": 0
     },
     "anterior": {
-      "fecha": "2026-12-12",
+      "fecha": "2026-12-15",
       "ventana_tareas": 3,
       "vueltas_promedio_aprobador": 1.33,
       "vueltas_extra_promedio": 0.33,
@@ -51,10 +51,10 @@
       "no_encontrado_por_tarea": 24.67,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.609,
-        "factory": 0.2,
-        "proyecto": 0.722,
-        "fecha": "2026-12-12"
+        "puntaje": 0.783,
+        "factory": 0.4,
+        "proyecto": 0.889,
+        "fecha": "2026-12-15"
       },
       "fugas": 9,
       "fabrica": {
@@ -105,6 +105,29 @@
           "factory": 0.2,
           "proyecto": 0.722,
           "fecha": "2026-12-12"
+        },
+        "fugas": 9,
+        "fabrica": {
+          "enviadas": 100,
+          "respondidas": 0,
+          "fugas_fa": 0
+        }
+      },
+      {
+        "fecha": "2026-12-15",
+        "ventana_tareas": 3,
+        "vueltas_promedio_aprobador": 1.33,
+        "vueltas_extra_promedio": 0.33,
+        "gates_rojos_por_tarea": 3.33,
+        "auditorias_falla": 1,
+        "fugas_30d": 1,
+        "no_encontrado_por_tarea": 24.67,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.783,
+          "factory": 0.4,
+          "proyecto": 0.889,
+          "fecha": "2026-12-15"
         },
         "fugas": 9,
         "fabrica": {
@@ -629,6 +652,6 @@
     "doppler/generate-y-sync-sin-borrado": {"alcance":"plataforma:doppler","critica":false,"escalon":"enviada","destino_actual":"buzón de salida (FB-08) · .fabrica/aprendizajes/para-la-fabrica.json","origen":"barrido","ultima_cita":"2026-12-08","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":"2026-12-08-tres-ambientes","fecha":"2026-12-08","agente":"sesion-local","captura":"2026-12-08-tres-ambientes","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[],"enviada":"2026-12-08"},
     "doppler/login-recaptcha-panel-integrado": {"alcance":"plataforma:doppler","critica":false,"escalon":"enviada","destino_actual":"buzón de salida (FB-08) · .fabrica/aprendizajes/para-la-fabrica.json","origen":"barrido","ultima_cita":"2026-12-08","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":"2026-12-08-tres-ambientes","fecha":"2026-12-08","agente":"sesion-local","captura":"2026-12-08-tres-ambientes","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[],"enviada":"2026-12-08"},
     "mercadopago/crear-aplicacion-403": {"alcance":"plataforma:mercadopago","critica":false,"escalon":"enviada","destino_actual":"buzón de salida (FB-08) · .fabrica/aprendizajes/para-la-fabrica.json","origen":"barrido","ultima_cita":"2026-12-08","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":"2026-12-08-tres-ambientes","fecha":"2026-12-08","agente":"sesion-local","captura":"2026-12-08-tres-ambientes","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[],"enviada":"2026-12-08"},
-    "bateria/respondedor-sin-fuentes-esperadas": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"captura · aún no se envía al buzón: nació en el barrido del 2026-12-15 sin captura de tarea ni de sesión · respondedor-ciego.md:15 prohíbe leer .fabrica/ y :11 dice que no carga las skills de proyecto; BC-11, BC-14 y BC-15 esperan .fabrica/brain/reglas.md y BC-02 espera .claude/skills/reglas-proyecto/SKILL.md: el respondedor no las abre (resp BC-02, BC-11, BC-14, BC-15 del 2026-12-15).","origen":"barrido","ultima_cita":"2026-12-15","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":null,"fecha":"2026-12-15","agente":"bibliotecario","captura":".fabrica/metricas/bateria-2026-12-15.json","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[]}
+    "bateria/respondedor-sin-fuentes-esperadas": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"captura · aún no se envía al buzón: nació en el barrido del 2026-12-15 sin captura de tarea ni de sesión · respondedor-ciego.md:15 prohíbe leer .fabrica/ y :11 dice que no carga las skills de proyecto; BC-11, BC-14 y BC-15 esperan .fabrica/brain/reglas.md y BC-02 espera .claude/skills/reglas-proyecto/SKILL.md: el respondedor no las abre (resp BC-02, BC-11, BC-14, BC-15 del 2026-12-15). · 2026-12-22: BC-11 y BC-14 vuelven a fallar por lo mismo (resp BC-11 y BC-14: «no lo abrí por la restricción»); BC-15 ya respondía bien con .claude/agents/bibliotecario.md:14 y la batería no lo aceptaba: propuesta 2 del PR de reglas.","origen":"barrido","ultima_cita":"2026-12-22","guarda":null,"alias":[],"ocurrencias":[{"issue":null,"sesion":null,"fecha":"2026-12-15","agente":"bibliotecario","captura":".fabrica/metricas/bateria-2026-12-15.json","tipo":"leccion","fuga":false},{"issue":null,"sesion":null,"fecha":"2026-12-22","agente":"bibliotecario","captura":".fabrica/metricas/bateria-2026-12-22.json","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[]}
   }
 }

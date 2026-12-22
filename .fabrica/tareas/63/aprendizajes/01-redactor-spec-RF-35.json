@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "§Respuestas (RF-35 · P1, línea 53)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-35.md", "seccion": "versión anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "seccion": "C14 (líneas 240-248)", "util": "si" },
+      { "ruta": "scripts/nuevo-nicho.mjs", "util": "si" },
+      { "ruta": "scripts/nuevo-nicho.test.mjs", "util": "si" },
+      { "ruta": ".claude/hooks/guardia-comandos.mjs", "seccion": "RE_LEE_ENV (líneas 434-449)", "util": "si" },
+      { "ruta": ".gitignore", "seccion": "líneas 6-8", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · proyecto.responsable", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-35 no dice que nuevo-nicho.mjs excluya .env* ni .env.example; la regla viene solo del pedido y de la respuesta del responsable.",
+      "sintoma": "issue.md:30 pide «nunca copia .env*» y issue.md:53 responde «tampoco se copia .env.example»; Spec §1.9 RF-35 solo dice «crea nichos con todo montado».",
+      "firma": "spec/nuevo-nicho-env",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 136, "extracto": "`scripts/nuevo-nicho.mjs` crea nichos con todo montado." },
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 53, "extracto": "RF-35 · P1: se acepta S1: tampoco se copia `.env.example`." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Al rehacer una spec de tanda con respuestas, conservar la numeración de criterios y los nombres de carpetas de prueba que cita la spec INT-1.",
+      "sintoma": "01-spec-INT-1.md C14 cita RF-35 · C1–C3 y la carpeta capausuario_nicho_pruebasinenv; cambiarlos rompería la integración sin que nadie lo note.",
+      "solucion": "La spec reescrita mantiene C1–C4 y la carpeta; .env.example entra como un cuarto archivo de mentira dentro de C1 y C2.",
+      "prevencion": "Antes de reescribir una spec de tanda, Grep del RF en 01-spec-INT-1.md para ver qué Cn y qué nombres cita.",
+      "firma": "tanda/respuestas-conservan-numeracion",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "linea": 246, "extracto": "une RF-14 · C1–C5 (correo de alta) y RF-35 · C1–C3 con las suites de los bloques 1–4" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "scripts/nuevo-nicho.test.mjs sigue fuera del gate: solo la corren el constructor, el auditor e INT-1 a mano.",
+      "sintoma": "pnpm test es pnpm -r test (paquetes del workspace) y test:hooks solo cubre .claude/hooks y scripts/fabrica.",
+      "solucion": "Queda en «Fuera de la Spec» para el responsable (toca package.json, riesgo alto).",
+      "firma": "tests/scripts-raiz-fuera-del-gate",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [{ "ruta": "package.json", "linea": 9, "extracto": "\"test\": \"pnpm -r test\"," }],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un paso del gate que corra node --test \"scripts/*.test.mjs\"",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

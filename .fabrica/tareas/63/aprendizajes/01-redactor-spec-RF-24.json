@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T05:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "§Respuestas (líneas 36-55)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-24", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 RF-24 (línea 89)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "seccion": "§5 C9-C14 · §6 choques entre specs", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-cambios.test.ts", "seccion": "líneas 1-190 y 331-340", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-contrato.test.ts", "seccion": "líneas 60-190", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "líneas 600-640 y 750-817", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "seccion": "líneas 366-381", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué responde una ruta de cambio cuando no hay suscripción pagada que ubicar en el proveedor",
+        "donde_busco": ["docs/_md (Spec §1.6 RF-24)", "capabase_core/src/cobro/cambios.ts", "capabase_core/src/cobro/mercadopago.ts"],
+        "respuesta_hallada_en": "issue.md §Respuestas RF-24 · P2 (409 con texto fijo); la Spec no lo trae"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El 409 «No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan.» lo fijó una Respuesta del issue y la Spec RF-24 no lo trae.",
+      "sintoma": "La spec de RF-24 usa un texto de error que no está en la Spec ni en el núcleo; RN-06 pide textos literales de la Spec.",
+      "causa_raiz": "Spec §1.6 RF-24 describe el PUT de cada acción pero no qué pasa si el proveedor no tiene una suscripción vigente de la empresa.",
+      "firma": "spec/rf24-sin-suscripcion-pagada-409",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RN-06"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 50, "extracto": "RF-24 · P2: sí, 409 «No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan.», sin cambios en la cuenta." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 89, "extracto": "POST account/change-plan { planId } rige desde el próximo período, sin prorrateo (Mercado Pago: PUT /preapproval/{id} ...)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Tres specs hermanas de la tanda nombran dueños distintos para guardar el id de la suscripción pagada: RF-18 lo tiene en su SÍ y RF-23 lo deja a RF-24.",
+      "sintoma": "01-spec-RF-23.md §3 NO y S4 dicen que RF-24 guarda el id; 01-spec-RF-18.md §3 SÍ «Plan pagado» lo guarda y 01-spec-RF-21.md lo deja a RF-18.",
+      "causa_raiz": "Las specs de la tanda se escribieron en paralelo sin leerse; cada una supuso el dueño del dato compartido.",
+      "solucion": "RF-24 lo manda al NO con → #63 RF-18 (confirmado en su SÍ y en C2, C3) y solo lee el campo; INT-1 · C13 mide una sola declaración.",
+      "prevencion": "En una tanda, el redactor de la RF que lee un dato compartido busca con Grep quién lo escribe en las specs hermanas (FA-51) y lo cita por RF y Cn.",
+      "firma": "spec/tanda-dueno-de-dato-compartido",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-23.md", "linea": 85, "extracto": "Guardar el id externo de la suscripción pagada y que cambiar, cancelar y reanudar actúen sobre él (→ #63 RF-24, bloque 3" },
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "linea": 71, "extracto": "sin planProximo, y Suscripcion.suscripcionExterna = la pagada;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un criterio que cuenta todas las llamadas a fetch choca con otra RF del mismo bloque que agrega una consulta previa; contar solo los PUT y las búsquedas lo evita.",
+      "sintoma": "INT-1 §6 marcó que RF-24 · C2 («exactamente 1 llamada») y RF-23 · C13 (consultar antes de cerrar) no podían pasar juntas.",
+      "solucion": "C1, C2 y C9 cuentan PUT y prohíben solo la búsqueda y el intento abandonado.",
+      "prevencion": "En un adaptador compartido por varias RF, los criterios miden la llamada que importa (método y URL), no el total de llamadas.",
+      "firma": "spec/criterio-cuenta-llamadas-fetch",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "linea": 274, "extracto": "01-spec-RF-24.md C2 exige que cerrarCancelacion con el id guardado haga exactamente 1 llamada (el PUT)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

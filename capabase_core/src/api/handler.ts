@@ -23,6 +23,8 @@ import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
 const RUTA_TAREAS = "POST plataforma/tareas";
+/** La salud del servicio: la única ruta que no espera las diarias del arranque (RF-28, tarea 63) */
+const RUTA_SALUD = "GET health";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -71,16 +73,76 @@ export function ipCliente(req: Request): string {
 /** Margen para el sobre multipart: separadores, cabeceras de cada parte y campos de texto como el folio */
 const MARGEN_MULTIPART = 64 * 1024;
 
-/** Tope del cuerpo de una notificación de pasarela (ruta pública): se corta por `content-length` antes de leerlo en memoria */
+/** Tope del cuerpo de una notificación de pasarela (ruta pública): nunca se lee en memoria más allá de él */
 const TOPE_NOTIFICACION = 64 * 1024;
+const NOTIFICACION_GRANDE = "La notificación es demasiado grande";
 
 /**
- * Corte previo de una ruta de un solo archivo: si `content-length` viene y supera el tope de un archivo más el sobre,
- * responde el error de tamaño sin leer el cuerpo en memoria. Sin la cabecera, la ruta mira el tamaño del archivo después.
+ * El cuerpo leído por trozos con su tope (#63 · RO-110): sin `content-length` (o con uno falso), apenas se pasa del tope
+ * se corta el flujo y se lanza `error`; nunca se lee entero en memoria.
+ */
+async function bytesConTope(req: Request, tope: number, error: () => HttpError): Promise<Uint8Array<ArrayBuffer>> {
+  if (!req.body) return new Uint8Array(0);
+  const lector = req.body.getReader();
+  const trozos: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > tope) {
+      await lector.cancel().catch(() => undefined);
+      throw error();
+    }
+    trozos.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let desde = 0;
+  for (const t of trozos) {
+    bytes.set(t, desde);
+    desde += t.byteLength;
+  }
+  return bytes;
+}
+
+/**
+ * El cuerpo de una notificación de pasarela con su tope (#63 · RO-110): con `content-length` mayor, 413 sin leer nada;
+ * sin esa cabecera (o con una falsa) se lee por trozos y, apenas se pasa del tope, se corta el flujo y 413.
+ */
+async function textoNotificacion(req: Request): Promise<string> {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(413, NOTIFICACION_GRANDE);
+  return new TextDecoder().decode(await bytesConTope(req, TOPE_NOTIFICACION, () => new HttpError(413, NOTIFICACION_GRANDE))); // como `req.text()`
+}
+
+/**
+ * Corte previo de una ruta de archivo: si `content-length` viene y supera el tope de un archivo más el sobre, 413 con el
+ * texto del tope sin leer el cuerpo (#63 RF-22).
  */
 function exigirLargo(req: Request, maxBytes: number): void {
   const largo = Number(req.headers.get("content-length"));
-  if (Number.isFinite(largo) && largo > maxBytes + MARGEN_MULTIPART) throw new HttpError(400, textoTope(maxBytes));
+  if (Number.isFinite(largo) && largo > maxBytes + MARGEN_MULTIPART) throw new HttpError(413, textoTope(maxBytes));
+}
+
+/**
+ * Los bytes del formulario de una ruta de archivo, acotados al tope de un archivo más el sobre multipart (#63 RF-22 ·
+ * RO-110): con `content-length` mayor, 413 sin leer nada; sin él, se lee por trozos y se corta al pasar el tope. Un
+ * archivo por petición: varios que juntos pasan el tope también son 413. El error del tope es siempre un `HttpError`.
+ */
+async function cuerpoDeArchivo(req: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
+  exigirLargo(req, maxBytes);
+  return bytesConTope(req, maxBytes + MARGEN_MULTIPART, () => new HttpError(413, textoTope(maxBytes)));
+}
+
+/** El `FormData` de los bytes ya acotados, con el `content-type` (y su `boundary`) de la petición */
+function formularioDe(req: Request, bytes: Uint8Array<ArrayBuffer>): Promise<FormData> {
+  const tipo = req.headers.get("content-type");
+  return new Response(bytes, tipo ? { headers: { "content-type": tipo } } : undefined).formData();
+}
+
+/** El formulario de una ruta de archivo con su tope (`cuerpoDeArchivo`) */
+async function formularioConTope(req: Request, maxBytes: number): Promise<FormData> {
+  return formularioDe(req, await cuerpoDeArchivo(req, maxBytes));
 }
 
 /** Cuerpo JSON de la petición; uno ilegible o que no es un objeto (p. ej. `null`) cuenta como vacío y la ruta responde su 400 */
@@ -181,11 +243,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
     "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {
       const proveedor = proveedorDeRuta(p.proveedor);
-      const largo = Number(req.headers.get("content-length"));
-      if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(400, "La notificación es demasiado grande");
+      // el tope va antes de la firma (que valida `procesarNotificacion`)
+      const cuerpo = await textoNotificacion(req);
       const cabeceras: Record<string, string> = {};
       req.headers.forEach((v, k) => void (cabeceras[k.toLowerCase()] = v));
-      const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo: await req.text() });
+      const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo });
       await app.cobro.aplicar(proveedor.id, eventos);
       return json({ ok: true });
     },
@@ -194,8 +256,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
-    exigirLargo(req, app.maxFileBytes);
-    const form = await req.formData();
+    const form = await formularioConTope(req, app.maxFileBytes);
     const f = form.get("file");
     if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el archivo Word");
     return json(await app.setTemplateDocx(s, p.id, Buffer.from(await f.arrayBuffer())));
@@ -305,7 +366,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "PATCH jobs/:id": async ({ req, s, p }) => json(await app.updateJob(s, p.id, await body(req))),
     "DELETE jobs/:id": async ({ s, p }) => (await app.deleteJob(s, p.id), json({ ok: true })),
     "POST jobs/:id/files": async ({ req, s, p }) => {
-      const form = await req.formData();
+      // un archivo por petición: el tope es el de un archivo más el sobre, aunque vengan varios (#63 RF-22 · P1)
+      const form = await formularioConTope(req, app.maxFileBytes);
       const files = await Promise.all(
         form
           .getAll("files")
@@ -333,8 +395,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return json(await app.feedback(s, p.id, fb.rating === "down" ? "down" : "up", fb.comment));
     },
     "POST jobs/:id/compare": async ({ req, s, p }) => {
-      exigirLargo(req, app.maxFileBytes);
-      const form = await req.formData();
+      const form = await formularioConTope(req, app.maxFileBytes);
       const f = form.get("file");
       if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el documento a cotejar");
       const configId = String(form.get("configId") ?? app.pack.compare?.[0]?.id ?? "");
@@ -406,8 +467,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "PATCH plataforma/payments/:id": async ({ req, op, p }) => json(await app.cobrosPlataforma.anular(op, p.id, await body(req))),
     "PUT plataforma/payments/:id/invoice": async ({ req, op, p }) => {
-      exigirLargo(req, app.maxFileBytes);
-      const form = await req.formData().catch(() => null);
+      // el error del tope (413) no se traga: solo un formulario ilegible cuenta como vacío
+      const bytes = await cuerpoDeArchivo(req, app.maxFileBytes);
+      const form = await formularioDe(req, bytes).catch(() => null);
       const f = form?.get("file");
       // el tope se mira con el tamaño, antes de leer el archivo
       if (f && typeof f !== "string") app.cobrosPlataforma.exigirTamanoFactura(f.size);
@@ -437,7 +499,6 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
 
   const handle: Handler = async (req, ctx) => {
     try {
-      await app.whenReady();
       const url = new URL(req.url);
       let segs: string[] | undefined;
       if (ctx?.params) segs = (await ctx.params).path;
@@ -446,6 +507,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const method = req.method.toUpperCase();
       const ip = ipCliente(req);
       const ruta = resolverRuta(method, segs);
+      // `GET health` espera solo el arranque previo a las diarias (sin base sigue en 500); las demás rutas, también las
+      // diarias del arranque (respuestas RF-28 · P1 y P2 de la tarea 63)
+      if (ruta && claveRuta(ruta.ruta) === RUTA_SALUD) await app.whenStarted();
+      else await app.whenReady();
       const pet: Peticion = { req, url, p: ruta?.params ?? {}, ip };
 
       // ── del operador: fuera de las IP permitidas no existe; después, su propia sesión (nunca la de una empresa) ──

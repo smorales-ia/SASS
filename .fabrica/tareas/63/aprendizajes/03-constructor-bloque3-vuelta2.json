@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T05:20:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/05-rev-codigo.json", "seccion": "hallazgos media", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "§4 Archivos a tocar (bloque 3)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado · canceladaEnProveedor", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "moraPorRechazo · sincronizarEmpresa", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "aplicar", "util": "si" }
+    ],
+    "no_encontrado": ["capabase_core/CLAUDE.md"]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una prueba extra que el constructor quiere correr y que no está en §4 se escribe en el directorio temporal de la sesión y se corre con vitest --root apuntando ahí (imports por ruta absoluta al src): así se verifica sin romper CE1 ni dejar archivos que borrar.",
+      "sintoma": "Un archivo de prueba nuevo en capabase_core/test/ quedaría fuera de la tabla «Archivos a tocar» y alcance.mjs verificar marcaría CE1.",
+      "causa_raiz": "CE1 exige que el diff solo traiga archivos de §4 y la carpeta de la tarea.",
+      "solucion": "cd capabase_core && pnpm exec vitest run --root <scratchpad>/v2, con imports absolutos a capabase_core/src.",
+      "prevencion": "Antes de crear una prueba propia, revisar si su ruta está en §4; si no, verificar fuera del repo y dejar la sugerencia a la etapa 2.",
+      "firma": "fabrica/prueba-extra-fuera-de-alcance",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [{ "ruta": ".fabrica/tareas/63/03-construccion.md", "extracto": "Las pruebas extra de esta vuelta no van al repo: un archivo de prueba nuevo quedaría fuera de §4 (CE1)." }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 63 → CE1 OK",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Reordenar un lote de eventos de cobro cambia también el caso límite de la regla (rechazo del mismo día que el pago): se mide contra el criterio que lo fija (RF-23 · C2) y se informa la consecuencia en vez de inventar otra regla.",
+      "sintoma": "Con los pagos primero, un rechazo del mismo día que llega antes en la lista ahora deja la cuenta en mora.",
+      "causa_raiz": "La regla de la mora falsa compara por día; dentro del mismo día no se sabe qué vino antes.",
+      "solucion": "Se aplicó el orden que pidió el aprobador y la consecuencia queda en «Desvíos» como pregunta de producto.",
+      "prevencion": "Al cambiar el orden de aplicación de eventos, revisar los criterios de igualdad de fecha.",
+      "firma": "proyecto/orden-lote-eventos-cobro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "FA-128"],
+      "evidencia": [{ "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 153, "extracto": "const orden = [...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"));" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-morosidad-cierre.test.ts › C2",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

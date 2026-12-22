@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T14:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "§4, §5, §6", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "ayudantes y C17-C19", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Con un oyente propio de unhandledRejection, vitest no mostró el error: el test tiene que afirmar los rechazos él mismo.",
+      "firma": "tests/rechazo-sin-manejar",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run test/dia-santiago.test.ts test/tareas-hora.test.ts",
+          "extracto": "AssertionError: el arranque que falla no deja una promesa rechazada sin manejar: expected [ Error: sin base 123 ] to deeply equal [] ... Tests 9 failed | 1 passed (10), sin bloque 'Unhandled Errors' en el resumen filtrado"
+        }
+      ],
+      "prevencion": "Si un criterio pide 'sin Unhandled Rejection' y la prueba escucha el evento, afirmar la lista vacía en el afterEach.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Para medir plazos reales con temporizadores simulados sirve setTimeout de node:timers/promises, que vitest no reemplaza.",
+      "firma": "tests/reloj-simulado-plazo-real",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run test/dia-santiago.test.ts test/tareas-hora.test.ts",
+          "extracto": "Tests 9 failed | 1 passed (10): C5-C8 fallan por la aserción (0 llamadas), sin colgarse"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

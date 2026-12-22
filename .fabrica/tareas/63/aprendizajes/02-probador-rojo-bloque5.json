@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T18:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/correo.test.ts", "util": "si" },
+      { "ruta": "scripts/nuevo-nicho.test.mjs", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La spec RF-35 supone que un resto .env.* del genérico saldría en git status; el .gitignore del genérico lo ignora.",
+      "firma": "tests/git-status-no-ve-ignorados",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [
+        {
+          "comando": "cat capausuario_nicho_generico/.gitignore",
+          "extracto": "# env files (can opt-in for committing if needed)\n.env*\n!.env.example"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "La instrucción del probador nombra solo .test.ts/.tsx, y la spec pide un scripts/*.test.mjs del producto; el candado lo permite.",
+      "firma": "factory/probador-test-mjs-del-producto",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "node --test scripts/nuevo-nicho.test.mjs",
+          "extracto": "# tests 3 · # pass 2 · # fail 1 (C1: copia .env, .env.example, .env.nuevo-nicho-prueba, lib/.env.nuevo-nicho-prueba)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

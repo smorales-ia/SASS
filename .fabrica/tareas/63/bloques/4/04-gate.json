@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "2a646f63ef5df8a0c20308a5be4e73feacd1c6d0",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "sin errores de tipos (código 0) en las apps y el núcleo" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores (código 0); los avisos son deuda conocida" },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 792/792 en 63 archivos; juridico 16/16 en 7; generico 12/12 en 4 (TZ=UTC)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pass 1022, fail 0 (node --test)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); con avisos de tamaño de agentes (deuda, no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "build de juridico y generico completado (código 0)" }
+  ],
+  "fecha": "2026-12-22T05:20:00Z"
+}
