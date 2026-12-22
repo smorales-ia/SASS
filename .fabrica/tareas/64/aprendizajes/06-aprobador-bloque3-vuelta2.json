@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T20:40:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "vuelta 1: 7 pendientes y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Pendientes del aprobador, Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "seccion": "notas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Pendientes con su verificación literal (grep con conteo esperado) se cierran en una vuelta y se comprueban sin releer el código entero",
+      "sintoma": "Los 7 pendientes de la vuelta 1 traían un grep con resultado esperado; en la vuelta 2 los 4 conteos (1, 1, 1, 4) calzaron y el diff c04b876..1539a6e tocó solo los 8 archivos declarados, con el gate sobre el mismo sha.",
+      "causa_raiz": "El formato «archivo:línea — qué hacer — cómo se verifica» deja al constructor sin ambigüedad y al aprobador con una prueba barata.",
+      "solucion": "Decisión listo en la vuelta 2 con las medias y bajas restantes descartadas con razón.",
+      "prevencion": "Mantener en cada pendiente un comando de verificación con su salida esperada (FA-02).",
+      "firma": "aprobador/pendiente-con-verificacion-literal",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02", "FA-111"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/totp.ts", "linea": 9 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 287 },
+        { "ruta": "capa_estructura_sass/src/acceso/form-segundo-factor.tsx", "linea": 114 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "cada pendiente de 06-aprobacion.json contiene «— verifica:»",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Un pendiente que agrega una rama de error (try/catch) deja esa rama sin prueba si no pide también el caso al probador",
+      "sintoma": "El catch nuevo de vueltaDeGoogle quedó sin test; rev-codigo y el constructor lo anotan como baja.",
+      "causa_raiz": "El pendiente de la vuelta 1 pidió el comportamiento y verificó con la suite existente, que no ejercita el fallo del motor; los tests están bajo el candado del probador.",
+      "solucion": "Deuda a INT-1: un caso en google.test.ts con entrarConGoogle fallando → 303 a /entrar?error=google.",
+      "prevencion": "Cuando un pendiente agrega una rama de error observable, sumar un segundo pendiente `[probador-rojo]` con el caso, para que el director relance la etapa 2 solo para ese test.",
+      "firma": "aprobador/rama-de-error-nueva-sin-caso-probador",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 289 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
