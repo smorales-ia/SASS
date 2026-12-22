@@ -286,20 +286,19 @@ describe("RF-16 · catálogo, cobros, avisos y bitácora de plataforma", () => {
         headers: { "x-forwarded-for": IP, cookie: w.olga.cookie, "content-length": String(largo) },
         body: formFactura(BYTES_PDF, "F-100"),
       });
-      const leer = vi.spyOn(req, "formData");
-      return { leer, res: w.h.PUT(req, { params: Promise.resolve({ path: ["plataforma", "payments", cobro.id, "invoice"] }) }) };
+      return { req, res: w.h.PUT(req, { params: Promise.resolve({ path: ["plataforma", "payments", cobro.id, "invoice"] }) }) };
     };
     const grande = pedir(max + 64 * 1024 + 1);
     const res = await grande.res;
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(413);
     expect((await res.json()).error).toBe(`Supera el máximo de ${Math.round(max / 1024 / 1024)} MB por archivo`);
-    expect(grande.leer).not.toHaveBeenCalled();
+    expect(grande.req.bodyUsed).toBe(false);
     expect((await cobrosDe(w, w.A.oid)).find((c) => c.id === cobro.id)!.factura).toBeUndefined();
     expect(await bitPlat(w)).toEqual(platAntes);
-    // un archivo en el tope con su sobre multipart pasa el corte y la ruta lo lee
+    // un archivo en el tope con su sobre multipart pasa el corte y la factura queda guardada
     const justo = pedir(max + 1024);
     expect((await justo.res).status).toBe(200);
-    expect(justo.leer).toHaveBeenCalledTimes(1);
+    expect((await cobrosDe(w, w.A.oid)).find((c) => c.id === cobro.id)!.factura.folio).toBe("F-100");
   });
 
   it("C20 · avisos de todas las empresas sin cuerpo", async () => {
