@@ -13,6 +13,14 @@ export { displayValue, isFieldActive, normalizeValue, shiftDecimal } from "./eng
  */
 export const sessionCookieName = (packId: string) => `cb_session_${packId.replace(/[^a-z0-9_]/gi, "_")}`;
 
+/**
+ * Interruptor único del ingreso con Google (RF-50): activo solo si `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` tienen
+ * texto. Lo usan las rutas del núcleo (apagado, responden 404) y las pantallas (apagado, no hay botón). Lee solo si las
+ * variables tienen texto; nunca devuelve su valor.
+ */
+export const ingresoGoogleActivo = (env: Record<string, string | undefined>): boolean =>
+  Boolean(env.GOOGLE_CLIENT_ID?.trim()) && Boolean(env.GOOGLE_CLIENT_SECRET?.trim());
+
 export const STATUS_LABELS: Record<import("./types").JobStatus, string> = {
   borrador: "Borrador",
   documentos_cargados: "Archivos cargados",

@@ -37,6 +37,12 @@ export const RUTAS: Ruta[] = [
   pub("POST", "cobro/:proveedor/notificacion"),
   pub("GET", "cobro/:proveedor/vuelta"),
   pub("POST", "cobro/:proveedor/vuelta"),
+  // segundo paso de entrar con el segundo factor (RF-51): el `challenge` de `auth/login` y el código
+  pub("POST", "auth/login/totp"),
+  // ingreso con Google (RF-50): sin las dos variables de Google responden 404
+  pub("GET", "auth/google"),
+  pub("GET", "auth/google/vuelta"),
+  pub("POST", "auth/google/cuenta"),
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("GET", "account"),
@@ -54,6 +60,11 @@ export const RUTAS: Ruta[] = [
   emp("GET", "auth/sessions"),
   emp("DELETE", "auth/sessions/:id"),
   emp("POST", "auth/sessions/close-others"),
+  // segundo factor propio (RF-51): activar, desactivar y códigos de respaldo nuevos
+  emp("POST", "auth/totp/setup"),
+  emp("POST", "auth/totp/enable"),
+  emp("POST", "auth/totp/disable"),
+  emp("POST", "auth/totp/backup-codes"),
   emp("GET", "notifications"),
   emp("POST", "notifications/:id/read"),
   emp("POST", "notifications/read-all"),
@@ -72,6 +83,8 @@ export const RUTAS: Ruta[] = [
   emp("DELETE", "team/invitations/:id"),
   emp("PATCH", "team/:id"),
   emp("DELETE", "team/:id"),
+  // un admin quita el segundo factor de otra persona de su empresa (RF-51)
+  emp("DELETE", "team/:id/totp"),
   emp("GET", "org/export"),
   emp("DELETE", "org"),
   emp("GET", "audit"),

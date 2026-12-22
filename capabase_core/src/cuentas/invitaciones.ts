@@ -108,6 +108,33 @@ export class Invitaciones {
     return { token: await this.o.sesiones.crear(user, origen), session: { user: this.o.publico(user), org: sinPerfil(org) } };
   }
 
+  /**
+   * Vuelta de Google con una invitación y un correo sin cuenta (RF-50): solo si el correo de Google es el de la invitación
+   * crea a la persona como `aceptar` (empresa y rol de la invitación, correo verificado, sin contraseña y con su `sub`),
+   * gasta el enlace y abre su sesión. Una invitación vencida, anulada o de una empresa que ya no existe: `vencida`; otro
+   * correo: `otro_correo`. En los dos casos no cambia nada.
+   */
+  async aceptarConGoogle(
+    token: unknown,
+    google: { sub: string; email: string; nombre?: string },
+    origen: { ip?: string; agente?: string } = {},
+  ): Promise<{ tipo: "sesion"; token: string; session: Session } | { tipo: "vencida" } | { tipo: "otro_correo" }> {
+    try {
+      const inv = await readToken(this.o.store, "invitacion", token);
+      if (inv.email !== google.email) return { tipo: "otro_correo" };
+      if (await this.users.findOne({ email: inv.email })) throw new HttpError(409, YA_EXISTE);
+      const org = await this.empresa(inv);
+      const usada = await consumeToken(this.o.store, "invitacion", token);
+      const nombre = google.nombre || usada.nombre || usada.email.split("@")[0];
+      const user: User = { id: newId("usr_"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, passwordHash: "", createdAt: nowIso(), correoVerificado: true, googleSub: google.sub };
+      await this.users.insert(user);
+      return { tipo: "sesion", token: await this.o.sesiones.crear(user, origen), session: { user: this.o.publico(user), org: sinPerfil(org) } };
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 410) return { tipo: "vencida" };
+      throw e;
+    }
+  }
+
   /** `POST team/:id/reset-link`: envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo */
   async enlaceRestablecer(s: Session, userId: string): Promise<{ ok: true }> {
     const u = await this.users.get(userId);

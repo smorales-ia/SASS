@@ -35,6 +35,7 @@ import type {
   OutputTemplate,
   Pack,
   PackInfo,
+  PasoSegundoFactor,
   PerfilFacturacion,
   Plan,
   PublicUser,
@@ -58,7 +59,9 @@ import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "
 import { hashPassword, verifyPassword } from "../auth/auth";
 import { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, Sesiones, plazoInactividad } from "../auth/sesiones";
 import { Intentos } from "../auth/intentos";
-import { deleteOrgTokens } from "../auth/tokens";
+import { deleteOrgTokens, revokeTokens } from "../auth/tokens";
+import { SegundoFactor, avisarSegundoFactor, borrarSegundoFactor, tieneSegundoFactor } from "../auth/segundo-factor";
+import { CookiesGoogle, type DatosGoogle } from "../auth/google";
 import { Verificacion, conCorreoVerificado, exigirCorreoVerificado } from "../cuentas/verificacion";
 import { Recuperacion } from "../cuentas/recuperacion";
 import { Invitaciones } from "../cuentas/invitaciones";
@@ -151,7 +154,16 @@ const SETTING_LABELS: Record<string, string> = {
   notifyByEmail: "avisos por correo",
   retentionDays: "días de retención",
   inactividadMinutos: "cierre por inactividad",
+  exigirSegundoFactor: "segundo factor obligatorio",
 };
+
+/** Resultado de la vuelta de Google en el motor (RF-50): a dónde lleva la pantalla y, si entró, el token de su sesión */
+export type ResultadoGoogle =
+  | { tipo: "sesion"; token: string }
+  | { tipo: "alta" }
+  | { tipo: "rechazado" }
+  | { tipo: "invitacion_vencida" }
+  | { tipo: "invitacion_otro_correo" };
 
 export class Capabase {
   readonly pack: Pack;
@@ -170,6 +182,10 @@ export class Capabase {
   readonly sesiones: Sesiones;
   /** Límite de intentos de ingreso (`auth/intentos.ts`) */
   private intentos: Intentos;
+  /** Segundo factor de las personas (`auth/segundo-factor.ts`, RF-51) */
+  private segundoFactor: SegundoFactor;
+  /** Cookies firmadas del ingreso con Google (`auth/google.ts`, RF-50) */
+  readonly cookiesGoogle: CookiesGoogle;
   /** Correo saliente (`avisos/correo.ts`) */
   readonly correo: Correo;
   /** Avisos de la app y por correo (`avisos/avisos.ts`) */
@@ -212,6 +228,8 @@ export class Capabase {
     // el plazo de inactividad (RF-52) se lee de la empresa en cada validación: un cambio vale desde la petición siguiente
     this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs, async (oid) => plazoInactividad((await this.orgs.get(oid))?.settings));
     this.intentos = new Intentos(this.store);
+    this.segundoFactor = new SegundoFactor({ store: this.store, secreto: () => this.secret, producto: this.pack.branding.productName });
+    this.cookiesGoogle = new CookiesGoogle(() => this.secret);
     this.correo = cfg.correo ?? correoFromEnv(process.env);
     this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
     this.verificacion = new Verificacion(this.store, this.avisos);
@@ -394,9 +412,19 @@ export class Capabase {
   }
 
   // ───────────────────────── auth ─────────────────────────
+  /** Sin contraseña, preferencias, enlace con Google ni datos del segundo factor: de él sale solo si está activo (RF-51) */
   private publicUser(u: User): PublicUser {
-    const { passwordHash: _p, preferenciasAvisos: _a, ...rest } = u;
-    return conCorreoVerificado(rest);
+    const {
+      passwordHash: _p,
+      preferenciasAvisos: _a,
+      googleSub: _g,
+      totpSecretoCifrado: _s,
+      totpPendienteCifrado: _q,
+      totpUltimoPaso: _u,
+      codigosRespaldo: _c,
+      ...rest
+    } = u;
+    return conCorreoVerificado({ ...rest, segundoFactor: tieneSegundoFactor(u) });
   }
 
   /**
@@ -412,23 +440,41 @@ export class Capabase {
     return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
 
-  private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ user: User; org: Org }> {
+  /**
+   * Crea la empresa, su prueba y su persona admin. Con `googleSub` (RF-50) la persona queda sin contraseña (la huella
+   * vacía no coincide con ninguna, S4), con el correo ya confirmado y enlazada a su cuenta de Google
+   */
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }): Promise<{ user: User; org: Org }> {
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
-    if ((input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
+    if (!google && (input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
     const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
-    const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso(), correoVerificado: false };
+    const user: User = {
+      id: newId("usr_"),
+      orgId: org.id,
+      email,
+      name: input.name.trim() || email.split("@")[0],
+      role: "admin",
+      passwordHash: google ? "" : await hashPassword(input.password),
+      createdAt: nowIso(),
+      correoVerificado: Boolean(google),
+      ...(google ? { googleSub: google.sub } : {}),
+    };
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
     await this.logOrg(org.id, email, "organización creada", org.name);
     return { user, org };
   }
 
-  /** `agente`: el `User-Agent` de quien entra (el registro de sesión guarda solo su resumen) */
-  async login(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session }> {
+  /**
+   * `agente`: el `User-Agent` de quien entra (el registro de sesión guarda solo su resumen). Con el segundo factor activo,
+   * o exigido por la empresa, la contraseña correcta no abre la sesión: devuelve el paso (RF-51) y la clave de intentos
+   * sigue con sus fallos hasta el ingreso completo
+   */
+  async entrar(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session } | { paso: PasoSegundoFactor }> {
     await this.ready;
     const email = (emailIn ?? "").trim().toLowerCase();
     await this.intentos.comprobar(email, ip);
@@ -439,13 +485,121 @@ export class Capabase {
       if (user) await this.logOrg(user.orgId, email, "inicio de sesión fallido").catch(() => undefined);
       throw new HttpError(401, "El correo o la contraseña no coinciden");
     }
+    const org = (await this.orgs.get(user.orgId))!;
+    const paso = await this.segundoFactor.pasoAlEntrar(user, org);
+    if (paso) return { paso };
     await this.intentos.limpiar(email, ip);
-    await this.users.update(user.id, (u) => {
+    return this.abrirSesion(user, org, { ip, agente });
+  }
+
+  /**
+   * `entrar` para quien necesita la sesión de una vez (pruebas y usos del motor sin pantalla): si falta el segundo
+   * factor, 401 sin abrir nada. `POST auth/login` usa `entrar`, que devuelve el paso
+   */
+  async login(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session }> {
+    const r = await this.entrar(emailIn, password, ip, agente);
+    if ("paso" in r) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+    return r;
+  }
+
+  /** Ingreso completo: último ingreso, «inicio de sesión» en la bitácora de la empresa y la sesión nueva */
+  private async abrirSesion(user: User, org: Org, origen: { ip?: string; agente?: string }): Promise<{ token: string; session: Session }> {
+    const actual = await this.users.update(user.id, (u) => {
       u.lastLoginAt = nowIso();
     });
-    const org = (await this.orgs.get(user.orgId))!;
-    await this.logOrg(org.id, email, "inicio de sesión");
-    return { token: await this.sesiones.crear(user, { ip, agente }), session: { user: this.publicUser(user), org: sinPerfil(org) } };
+    await this.logOrg(org.id, actual.email, "inicio de sesión");
+    return { token: await this.sesiones.crear(actual, origen), session: { user: this.publicUser(actual), org: sinPerfil(org) } };
+  }
+
+  /**
+   * `POST auth/login/totp` (RF-51): el `challenge` de `login` y un código abren la sesión; si la persona inscribió el
+   * factor al entrar, la respuesta trae además sus 10 códigos de respaldo
+   */
+  async loginTotp(challenge: unknown, code: unknown, ip = "", agente = ""): Promise<{ token: string; session: Session; backupCodes?: string[] }> {
+    await this.ready;
+    const { user, backupCodes } = await this.segundoFactor.segundoPaso(challenge, code, ip);
+    const org = await this.orgs.get(user.orgId);
+    if (!org) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+    return { ...(await this.abrirSesion(user, org, { ip, agente })), ...(backupCodes ? { backupCodes } : {}) };
+  }
+
+  // ───────────────────────── segundo factor propio (RF-51) ─────────────────────────
+  /** `POST auth/totp/setup`: un secreto nuevo pendiente; con el factor activo, 409 */
+  async totpSetup(s: Session): Promise<{ secret: string; otpauth: string }> {
+    return this.segundoFactor.inscribir(s.user.id);
+  }
+
+  /** `POST auth/totp/enable`: el primer código activa el factor y da los 10 códigos de respaldo */
+  async totpEnable(s: Session, code: unknown): Promise<{ backupCodes: string[] }> {
+    return { backupCodes: await this.segundoFactor.confirmar(s.user.id, code) };
+  }
+
+  /** `POST auth/totp/disable` (respuesta RF-51 · P2): con un código vigente y sin la exigencia de la empresa */
+  async totpDisable(s: Session, code: unknown, ip = ""): Promise<{ ok: true }> {
+    const org = await this.orgs.get(s.org.id);
+    const u = await this.segundoFactor.desactivar(s.user.id, code, ip, Boolean(org?.settings?.exigirSegundoFactor));
+    await this.logOrg(s.org.id, u.email, "segundo factor desactivado", u.email);
+    await avisarSegundoFactor(this.avisos, "segundo_factor_desactivado", u, s.org.name);
+    return { ok: true };
+  }
+
+  /** `POST auth/totp/backup-codes` (respuesta RF-51 · P2): 10 códigos nuevos que anulan a los anteriores */
+  async totpBackupCodes(s: Session, code: unknown, ip = ""): Promise<{ backupCodes: string[] }> {
+    const { user, backupCodes } = await this.segundoFactor.nuevosCodigos(s.user.id, code, ip);
+    await this.logOrg(s.org.id, user.email, "códigos de respaldo nuevos", user.email);
+    await avisarSegundoFactor(this.avisos, "codigos_respaldo_nuevos", user, s.org.name);
+    return { backupCodes };
+  }
+
+  // ───────────────────────── ingreso con Google (RF-50) ─────────────────────────
+  /**
+   * Vuelta de Google con el token del ID ya validado (`auth/google.ts`). Un correo con cuenta entra a ella (la invitación,
+   * si la hay, queda pendiente, S6); si su correo no estaba confirmado, antes de abrir la sesión nueva cierra todas las
+   * anteriores, anula la contraseña, los enlaces vigentes de verificación y de recuperación y el segundo factor (respuesta
+   * RF-50 · P6). Un correo sin cuenta acepta la invitación del mismo correo o pide el alta. Otra cuenta de Google con el
+   * correo de una persona ya enlazada no entra (S5).
+   */
+  async entrarConGoogle(g: DatosGoogle, invitacion: string | undefined, origen: { ip?: string; agente?: string } = {}): Promise<ResultadoGoogle> {
+    await this.ready;
+    const email = g.email.trim().toLowerCase();
+    const user = await this.users.findOne({ email });
+    if (user) {
+      if (user.googleSub && user.googleSub !== g.sub) return { tipo: "rechazado" };
+      const org = await this.orgs.get(user.orgId);
+      if (!org) return { tipo: "rechazado" };
+      const limpiar = user.correoVerificado === false;
+      if (limpiar) {
+        await this.sesiones.revocarTodas(user.id);
+        await revokeTokens(this.store, { tipo: "verificacion", email });
+        await revokeTokens(this.store, { tipo: "recuperacion", email });
+      }
+      const enlazado = await this.users.update(user.id, (x) => {
+        if (limpiar) {
+          x.passwordHash = "";
+          borrarSegundoFactor(x);
+          x.correoVerificado = true;
+        }
+        x.googleSub = g.sub;
+      });
+      return { tipo: "sesion", token: (await this.abrirSesion(enlazado, org, origen)).token };
+    }
+    if (invitacion) {
+      const r = await this.invitaciones.aceptarConGoogle(invitacion, { ...g, email }, origen);
+      if (r.tipo === "sesion") return { tipo: "sesion", token: r.token };
+      return { tipo: r.tipo === "vencida" ? "invitacion_vencida" : "invitacion_otro_correo" };
+    }
+    return { tipo: "alta" };
+  }
+
+  /**
+   * `POST auth/google/cuenta`: crea la cuenta del alta pendiente (empresa, prueba y persona admin con el correo confirmado
+   * y sin contraseña) y abre la sesión; no envía enlace de verificación
+   */
+  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+    await this.ready;
+    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub });
+    await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
+    return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
 
   /** La sesión de un token, o `null` si no vale (también si se cerró por inactividad) */
@@ -627,6 +781,22 @@ export class Capabase {
     await this.logOrg(s.org.id, s.user.email, "persona quitada", u.email);
   }
 
+  /**
+   * `DELETE team/:id/totp` (RF-51): un admin quita el segundo factor de otra persona de su empresa, nunca el propio (para
+   * eso está desactivar). Solo si estaba activo queda en la bitácora y se avisa por correo a la persona
+   */
+  async removeMemberTotp(s: Session, userId: string): Promise<{ ok: true }> {
+    this.requireRole(s, "admin");
+    if (userId === s.user.id) throw new HttpError(400, "No puedes quitar tu propio segundo factor");
+    const u = await this.users.get(userId);
+    if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
+    if (await this.segundoFactor.quitar(u.id)) {
+      await this.logOrg(s.org.id, s.user.email, "segundo factor quitado", u.email);
+      await avisarSegundoFactor(this.avisos, "segundo_factor_quitado", u, s.org.name);
+    }
+    return { ok: true };
+  }
+
   async updateSettings(s: Session, patch: Partial<OrgSettings> & { orgName?: string }) {
     this.requireRole(s, "admin");
     // RF-52: solo los plazos de la lista; otro valor no cambia nada
@@ -634,6 +804,8 @@ export class Capabase {
       const v = patch.inactividadMinutos;
       if (typeof v !== "number" || !PLAZOS_INACTIVIDAD.includes(v)) throw new HttpError(400, "Plazo de inactividad no válido");
     }
+    // RF-51: la exigencia del segundo factor es un sí o un no
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "exigirSegundoFactor")) patch.exigirSegundoFactor = patch.exigirSegundoFactor === true;
     const before = await this.orgs.get(s.org.id);
     const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();

@@ -8,11 +8,16 @@ import type { DatosInvitacion } from "@capabase/core/client";
 import { BotonAccion, Campo, CampoPassword, MensajeError, MINIMO_PASSWORD, RequisitoPassword } from "../comun/piezas";
 import { descripcionRol, etiquetaRol } from "../comun/roles";
 import { enfocarPrimerError, useAccion } from "../comun/use-accion";
+import { BotonGoogle } from "./boton-google";
 import { EncabezadoTarjeta, EstadoMensaje } from "./partes";
 
 export type TarjetaInvitacionProps = {
   productName: string;
   onAceptar: (datos: { nombre: string; password: string }) => Promise<void>;
+  /** Con el ingreso con Google activo, el enlace de inicio con esta invitación (RF-50); sin él no hay botón. */
+  hrefGoogle?: string;
+  /** Error de la vuelta de Google (p. ej. otro correo, respuesta RF-50 · P4): se ve sobre el formulario, que sigue disponible. */
+  errorGoogle?: string | null;
 } & (
   | { estado: "vigente"; invitacion: DatosInvitacion }
   /** Vencida o anulada (410): basta el aviso, aunque no se hayan podido leer sus datos. */
@@ -66,6 +71,9 @@ export function TarjetaInvitacion(props: TarjetaInvitacionProps) {
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">{descripcionRol[invitacion.rol]}</p>
       </div>
+
+      <MensajeError mensaje={props.errorGoogle ?? null} className="mb-6" />
+      {props.hrefGoogle ? <BotonGoogle href={props.hrefGoogle} /> : null}
 
       <form ref={formRef} onSubmit={enviar} noValidate className="flex flex-col gap-5">
         <Campo

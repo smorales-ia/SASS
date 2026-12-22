@@ -485,6 +485,8 @@ export interface OrgSettings {
    * una que no tiene la clave guardada vale 480
    */
   inactividadMinutos?: number;
+  /** Segundo factor obligatorio para toda la empresa (RF-51): quien no lo tiene lo inscribe al entrar. Solo un admin */
+  exigirSegundoFactor?: boolean;
 }
 
 /** Plazos de inactividad que una empresa puede elegir (RF-52), en minutos; `0` = nunca */
@@ -517,10 +519,34 @@ export interface User {
    * `true`. Sin el campo (personas que ya existían): verificada (`capabase_core/src/cuentas/verificacion.ts`).
    */
   correoVerificado?: boolean;
+  /** Identificador de la cuenta de Google enlazada (RF-50, `sub` del token del ID). Nunca sale del servidor */
+  googleSub?: string;
+  /** Segundo factor activo (RF-51): el secreto TOTP, solo cifrado (`auth/segundo-factor.ts`) */
+  totpSecretoCifrado?: string;
+  /** Secreto TOTP inscrito y aún sin confirmar con un primer código, solo cifrado */
+  totpPendienteCifrado?: string;
+  /** Último paso TOTP aceptado: un código de ese paso o de uno anterior ya no sirve */
+  totpUltimoPaso?: number | null;
+  /** SHA-256 de cada código de respaldo sin usar */
+  codigosRespaldo?: string[];
 }
 
-/** Sin la huella de la contraseña ni las preferencias de avisos (cada persona ve las suyas en su propio endpoint) */
-export type PublicUser = Omit<User, "passwordHash" | "preferenciasAvisos">;
+/** Lo que nunca sale del servidor en una persona: la contraseña, sus preferencias, el enlace con Google y su segundo factor */
+type CamposPrivados = "passwordHash" | "preferenciasAvisos" | "googleSub" | "totpSecretoCifrado" | "totpPendienteCifrado" | "totpUltimoPaso" | "codigosRespaldo";
+
+/**
+ * Sin la huella de la contraseña ni las preferencias de avisos (cada persona ve las suyas en su propio endpoint). Del
+ * segundo factor sale solo si está activo (RF-51)
+ */
+export type PublicUser = Omit<User, CamposPrivados> & { segundoFactor?: boolean };
+
+/**
+ * Respuesta de `POST auth/login` cuando falta el segundo factor (RF-51): sin sesión todavía. `codigo`: pide el código de
+ * la app o uno de respaldo; `inscribir`: la empresa lo exige y la persona no lo tiene, así que lo inscribe al entrar
+ */
+export type PasoSegundoFactor =
+  | { segundoFactor: "codigo"; challenge: string }
+  | { segundoFactor: "inscribir"; challenge: string; secret: string; otpauth: string };
 
 /** Una invitación pendiente (RF-08): `enviada` y `vence` en ISO 8601 (UTC) */
 export interface Invitacion {

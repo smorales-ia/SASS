@@ -16,7 +16,7 @@
  *   `POST plataforma/tareas` (RF-28 · respuesta P1): la llama una máquina desde cualquier IP y su única llave es el
  *   Bearer de `CAPABASE_CRON_SECRET` (`tareas/tareas.ts`).
  */
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type { Collection, Store } from "../store/store";
 import { type Correo, botonCorreo, htmlCorreo } from "../avisos/correo";
 import { TEXTO_ALTA_OPERADOR, armarTexto } from "../avisos/textos";
@@ -24,7 +24,7 @@ import { type TokenPayload, hashPassword, signToken, verifyPassword, verifyToken
 import { Intentos } from "../auth/intentos";
 import { consumeToken, createToken, listTokens, readToken, revokeTokens, tokenLink } from "../auth/tokens";
 import { HttpError, newId, nowIso, sha256 } from "../util/misc";
-import { base32Encode, decryptSecret, encryptSecret, verifyTotp } from "./totp";
+import { base32Encode, decryptSecret, encryptSecret, hashCodigoRespaldo, nuevosCodigosRespaldo, verifyTotp } from "./totp";
 import type { BitacoraPlataforma } from "./bitacora";
 
 /** Un registro de la colección `operadores` (diseño §3). Nada en claro: contraseña con hash, TOTP cifrado, códigos con hash */
@@ -77,17 +77,13 @@ const normalizar = (email: unknown) => (typeof email === "string" ? email : "").
 /** Clave de `intentos` del operador: un espacio distinto del de los usuarios (que usan el correo tal cual) */
 const claveIntentos = (email: string) => `${PLATAFORMA}:${email}`;
 const ahoraS = () => Math.floor(Date.now() / 1000);
-const hashCodigo = (codigo: string) => sha256(`respaldo:${codigo.replace(/[\s-]/g, "").toUpperCase()}`);
+const hashCodigo = hashCodigoRespaldo;
 /** Huella del estado del segundo factor: cambia con cada ingreso (último paso o códigos de respaldo) */
 const huella = (o: RegistroOperador) => sha256(`${o.totpUltimoPaso ?? ""}|${o.codigosRespaldo.join(",")}`).slice(0, 16);
 const publico = ({ id, email, nombre, activo, creado }: RegistroOperador): OperadorPublico => ({ id, email, nombre, activo, creado });
 
-/** 8 códigos de respaldo de 16 caracteres base32 en grupos de 4 (80 bits cada uno) */
-function nuevosCodigos(): string[] {
-  const codigos = new Set<string>();
-  while (codigos.size < CODIGOS_RESPALDO) codigos.add(base32Encode(randomBytes(10)).match(/.{4}/g)!.join("-"));
-  return [...codigos];
-}
+/** 8 códigos de respaldo de 16 caracteres base32 en grupos de 4 (80 bits cada uno), las piezas de `totp.ts` */
+const nuevosCodigos = () => nuevosCodigosRespaldo(CODIGOS_RESPALDO);
 
 /** El mensaje de un error sin el enlace ni el token (va al log) */
 function motivoSinEnlace(e: unknown, enlace: string, token: string): string {

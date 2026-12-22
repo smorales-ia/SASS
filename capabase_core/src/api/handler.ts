@@ -22,6 +22,7 @@ import { exigirSecretoCron } from "../tareas/tareas";
 import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
 import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 import { Intentos } from "../auth/intentos";
+import { ErrorGoogle, GOOGLE_COOKIE_S, type ConfigGoogle, canjearCodigo, configGoogle, leerTokenId, mismoTexto, nuevoInicio, urlAutorizacion } from "../auth/google";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
 const RUTA_TAREAS = "POST plataforma/tareas";
@@ -49,6 +50,41 @@ function readCookie(req: Request, name: string): string | null {
 function sessionCookie(name: string, token: string, maxAgeSec: number, sameSite: "Lax" | "Strict" = "Lax") {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAgeSec}${secure}`;
+}
+
+/** Ruta de las cookies del ingreso con Google (RF-50): solo viajan a `auth/google*` */
+const RUTA_COOKIES_GOOGLE = "/api/auth/google";
+
+/** Cookie del inicio o del alta pendiente con Google: firmada, `HttpOnly`, `Lax` (la vuelta llega desde Google) */
+function cookieGoogle(name: string, valor: string, maxAgeSec: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${name}=${encodeURIComponent(valor)}; Path=${RUTA_COOKIES_GOOGLE}; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+}
+
+/** Respuesta con varias cookies (`Set-Cookie` repetida): una redirección (`body` nulo) o un JSON */
+function conCookies(status: number, cookies: string[], data?: unknown, location?: string) {
+  const h = new Headers({ "Cache-Control": "no-store" });
+  if (location) h.set("Location", location);
+  if (data !== undefined) h.set("Content-Type", "application/json; charset=utf-8");
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(data !== undefined ? JSON.stringify(data) : null, { status, headers: h });
+}
+
+/** Tope del cuerpo JSON de las rutas públicas nuevas que escriben (RO-110): un pedido de este tamaño no lo necesita */
+const TOPE_JSON_PUBLICO = 16 * 1024;
+const ALGO_NO_SALIO = "Algo no salió bien. Inténtalo de nuevo.";
+
+/** Cuerpo JSON acotado (RO-110): más grande que el tope, 400 sin leer el resto; ilegible o que no es un objeto, vacío */
+async function bodyAcotado<T = Record<string, unknown>>(req: Request): Promise<T> {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > TOPE_JSON_PUBLICO) throw new HttpError(400, ALGO_NO_SALIO);
+  const bytes = await bytesConTope(req, TOPE_JSON_PUBLICO, () => new HttpError(400, ALGO_NO_SALIO));
+  try {
+    const b: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return (b !== null && typeof b === "object" ? b : {}) as T;
+  } catch {
+    return {} as T;
+  }
 }
 
 /** Protección CSRF básica para cookies: una mutación con cabecera `origin` debe venir del mismo origen */
@@ -216,6 +252,53 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     return new Response(null, { status: 303, headers: { Location: enlaceApp(`${PANTALLA_PLAN}?pago=confirmando`), "Cache-Control": "no-store" } });
   };
 
+  // ── ingreso con Google (RF-50) ──
+  const COOKIE_GOOGLE = `${COOKIE}_google`;
+  const COOKIE_GOOGLE_ALTA = `${COOKIE}_google_alta`;
+  const agenteDe = (req: Request) => req.headers.get("user-agent") ?? "";
+  /** La configuración de Google leída en esta petición; sin las dos variables la ruta no existe (404) */
+  const exigirGoogle = (): ConfigGoogle => {
+    const cfg = configGoogle(process.env);
+    if (!cfg) throw new HttpError(404, "Ruta no encontrada");
+    return cfg;
+  };
+  /** Redirección 303 a una pantalla de la app; siempre borra la cookie del inicio, que sirve una sola vez */
+  const volverALaApp = (ruta: string, cookies: string[] = []) =>
+    conCookies(303, [cookieGoogle(COOKIE_GOOGLE, "", 0), ...cookies], undefined, enlaceApp(ruta));
+  /**
+   * La vuelta: `state` igual al de la cookie, canje del código con PKCE y validación del token del ID (`auth/google.ts`);
+   * después decide el motor. Un error no deja nada escrito ni el código, el secreto o la respuesta de Google en el log
+   */
+  const vueltaDeGoogle = async ({ req, url, ip }: Peticion) => {
+    const cfg = exigirGoogle();
+    const ini = app.cookiesGoogle.leerInicio(readCookie(req, COOKIE_GOOGLE));
+    const state = url.searchParams.get("state") ?? "";
+    const code = url.searchParams.get("code") ?? "";
+    if (!ini || !state || !code || !mismoTexto(state, ini.state)) return volverALaApp("/entrar?error=google");
+    let datos;
+    try {
+      datos = leerTokenId(await canjearCodigo(cfg, code, ini.verificador), cfg, ini.nonce);
+    } catch (e) {
+      if (e instanceof ErrorGoogle && e.motivo === "correo") return volverALaApp("/entrar?error=google_correo");
+      console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof ErrorGoogle ? e.message : "error inesperado"}`);
+      return volverALaApp("/entrar?error=google");
+    }
+    const r = await app.entrarConGoogle(datos, ini.invitacion, { ip, agente: agenteDe(req) });
+    const invitacion = ini.invitacion ? `/acceso/invitacion?t=${encodeURIComponent(ini.invitacion)}` : "";
+    switch (r.tipo) {
+      case "sesion":
+        return volverALaApp(ini.volver, [sessionCookie(COOKIE, r.token, 14 * 86400)]);
+      case "alta":
+        return volverALaApp(`/acceso/google?volver=${encodeURIComponent(ini.volver)}`, [cookieGoogle(COOKIE_GOOGLE_ALTA, app.cookiesGoogle.firmarAlta(datos), GOOGLE_COOKIE_S)]);
+      case "invitacion_vencida":
+        return volverALaApp(invitacion);
+      case "invitacion_otro_correo":
+        return volverALaApp(`${invitacion}&error=google_otro_correo`);
+      default:
+        return volverALaApp("/entrar?error=google");
+    }
+  };
+
   // ── públicas (las de `RUTAS` con `sesion: false`) ──
   const publicas: Record<string, Accion<Peticion>> = {
     "GET health": () => json({ ok: true, pack: app.pack.id, ai: app.gateway.provider }),
@@ -225,11 +308,38 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "POST auth/login": async ({ req, ip }) => {
       await intentos.comprobarIp(ip);
       const b = await body<{ email: string; password: string }>(req);
-      const { token, session } = await app.login(b.email, b.password, ip, req.headers.get("user-agent") ?? "").catch(async (e: unknown) => {
+      const r = await app.entrar(b.email, b.password, ip, req.headers.get("user-agent") ?? "").catch(async (e: unknown) => {
         if (e instanceof HttpError && e.status === 401) await intentos.falloIp(ip);
         throw e;
       });
-      return json(session, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+      // con el segundo factor (RF-51) la contraseña sola no abre sesión: sale el paso, sin cookie
+      if ("paso" in r) return json(r.paso);
+      return json(r.session, 200, { "Set-Cookie": sessionCookie(COOKIE, r.token, 14 * 86400) });
+    },
+    // Segundo paso (RF-51): la misma cookie de sesión de `auth/login`; al inscribir, además los códigos de respaldo
+    "POST auth/login/totp": async ({ req, url, ip }) => {
+      exigirMismoOrigen(req, url);
+      const b = await bodyAcotado<{ challenge?: unknown; code?: unknown }>(req);
+      const { token, session, backupCodes } = await app.loginTotp(b.challenge, b.code, ip, agenteDe(req));
+      return json({ ...session, ...(backupCodes ? { backupCodes } : {}) }, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
+    // Ingreso con Google (RF-50): el inicio guarda `state`, `nonce`, el verificador PKCE, `volver` y la invitación en su cookie
+    "GET auth/google": async ({ url }) => {
+      const cfg = exigirGoogle();
+      const ini = nuevoInicio(url.searchParams.get("volver"), url.searchParams.get("invitacion"));
+      return conCookies(302, [cookieGoogle(COOKIE_GOOGLE, app.cookiesGoogle.firmarInicio(ini), GOOGLE_COOKIE_S)], undefined, urlAutorizacion(cfg, ini));
+    },
+    "GET auth/google/vuelta": vueltaDeGoogle,
+    // Alta con Google: solo con la cookie del alta pendiente (10 minutos, firmada) y con el registro abierto
+    "POST auth/google/cuenta": async ({ req, url, ip }) => {
+      exigirGoogle();
+      exigirMismoOrigen(req, url);
+      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
+      const alta = app.cookiesGoogle.leerAlta(readCookie(req, COOKIE_GOOGLE_ALTA));
+      if (!alta) throw new HttpError(400, ALGO_NO_SALIO);
+      const b = await bodyAcotado<{ orgName?: unknown }>(req);
+      const { token, session } = await app.crearCuentaConGoogle(alta, typeof b.orgName === "string" ? b.orgName : "", { ip, agente: agenteDe(req) });
+      return conCookies(201, [sessionCookie(COOKIE, token, 14 * 86400), cookieGoogle(COOKIE_GOOGLE_ALTA, "", 0)], session);
     },
     "POST auth/register": async ({ req, ip }) => {
       if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
@@ -318,6 +428,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET auth/sessions": async ({ s, sid }) => json(await app.sesiones.listar(s, sid)),
     "DELETE auth/sessions/:id": async ({ s, p }) => (await app.sesiones.revocar(s, p.id), json({ ok: true })),
     "POST auth/sessions/close-others": async ({ s, sid }) => (await app.sesiones.revocarOtras(s.user.id, sid), json({ ok: true })),
+    // Segundo factor propio (RF-51): cualquier rol, también con la cuenta suspendida (S5); nunca la sesión de soporte
+    "POST auth/totp/setup": async ({ s }) => json(await app.totpSetup(s)),
+    "POST auth/totp/enable": async ({ req, s }) => json(await app.totpEnable(s, (await body<{ code?: unknown }>(req)).code)),
+    "POST auth/totp/disable": async ({ req, s, ip }) => json(await app.totpDisable(s, (await body<{ code?: unknown }>(req)).code, ip)),
+    "POST auth/totp/backup-codes": async ({ req, s, ip }) => json(await app.totpBackupCodes(s, (await body<{ code?: unknown }>(req)).code, ip)),
     "GET notifications": async ({ s }) => json(await app.avisos.listar(s.org.id, s.user.id)),
     "POST notifications/:id/read": async ({ s, p }) => (await app.avisos.marcarLeido(s.org.id, s.user.id, p.id), json({ ok: true })),
     "POST notifications/read-all": async ({ s }) => (await app.avisos.marcarTodosLeidos(s.org.id, s.user.id), json({ ok: true })),
@@ -343,6 +458,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "DELETE team/invitations/:id": async ({ s, p }) => json(await app.cancelInvitation(s, p.id)),
     "PATCH team/:id": async ({ req, s, p }) => json(await app.setRole(s, p.id, (await body<{ role: Role }>(req)).role)),
     "DELETE team/:id": async ({ s, p }) => (await app.removeMember(s, p.id), json({ ok: true })),
+    // Un admin quita el segundo factor de otra persona (RF-51): el rol antes de buscarla; lo ajeno, 404
+    "DELETE team/:id/totp": async ({ s, p }) => json(await app.removeMemberTotp(s, p.id)),
     "GET org/export": async ({ s }) => {
       const ex = await app.exportOrg(s);
       return conArchivo(new Uint8Array(ex.data), { mime: "application/zip", fileName: ex.fileName, inline: false }, { "Cache-Control": "private, no-store" });

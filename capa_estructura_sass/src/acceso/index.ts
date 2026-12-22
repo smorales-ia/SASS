@@ -7,9 +7,20 @@ export { EstadoVerificacion, type EstadoVerificacionProps } from "./estado-verif
 export { FormOlvide, type FormOlvideProps } from "./form-olvide";
 export { FormRestablecer, type FormRestablecerProps } from "./form-restablecer";
 export { TarjetaInvitacion, type TarjetaInvitacionProps } from "./tarjeta-invitacion";
+export { BotonGoogle } from "./boton-google";
+export { FormEmpresaGoogle, type FormEmpresaGoogleProps } from "./form-empresa-google";
+export {
+  CodigosRespaldo,
+  InscribirFactor,
+  PasoCodigo,
+  type CodigosRespaldoProps,
+  type InscribirFactorProps,
+  type PasoCodigoProps,
+} from "./form-segundo-factor";
 export {
   PaginaCrearCuenta,
   PaginaEntrar,
+  PaginaGoogle,
   PaginaInvitacion,
   PaginaOlvide,
   PaginaRestablecer,

@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, Loader2 } from "lucide-react";
 
-import { ApiError, SESION_INACTIVA, api, type DatosInvitacion } from "@capabase/core/client";
+import { ApiError, SESION_INACTIVA, api, type DatosInvitacion, type PasoSegundoFactor } from "@capabase/core/client";
 import { Alerta } from "../comun/alerta";
 import { MensajeError } from "../comun/piezas";
 import { mensajeDeError } from "../comun/use-accion";
@@ -16,10 +16,12 @@ import { AccesoMarco } from "./acceso-marco";
 import { destinoTrasEntrar } from "./destino";
 import { EstadoVerificacion } from "./estado-verificacion";
 import { FormCrearCuenta } from "./form-crear-cuenta";
+import { FormEmpresaGoogle } from "./form-empresa-google";
 import { FormEntrar } from "./form-entrar";
 import { FormOlvide } from "./form-olvide";
 import { FormRestablecer } from "./form-restablecer";
-import { EstadoMensaje } from "./partes";
+import { CodigosRespaldo, InscribirFactor, PasoCodigo } from "./form-segundo-factor";
+import { EncabezadoTarjeta, EstadoMensaje } from "./partes";
 import { TarjetaInvitacion } from "./tarjeta-invitacion";
 
 /** Valores que cada nicho pasa a sus pantallas de acceso (desde `pack.branding` y su inicio). */
@@ -59,11 +61,76 @@ function Marco({ valores, children }: { valores: ValoresAcceso; children: ReactN
 }
 
 /**
- * `motivo` solo elige un aviso fijo: con `"inactividad"` (RF-52) se ve sobre el formulario el texto literal del núcleo;
- * tras entrar se vuelve a `volver` como siempre.
+ * Errores de la vuelta de Google que llegan a Entrar en `error` (RF-50 · respuesta P5); otro valor no muestra nada. El
+ * genérico es el del SDK.
  */
-export function PaginaEntrar({ volver, motivo, ...valores }: ValoresAcceso & { volver?: string; motivo?: string }) {
+const ERRORES_GOOGLE: Record<string, string> = {
+  google: "Algo no salió bien. Inténtalo de nuevo.",
+  google_correo: "Google no ha verificado ese correo. Verifícalo en tu cuenta de Google y vuelve a intentar.",
+};
+
+/** El texto de un `error` de la vuelta de Google, o `null` */
+const errorDeGoogle = (error: string | undefined) => (error && Object.hasOwn(ERRORES_GOOGLE, error) ? ERRORES_GOOGLE[error] : null);
+
+/** Un paso del segundo factor en la respuesta de `api.login` (RF-51) */
+const esPaso = (r: unknown): r is PasoSegundoFactor => typeof r === "object" && r !== null && "segundoFactor" in r && typeof r.segundoFactor === "string";
+
+/**
+ * `motivo` solo elige un aviso fijo: con `"inactividad"` (RF-52) se ve sobre el formulario el texto literal del núcleo;
+ * tras entrar se vuelve a `volver` como siempre. `error` trae el de la vuelta de Google (RF-50) y `hrefGoogle`, el botón.
+ * Con el segundo factor (RF-51), tras la contraseña sigue el paso del código o, si la empresa lo exige y la persona no lo
+ * tiene, la inscripción y los códigos de respaldo antes de seguir.
+ */
+export function PaginaEntrar({
+  volver,
+  motivo,
+  error,
+  hrefGoogle,
+  ...valores
+}: ValoresAcceso & { volver?: string; motivo?: string; error?: string; hrefGoogle?: string }) {
   const router = useRouter();
+  const [paso, setPaso] = useState<PasoSegundoFactor | null>(null);
+  const [codigos, setCodigos] = useState<string[] | null>(null);
+  const destino = destinoTrasEntrar(volver, valores.hrefInicio);
+
+  if (codigos) {
+    return (
+      <Marco valores={valores}>
+        <EncabezadoTarjeta titulo="Tus códigos de respaldo" descripcion="Úsalos para entrar si no tienes a mano tu app de autenticación." />
+        <CodigosRespaldo codigos={codigos} textoContinuar="Ya los guardé, continuar" onContinuar={() => router.replace(destino)} idBase="entrar" />
+      </Marco>
+    );
+  }
+  if (paso?.segundoFactor === "inscribir") {
+    return (
+      <Marco valores={valores}>
+        <EncabezadoTarjeta titulo="Configura tu app de autenticación" descripcion="Tu empresa exige el segundo factor." />
+        <InscribirFactor
+          secret={paso.secret}
+          otpauth={paso.otpauth}
+          idBase="entrar"
+          onConfirmar={async (codigo) => {
+            const r = await api.loginTotp(paso.challenge, codigo);
+            if (r.backupCodes?.length) setCodigos(r.backupCodes);
+            else router.replace(destino);
+          }}
+        />
+      </Marco>
+    );
+  }
+  if (paso) {
+    return (
+      <Marco valores={valores}>
+        <PasoCodigo
+          onVolver={() => setPaso(null)}
+          onVerificar={async (codigo) => {
+            await api.loginTotp(paso.challenge, codigo);
+            router.replace(destino);
+          }}
+        />
+      </Marco>
+    );
+  }
   return (
     <Marco valores={valores}>
       {motivo === "inactividad" ? (
@@ -75,8 +142,33 @@ export function PaginaEntrar({ volver, motivo, ...valores }: ValoresAcceso & { v
         productName={valores.productName}
         hrefOlvide={HREF_OLVIDE}
         hrefCrearCuenta={HREF_CREAR_CUENTA}
+        hrefGoogle={hrefGoogle}
+        errorInicial={errorDeGoogle(error)}
         onEntrar={async ({ email, password }) => {
-          await api.login(email, password);
+          const r: unknown = await api.login(email, password);
+          if (esPaso(r)) {
+            setPaso(r);
+            return;
+          }
+          router.replace(destino);
+        }}
+      />
+    </Marco>
+  );
+}
+
+/**
+ * Alta con Google (RF-50): tras la vuelta de un correo sin cuenta, el nombre de la empresa crea la cuenta y lleva a
+ * `volver` (o al inicio del nicho).
+ */
+export function PaginaGoogle({ volver, ...valores }: ValoresAcceso & { volver?: string }) {
+  const router = useRouter();
+  return (
+    <Marco valores={valores}>
+      <FormEmpresaGoogle
+        productName={valores.productName}
+        onCrear={async ({ empresa }) => {
+          await api.googleSignup(empresa);
           router.replace(destinoTrasEntrar(volver, valores.hrefInicio));
         }}
       />
@@ -84,7 +176,7 @@ export function PaginaEntrar({ volver, motivo, ...valores }: ValoresAcceso & { v
   );
 }
 
-export function PaginaCrearCuenta(valores: ValoresAcceso) {
+export function PaginaCrearCuenta({ hrefGoogle, ...valores }: ValoresAcceso & { hrefGoogle?: string }) {
   const router = useRouter();
   const [diasPrueba, setDiasPrueba] = useState(0);
   // La línea de prueba es un dato del núcleo (RN-07): si no llega, no se muestra y crear cuenta sigue igual.
@@ -97,6 +189,7 @@ export function PaginaCrearCuenta(valores: ValoresAcceso) {
         productName={valores.productName}
         hrefEntrar={HREF_ENTRAR}
         diasPrueba={diasPrueba}
+        hrefGoogle={hrefGoogle}
         onCrear={async ({ empresa, nombre, email, password }) => {
           await api.register({ orgName: empresa, name: nombre, email, password });
           router.replace(valores.hrefInicio);
@@ -170,7 +263,11 @@ export function PaginaRestablecer({ token, ...valores }: ValoresAcceso & { token
   );
 }
 
-export function PaginaInvitacion({ token, ...valores }: ValoresAcceso & { token: string }) {
+/**
+ * `hrefGoogle` (RF-50) lleva el botón «Continuar con Google» a la invitación vigente; `error` = `google_otro_correo`
+ * muestra con qué correo hay que entrar (respuesta RF-50 · P4) y el formulario sigue disponible.
+ */
+export function PaginaInvitacion({ token, hrefGoogle, error: errorVuelta, ...valores }: ValoresAcceso & { token: string; hrefGoogle?: string; error?: string }) {
   const router = useRouter();
   const [estado, setEstado] = useState<"cargando" | "vigente" | "vencida" | "error">("cargando");
   const [invitacion, setInvitacion] = useState<DatosInvitacion | null>(null);
@@ -205,7 +302,17 @@ export function PaginaInvitacion({ token, ...valores }: ValoresAcceso & { token:
   } else if (estado === "error") {
     contenido = <MensajeError mensaje={error} />;
   } else if (estado === "vigente" && invitacion) {
-    contenido = <TarjetaInvitacion productName={valores.productName} estado="vigente" invitacion={invitacion} onAceptar={aceptar} />;
+    const errorGoogle = errorVuelta === "google_otro_correo" ? `Esta invitación es para ${invitacion.email}. Entra con la cuenta de Google de ese correo.` : null;
+    contenido = (
+      <TarjetaInvitacion
+        productName={valores.productName}
+        estado="vigente"
+        invitacion={invitacion}
+        onAceptar={aceptar}
+        hrefGoogle={hrefGoogle}
+        errorGoogle={errorGoogle}
+      />
+    );
   } else {
     contenido = <TarjetaInvitacion productName={valores.productName} estado="vencida" onAceptar={aceptar} />;
   }

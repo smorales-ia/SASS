@@ -36,13 +36,19 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
 `{clave_palabras}` (montos y fechas en palabras); los datos ausentes salen como `______`.
 
 ## API REST (prefijo `/api`)
-`auth/login|register|logout|me|profile` · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `folder` · `team` · `settings` · `health`.
+`auth/login|register|logout|me|profile` · `auth/login/totp` y `auth/totp/setup|enable|disable|backup-codes` (segundo
+factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (ingreso con Google, RF-50) · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `folder` · `team` · `settings` · `health`.
 
 ## Variables de entorno
 `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
 `STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
-`CORREO_WEBHOOK_SECRETO`.
+`CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+
+Ingreso con Google (`src/auth/google.ts`, RF-50): activo solo si `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` tienen texto
+(`ingresoGoogleActivo`); sin ellas, las rutas `auth/google*` responden 404 y las pantallas no muestran el botón. La URI de
+vuelta que se registra en Google Cloud es `CAPABASE_APP_URL` + `/api/auth/google/vuelta`. `GOOGLE_CLIENT_SECRET` es secreto:
+solo en el servidor (Doppler). Lo que se confirma con la cuenta real está en `POR_CONFIRMAR_GOOGLE`.
 
 Correo (`src/avisos/correo.ts`): `CORREO_PROVEEDOR` elige `consola` (por omisión: no envía y deja una línea en el log),
 `brevo` (con `BREVO_API_KEY` y `CORREO_REMITENTE`) o `webhook` (con `CORREO_WEBHOOK_URL` y `CORREO_WEBHOOK_SECRETO`, que

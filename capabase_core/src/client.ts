@@ -24,6 +24,7 @@ import type {
   FolderEntryInfo,
   Invitacion,
   InvitacionOperador,
+  PasoSegundoFactor,
   Job,
   JobParams,
   JobSummary,
@@ -113,7 +114,22 @@ export const api = {
   // sesión
   health: () => request<{ ok: boolean; pack: string; ai: string }>("/health"),
   pack: () => request<PackInfo>("/pack"),
-  login: (email: string, password: string) => request<Session>("/auth/login", { method: "POST", body: jsonBody({ email, password }) }),
+  /** Entra con correo y contraseña: la sesión, o el paso del segundo factor si la persona lo tiene o su empresa lo exige (RF-51) */
+  login: (email: string, password: string) => request<Session | PasoSegundoFactor>("/auth/login", { method: "POST", body: jsonBody({ email, password }) }),
+  /** Segundo paso de entrar (RF-51): el `challenge` y el código de la app o uno de respaldo; al inscribir, trae los códigos */
+  loginTotp: (challenge: string, code: string) =>
+    request<Session & { backupCodes?: string[] }>("/auth/login/totp", { method: "POST", body: jsonBody({ challenge, code }) }),
+  /** Crea la cuenta del alta pendiente con Google (RF-50) con el nombre de la empresa y abre la sesión */
+  googleSignup: (orgName: string) => request<Session>("/auth/google/cuenta", { method: "POST", body: jsonBody({ orgName }) }),
+  // segundo factor propio (RF-51)
+  /** Un secreto nuevo para la app de autenticación; queda pendiente hasta confirmarlo con `totpEnable` */
+  totpSetup: () => request<{ secret: string; otpauth: string }>("/auth/totp/setup", { method: "POST" }),
+  /** Activa el segundo factor con el primer código; entrega los 10 códigos de respaldo */
+  totpEnable: (code: string) => request<{ backupCodes: string[] }>("/auth/totp/enable", { method: "POST", body: jsonBody({ code }) }),
+  /** Desactiva el segundo factor propio con un código vigente; 409 si la empresa lo exige */
+  totpDisable: (code: string) => request<{ ok: true }>("/auth/totp/disable", { method: "POST", body: jsonBody({ code }) }),
+  /** 10 códigos de respaldo nuevos con un código vigente; los anteriores dejan de servir */
+  totpBackupCodes: (code: string) => request<{ backupCodes: string[] }>("/auth/totp/backup-codes", { method: "POST", body: jsonBody({ code }) }),
   register: (input: { orgName: string; name: string; email: string; password: string }) => request<Session>("/auth/register", { method: "POST", body: jsonBody(input) }),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   me: () => request<Session>("/auth/me"),
@@ -235,6 +251,8 @@ export const api = {
   invite: (input: { email: string; name?: string; role: Role }) => request<Invitacion>("/team", { method: "POST", body: jsonBody(input) }),
   setRole: (userId: string, role: Role) => request<PublicUser>(`/team/${userId}`, { method: "PATCH", body: jsonBody({ role }) }),
   removeMember: (userId: string) => request<{ ok: true }>(`/team/${userId}`, { method: "DELETE" }),
+  /** Quita el segundo factor de otra persona de la empresa (RF-51, solo admin) */
+  removeMemberTotp: (userId: string) => request<{ ok: true }>(`/team/${encodeURIComponent(userId)}/totp`, { method: "DELETE" }),
   /** Envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo hasta que la cambie */
   sendResetLink: (userId: string) => request<{ ok: true }>(`/team/${userId}/reset-link`, { method: "POST" }),
   /** Vuelve a enviar una invitación pendiente (RF-08, solo admin) */

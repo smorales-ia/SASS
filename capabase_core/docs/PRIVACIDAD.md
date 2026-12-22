@@ -29,7 +29,7 @@ organización a una persona de otra.
 | Dato | Contenido | Dónde |
 |---|---|---|
 | Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta | colección `orgs` |
-| Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo y la **huella** de la contraseña (scrypt con sal) | colección `users` |
+| Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo, la **huella** de la contraseña (scrypt con sal), el identificador de su cuenta de Google si entró con ella (nunca un token de Google) y, si activó el segundo factor, su secreto **cifrado** (AES-256-GCM) y las **huellas** (SHA-256) de sus códigos de respaldo; de eso solo sale si el segundo factor está activo | colección `users` |
 | Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
 | Trabajos | nombre, plantilla, archivos cargados (metadatos), datos leídos con su origen, cita y confianza, correcciones de la revisión humana con su historial, avisos de validación, documentos generados, cotejos, valoración y la bitácora del trabajo | colección `jobs` |
 | Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
@@ -103,7 +103,8 @@ detalle breve sin datos sensibles.
 
 - **De la organización:** organización creada, inicio de sesión, inicio de sesión fallido (cuando el correo existe),
   contraseña cambiada, persona invitada (correo y rol), rol cambiado (de y a), acceso restablecido, persona quitada,
-  ajustes cambiados (valor anterior y nuevo), alta, edición (campos cambiados) y baja de mantenedores, plantilla Word
+  segundo factor quitado (por un admin, con el correo de la persona), segundo factor desactivado y códigos de respaldo
+  nuevos (por la propia persona), ajustes cambiados (valor anterior y nuevo), alta, edición (campos cambiados) y baja de mantenedores, plantilla Word
   subida o restaurada, y datos exportados.
 - **De un trabajo:** creación, archivos agregados o quitados, proceso iniciado, datos leídos, revisión (qué campos),
   aprobación, generación, cancelación, cotejo, valoración y errores. El historial de cada dato corregido (valor

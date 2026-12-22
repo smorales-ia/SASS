@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { BotonAccion, Campo, CampoPassword, MensajeError, MINIMO_PASSWORD, RequisitoPassword } from "../comun/piezas";
 import { correoValido, enfocarPrimerError, useAccion } from "../comun/use-accion";
+import { BotonGoogle } from "./boton-google";
 import { EncabezadoTarjeta, EnlaceTexto } from "./partes";
 
 export interface DatosCrearCuenta {
@@ -20,11 +21,13 @@ export interface FormCrearCuentaProps {
   onCrear: (datos: DatosCrearCuenta) => Promise<void>;
   /** Días de prueba que entrega el núcleo; la línea de prueba se muestra solo si es mayor que 0. */
   diasPrueba?: number;
+  /** Con el ingreso con Google activo, el enlace de inicio (RF-50); sin él no hay botón. */
+  hrefGoogle?: string;
 }
 
 type Errores = Partial<Record<"empresa" | "nombre" | "email" | "password", string>>;
 
-export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba }: FormCrearCuentaProps) {
+export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba, hrefGoogle }: FormCrearCuentaProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [empresa, setEmpresa] = useState("");
   const [nombre, setNombre] = useState("");
@@ -52,6 +55,7 @@ export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba }
   return (
     <>
       <EncabezadoTarjeta titulo={`Crea tu cuenta en ${productName}`} descripcion="Crearás la cuenta de tu empresa y quedarás como administrador." />
+      {hrefGoogle ? <BotonGoogle href={hrefGoogle} /> : null}
       <form ref={formRef} onSubmit={enviar} noValidate className="flex flex-col gap-5">
         <Campo
           id="crear-empresa"

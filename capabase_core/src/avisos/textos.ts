@@ -22,7 +22,10 @@ const CUOTA: TextoAviso = {
   cuerpo: "{empresa} usó {usados} de {limite} trabajos del plan {plan} este mes. Puedes cambiar de plan en {enlace}.",
 };
 
-/** Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63) */
+/**
+ * Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63) y los tres del
+ * segundo factor (#64, RF-51)
+ */
 export const TEXTOS_AVISOS = {
   bienvenida: {
     asunto: "Tu cuenta en {producto} está lista",
@@ -95,6 +98,19 @@ export const TEXTOS_AVISOS = {
   operador_pago_devuelto: {
     asunto: "Pago devuelto",
     cuerpo: "El pago de {monto} de {empresa} fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.",
+  },
+  // #64 · RF-51 y respuestas RF-51 · P1 y P2: aún no están en la tabla de RF-30
+  segundo_factor_quitado: {
+    asunto: "Quitaron tu segundo factor",
+    cuerpo: "Un administrador de {empresa} quitó el segundo factor de tu cuenta en {producto} el {fecha}. Puedes volver a activarlo en Seguridad.",
+  },
+  segundo_factor_desactivado: {
+    asunto: "Tu segundo factor se desactivó",
+    cuerpo: "El segundo factor de tu cuenta en {producto} se desactivó el {fecha}. Si no fuiste tú, escríbenos respondiendo este correo.",
+  },
+  codigos_respaldo_nuevos: {
+    asunto: "Tus códigos de respaldo cambiaron",
+    cuerpo: "Se generaron 10 códigos de respaldo nuevos para tu cuenta en {producto} el {fecha}. Los anteriores ya no sirven. Si no fuiste tú, escríbenos respondiendo este correo.",
   },
 } satisfies Record<string, TextoAviso>;
 
