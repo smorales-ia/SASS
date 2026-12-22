@@ -1,34 +1,20 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
-      "linea": 112,
-      "detalle": "RF-52 · a 375 px el control de plazo queda bajo 44 px de toque: el SelectTrigger hereda data-[size=default]:h-8 (32 px) y cada opción SelectItem queda en unos 28 px (py-1 con text-sm). Además el control es más bajo que los campos y botones vecinos (h-10). La clase w-full sm:w-56 no cambia el alto.",
-      "sugerencia": "En el SelectTrigger agregar data-[size=default]:h-11 sm:data-[size=default]:h-10 (un h-11 solo no gana a la clase con atributo) y en cada SelectItem className=\"py-3 sm:py-1.5\"."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
-      "linea": 72,
-      "detalle": "RF-52 · C13: el aviso de inactividad es una caja armada a mano cuando ya existe Alerta (comun/alerta.tsx) con tono warning. Su texto text-warning sobre bg-warning/10 en tarjeta blanca da 4,38:1 (calculado con #b45309, tema claro de los dos nichos), bajo 4,5:1 para texto de 14 px.",
-      "sugerencia": "Usar <Alerta tono=\"warning\" icono={Clock} role=\"status\" className=\"mb-6\">{AVISO_INACTIVIDAD}</Alerta>: el texto va en text-foreground, el color queda en el icono y role=\"status\" se conserva (C13)."
-    },
-    {
       "severidad": "baja",
-      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx",
-      "linea": 69,
-      "detalle": "RF-52: tras guardar el plazo, estado.datos.inactividadMinutos queda con el valor anterior. Si después falla la recarga de sesiones (la tarjeta se desmonta) y se usa Reintentar, la tarjeta vuelve a montarse mostrando el plazo antiguo.",
-      "sugerencia": "Tras api.updateSettings, hacer actualizar((d) => ({ ...d, inactividadMinutos: minutos }))."
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+      "linea": 102,
+      "detalle": "RF-52 · C18 (sigue de la vuelta 2, el aprobador no la pidió): un editor o lector ve el control atenuado y sin botón, sin decir por qué. La pantalla vecina Empresa lo explica con AvisoSoloAdmin.",
+      "sugerencia": "Con puedeEditar falso, mostrar una línea dentro de la tarjeta que diga que solo un administrador cambia el plazo, con texto ya existente."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
-      "linea": 110,
-      "detalle": "RF-52 · C18: un editor o lector ve el control atenuado y sin botón, sin decir por qué. La pantalla vecina Empresa lo explica con AvisoSoloAdmin.",
-      "sugerencia": "Mostrar dentro de la tarjeta una línea o AvisoSoloAdmin cuando puedeEditar sea falso, sin que parezca que aplica a las sesiones."
+      "linea": 86,
+      "detalle": "A 375 px «Guardar» mide 40 px (h-10), bajo los 44 px. El alto viene de BotonAccion (comun/piezas.tsx), que este diff no cambia y usan las pantallas vecinas; no es una regresión de la tarea.",
+      "sugerencia": "Tratarlo aparte en BotonAccion para todo el paquete, no solo en esta tarjeta."
     }
   ]
 }
