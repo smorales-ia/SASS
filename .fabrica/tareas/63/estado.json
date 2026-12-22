@@ -2,7 +2,7 @@
   "id": "63",
   "titulo": "Tanda: cierre 1 · cobro seguro y robustez del núcleo",
   "rama": "fabrica/63-cobro-seguro-robustez-nucleo",
-  "etapa": "gate",
+  "etapa": "revision",
   "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
@@ -175,6 +175,12 @@
       "resultado": "ok",
       "fecha": "2026-12-22T05:42:02.451Z",
       "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T06:06:01.563Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
     }
   ],
   "tanda": {
@@ -261,7 +267,7 @@
           "RF-24"
         ],
         "base": false,
-        "etapa": "gate",
+        "etapa": "revision",
         "resultado": null,
         "vueltas": 3,
         "causa": null,
