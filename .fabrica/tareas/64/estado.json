@@ -2,7 +2,7 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -253,6 +253,12 @@
       "resultado": "verde",
       "fecha": "2026-12-22T20:27:38.410Z",
       "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T20:32:12.065Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
     }
   ],
   "tanda": {
@@ -360,7 +366,7 @@
           "RF-51"
         ],
         "base": false,
-        "etapa": "revision",
+        "etapa": "aprobacion",
         "resultado": null,
         "vueltas": 2,
         "causa": null,
