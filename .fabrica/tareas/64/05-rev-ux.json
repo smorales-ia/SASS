@@ -1,0 +1,62 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 108,
+      "detalle": "Inscripción al entrar sin salida: InscribirFactor se monta sin onCancelar y el challenge vence a los 5 minutos (instalar la app y escanear puede tardar más). Desde ahí cada envío responde «Tu sesión terminó. Vuelve a entrar.» y la pantalla no ofrece cómo volver a Entrar; solo sirve recargar la página. El paso del código sí tiene «Volver al correo y contraseña».",
+      "sugerencia": "En la rama «inscribir» de PaginaEntrar, ofrecer bajo el formulario el mismo enlace del paso del código, con el literal «Volver al correo y contraseña», que haga setPaso(null). Inscribir sigue sin poder saltarse."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+      "linea": 11,
+      "detalle": "Los 3 avisos nuevos salen en Preferencias (usuario, por correo, bloqueados) y no están en ASUNTOS: se rotulan con el nombre interno del evento. Se ve «Codigos respaldo nuevos», sin tilde y mal redactado. El rótulo debe ser el asunto del correo, como en el resto de la lista. El archivo no está en §4 de la spec: el constructor lo anotó y hay que sumarlo como desvío.",
+      "sugerencia": "Agregar a ASUNTOS: segundo_factor_quitado «Quitaron tu segundo factor», segundo_factor_desactivado «Tu segundo factor se desactivó», codigos_respaldo_nuevos «Tus códigos de respaldo cambiaron»."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 286,
+      "detalle": "La vuelta de Google es una navegación completa del navegador y app.entrarConGoogle queda fuera de try. Si falla (error del almacén, o 409 en una invitación aceptada a la vez), la persona ve en el navegador el cuerpo JSON {\"error\":\"...\"} en vez de una pantalla, sin camino para seguir.",
+      "sugerencia": "Envolver la llamada: registrar el error con console.error sin datos de la persona y responder volverALaApp(\"/entrar?error=google\"), que muestra el literal «Algo no salió bien. Inténtalo de nuevo.»."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/acceso/form-empresa-google.tsx",
+      "linea": 53,
+      "detalle": "La pantalla del alta con Google no tiene ningún enlace. Con la cookie del alta vencida (10 minutos) o abierta directo, «Crear cuenta» responde siempre «Algo no salió bien. Inténtalo de nuevo.» y reintentar nunca funciona; con el 409 «Ya existe una cuenta con ese correo» tampoco hay cómo ir a Entrar. La persona no sabe qué sigue.",
+      "sugerencia": "Bajo el formulario, un EnlaceTexto a /entrar con el literal existente «Volver a entrar» (form-olvide.tsx)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-segundo-factor.tsx",
+      "linea": 88,
+      "detalle": "Las vistas «desactivar» y «generar» muestran el mismo campo sin título ni descripción: solo cambia el botón. Antes de generar no se avisa que los códigos anteriores dejan de servir.",
+      "sugerencia": "Una línea sobre el campo. Para generar: «Los códigos anteriores dejarán de servir.». Para desactivar: «Al entrar ya no te pediremos el código.»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-segundo-factor.tsx",
+      "linea": 59,
+      "detalle": "Al pasar de vista (Activar, Cancelar, códigos de respaldo; también al entrar con la inscripción) el botón enfocado desaparece y el foco se pierde en el documento; el cambio no se anuncia al lector de pantalla.",
+      "sugerencia": "Llevar el foco al primer campo o al contenedor de la vista nueva (con tabIndex=-1), incluidos los códigos de respaldo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-equipo.tsx",
+      "linea": 355,
+      "detalle": "«Se borrarán su app de autenticación vinculada» da a entender que se borra la app de la persona.",
+      "sugerencia": "«Se borrará el vínculo con su app de autenticación y sus códigos de respaldo. Le avisaremos por correo.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/form-entrar.tsx",
+      "linea": 32,
+      "detalle": "El error de la vuelta de Google reaparece al pulsar «Volver al correo y contraseña», porque FormEntrar se monta de nuevo con errorInicial. Además, cancelar en la pantalla de Google muestra el error genérico, como si algo hubiera fallado.",
+      "sugerencia": "Dejar de pasar errorInicial después del primer envío. Para access_denied, volver a /entrar sin parámetro error."
+    }
+  ]
+}

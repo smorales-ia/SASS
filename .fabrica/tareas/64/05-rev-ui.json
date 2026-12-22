@@ -1,0 +1,41 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/acceso/form-segundo-factor.tsx",
+      "linea": 224,
+      "detalle": "RF-51: los códigos de respaldo se parten a mitad de palabra (break-all en dos columnas desde 360 px). Cada código tiene 19 caracteres en monoespaciada de 14 px (unos 160 px con Menlo o Liberation Mono) y a 375 px la columna de Entrar mide unos 125 px, la de Seguridad unos 135 px y en computador la tarjeta de Entrar unos 156 px. Son códigos que la persona copia a mano. Medido por cálculo sobre las clases; no hay fotos.",
+      "sugerencia": "Dejar la lista en una sola columna (quitar min-[360px]:grid-cols-2) y mantener cada código en una línea (whitespace-nowrap)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/acceso/form-segundo-factor.tsx",
+      "linea": 97,
+      "detalle": "A 375 px «Usar un código de respaldo» y «Volver al correo y contraseña» (línea 107) son botones h-auto de unos 20 px de alto separados por 4 px, y «Copiar» (líneas 169 y 230, BotonCopiar size sm) mide 28 px: blancos de toque bajo los 44 px en una interfaz de teléfono. Las piezas vienen de la consola del operador, pero estas pantallas son de los nichos.",
+      "sugerencia": "Dar min-h-11 a los dos botones de enlace y una clase de alto (h-11 o min-h-11 bajo sm) al BotonCopiar en estas pantallas; BotonCopiar puede recibir className."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 108,
+      "detalle": "Al inscribir en Entrar no hay salida en pantalla: el challenge vence a los 5 minutos (instalar la app de autenticación puede tardar más) y al confirmar sale «Tu sesión terminó. Vuelve a entrar.» sin ningún botón para hacerlo; hay que recargar la página. El paso del código sí trae «Volver al correo y contraseña».",
+      "sugerencia": "Ofrecer en la inscripción al entrar el mismo «Volver al correo y contraseña» (setPaso(null)); no salta la inscripción, porque al entrar de nuevo se vuelve a pedir."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+      "linea": 32,
+      "detalle": "Los 3 avisos nuevos salen en Preferencias de avisos con el rótulo derivado del nombre del evento; uno queda como «Codigos respaldo nuevos», sin tilde, y ninguno usa el asunto fijo del correo como el resto de la lista. El archivo no está en la tabla de archivos de la spec (el constructor lo anotó): el aprobador decide si entra o va a pendientes.",
+      "sugerencia": "Sumar a ASUNTOS los tres asuntos de avisos/textos.ts: «Quitaron tu segundo factor», «Tu segundo factor se desactivó», «Tus códigos de respaldo cambiaron»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/boton-google.tsx",
+      "linea": 25,
+      "detalle": "«Continuar con Google», «Cancelar» y «Ya los guardé» miden 40 px (h-10), bajo los 44 px. Es el alto que ya usan los botones de las pantallas vecinas (BotonAccion).",
+      "sugerencia": "Tratarlo aparte para todo el paquete."
+    }
+  ]
+}

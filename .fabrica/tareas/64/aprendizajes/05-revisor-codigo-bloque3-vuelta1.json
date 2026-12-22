@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T20:03:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-50 y RF-51", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una ruta a la que se llega navegando (vuelta de OAuth) deja fuera del try la llamada al motor y muestra JSON crudo",
+      "sintoma": "La vuelta de Google solo redirige los errores del canje; uno del motor responde el JSON del handler en el navegador.",
+      "solucion": "Envolver todo el recorrido de la vuelta y redirigir a la pantalla con su error.",
+      "firma": "api/redireccion-con-error-en-json",
+      "alcance": "proyecto",
+      "evidencia": [ { "ruta": "capabase_core/src/api/handler.ts", "linea": 286 } ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: con el almacén fallando en la vuelta, la respuesta es 303 a /entrar?error=google",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El constructor reescribe textos y ayudantes que ya existían (mensaje del código errado, base de CAPABASE_APP_URL)",
+      "sintoma": "CODIGO_NO_VALIDO repite M_CODIGO; configGoogle repite enlaceApp.",
+      "prevencion": "Buscar con grep el literal y el ayudante antes de declarar una constante nueva.",
+      "firma": "metodo/constante-duplicada",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/segundo-factor.ts", "linea": 25 },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 59 },
+        { "ruta": "capabase_core/src/auth/google.ts", "linea": 41 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep del literal en capabase_core/src: una sola definición",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una ruta nueva en el grupo team rompió una prueba vieja que la spec no listó en §4",
+      "sintoma": "solo-lectura.test.ts arma sus casos desde RUTAS y el constructor la ajustó fuera de la lista.",
+      "causa_raiz": "La spec no buscó las pruebas que recorren RUTAS por grupo.",
+      "prevencion": "Al agregar una ruta, buscar también las pruebas que filtran RUTAS, no solo las listas literales.",
+      "firma": "spec/pruebas-viejas-fuera-de-lista",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [ { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 204 } ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 64 (CE1)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

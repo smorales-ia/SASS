@@ -1,0 +1,76 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 286,
+      "detalle": "`app.entrarConGoogle` queda fuera de todo try. La vuelta es una navegación del navegador: si el motor lanza (fallo del almacén, 409 de `aceptarConGoogle` por una carrera), la persona ve en pantalla el JSON crudo `{\"error\":...}` y la cookie del inicio no se borra (reglas-proyecto §Mensajes: ningún texto técnico llega a la pantalla).",
+      "sugerencia": "Envolver la llamada: `let r; try { r = await app.entrarConGoogle(...) } catch (e) { console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof HttpError ? e.status : 'error inesperado'}`); return volverALaApp('/entrar?error=google'); }`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/auth/segundo-factor.ts",
+      "linea": 25,
+      "detalle": "Textos con dos fuentes (FA-05, FA-55). `CODIGO_NO_VALIDO` repite literal `M_CODIGO` de `plataforma/operadores.ts:59` (el comentario dice que es el mismo), y el 403 «El registro está cerrado. Pide una invitación a tu administrador.» quedó escrito dos veces en `api/handler.ts:337` y `:345`.",
+      "sugerencia": "En `operadores.ts` (ya se toca en este bloque) importar `CODIGO_NO_VALIDO` desde `../auth/segundo-factor`, o mover la constante a `plataforma/totp.ts` y usarla en ambos. En `handler.ts`, declarar `const REGISTRO_CERRADO` junto a `ALGO_NO_SALIO` y usarla en las dos rutas."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/auth/google.ts",
+      "linea": 41,
+      "detalle": "`configGoogle` reescribe el armado de `CAPABASE_APP_URL` + ruta que ya existe como `enlaceApp` (`plataforma/acciones.ts:26`), que el handler usa para volver a la app en el mismo flujo. La URI de vuelta registrada en Google y las redirecciones quedan con dos definiciones de la base.",
+      "sugerencia": "`redirectUri: enlaceApp(POR_CONFIRMAR_GOOGLE.vuelta)` (importar de `../plataforma/acciones`; `configGoogle` ya se llama con `process.env`) y borrar la variable `app`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/cuentas/invitaciones.ts",
+      "linea": 129,
+      "detalle": "`aceptarConGoogle` copia de `aceptar` (línea 106) la creación de la persona invitada, su inserción y la apertura de sesión. Un campo nuevo de la persona invitada habrá que ponerlo en dos sitios (RF-55 toca este camino en el bloque 5).",
+      "sugerencia": "Extraer `private async crearInvitado(org, usada, nombre, extra: { passwordHash: string; googleSub?: string }, origen)` que arme el `User`, lo inserte y devuelva `{ token, session }`; usarlo desde los dos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/solo-lectura.test.ts",
+      "linea": 204,
+      "detalle": "Archivo fuera de §4 (CE1), cambiado por el constructor en el commit feat. El cambio es correcto (S5 de RF-51) y está declarado en 03-construccion §Desvíos; no es un test del candado. La spec no lo listó al agregar una ruta (RO-99).",
+      "sugerencia": "Sin cambio de código: el aprobador lo acepta o no con razón escrita y se anota en los pendientes del PR para la auditoría."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+      "linea": 28,
+      "detalle": "Los 3 avisos nuevos no están en `ASUNTOS`: en Preferencias salen con el rótulo derivado («Codigos respaldo nuevos», sin tilde), cuando el archivo dice que el rótulo es el asunto del correo. Fuera de §4.",
+      "sugerencia": "Sumar `segundo_factor_quitado: () => \"Quitaron tu segundo factor\"`, `segundo_factor_desactivado: () => \"Tu segundo factor se desactivó\"` y `codigos_respaldo_nuevos: () => \"Tus códigos de respaldo cambiaron\"`, avisando el archivo extra; o dejarlo en los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/google.ts",
+      "linea": 78,
+      "detalle": "`volverSeguro` repite la regla de `destinoTrasEntrar` (`capa_estructura_sass/src/comun/volver.ts`); el núcleo no puede importar del paquete, así que quedan dos copias de una regla de redirección.",
+      "sugerencia": "En un cambio posterior (o en INT-1), dejar la regla en el núcleo y que `volver.ts` la reexporte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 499,
+      "detalle": "`login` ya no lo usa ningún código de producción (solo pruebas viejas) y responde 401 «Tu sesión terminó» cuando lo que falta es el segundo factor.",
+      "sugerencia": "Dejarlo anotado para retirarlo cuando las pruebas pasen a `entrar`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 108,
+      "detalle": "En la inscripción al entrar no hay salida: si el `challenge` de 5 minutos vence, aparece «Tu sesión terminó. Vuelve a entrar.» y el formulario sigue en la misma pantalla; solo recargando se vuelve.",
+      "sugerencia": "Mostrar bajo `InscribirFactor` el enlace «Volver al correo y contraseña» (`setPaso(null)`), el mismo texto de `PasoCodigo`; no salta la inscripción."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/CONTRATO-UI.md",
+      "linea": 45,
+      "detalle": "El contrato sigue diciendo que `api.login` devuelve `Session` + cookie y no nombra las rutas ni métodos nuevos (ahora puede devolver `PasoSegundoFactor` sin cookie). Fuera de §4.",
+      "sugerencia": "Actualizar la fila de `auth/login` y sumar `auth/login/totp`, `auth/totp/*`, `auth/google*` y `DELETE team/:id/totp`, o dejarlo en los pendientes del PR."
+    }
+  ]
+}
