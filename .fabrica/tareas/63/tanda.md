@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 5/6 «alta de operador y nicho nuevo»
+- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 5/6 «alta de operador y nicho nuevo»
 - **Bloques:** 6 · listos 4 · parciales 0 · bloqueados 0 · por hacer 2
 
 ## Bloques
@@ -12,7 +12,7 @@
 | 2 | aplicar pagos, contratar y tope de notificación | RF-18, RF-21 | no | cerrada | listo | 1 | — |
 | 3 | morosidad, devoluciones y cancelación | RF-23, RF-24 | no | cerrada | listo | 3 | — |
 | 4 | historial y topes de cuerpo | RF-22 | no | cerrada | listo | 1 | — |
-| 5 | alta de operador y nicho nuevo | RF-14, RF-35 | no | revision | — | 1 | — |
+| 5 | alta de operador y nicho nuevo | RF-14, RF-35 | no | aprobacion | — | 1 | — |
 | 6 | integración | INT-1 | no | spec | — | 0 | — |
 
 ## Specs de la fase «solo specs»

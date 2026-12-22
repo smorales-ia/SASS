@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "issue": 63,
+  "fecha": "2026-12-22T13:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al dejar de copiar .env.example, el nicho nuevo hereda un README que manda copiar ese archivo.",
+      "firma": "spec/readme-copiado-cita-archivo-excluido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_generico/README.md", "linea": 18, "extracto": "copia `.env.example` a `.env.local` y ajusta lo que necesites" },
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 38 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en scripts/nuevo-nicho.test.mjs: el README del nicho nuevo no cita un archivo que la copia excluye",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

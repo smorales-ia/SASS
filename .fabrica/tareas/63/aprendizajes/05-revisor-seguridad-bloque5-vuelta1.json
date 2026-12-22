@@ -1,0 +1,119 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T13:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §El diff de la tarea · §Vueltas · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-14 §2 premisa, §3, §5 C1–C5, §6 · RF-35 §2 código medido, §3, §5 C1–C4, §6 guardia", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Candado · Notas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Archivos · Notas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "seccion": "sha · paso test", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "seccion": "ADR y RO que aplican", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "cabecera (sin llave ni adjuntos)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "motivoSinEnlace:93 · arrancar:154 · enviarAlta:174 · invitar:310", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "correoFromEnv · enviarPost (error sin clave ni destinatario)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque4-vuelta1.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 5 limpio: dos tests con dobles y el filtro de cpSync del script de nicho nuevo; los únicos «secretos» son valores falsos ya usados en correo.test.ts; nada de .env*, .claude, .github ni hooks",
+      "solucion": "`git diff 63ce92d...HEAD --stat` fuera de .fabrica = `operadores-correo-real.test.ts` (+212), `nuevo-nicho.mjs` (+11/-?), `nuevo-nicho.test.mjs` (+56). El grep de `bearer|x-api-key|api[_-]?key|token|secret|password|webhook|https?://` sobre las líneas agregadas devuelve solo `clave-falsa-de-prueba`, `firma-falsa-de-prueba`, `secret: \"s\"`, `@example.com`, `.ejemplo.test` y `http://localhost` (los mismos valores de `capabase_core/test/correo.test.ts:22-27`). El grep de rutas prohibidas sobre `git diff origin/dev...HEAD --name-only` no da nada. La premisa de RF-14 coincide con el disco: `operadores.ts:154` (log solo con `consola`), `:174` (`motivoSinEnlace` en el error), `:310` (enlace en la respuesta solo con `consola`); `correo.ts:48-49` guarda la clave solo en el cierre de `enviar` y `:81-90` arma errores sin clave ni destinatario. Este bloque cierra el hallazgo `secretos/copia-nicho-sin-excluir-env` del revisor-seguridad de #27.",
+      "firma": "secretos/diff-de-bloque-con-dobles",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RF-14", "RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 63ce92d...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -iE 'bearer|x-api-key|api[_-]?key|token|secret|password|webhook|https?://'", "extracto": "+const ENV_BREVO = { CORREO_PROVEEDOR: \"brevo\", BREVO_API_KEY: \"clave-falsa-de-prueba\", CORREO_REMITENTE: \"avisos@ejemplo.test\" }; · +const ENV_WEBHOOK = { …, CORREO_WEBHOOK_SECRETO: \"firma-falsa-de-prueba\" }; · + … secret: \"s\" }); · + new Request(\"http://localhost/api/plataforma/operators\", {" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -E '(^|/)\\.env|^\\.claude/|^\\.github/|hooks|\\.check\\.mjs$|(^|/)\\.data/|idea_base|railway\\.json|package\\.json|pnpm-lock|\\.gitignore|middleware\\.ts'", "extracto": "(sin salida)" },
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 38, "extracto": "filter: (p) => !skip.has(path.basename(p)) && !path.basename(p).startsWith(\".env\")," },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 174 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "CE2 de `node scripts/fabrica/alcance.mjs verificar 63`; `grep -nE \"(readFileSync|readFile|createReadStream|openSync|loadEnvFile)[^;]*\\.env\" scripts/nuevo-nicho.mjs scripts/nuevo-nicho.test.mjs` sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "La spec dio por hecho que el genérico no tiene ningún .env* porque Glob devolvió 0, pero capausuario_nicho_generico/.env.example está versionado en origin/dev desde 387d216: Glob no ve dotfiles",
+      "sintoma": "01-spec.md (RF-35 §2): «Hoy no hay ningún .env* en capausuario_nicho_generico/ (Glob capausuario_nicho_generico/**/.env*: 0 archivos)». `git ls-tree origin/dev capausuario_nicho_generico/.env.example` lo lista (blob 31b9050, 1963 bytes); `git log` lo trae desde 387d216 (PostgresStore). No lo trae esta tarea.",
+      "causa_raiz": "La herramienta Glob omite los archivos que empiezan con punto; el redactor la usó como única medida (FA-48) y no contrastó con `git ls-files` o `find`.",
+      "solucion": "La prueba quedó bien igual porque el probador-rojo previó el caso (`yaExistian`, scripts/nuevo-nicho.test.mjs:25): no escribe ni borra el que existe y C1 comprueba que no se copie. Pero la frase «hoy no hay ninguno» en la spec desinforma al aprobador y al auditor, y el .env.example versionado choca literalmente con la skill stack-app §Doppler; queda como pregunta para el responsable al cierre (no frena).",
+      "prevencion": "Cuando una spec mida la existencia de dotfiles (.env*, .data, .npmrc…), usar `git ls-files -- '<carpeta>/.*'` o `find <carpeta> -maxdepth 2 -name '.env*'` y citar esa salida; Glob no cuenta como medida para nombres con punto inicial.",
+      "firma": "spec/glob-no-ve-dotfiles",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git ls-tree origin/dev capausuario_nicho_generico/.env.example", "extracto": "100644 blob 31b90503d33aff3769f895a5bcb8eeddfea97107\tcapausuario_nicho_generico/.env.example" },
+        { "comando": "git log --oneline -3 -- capausuario_nicho_generico/.env.example", "extracto": "94f7b23 feat(…): adaptador S3Storage … · 4b7165e fix(…): verificar el certificado de Postgres con DATABASE_SSL_CA · 387d216 feat(…): adaptador PostgresStore para Supabase en el nucleo" },
+        { "ruta": ".fabrica/tareas/63/01-spec.md", "linea": 225 },
+        { "ruta": "scripts/nuevo-nicho.test.mjs", "linea": 25 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check de la fábrica que, en una spec con la frase «Glob … 0 archivos» sobre un patrón que empieza con punto, avise que Glob no ve dotfiles",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una prueba del repo borra con rmSync forzado una carpeta de nombre fijo en la raíz (capausuario_nicho_pruebasinenv y pruebamontaje): patrón repetido de #27 que la spec deja fuera a propósito",
+      "sintoma": "scripts/nuevo-nicho.test.mjs:80 y :110 (`rmSync(destSinEnv, { recursive: true, force: true })`), igual que :45-46 para C17. Si existiera un nicho real con ese nombre, la prueba lo borraría sin aviso.",
+      "causa_raiz": "La spec RF-35 §8 descartó la sugerencia de #27 («fallar en before si la carpeta ya existe») porque el pedido no la pide; el probador-rojo repitió el patrón vigente para mantener la simetría con C17.",
+      "prevencion": "Si se retoma: nombre de carpeta de prueba con sufijo aleatorio o fallar si existe. Baja: nombres `prueba*` que ningún nicho real usa.",
+      "firma": "tests/rm-forzado-carpeta-fija-raiz",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "scripts/nuevo-nicho.test.mjs", "linea": 80, "extracto": "rmSync(destSinEnv, { recursive: true, force: true });" },
+        { "ruta": ".fabrica/tareas/63/01-spec.md", "linea": 359 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'rmSync\\([a-zA-Z]+, \\{ recursive: true, force: true \\}\\)' scripts/*.test.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El resumen del paso «test» del gate nombra solo genérico y jurídico; la prueba que fija el riesgo de RF-14 vive en @capabase/core y el gate no la evidencia con salida literal",
+      "sintoma": "04-gate.json:7: «TZ=UTC · genérico 12/12 y jurídico 16/16 en verde (exit 0)». `pnpm test` = `pnpm -r test` (package.json:9) incluye capabase_core, y el constructor corrió `operadores-correo-real.test.ts` a mano (03-construccion.md:17, 5 pasadas), pero el gate no lo dice.",
+      "causa_raiz": "El probador-gate resumió la salida de `pnpm -r test` con los dos nichos y omitió el recuento del núcleo (FA-141: una salida resumida no está completa).",
+      "prevencion": "El resumen del paso «test» del gate nombra cada paquete del workspace con su recuento, en especial el que contiene los tests nuevos de la tarea.",
+      "firma": "factory/gate-resumen-sin-paquete-del-nucleo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/04-gate.json", "linea": 7, "extracto": "{ \"nombre\": \"test\", \"ok\": true, \"resumen\": \"TZ=UTC · genérico 12/12 y jurídico 16/16 en verde (exit 0)\" }" },
+        { "ruta": ".fabrica/tareas/63/03-construccion.md", "linea": 17 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check que exija en el resumen del paso test del gate un recuento por cada paquete de pnpm-workspace.yaml que tenga archivos nuevos en el diff",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
