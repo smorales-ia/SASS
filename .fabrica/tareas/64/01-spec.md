@@ -1,453 +1,545 @@
-# Spec · bloque 1/7 · archivos y cabeceras (tarea 64)
+# Spec · bloque 2/7 · límites por IP e inactividad (tarea 64)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-45 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-47 · C1». -->
 
-- **Bloque:** 1/7 · **RF:** RF-45, RF-46 · **Base:** sí
+- **Bloque:** 2/7 · **RF:** RF-47, RF-52 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-45.md -->
-# Spec · tarea 64 · RF-45 · Archivos servidos sin riesgo (tanda, bloque 1 «archivos y cabeceras», base)
+<!-- 01-spec-RF-47.md -->
+# Spec · tarea 64 · RF-47 · Límite por dirección IP (bloque 2 «límites por IP e inactividad»)
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #64 · **Bloque:** 1/7 «archivos y cabeceras» (base)
-- Reescrita con las «Respuestas» del issue (`issue.md:18-51`). Para RF-45 hay una sola: `issue.md:21`, «RF-45 · P1: se
-  acepta S4. La apertura de un PDF en Chrome, Firefox y Safari de teléfono la prueba el responsable en dev después del
-  merge; si no abre, se ajusta solo ese valor.» La CSP de S4 pasa de supuesto a valor fijado (§5, «La CSP de RF-45») y
-  la P1 sale de §7. Las demás respuestas no tocan esta RF (INT-1 · P1 nombra RF-46, RF-47, RF-54 y RF-55, no RF-45).
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #64 (tanda, bloque 2 de 7)
+- Reescrita con las «Respuestas» del issue (`issue.md:18-51`): aplica RF-47 · P1 (C16, S10) e INT-1 · P1 (C14).
 
 ## 1. Objetivo
-Hoy `GET jobs/:id/files/:archivo` responde con el `Content-Type` que declaró el navegador de quien subió el archivo y lo
-entrega en línea: un `.txt` subido como `text/html` se abre como página y puede ejecutar código en el origen de la app.
-El núcleo pasa a decidir el tipo por la extensión y el contenido (también para lo ya guardado), muestra en línea solo
-PDF, PNG, JPG, WEBP y texto plano, y toda respuesta con un archivo lleva `nosniff` y una CSP que no deja ejecutar código.
-Afecta a cualquier rol que abre o descarga archivos en los dos nichos.
+Además del límite por correo + IP de RF-05, el núcleo limita por dirección IP sola los ingresos fallidos con cualquier
+correo, las cuentas nuevas y los pedidos de enlace para recuperar la contraseña. Vale para quien usa Entrar, Crear cuenta
+y Olvidé mi contraseña en todos los nichos y frena a quien reparte intentos entre muchos correos desde una misma máquina.
 
 ## 2. Contexto (fuentes)
-- Spec §1.11 · RF-45 (leída por el mapa: fila en la línea 159; sin ⚠). RF-46 (misma §, línea 160) fija que «el visor de
-  documentos y el paso a la página de pago siguen funcionando»: aquí solo se cita como límite, no se construye.
-- Issue #64, notas: «RF-45 corrige un riesgo real: hoy `GET jobs/:id/files/:archivo` entrega en línea el tipo que declaró
-  quien subió el archivo» y «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» (`issue.md:16`).
-- Respuesta: `issue.md` §Respuestas RF-45 · P1 (`issue.md:21`): se acepta el valor de la CSP (antes S4, hoy «La CSP de
-  RF-45» en §5); la prueba en navegador real la hace el responsable en `dev` tras el merge.
-- `00-recepcion.md` §Dudas: «RF-45 … supuesto simple: se decide al servir, sin migrar».
-- ADR-050 (cierre del producto) · ADR-002 (un cambio que sirve a más de un nicho va al núcleo).
-- RO-118 (no se agregan rutas; las 5 que entregan archivos conservan su sesión y rol) · RO-99 (ningún test viejo fija el
-  tipo de `files/:archivo` ni de `outputs/:salida`: comprobado con Grep de `content-type` y `content-disposition` en
-  `capabase_core/test/`; los que miden factura y exportación siguen valiendo, ver S5).
-- Código medido (FA-48, otra vez el 22-dic-2026, mismas líneas): `capabase_core/src/api/handler.ts:375` pasa `f.type` (lo
-  declarado) a `addFiles`; `capabase_core/src/engine/capabase.ts:887` lo guarda en `mime`; `handler.ts:383` lo devuelve
-  como `Content-Type` en línea; `capabase.ts:1031` lo manda como tipo a la lectura con IA. Las 5 respuestas con archivo
-  del handler (líneas 283, 324, 339, 383 y 411) no llevan `X-Content-Type-Options` ni `Content-Security-Policy`. La
-  premisa es cierta. (`capabase_core/src/ai/prompts.ts:44`, `type: f.type`, es el tipo de un campo del pack, no de un
-  archivo: no se toca.)
-- Specs hermanas: `01-spec-RF-46.md` (mismo bloque) deja a esta las cabeceras de las respuestas con archivo (su §3 NO);
-  `01-spec-INT-1.md` · C17 une RF-45 · C5 y la CSP de RF-45 con RF-46. Grep `→ #64` en `.fabrica/tareas/`: ninguna línea
-  deja algo a RF-45.
+- Spec §1.11 · **RF-47** (sin ⚠ en el mapa): 30 ingresos fallidos en 15 minutos desde una IP, con cualquier correo, la
+  bloquean 15 minutos; crear cuenta admite 5 por hora por IP; recuperar contraseña, 10 por hora por IP; 429 con el
+  mensaje de RF-05; se guarda en `intentos` con la IP resumida (SHA-256).
+- Spec §1.3 · **RF-05**: colección `intentos`, mensaje literal «Demasiados intentos. Espera unos minutos y vuelve a
+  intentar.», vale con varios servidores. RF-47 dice «Además de RF-05»: el límite por correo + IP sigue igual.
+- Spec §1.3 · **RF-07**: `POST auth/forgot` «responde siempre» el mismo texto. RF-47 nombra el 429 para recuperar
+  contraseña: el límite por IP es la única excepción a esa respuesta (el tope de 3 por correo de RF-07 sigue sin delatarse).
+- Spec §1.11 · **RF-50**: «si no, pide el nombre de la empresa y crea la cuenta» (crear cuenta con Google).
+- Spec §1.7 · RF-28: la tarea `limpieza` borra los `intentos` viejos (C12, C14).
+- Spec §1.1 · RN-06 (textos fijos): no hay texto nuevo.
+- ADR-002 (lo común va al núcleo) · RO-106 (tres almacenes, mismo contrato) · RO-99 (lo que agrega no rompe pruebas
+  viejas: las que cuentan registros van en §4 o se respetan) · RO-118 (no aplica: no hay ruta nueva).
+- **Respuestas** (`issue.md` §Respuestas):
+  - RF-47 · P1: «sí, crear cuenta con Google suma al mismo límite de 5 por hora por IP».
+  - RF-50 · P3: «sí, igual que RF-47 · P1; lo une INT-1».
+  - INT-1 · P1: RF-47 · C14 «se reescribe para medir por nombre los casos que protege, sin exigir un `git diff` vacío».
+- Issue #64, Notas (`issue.md:16`): «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec».
+- Código medido (FA-48, 22-dic-2026; el bloque 2 no está construido):
+  - `capabase_core/src/auth/intentos.ts`: clase `Intentos` (RF-05) con `comprobar`, `fallo`, `limpiar` y `borrarViejos`;
+    clave `sha256(correo|ip)`, ventana y bloqueo fijos de 15 min desde el primer fallo; nada por IP sola.
+  - `capabase_core/src/engine/capabase.ts:421-439` (`login`): `comprobar` → `fallo` en 401 → `limpiar` al entrar.
+  - `capabase_core/src/api/handler.ts:211-229`: `POST auth/login` y `POST auth/register` reciben `ip` (`ipCliente`,
+    `handler.ts:63-71`: `x-real-ip` o el último `x-forwarded-for`, `""` si no viene ninguna); `POST auth/forgot` no la usa
+    y llama `app.recuperacion.pedir(email)` (`capabase_core/src/cuentas/recuperacion.ts:49-63`).
+  - `capabase_core/test/intentos.test.ts:108-119` › «C6 · el registro guarda solo la huella de correo e IP» llama
+    `app.login` directo 3 veces y exige **un solo** registro en `intentos` (`toHaveLength(1)`). Por eso el conteo por IP se
+    suma en las rutas de la API y no dentro de `app.login` (S8): así ese caso sigue en verde sin tocar su archivo.
+  - `capabase_core/test/tareas.test.ts:494-524` › «C23 · limpieza de tokens, sesiones e intentos» inserta registros de
+    `intentos` sin campos nuevos y espera que `limpieza` borre los de ventana de 15 min vencida.
+  - `capabase_core/docs/PRIVACIDAD.md:52-57` describe `intentos` solo como huella de correo + IP.
+  - Entrar, Crear cuenta y Olvidé mi contraseña ya muestran el `error` de la API con `mensajeDeError`
+    (`capa_estructura_sass/src/comun/use-accion.ts:8`).
+- Specs hermanas (leídas, 22-dic-2026): `01-spec-INT-1.md` §3 SÍ («Crear cuenta con Google cuenta en los 5 por hora por
+  IP de crear cuenta (C6)» y «`POST auth/google/cuenta` usa el conteo de crear cuenta por IP de RF-47») y su C6;
+  `01-spec-RF-54.md` §3 SÍ (contacto cuenta «por la misma vía que los conteos de RF-47»); `01-spec-RF-55.md` §3 SÍ
+  (`aceptaTerminos: true` en `auth/register` y `auth/login`, bloque 5); `01-spec-RF-51.md` §3 NO (deja RF-47 aquí, sin
+  pedir nada más); `01-spec-RF-52.md` (mismo bloque, toca `handler.ts` en otras líneas). Grep `→ #64` en `.fabrica/tareas/`:
+  `01-spec-RF-51.md:90` («Límite por IP de RF-47 (→ #64 RF-47 …)»), que está en el SÍ de esta spec.
 
 ## 3. Alcance
 **SÍ**
-- Una función pura del núcleo decide el tipo de un archivo por su nombre y sus bytes, sin recibir el tipo declarado, y
-  dice si se puede mostrar en línea (tabla de S2).
-- `GET jobs/:id/files/:archivo` responde con el tipo que da esa función, calculado al servir con los bytes guardados:
-  vale igual para archivos ya guardados con un `mime` declarado (sin migrar registros).
-- En línea solo PDF, PNG, JPG, WEBP y texto plano, y solo sin `?download=1`; todo lo demás (y todo con `?download=1`)
-  sale con `Content-Disposition: attachment`.
-- Un archivo cuyo contenido no calza con su extensión de PDF, PNG, JPG o WEBP sale como `application/octet-stream` y
-  se descarga.
-- Las 5 respuestas con archivo del handler (`GET jobs/:id/files/:archivo`, `GET jobs/:id/outputs/:salida`,
-  `GET account/payments/:id/invoice`, `GET org/export`, `GET templates/:id/docx`) llevan
-  `X-Content-Type-Options: nosniff` y «La CSP de RF-45» (§5), armadas en un solo lugar.
-- `GET jobs/:id/outputs/:salida` aplica la misma regla de «en línea»: `pdf` sigue en línea; `md`, `html` y `docx` se
-  descargan.
-- Al subir (`POST jobs/:id/files`) y al tomar de la carpeta, el `mime` que se guarda en el registro es el que da la
-  función, nunca el declarado; la lectura con IA (`capabase.ts:1031`) usa el tipo que da la función, no el guardado.
+- Ingreso por IP: 30 fallos (401) de `POST auth/login` desde una IP en 15 minutos, con cualquier correo, bloquean esa
+  IP 15 minutos desde el fallo 30: todo ingreso desde ella responde 429 con el mensaje de RF-05, aun con la contraseña
+  buena, y sin cookie.
+- Crear cuenta por IP: `POST auth/register` admite 5 pedidos por hora por IP; el 6.º de la hora responde 429 con el
+  mensaje de RF-05 y no crea empresa, persona ni sesión.
+- El conteo de crear cuenta es uno solo por IP, expuesto como método público de `Intentos`
+  (`pedidoPorIp("crear-cuenta", ip)`), para que el alta con Google sume al mismo cupo de 5 por hora
+  (Respuesta RF-47 · P1). Recuperar usa el mismo método con `"recuperar"`.
+- Recuperar contraseña por IP: `POST auth/forgot` admite 10 pedidos por hora por IP; el 11.º responde 429 con el mensaje
+  de RF-05 y no crea enlace.
+- Los tres conteos viven en la colección `intentos`, con la IP resumida en SHA-256 (ni la IP ni el correo en claro), y
+  se comparten entre servidores sobre la misma base.
+- La tarea `limpieza` (RF-28) no borra un conteo por IP cuya ventana sigue vigente y sigue borrando los registros de
+  RF-05 como hoy.
+- `capabase_core/docs/PRIVACIDAD.md` describe los conteos por IP.
 
 **NO**
-- Rechazar al subir un archivo cuyo contenido no calza con su extensión: la Spec no lo pide; se sirve como descarga.
-- Migrar o reescribir el `mime` de los registros de trabajos ya guardados (S1).
-- Cabeceras de seguridad de las páginas de los nichos, `capausuario_nicho_juridico/middleware.ts` y
-  `capausuario_nicho_juridico/next.config.ts` (→ #64 RF-46, bloque 1 · Spec §1.11; está en el SÍ de `01-spec-RF-46.md`).
-- La prueba conjunta de la CSP de RF-45 con la de los nichos sobre `/api/jobs/:id/files/:archivo` (→ #64 INT-1, bloque 7
-  · Spec §1.11 RF-46; es `01-spec-INT-1.md` · C17).
-- El tipo del documento a cotejar en `POST jobs/:id/compare` (`capabase.ts:1440`): no se guarda ni se sirve y ya usa la
-  extensión, no lo declarado.
-- Cambios en pantallas, en `capabase_core/src/client.ts` (`fileUrl`, `outputUrl`), en el visor (`source-viewer.tsx`) o
-  en `capabase_core/docs/CONTRATO-UI.md`: las rutas y sus parámetros no cambian.
-- Tocar `mimeFromName` de `capabase_core/src/util/misc.ts`, `SUPPORTED_EXTENSIONS` o la lista de formatos que se aceptan
-  al subir.
-- Refactor vecino del handler (otras rutas, `contentDisposition`, `Cache-Control` de las rutas que hoy no lo traen).
-- Dependencias nuevas (la detección de firmas es de unos pocos bytes; no hace falta un paquete).
-- Probar la apertura del PDF en un navegador real: la hace el responsable en `dev` tras el merge (`issue.md:21`).
+- Aplicar el conteo de crear cuenta a `POST auth/google/cuenta`: esa ruta nace en el bloque 3 y la une INT-1, que lo
+  tiene en su SÍ y en su C6 (→ #64 INT-1, bloque 7 · Spec §1.11 RF-47 y RF-50 · Respuesta RF-50 · P3).
+- Cambiar RF-05 (8 fallos por correo + IP, su mensaje, su reinicio al entrar) ni `capabase_core/test/intentos.test.ts`.
+- Sumar el conteo por IP dentro de `app.login`, `app.register` o `recuperacion.pedir` llamados directo (S8).
+- El ingreso de operadores (`plataforma/operadores.ts`, RF-14): sigue con RF-05 y su lista de IP (S5).
+- Que un código errado del segundo factor sume al conteo de 30 ingresos (RF-51): ninguna fuente lo pide.
+- Aceptar invitación (`POST auth/invitation/:token/accept`), reenviar verificación y las demás rutas públicas (S4).
+- El límite de contacto (RF-54, bloque 5): lo agrega su spec sobre el mismo método.
+- Pantallas: Entrar, Crear cuenta y Olvidé mi contraseña ya muestran el error de la API; no se tocan
+  `capa_estructura_sass/` ni `capabase_core/src/client.ts`.
+- `capabase_core/src/engine/capabase.ts`, `src/cuentas/recuperacion.ts`, `rutas.ts`, `app/api/[...path]/route.ts`;
+  rutas nuevas; dependencias nuevas.
+- Refactor de `Intentos` más allá de los tres límites; RO-106 (`MemoryStore.insert`) no se corrige aquí.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/util/file-type.ts` | crear | `detectFileType(name, data)` → `{ mime, inline }` (tabla de S2) y las cabeceras comunes de una respuesta con archivo (`nosniff` y «La CSP de RF-45») |
-| `capabase_core/src/api/handler.ts` | modificar | las 5 respuestas con archivo pasan por un único armado de cabeceras; `files/:archivo` usa `detectFileType` con los bytes; `outputs/:salida` aplica la regla de «en línea»; `POST jobs/:id/files` deja de pasar `f.type` |
-| `capabase_core/src/engine/capabase.ts` | modificar | `addFiles` e `importFromFolder` guardan el `mime` de `detectFileType`; la lectura con IA (línea 1031) usa `detectFileType` con los bytes leídos |
-| `capabase_core/test/archivos-servidos.test.ts` | crear | pruebas de C1 a C10 |
-| `capabase_core/test/historial-cobros.test.ts` | modificar | un caso nuevo para C11 (factura con `nosniff` y CSP); los casos existentes no cambian |
+| `capabase_core/src/auth/intentos.ts` | modificar | conteos por IP sola: ingreso (30 en 15 min, bloqueo de 15 min), `pedidoPorIp("crear-cuenta" \| "recuperar", ip)` (5 y 10 por hora); IP en SHA-256; `borrarViejos` respeta la ventana de cada conteo |
+| `capabase_core/src/api/handler.ts` | modificar | `POST auth/login`, `POST auth/register` y `POST auth/forgot`: aplicar su límite por IP (`ip` de `ipCliente`) antes de crear nada |
+| `capabase_core/docs/PRIVACIDAD.md` | modificar | párrafo de `intentos` (líneas 52-57): los tres conteos por IP y su huella SHA-256 |
+| `capabase_core/test/intentos-ip.test.ts` | crear | pruebas de C1–C13 y C16 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 64`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/64/` · CE2 ninguna línea agregada con un
-secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
+`brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio** (solo lo propio de esta tarea). Datos inventados; nunca `idea_base/` (RO-86).
-Firmas usadas en los «Dado»: PDF = bytes que empiezan con `%PDF-1.7`; PNG = `89 50 4E 47 0D 0A 1A 0A`;
-JPG = `FF D8 FF E0`; WEBP = `RIFF` + 4 bytes cualquiera + `WEBP`.
+**Del cambio.** Datos inventados: IP `203.0.113.7`, otra IP `198.51.100.9`, correos `@example.com`; reloj falso de
+vitest con `T0 = 2026-12-01T12:00:00Z`; `M` = «Demasiados intentos. Espera unos minutos y vuelve a intentar.». Sobre
+`h = createHandlers(app)`, con la cuenta `ana@example.com` / `secreta123` creada con `app.register(...)` directo:
+- `entrar(correo, clave, ip)` = `POST /api/auth/login` con cuerpo `{ email, password, aceptaTerminos: true }` y
+  cabecera `x-real-ip: ip`;
+- `alta(correo, ip)` = `POST /api/auth/register` con `{ orgName: "Empresa Prueba", name: "Persona Prueba", email,
+  password: "secreta123", aceptaTerminos: true }` y `x-real-ip: ip`;
+- `pedir(correo, ip)` = `POST /api/auth/forgot` con `{ email }` y `x-real-ip: ip`.
 
-**La CSP de RF-45** (valor literal exacto de la cabecera `Content-Security-Policy` de toda respuesta con archivo; aceptado
-en `issue.md` §Respuestas RF-45 · P1):
-`script-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`
+(`aceptaTerminos` lo ignora hoy el núcleo y lo exige RF-55 en el bloque 5: así los casos siguen valiendo después, S9.)
 
-- **C1** · Dado `detectFileType` importada de `capabase_core/src/util/file-type.ts` · Cuando se llama con cada par
-  (nombre, bytes) de esta tabla · Entonces devuelve exactamente:
-  `informe.pdf` + firma PDF → `{ mime: "application/pdf", inline: true }` ·
-  `foto.png` + firma PNG → `{ mime: "image/png", inline: true }` ·
-  `foto.jpg` + firma JPG → `{ mime: "image/jpeg", inline: true }` ·
-  `foto.JPEG` + firma JPG → `{ mime: "image/jpeg", inline: true }` ·
-  `foto.webp` + firma WEBP → `{ mime: "image/webp", inline: true }` ·
-  `nota.txt` + `<script>alert(1)</script>` → `{ mime: "text/plain; charset=utf-8", inline: true }` ·
-  `falso.pdf` + `<html><script>alert(1)</script></html>` → `{ mime: "application/octet-stream", inline: false }` ·
-  `foto.png` + firma JPG → `{ mime: "application/octet-stream", inline: false }` ·
-  `contrato.docx` + bytes `PK\x03\x04` → `{ mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", inline: false }` ·
-  `datos.csv` + `a;b` → `{ mime: "text/csv", inline: false }` ·
-  `pagina.html` + `<html></html>` → `{ mime: "application/octet-stream", inline: false }` ·
-  `sin-extension` + `abc` → `{ mime: "application/octet-stream", inline: false }`
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C1 · el tipo sale del nombre y los bytes»
-- **C2** · Dado un trabajo de «Empresa Prueba» donde su admin subió por `POST jobs/:id/files` un `File` llamado
-  `nota.txt` con contenido `<script>alert(1)</script>` y tipo declarado `text/html` · Cuando ese admin pide
-  `GET jobs/:id/files/:archivo` de ese archivo sin parámetros · Entonces responde 200 con
-  `Content-Type: text/plain; charset=utf-8`, `Content-Disposition` que empieza con `inline;`,
-  `X-Content-Type-Options: nosniff` y `Content-Security-Policy` igual a «La CSP de RF-45», y el cuerpo es el texto
-  subido byte a byte
-  · **Respuesta:** issue.md §Respuestas RF-45 · P1
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C2 · un .txt subido como text/html sale como texto plano»
-- **C3** · Dado el trabajo de C2 sin archivos · Cuando el admin sube por `POST jobs/:id/files` el mismo `nota.txt`
-  declarado `text/html` · Entonces en la respuesta JSON `job.files[0].mime` es `"text/plain; charset=utf-8"` (no
-  `"text/html"`)
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C3 · el registro guarda el tipo decidido, no el declarado»
-- **C4** · Dado un archivo `nota.txt` ya guardado (contenido `<b>hola</b>`) cuyo registro en el trabajo se reescribió
-  directo en el almacén con `mime: "text/html"` (simula un archivo subido antes de este cambio) · Cuando un admin pide
-  `GET jobs/:id/files/:archivo` · Entonces `Content-Type` es `text/plain; charset=utf-8` y lleva
-  `X-Content-Type-Options: nosniff`
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C4 · lo ya guardado también se sirve por extensión y contenido»
-- **C5** · Dado un `informe.pdf` subido con la firma PDF · Cuando se pide `GET jobs/:id/files/:archivo` sin parámetros
-  y luego con `?download=1` · Entonces la primera responde `Content-Type: application/pdf` con `Content-Disposition`
-  que empieza con `inline;`, y la segunda el mismo tipo con `Content-Disposition` que empieza con `attachment;`; las
-  dos llevan `nosniff` y `Content-Security-Policy` igual a «La CSP de RF-45» (sin `sandbox`, `object-src 'none'` ni
-  `default-src 'none'`)
-  · **Respuesta:** issue.md §Respuestas RF-45 · P1
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C5 · un PDF real se ve en línea y se descarga con download=1»
-- **C6** · Dado un `falso.pdf` subido con contenido `<html><script>alert(1)</script></html>` y tipo declarado
-  `application/pdf` · Cuando se pide `GET jobs/:id/files/:archivo` sin parámetros · Entonces responde
-  `Content-Type: application/octet-stream` y `Content-Disposition` que empieza con `attachment;`
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C6 · un PDF cuyo contenido no es PDF se descarga»
-- **C7** · Dado un `contrato.docx` subido · Cuando se pide `GET jobs/:id/files/:archivo` sin parámetros · Entonces
-  `Content-Type` es `application/vnd.openxmlformats-officedocument.wordprocessingml.document` y `Content-Disposition`
-  empieza con `attachment;`
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C7 · lo que no es de los cinco tipos se descarga aunque no pida download»
-- **C8** · Dado un trabajo con una salida generada (plantilla fija de prueba y `LocalGateway`, como
-  `capabase_core/test/solo-lectura.test.ts`) · Cuando se pide `GET jobs/:id/outputs/:salida` con `format=pdf`, con
-  `format=md` y con `format=html`, los tres sin `download` · Entonces `pdf` responde `Content-Disposition` que empieza
-  con `inline;`, `md` y `html` responden con `attachment;`, y las tres llevan `nosniff` y «La CSP de RF-45»
-  · **Respuesta:** issue.md §Respuestas RF-45 · P1
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C8 · las salidas: solo el PDF en línea, todas con nosniff y CSP»
-- **C9** · Dado un admin con sesión en una empresa con un trabajo y la plantilla `escritura` del pack de prueba ·
-  Cuando pide `GET org/export` y `GET templates/escritura/docx` · Entonces las dos respuestas son 200, llevan
-  `X-Content-Type-Options: nosniff`, «La CSP de RF-45» y `Content-Disposition` que empieza con `attachment;`
-  · **Respuesta:** issue.md §Respuestas RF-45 · P1
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C9 · exportación y plantilla llevan nosniff y CSP»
-- **C10** · Dado un trabajo sin el archivo `fil_inexistente` · Cuando un admin pide `GET jobs/:id/files/fil_inexistente`
-  · Entonces responde 404 con cuerpo JSON cuyo `error` es «El archivo no existe» y sin cabecera `Content-Disposition`
-  · **Verifica:** `capabase_core/test/archivos-servidos.test.ts` › «C10 · archivo inexistente responde 404 sin cambiar el mensaje»
-- **C11** · Dado el mundo de `capabase_core/test/historial-cobros.test.ts` (cobro `cob_a1` con factura) · Cuando el admin
-  pide `GET account/payments/cob_a1/invoice` · Entonces la respuesta lleva `X-Content-Type-Options: nosniff` y «La CSP
-  de RF-45», y sigue con `Content-Type: application/pdf` y `Content-Disposition` que empieza con `attachment;`
-  · **Respuesta:** issue.md §Respuestas RF-45 · P1
-  · **Verifica:** `capabase_core/test/historial-cobros.test.ts` › «C11 · RF-45 · la factura lleva nosniff y CSP»
-- **C12** · Dado el código del núcleo tras el cambio · Cuando se corre `rg -n '"Content-Disposition"' capabase_core/src`
-  · Entonces imprime exactamente una línea (el único armado de cabeceras de una respuesta con archivo: una ruta nueva
-  con archivo no puede saltarse `nosniff` ni la CSP). Hoy imprime 5 (`handler.ts` 283, 324, 339, 383 y 411)
-  · **Verifica:** el comando, con su conteo de líneas; no es un test de vitest porque mide la forma del código, no una respuesta
-- **C13** · Dado el código del núcleo tras el cambio · Cuando se corren `rg -n '\b(f|file)\.mime\b' capabase_core/src` y
-  `rg -n 'f\.type' capabase_core/src/api/handler.ts` · Entonces los dos no imprimen nada (ni servir ni leer con IA usan el
-  tipo guardado o declarado). Hoy el primero imprime 3 líneas (`handler.ts:383`, `capabase.ts:887`, `capabase.ts:1031`) y
-  el segundo 1 (`handler.ts:375`)
-  · **Verifica:** los dos comandos; grep porque la lectura con IA solo corre con un proveedor configurado y la prueba no usa red
+- **C1** · Dado 30 `entrar(<correo distinto en cada uno, sin cuenta>, "mala", "203.0.113.7")` entre T0 y T0+10 min,
+  todas 401 · Cuando se llama `entrar("ana@example.com", "secreta123", "203.0.113.7")` · Entonces responde 429,
+  `(await res.json()).error` = `M` y no trae cabecera `set-cookie`
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C1 · 30 fallos con correos distintos bloquean la IP»
+- **C2** · Dado el mismo estado de C1 · Cuando se llama `entrar("ana@example.com", "secreta123", "198.51.100.9")` ·
+  Entonces responde 200, trae `set-cookie` y `(await res.json()).user.email` = `ana@example.com` (el bloqueo es solo de
+  esa IP)
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C2 · otra IP sigue entrando»
+- **C3** · Dado 29 fallos desde `203.0.113.7` con correos distintos entre T0 y T0+10 min · Cuando se llama
+  `entrar("ana@example.com", "secreta123", "203.0.113.7")` · Entonces responde 200 (29 no bloquean)
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C3 · 29 fallos no bloquean»
+- **C4** · Dado 30 fallos desde `203.0.113.7`, el 30.º en T0+10 min · Cuando se llama `entrar("ana@example.com",
+  "secreta123", "203.0.113.7")` en T0+24 min y otra vez en T0+25 min + 1 s · Entonces la primera responde 429 con
+  `error` = `M` y la segunda responde 200 (el bloqueo dura 15 min desde el fallo 30)
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C4 · el bloqueo por IP dura 15 minutos»
+- **C5** · Dado 29 fallos desde `203.0.113.7` en T0 · Cuando en T0+15 min + 1 s hay 1 fallo más desde esa IP y luego
+  `entrar("ana@example.com", "secreta123", "203.0.113.7")` · Entonces el ingreso responde 200 (los fallos de una ventana
+  vencida no cuentan, S1)
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C5 · solo cuentan los fallos de la ventana»
+- **C6** · Dado 20 fallos desde `203.0.113.7` con correos distintos, luego un `entrar` exitoso de `ana@example.com` desde
+  esa IP y luego 10 fallos más desde ella, todo antes de T0+15 min · Cuando se llama `entrar("ana@example.com",
+  "secreta123", "203.0.113.7")` · Entonces responde 429 con `error` = `M` (entrar bien no reinicia el conteo por IP, S2)
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C6 · entrar bien no borra el conteo por IP»
+- **C7** · Dado 5 pedidos desde `203.0.113.7` entre T0 y T0+5 min: 3 `alta` con correos nuevos (201) y 2
+  `alta("ana@example.com", …)` (409) · Cuando en T0+30 min llega `alta("nuevo6@example.com", "203.0.113.7")` · Entonces
+  responde 429 con `error` = `M`, sin `set-cookie`, y `store.collection("users")` no tiene `nuevo6@example.com`; la misma
+  llamada desde `198.51.100.9` responde 201 (todo pedido cuenta, S3)
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C7 · crear cuenta admite 5 por hora por IP»
+- **C8** · Dado 5 `alta` desde `203.0.113.7`, la primera en T0 · Cuando en T0+60 min + 1 s llega otra con correo nuevo
+  desde esa IP · Entonces responde 201
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C8 · la hora de crear cuenta se renueva»
+- **C9** · Dado 10 `pedir("nadie@example.com", "203.0.113.7")` entre T0 y T0+10 min, todas 200 con `mensaje` «Si el
+  correo está registrado, te enviamos un enlace para crear una contraseña nueva.» · Cuando llega `pedir("ana@example.com",
+  "203.0.113.7")` · Entonces responde 429 con `error` = `M`, y `store.collection("tokens")` no tiene ningún registro
+  `tipo: "recuperacion"` con `email: "ana@example.com"`; la misma llamada desde `198.51.100.9` responde 200 y sí crea ese
+  registro
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C9 · recuperar admite 10 por hora por IP»
+- **C10** · Dado 10 `pedir` desde `203.0.113.7`, el primero en T0 · Cuando en T0+60 min + 1 s llega otro desde esa IP ·
+  Entonces responde 200 con el `mensaje` de RF-07
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C10 · la hora de recuperar se renueva»
+- **C11** · Dado un `MemoryStore` tras 3 `entrar` fallidos, 2 `alta` y 2 `pedir` desde `203.0.113.7` con
+  `ana@example.com` y `beto@example.com` · Cuando se leen todos los registros de `store.collection("intentos")` ·
+  Entonces cada `id` cumple `/^[0-9a-f]{64}$/` y `JSON.stringify` de la colección no contiene `203.0.113.7`,
+  `ana@example.com` ni `beto@example.com`
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C11 · intentos guarda la IP solo como huella»
+- **C12** · Dado 4 `alta` desde `203.0.113.7` en T0 · Cuando se corre `new Intentos(store).borrarViejos(new Date(T0 +
+  20 min))` sobre el mismo store y luego, en T0+21 min, llegan 2 `alta` más desde esa IP · Entonces la primera responde
+  201 y la segunda 429 con `error` = `M` (la limpieza no borró un conteo de ventana vigente)
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C12 · la limpieza respeta la hora de crear cuenta»
+- **C13** · Dado dos apps A y B sobre el mismo `PostgresStore` (PGlite) con la cuenta `ana@example.com`, y
+  `createHandlers` de cada una · Cuando hay 15 `entrar` fallidos desde `203.0.113.7` en A y 15 en B, con correos
+  distintos, y luego `entrar("ana@example.com", "secreta123", "203.0.113.7")` en A y en B · Entonces ambos responden 429
+  con `error` = `M`
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C13 · el conteo por IP se comparte entre servidores»
+- **C14** · Dado la rama terminada · Cuando se corre `pnpm --filter @capabase/core exec vitest run test/intentos.test.ts test/tareas.test.ts`
+  y luego estos 12 `grep -c -F` · Entonces el `vitest` termina con código 0 y cada `grep` imprime `1` (hoy los 12
+  imprimen `1`). Mide por nombre los casos de RF-05 y de la limpieza de RF-28 que este cambio no debe romper, sin exigir
+  un `git diff` vacío: `tareas.test.ts` lo cambian otros bloques de la tanda
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1
+  - `grep -c -F 'it("C1 · 8 fallos bloquean aun con la contraseña buena"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C2 · el bloqueo dura 15 minutos desde el octavo fallo"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C3 · solo cuentan los fallos de los últimos 15 minutos"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C4 · un ingreso exitoso reinicia el conteo"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C5 · la clave es correo normalizado más IP"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C6 · el registro guarda solo la huella de correo e IP"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C7 · el conteo se comparte entre dos servidores"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C8 · fallos simultáneos en dos servidores no se pierden"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C9 · la API responde 429 con el mensaje actual"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("cambiar x-forwarded-for en cada intento con la misma x-real-ip no salta el bloqueo"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("sin x-real-ip, un valor inventado al principio de x-forwarded-for no cuenta"' capabase_core/test/intentos.test.ts`
+  - `grep -c -F 'it("C23 · limpieza de tokens, sesiones e intentos"' capabase_core/test/tareas.test.ts`
+
+  · **Verifica:** el comando `vitest`, los 12 `grep` y su salida (un comando y no un test nuevo: mide que las pruebas
+  viejas siguen con su nombre y en verde).
+- **C15** · Dado la rama terminada · Cuando se corren `grep -c -F '30 ingresos fallidos en 15 minutos' capabase_core/docs/PRIVACIDAD.md`,
+  `grep -c -F '5 por hora' capabase_core/docs/PRIVACIDAD.md`, `grep -c -F '10 por hora' capabase_core/docs/PRIVACIDAD.md`
+  y `grep -c -F 'SHA-256 de la dirección IP' capabase_core/docs/PRIVACIDAD.md` · Entonces cada uno imprime un número
+  ≥ 1 (hoy los cuatro imprimen 0; es un `.md`, por eso un `grep` y no vitest)
+  · **Verifica:** los cuatro comandos y su salida.
+- **C16** · Dado 3 `alta` con correos nuevos desde `203.0.113.7` entre T0 y T0+5 min (201) y luego 2 llamadas
+  `new Intentos(store).pedidoPorIp("crear-cuenta", "203.0.113.7")` sobre el mismo store, que resuelven sin error ·
+  Cuando en T0+10 min llega `alta("nuevo6@example.com", "203.0.113.7")` y luego una 3.ª llamada a
+  `pedidoPorIp("crear-cuenta", "203.0.113.7")` · Entonces el `alta` responde 429 con `error` = `M`, y la llamada rechaza
+  con `status` 429 y `message` = `M` (una sola cuenta de 5 por hora para toda forma de crear cuenta; el alta con Google
+  la usa al unirse en INT-1)
+  · **Respuesta:** issue.md §Respuestas RF-47 · P1
+  · **Verifica:** `capabase_core/test/intentos-ip.test.ts` › «C16 · crear cuenta comparte un solo cupo por IP»
 
 ## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** Toca `capabase_core/src/api/handler.ts` (`src/api/**`) y
-  `capabase_core/src/engine/capabase.ts` (`src/engine/**`), los dos altos por `riesgo.reglas_proyecto` y la skill
-  `reglas-proyecto`; nunca auto-merge. Ya es el máximo; sumaría motivos tocar `middleware.ts` o `next.config.ts`, que
-  son de RF-46.
-- **Riesgo de datos:** ninguna escritura nueva ni irreversible. `addFiles` e `importFromFolder` siguen escribiendo el
-  mismo registro del trabajo; solo cambia el valor de `mime`. No hay orquestador ni base de producción en las pruebas.
-- **Riesgo de seguridad:** es el arreglo de un XSS almacenado (archivo propio servido como HTML en el origen de la app).
-  Sesión y rol de las 5 rutas no cambian (RO-118); las pruebas de aislamiento (`capabase_core/test/aislamiento.test.ts`)
-  deben seguir en verde.
-- **Riesgo de navegador (aceptado):** las pruebas miran cabeceras, no abren el PDF. Que el PDF se abra en línea en Chrome,
-  Firefox y Safari de teléfono con «La CSP de RF-45» lo prueba el responsable en `dev` después del merge; si no abre, se
-  ajusta solo ese valor (`issue.md:21`, RF-45 · P1). Por eso la CSP vive en un solo lugar (C12).
-- **Riesgo de comportamiento:** `outputs/:salida` con `format=md`, `html` o `docx` sin `download=1` pasa de «en línea» a
-  descarga. Ninguna pantalla los abre en línea: los enlaces de las dos apps llevan el atributo `download`
-  (`capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx:121-126`) y el genérico no ofrece `html`
-  (`capausuario_nicho_generico/lib/jobs.ts:69`).
-- **Para INT-1 y RF-46:** `next.config.ts` (RF-46) agrega su CSP a todas las rutas, incluida `/api/`; el navegador aplica
-  las dos. `01-spec-INT-1.md` · C17 comprueba que ninguna trae `sandbox`, `object-src 'none'` ni `default-src 'none'`.
-- **S1** · Lo ya guardado se corrige al servir (el tipo se calcula con los bytes en cada `GET`), sin migrar registros ·
-  Fuente: `00-recepcion.md` §Dudas e `issue.md:16` («supuesto más simple»).
-- **S2** · Tabla de tipos: `pdf` con `%PDF-` en los primeros 1024 bytes → `application/pdf`, en línea; `png` con la firma
-  PNG → `image/png`, en línea; `jpg`/`jpeg` con `FF D8 FF` al inicio → `image/jpeg`, en línea; `webp` con `RIFF` en 0 y
-  `WEBP` en 8 → `image/webp`, en línea; `txt` → `text/plain; charset=utf-8`, en línea, sin mirar el contenido (con
-  `nosniff` el navegador no lo reinterpreta); cualquiera de esas cuatro extensiones binarias con otra firma →
-  `application/octet-stream`, descarga; `docx`, `xlsx`, `xls`, `csv`, `md`, `json` → el tipo por extensión de
-  `mimeFromName`, descarga; cualquier otra extensión → `application/octet-stream`, descarga. La extensión se compara en
-  minúsculas · Fuente: RF-45 (cinco tipos en línea, «por su extensión y su contenido») y `SUPPORTED_EXTENSIONS` de
-  `capabase_core/src/readers/index.ts:17`; los bytes de firma son los de cada formato.
-- **S3** · Las salidas generadas por la app (`outputs/:salida`) conservan el tipo que les da `renderOutput` (no las sube
-  nadie), pero la regla de «en línea» de RF-45 vale para ellas porque la Spec dice «toda respuesta con un archivo» ·
-  Fuente: RF-45.
-- **S4** · `?download=1` conserva su sentido de hoy (fuerza descarga); sin él, decide la tabla de S2 · Fuente:
-  `handler.ts:383` y `capabase_core/src/client.ts:187`.
-- **S5** · Las rutas que hoy ya fuerzan descarga (factura, exportación, plantilla) siguen con su tipo y `attachment;`; los
-  tests que lo miden (`historial-cobros.test.ts:154-156`, `integracion-cobro.test.ts:510`, `privacidad.test.ts:347-348`,
-  `solo-lectura.test.ts:275`, y `aislamiento.test.ts:312`, que solo mira si el tipo trae `zip`) siguen valiendo sin
-  cambios · Fuente: Grep de `content-type` y `content-disposition` en `capabase_core/test/`.
-- La CSP (antes S4) ya no es supuesto: es el valor fijado en §5 por `issue.md` §Respuestas RF-45 · P1. Por qué ese valor:
-  sin `sandbox` (Chrome no muestra un PDF servido con `sandbox`) ni `default-src 'none'` (arrastra `object-src 'none'`,
-  que puede bloquear el visor de PDF); `script-src 'none'` impide scripts en línea, externos, manejadores de eventos y
-  `javascript:` · Fuente: RF-45 («una CSP que no deja ejecutar código») y RF-46 (el visor sigue funcionando).
+- **Riesgo de datos:** solo escribe en la colección `intentos` (global, sin `orgId`), que ya existe; nada al orquestador
+  ni a la base de producción. Nada irreversible: un conteo se vence solo.
+- **Riesgo de seguridad:** un bloqueo por IP puede frenar a una oficina entera detrás de una misma IP (30 fallos en 15
+  min, 5 cuentas o 10 enlaces por hora): es lo que pide RF-47. La IP sale de `ipCliente` (`x-real-ip` del borde de
+  Railway); no se cambia cómo se obtiene.
+- **Riesgo de pruebas (RO-99):** un límite en las rutas puede romper una prueba vieja que cree más de 5 cuentas o pida más
+  de 10 enlaces por la API sobre una misma app sin IP (todas cuentan como IP `""`). Medido el 22-dic-2026 con Grep: las
+  que más altas hacen por la API en un mismo caso son 4 (`tareas.test.ts` › «C19 · la prueba vencida queda suspendida
+  (fin_prueba)»); `app.register()` directo no cuenta (S8). Si aun así cae una, el constructor lo avisa como pendiente en
+  vez de reescribirla (no está en §4).
+- **Nivel esperado: alto** — `capabase_core/src/auth/**` y `src/api/**` son riesgo alto por la skill `reglas-proyecto`
+  §Qué mira cada agente. Nada lo baja; lo subiría además tocar `package.json` (no se toca).
+- **S1** · La ventana es fija desde el primer evento, como RF-05 hoy (`intentos.ts`, `fallo`): «30 en 15 minutos» y
+  «5 / 10 por hora» se cuentan desde el primer evento de la ventana, y al vencer se empieza de cero · Fuente: RF-05 y
+  `intentos.test.ts` › «C3 · solo cuentan los fallos de los últimos 15 minutos» · `issue.md:16`.
+- **S2** · Un ingreso exitoso no borra el conteo por IP (solo el de correo + IP de RF-05): RF-47 cuenta «ingresos
+  fallidos desde una IP, con cualquier correo»; si entrar bien lo reiniciara, una cuenta propia bastaría para saltarlo ·
+  Fuente: Spec §1.11 RF-47 · `issue.md:16`.
+- **S3** · En crear cuenta y recuperar contraseña cuenta todo pedido que llega a la ruta (también los que terminan en
+  400 o 409); uno rechazado con 429 no suma; con `CAPABASE_ALLOW_SIGNUP=false` sigue el 403 de hoy, sin contar ·
+  Fuente: RF-47 («admite 5 por hora por IP») · `issue.md:16`.
+- **S4** · «Crear cuenta» es `POST auth/register` y el alta con Google (RF-50, Respuesta RF-47 · P1); «recuperar
+  contraseña» es `POST auth/forgot`; aceptar invitación no es crear cuenta (la crea un admin que invita, RF-08) ·
+  Fuente: Spec §1.3 RF-07 y RF-08 · `issue.md` §Respuestas.
+- **S5** · El ingreso de operadores no entra: RF-47 amplía RF-05, que es de usuarios (§1.3), y la consola ya filtra por
+  lista de IP (`operadores.ts:68`, `ipPermitida`) · Fuente: Spec §1.3 RF-05 y RF-14 · `issue.md:16`.
+- **S6** · Una IP vacía (sin `x-real-ip` ni `x-forwarded-for`) cuenta como una IP más, sin excepción: en Railway el
+  borde siempre la pone · Fuente: `capabase_core/src/api/handler.ts:63-71`.
+- **S7** · El orden en el ingreso es: bloqueo por IP, luego bloqueo de RF-05, luego la contraseña; un 429 no suma a
+  ningún conteo · Fuente: `intentos.ts:38` («no cuenta como intento»).
+- **S8** · Los conteos por IP se aplican en las rutas de la API (`handler.ts`), no dentro de `app.login`, `app.register`
+  ni `recuperacion.pedir`: toda entrada pública pasa por ellas, y `intentos.test.ts` › «C6» exige un solo registro tras
+  3 `app.login` directos · Fuente: `capabase_core/test/intentos.test.ts:108-119` · RO-99.
+- **S9** · Los cuerpos de prueba llevan `aceptaTerminos: true` para que C1–C16 sigan en verde cuando el bloque 5 exija
+  aceptar términos al crear cuenta y al entrar · Fuente: `01-spec-RF-55.md` §3 SÍ · RO-99.
+- **S10** · El nombre `pedidoPorIp(tipo, ip)` es el contrato que reutilizan INT-1 (alta con Google) y RF-54 (contacto,
+  que agrega su tipo) · Fuente: Respuesta RF-47 · P1 y RF-50 · P3 · `01-spec-INT-1.md` §3 · `01-spec-RF-54.md` §3.
 
 ## 7. Preguntas abiertas
-- Ninguna. La única (P1, la CSP en un navegador real) la respondió el responsable: `issue.md:21`, aplicada en §5 y §6.
+- Ninguna. La única (P1, Google en el límite de crear cuenta) la respondió el responsable: está en C16 y S4.
 
 ## 8. Fuera de la Spec
-- Nada del issue queda fuera: el issue solo describe el riesgo que RF-45 corrige (`issue.md:16`). Rechazar al subir un
-  archivo con contenido que no calza o migrar los registros guardados serían mejoras que la Spec no pide (§3 NO).
+- Nada: el issue no pide para RF-47 nada fuera de la fila de la Spec.
 
 ---
 
-<!-- 01-spec-RF-46.md -->
-# Spec · tarea 64 · RF-46 · Cabeceras de seguridad (tanda «cierre 2», bloque 1)
+<!-- 01-spec-RF-52.md -->
+# Spec · tarea 64 · RF-52 · Cierre por inactividad (bloque 2 «límites por IP e inactividad»)
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #64 · **Bloque:** 1/7 «archivos y cabeceras» (con RF-45)
-- **Rehecha con las Respuestas del issue** (`issue.md` §Respuestas: «RF-46 · P1» e «INT-1 · P1»), 22-dic-2026.
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #64 (tanda, bloque 2 de 7)
+- **Vuelta con respuestas** (DF-047): rehecha entera con la sección «Respuestas» del issue (22-dic-2026). Ninguna
+  respuesta es de RF-52. Tres tocan lo mismo y se aplican aquí (§2, línea «Respuestas»).
 
 ## 1. Objetivo
-Cada nicho (el jurídico, que se despliega, y el genérico, que es la base de `scripts/nuevo-nicho.mjs`) responde en todas
-sus rutas con las cabeceras de seguridad de RF-46. Se arman en un solo lugar del núcleo. Así el navegador no ejecuta código
-de orígenes ajenos ni deja incrustar la app en sitios de terceros, y el visor de documentos y el paso a pago siguen andando.
+Cada empresa elige en Configuración › Seguridad cuánto tiempo sin uso cierra una sesión: 30 minutos, 1 hora, 8 horas
+(por omisión) o nunca. El núcleo cierra la sesión que pasó ese plazo sin uso. Quien vuelve ve «Tu sesión se cerró por
+inactividad.» en Entrar y, después de entrar, vuelve a la pantalla donde estaba. Afecta a todas las personas de una
+empresa del nicho jurídico: una sesión olvidada en un equipo deja de servir.
 
 ## 2. Contexto (fuentes)
-- Spec §1.11 · **RF-46** (leída por el mapa: fila en la línea 160; sin ⚠). Pide `Content-Security-Policy` sin orígenes
-  ajenos salvo los que la app usa, con `frame-ancestors 'self'`; `X-Content-Type-Options`;
-  `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` sin cámara, micrófono ni ubicación; y
-  `Strict-Transport-Security` solo en producción. El visor de documentos y el paso a la página de pago siguen funcionando.
-- Spec §1.11 · RF-45 (mismo bloque, spec propia `01-spec-RF-45.md`): la CSP propia de las respuestas con archivo.
-- **Respuestas** (`issue.md` §Respuestas):
-  - «RF-46 · P1: no». HSTS queda sin `includeSubDomains` ni `preload`, porque la app vive en un subdominio y no debe
-    obligar a los demás sitios del dominio. Se aplica en C1.
-  - «INT-1 · P1: sí». C9 mide por nombre los casos que protege y no exige un diff vacío. Se aplica en C9.
-- ADR-002 y skill `reglas-proyecto` §Estructura: «un cambio que sirve a más de un nicho va al núcleo, nunca copiado en una app».
-- ADR-050 y `capa_estructura_sass/06-plan-cierre-tandas.md` §1 (tanda 2 = issue #64).
-- RO-99 (`docs/brain/reglas/tests.md`): un cambio que solo agrega no rompe pruebas viejas.
-- Skill `stack-app` §Railway y «Lo propio de este proyecto»: `next.config.ts` es configuración del framework (riesgo alto).
-  Los ambientes son `dev` y `production`, los dos servidos por HTTPS en Railway.
-- Premisa medida (FA-48, 22-dic-2026): ninguna cabecera de RF-46 existe hoy.
-  - `Grep "Content-Security-Policy|nosniff|frame-ancestors|Strict-Transport|securityHeaders"` fuera de `docs/_md/` y
-    `.fabrica/` no da resultados.
-  - `capausuario_nicho_juridico/next.config.ts` y `capausuario_nicho_generico/next.config.ts` son idénticos (11 líneas) y
-    no tienen `headers()`.
-  - `capabase_core/src/util/` solo tiene `misc.ts`, `text.ts` y `chile.ts`.
-- Orígenes que la app usa hoy, medidos:
-  - `Grep "https?://"` en `capa_estructura_sass/src`, `capausuario_nicho_juridico/{app,components,lib}` y
-    `capabase_core/src/client.ts` solo encuentra URL de ejemplo dentro de pruebas.
-  - El SDK usa `BASE = "/api"` (`capabase_core/src/client.ts:57`).
-  - El visor (`capausuario_nicho_juridico/components/review/source-viewer.tsx`) pide el texto con `fetch` al mismo origen.
-  - Las descargas usan `URL.createObjectURL` (`blob:`) (`capa_estructura_sass/src/contenedores/configuracion-plan.tsx:48`).
-  - El paso a pago navega con `window.location.assign(inicio.url)` (`configuracion-plan.tsx:142` y
-    `src/componentes/plan/dialogo-contratar.tsx:91`).
-  - Hay estilos en línea (`style={…}`, p. ej. `capa_estructura_sass/src/ui/progress.tsx:26`).
-  - No hay `next/font`, `next/script`, `dangerouslySetInnerHTML` ni `eval(` en las dos apps ni en el paquete común.
-- Herramienta de prueba medida: `unstable_getResponseFromNextConfig` existe en `next/experimental/testing/server` de la
-  versión instalada (Next 15.5.29, `dist/experimental/testing/server/config-testing-utils.d.ts:26`).
-- Specs hermanas que tocan lo mismo:
-  - `01-spec-RF-48.md` (bloque 6) agrega a `securityHeaders` el parámetro opcional `conexiones` y modifica el
-    `next.config.ts` del jurídico (`env` y orígenes de Sentry). Sin `SENTRY_DSN`, su CSP es igual a la de esta spec (su C18).
-  - `01-spec-RF-53.md` reescribe `montaje.test.ts` › «C16» del jurídico.
-  - `01-spec-RF-57.md` cambia el contenido de «C8» de `configuracion-plan.test.tsx`.
-  - Ninguna de las tres renombra los casos que mide C9 (Grep en esas specs, 22-dic-2026).
-  - `01-spec-INT-1.md` · C22 mide los mismos casos.
-  - Grep `→ #64` en las specs de la tanda: solo `01-spec-RF-48.md` deja algo a esta RF, que es la CSP base y
-    `securityHeaders({ production })`. Está en el SÍ.
+- Spec §1.11 · **RF-52** (fila de la tabla, sin ⚠ en el mapa): plazos 30 minutos, 1 hora, 8 horas (por omisión) o
+  nunca. Lo elige la empresa en Seguridad. Texto literal «Tu sesión se cerró por inactividad.». Tras entrar, se vuelve a
+  la pantalla donde estaba la persona.
+- Spec §1.3 · **RF-04**: la colección `sesiones` guarda el «último uso cada 5 min como mucho», y las sesiones de usuario
+  duran 14 días. De ahí sale la tolerancia de S2.
+- Spec §1.9 · **RF-38**: Seguridad muestra las sesiones activas y permite cerrar una o cerrar las demás. Esta tarea agrega
+  una tarjeta a esa pantalla. En Empresa solo un admin edita (RF-19).
+- Spec §1.4 · RF-17 (sesión de soporte de 30 minutos fijos) y §1.5 · RF-14 (operadores: otra cookie y 8 h), para S4.
+- Spec §1.1 · RN-06 (textos fijos en español sobrio, sin exclamaciones).
+- Respuesta RF-35 · P1 de #27: `/entrar?volver=<ruta>` y, tras entrar, vuelta a esa ruta si es del mismo sitio
+  (`capa_estructura_sass/src/comun/volver.ts`, `destinoTrasEntrar`).
+- ADR-002 (lo común va al núcleo) · ADR-050 (cierre del producto jurídico) · RO-118 (no hay ruta nueva: se usa
+  `PATCH settings`, que ya exige sesión y rol admin) · RO-106 (`settings` y `sesiones` son JSON en los tres almacenes, sin
+  migración) · RO-99 (lo que se agrega no rompe pruebas viejas).
+- Issue #64, Notas: «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» y «Páginas y
+  formularios nuevos con los componentes de `@capabase/estructura` y a 375 px sin desborde».
+- **Respuestas** (issue §Respuestas). Ninguna es de RF-52 y ningún supuesto de esta spec cambia. Estas tres tocan lo mismo:
+  - RF-50 · P6: al enlazar Google a una cuenta sin confirmar se cierran todas las sesiones anteriores de esa persona, que
+    después «responden 401». Ese cierre no es por inactividad. C19 fija que un cierre por otra causa conserva el 401
+    genérico sin `code` aunque después pase el plazo, y que solo el cierre por inactividad lleva `sesion_inactiva`.
+  - RF-51 · P2: Seguridad suma, en el bloque 3, desactivar el propio segundo factor y generar códigos de respaldo
+    nuevos. Esos archivos de Seguridad son los mismos que toca esta spec (§6, «Archivos compartidos»), y la tarjeta de
+    inactividad no cambia por eso.
+  - RF-55 · P3: el orden al entrar es credenciales, términos, segundo factor y sesión. INT-1 une la vuelta de RF-52
+    (C12, C13) con ese orden. Aquí, Entrar con `motivo` solo agrega el aviso y conserva `volver`.
+- Código medido otra vez (FA-48, 22-dic-2026, sin cambios desde la primera spec). Nada de RF-52 existe:
+  - `capabase_core/src/auth/sesiones.ts:102-113` (`validar`): rechaza un registro solo si no existe, está revocado o
+    está vencido (`expira`). Escribe `ultimoUso` si pasaron 5 min o más (`ULTIMO_USO_MS`, línea 13). No mira la
+    inactividad. `listar` (`:116-122`) filtra solo por `vigente`.
+  - `capabase_core/src/engine/capabase.ts:124` `DEFAULT_SETTINGS` no trae plazo de inactividad. `:139` es `SETTING_LABELS`.
+    `:611` es `updateSettings`: solo admin, mezcla el parche sin validar valores y anota «ajustes cambiados» con
+    `etiqueta: antes → después` en la bitácora (`:624`).
+  - `capabase_core/src/types.ts`: `OrgSettings` y `RegistroSesion` sin campos de inactividad.
+  - `capabase_core/src/api/handler.ts:534`: toda ruta con sesión, sin una sesión válida, responde 401 «Tu sesión terminó.
+    Vuelve a entrar.». `:547` serializa `{ error, code }` (sin `code`, el cuerpo es solo `{ "error": … }`). `:295-296`
+    son `DELETE auth/sessions/:id` y `POST auth/sessions/close-others`.
+  - `capabase_core/src/client.ts:88-89`: un 401 emite `capabase:unauthorized` sin detalle y nunca en rutas `/auth/*`
+    (tampoco en `GET auth/me`).
+  - `capausuario_nicho_juridico/components/session-provider.tsx:43-45` y `:56-59`: un 401 lleva a `/` (el evento,
+    además, muestra el aviso «Tu sesión terminó. Vuelve a entrar.»), sin ruta de vuelta.
+  - `capausuario_nicho_juridico/middleware.ts`: solo mira si la cookie existe. Tras un cierre por inactividad la cookie
+    sigue (14 días), así que la pantalla carga y el 401 llega por la API.
+  - `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx` y `componentes/configuracion/seccion-seguridad.tsx`:
+    solo «Sesiones activas» (casos RF-38 C23 a C25 en `pagina-seguridad.test.tsx`).
+  - `capa_estructura_sass/src/rutas/entrar.tsx` y `acceso/paginas.tsx` (`PaginaEntrar`): leen solo `volver`.
+- Specs hermanas: `01-spec-RF-47.md` (mismo bloque) toca `intentos.ts`, `capabase.ts` (`login`) y `handler.ts`
+  (`auth/register`, `auth/forgot`), no las partes de esta spec. Grep `→ #64`: solo `01-spec-RF-51.md` §3 NO deja algo a
+  esta («Elegir el tiempo de inactividad en Seguridad (→ #64 RF-52…)»), y está en el SÍ. INT-1 cita RF-52 · C2, C4, C5,
+  C12, C13, C15 y C18: esos números se conservan.
 
 ## 3. Alcance
 **SÍ**
-- Una función pura del núcleo, `securityHeaders({ production })`, exportada desde `@capabase/core`. Devuelve la lista de
-  cabeceras de RF-46 (`{ key, value }[]`). `Strict-Transport-Security` sale solo con `production: true` y vale
-  `max-age=31536000`, sin `includeSubDomains` ni `preload` (Respuesta RF-46 · P1).
-- La `Content-Security-Policy` de esa función:
-  - trae `default-src 'self'` y `frame-ancestors 'self'`;
-  - no trae ningún origen ajeno: ni host, ni `*`, ni esquema `http:`, `https:`, `ws:` o `wss:`;
-  - no bloquea el `fetch` al mismo origen del visor ni la navegación de nivel superior hacia la página de pago.
-- El `next.config.ts` del nicho jurídico y el del genérico agregan `headers()` con fuente `/:path*`. Esa fuente entrega las
-  cabeceras en toda ruta: páginas públicas, app, consola `/plataforma` y `/api/**`. Usa
-  `production` = `process.env.NODE_ENV === "production"`.
-- Lo que ya traen los dos `next.config.ts` (`transpilePackages`, `serverExternalPackages`, `experimental`) queda igual.
+- Ajuste de empresa `settings.inactividadMinutos` con los valores `30`, `60`, `480` u `0` (nunca). Una empresa nueva nace
+  con `480`, y una sin la clave se trata como `480`.
+- `PATCH settings` acepta solo esos cuatro valores numéricos. Cualquier otro responde 400 sin cambiar nada. Solo un admin
+  lo cambia (como hoy), y el cambio queda en la bitácora como «cierre por inactividad: <antes> → <después>».
+- El núcleo cierra una sesión de usuario cuando, según `ultimoUso`, lleva el plazo de su empresa sin uso (con la
+  tolerancia de S2). Desde esa petición, ese token responde 401 con `error` «Tu sesión se cerró por inactividad.» y
+  `code` `"sesion_inactiva"`, también en las peticiones siguientes. El registro queda revocado y no revive si la empresa
+  cambia el plazo después.
+- Una sesión cerrada por otra causa (salir, cerrar desde Seguridad, cerrar las demás o cualquier otro cierre del núcleo)
+  sigue respondiendo 401 «Tu sesión terminó. Vuelve a entrar.» sin `code`, aunque después pase el plazo.
+- `GET auth/sessions` no lista una sesión que ya pasó el plazo sin uso.
+- El SDK emite `capabase:unauthorized` con `detail.code`, y lo emite para un 401 `sesion_inactiva` en cualquier ruta,
+  también en `/auth/me`.
+- Ayudante `entradaPorInactividad(code, rutaActual)` en `@capabase/estructura`, que arma
+  `/entrar?volver=<ruta>&motivo=inactividad`. El proveedor de sesión del nicho jurídico lo usa ante ese 401, tanto en la
+  carga como en el evento.
+- `/entrar?motivo=inactividad` muestra «Tu sesión se cerró por inactividad.» sobre el formulario. Tras entrar se vuelve
+  a `volver` (comportamiento actual de `destinoTrasEntrar`).
+- Seguridad muestra la tarjeta «Cierre por inactividad» con el plazo actual. Un admin lo cambia y lo guarda con Regla D.
+  Un editor o un lector lo ve sin poder cambiarlo.
+- `capabase_core/docs/CONTRATO-UI.md` §2, línea «401», describe `detail.code` y `sesion_inactiva`.
 
 **NO**
-- La cabecera propia de las respuestas con archivo (`GET jobs/:id/files/:archivo` y las otras 4) (→ #64 RF-45, bloque 1 ·
-  Spec §1.11; está en el SÍ de `01-spec-RF-45.md`). Es el tipo por extensión y contenido, `nosniff` y una CSP que no ejecuta
-  código. Esta spec no toca `capabase_core/src/api/**`.
-- Agregar a la CSP el origen de Sentry (→ #64 RF-48, bloque 6 · Spec §1.11; está en el SÍ de `01-spec-RF-48.md` como
-  parámetro `conexiones`).
-- Agregar orígenes de Google a la CSP. RF-50 (bloque 3) entra por redirección de nivel superior, que esta CSP no restringe (S3).
-- CSP con `nonce` por solicitud (S2). Exige tocar `middleware.ts` (riesgo alto) y render dinámico de todas las páginas.
-- Cambiar `middleware.ts`, su `matcher`, `railway.json`, `package.json` o el lockfile; agregar dependencias.
-- Cabeceras que RF-46 no nombra (`X-Frame-Options`, `Cross-Origin-*`, `X-XSS-Protection`).
-- Refactor de los demás campos de `next.config.ts` o unificar los dos archivos en uno.
-- Cambiar los casos viejos de `montaje.test.ts`, `middleware.test.ts` o `configuracion-plan.test.tsx`.
+- Las pantallas y el proveedor de sesión del nicho genérico (`capausuario_nicho_generico/**`): el núcleo aplica el cierre
+  igual, pero el aviso y la vuelta solo van al jurídico (S8).
+- `capausuario_nicho_juridico/middleware.ts` y su `matcher` (riesgo alto; no hace falta, S7).
+- El destino `/` y el aviso «Tu sesión terminó. Vuelve a entrar.» de los demás 401 en el proveedor de sesión.
+- Validar los demás campos de `PATCH settings` (`language`, `retentionDays`…).
+- Un aviso o una cuenta regresiva antes del cierre, o un cierre desde el navegador sin pedirlo a la API: la Spec no lo pide.
+- Sesiones de operadores (`/plataforma`, RF-14) y sesiones de soporte (RF-17) (S4).
+- El segundo factor en Seguridad y en Entrar, con lo que suma RF-51 · P2 (desactivar el propio factor, códigos de respaldo
+  nuevos) (→ #64 RF-51, bloque 3 · Spec §1.11 RF-51).
+- «Continuar con Google» en Entrar y el cierre de sesiones al enlazar Google de RF-50 · P6 (→ #64 RF-50, bloque 3 ·
+  Spec §1.11 RF-50).
+- El paso de términos al entrar (→ #64 RF-55, bloque 5 · Spec §1.12 RF-55) y su orden junto a la vuelta por
+  inactividad (→ #64 INT-1, bloque 7 · RF-55 · P3).
+- El límite por IP (→ #64 RF-47, mismo bloque · Spec §1.11 RF-47).
+- Cambiar los 14 días de RF-04, la escritura de `ultimoUso` cada 5 min o la cookie.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/util/security-headers.ts` | crear | `securityHeaders({ production })` pura, sin imports de Node ni de Next |
-| `capabase_core/src/index.ts` | modificar | exporta `securityHeaders` (entrada «segura para navegador»: utilidades puras) |
-| `capabase_core/test/cabeceras-seguridad.test.ts` | crear | tests de C1 a C4 |
-| `capausuario_nicho_juridico/next.config.ts` | modificar | `headers()` con fuente `/:path*` y `securityHeaders` |
-| `capausuario_nicho_juridico/cabeceras.test.ts` | crear | tests de C5 y C6 |
-| `capausuario_nicho_generico/next.config.ts` | modificar | lo mismo que el jurídico (base de `nuevo-nicho.mjs`) |
-| `capausuario_nicho_generico/cabeceras.test.ts` | crear | test de C7 |
+| `capabase_core/src/types.ts` | modificar | `OrgSettings.inactividadMinutos` (opcional en lo guardado) y, si hace falta, la marca del motivo de cierre en `RegistroSesion` |
+| `capabase_core/src/auth/sesiones.ts` | modificar | `validar` y `listar` aplican el plazo (S2) y distinguen el cierre por inactividad; el registro queda revocado |
+| `capabase_core/src/engine/capabase.ts` | modificar | `DEFAULT_SETTINGS` con `480`, etiqueta «cierre por inactividad», validación en `updateSettings`, plazo de la empresa hacia `sesiones` |
+| `capabase_core/src/api/handler.ts` | modificar | 401 con `code: "sesion_inactiva"` y el texto de RF-52 cuando el cierre es por inactividad |
+| `capabase_core/src/client.ts` | modificar | `capabase:unauthorized` con `detail.code`; se emite también en `/auth/*` para `sesion_inactiva` |
+| `capabase_core/docs/CONTRATO-UI.md` | modificar | §2, línea «401»: `detail.code` y `sesion_inactiva` |
+| `capabase_core/test/inactividad.test.ts` | crear | casos C1 a C9 y C19 |
+| `capabase_core/test/client-inactividad.test.ts` | crear | caso C10 |
+| `capa_estructura_sass/src/comun/volver.ts` | modificar | `entradaPorInactividad(code, rutaActual)` |
+| `capa_estructura_sass/src/comun/volver.test.ts` | modificar | caso C11 |
+| `capa_estructura_sass/src/marco/index.ts` | modificar | exporta `entradaPorInactividad` (el nicho ya importa `@capabase/estructura/marco`) |
+| `capa_estructura_sass/src/rutas/entrar.tsx` | modificar | pasa `motivo` (solo si es un texto) a `PaginaEntrar` |
+| `capa_estructura_sass/src/acceso/rutas.test.tsx` | modificar | caso C12 |
+| `capa_estructura_sass/src/acceso/paginas.tsx` | modificar | `PaginaEntrar` muestra el texto de RF-52 con `motivo === "inactividad"` |
+| `capa_estructura_sass/src/acceso/paginas.test.tsx` | modificar | caso C13 |
+| `capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx` | modificar | tarjeta «Cierre por inactividad» (componente por props) |
+| `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx` | modificar | carga el rol y el plazo (`api.me()`) y guarda con `api.updateSettings` |
+| `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx` | modificar | casos C15 a C18 (los de RF-38, C23 a C25, siguen) |
+| `capausuario_nicho_juridico/components/session-provider.tsx` | modificar | ante un 401 `sesion_inactiva` (carga y evento) va a `entradaPorInactividad(...)` sin el aviso genérico |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 64`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio** (solo lo propio de esta RF):
-- **C1** · Dado `securityHeaders` importada de `@capabase/core` · Cuando se llama con `{ production: true }` · Entonces
-  devuelve exactamente 5 cabeceras, cada `key` una sola vez:
-  - `Content-Security-Policy`;
-  - `X-Content-Type-Options` con valor `nosniff`;
-  - `Referrer-Policy` con valor `strict-origin-when-cross-origin`;
-  - `Permissions-Policy` con valor `camera=(), microphone=(), geolocation=()`;
-  - `Strict-Transport-Security` con valor exacto `max-age=31536000`, sin `includeSubDomains` ni `preload`.
-
-  · **Respuesta:** issue.md §Respuestas RF-46 · P1
-  · **Verifica:** `capabase_core/test/cabeceras-seguridad.test.ts` › «C1 · cabeceras en producción»
-- **C2** · Dado `securityHeaders` · Cuando se llama con `{ production: false }` · Entonces devuelve exactamente 4 cabeceras:
-  las de C1 sin `Strict-Transport-Security`. `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy` tienen los
-  mismos valores de C1
-  · **Verifica:** `capabase_core/test/cabeceras-seguridad.test.ts` › «C2 · sin HSTS fuera de producción»
-- **C3** · Dado el valor de `Content-Security-Policy` de `securityHeaders({ production: true })`, separado en directivas por
-  `;` y en fuentes por espacios · Cuando el test lo recorre · Entonces:
-  - trae la directiva `default-src 'self'`;
-  - trae la directiva `frame-ancestors 'self'`, con `'self'` como única fuente;
-  - toda fuente de toda directiva es `'self'`, `'none'`, `'unsafe-inline'`, `data:` o `blob:` (ningún host, ningún `*`,
-    ningún `http:`, `https:`, `ws:` ni `wss:`);
-  - el texto no contiene `'unsafe-eval'`.
-
-  · **Verifica:** `capabase_core/test/cabeceras-seguridad.test.ts` › «C3 · CSP sin orígenes ajenos»
-- **C4** · Dado el mismo valor de C3 · Cuando el test busca las directivas que tocan el visor y el paso a pago · Entonces
-  no hay directiva `form-action` ni `navigate-to`, y la directiva que rige `fetch` incluye `'self'`. Esa directiva es
-  `connect-src` si existe; si no, `default-src`
-  · **Verifica:** `capabase_core/test/cabeceras-seguridad.test.ts` › «C4 · visor y paso a pago no quedan bloqueados»
-- **C5** · Dado `NODE_ENV=production` y `SENTRY_DSN` vacío, con el `next.config` del nicho jurídico recién importado
-  (`vi.stubEnv("NODE_ENV", "production")`, `vi.stubEnv("SENTRY_DSN", "")`, `vi.resetModules()` y `import("./next.config")`)
-  · Cuando se pasa cada URL `http://localhost/`, `http://localhost/entrar`, `http://localhost/inicio`,
-  `http://localhost/configuracion/plan?pago=confirmando`, `http://localhost/plataforma` y `http://localhost/api/health` por
-  `unstable_getResponseFromNextConfig` (de `next/experimental/testing/server`) con ese `nextConfig` · Entonces cada
-  respuesta trae las 5 cabeceras con los valores exactos de `securityHeaders({ production: true })`
-  · **Verifica:** `capausuario_nicho_juridico/cabeceras.test.ts` › «C5 · jurídico en producción: cabeceras en toda ruta»
-- **C6** · Dado `NODE_ENV=test` (el valor de vitest) y el `next.config` del nicho jurídico · Cuando se pasan las URL
-  `http://localhost/` y `http://localhost/api/health` por `unstable_getResponseFromNextConfig` · Entonces ninguna respuesta
-  trae `Strict-Transport-Security`, y las dos traen:
-  - `Content-Security-Policy`;
-  - `X-Content-Type-Options: nosniff`;
-  - `Referrer-Policy: strict-origin-when-cross-origin`;
-  - `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
-
-  · **Verifica:** `capausuario_nicho_juridico/cabeceras.test.ts` › «C6 · jurídico fuera de producción: sin HSTS»
-- **C7** · Dado el `next.config` del nicho genérico · Cuando se repiten C5 y C6 sobre él · Entonces se cumplen los mismos
-  resultados de C5 y C6:
-  - C5 con `NODE_ENV=production`, `SENTRY_DSN` vacío y las URL `http://localhost/`, `http://localhost/entrar`,
-    `http://localhost/inicio` y `http://localhost/api/health`;
-  - C6 con `NODE_ENV=test` y la URL `http://localhost/`.
-
-  · **Verifica:** `capausuario_nicho_generico/cabeceras.test.ts` › «C7 · genérico: mismas cabeceras que el jurídico»
-- **C8** · Dado el cambio completo · Cuando se corre `pnpm build` en la raíz · Entonces termina con código 0. Eso prueba que
-  cada `next.config.ts` carga `@capabase/core` también fuera de vitest
-  · **Verifica:** comando `pnpm build` (paso `build` del gate); salida esperada: código 0
-- **C9** · Dado el cambio completo (y, en la tanda, lo que los otros bloques cambien en esos archivos) · Cuando se corren
-  estos tres comandos:
-  - `pnpm --filter capausuario_nicho_juridico exec vitest run montaje.test.ts middleware.test.ts`
-  - `pnpm --filter capausuario_nicho_generico exec vitest run montaje.test.ts middleware.test.ts`
-  - `pnpm --filter @capabase/estructura exec vitest run src/contenedores/configuracion-plan.test.tsx`
-
-  y estas seis búsquedas por nombre de caso:
-  - `grep -c -F 'it("C2 · transpilePackages"' capausuario_nicho_juridico/montaje.test.ts`
-  - `grep -c -F 'it("C2 · transpilePackages"' capausuario_nicho_generico/montaje.test.ts`
-  - `grep -c -F 'it("C10 · matcher del jurídico"' capausuario_nicho_juridico/middleware.test.ts`
-  - `grep -c -F 'it("C9 · matcher del genérico"' capausuario_nicho_generico/middleware.test.ts`
-  - `grep -c -F 'it("C8 · contratar con redirección"' capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx`
-  - `grep -c -F 'it("C24 · vuelta de la página de pago"' capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx`
-
-  · Entonces los tres comandos terminan con código 0 y cada búsqueda imprime `1` (hoy las seis imprimen `1`). Así se prueba
-  que siguen en verde, con su nombre, los casos que protegen tres cosas (RO-99):
-  - los campos de siempre de `next.config.ts`;
-  - el `matcher` del middleware;
-  - la redirección a la página de pago y la vuelta desde ella.
-
-  · **Respuesta:** issue.md §Respuestas INT-1 · P1
-  · **Verifica:** los tres comandos (código 0) y las seis búsquedas (salida `1` cada una)
+**Del cambio** (solo lo propio de esta tarea). Los tests del núcleo usan `MemoryStore`, `createHandlers` y el reloj
+simulado (`vi.setSystemTime`), sin red. T es una hora fija inventada. «Entra en T» significa `POST auth/login` a la hora T,
+usando después la cookie que devuelve. Personas y empresas inventadas («Empresa Prueba», `admin@prueba.test`,
+`editor@prueba.test`). En C5 a C9 y C19, quien entra es la admin de su empresa. En los archivos de prueba que ya traen
+casos con el mismo número (`volver.test.ts`, `rutas.test.tsx`, `paginas.test.tsx`), los casos de esta spec van dentro de
+`describe("RF-52 · cierre por inactividad")` y no renombran ni quitan los casos que ya existen (RO-99).
+- **C1** · Dado una empresa recién creada con `POST auth/register` · Cuando su admin llama `GET settings` · Entonces
+  responde 200 con `settings.inactividadMinutos === 480`
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C1 · ocho horas por omisión»
+- **C2** · Dado la empresa de C1 con su admin con sesión · Cuando el admin llama `PATCH settings` con
+  `{ "inactividadMinutos": 30 }` · Entonces responde 200 con `settings.inactividadMinutos === 30`, un `GET settings`
+  posterior devuelve `30` y `GET audit` trae un evento con `action` «ajustes cambiados» cuyo `detail` contiene
+  «cierre por inactividad: 480 → 30». Con `60` y con `0`, también responde 200 y el valor guardado es ese
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C2 · el admin elige el plazo»
+- **C3** · Dado la empresa de C1 con `480` · Cuando el admin llama `PATCH settings` con `{ "inactividadMinutos": 45 }`,
+  luego con `"30"` (texto) y luego con `-1` · Entonces cada uno responde 400 con `error` «Plazo de inactividad no
+  válido», `GET settings` sigue en `480` y `GET audit` no suma ningún evento «ajustes cambiados»
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C3 · plazo no válido»
+- **C4** · Dado la empresa de C1 con `480` y una persona con rol `editor` con sesión · Cuando el editor llama
+  `PATCH settings` con `{ "inactividadMinutos": 30 }` · Entonces responde 403 con `error` «Tu rol no permite esta
+  acción» y `GET settings` sigue en `480`
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C4 · solo el admin cambia el plazo»
+- **C5** · Dado una empresa con `inactividadMinutos` = 30 y una persona que entra en T y no vuelve a usar la sesión ·
+  Cuando llama `GET auth/me` en T + 34 min · Entonces responde 200. Y dado otra sesión de la misma persona que entra
+  en T, cuando llama `GET auth/me` en T + 36 min, entonces responde 401 con el cuerpo exacto
+  `{ "error": "Tu sesión se cerró por inactividad.", "code": "sesion_inactiva" }`. Lo mismo para `60` (T + 64 min → 200;
+  T + 66 min → 401 `sesion_inactiva`), para `480` (T + 484 min → 200; T + 486 min → 401 `sesion_inactiva`) y para una
+  empresa cuyo `settings` no tiene la clave (T + 484 min → 200; T + 486 min → 401 `sesion_inactiva`)
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C5 · cierre según el plazo de la empresa»
+- **C6** · Dado una empresa con `inactividadMinutos` = 0 y una persona que entra en T y no vuelve a usar la sesión ·
+  Cuando llama `GET auth/me` en T + 13 días · Entonces responde 200. Y en T + 15 días responde 401 con `error` «Tu
+  sesión terminó. Vuelve a entrar.» y sin `code` `"sesion_inactiva"` (vence por los 14 días de RF-04)
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C6 · nunca»
+- **C7** · Dado una empresa con `30` y una persona que entra en T · Cuando llama `GET auth/me` en T + 20 min (200),
+  luego en T + 50 min y luego en T + 86 min · Entonces la de T + 50 min responde 200 (30 min después del último uso) y
+  la de T + 86 min responde 401 `sesion_inactiva` (36 min después del último uso)
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C7 · el plazo se cuenta desde el último uso»
+- **C8** · Dado una empresa con `30`, su admin con una sesión que entra en T y queda cerrada por inactividad (401
+  `sesion_inactiva` en T + 36 min) y una segunda sesión de la misma admin abierta en T + 36 min · Cuando la admin,
+  desde la segunda sesión, cambia el plazo a `0` y después se llama `GET auth/me` con el token cerrado · Entonces
+  responde otra vez 401 con `code` `"sesion_inactiva"`. El registro de `sesiones` de ese token tiene `revocada`
+  distinto de `null`, y `GET auth/sessions` desde la segunda sesión no lo lista
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C8 · un cierre por inactividad no se revierte»
+- **C9** · Dado una empresa con `30` y una persona con dos sesiones, A y B, que entran en T, donde A llama
+  `GET auth/me` en T + 20 min y B no hace ninguna petición · Cuando A llama `GET auth/sessions` en T + 40 min ·
+  Entonces la respuesta trae solo la sesión A (con `actual: true`): B lleva 40 min sin uso y no aparece
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C9 · la lista no muestra sesiones inactivas»
+- **C10** · Dado `fetch` simulado y un `window` simulado con un escucha de `capabase:unauthorized` · Cuando `api.me()`
+  recibe 401 `{ "error": "Tu sesión se cerró por inactividad.", "code": "sesion_inactiva" }` · Entonces lanza
+  `ApiError` con `status` 401, ese `message` y `code` `"sesion_inactiva"`, y el evento se emite una vez con
+  `detail.code === "sesion_inactiva"`. Con `api.account()` y 401 `{ "error": "Tu sesión terminó. Vuelve a entrar." }`, el
+  evento se emite con `detail.code` `undefined`. Con `api.login(...)` y 401 sin `code`, no se emite
+  · **Verifica:** `capabase_core/test/client-inactividad.test.ts` › «C10 · el evento lleva el código»
+- **C11** · Dado `entradaPorInactividad` · Cuando se llama con `("sesion_inactiva", "/operaciones/abc?paso=2")` ·
+  Entonces devuelve `"/entrar?volver=%2Foperaciones%2Fabc%3Fpaso%3D2&motivo=inactividad"`. Con
+  `("sesion_inactiva", "//otro.ejemplo/x")` devuelve `"/entrar?motivo=inactividad"`. Con `(undefined, "/avisos")` y con
+  `("otro", "/avisos")` devuelve `null`. El caso «C14 · solo vuelve a rutas del mismo sitio» del archivo sigue en verde
+  · **Verifica:** `capa_estructura_sass/src/comun/volver.test.ts` › «C11 · entrada por inactividad»
+- **C12** · Dado la ruta `Entrar` de `@capabase/estructura/rutas/entrar` · Cuando recibe `searchParams`
+  `{ volver: "/operaciones/abc", motivo: "inactividad" }` · Entonces devuelve `PaginaEntrar` con
+  `props.motivo === "inactividad"` y `props.volver === "/operaciones/abc"`. Con `motivo: ["a", "b"]`, `props.motivo` es
+  `undefined`
+  · **Verifica:** `capa_estructura_sass/src/acceso/rutas.test.tsx` › «C12 · entrar recibe el motivo»
+- **C13** · Dado `PaginaEntrar` con `motivo="inactividad"`, `volver="/operaciones/abc"` y `api.login` simulado que
+  resuelve con una sesión · Cuando se monta y se entra con correo y contraseña · Entonces antes del formulario se ve el
+  texto «Tu sesión se cerró por inactividad.» en un elemento `role="status"`, y al entrar `router.replace` se llama con
+  `"/operaciones/abc"`. Sin `motivo`, o con `motivo="otro"`, ese texto no está en la página
+  · **Verifica:** `capa_estructura_sass/src/acceso/paginas.test.tsx` › «C13 · aviso de cierre por inactividad»
+- **C14** · Dado el proveedor de sesión del nicho jurídico · Cuando se buscan sus usos del ayudante y se compila el
+  nicho · Entonces `grep -c "entradaPorInactividad" capausuario_nicho_juridico/components/session-provider.tsx`
+  imprime un número mayor o igual a 3 (importación, el 401 de la carga y el escucha del evento; hoy imprime 0) y
+  `pnpm --filter capausuario_nicho_juridico typecheck` termina con código 0. El nicho no tiene `jsdom` ni Testing
+  Library, y la única dependencia nueva que permite el issue es la de Sentry. Por eso se verifica con grep y typecheck,
+  y la lógica se prueba en C11
+  · **Verifica:** los dos comandos citados, desde la raíz del repo
+- **C15** · Dado `PaginaSeguridad` con `api.me()` simulado (rol `admin`, `org.settings` sin `inactividadMinutos`) ·
+  Cuando se monta · Entonces se ve la tarjeta titulada «Cierre por inactividad» con un control etiquetado «Cerrar una
+  sesión sin uso después de» que muestra «8 horas». Al abrirlo ofrece exactamente «30 minutos», «1 hora», «8 horas» y
+  «Nunca», en ese orden, y el botón «Guardar» de la tarjeta está deshabilitado mientras el valor no cambie. La tarjeta
+  «Sesiones activas» sigue en la página
+  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx` › «C15 · plazo actual»
+- **C16** · Dado C15 y `api.updateSettings` simulado con una promesa que se resuelve a mano · Cuando el admin elige
+  «30 minutos» y hace clic en «Guardar» · Entonces `api.updateSettings` se llama una vez con
+  `{ inactividadMinutos: 30 }`. Mientras la promesa está pendiente, el botón dice «Guardando…» y está deshabilitado. Al
+  resolverse, `toast.success` se llama con «Cierre por inactividad guardado», el control muestra «30 minutos» y
+  «Guardar» vuelve a estar deshabilitado
+  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx` › «C16 · guardar el plazo»
+- **C17** · Dado C15 y `api.updateSettings` que rechaza con `ApiError(400, "Plazo de inactividad no válido")` ·
+  Cuando el admin elige «1 hora» y hace clic en «Guardar» · Entonces dentro de la tarjeta aparece un `role="alert"` con
+  «Plazo de inactividad no válido», el botón vuelve a «Guardar» habilitado y el control sigue en «1 hora». Con
+  `ApiError(0, "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.")`, la alerta muestra ese texto
+  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx` › «C17 · error al guardar el plazo»
+- **C18** · Dado `PaginaSeguridad` con `api.me()` de rol `lector` y `org.settings.inactividadMinutos` = 60 · Cuando se
+  monta · Entonces el control muestra «1 hora» y está deshabilitado, la tarjeta «Cierre por inactividad» no tiene botón
+  «Guardar» y `api.updateSettings` no se llama. Lo mismo con rol `editor`
+  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx` › «C18 · sin admin solo se ve»
+- **C19** · Dado una empresa con `30` y una persona con dos sesiones, A y B, que entran en T · Cuando A llama
+  `POST auth/sessions/close-others` en T + 10 min (200) y después se llama `GET auth/me` con el token de B en T + 11 min y
+  otra vez en T + 40 min · Entonces las dos responden 401 con el cuerpo exacto
+  `{ "error": "Tu sesión terminó. Vuelve a entrar." }`, sin `code`: un cierre que no fue por inactividad no se informa
+  como tal aunque después pase el plazo. Y con `POST auth/logout` de A en T + 12 min, `GET auth/me` con el token de A en
+  T + 40 min responde ese mismo cuerpo
+  · **Verifica:** `capabase_core/test/inactividad.test.ts` › «C19 · otro cierre conserva el 401 genérico»
 
 ## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** `capausuario_nicho_*/next.config.ts` es configuración del framework (tabla de
-  `scripts/fabrica/riesgo.mjs` y skill `stack-app`): nunca auto-merge. `capabase_core/src/index.ts` es núcleo pero no
-  `src/api|auth|engine`, así que no sube más. No hay escrituras a la base ni al orquestador.
-- **Riesgo de funcionamiento:** una CSP más estricta que lo que la app hace rompe pantallas solo en el navegador real. Los
-  tests de C5 a C7 miran cabeceras y no ejecutan la página. Lo mitigan C3, C4 y las fotos del robot del PR. Si aparece un
-  bloqueo en `dev`, se ajusta la función, no cada nicho.
-- **Riesgo con RF-45 (mismo bloque):** `/:path*` también cubre `GET /api/jobs/:id/files/:archivo`. Si RF-45 pone su propia
-  CSP en esa respuesta, el navegador aplica las dos y gana la más estricta. Que el original siga abriéndose lo prueba la
-  spec de integración (INT-1), no esta.
-- **Riesgo de build:** `next.config.ts` importa por primera vez un paquete del monorepo escrito en TypeScript. Lo cubre C8:
-  Next 15.5 compila con SWC los `.ts` que importa el config (`next/dist/build/next-config-ts/require-hook.js`). Si el build
-  no lo carga, el constructor lo reporta como pendiente y no copia la función en cada nicho.
-- **Riesgo con RF-48 (bloque 6):** RF-48 cambia la firma de `securityHeaders` (un parámetro opcional) y el `next.config.ts`
-  del jurídico. C1 a C7 siguen valiendo, porque sin `conexiones` y sin `SENTRY_DSN` el resultado es el de esta spec
-  (`01-spec-RF-48.md` §3 y C18). Por eso C5 y C7 fijan `SENTRY_DSN` vacío.
-- **S1** · «En producción» = `process.env.NODE_ENV === "production"`, que es lo que dejan `next build` y `next start`.
-  Cubre también el ambiente `dev` de Railway, que se sirve por HTTPS (skill `stack-app`). En `http://localhost` el
-  navegador ignora HSTS. Fuente: RF-46 no define «producción»; issue #64 «Notas»: «Lo que la Spec no dice se resuelve con
-  el supuesto más simple».
-- **S2** · `script-src` y `style-src` admiten `'unsafe-inline'`, porque Next 15 inserta scripts en línea para hidratar y la
-  app usa `style={…}` (§2). Una CSP con `nonce` queda fuera (§3 NO). Fuera de producción, `script-src` puede agregar
-  `'unsafe-eval'`, que lo pide el modo de desarrollo de Next; C3 lo prohíbe solo en producción. Fuente: el código medido en
-  §2 y el issue #64 «Notas».
-- **S3** · La CSP no lleva `form-action` ni `navigate-to`. La página de pago (Mercado Pago) y, más adelante, Google (RF-50)
-  se alcanzan por navegación o redirección de nivel superior, que la CSP no bloquea salvo con esas directivas. Además,
-  `form-action` bloquea en Chrome la redirección que sigue a enviar un formulario. Fuente: RF-46 «el paso a la página de
-  pago sigue funcionando».
-- **S4** · `Permissions-Policy: camera=(), microphone=(), geolocation=()` y `max-age=31536000` de HSTS son valores que
-  RF-46 no fija; salen del supuesto más simple (issue #64 «Notas»). Que HSTS no lleve `includeSubDomains` ni `preload` ya
-  no es supuesto: es la Respuesta RF-46 · P1 (C1).
-- **S5** · Las cabeceras se ponen con `headers()` de `next.config.ts` y no en `middleware.ts`, porque el `matcher` del
-  middleware excluye la API, las públicas y los estáticos (`capausuario_nicho_juridico/middleware.ts:24-26`). Fuente:
-  código medido.
-- **S6** · El nicho genérico también se cambia aunque no se despliega (ADR-048): RF-46 dice «los nichos» y
-  `scripts/nuevo-nicho.mjs:22` copia el genérico para crear un nicho nuevo.
+- **Riesgo de datos:** escribe en la base en dos lugares. Marca `revocada` en `sesiones` al cerrar por inactividad, y eso
+  no se deshace (la persona entra de nuevo). Agrega `settings.inactividadMinutos` en `orgs` cuando un admin guarda. No hay
+  migración: las empresas existentes quedan en 8 horas. Al desplegar, toda sesión de `dev` sin uso por más de 8 h 05 min se
+  cierra en su próxima petición, y es lo esperado. Sin orquestador ni correos.
+- **Riesgo de seguridad:** el cierre lo decide el servidor (el navegador no puede alargarlo). El parámetro `motivo` de
+  `/entrar` solo cambia un texto fijo. La vuelta pasa por `destinoTrasEntrar`, que ya rechaza destinos fuera del sitio.
+  C19 impide que `sesion_inactiva` disfrace otro cierre (salir, cerrar las demás o el cierre al enlazar Google de
+  RF-50 · P6).
+- **Nivel esperado: alto.** Lo suben `capabase_core/src/auth/sesiones.ts` (`src/auth/**`),
+  `capabase_core/src/api/handler.ts` (`src/api/**`) y `capabase_core/src/engine/capabase.ts` (`src/engine/**`), los
+  tres de riesgo alto por la skill `reglas-proyecto`, y la tanda ya es alta. Nada aquí lo baja. No toca `middleware.ts`,
+  `next.config.ts`, `package.json` ni el lockfile.
+- **Archivos compartidos con bloques posteriores:** `seccion-seguridad.tsx`, `pagina-seguridad.tsx` y su test (RF-51,
+  bloque 3, también con lo que suma RF-51 · P2), y `paginas.tsx`, `paginas.test.tsx` y `entrar.tsx` (RF-50 y RF-51, bloque 3;
+  RF-55, bloque 5). Este bloque va antes. Los que vienen después parten de esta tarjeta y de la prop `motivo`, y los casos
+  C13, C15 a C18 deben seguir en verde (RO-99). Lo une INT-1 (C7 y C14 de su spec).
+- **A 375 px:** la tarjeta usa `TarjetaSeccion`, `Select` y `BotonAccion` del paquete, como Empresa (`w-full sm:w-auto`
+  en el botón). La revisa el revisor de UI, porque jsdom no mide ancho.
+- **S1** · Solo un admin cambia el plazo. RF-52 dice «cada empresa elige» sin nombrar un rol. `PATCH settings` ya exige
+  admin (`capabase.ts:611`), igual que Empresa en RF-38 y RF-19.
+- **S2** · Tolerancia: RF-04 escribe `ultimoUso` como mucho cada 5 min, así que el último uso real puede ser hasta 5 min
+  posterior al guardado. La sesión se cierra cuando `ahora − ultimoUso` llega al plazo + 5 min. Nunca cierra antes del
+  plazo y puede cerrar hasta 5 min después. C5 y C7 lo fijan con 34 y 36 min, sin depender de cómo se implemente.
+- **S3** · «Nunca» (`0`) quita el cierre por inactividad, y la sesión sigue venciendo a los 14 días de RF-04 (C6).
+- **S4** · Quedan fuera las sesiones de soporte (RF-17: 30 minutos fijos que no se renuevan) y las de operadores (RF-14:
+  otra cookie y 8 h). RF-52 habla de la sesión que la empresa configura para sus personas.
+- **S5** · El plazo se guarda en minutos (`30`, `60`, `480`, `0`) en `settings.inactividadMinutos`, igual que
+  `retentionDays` usa `0` para «sin límite». Una empresa sin la clave vale `480`.
+- **S6** · Textos que la Spec no fija, tomados de RF-52 o del patrón del núcleo (issue, Notas):
+  - título «Cierre por inactividad» (nombre de RF-52);
+  - etiqueta «Cerrar una sesión sin uso después de» (RF-52: «cuándo se cierra una sesión sin uso»);
+  - opciones «30 minutos», «1 hora», «8 horas» y «Nunca» (RF-52);
+  - aviso «Cierre por inactividad guardado» (patrón «Nombre de la empresa guardado» de `seccion-empresa.tsx`);
+  - error 400 «Plazo de inactividad no válido» (patrón «Rol no válido», `capabase.ts:586`);
+  - etiqueta de bitácora «cierre por inactividad» (patrón `SETTING_LABELS`, `capabase.ts:139`);
+  - código `sesion_inactiva` (campo `code` de `HttpError`, serializado en `handler.ts:547`).
+- **S7** · La vuelta usa `/entrar?volver=<ruta>&motivo=inactividad`, con el `volver` de RF-35 · P1. El middleware no
+  interviene: la cookie sigue presente y el 401 llega por la API. El proveedor de sesión del nicho redirige usando
+  `window.location.pathname + window.location.search` como ruta actual.
+- **S8** · Las pantallas cambian solo en el nicho jurídico: ADR-050 cierra el producto jurídico y la skill `stack-app`
+  dice que solo se despliega `juridico`. El núcleo cierra igual las sesiones del genérico, que conserva su vuelta a `/`.
+- **S9** · Un cierre por otra causa conserva el 401 genérico (C19). La Spec solo da el texto de RF-52 para la sesión «sin
+  uso», y RF-50 · P6 (issue §Respuestas) pide que las sesiones cerradas al enlazar Google «respondan 401», sin otro texto.
 
 ## 7. Preguntas abiertas
-- Ninguna. La P1 anterior (HSTS con `includeSubDomains` y `preload`) la contestó la Respuesta RF-46 · P1, aplicada en C1.
+Ninguna. Ninguna respuesta del issue es de RF-52. Los puntos sin fuente se resolvieron con el supuesto más simple que
+pide el issue (S1 a S9), y smorales-ia puede corregirlos en la revisión.
 
 ## 8. Fuera de la Spec
-- Ninguno: el issue #64 no pide para RF-46 nada distinto de lo que dice la Spec.
+- Nada. El issue no pide sobre RF-52 nada distinto de lo que dice la Spec.
