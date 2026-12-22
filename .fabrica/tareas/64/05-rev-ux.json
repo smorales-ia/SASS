@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx",
+      "linea": 41,
+      "detalle": "RF-52: /bienvenida queda fuera del SessionProvider del nicho juridico y nadie escucha ahi el 401 sesion_inactiva. Con la sesion cerrada por inactividad, la cookie sigue, la pantalla carga y api.me() falla: se ve «Tu sesión se cerró por inactividad.» con un solo boton «Reintentar» que vuelve a fallar siempre. La persona no llega a Entrar ni vuelve a su pantalla. Lo mismo si el 401 llega en una accion del asistente. El archivo no esta en §4 de la spec; la fila RF-52 de la Spec §1.11 no hace excepcion con esta pantalla.",
+      "sugerencia": "Ante ApiError 401 con code sesion_inactiva (en la carga y con el evento capabase:unauthorized) hacer router.replace(entradaPorInactividad(code, window.location.pathname + window.location.search)), como en session-provider.tsx, con su prueba. No hace falta texto nuevo. Si se deja fuera, anotarlo en «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+      "linea": 110,
+      "detalle": "Un editor o un lector ve el plazo deshabilitado sin saber por que. Empresa y Equipo muestran en ese caso AvisoSoloAdmin.",
+      "sugerencia": "Mostrar en la tarjeta, cuando !puedeEditar, el texto que ya existe: «Solo un administrador puede cambiar esto.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx",
+      "linea": 69,
+      "detalle": "onGuardar no actualiza los datos cargados. Si despues de guardar falla la recarga de sesiones y se pulsa «Reintentar», la tarjeta se vuelve a montar con el plazo anterior.",
+      "sugerencia": "Tras api.updateSettings, actualizar((d) => ({ ...d, inactividadMinutos: minutos }))."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 72,
+      "detalle": "Aviso en text-warning (#b45309) sobre bg-warning/10 en la tarjeta blanca: contraste cercano a 4,4:1, bajo 4,5:1 para texto de 14 px.",
+      "sugerencia": "Usar el texto en text-foreground y dejar el color de aviso en el icono y el fondo, como avisos/franja-cuenta.tsx."
+    }
+  ]
+}

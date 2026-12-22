@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T18:56:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-47 y RF-52", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-05, FA-55", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Plazos, valor por omisión, código y texto del cierre por inactividad quedaron escritos en el núcleo y otra vez en la interfaz",
+      "sintoma": "PLAZOS y plazoDeEmpresa en seccion-seguridad.tsx repiten PLAZOS_INACTIVIDAD y plazoInactividad de auth/sesiones.ts; sesion_inactiva aparece literal en tres archivos.",
+      "causa_raiz": "La constante nació en un módulo del núcleo que importa Node y la spec no nombró un lugar apto para el navegador donde compartirla.",
+      "solucion": "Declararlas en un módulo del núcleo sin dependencias de Node y re-exportarlas por @capabase/core/client.",
+      "prevencion": "Una spec con un valor que usan pantalla y servidor nombra en §4 el módulo apto para el navegador donde vive.",
+      "firma": "ui/constante-duplicada-nucleo-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-52"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx", "linea": 43 },
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 33 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'sesion_inactiva' capabase_core/src capa_estructura_sass/src --include=*.ts --include=*.tsx --exclude=*.test.*",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

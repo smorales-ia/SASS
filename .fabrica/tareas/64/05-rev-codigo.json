@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+      "linea": 43,
+      "detalle": "RF-52 queda con fuentes duplicadas entre pantalla y servidor (FA-05, FA-55). Los plazos [30, 60, 480, 0], el valor por omisión 480 y la regla «sin valor válido, 480» (`PLAZOS`, `PLAZO_POR_OMISION`, `plazoDeEmpresa`, líneas 43-56) repiten `PLAZOS_INACTIVIDAD`, `PLAZO_INACTIVIDAD_OMISION` y `plazoInactividad` de `capabase_core/src/auth/sesiones.ts:33-44`. El código `sesion_inactiva` está escrito tres veces (`sesiones.ts:38`, `capabase_core/src/client.ts:89`, `capa_estructura_sass/src/comun/volver.ts:15`) y el texto «Tu sesión se cerró por inactividad.» dos (`sesiones.ts:37`, `capa_estructura_sass/src/acceso/paginas.tsx:61`). Si cambia uno, la pantalla muestra un plazo que el servidor no aplica o deja de reconocer el cierre, y ninguna prueba lo detecta.",
+      "sugerencia": "Fuente única sin dependencias de Node y sin archivos fuera de §4: declarar en `capabase_core/src/types.ts` `PLAZOS_INACTIVIDAD`, `PLAZO_INACTIVIDAD_OMISION`, `plazoInactividad`, `SESION_INACTIVA` y `CODIGO_SESION_INACTIVA`; en `auth/sesiones.ts` importarlos y re-exportarlos (así `engine/capabase.ts` no cambia); en `client.ts` usar el código en la línea 89 y re-exportarlos (`export { ... } from \"./types\"`). En la UI importar desde `@capabase/core/client`: `seccion-seguridad.tsx` deja solo el mapa de rótulos por minuto y `plazoDeEmpresa` pasa a ser `plazoInactividad`; `volver.ts` usa `CODIGO_SESION_INACTIVA`; `paginas.tsx` usa `SESION_INACTIVA`. Los mocks de `@capabase/core/client` revisados (`pagina-seguridad.test.tsx`, `paginas.test.tsx`) deben conservar los valores reales: comprobar con el vitest de `capa_estructura_sass` y el typecheck."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx",
+      "linea": 69,
+      "detalle": "`onGuardar` guarda el plazo en el servidor pero no actualiza `estado.datos.inactividadMinutos`. Si después la recarga de sesiones falla (vista de error, la tarjeta se desmonta) y «Reintentar» funciona, `TarjetaInactividad` vuelve a montarse con el plazo anterior al guardado y muestra un valor que ya no rige.",
+      "sugerencia": "Tras el `await api.updateSettings(...)`, agregar `actualizar((d) => ({ ...d, inactividadMinutos: minutos }));`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/sesiones.test.ts",
+      "linea": 201,
+      "detalle": "CE1: `sesiones.test.ts`, `bienvenida-secuencia.test.ts`, `invitaciones.test.ts` y `verificacion.test.ts` cambiaron y no están en la §4 de ninguna spec de la tanda. El ajuste es correcto (solo preparación, RO-99, en un commit `test(...)` de la etapa 2) y el constructor no puede resolverlo.",
+      "sugerencia": "Para el director: sumar esas cuatro rutas a §4 de `01-spec-RF-52.md` por la vía del redactor-spec antes de la auditoría, o dejarlo escrito en los pendientes del PR. Sin acción del constructor."
+    }
+  ]
+}
