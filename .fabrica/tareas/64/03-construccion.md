@@ -1,5 +1,25 @@
-# Construcción · tarea 64 · bloque 5/7 «página de venta, contacto y textos legales» (RF-53, RF-54, RF-55) · vuelta 1
+# Construcción · tarea 64 · bloque 5/7 «página de venta, contacto y textos legales» (RF-53, RF-54, RF-55) · vuelta 2
 Estado: LISTA
+
+## Vuelta 2 · archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| (ninguno de código) | — | los dos pendientes de `06-aprobacion.json` son del probador-rojo (hecho en 281cd5c) y del director; esta vuelta solo verifica |
+
+## Vuelta 2 · pendientes del aprobador
+- [probador-rojo] `integracion-consola.test.ts` C12 con cuentas fijas → atendido por el probador-rojo en 281cd5c (cuentas derivadas de `RUTAS`, presencia de las rutas de consola de RF-54). No lo toqué (candado). Verificado: `pnpm --filter @capabase/core test` → 77 archivos · 946/946, salida 0 (RF-53 · C17). **Queda para el director**: sumar `capabase_core/test/integracion-consola.test.ts` y `capa_estructura_sass/src/plataforma/consola-plataforma.tsx` a §4 de `01-spec-RF-54.md`; hoy `alcance.mjs verificar 64` aún los nombra en CE1.
+- [gate] falla ajena de `scripts/fabrica/adjuntos.check.mjs:674` → no es del constructor (fuera del diff y de la spec); la atiende el director mezclando dev y repitiendo `pnpm test:hooks`. No la corrí.
+
+## Vuelta 2 · verificación
+- `pnpm --filter @capabase/core test` → 77 · 946/946 · `capa_estructura_sass` → 50 · 273/273 · jurídico → 12 · 25/25 · genérico → 14/14.
+- `pnpm typecheck` → los cuatro paquetes sin errores, salida 0.
+- `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/64/01-spec.md` → «SIN PLANTILLAS», salida 0.
+- `node scripts/fabrica/alcance.mjs verificar 64` → CE2 y CE3 OK; **CE1 FALLA** con `consola-plataforma.tsx`, `integracion-consola.test.ts` (los dos de este bloque, arriba) y además `capabase_core/test/{bienvenida-secuencia,invitaciones,sesiones,solo-lectura,verificacion}.test.ts`, que no tocó este bloque (`git log`: cuatro de 5ae94ee, vuelta 2 del bloque 2; `solo-lectura` de 4a37148, bloque 3): el director decide si van a §4 de la spec que corresponda.
+
+## Vuelta 2 · desvíos
+- Ninguno. Lo de «Tests que creo mal» de la vuelta 1 sobre `terminos.test.ts` C10 y C11 sigue igual (pasan con la fecha al segundo); el aprobador no lo pidió.
+
+## Vuelta 1 (registro)
 
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |
