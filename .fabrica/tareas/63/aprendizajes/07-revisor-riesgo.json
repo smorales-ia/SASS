@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T07:40:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · frenos · etiquetas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-28.md", "seccion": "§6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "seccion": "§6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-35.md", "seccion": "§6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/bloques/2/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/bloques/6/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/tanda.md", "seccion": "Preguntas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "scripts/nuevo-nicho.mjs sale bajo en el script, pero decide qué .env* se copian a un nicho versionado y reescribe la cookie del middleware: el juicio lo da alto por segunda vez (#27, #63)",
+      "sintoma": "riesgo.mjs no lista scripts/nuevo-nicho.mjs; el juicio tuvo que subirlo a mano en dos tareas",
+      "causa_raiz": "riesgo.reglas_proyecto no cubre el generador de nichos, que maneja archivos de entorno y la cookie de sesión de cada nicho nuevo",
+      "prevencion": "sumar la ruta a riesgo.reglas_proyecto como alto",
+      "firma": "secretos/generador-nicho-env",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "scripts/nuevo-nicho.mjs", "linea": 38, "extracto": "filter: (p) => !skip.has(path.basename(p)) && !path.basename(p).startsWith(\".env\")" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "sin motivo para scripts/nuevo-nicho.mjs" },
+        { "ruta": ".fabrica/tareas/27/07-riesgo.json", "extracto": "juicio alto por la cookie del middleware.ts de cada nicho nuevo" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "agregar a riesgo.reglas_proyecto de factory.config.json { \"patron\": \"scripts/nuevo-nicho.mjs\", \"nivel\": \"alto\", \"regla\": \"generador de nichos: archivos de entorno y cookie del middleware de cada SaaS nuevo\" }",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "leccion",
+      "resumen": "Un descarte media con razón «lo arregla el bloque siguiente» en una tanda no se verificó después: el literal \"canceled\" sigue en cerrarCancelacion",
+      "sintoma": "bloques/2/06-aprobacion.json descarta la media de mercadopago.ts por ir al bloque 3; en HEAD mercadopago.ts:264 sigue con { status: \"canceled\" } y no con POR_CONFIRMAR_MP.estadoAnulacion",
+      "causa_raiz": "un descarte que delega a un bloque posterior no se vuelve a mirar al cerrar ese bloque ni en la integración",
+      "prevencion": "al cerrar la tanda, revisar los descartes que nombran un bloque posterior y comprobar que ese bloque lo hizo",
+      "firma": "factory/descarte-diferido-tanda",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/bloques/2/06-aprobacion.json", "extracto": "el cambio a POR_CONFIRMAR_MP.estadoAnulacion va ahí (bloque 3)" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 264, "extracto": "cerrarCancelacion: (sus) => cambiar(sus, { status: \"canceled\" })," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs, al pasar la tanda a integración: listar los descartes de bloques/<k>/06-aprobacion.json cuya razón nombra «bloque <j>» con j > k, para que el aprobador o el spec de INT-1 los compruebe",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "regla_aplicada",
+      "resumen": "riesgo.reglas_proyecto ya cubre engine, api, cobro, avisos, tareas y plataforma: el script dio alto sin juicio extra para el núcleo",
+      "firma": "factory/riesgo-reglas-proyecto-nucleo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-034"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "nivel alto · 17 archivos alto · 707 líneas (medio por > 400)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya lo verifica scripts/fabrica/riesgo.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

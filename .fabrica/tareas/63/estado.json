@@ -2,9 +2,9 @@
   "id": "63",
   "titulo": "Tanda: cierre 1 · cobro seguro y robustez del núcleo",
   "rama": "fabrica/63-cobro-seguro-robustez-nucleo",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 1,
-  "riesgo": null,
+  "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -330,6 +330,12 @@
       "etapa": "riesgo",
       "resultado": "reanudada",
       "fecha": "2026-12-22T07:20:17.870Z",
+      "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-22T07:22:46.848Z",
       "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
     }
   ],
