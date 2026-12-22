@@ -23,6 +23,8 @@ import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
 const RUTA_TAREAS = "POST plataforma/tareas";
+/** La salud del servicio: la única ruta que no espera las diarias del arranque (RF-28, tarea 63) */
+const RUTA_SALUD = "GET health";
 
 /** Firma compatible con la validación de tipos de rutas de Next.js 15 (`app/api/[...path]/route.ts`) */
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -437,7 +439,6 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
 
   const handle: Handler = async (req, ctx) => {
     try {
-      await app.whenReady();
       const url = new URL(req.url);
       let segs: string[] | undefined;
       if (ctx?.params) segs = (await ctx.params).path;
@@ -446,6 +447,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const method = req.method.toUpperCase();
       const ip = ipCliente(req);
       const ruta = resolverRuta(method, segs);
+      // `GET health` espera solo el arranque previo a las diarias (sin base sigue en 500); las demás rutas, también las
+      // diarias del arranque (respuestas RF-28 · P1 y P2 de la tarea 63)
+      if (ruta && claveRuta(ruta.ruta) === RUTA_SALUD) await app.whenStarted();
+      else await app.whenReady();
       const pet: Peticion = { req, url, p: ruta?.params ?? {}, ip };
 
       // ── del operador: fuera de las IP permitidas no existe; después, su propia sesión (nunca la de una empresa) ──

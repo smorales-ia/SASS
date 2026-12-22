@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T03:56:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "bloque 1 · RF-28", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Notas para el constructor", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor · init · whenReady", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "handle", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "santiagoMonth", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Separar una promesa de arranque en dos exige marcar ambas como manejadas en el constructor: si no, un arranque que falla deja un Unhandled Rejection antes de la primera petición.",
+      "sintoma": "C12 fallaba con [Error: sin base 123] como rechazo suelto: nadie esperaba whenReady() durante los primeros 50 ms.",
+      "causa_raiz": "this.ready = this.init() sin ningún .catch adjunto; al derivar ready de started, las dos promesas rechazan sin oyente.",
+      "solucion": "void started.catch(log una vez) y void ready.catch(() => undefined) en el constructor; quien espera la promesa original sigue recibiendo su error (el handler responde el 500 de siempre).",
+      "prevencion": "Toda promesa guardada en un campo y esperada solo más tarde lleva un .catch en el mismo lugar donde se crea.",
+      "firma": "api/promesa-arranque-manejada",
+      "alcance": "plataforma:node",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 247, "extracto": "void this.started.catch((e: unknown) => console.error(\"[capabase] el arranque falló:\", ...))" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/tareas-hora.test.ts › C12 (oyente propio de unhandledRejection)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los temporizadores simulados de vitest solo reemplazan los globales: el motor usa el setInterval global (no el de node:timers) para que C5-C8 lo controlen.",
+      "sintoma": "Un setInterval importado de node:timers no lo movería vi.advanceTimersByTimeAsync.",
+      "causa_raiz": "vi.useFakeTimers parchea globalThis, no los exports del módulo node:timers (la propia prueba usa node:timers/promises para tener plazos reales).",
+      "solucion": "setInterval(...).unref() global; tsc lo tipa como NodeJS.Timeout con types node aunque lib incluya DOM.",
+      "firma": "tests/fake-timers-globales",
+      "alcance": "plataforma:vitest",
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 251, "extracto": "setInterval(() => void this.reviewTasks(), TASK_REVIEW_MS).unref();" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run test/tareas-hora.test.ts (C5-C8)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "decision_tomada",
+      "resumen": "Las copias de diaEnSantiago lanzaban RangeError con fecha inválida; santiagoDay devuelve null y cada llamador conserva su efecto (lanzar donde ya validaba, vacío en textos).",
+      "firma": "api/dia-santiago-null",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [{ "ruta": "capabase_core/src/tareas/tareas.ts", "extracto": "if (!t) throw new RangeError(\"Invalid time value\");" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

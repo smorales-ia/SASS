@@ -18,7 +18,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Org, Plan, Suscripcion } from "../types";
-import { santiagoMonth } from "../util/chile";
+import { santiagoDay, santiagoMonth } from "../util/chile";
 import { HttpError } from "../util/misc";
 import type { EventoCobro, NotificacionCobro, ProveedorCobro } from "./proveedor";
 
@@ -158,8 +158,9 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
     if (rechazado) return [{ tipo: "pago_rechazado", orgId, idExterno: `${idExterno}:rechazado`, motivo: MOTIVO_RECHAZO }];
     const instante = campo.fechas.map((f) => new Date(texto(cobro[f]))).find((d) => !Number.isNaN(d.getTime()));
     const periodo = instante && santiagoMonth(instante);
-    if (!instante || !periodo) throw new Error("Mercado Pago informó un cobro sin fecha válida");
-    return [{ tipo: "pago_confirmado", orgId, idExterno, monto: montoClp(cobro[campo.importe]), moneda: "CLP", fecha: diaEnSantiago(instante), periodo }];
+    const fecha = instante && santiagoDay(instante);
+    if (!instante || !periodo || !fecha) throw new Error("Mercado Pago informó un cobro sin fecha válida");
+    return [{ tipo: "pago_confirmado", orgId, idExterno, monto: montoClp(cobro[campo.importe]), moneda: "CLP", fecha, periodo }];
   };
 
   /** Lo que confirma el estado de una suscripción: solo la cancelación produce un evento */
@@ -267,11 +268,3 @@ function montoClp(v: unknown): string {
   return m[1];
 }
 
-let fmtDia: Intl.DateTimeFormat | null = null;
-/** «AAAA-MM-DD» del instante en America/Santiago */
-function diaEnSantiago(t: Date): string {
-  fmtDia ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" });
-  const p = fmtDia.formatToParts(t);
-  const v = (tipo: string) => p.find((x) => x.type === tipo)?.value ?? "";
-  return `${v("year")}-${v("month")}-${v("day")}`;
-}

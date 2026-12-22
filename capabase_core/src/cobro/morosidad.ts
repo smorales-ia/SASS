@@ -25,7 +25,7 @@ import { planPorId } from "../plataforma/planes";
 import { type Suscripciones, cancelacionVencida } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Org, Suscripcion } from "../types";
-import { formatDateLong } from "../util/chile";
+import { formatDateLong, santiagoDay } from "../util/chile";
 import { HttpError } from "../util/misc";
 import { cerrarCancelacionVencida } from "./cambios";
 import type { EventoCobro, ProveedorCobro } from "./proveedor";
@@ -70,13 +70,6 @@ export function diasGracia(env: Env = process.env): number {
   return Number.isInteger(n) && n > 0 ? n : DIAS_GRACIA;
 }
 
-/** «AAAA-MM-DD» del instante en America/Santiago */
-function diaEnSantiago(t: Date): string {
-  const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(t);
-  const p = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
-  return `${p("year")}-${p("month")}-${p("day")}`;
-}
-
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const orgs = (store: Store) => store.collection<Org>("orgs").find();
 
@@ -93,7 +86,7 @@ async function avisarMora(deps: Pick<DepsMora, "store" | "avisos">, org: Org, su
     empresa: org.name,
     motivo: sus.motivoMora,
     enlace: enlaceApp(PANTALLA_PLAN),
-    fecha: formatDateLong(diaEnSantiago(limite)),
+    fecha: formatDateLong(santiagoDay(limite)),
   });
 }
 
