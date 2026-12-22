@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T23:20:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-54.md", "seccion": "C19", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/pagina-precios.tsx", "seccion": "ListaPlanesCargando, l. 93", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "ACEPTAR_TERMINOS l. 163; purgeExpired l. 1932; carpeta de entrega l. 1153, 1655", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "seccion": "l. 75-100", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/venta.test.ts", "seccion": "C3", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/legal.test.ts", "seccion": "C27", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un texto público redactado por el constructor (portada y política de privacidad) promete un borrado que el núcleo no hace y omite a quién más procesa los datos",
+      "sintoma": "rev-ux: «al vencer el plazo se borran» (pack.ts:347, legal.ts:90) cuando purgeExpired deja las copias de la carpeta de entrega; rev-codigo: «Quién más los procesa» nombra solo hosting y lectura y omite correo, pago y Google.",
+      "causa_raiz": "El constructor redactó los textos desde PRIVACIDAD.md §1 sin cruzar la tabla de retención (§4, «la retención de trabajos no la toca») ni los proveedores que el núcleo usa fuera de la lectura.",
+      "solucion": "Pendientes con el texto exacto para la portada y la política.",
+      "prevencion": "Un texto público de privacidad o retención que redacta la factory se contrasta línea a línea con capabase_core/docs/PRIVACIDAD.md completo (tablas de datos, retención y terceros) y con los módulos que envían datos fuera (avisos/correo.ts, cobro, auth/google.ts) antes de entregarlo.",
+      "firma": "texto-legal/promesa-que-el-nucleo-no-cumple",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-53", "RF-55"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 90 },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 85 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'carpeta de entrega' capausuario_nicho_juridico/lib/legal.ts capausuario_nicho_juridico/lib/pack.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Pantalla nueva que copia un subcomponente privado de una pantalla hermana en vez de exportarlo, y un literal de error del servidor repetido en la interfaz",
+      "sintoma": "PlanesCargando (pagina-venta.tsx:159) es copia de ListaPlanesCargando (pagina-precios.tsx:93); ACEPTAR_TERMINOS escrita en capabase.ts:163 y en casilla-terminos.tsx:8.",
+      "causa_raiz": "FA-125 no se aplicó a los subcomponentes no exportados de la pantalla hermana; para la constante, no se siguió el patrón ya existente de CODIGO_SESION_INACTIVA (types.ts reexportado por client.ts).",
+      "solucion": "Exportar ListaPlanesCargando y usarla; mover ACEPTAR_TERMINOS a types.ts y reexportarla por @capabase/core/client.",
+      "prevencion": "Antes de crear una pantalla pública nueva, grep de las funciones internas de las pantallas hermanas de la misma carpeta (`rg -n '^function ' capa_estructura_sass/src/publico/`); un texto que el servidor y la interfaz comparten nace en capabase_core/src/types.ts.",
+      "firma": "codigo/duplica-subcomponente-de-pantalla-hermana",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/publico/pagina-venta.tsx", "linea": 159 },
+        { "ruta": "capa_estructura_sass/src/acceso/casilla-terminos.tsx", "linea": 8 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'Para crear la cuenta debes aceptar' capabase_core/src capa_estructura_sass/src da una sola línea",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Un hallazgo media de CE1 que solo resuelve el director (sumar archivos a §4) se descarta para el constructor en vez de gastar su vuelta",
+      "sintoma": "rev-codigo media: consola-plataforma.tsx e integracion-consola.test.ts fuera de §4; el pendiente de la vuelta 1 ya lo dejaba al director y sigue sin hacerse.",
+      "causa_raiz": "El pendiente para el director iba dentro del texto de un pendiente [probador-rojo]; el director relanzó la etapa 2 pero no editó la spec.",
+      "solucion": "Descarte con razón y aviso explícito al director: CE1 debe quedar resuelto antes de la auditoría de la tanda.",
+      "prevencion": "Una acción del director (editar §4, mezclar la rama) no se mete dentro de un pendiente de otro origen: va aparte en el informe al director, para que no se pierda cuando se atiende el pendiente principal.",
+      "firma": "aprobador/accion-del-director-dentro-de-otro-pendiente",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-023"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "linea": 33 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 64 sin CE1 FALLA",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
