@@ -1,0 +1,32 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/morosidad.ts:153 — un rechazo y un pago del mismo día que llegan en el mismo lote sin notificar terminan en `pago_pendiente`, porque los pagos se aplican primero",
+      "razon": "baja, sin cambios desde la vuelta 2: cumple RF-23 · C2 («del mismo día o posterior se aplica»), igual que con la notificación por separado. Si un rechazo del mismo día que un pago aprobado debe abrir la mora es decisión de producto: va a las preguntas del informe final para el responsable"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/plataforma/suscripciones.ts:101 — `reactivar` (operador) deja `activa` sin `cancelarAlFinal` una cuenta cuya suscripción pagada la pasarela ya informó cancelada",
+      "razon": "baja, sin cambios desde la vuelta 2: requiere una acción manual del operador y ningún criterio de RF-23/RF-24 la cubre; deuda para INT-1 o una tarea aparte"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/plataforma/suscripciones.ts:291 — `deshacerCancelacion` borra `cancelarAlFinal` y deja `suscripcionExternaCancelada`; si la pasarela reautorizara esa suscripción, el cierre omitiría el `PUT canceled`",
+      "razon": "baja, sin cambios desde la vuelta 1: no se concreta hoy (Mercado Pago no reautoriza una preaprobación cancelada, §7 P1 de RF-23) y la vuelta 3 no toca código de la app; deuda para INT-1 o una tarea aparte"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/aplicar.ts:87 — el aviso a operadores está escrito dos veces (`rechazado` y `confirmado`)",
+      "razon": "baja de la vuelta 1, sin cambios: estilo; queda como deuda"
+    },
+    {
+      "origen": "constructor",
+      "hallazgo": "capabase_core/test/avisos-catalogo.test.ts:43 — `const A =\"org_a_prueba\";` sin espacio tras `=`",
+      "razon": "baja: formato en un test del candado que no cambia el resultado; deuda para la próxima pasada del probador-rojo"
+    }
+  ]
+}
