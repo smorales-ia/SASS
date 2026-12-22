@@ -1,5 +1,5 @@
 /**
- * RF-28 · tareas programadas: `POST plataforma/tareas` (Bearer de `CAPABASE_CRON_SECRET`), las 8 tareas, el candado en
+ * RF-28 · tareas programadas: `POST plataforma/tareas` (Bearer de `CAPABASE_CRON_SECRET`), las 8 tareas (y `respaldo` de #64 RF-49), el candado en
  * `tareas_corridas`, la corrida al arrancar y los cuerpos de las tareas. Datos inventados (RO-86); la base es un
  * MemoryStore, el correo un doble y nunca hay red. El reloj se fija con `vi.setSystemTime` (solo `Date`).
  *
@@ -40,6 +40,7 @@ const LISTA = [
   { nombre: "bienvenida", frecuencia: "diaria" },
   { nombre: "avisos", frecuencia: "horaria" },
   { nombre: "limpieza", frecuencia: "diaria" },
+  { nombre: "respaldo", frecuencia: "diaria" }, // #64 RF-49
 ] as const;
 const NOMBRES: string[] = LISTA.map((t) => t.nombre);
 const DIARIAS: string[] = LISTA.filter((t) => t.frecuencia === "diaria").map((t) => t.nombre);
@@ -201,12 +202,12 @@ describe("RF-28 · lista y candado", () => {
       expect(cuerpos[n], n).toHaveBeenCalledTimes(1);
       expect(cuerpos[n].mock.calls[0][0], n).toEqual(ahora);
     }
-    expect(r.tareas).toHaveLength(8);
+    expect(r.tareas).toHaveLength(NOMBRES.length);
     expect(r.tareas.map((t) => t.tarea)).toEqual(NOMBRES);
     for (const [i, t] of r.tareas.entries()) expect(t).toMatchObject({ tarea: LISTA[i].nombre, frecuencia: LISTA[i].frecuencia, estado: "corrida" });
     const regs = await corridas(store);
     expect(regs.map((x) => x.id).sort()).toEqual(
-      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20"].sort(),
+      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20"].sort(),
     );
     for (const x of regs) {
       expect(x.resultado, x.id).toBe("ok");
@@ -226,16 +227,16 @@ describe("RF-28 · lista y candado", () => {
     for (const n of NOMBRES) cuerpos[n].mockClear();
     const a = await t.correr(new Date("2026-11-20T15:40:00.000Z"));
     for (const n of NOMBRES) expect(cuerpos[n], `15:40 ${n}`).not.toHaveBeenCalled();
-    expect(estados(a)).toEqual(Array(8).fill("saltada"));
+    expect(estados(a)).toEqual(Array(NOMBRES.length).fill("saltada"));
     const b = await t.correr(new Date("2026-11-20T16:10:00.000Z"));
     expect(cuerpos.avisos).toHaveBeenCalledTimes(1);
     for (const n of DIARIAS) expect(cuerpos[n], `16:10 ${n}`).not.toHaveBeenCalled();
     expect(entrada(b, "avisos").estado).toBe("corrida");
-    expect(b.tareas.filter((x) => x.tarea !== "avisos").map((x) => x.estado)).toEqual(Array(7).fill("saltada"));
+    expect(b.tareas.filter((x) => x.tarea !== "avisos").map((x) => x.estado)).toEqual(Array(NOMBRES.length - 1).fill("saltada"));
     for (const n of NOMBRES) cuerpos[n].mockClear();
     const c = await t.correr(new Date("2026-11-21T15:10:00.000Z"));
     for (const n of NOMBRES) expect(cuerpos[n], `día siguiente ${n}`).toHaveBeenCalledTimes(1);
-    expect(estados(c)).toEqual(Array(8).fill("corrida"));
+    expect(estados(c)).toEqual(Array(NOMBRES.length).fill("corrida"));
   });
 
   it("C5 · dos llamadas a la vez corren cada tarea una vez", async () => {
@@ -262,7 +263,7 @@ describe("RF-28 · lista y candado", () => {
     const t = new Tareas({ store, cuerpos });
     const r1 = await t.correr(new Date(X));
     expect(entrada(r1, "cuota")).toEqual({ tarea: "cuota", frecuencia: "diaria", estado: "error" });
-    expect(r1.tareas.filter((x) => x.tarea !== "cuota").map((x) => x.estado)).toEqual(Array(7).fill("corrida"));
+    expect(r1.tareas.filter((x) => x.tarea !== "cuota").map((x) => x.estado)).toEqual(Array(NOMBRES.length - 1).fill("corrida"));
     expect(JSON.stringify(r1)).not.toContain("falla de prueba 123");
     const ids = await idsCorridas(store);
     expect(ids).not.toContain("cuota:2026-11-20");
@@ -270,7 +271,7 @@ describe("RF-28 · lista y candado", () => {
     expect(err.mock.calls.some((c) => c.map(String).join(" ").includes("cuota"))).toBe(true);
     const r2 = await t.correr(new Date("2026-11-20T15:20:00.000Z"));
     expect(cuerpos.cuota).toHaveBeenCalledTimes(2);
-    expect(r2.tareas.filter((x) => x.tarea !== "cuota").map((x) => x.estado)).toEqual(Array(7).fill("saltada"));
+    expect(r2.tareas.filter((x) => x.tarea !== "cuota").map((x) => x.estado)).toEqual(Array(NOMBRES.length - 1).fill("saltada"));
   });
 
   it("C7 · solo las diarias", async () => {
@@ -278,7 +279,7 @@ describe("RF-28 · lista y candado", () => {
     const store = new MemoryStore();
     const cuerpos = espias();
     const r = await new Tareas({ store, cuerpos }).correr(new Date(X), { solo: "diarias" });
-    expect(r.tareas).toHaveLength(7);
+    expect(r.tareas).toHaveLength(DIARIAS.length);
     expect(r.tareas.map((x) => x.tarea)).toEqual(DIARIAS);
     expect(cuerpos.avisos).not.toHaveBeenCalled();
     expect(cuerpos.purga).toHaveBeenCalledTimes(1);
@@ -341,12 +342,12 @@ describe("RF-28 · la ruta", () => {
     const r1 = await llamar(w.h, "POST", "plataforma/tareas", { bearer: SECRETO });
     expect(r1.status).toBe(200);
     const j1 = (await r1.json()) as { tareas: Entrada[] };
-    expect(j1.tareas).toHaveLength(8);
+    expect(j1.tareas).toHaveLength(NOMBRES.length);
     expect(j1.tareas.map((t) => t.tarea)).toEqual(NOMBRES);
     expect(j1.tareas.map((t) => t.estado)).toEqual(NOMBRES.map((n) => (n === "avisos" ? "corrida" : "saltada")));
     const r2 = await llamar(w.h, "POST", "plataforma/tareas", { bearer: SECRETO });
     expect(r2.status).toBe(200);
-    expect(((await r2.json()) as { tareas: Entrada[] }).tareas.map((t) => t.estado)).toEqual(Array(8).fill("saltada"));
+    expect(((await r2.json()) as { tareas: Entrada[] }).tareas.map((t) => t.estado)).toEqual(Array(NOMBRES.length).fill("saltada"));
   });
 
   it("C12 · la ruta de tareas queda fuera de la lista de IP", async () => {
@@ -355,7 +356,7 @@ describe("RF-28 · la ruta", () => {
     const ip = "10.0.0.2";
     const a = await llamar(w.h, "POST", "plataforma/tareas", { bearer: SECRETO, ip });
     expect(a.status).toBe(200);
-    expect(((await a.json()) as { tareas: Entrada[] }).tareas).toHaveLength(8);
+    expect(((await a.json()) as { tareas: Entrada[] }).tareas).toHaveLength(NOMBRES.length);
     const b = await llamar(w.h, "POST", "plataforma/tareas", { bearer: OTRO_SECRETO, ip });
     expect(b.status).toBe(401);
     expect(await b.json()).toEqual(NO_AUTORIZADO);
@@ -387,7 +388,7 @@ describe("RF-28 · arranque", () => {
     const antes = (await corridas(store)).find((r) => r.id === "purga:2026-11-20")!;
     await crear(new Date(HOY + 60_000).toISOString(), store);
     const despues = await corridas(store);
-    expect(despues).toHaveLength(7);
+    expect(despues).toHaveLength(DIARIAS.length);
     expect(despues.find((r) => r.id === "purga:2026-11-20")!.inicio).toBe(antes.inicio);
   });
 
@@ -396,7 +397,7 @@ describe("RF-28 · arranque", () => {
     vi.spyOn(Capabase.prototype, "purgeExpired").mockRejectedValue(new Error("falla de arranque 456"));
     const store = new MemoryStore();
     const w = await crear(X, store);
-    expect(await idsCorridas(store)).toEqual(["prueba", "cobros", "morosidad", "cuota", "bienvenida", "limpieza"].map((n) => `${n}:2026-11-20`).sort());
+    expect(await idsCorridas(store)).toEqual(["prueba", "cobros", "morosidad", "cuota", "bienvenida", "limpieza", "respaldo"].map((n) => `${n}:2026-11-20`).sort());
     expect(err.mock.calls.some((c) => c.map(String).join(" ").includes("purga"))).toBe(true);
     expect((await llamar(w.h, "GET", "health")).status).toBe(200);
   });
@@ -576,7 +577,7 @@ describe("RF-28 · cuerpos", () => {
     const A = await registrar(w, "Empresa Prueba", "Ana Prueba", "admin@prueba.test");
     const r = await correrApp(w, new Date("2026-11-20T15:00:00.000Z"));
     expect(r.tareas.map((t) => t.tarea)).toEqual(NOMBRES);
-    expect(estados(r)).toEqual(Array(8).fill("corrida"));
+    expect(estados(r)).toEqual(Array(NOMBRES.length).fill("corrida"));
     expect((await subCol(w.store, A.oid).find())[0].estado).toBe("prueba");
   });
 });

@@ -48,6 +48,7 @@ const EVENTOS = [
   "operador_pago_devuelto",
   "operador_pago_manual",
   "operador_pago_sin_plan",
+  "operador_respaldo_atrasado",
   "pago_fallido",
   "pago_recibido",
   "prueba_por_terminar",
@@ -143,6 +144,10 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
     asunto: "Tus códigos de respaldo cambiaron",
     cuerpo: "Se generaron 10 códigos de respaldo nuevos para tu cuenta en Producto Prueba el 5 de diciembre de 2026. Los anteriores ya no sirven. Si no fuiste tú, escríbenos respondiendo este correo.",
   },
+  operador_respaldo_atrasado: {
+    asunto: "Sin respaldo hace más de 48 horas",
+    cuerpo: "Producto Prueba lleva más de 48 horas sin un respaldo nuevo. Último respaldo: 5 de diciembre de 2026. Revisa la consola: https://app.prueba.test/x.",
+  },
   operador_pago_manual: {
     asunto: "Pedido de plan con pago manual",
     cuerpo: "Empresa Prueba pidió el plan Profesional. Coordina el pago y regístralo en la consola: https://app.prueba.test/x.",
@@ -150,7 +155,7 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 22 eventos (la tabla, los dos de #63 y los tres del segundo factor de #64)", () => {
+  it("C1 · los 23 eventos (la tabla, los dos de #63 y los cuatro de #64)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 

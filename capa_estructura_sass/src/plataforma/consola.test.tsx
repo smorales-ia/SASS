@@ -42,6 +42,7 @@ vi.mock("@capabase/core/client", async () => {
 
 import { ApiError, api } from "@capabase/core/client";
 import { ContenedorPlataforma } from "./contenedor";
+import { formatoFechaHora } from "../lib/formato";
 type PantallaPlataforma = Parameters<typeof ContenedorPlataforma>[0]["pantalla"];
 
 const sdk = api as unknown as { pack: ReturnType<typeof vi.fn>; plataforma: Record<string, ReturnType<typeof vi.fn>> };
@@ -174,5 +175,44 @@ describe("RF-41 · marco y sesión de la consola", () => {
     expect(p.summary).toHaveBeenCalledTimes(1);
     await u.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(p.summary).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("#64 RF-49 · último respaldo en el resumen", () => {
+  const BASE = {
+    porEstado: { prueba: 3, activa: 12, pago_pendiente: 1, suspendida: 2 },
+    altas30: 4,
+    ingresoMensual: "1234567890123456789",
+    cobrosMes: "98000",
+  };
+  const AVISO = "Pasaron más de 48 horas sin un respaldo.";
+  const FECHA = "2026-12-11T15:00:00.000Z";
+  const conRespaldo = (bytes: number) => ({ ...BASE, respaldo: { ultimo: { archivo: "respaldo-2026-12-11.json.gz", fecha: FECHA, bytes }, atrasado: false } });
+
+  async function resumen(valor: unknown) {
+    p.me.mockResolvedValue(OLGA);
+    p.summary.mockReset().mockResolvedValue(valor);
+    dibujar({ tipo: "resumen" });
+    await waitFor(() => expect(texto()).toContain("Empresas activas"));
+  }
+
+  it("RF-49 · C17 · último respaldo en el resumen", async () => {
+    await resumen(conRespaldo(1572864));
+    // los espacios se normalizan igual que en `texto()`
+    for (const t of ["Último respaldo", formatoFechaHora(FECHA).replace(/\s+/g, " "), "1,5 MB"]) expect(texto(), t).toContain(t);
+    expect(texto()).not.toContain(AVISO);
+    cleanup();
+
+    await resumen(conRespaldo(2457));
+    expect(texto()).toContain("2,4 KB");
+    cleanup();
+
+    await resumen(BASE);
+    expect(texto()).not.toContain("Último respaldo");
+  });
+
+  it("RF-49 · C18 · sin respaldos y atrasado", async () => {
+    await resumen({ ...BASE, respaldo: { ultimo: null, atrasado: true } });
+    for (const t of ["Último respaldo", "Sin respaldos", AVISO]) expect(texto(), t).toContain(t);
   });
 });

@@ -213,7 +213,10 @@ describe("RF-10 · catálogo de planes", () => {
   it("C9 · si falla la lectura responde el error genérico", async () => {
     const base = new MemoryStore();
     let romper = false;
+    // #64 RF-49: `Store` suma `colecciones()`
+    const listado: { colecciones: () => Promise<string[]> } = { colecciones: () => (base as unknown as { colecciones: () => Promise<string[]> }).colecciones() };
     const rompible: Store = {
+      ...listado,
       collection: <T extends Entity>(name: string): Collection<T> => {
         const c = base.collection<T>(name);
         if (name !== "planes") return c;

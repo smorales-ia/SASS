@@ -171,7 +171,8 @@ describe("RF-15 · consola de empresas", () => {
     const p = await plataforma();
     const r = await getOp(p, "plataforma/summary");
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ porEstado: { prueba: 1, activa: 4, pago_pendiente: 1, suspendida: 1 }, altas30: 3, ingresoMensual: "119970", cobrosMes: "69980" });
+    // #64 RF-49: el resumen suma `respaldo`; se compara por campos (RO-99)
+    expect(r.json).toMatchObject({ porEstado: { prueba: 1, activa: 4, pago_pendiente: 1, suspendida: 1 }, altas30: 3, ingresoMensual: "119970", cobrosMes: "69980" });
   });
 
   it("C2 · las sumas son exactas", async () => {
@@ -206,7 +207,7 @@ describe("RF-15 · consola de empresas", () => {
     const op = await entrarOp(m);
     const r1 = await llamar(m.h, "GET", "plataforma/summary", { cookie: op.cookie });
     expect(r1.status).toBe(200);
-    expect(await r1.json()).toEqual({ porEstado: { prueba: 0, activa: 0, pago_pendiente: 0, suspendida: 0 }, altas30: 0, ingresoMensual: "0", cobrosMes: "0" });
+    expect(await r1.json()).toMatchObject({ porEstado: { prueba: 0, activa: 0, pago_pendiente: 0, suspendida: 0 }, altas30: 0, ingresoMensual: "0", cobrosMes: "0" });
     const r2 = await llamar(m.h, "GET", "plataforma/orgs", { cookie: op.cookie });
     expect(r2.status).toBe(200);
     expect(await r2.json()).toEqual({ items: [] });
@@ -443,11 +444,44 @@ describe("RF-15 · consola de empresas", () => {
     const op = await entrarOp(m);
     const resumen = await llamar(m.h, "GET", "plataforma/summary", { cookie: op.cookie });
     expect(resumen.status).toBe(200);
-    expect(await resumen.json()).toEqual({ porEstado: { prueba: 1, activa: 0, pago_pendiente: 0, suspendida: 0 }, altas30: 1, ingresoMensual: "0", cobrosMes: "69980" });
+    expect(await resumen.json()).toMatchObject({ porEstado: { prueba: 1, activa: 0, pago_pendiente: 0, suspendida: 0 }, altas30: 1, ingresoMensual: "0", cobrosMes: "69980" });
     const lista = await llamar(m.h, "GET", "plataforma/orgs", { cookie: op.cookie });
     expect(((await lista.json()).items as Reg[]).map((i) => i.nombre)).toEqual(["Estudio Queda"]);
     const detalle = await llamar(m.h, "GET", `plataforma/orgs/${idH}`, { cookie: op.cookie });
     expect(detalle.status).toBe(404);
     expect(await detalle.text()).toBe('{"error":"La organización no existe"}');
+  });
+});
+
+describe("#64 RF-49 · el respaldo en el resumen", () => {
+  it("RF-49 · C10 · el resumen trae el último respaldo", async () => {
+    enT(Date.parse("2026-12-11T15:00:00.000Z"));
+    const store = new MemoryStore();
+    const m = await construir(store);
+    // fuera lo que dejaron las diarias del arranque: el respaldo lo hace la tarea en esta prueba
+    await m.app.storage.remove("respaldos");
+    await store.collection("tareas_corridas").remove("respaldo:2026-12-11");
+    await m.app.tareas.correr(new Date());
+    const op = await entrarOp(m);
+    const resumen = async () => {
+      const res = await llamar(m.h, "GET", "plataforma/summary", { cookie: op.cookie });
+      expect(res.status).toBe(200);
+      return (await res.json()) as Reg;
+    };
+
+    const con = await resumen();
+    const [archivo] = await m.app.storage.list("respaldos");
+    expect(con.respaldo?.ultimo?.archivo).toBe("respaldo-2026-12-11.json.gz");
+    expect(con.respaldo.ultimo.bytes).toBe(archivo!.size);
+    expect(new Date(con.respaldo.ultimo.fecha).toISOString()).toBe(con.respaldo.ultimo.fecha);
+    expect(con.respaldo.atrasado).toBe(false);
+
+    await m.app.storage.remove("respaldos");
+    const sin = await resumen();
+    expect(sin.respaldo).toEqual({ ultimo: null, atrasado: true });
+    const { respaldo: _a, ...demasCon } = con;
+    const { respaldo: _b, ...demasSin } = sin;
+    expect(demasSin).toEqual(demasCon);
+    expect(Object.keys(demasSin).sort()).toEqual(["altas30", "cobrosMes", "ingresoMensual", "porEstado"]);
   });
 });

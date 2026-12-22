@@ -29,6 +29,7 @@ const EVENTOS = [
   "operador_pago_devuelto",
   "operador_pago_manual",
   "operador_pago_sin_plan",
+  "operador_respaldo_atrasado",
   "pago_fallido",
   "pago_recibido",
   "prueba_por_terminar",
@@ -41,7 +42,7 @@ const EVENTOS = [
   "verificar_correo",
 ];
 const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo"];
-const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"];
+const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos", "operador_respaldo_atrasado"];
 
 const A ="org_a_prueba";
 const B = "org_b_prueba";
@@ -63,14 +64,14 @@ async function sembrar() {
 }
 
 describe("RF-29 · catálogo de eventos", () => {
-  it("C1 · el catálogo trae los 22 eventos (RF-30, los dos de #63 y los tres del segundo factor de #64)", () => {
+  it("C1 · el catálogo trae los 23 eventos (RF-30, los dos de #63 y los cuatro de #64)", () => {
     expect(Object.keys(catalogoAvisos).sort()).toEqual(EVENTOS);
   });
 
   it("C2 · destinatarios según la columna A quién", () => {
     const usuario = ["bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"];
     for (const e of EVENTOS) {
-      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto"].includes(e) ? "operadores" : "admins";
+      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "operador_respaldo_atrasado"].includes(e) ? "operadores" : "admins";
       expect(catalogoAvisos[e].destinatarios, e).toBe(esperado);
     }
   });
@@ -215,5 +216,14 @@ describe("#63 RF-23 · el aviso del pago devuelto", () => {
     expect(items.length).toBeGreaterThan(0);
     expect(items.map((i) => i.evento)).not.toContain("operador_pago_devuelto");
     await fs.rm(dataDir, { recursive: true, force: true });
+  });
+});
+
+describe("#64 RF-49 · el aviso de respaldo atrasado", () => {
+  it("RF-49 · C9 · operador_respaldo_atrasado", () => {
+    const asunto = "Sin respaldo hace más de 48 horas";
+    const cuerpo = "{producto} lleva más de 48 horas sin un respaldo nuevo. Último respaldo: {fecha}. Revisa la consola: {enlace}.";
+    expect(catalogoAvisos.operador_respaldo_atrasado).toEqual({ destinatarios: "operadores", canales: ["correo"], apagable: false, asunto, cuerpo });
+    expect(TEXTOS_AVISOS.operador_respaldo_atrasado).toEqual({ asunto, cuerpo });
   });
 });
