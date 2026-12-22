@@ -5,29 +5,36 @@
     {
       "severidad": "media",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1032,
-      "detalle": "La lectura con IA toma el tipo de detectFileType, que da application/octet-stream cuando los bytes no calzan con la extensión (p. ej. un PNG guardado como .jpg). readDocument marca needsVision solo por la extensión, así que ese archivo llega a attachVision (ai/prompts.ts:29) como image_url «data:application/octet-stream;base64,...». El gateway lanza ante el 400 del proveedor (ai/gateway.ts:114) y falla la extracción de toda la operación. Antes viajaba con image/jpeg. No hay prueba del caso.",
-      "sugerencia": "En readAll, calcular const tipo = detectFileType(f.name, data). Si tipo.mime === \"application/octet-stream\", no hacer vision.push y marcar nf.readStatus = \"ilegible\" y nf.readError con el literal que ya usa readers/index.ts:54 («No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.»), sacado a una constante exportada de readers para no tener dos fuentes. Si no, vision.push con tipo.mime (C13 se sigue cumpliendo)."
+      "linea": 1035,
+      "detalle": "La guarda nueva de readAll (no mandar a la lectura con IA un archivo cuyos bytes no calzan con la extensión) no tiene prueba en capabase_core/test/. Si se borra o se invierte, la suite sigue verde y vuelve la regresión de la vuelta 1 (se pierde la lectura con IA de toda la operación). Falta lo que pide reglas-proyecto (cambio del núcleo con prueba) y FA-06 (toda regresión conocida deja un test). La prueba de humo de 03-construccion.md quedó fuera del repo.",
+      "sugerencia": "La agrega probador-rojo, con un commit test(fabrica-saas-documental): …, en capabase_core/test/archivos-servidos.test.ts (ya está en §4 de la spec, no rompe CE1; el constructor no lo toca, está en el candado). Caso: mundo() acepta un gateway opcional; usar un doble { provider: \"doble\", configured: true, chat } que guarde los mensajes y devuelva '{\"fields\":{}}'; addFiles de falsa.jpg (bytes PNG) y real.jpg (FIRMA_JPG); process. Afirmar que el mensaje de usuario trae exactamente un image_url y empieza por data:image/jpeg;base64, que falsa.jpg queda readStatus \"ilegible\" con el literal y que real.jpg queda \"leido\"."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1037,
+      "detalle": "El mensaje «No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.» queda escrito dos veces (aquí y en capabase_core/src/readers/index.ts:54). Son dos fuentes de un mismo rótulo que pueden divergir. Está declarado como desvío en 03-construccion.md porque el pendiente de la vuelta 1 pidió no tocar readers/index.ts (fuera de §4).",
+      "sugerencia": "Unificarlo exige readers/index.ts: export const ARCHIVO_ILEGIBLE = \"…\" allí, usarla en la línea 54 e importarla en capabase.ts, sumando ese archivo a §4 de la spec. Si el aprobador mantiene CE1, va a descartes como fuera de alcance y queda como pendiente para una tarea aparte; el constructor no cambia nada."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/util/file-type.ts",
       "linea": 68,
-      "detalle": "La lista de tipos en línea de isInlineMime repite a mano los mime que ya declaran SIGNATURES y la rama txt del mismo archivo (FA-05): al agregar un tipo hay que tocar dos sitios.",
-      "sugerencia": "Declarar un Set INLINE_MIMES = new Set([...Object.values(SIGNATURES).map((s) => s.mime), \"text/plain\"]) y usarlo en isInlineMime."
+      "detalle": "Sigue de la vuelta 1: la lista de tipos en línea de isInlineMime repite a mano los mime de SIGNATURES y de la rama txt del mismo archivo.",
+      "sugerencia": "Declarar const INLINE_MIMES = new Set([...Object.values(SIGNATURES).map((s) => s.mime), \"text/plain\"]) y usarlo en isInlineMime."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/util/file-type.ts",
       "linea": 50,
-      "detalle": "extension() es casi igual a extensionOf de readers/index.ts:19. Solo difiere en un nombre sin punto, donde esta devuelve cadena vacía.",
+      "detalle": "Sigue de la vuelta 1: extension() es casi igual a extensionOf de readers/index.ts:19; solo difiere en un nombre sin punto.",
       "sugerencia": "Reutilizar extensionOf con la guarda name.includes(\".\"), o dejar un comentario que diga por qué difiere."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/util/file-type.ts",
       "linea": 9,
-      "detalle": "El comentario de inline dice que solo van en línea los tipos «con su firma correcta», pero txt va en línea sin mirar el contenido (S2).",
+      "detalle": "Sigue de la vuelta 1: el comentario de inline dice que solo van en línea los tipos con su firma correcta, pero txt va en línea sin mirar el contenido (S2).",
       "sugerencia": "Cambiarlo por «PDF, PNG, JPG y WEBP con su firma correcta, y texto plano por su extensión»."
     }
   ]

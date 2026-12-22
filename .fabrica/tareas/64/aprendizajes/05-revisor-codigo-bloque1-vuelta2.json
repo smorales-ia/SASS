@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T17:47:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-45 §4, C12, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-05, FA-06, FA-55, FA-97", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El arreglo de un pendiente del aprobador quedó sin prueba en el repo: el test del bloque está en el candado y la vuelta no vuelve a pasar por probador-rojo",
+      "sintoma": "La guarda nueva del motor solo se midió con una prueba de humo fuera del repo.",
+      "causa_raiz": "Un pendiente de comportamiento nuevo se manda solo al constructor, que no puede escribir en el test del candado.",
+      "prevencion": "Si un pendiente agrega comportamiento, el director lanza antes a probador-rojo para dejar el caso en rojo.",
+      "firma": "factory/pendiente-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1035 },
+        { "ruta": ".fabrica/tareas/64/03-construccion.md", "extracto": "Sin test en el repo para el caso nuevo" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un mensaje de lectura quedó escrito en dos archivos porque su fuente estaba fuera de los archivos a tocar de la spec",
+      "firma": "spec/literal-duplicado-por-alcance",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1037 },
+        { "ruta": "capabase_core/src/readers/index.ts", "linea": 54 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -c 'Puede estar dañado o protegido' capabase_core/src deja una sola línea",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
