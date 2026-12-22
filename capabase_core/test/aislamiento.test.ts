@@ -112,6 +112,11 @@ const casosBase: Caso[] = [
   { clave: "POST team", tipo: "propio", peticion: () => ({ path: "team", body: { email: "nuevo-b@ejemplo.cl", role: "lector" } }) },
   { clave: "PATCH team/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}`, body: { role: "lector" } }) },
   { clave: "DELETE team/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}` }) },
+  { clave: "DELETE team/:id/totp", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}/totp` }) },
+  { clave: "POST auth/totp/setup", tipo: "propio", peticion: () => ({ path: "auth/totp/setup" }) },
+  { clave: "POST auth/totp/enable", tipo: "propio", peticion: () => ({ path: "auth/totp/enable", body: { code: "abc" } }) },
+  { clave: "POST auth/totp/disable", tipo: "propio", peticion: () => ({ path: "auth/totp/disable", body: { code: "abc" } }) },
+  { clave: "POST auth/totp/backup-codes", tipo: "propio", peticion: () => ({ path: "auth/totp/backup-codes", body: { code: "abc" } }) },
   { clave: "GET org/export", tipo: "propio", lectura: true, peticion: () => ({ path: "org/export" }) },
   { clave: "DELETE org", tipo: "propio", ultimo: true, peticion: ({ B }) => ({ path: "org", body: { confirmacion: B.orgName } }) },
   { clave: "GET audit", tipo: "propio", lectura: true, peticion: () => ({ path: "audit" }) },
@@ -346,6 +351,8 @@ const PUBLICAS_PERMITIDAS = [
   "POST auth/verify", "POST auth/forgot", "POST auth/reset", "GET auth/invitation/:token", "POST auth/invitation/:token/accept",
   "GET plans",
   "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
+  // segundo factor (RF-51) e ingreso con Google (RF-50)
+  "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
 ];
 
 const CON_SESION = [
@@ -356,6 +363,7 @@ const CON_SESION = [
   "POST jobs/:id/files", "GET jobs/:id/files/:archivo", "GET jobs/:id/files/:archivo/text", "DELETE jobs/:id/files/:archivo", "GET jobs/:id/folder",
   "POST jobs/:id/folder/import", "POST jobs/:id/process", "PATCH jobs/:id/fields", "POST jobs/:id/approve", "POST jobs/:id/regenerate",
   "POST jobs/:id/cancel", "POST jobs/:id/feedback", "POST jobs/:id/compare", "GET jobs/:id/outputs/:salida",
+  "POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
@@ -405,6 +413,16 @@ describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
     expect(publicasFueraDeLista(rutas, PUBLICAS_PERMITIDAS)).toEqual([]);
     expect(publicasFueraDeLista([...rutas, { metodo: "POST", patron: "nueva-publica", sesion: false }], PUBLICAS_PERMITIDAS)).toEqual(["POST nueva-publica"]);
     expect(publicasFueraDeLista([...rutas, { metodo: "GET", patron: "plataforma/x", sesion: false, operador: true }], PUBLICAS_PERMITIDAS)).toEqual([]);
+  });
+
+  it("C23 · rutas del segundo factor en la matriz", async () => {
+    const rutas = await cargarRutas();
+    const de = (k: string) => rutas.find((r) => clave(r) === k);
+    expect(de("POST auth/login/totp")?.sesion).toBe(false);
+    for (const k of ["POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp"]) expect(de(k)?.sesion, k).toBe(true);
+    const res = await llamar(m.h, "DELETE", `team/${m.ctx.A.editorId}/totp`, { cookie: m.cookieB });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "La persona no existe" });
   });
 
   it("C3 · una ruta fuera de RUTAS responde 404 Ruta no encontrada", async () => {

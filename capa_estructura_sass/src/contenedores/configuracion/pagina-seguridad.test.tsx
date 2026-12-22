@@ -2,6 +2,7 @@
 /**
  * RF-38 · Seguridad con el SDK, `next/navigation` y `sonner` simulados (C23 a C25).
  * RF-52 · tarjeta «Cierre por inactividad» (C15 a C18).
+ * RF-51 · tarjeta «Segundo factor» (C29 a C33).
  * Sin red. Datos inventados.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,6 +34,10 @@ vi.mock("@capabase/core/client", async () => {
       closeSession: vi.fn(),
       closeOtherSessions: vi.fn(),
       updateSettings: vi.fn(),
+      totpSetup: vi.fn(),
+      totpEnable: vi.fn(),
+      totpDisable: vi.fn(),
+      totpBackupCodes: vi.fn(),
     },
   };
 });
@@ -234,5 +239,175 @@ describe("RF-52 · cierre por inactividad", () => {
       expect(mock.updateSettings).not.toHaveBeenCalled();
       cleanup();
     }
+  });
+});
+
+describe("RF-51 · segundo factor en Seguridad", () => {
+  const TITULO = "Segundo factor";
+  const EXIGIR = "Exigir segundo factor a toda la empresa";
+  const ERRADO = "El código no es válido. Revisa tu app de autenticación y vuelve a intentar.";
+  const SIN_CONEXION = "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+  const SECRETO = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+  const CODIGOS = Array.from({ length: 10 }, (_, i) => `AAAA-BBBB-CCCC-DDD${"ABCDEFGHIJ"[i]}`);
+
+  function sesion(rol: string, segundoFactor: boolean, settings: Record<string, unknown> = {}) {
+    preparar(undefined, rol, settings);
+    mock.me.mockResolvedValue({
+      user: { id: "u1", name: "Persona Prueba", email: "persona@ejemplo.cl", role: rol, correoVerificado: true, segundoFactor },
+      org: { id: "o1", name: "Empresa Prueba", settings },
+    });
+  }
+
+  async function tarjeta() {
+    render(<PaginaSeguridad />);
+    await screen.findByText("Chrome en macOS");
+    return screen.findByRole("region", { name: TITULO });
+  }
+  const laTarjeta = () => screen.getByRole("region", { name: TITULO });
+  const boton = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  const estado = async (texto: string) => waitFor(() => expect(within(laTarjeta()).getByText(texto)).toBeTruthy());
+  const codigos = async () => {
+    const lista = await screen.findByRole("list", { name: "Códigos de respaldo" });
+    for (const c of CODIGOS) expect(lista.textContent).toContain(c);
+  };
+
+  function diferida() {
+    let resolver!: (v: unknown) => void;
+    const promesa = new Promise((ok) => (resolver = ok));
+    return { promesa, resolver };
+  }
+
+  it("C29 · activar el segundo factor", async () => {
+    sesion("editor", false);
+    const alta = diferida();
+    const fin = diferida();
+    mock.totpSetup.mockReturnValue(alta.promesa);
+    mock.totpEnable.mockReturnValue(fin.promesa);
+    const u = userEvent.setup();
+    await tarjeta();
+    await estado("No activo");
+    expect(screen.queryByText(EXIGIR)).toBeNull();
+    await u.click(boton("Activar segundo factor"));
+    expect(boton("Preparando…").disabled).toBe(true);
+    alta.resolver({ secret: SECRETO, otpauth: `otpauth://totp/Prueba:persona?secret=${SECRETO}&issuer=Prueba` });
+    await u.type(await screen.findByLabelText("Primer código de tu app"), "123456");
+    await u.click(boton("Confirmar"));
+    expect(boton("Confirmando…").disabled).toBe(true);
+    expect(mock.totpSetup).toHaveBeenCalledTimes(1);
+    expect(mock.totpEnable).toHaveBeenCalledTimes(1);
+    expect(mock.totpEnable).toHaveBeenCalledWith("123456");
+    sesion("editor", true);
+    fin.resolver({ backupCodes: CODIGOS });
+    await codigos();
+    await estado("Activo");
+    expect(screen.queryByText(EXIGIR)).toBeNull();
+  });
+
+  it("C30 · código errado al activar", async () => {
+    sesion("editor", false);
+    mock.totpSetup.mockResolvedValue({ secret: SECRETO, otpauth: `otpauth://totp/Prueba:persona?secret=${SECRETO}&issuer=Prueba` });
+    mock.totpEnable.mockRejectedValue(new ApiError(400, ERRADO));
+    const u = userEvent.setup();
+    await tarjeta();
+    await u.click(boton("Activar segundo factor"));
+    await u.type(await screen.findByLabelText("Primer código de tu app"), "123456");
+    await u.click(boton("Confirmar"));
+    expect((await screen.findByRole("alert")).textContent).toContain(ERRADO);
+    await waitFor(() => expect(boton("Confirmar").disabled).toBe(false));
+    expect(screen.queryByRole("list", { name: "Códigos de respaldo" })).toBeNull();
+    expect(screen.getByText("No activo")).toBeTruthy();
+  });
+
+  it("C31 · un admin exige el segundo factor", async () => {
+    const interruptor = () => screen.getByRole("switch", { name: EXIGIR }) as HTMLButtonElement;
+    const marcado = () => interruptor().getAttribute("aria-checked");
+
+    sesion("admin", false);
+    const cambio = diferida();
+    mock.updateSettings.mockReturnValue(cambio.promesa);
+    const u = userEvent.setup();
+    await tarjeta();
+    expect(marcado()).toBe("false");
+    await u.click(interruptor());
+    expect(mock.updateSettings).toHaveBeenCalledTimes(1);
+    expect(mock.updateSettings).toHaveBeenCalledWith({ exigirSegundoFactor: true });
+    expect(interruptor().disabled).toBe(true);
+    expect(within(laTarjeta()).getByText("Guardando…")).toBeTruthy();
+    sesion("admin", false, { exigirSegundoFactor: true });
+    cambio.resolver({ id: "o1", name: "Empresa Prueba", settings: { exigirSegundoFactor: true } });
+    await waitFor(() => expect(interruptor().disabled).toBe(false));
+    expect(marcado()).toBe("true");
+    cleanup();
+
+    sesion("admin", false);
+    mock.updateSettings.mockReset();
+    mock.updateSettings.mockRejectedValue(new ApiError(0, SIN_CONEXION));
+    await tarjeta();
+    await u.click(interruptor());
+    expect((await within(laTarjeta()).findByRole("alert")).textContent).toContain(SIN_CONEXION);
+    await waitFor(() => expect(interruptor().disabled).toBe(false));
+    expect(marcado()).toBe("false");
+  });
+
+  it("C32 · desactivar el propio segundo factor", async () => {
+    const u = userEvent.setup();
+    const enviar = async () => {
+      await tarjeta();
+      await estado("Activo");
+      await u.click(boton("Desactivar segundo factor"));
+      await u.type(await screen.findByLabelText("Código de tu app o de respaldo"), "123456");
+      await u.click(boton("Desactivar"));
+    };
+
+    sesion("editor", true);
+    const baja = diferida();
+    mock.totpDisable.mockReturnValue(baja.promesa);
+    await enviar();
+    expect(boton("Desactivando…").disabled).toBe(true);
+    expect(mock.totpDisable).toHaveBeenCalledTimes(1);
+    expect(mock.totpDisable).toHaveBeenCalledWith("123456");
+    sesion("editor", false);
+    baja.resolver({ ok: true });
+    await waitFor(() => expect(boton("Activar segundo factor")).toBeTruthy());
+    await estado("No activo");
+    cleanup();
+
+    sesion("editor", true);
+    mock.totpDisable.mockReset();
+    mock.totpDisable.mockRejectedValue(new ApiError(400, ERRADO));
+    await enviar();
+    expect((await screen.findByRole("alert")).textContent).toContain(ERRADO);
+    await waitFor(() => expect(boton("Desactivar").disabled).toBe(false));
+    expect(screen.getByText("Activo")).toBeTruthy();
+  });
+
+  it("C33 · generar códigos con la exigencia activa", async () => {
+    const u = userEvent.setup();
+    const enviar = async () => {
+      await tarjeta();
+      expect(screen.queryByRole("button", { name: "Desactivar segundo factor" })).toBeNull();
+      await u.click(boton("Generar códigos de respaldo nuevos"));
+      await u.type(await screen.findByLabelText("Código de tu app o de respaldo"), "123456");
+      await u.click(boton("Generar códigos"));
+    };
+
+    sesion("editor", true, { exigirSegundoFactor: true });
+    const nuevos = diferida();
+    mock.totpBackupCodes.mockReturnValue(nuevos.promesa);
+    await enviar();
+    expect(boton("Generando…").disabled).toBe(true);
+    expect(mock.totpBackupCodes).toHaveBeenCalledTimes(1);
+    expect(mock.totpBackupCodes).toHaveBeenCalledWith("123456");
+    nuevos.resolver({ backupCodes: CODIGOS });
+    await codigos();
+    expect(screen.getByText("Guárdalos en un lugar seguro: cada uno sirve una vez.")).toBeTruthy();
+    cleanup();
+
+    const limite = "Demasiados intentos. Espera unos minutos y vuelve a intentar.";
+    mock.totpBackupCodes.mockReset();
+    mock.totpBackupCodes.mockRejectedValue(new ApiError(429, limite));
+    await enviar();
+    expect((await screen.findByRole("alert")).textContent).toContain(limite);
+    await waitFor(() => expect(boton("Generar códigos").disabled).toBe(false));
   });
 });

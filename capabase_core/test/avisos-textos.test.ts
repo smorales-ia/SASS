@@ -8,6 +8,7 @@ import { promises as fs } from "node:fs";
 import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } from "../src/server";
 import { hashPassword } from "../src/auth/auth";
 import { TEXTOS_AVISOS as textosTipado, textoAviso } from "../src/avisos/textos";
+import { catalogoAvisos } from "../src/avisos/catalogo";
 
 const TEXTOS_AVISOS = textosTipado as unknown as Record<string, { asunto: string; cuerpo: string }>;
 import type { Pack } from "../src/types";
@@ -35,6 +36,7 @@ const V = {
 const EVENTOS = [
   "bienvenida",
   "bienvenida_recordatorio",
+  "codigos_respaldo_nuevos",
   "contrasena_cambiada",
   "cuenta_reactivada",
   "cuenta_suspendida",
@@ -49,6 +51,8 @@ const EVENTOS = [
   "prueba_por_terminar",
   "prueba_terminada",
   "recuperar_contrasena",
+  "segundo_factor_desactivado",
+  "segundo_factor_quitado",
   "soporte_ingreso",
   "trabajo_listo",
   "verificar_correo",
@@ -125,6 +129,18 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
     asunto: "Pago devuelto",
     cuerpo: "El pago de 12.000 de Empresa Prueba fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: https://app.prueba.test/x.",
   },
+  segundo_factor_quitado: {
+    asunto: "Quitaron tu segundo factor",
+    cuerpo: "Un administrador de Empresa Prueba quitó el segundo factor de tu cuenta en Producto Prueba el 5 de diciembre de 2026. Puedes volver a activarlo en Seguridad.",
+  },
+  segundo_factor_desactivado: {
+    asunto: "Tu segundo factor se desactivó",
+    cuerpo: "El segundo factor de tu cuenta en Producto Prueba se desactivó el 5 de diciembre de 2026. Si no fuiste tú, escríbenos respondiendo este correo.",
+  },
+  codigos_respaldo_nuevos: {
+    asunto: "Tus códigos de respaldo cambiaron",
+    cuerpo: "Se generaron 10 códigos de respaldo nuevos para tu cuenta en Producto Prueba el 5 de diciembre de 2026. Los anteriores ya no sirven. Si no fuiste tú, escríbenos respondiendo este correo.",
+  },
   operador_pago_manual: {
     asunto: "Pedido de plan con pago manual",
     cuerpo: "Empresa Prueba pidió el plan Profesional. Coordina el pago y regístralo en la consola: https://app.prueba.test/x.",
@@ -132,12 +148,20 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 19 eventos (la tabla, el pago sin plan y el pago devuelto de #63)", () => {
+  it("C1 · los 22 eventos (la tabla, los dos de #63 y los tres del segundo factor de #64)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 
   it("C2 · cada texto es el de la tabla con sus variables", () => {
     for (const e of EVENTOS) {
+      expect(textoAviso(e, V), e).toEqual(ESPERADO[e]);
+    }
+  });
+
+  it("C16 · textos del segundo factor", () => {
+    for (const e of ["segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"]) {
+      const entrada = (catalogoAvisos as unknown as Record<string, { destinatarios: string; canales: string[]; apagable: boolean }>)[e];
+      expect(entrada, e).toMatchObject({ destinatarios: "usuario", canales: ["correo"], apagable: false });
       expect(textoAviso(e, V), e).toEqual(ESPERADO[e]);
     }
   });

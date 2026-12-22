@@ -635,6 +635,10 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
         "POST cobro/:proveedor/notificacion",
         "GET cobro/:proveedor/vuelta",
         "POST cobro/:proveedor/vuelta",
+        "POST auth/login/totp",
+        "GET auth/google",
+        "GET auth/google/vuelta",
+        "POST auth/google/cuenta",
       ].sort(),
     );
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(clave);

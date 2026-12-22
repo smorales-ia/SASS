@@ -15,7 +15,7 @@ import type { Pack } from "../src/types";
 
 const catalogoAvisos = catalogoTipado as unknown as Record<string, { destinatarios: string; canales: string[]; apagable: boolean }>;
 
-const ITEMS_16 = [
+const ITEMS_19 = [
   "bienvenida",
   "verificar_correo",
   "invitacion",
@@ -32,8 +32,11 @@ const ITEMS_16 = [
   "cuota_100",
   "trabajo_listo",
   "soporte_ingreso",
+  "segundo_factor_quitado",
+  "segundo_factor_desactivado",
+  "codigos_respaldo_nuevos",
 ];
-const BLOQUEADOS = ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso"];
+const BLOQUEADOS = ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"];
 const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo"];
 
 const pack: Pack = {
@@ -113,13 +116,13 @@ describe("RF-27 · preferencias de avisos", () => {
     const items = await getPrefs(m, m.c.admin1);
     const delCatalogo = Object.keys(catalogoAvisos).filter((e) => catalogoAvisos[e].canales.includes("correo") && catalogoAvisos[e].destinatarios !== "operadores");
     expect(items.map((i) => i.evento)).toEqual(delCatalogo);
-    expect([...items.map((i) => i.evento)].sort()).toEqual([...ITEMS_16].sort());
+    expect([...items.map((i) => i.evento)].sort()).toEqual([...ITEMS_19].sort());
     for (const i of items) {
       expect(i.correo, i.evento).toBe(true);
       expect(i.bloqueado, i.evento).toBe(BLOQUEADOS.includes(i.evento));
       expect(i.bloqueado, i.evento).toBe(!catalogoAvisos[i.evento].apagable);
     }
-    expect(items.filter((i) => i.bloqueado)).toHaveLength(10);
+    expect(items.filter((i) => i.bloqueado)).toHaveLength(13);
     expect(items.filter((i) => !i.bloqueado)).toHaveLength(6);
     expect(items.some((i) => i.evento === "operador_pago_manual")).toBe(false);
   });
@@ -179,7 +182,7 @@ describe("RF-27 · preferencias de avisos", () => {
   it("C9 · editor y lector eligen sus avisos", async () => {
     const m = await armar();
     for (const cookie of [m.c.editor, m.c.lector]) {
-      expect((await getPrefs(m, cookie)).map((i) => i.evento).sort()).toEqual([...ITEMS_16].sort());
+      expect((await getPrefs(m, cookie)).map((i) => i.evento).sort()).toEqual([...ITEMS_19].sort());
       const items = await putPrefs(m, cookie, { correo: { trabajo_listo: false } });
       expect(por(items, "trabajo_listo").correo).toBe(false);
       expect(por(await getPrefs(m, cookie), "trabajo_listo").correo).toBe(false);
@@ -220,7 +223,7 @@ describe("RF-27 · preferencias de avisos", () => {
   });
 
   it("C14 · apagable de cada evento según la regla única", () => {
-    expect(Object.keys(catalogoAvisos)).toHaveLength(19); // #63 suma operador_pago_sin_plan y operador_pago_devuelto
+    expect(Object.keys(catalogoAvisos)).toHaveLength(22); // #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor
     for (const e of Object.keys(catalogoAvisos)) expect(catalogoAvisos[e].apagable, e).toBe(APAGABLES.includes(e));
     expect(Object.keys(catalogoAvisos).filter((e) => catalogoAvisos[e].apagable).sort()).toEqual([...APAGABLES].sort());
   });

@@ -425,7 +425,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     const m = await mundo();
     const o = await base(m);
     const clavesCat = Object.keys(catalogoAvisos).sort();
-    expect(clavesCat).toHaveLength(19); // #63 suma operador_pago_sin_plan y operador_pago_devuelto
+    expect(clavesCat).toHaveLength(22); // #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(clavesCat);
     for (const e of clavesCat) {
       expect(catalogoAvisos[e as keyof typeof catalogoAvisos].asunto).toBe(TEXTOS_AVISOS[e as keyof typeof TEXTOS_AVISOS].asunto);
@@ -433,7 +433,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     }
     const apagables = clavesCat.filter((e) => catalogoAvisos[e as keyof typeof catalogoAvisos].apagable).sort();
     expect(apagables).toEqual(["bienvenida", "bienvenida_recordatorio", "cuota_100", "cuota_80", "prueba_por_terminar", "trabajo_listo"]);
-    expect(clavesCat.filter((e) => !catalogoAvisos[e as keyof typeof catalogoAvisos].apagable)).toHaveLength(13);
+    expect(clavesCat.filter((e) => !catalogoAvisos[e as keyof typeof catalogoAvisos].apagable)).toHaveLength(16);
     expect(catalogoAvisos.operador_pago_manual.apagable).toBe(false);
 
     const res = await llamar(m.h, "GET", "notifications/preferences", { cookie: o.A1 });
@@ -447,7 +447,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     expect(items.some((i) => i.evento === "operador_pago_manual")).toBe(false);
     for (const i of items) expect(i.bloqueado).toBe(!catalogoAvisos[i.evento as keyof typeof catalogoAvisos].apagable);
     expect(items.filter((i) => i.bloqueado).map((i) => i.evento).sort()).toEqual(
-      ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso"].sort(),
+      ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"].sort(),
     );
     expect(items.filter((i) => !i.bloqueado).map((i) => i.evento).sort()).toEqual(["prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "bienvenida", "bienvenida_recordatorio"].sort());
   });
@@ -505,6 +505,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
         "GET health", "GET pack", "POST auth/login", "POST auth/register", "POST auth/logout", "POST auth/verify", "POST auth/forgot", "POST auth/reset",
         "GET auth/invitation/:token", "POST auth/invitation/:token/accept", "GET plans",
         "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
+        "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
       ].sort(),
     );
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(k);
