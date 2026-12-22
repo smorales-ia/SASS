@@ -2,7 +2,7 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "recepcion",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -13,12 +13,139 @@
       "resultado": "iniciada (tanda)",
       "fecha": "2026-12-22T15:55:52.029Z",
       "sesion": "cse_012gisQMN1qfd4xKjuf9pJfv"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T15:57:41.451Z",
+      "sesion": "cse_012gisQMN1qfd4xKjuf9pJfv"
     }
   ],
   "tanda": {
     "fase": "specs",
-    "rfs": [],
+    "rfs": [
+      "RF-45",
+      "RF-46",
+      "RF-47",
+      "RF-52",
+      "RF-50",
+      "RF-51",
+      "RF-56",
+      "RF-57",
+      "RF-53",
+      "RF-54",
+      "RF-55",
+      "RF-48",
+      "RF-49",
+      "INT-1"
+    ],
     "bloque_actual": 1,
-    "bloques": []
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "archivos y cabeceras",
+        "rfs": [
+          "RF-45",
+          "RF-46"
+        ],
+        "base": true,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 2,
+        "nombre": "límites por IP e inactividad",
+        "rfs": [
+          "RF-47",
+          "RF-52"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 3,
+        "nombre": "ingreso con Google y segundo factor",
+        "rfs": [
+          "RF-50",
+          "RF-51"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 4,
+        "nombre": "operaciones como unidad e IVA",
+        "rfs": [
+          "RF-56",
+          "RF-57"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 5,
+        "nombre": "página de venta, contacto y textos legales",
+        "rfs": [
+          "RF-53",
+          "RF-54",
+          "RF-55"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 6,
+        "nombre": "errores y respaldo",
+        "rfs": [
+          "RF-48",
+          "RF-49"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 7,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      }
+    ]
   }
 }
