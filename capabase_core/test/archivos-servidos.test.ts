@@ -1,7 +1,8 @@
 /**
  * Tarea 64 · RF-45 · archivos servidos sin riesgo: el tipo sale del nombre y los bytes, y toda respuesta con archivo
  * lleva `nosniff` y una CSP que no ejecuta código. Datos inventados (RO-86); el correo es un doble, la base un
- * MemoryStore, el almacenamiento una carpeta temporal y el orquestador `LocalGateway`: nunca red ni base real.
+ * MemoryStore, el almacenamiento una carpeta temporal y el orquestador `LocalGateway` (o un doble que solo anota lo
+ * que recibe): nunca red ni base real.
  * C11 vive en `historial-cobros.test.ts`; C12 y C13 se miden con comandos (ver 02-pruebas.md).
  */
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { Document, Packer, Paragraph, TextRun } from "docx";
-import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } from "../src/server";
+import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers, type ChatMessage, type LlmGateway } from "../src/server";
 import type { Pack, Session } from "../src/types";
 
 const CSP = "script-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
@@ -64,7 +65,7 @@ afterEach(async () => {
 });
 
 /** Empresa Prueba con su admin y un trabajo sin archivos */
-async function mundo() {
+async function mundo(gateway: LlmGateway = new LocalGateway()) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "archivos-servidos-"));
   carpetas.push(tmp);
   tplPath = path.join(tmp, "plantilla.docx");
@@ -72,7 +73,7 @@ async function mundo() {
   await fs.writeFile(tplPath, await Packer.toBuffer(doc));
   const correo = { proveedor: "consola" as const, enviar: async () => undefined };
   const store = new MemoryStore();
-  const app = new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, "files")), gateway: new LocalGateway(), secret: "s", correo });
+  const app = new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, "files")), gateway, secret: "s", correo });
   await app.whenReady();
   const h = createHandlers(app);
 
@@ -234,4 +235,39 @@ describe("RF-45 · archivos servidos sin riesgo", () => {
     expect((await res.json()).error).toBe("El archivo no existe");
     expect(res.headers.get("content-disposition")).toBeNull();
   });
+
+  it("C13 · una imagen cuyos bytes no calzan con su extensión no va a la lectura con IA", async () => {
+    const recibidos: ChatMessage[][] = [];
+    const doble: LlmGateway = {
+      provider: "doble",
+      configured: true,
+      chat: async (mensajes) => {
+        recibidos.push(mensajes);
+        return '{"fields":{}}';
+      },
+    };
+    const m = await mundo(doble);
+    await m.app.addFiles(m.session, m.jobId, [
+      { name: "falsa.jpg", data: FIRMA_PNG },
+      { name: "real.jpg", data: FIRMA_JPG },
+    ]);
+    await m.app.process(m.session, m.jobId);
+    const job = await esperarSalida(m.app, m.session, m.jobId);
+    expect(job.status).toBe("generada");
+
+    expect(recibidos).toHaveLength(1);
+    const usuario = recibidos[0].filter((x) => x.role === "user");
+    expect(usuario).toHaveLength(1);
+    const partes = usuario[0].content;
+    if (typeof partes === "string") throw new Error("el mensaje de usuario no trae partes");
+    const imagenes = partes.flatMap((p) => (p.type === "image_url" ? [p.image_url.url] : []));
+    expect(imagenes).toHaveLength(1);
+    expect(imagenes[0].startsWith("data:image/jpeg;base64,"), imagenes[0]).toBe(true);
+    expect(imagenes[0]).toBe(`data:image/jpeg;base64,${FIRMA_JPG.toString("base64")}`);
+
+    const falsa = job.files.find((f) => f.name === "falsa.jpg");
+    expect(falsa?.readStatus).toBe("ilegible");
+    expect(falsa?.readError).toBe("No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.");
+    expect(job.files.find((f) => f.name === "real.jpg")?.readStatus).toBe("leido");
+  }, 30_000);
 });

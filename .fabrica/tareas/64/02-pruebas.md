@@ -46,6 +46,19 @@
 | RF-46 · C8 | `pnpm build` → código 0 | build real (paso del gate) | no corrido |
 | RF-46 · C9 | los tres comandos `vitest run` y las seis búsquedas `grep -c -F` de la spec | son casos ya existentes que deben seguir en verde | las seis búsquedas imprimen `1`; los tres comandos no corridos aquí |
 
+## Vuelta 3 · caso de guarda pedido por el aprobador
+| Cn | Archivo de test | Caso | Falla con |
+|---|---|---|---|
+| RF-45 · C13 (guarda de `readAll`) | `capabase_core/test/archivos-servidos.test.ts` | C13 · una imagen cuyos bytes no calzan con su extensión no va a la lectura con IA | **pasa hoy** (guarda de no regresión: la condición ya está en `capabase.ts`) |
+
+- Comando: `(cd capabase_core && pnpm exec vitest run test/archivos-servidos.test.ts)` → 11 pasados, 0 fallidos.
+- `pnpm typecheck` → los cuatro proyectos terminan en `Done`.
+- `mundo()` acepta ahora un `gateway` opcional (por defecto `LocalGateway`); el caso usa un doble sin red.
+- **No medido:** que el caso se ponga rojo al invertir la condición de `capabase.ts`. El probador no puede editar la app
+  y el candado rechazó copiar el núcleo a un temporal. Por lectura del código (no ejecutado), sin la guarda
+  `falsa.jpg` iría a la lectura con IA y caería la aserción de una sola imagen.
+- Sin commit: lo hace el director (`test(fabrica-saas-documental)`).
+
 ## Candado
 - `capabase_core/test/archivos-servidos.test.ts` (nuevo)
 - `capabase_core/test/cabeceras-seguridad.test.ts` (nuevo)
