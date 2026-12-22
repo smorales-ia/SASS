@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 4/6 «historial y topes de cuerpo»",
+    "desde": "2026-12-22T06:10:04.762Z",
+    "ultima": "2026-12-22T06:10:04.762Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -199,6 +203,12 @@
       "resultado": "bloque 4/6 «historial y topes de cuerpo»: empieza",
       "fecha": "2026-12-22T06:09:54.433Z",
       "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/6 «historial y topes de cuerpo»",
+      "fecha": "2026-12-22T06:10:04.762Z",
+      "sesion": "cse_012gisQNLeGrxFJyuJcBAKdg"
     }
   ],
   "tanda": {
@@ -289,7 +299,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "b73762eda6fb394dcc44c7984fbe6081b1c62890",
         "archivos": [
           "capabase_core/src/avisos/catalogo.ts",
           "capabase_core/src/avisos/textos.ts",
