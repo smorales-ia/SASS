@@ -11,8 +11,10 @@
  * o la sincronización con el proveedor.
  *
  * - `pago_confirmado`: un cobro `pagado` en la empresa (salvo que ya exista el cobro con ese id, el que registró el
- *   operador), período nuevo, proveedor, plan próximo, estado y salida de la mora (`plataforma/suscripciones.ts`), aviso
- *   `pago_recibido` y, si la cuenta salió de una suspensión por impago o cancelación, `cuenta_reactivada`.
+ *   operador), período nuevo, proveedor, el plan que se pagó, estado y salida de la mora (`plataforma/suscripciones.ts`),
+ *   aviso `pago_recibido` y, si la cuenta salió de una suspensión por impago o cancelación, `cuenta_reactivada`. Con
+ *   `suscripcionExterna` (#63 RF-18), el plan sale de la suscripción pagada o de su intento; si no calza con ninguno, solo
+ *   queda el cobro y se avisa a los operadores (`operador_pago_sin_plan`).
  * - `pago_rechazado`: desde `activa` o `prueba` la cuenta entra en mora (`cobro/morosidad.ts`: `pago_pendiente` con
  *   `morosaDesde` y `motivoMora`, y el `pago_fallido` del día 0); ya en mora o suspendida, no cambia ni avisa.
  * - `suscripcion_cancelada`: solo queda registrado; no cambia el estado ni corta una mora (respuesta RF-23 · P5).
@@ -22,7 +24,8 @@
  * Montos como texto: el del evento se guarda tal cual y solo se escribe con separador de miles para el aviso.
  */
 import type { Avisos } from "../avisos/avisos";
-import { planPorId } from "../plataforma/planes";
+import { enlaceApp } from "../plataforma/acciones";
+import { planPorId, todosLosPlanes } from "../plataforma/planes";
 import type { Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Cobro, Org } from "../types";
@@ -82,10 +85,26 @@ export class AplicadorCobro {
     if (!(await cobros.get(ev.idExterno))) {
       await cobros.insert({ id: newId("cob_"), orgId: org.id, monto: ev.monto, moneda: "CLP", estado: "pagado", proveedor: proveedorId, fecha: ev.fecha, periodo: ev.periodo, idExterno: ev.idExterno });
     }
-    const { sus, salioDe } = await this.o.suscripciones.pagoConfirmado(org.id, proveedorId, new Date());
-    const plan = await planPorId(this.o.store, sus.planId);
     const importe = ev.monto; // texto canónico: `formatNumber` solo le pone el separador de miles («49000» → «49.000»)
     const conMiles = formatNumber(importe);
+    let pagado: Parameters<DepsAplicar["suscripciones"]["pagoConfirmado"]>[3];
+    if (ev.suscripcionExterna) {
+      // el precio vigente de cada plan: una renovación pasa al plan próximo solo si se cobró su precio (RF-24)
+      const precios = new Map((await todosLosPlanes(this.o.store)).map((p) => [p.id, p.precioMensual]));
+      pagado = { suscripcionExterna: ev.suscripcionExterna, monto: ev.monto, precioDe: (id) => precios.get(id) };
+    }
+    const { sus, salioDe, calzo } = await this.o.suscripciones.pagoConfirmado(org.id, proveedorId, new Date(), pagado);
+    if (!calzo) {
+      // ni renovación ni intento (#63 RF-18 · P1–P2): el cobro queda registrado, la cuenta no cambia y se avisa a los
+      // operadores, un aviso por pago; un correo caído no hace fallar la aplicación
+      try {
+        await this.o.avisos.emitir("operador_pago_sin_plan", { orgId: org.id, periodo: registro, empresa: org.name, monto: `$${conMiles}`, enlace: enlaceApp("/plataforma") });
+      } catch (e) {
+        console.error(`[capabase] no se pudo avisar a los operadores el pago sin plan de ${org.id}: ${(e as Error)?.message ?? e}`);
+      }
+      return;
+    }
+    const plan = await planPorId(this.o.store, sus.planId);
     await this.o.avisos.emitir("pago_recibido", {
       orgId: org.id,
       periodo: ev.periodo,

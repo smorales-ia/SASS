@@ -73,8 +73,33 @@ export function ipCliente(req: Request): string {
 /** Margen para el sobre multipart: separadores, cabeceras de cada parte y campos de texto como el folio */
 const MARGEN_MULTIPART = 64 * 1024;
 
-/** Tope del cuerpo de una notificación de pasarela (ruta pública): se corta por `content-length` antes de leerlo en memoria */
+/** Tope del cuerpo de una notificación de pasarela (ruta pública): nunca se lee en memoria más allá de él */
 const TOPE_NOTIFICACION = 64 * 1024;
+const NOTIFICACION_GRANDE = "La notificación es demasiado grande";
+
+/**
+ * El cuerpo de una notificación de pasarela con su tope (#63 · RO-110): con `content-length` mayor, 413 sin leer nada;
+ * sin esa cabecera (o con una falsa) se lee por trozos y, apenas se pasa del tope, se corta el flujo y 413.
+ */
+async function textoNotificacion(req: Request): Promise<string> {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(413, NOTIFICACION_GRANDE);
+  if (!req.body) return "";
+  const lector = req.body.getReader();
+  const trozos: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > TOPE_NOTIFICACION) {
+      await lector.cancel().catch(() => undefined);
+      throw new HttpError(413, NOTIFICACION_GRANDE);
+    }
+    trozos.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(trozos)); // como `req.text()`
+}
 
 /**
  * Corte previo de una ruta de un solo archivo: si `content-length` viene y supera el tope de un archivo más el sobre,
@@ -183,11 +208,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
     "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {
       const proveedor = proveedorDeRuta(p.proveedor);
-      const largo = Number(req.headers.get("content-length"));
-      if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(400, "La notificación es demasiado grande");
+      // el tope va antes de la firma (que valida `procesarNotificacion`)
+      const cuerpo = await textoNotificacion(req);
       const cabeceras: Record<string, string> = {};
       req.headers.forEach((v, k) => void (cabeceras[k.toLowerCase()] = v));
-      const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo: await req.text() });
+      const eventos = await proveedor.procesarNotificacion({ cabeceras, query: Object.fromEntries(url.searchParams), cuerpo });
       await app.cobro.aplicar(proveedor.id, eventos);
       return json({ ok: true });
     },

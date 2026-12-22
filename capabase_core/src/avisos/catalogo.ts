@@ -35,7 +35,7 @@ const entrada = (evento: EventoAviso, reglas: Pick<EntradaCatalogo, "destinatari
   ...TEXTOS_AVISOS[evento],
 });
 
-/** Los 17 eventos, en el orden de la tabla de RF-30 */
+/** Los 17 eventos, en el orden de la tabla de RF-30, y `operador_pago_sin_plan` (#63, respuesta RF-18 · P1) */
 export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   bienvenida: entrada("bienvenida", { destinatarios: "usuario", canales: APP_Y_CORREO, apagable: true }),
   verificar_correo: entrada("verificar_correo", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
@@ -55,4 +55,5 @@ export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   soporte_ingreso: entrada("soporte_ingreso", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: false }),
   // su `false` solo deja constancia de que siempre sale: no está en las preferencias de nadie
   operador_pago_manual: entrada("operador_pago_manual", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
+  operador_pago_sin_plan: entrada("operador_pago_sin_plan", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
 };

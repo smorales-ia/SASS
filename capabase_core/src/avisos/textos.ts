@@ -22,7 +22,7 @@ const CUOTA: TextoAviso = {
   cuerpo: "{empresa} usó {usados} de {limite} trabajos del plan {plan} este mes. Puedes cambiar de plan en {enlace}.",
 };
 
-/** Los 17 eventos de la tabla, en su orden */
+/** Los 17 eventos de la tabla, en su orden, y `operador_pago_sin_plan` (#63) */
 export const TEXTOS_AVISOS = {
   bienvenida: {
     asunto: "Tu cuenta en {producto} está lista",
@@ -86,11 +86,16 @@ export const TEXTOS_AVISOS = {
     asunto: "Pedido de plan con pago manual",
     cuerpo: "{empresa} pidió el plan {plan}. Coordina el pago y regístralo en la consola: {enlace}.",
   },
+  // #63 · respuesta RF-18 · P1: aún no está en la tabla de RF-30 (la fila la agrega una sesión aparte)
+  operador_pago_sin_plan: {
+    asunto: "Pago sin plan asociado",
+    cuerpo: "{empresa} pagó {monto} y el pago no corresponde a ningún plan pedido. Revísalo en la consola: {enlace}.",
+  },
 } satisfies Record<string, TextoAviso>;
 
 /**
  * Correo `alta_operador` (RF-14): el enlace para darse de alta como operador de la plataforma. No es un aviso de una
- * empresa ni pasa por `avisos`, por eso va fuera de `TEXTOS_AVISOS` (que tiene exactamente los 17 eventos de RF-30).
+ * empresa ni pasa por `avisos`, por eso va fuera de `TEXTOS_AVISOS` (que tiene solo eventos de aviso).
  */
 export const TEXTO_ALTA_OPERADOR: TextoAviso = {
   asunto: "Tu acceso a la consola de {producto}",
