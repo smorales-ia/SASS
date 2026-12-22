@@ -11,7 +11,7 @@ import type { Pack } from "../src/types";
 
 const AHORA = "2026-12-10T15:00:00.000Z";
 const DIA = 86_400_000;
-const msg = (n: number | string) => `Llegaste al límite de ${n} trabajos de tu plan este mes. Puedes cambiar de plan o esperar al próximo mes.`;
+const msg = (n: number | string) => `Llegaste al límite de ${n} documentos de tu plan este mes. Puedes cambiar de plan o esperar al próximo mes.`;
 const msgMiembros = (n: number) => `Tu plan permite ${n} personas. Cambia de plan o quita a alguien para invitar.`;
 
 const pack: Pack = {

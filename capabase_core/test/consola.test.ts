@@ -56,6 +56,10 @@ async function construir(store: Store) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "consola-"));
   dirs.push(dir);
   const correo = { proveedor: "consola" as const, enviar: vi.fn(async () => undefined) } as unknown as Correo;
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  if (!(await store.collection<any>("planes").find()).length)
+    for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+      await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const app = new Capabase({ pack, dataDir: dir, store: store as MemoryStore, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo });
   await app.whenReady();
   return { app, h: createHandlers(app) };

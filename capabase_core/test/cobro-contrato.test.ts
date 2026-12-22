@@ -53,7 +53,9 @@ const EMPRESA = { id: "org_arnes", name: "Empresa Prueba", packId: "demo", setti
 const PLAN: Plan = { id: "inicial", nombre: "Inicial", descripcion: "", precioMensual: "49000", limites: { trabajosMes: 30, miembros: 3 }, visible: true, orden: 1 };
 const SUSCRIPCION: Suscripcion = { id: "sus_org_arnes", orgId: "org_arnes", planId: "inicial", estado: "prueba", pruebaHasta: "2026-12-30T00:00:00.000Z", periodoInicio: "2026-12-01T12:00:00.000Z", periodoFin: "2026-12-30T00:00:00.000Z" };
 
-type Defecto = undefined | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q";
+type Defecto = undefined | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s";
+/** RF-57: el plan del arnés vale 49000 neto; con el 19 % por omisión, el total que se pide es este */
+const TOTAL = "58310";
 
 const SUS_EXTERNA = "sus-ensayo-1";
 /** La parte de la URL del intento que la empresa abandonó sin pagar (#63 RF-24) */
@@ -65,8 +67,8 @@ const json = (x: unknown) => new Response(JSON.stringify(x), { status: 200, head
 
 /** El adaptador de prueba; `defecto` le quita una sola cosa (a…h, ver C24) */
 function adaptadorEnsayo(defecto: Defecto): ProveedorCobro {
-  const pedir = async (metodo: string, url: string): Promise<any> => {
-    const r = await globalThis.fetch(url, { method: metodo });
+  const pedir = async (metodo: string, url: string, monto?: string): Promise<any> => {
+    const r = await globalThis.fetch(url, { method: metodo, ...(monto === undefined ? {} : { body: JSON.stringify({ monto }) }) });
     if (!r.ok) throw new Error(`Proveedor respondió ${r.status}`);
     return r.json();
   };
@@ -77,11 +79,11 @@ function adaptadorEnsayo(defecto: Defecto): ProveedorCobro {
     id: "ensayo",
     async iniciar() {
       if (defecto === "a") return { tipo: "instrucciones", texto: "x" };
-      const j = await pedir("POST", `${BASE}/preferencias`);
+      const j = await pedir("POST", `${BASE}/preferencias`, defecto === "r" ? "49000" : TOTAL);
       return { tipo: "redirigir", url: j.url, ...(defecto === "i" ? {} : { idExterno: SUS_EXTERNA }) };
     },
     async cambiarPlan(sub: Suscripcion) {
-      await pedir("PUT", `${BASE}/suscripciones/${defecto === "n" ? ABANDONADO : sub.id}`);
+      await pedir("PUT", `${BASE}/suscripciones/${defecto === "n" ? ABANDONADO : sub.id}`, defecto === "s" ? "49000" : TOTAL);
       if (defecto === "o") await pedir("PUT", `${BASE}/suscripciones/${ABANDONADO}`);
     },
     async cancelar(sub: Suscripcion) {
@@ -114,7 +116,7 @@ function adaptadorEnsayo(defecto: Defecto): ProveedorCobro {
 
 /** El arnés completo (síncrono: el motor del aplicador se crea la primera vez que se aplica) */
 function armarArnes(defecto?: Defecto) {
-  const peticiones: Array<{ metodo: string; url: string }> = [];
+  const peticiones: Array<{ metodo: string; url: string; monto?: string }> = [];
   const pagos: Record<string, Reg> = {
     "pago-ok-1": { id: "pago-ok-1", estado: "approved", monto: "49000" },
     "pago-no-1": { id: "pago-no-1", estado: "rejected", monto: "49000" },
@@ -124,7 +126,8 @@ function armarArnes(defecto?: Defecto) {
   const simulador = async (entrada: unknown, init?: RequestInit): Promise<Response> => {
     const url = String(entrada);
     const metodo = (init?.method ?? "GET").toUpperCase();
-    peticiones.push({ metodo, url });
+    const monto = typeof init?.body === "string" ? (JSON.parse(init.body) as { monto?: string }).monto : undefined;
+    peticiones.push({ metodo, url, ...(monto === undefined ? {} : { monto }) });
     if (metodo === "GET" && url.startsWith(`${BASE}/pagos/`)) {
       const p = pagos[url.slice(`${BASE}/pagos/`.length)];
       return p ? json(completo(p)) : new Response("{}", { status: 404 });
@@ -140,6 +143,9 @@ function armarArnes(defecto?: Defecto) {
     (mundo ??= (async () => {
       const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cobro-contrato-"));
       const store = new MemoryStore();
+      // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+      for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+        await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
       const correo = { proveedor: "brevo", enviar: async () => undefined } as unknown as Correo;
       const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo, cobro: adaptador } as never);
       await app.whenReady();
@@ -259,6 +265,17 @@ describe("RF-18 · batería de contrato", () => {
       expect(fallas.map((f) => f[0]), defecto).toEqual([NOMBRES[4]]);
       expect(fallas[0][1], defecto).toContain("intento abandonado");
     }
+  });
+
+  it("RF-57 · C12 · la batería exige el total con IVA", async () => {
+    // gemelo de presencia: el adaptador que pide 58310 pasa todo
+    expect(await rechazados(undefined)).toEqual([]);
+    for (const [defecto, nombre] of [["r", NOMBRES[0]], ["s", NOMBRES[4]]] as Array<[Defecto, string]>) {
+      const fallas = await rechazados(defecto);
+      expect(fallas.map((f) => f[0]), defecto).toEqual([nombre]);
+      expect(fallas[0][1], defecto).toContain("total con IVA");
+    }
+    expect(casosContrato(armarArnes()).map((c) => c.nombre)).toEqual(NOMBRES);
   });
 
   it("C25 · la batería no entra al código de producción", async () => {

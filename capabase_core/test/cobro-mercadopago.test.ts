@@ -33,7 +33,7 @@ import { hashPassword } from "../src/auth/auth";
 import { HttpError } from "../src/util/misc";
 import type { Org, Pack, Plan, Suscripcion } from "../src/types";
 import { cobroFromEnv, type EventoCobro, type NotificacionCobro, type ProveedorCobro } from "../src/cobro/proveedor";
-import { probarContrato } from "../src/cobro/contrato.test-kit";
+import { casosContrato, probarContrato } from "../src/cobro/contrato.test-kit";
 import { cobroManual } from "../src/cobro/manual";
 import { entrarComoOperador } from "./ayudantes/operador";
 
@@ -217,6 +217,9 @@ async function mundo(o: { estado?: Suscripcion["estado"]; suspendidaPor?: string
   const enviar = vi.fn(async (_m: unknown) => undefined);
   const correo = { proveedor: "brevo", enviar } as unknown as Correo;
   const store = new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+    await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo } as never);
   await app.whenReady();
   const planes = store.collection<Ent>("planes");
@@ -302,7 +305,7 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
       reason: "Producto Prueba · plan Profesional",
       external_reference: "org_prueba",
       payer_email: "facturas@ejemplo.test",
-      auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: 29900, currency_id: "CLP" },
+      auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: 35581, currency_id: "CLP" }, // RF-57: 29900 + IVA
       back_url: "https://app.ejemplo.test/api/cobro/mercadopago/vuelta",
       status: "pending",
     });
@@ -637,7 +640,7 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
     const puts = sim.llamadas.filter((l) => l.metodo === "PUT");
     expect(puts).toHaveLength(3);
     expect(puts.map((l) => l.url)).toEqual([U("/preapproval/pre-1"), U("/preapproval/pre-1"), U("/preapproval/pre-1")]);
-    expect(puts.map((l) => l.cuerpo)).toEqual([{ auto_recurring: { transaction_amount: 49900, currency_id: "CLP" } }, { status: "paused" }, { status: "authorized" }]);
+    expect(puts.map((l) => l.cuerpo)).toEqual([{ auto_recurring: { transaction_amount: 59381, currency_id: "CLP" } }, { status: "paused" }, { status: "authorized" }]);
     // cada PUT va precedido de un GET a la búsqueda
     expect(sim.llamadas.map((l) => `${l.metodo} ${l.url}`)).toEqual([
       `GET ${urlBusquedaSus("org_prueba")}`, `PUT ${U("/preapproval/pre-1")}`,
@@ -791,7 +794,7 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
     await exigirRedirige(await subscribe(w, "profesional"));
     expect(hechas(sim.llamadas)).toEqual([POST_PRE]);
     const sub = await subDe(w);
-    expect(sub.intentos).toEqual([{ suscripcionExterna: "pre-B", planId: "profesional", monto: "29900", proveedor: "mercadopago", creado: "2026-12-05T15:00:00.000Z" }]);
+    expect(sub.intentos).toEqual([{ suscripcionExterna: "pre-B", planId: "profesional", monto: "35581", proveedor: "mercadopago", creado: "2026-12-05T15:00:00.000Z" }]);
     expect(sub.planProximo).toBe("profesional");
     expect(sub.suscripcionExterna).toBeUndefined();
   });
@@ -1018,7 +1021,7 @@ describe("#63 RF-24 · cambiar, cancelar y reanudar sobre la suscripción pagada
     await a.cancelar(PAGADA);
     await a.reanudar(PAGADA);
     expect(puts(sim.llamadas).map((l) => l.url)).toEqual([PRE_PAGADA, PRE_PAGADA, PRE_PAGADA]);
-    expect(puts(sim.llamadas).map((l) => l.cuerpo)).toEqual([{ auto_recurring: { transaction_amount: 49900, currency_id: "CLP" } }, { status: "paused" }, { status: "authorized" }]);
+    expect(puts(sim.llamadas).map((l) => l.cuerpo)).toEqual([{ auto_recurring: { transaction_amount: 59381, currency_id: "CLP" } }, { status: "paused" }, { status: "authorized" }]);
     sinBusquedaNiIntento(sim.llamadas);
   });
 
@@ -1083,13 +1086,16 @@ function adaptadorDiferido(): ProveedorCobro {
   };
 }
 
-function armarArnes() {
-  const peticiones: Array<{ metodo: string; url: string }> = [];
+function armarArnes(montos: Array<[string, unknown]> = []) {
+  const peticiones: Array<{ metodo: string; url: string; monto?: string }> = [];
   const adapter = adaptadorDiferido();
   const simulador = async (entrada: unknown, init: RequestInit = {}): Promise<Response> => {
     const url = String(entrada);
     const metodo = (init.method ?? "GET").toUpperCase();
-    peticiones.push({ metodo, url });
+    // RF-57: el monto que se pide viaja en `auto_recurring.transaction_amount`
+    const pedido = typeof init.body === "string" ? JSON.parse(init.body).auto_recurring?.transaction_amount : undefined;
+    peticiones.push({ metodo, url, ...(pedido === undefined ? {} : { monto: String(pedido) }) });
+    if (pedido !== undefined) montos.push([`${metodo} ${url}`, pedido]);
     const t = await tabla();
     const rutas: Record<string, Ruta> = {
       [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201),
@@ -1115,6 +1121,9 @@ function armarArnes() {
       const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cobro-mp-kit-"));
       dirs.push(dir);
       const store = new MemoryStore();
+      // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+      for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+        await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
       const correo = { proveedor: "brevo", enviar: async () => undefined } as unknown as Correo;
       const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo, cobro: adapter } as never);
       await app.whenReady();
@@ -1153,3 +1162,17 @@ function armarArnes() {
 }
 
 probarContrato("mercadopago", armarArnes());
+
+describe("RF-57 · precio e IVA en Mercado Pago", () => {
+  it("RF-57 · C13 · Mercado Pago pasa la batería con el total", async () => {
+    const montos: Array<[string, unknown]> = [];
+    const casos = casosContrato(armarArnes(montos));
+    expect(casos).toHaveLength(6);
+    for (const c of casos) await expect(c.correr(), c.nombre).resolves.not.toThrow();
+    // 29900 neto + 19 % = 35581, al contratar y al cambiar de plan
+    expect(montos).toEqual([
+      [`POST ${U("/preapproval")}`, 35581],
+      [`PUT ${U("/preapproval/pre-1")}`, 35581],
+    ]);
+  });
+});

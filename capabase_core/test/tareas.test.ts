@@ -109,6 +109,10 @@ async function crear(reloj: string = RELOJ_CUERPOS, store: MemoryStore = new Mem
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "tareas-"));
   dirs.push(dir);
   const correo = { proveedor: "consola", enviar: async () => undefined } as unknown as Correo;
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  if (!(await store.collection<any>("planes").find()).length)
+    for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+      await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo, demo: false } as never);
   await app.whenReady();
   return { app, h: createHandlers(app), store };
@@ -457,7 +461,7 @@ describe("RF-28 · cuerpos", () => {
     for (const a of c80) {
       expect(a.uid).toBe(A.uid);
       expect(a.asunto).toBe("Usaste el 80 % de tu plan este mes");
-      expect(a.cuerpo).toBe("Empresa Prueba usó 24 de 30 trabajos del plan Inicial este mes. Puedes cambiar de plan en https://app.prueba.test/configuracion/plan.");
+      expect(a.cuerpo).toBe("Empresa Prueba usó 24 de 30 documentos del plan Inicial este mes. Puedes cambiar de plan en https://app.prueba.test/configuracion/plan.");
     }
     expect(await cuota("cuota_100")).toHaveLength(0);
     await correrApp(w, new Date("2026-11-17T15:00:00.000Z"));
@@ -470,7 +474,7 @@ describe("RF-28 · cuerpos", () => {
     for (const a of c100) {
       expect(a.uid).toBe(A.uid);
       expect(a.asunto).toBe("Usaste el 100 % de tu plan este mes");
-      expect(a.cuerpo).toContain("usó 30 de 30 trabajos");
+      expect(a.cuerpo).toContain("usó 30 de 30 documentos");
     }
     expect(await cuota("cuota_80")).toHaveLength(2);
   });

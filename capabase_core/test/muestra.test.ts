@@ -20,7 +20,7 @@ const TERMINO = '{"error":"Tu sesión terminó. Vuelve a entrar."}';
 const SIN_MUESTRAS = '{"error":"Este producto no tiene documentos de muestra"}';
 const GENERICO = '{"error":"Algo no salió bien. Inténtalo de nuevo en unos segundos."}';
 const SUSPENDIDA = "Tu cuenta está suspendida: puedes ver y exportar tus datos. Para seguir generando documentos, activa un plan.";
-const LIMITE = "Llegaste al límite de 1 trabajos de tu plan este mes. Puedes cambiar de plan o esperar al próximo mes.";
+const LIMITE = "Llegaste al límite de 1 documentos de tu plan este mes. Puedes cambiar de plan o esperar al próximo mes.";
 const SIN_ROL = "Tu rol no permite esta acción";
 
 const dirs: string[] = [];

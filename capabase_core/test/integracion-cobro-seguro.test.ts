@@ -203,12 +203,16 @@ async function crearMundo(): Promise<Mundo> {
     templates: [{ id: "t", name: "T", description: "", category: "", mode: "dynamic", review: "optional" }],
   } as unknown as Pack;
   const store = new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+    await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const correo = { proveedor: "brevo", enviar: vi.fn(async (m: Msg) => void correos.push({ para: m.para, asunto: m.asunto, texto: m.texto, html: m.html })) } as unknown as Correo;
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo } as never);
   await app.whenReady();
   const planes = store.collection<Ent>("planes");
   await planes.update("inicial", (x) => void (x.precioMensual = "19900"));
   await planes.update("profesional", (x) => void (x.precioMensual = "29900"));
+  // RF-57: los precios son netos; lo que se pide, se paga y se anota es el total con 19 % (19900 → 23681 · 29900 → 35581)
   const h = createHandlers(app);
   const res = await llamar(h, "POST", "auth/register", { body: { orgName: "Empresa Prueba", name: "Ana", email: "ana@prueba.test", password: "secreta123" } });
   expect(res.status).toBe(201);
@@ -269,7 +273,7 @@ async function hastaSegundoEnlace(w: Mundo) {
 async function base(w: Mundo) {
   await hastaSegundoEnlace(w);
   vi.setSystemTime(Date.parse(T1));
-  registrarCuota("PAGO-2", "pre-2", 29900, "approved", T1);
+  registrarCuota("PAGO-2", "pre-2", 35581, "approved", T1);
   expect((await notificar(w, "PAGO-2")).status).toBe(200);
 }
 /** C2: cancelar, reanudar y la devolución de `PAGO-2` */
@@ -280,7 +284,7 @@ async function cancelarReanudarDevolver(w: Mundo) {
   const alta = await llamar(w.h, "POST", "account/resume", { cookie: await sesion(w, "ana") });
   const antes = [...llamadas];
   vi.setSystemTime(Date.parse("2026-12-10T12:00:00.000Z"));
-  registrarCuota("PAGO-2", "pre-2", 29900, "refunded", T1);
+  registrarCuota("PAGO-2", "pre-2", 35581, "refunded", T1);
   const aviso = await notificar(w, "PAGO-2");
   return { baja, alta, antes, aviso };
 }
@@ -339,7 +343,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(llamadas[2].cuerpo).toEqual({ status: "canceled" });
 
     vi.setSystemTime(Date.parse(T1));
-    registrarCuota("PAGO-2", "pre-2", 29900, "approved", T1);
+    registrarCuota("PAGO-2", "pre-2", 35581, "approved", T1);
     expect((await notificar(w, "PAGO-2")).status).toBe(200);
     const sub = await subDe(w);
     expect(sub).toMatchObject({ estado: "activa", planId: "profesional", suscripcionExterna: "pre-2", periodoInicio: "2026-12-05T15:00:00.000Z", periodoFin: "2027-01-05T15:00:00.000Z" });
@@ -351,7 +355,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(intentoDe(sub, "pre-2")!.anulado).toBeUndefined();
     const cobros = await cobrosDe(w);
     expect(cobros).toHaveLength(1);
-    expect(cobros[0]).toMatchObject({ estado: "pagado", monto: "29900", idExterno: "PAGO-2" });
+    expect(cobros[0]).toMatchObject({ estado: "pagado", monto: "35581", idExterno: "PAGO-2" });
 
     const avisos = await avisosDe(w);
     expect(preapprovals.get("pre-1")).toBe("cancelled");
@@ -394,7 +398,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     simularTemporizadores();
     const w = await crearMundo();
     await base(w);
-    registrarCuota("PAGO-0", "pre-2", 29900, "rejected", "2026-12-02T15:00:00Z");
+    registrarCuota("PAGO-0", "pre-2", 35581, "rejected", "2026-12-02T15:00:00Z");
     await revision(w, "2026-12-06T16:00:00.000Z");
     expect(await w.store.collection<Ent>("tareas_corridas").get("cobros:2026-12-06")).toBeDefined();
     expect(await idsEventos(w)).toContain("mercadopago:PAGO-0:rechazado");
@@ -411,7 +415,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     const w = await crearMundo();
     await base(w);
     vi.setSystemTime(Date.parse("2027-01-05T16:00:00.000Z"));
-    registrarCuota("PAGO-3", "pre-2", 29900, "rejected", "2027-01-05T16:00:00Z");
+    registrarCuota("PAGO-3", "pre-2", 35581, "rejected", "2027-01-05T16:00:00Z");
     expect((await notificar(w, "PAGO-3")).status).toBe(200);
     expect((await subDe(w)).estado).toBe("pago_pendiente");
 
@@ -421,7 +425,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(suspendida).toHaveLength(2);
     for (const a of suspendida) expect(a.cuerpo).toContain("quedó suspendida (falta de pago)");
 
-    registrarCuota("PAGO-4", "pre-2", 29900, "approved", "2027-01-16T10:00:00Z");
+    registrarCuota("PAGO-4", "pre-2", 35581, "approved", "2027-01-16T10:00:00Z");
     await revision(w, "2027-01-16T16:00:00.000Z");
     expect(await w.store.collection<Ent>("tareas_corridas").get("cobros:2027-01-16")).toBeDefined();
     expect(await idsEventos(w)).toContain("mercadopago:PAGO-4");
@@ -448,7 +452,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(intentoDe(sub, "pre-2")).toMatchObject({ anulado: true, pagado: true });
     const nuevo = intentoDe(sub, "pre-3")!;
     expect(nuevo).toMatchObject({ planId: "inicial", proveedor: "mercadopago" });
-    expect(equalDecimals(nuevo.monto, "19900")).toBe(true);
+    expect(equalDecimals(nuevo.monto, "23681")).toBe(true);
     expect(nuevo.anulado).toBeUndefined();
 
     const avisos = await avisosDe(w);
@@ -468,7 +472,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     const antes = new Set((await avisosDe(w)).map((a) => a.id));
 
     vi.setSystemTime(Date.parse("2027-01-10T12:00:00.000Z"));
-    registrarCuota("PAGO-5", "pre-3", 19900, "approved", "2027-01-10T12:00:00Z");
+    registrarCuota("PAGO-5", "pre-3", 23681, "approved", "2027-01-10T12:00:00Z");
     expect((await notificar(w, "PAGO-5")).status).toBe(200);
     const sub = await subDe(w);
     expect(sub).toMatchObject({ estado: "activa", planId: "inicial", suscripcionExterna: "pre-3", periodoInicio: "2027-01-10T12:00:00.000Z" });
@@ -479,7 +483,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(nuevos.filter((a) => a.evento === "cuenta_reactivada")).toHaveLength(2);
     const recibidos = nuevos.filter((a) => a.evento === "pago_recibido");
     expect(recibidos).toHaveLength(2);
-    for (const a of recibidos) expect(a.cuerpo).toBe("Recibimos el pago de $19.900 por el plan Inicial de Empresa Prueba, período enero de 2027. Gracias.");
+    for (const a of recibidos) expect(a.cuerpo).toBe("Recibimos el pago de $23.681 por el plan Inicial de Empresa Prueba, período enero de 2027. Gracias.");
 
     llamadas = [];
     const baja = await cancelar(w);
@@ -509,7 +513,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     const w = await crearMundo();
     await hastaSegundoEnlace(w);
     vi.setSystemTime(Date.parse(T1));
-    registrarCuota("PAGO-1", "pre-1", 19900, "approved", T1);
+    registrarCuota("PAGO-1", "pre-1", 23681, "approved", T1);
     expect((await notificar(w, "PAGO-1")).status).toBe(200);
     const sub = await subDe(w);
     expect(sub).toMatchObject({ estado: "activa", planId: "inicial", suscripcionExterna: "pre-1" });
@@ -519,7 +523,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(intentoDe(sub, "pre-2")!.pagado).toBeUndefined();
     const recibidos = await avisosDe(w, "pago_recibido");
     expect(recibidos).toHaveLength(2);
-    for (const a of recibidos) expect(a.cuerpo).toBe("Recibimos el pago de $19.900 por el plan Inicial de Empresa Prueba, período diciembre de 2026. Gracias.");
+    for (const a of recibidos) expect(a.cuerpo).toBe("Recibimos el pago de $23.681 por el plan Inicial de Empresa Prueba, período diciembre de 2026. Gracias.");
   });
 
   it("C9 · la cancelación del cliente en Mercado Pago cierra la cuenta al fin del período", async () => {
@@ -551,13 +555,13 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect((await cancelarReanudarDevolver(w)).aviso.status).toBe(200);
     const recibido = correosA("ana@prueba.test", "Recibimos tu pago");
     expect(recibido).toHaveLength(1);
-    expect(recibido[0].texto).toContain("Recibimos el pago de $29.900 por el plan Profesional de Empresa Prueba, período diciembre de 2026. Gracias.");
+    expect(recibido[0].texto).toContain("Recibimos el pago de $35.581 por el plan Profesional de Empresa Prueba, período diciembre de 2026. Gracias.");
     const fallido = correosA("ana@prueba.test", "No pudimos cobrar tu plan");
     expect(fallido).toHaveLength(1);
     expect(fallido[0].texto).toContain("No pudimos cobrar el plan Profesional de Empresa Prueba: el pago fue devuelto o desconocido.");
     const operador = correosA("operador@prueba.test", "Pago devuelto");
     expect(operador).toHaveLength(1);
-    expect(operador[0].texto).toContain(`El pago de $29.900 de Empresa Prueba fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: ${APP}/plataforma.`);
+    expect(operador[0].texto).toContain(`El pago de $35.581 de Empresa Prueba fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: ${APP}/plataforma.`);
     for (const m of correos) expect(`${m.asunto}\n${m.texto}\n${m.html}`).not.toContain("plan Inicial");
     expect(correos.filter((m) => m.para === "beto@prueba.test" || m.para === "lia@prueba.test")).toEqual([]);
     expect(llamadas.length).toBeGreaterThan(0);
@@ -569,18 +573,18 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     await hastaSegundoEnlace(w);
     vi.setSystemTime(Date.parse(T1));
     const copia = await subDe(w);
-    registrarCuota("PAGO-9", "pre-1", 29900, "approved", T1);
+    registrarCuota("PAGO-9", "pre-1", 35581, "approved", T1);
     expect((await notificar(w, "PAGO-9")).status).toBe(200);
     expect(await subDe(w)).toEqual(copia);
     expect(copia.estado).toBe("prueba");
     const cobros = await cobrosDe(w);
     expect(cobros).toHaveLength(1);
-    expect(cobros[0]).toMatchObject({ estado: "pagado", monto: "29900", idExterno: "PAGO-9" });
+    expect(cobros[0]).toMatchObject({ estado: "pagado", monto: "35581", idExterno: "PAGO-9" });
     expect(await idsEventos(w)).toContain("mercadopago:PAGO-9");
     expect(await avisosDe(w, "pago_recibido")).toHaveLength(0);
     const operador = correosA("operador@prueba.test", "Pago sin plan asociado");
     expect(operador).toHaveLength(1);
-    expect(operador[0].texto).toContain(`Empresa Prueba pagó $29.900 y el pago no corresponde a ningún plan pedido. Revísalo en la consola: ${APP}/plataforma.`);
+    expect(operador[0].texto).toContain(`Empresa Prueba pagó $35.581 y el pago no corresponde a ningún plan pedido. Revísalo en la consola: ${APP}/plataforma.`);
     expect(correos.filter((m) => m.asunto === "Recibimos tu pago")).toEqual([]);
   });
 

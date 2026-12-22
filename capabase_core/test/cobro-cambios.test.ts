@@ -140,6 +140,9 @@ async function mundo(o: { mp?: boolean } = {}): Promise<Mundo> {
   dirs.push(dir);
   const correo = { proveedor: "consola", enviar: async () => undefined } as unknown as Correo;
   const store = new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+    await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo } as never);
   await app.whenReady();
   const planes = store.collection<Ent>("planes");
@@ -292,7 +295,7 @@ describe("RF-24 · cambiar, cancelar y reanudar", () => {
     expect(p).toHaveLength(1);
     expect(p[0].url).toBe(PRE);
     expect(p[0].headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
-    expect(Number(p[0].cuerpo.auto_recurring.transaction_amount)).toBe(29000);
+    expect(Number(p[0].cuerpo.auto_recurring.transaction_amount)).toBe(34510); // RF-57: 29000 + IVA
     expect(await subDe(w, w.A.oid)).toMatchObject({ planProximo: "inicial", planId: "profesional" });
   });
 
@@ -510,7 +513,7 @@ describe("RF-24 · cambiar, cancelar y reanudar", () => {
         if (ruta.startsWith("/preapproval/search")) return json({ results: o.busqueda.map(([id, s]) => pre(id, s)) });
         const cuota = /^\/authorized_payments\/(cuota-[0-9]+)$/.exec(ruta)?.[1];
         if (cuota) {
-          return json({ id: cuota, preapproval_id: o.cuotas?.[cuota], status: "processed", transaction_amount: 29000, debit_date: T, payment: { id: 1, status: "approved" } });
+          return json({ id: cuota, preapproval_id: o.cuotas?.[cuota], status: "processed", transaction_amount: 34510, debit_date: T, payment: { id: 1, status: "approved" } });
         }
         const id = /^\/preapproval\/([^/?]+)$/.exec(ruta)?.[1];
         if (id) return json(pre(id, estados.get(id) ?? "authorized"));

@@ -29,6 +29,8 @@ const V = {
   porcentaje: "80",
   usados: "24",
   limite: "30",
+  // RF-56: la unidad del cupo llega como variable (`pack.branding.jobNoun.plural`)
+  unidad: "operaciones",
   trabajo: "Trabajo Prueba",
   operador: "Operador Prueba",
 };
@@ -60,7 +62,7 @@ const EVENTOS = [
 
 const CUOTA = {
   asunto: "Usaste el 80 % de tu plan este mes",
-  cuerpo: "Empresa Prueba usó 24 de 30 trabajos del plan Profesional este mes. Puedes cambiar de plan en https://app.prueba.test/x.",
+  cuerpo: "Empresa Prueba usó 24 de 30 operaciones del plan Profesional este mes. Puedes cambiar de plan en https://app.prueba.test/x.",
 };
 const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
   bienvenida: {

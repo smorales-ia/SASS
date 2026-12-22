@@ -470,7 +470,8 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
   });
 
   it("C9 · el límite de miembros cuenta invitaciones pendientes y anuladas", async () => {
-    const m = await mundo("inicial");
+    // RF-56: `estudio` es el plan de la semilla con los mismos límites que medía este caso (30 y 3)
+    const m = await mundo("estudio");
     const o = await base(m);
     await m.esperar(2);
     m.paso();
