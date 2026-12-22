@@ -1,0 +1,24 @@
+{
+  "id": "64",
+  "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
+  "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-22T15:55:52.029Z",
+      "sesion": "cse_012gisQMN1qfd4xKjuf9pJfv"
+    }
+  ],
+  "tanda": {
+    "fase": "specs",
+    "rfs": [],
+    "bloque_actual": 1,
+    "bloques": []
+  }
+}
