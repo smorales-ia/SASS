@@ -5,16 +5,16 @@
     {
       "severidad": "media",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1035,
-      "detalle": "La guarda nueva de readAll (no mandar a la lectura con IA un archivo cuyos bytes no calzan con la extensión) no tiene prueba en capabase_core/test/. Si se borra o se invierte, la suite sigue verde y vuelve la regresión de la vuelta 1 (se pierde la lectura con IA de toda la operación). Falta lo que pide reglas-proyecto (cambio del núcleo con prueba) y FA-06 (toda regresión conocida deja un test). La prueba de humo de 03-construccion.md quedó fuera del repo.",
-      "sugerencia": "La agrega probador-rojo, con un commit test(fabrica-saas-documental): …, en capabase_core/test/archivos-servidos.test.ts (ya está en §4 de la spec, no rompe CE1; el constructor no lo toca, está en el candado). Caso: mundo() acepta un gateway opcional; usar un doble { provider: \"doble\", configured: true, chat } que guarde los mensajes y devuelva '{\"fields\":{}}'; addFiles de falsa.jpg (bytes PNG) y real.jpg (FIRMA_JPG); process. Afirmar que el mensaje de usuario trae exactamente un image_url y empieza por data:image/jpeg;base64, que falsa.jpg queda readStatus \"ilegible\" con el literal y que real.jpg queda \"leido\"."
+      "linea": 1037,
+      "detalle": "Ya descartado por el aprobador en la vuelta 2 y sin cambios en la 3: el literal «No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.» está escrito aquí y en capabase_core/src/readers/index.ts:54. Se lista porque sigue en el código y la escala lo pone en media; la razón del descarte sigue valiendo (readers/index.ts está fuera de §4, CE1).",
+      "sugerencia": "El constructor no cambia nada. El aprobador puede repetir el descarte en 06-aprobacion.json y dejarlo como pendiente de una tarea aparte: exportar ARCHIVO_ILEGIBLE desde readers/index.ts y usarlo en los dos lugares."
     },
     {
-      "severidad": "media",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1037,
-      "detalle": "El mensaje «No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.» queda escrito dos veces (aquí y en capabase_core/src/readers/index.ts:54). Son dos fuentes de un mismo rótulo que pueden divergir. Está declarado como desvío en 03-construccion.md porque el pendiente de la vuelta 1 pidió no tocar readers/index.ts (fuera de §4).",
-      "sugerencia": "Unificarlo exige readers/index.ts: export const ARCHIVO_ILEGIBLE = \"…\" allí, usarla en la línea 54 e importarla en capabase.ts, sumando ese archivo a §4 de la spec. Si el aprobador mantiene CE1, va a descartes como fuera de alcance y queda como pendiente para una tarea aparte; el constructor no cambia nada."
+      "severidad": "baja",
+      "archivo": "capabase_core/test/archivos-servidos.test.ts",
+      "linea": 5,
+      "detalle": "La cabecera dice que C12 y C13 se miden con comandos, pero desde la vuelta 3 este archivo trae el caso «C13 · una imagen cuyos bytes no calzan…».",
+      "sugerencia": "Solo probador-rojo (candado): «C12 y C13 se miden además con comandos; el caso C13 de aquí cubre la guarda de readAll». Opcional, no justifica otra vuelta."
     },
     {
       "severidad": "baja",
@@ -27,7 +27,7 @@
       "severidad": "baja",
       "archivo": "capabase_core/src/util/file-type.ts",
       "linea": 50,
-      "detalle": "Sigue de la vuelta 1: extension() es casi igual a extensionOf de readers/index.ts:19; solo difiere en un nombre sin punto.",
+      "detalle": "Sigue de la vuelta 1: extension() es casi igual a extensionOf de capabase_core/src/readers/index.ts:19; solo difiere en un nombre sin punto.",
       "sugerencia": "Reutilizar extensionOf con la guarda name.includes(\".\"), o dejar un comentario que diga por qué difiere."
     },
     {
