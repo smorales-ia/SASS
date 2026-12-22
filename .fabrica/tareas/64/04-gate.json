@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "d032f2672502833c018806ce85968d4a4ebdaba0",
+  "sha": "4cd971114341a513fbc85108f088bad8b10323aa",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico y capausuario_nicho_juridico (exit 0)" },
-    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en 4 de 5 proyectos del workspace; sin avisos reportados (exit 0)" },
-    { "nombre": "test", "ok": true, "resumen": "capabase_core 825/825 (67 archivos); capa_estructura_sass 206/206 (39); generico 13/13 (5); juridico 18/18 (exit 0, TZ=UTC)" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail (exit 0)" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195) (exit 0)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos (exit 0)" },
-    { "nombre": "build", "ok": true, "resumen": "build de generico y juridico con rutas generadas, sin errores (exit 0)" }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: tsc --noEmit sin errores en los 4 proyectos del workspace (exit 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: eslint sin errores en generico y juridico (exit 0)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 825/825 (67 archivos); capa_estructura_sass 206/206 (39); generico 13/13 (5); juridico 18/18 (8) (exit 0)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test .claude/hooks/*.check.mjs scripts/fabrica/*.check.mjs: 1049 tests, 1022 pass, 0 fail (exit 0)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES (0); AVISOS (195), no cuentan (exit 0)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check y --refs: 126 archivos revisados · 0 errores · 0 avisos (exit 0)" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: capausuario_nicho_generico y capausuario_nicho_juridico compilan, rutas generadas (exit 0)" }
   ],
-  "fecha": "2026-12-22T17:28:26Z"
+  "fecha": "2026-12-22T17:45:17Z"
 }
