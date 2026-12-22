@@ -1,27 +1,20 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
-      "linea": 187,
-      "detalle": "Los dos arreglos de la vuelta 2 (esta marca de `cancelarAlFinal` y el orden del lote en `capabase_core/src/cobro/morosidad.ts:153`) quedaron sin prueba en el repo: solo se comprobaron con una prueba temporal fuera de el (03-construccion.md). Si se quita cualquiera de las dos lineas, la suite sigue en verde. La skill `reglas-proyecto` pide prueba del cambio del nucleo en `capabase_core/test/`. El codigo de los dos arreglos esta correcto; falta solo la prueba, que el constructor no puede escribir (candado).",
-      "sugerencia": "[probador-rojo] agregar en `capabase_core/test/cobro-morosidad-cierre.test.ts` (ya esta en la §4) dos casos: (a) cuenta `pago_pendiente` con `suscripcionExterna` y `suscripcionExternaCancelada` = `pre-1`, se aplica `pago_confirmado` de `pre-1` y queda `activa` con `cancelarAlFinal: true`; (b) `sincronizar` devuelve `[devolucion o rechazo con fecha 2026-12-09, pago_confirmado con fecha 2026-12-10]` y la cuenta queda `activa` sin `pago_fallido` ni `operador_pago_devuelto`. Commit `test(...)`; no cambia codigo."
-    },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/morosidad.ts",
       "linea": 153,
-      "detalle": "Con los pagos primero, un rechazo y un pago del mismo dia que llegan sin notificar en el mismo lote terminan en `pago_pendiente` aunque el proveedor liste el rechazo antes (antes terminaba `activa`). El pago queda deduplicado, asi que la tarea `morosidad` podria suspender la cuenta al cumplirse la gracia. Cumple C2 (mismo dia se aplica) y es igual a la notificacion por separado; el constructor ya lo declara en sus desvios. Requiere dos notificaciones perdidas el mismo dia.",
+      "detalle": "Sigue abierto desde la vuelta 2 (descartado por el aprobador): un rechazo y un pago del mismo dia que llegan sin notificar en el mismo lote terminan en `pago_pendiente`, porque los pagos se aplican primero. Cumple RF-23 · C2.",
       "sugerencia": "No cambiar en este bloque. Llevarlo a las preguntas del informe final para `<responsable>`: si un rechazo del mismo dia que un pago aprobado debe abrir la mora."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/plataforma/suscripciones.ts",
       "linea": 101,
-      "detalle": "`reactivar` (operador) deja `activa` sin `cancelarAlFinal` una cuenta cuya suscripcion pagada la pasarela ya informo cancelada (la cancelacion llego con la cuenta suspendida, o el pago de la linea 178 con suspension de operador). La pasarela no vuelve a cobrar y la cuenta queda sin fin. Requiere una accion manual del operador.",
-      "sugerencia": "En el `update` de `reactivar`: `if (x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;`. Puede entrar con INT-1 o en una tarea aparte."
+      "detalle": "Sigue abierto desde la vuelta 2 (descartado por el aprobador): `reactivar` (operador) deja `activa` sin `cancelarAlFinal` una cuenta cuya suscripcion pagada la pasarela ya informo cancelada.",
+      "sugerencia": "Para INT-1 o una tarea aparte, en el `update` de `reactivar`: `if (x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;`."
     }
   ]
 }
