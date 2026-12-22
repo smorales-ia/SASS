@@ -353,6 +353,8 @@ const PUBLICAS_PERMITIDAS = [
   "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
   // segundo factor (RF-51) e ingreso con Google (RF-50)
   "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
+  // contacto (RF-54)
+  "POST contacto",
 ];
 
 const CON_SESION = [

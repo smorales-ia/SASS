@@ -643,6 +643,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
         "GET auth/google",
         "GET auth/google/vuelta",
         "POST auth/google/cuenta",
+        "POST contacto",
       ].sort(),
     );
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(clave);

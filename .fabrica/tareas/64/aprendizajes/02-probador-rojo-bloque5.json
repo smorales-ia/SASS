@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T22:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un import dinámico con la ruta en una variable deja cargar el archivo de pruebas y pasar el typecheck cuando el módulo aún no existe; solo fallan los casos que lo usan",
+      "solucion": "Para módulos que la spec crea, cargarlos dentro de cada caso con import(/* @vite-ignore */ ruta) y un tipo de componente genérico",
+      "firma": "tests/modulo-que-la-spec-crea",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run src/publico/condiciones.test.tsx ; pnpm typecheck (capa_estructura_sass)",
+          "extracto": "C14 y C15 fallan por la navegación que falta y C13 por Cannot find module '/src/rutas/condiciones'; tsc --noEmit termina con exit 0"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

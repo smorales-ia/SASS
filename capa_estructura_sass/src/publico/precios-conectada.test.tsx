@@ -59,7 +59,7 @@ describe("RF-42 · contenedor de precios", () => {
     const marca = screen.getAllByRole("link").find((a) => a.getAttribute("href") === "/" && a.textContent === "Producto Prueba");
     expect(marca).toBeTruthy();
     expect(container.textContent).toContain("Empieza con 14 días de prueba con todas las funciones. No pedimos tarjeta.");
-    expect(screen.getByRole("link", { name: "Contactar por el plan Inicial" }).getAttribute("href")).toBe("mailto:soporte@prueba.test");
+    expect(screen.getByRole("link", { name: "Contactar por el plan Inicial" }).getAttribute("href")).toBe("/contacto");
     expect(mock.pack).toHaveBeenCalledTimes(1);
     expect(mock.plans).toHaveBeenCalledTimes(1);
     expect(mock.trialDays).toHaveBeenCalledTimes(1);
@@ -72,7 +72,7 @@ describe("RF-42 · contenedor de precios", () => {
     const { container } = render(<PaginaPreciosConectada />);
 
     await waitFor(() => expect(container.querySelectorAll("article")).toHaveLength(3));
-    expect(screen.getByRole("link", { name: "Contactar por el plan Inicial" }).getAttribute("href")).toBe("/crear-cuenta");
+    expect(screen.getByRole("link", { name: "Contactar por el plan Inicial" }).getAttribute("href")).toBe("/contacto");
     expect(container.textContent).not.toContain("No pedimos tarjeta");
   });
 

@@ -2,8 +2,8 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -343,6 +343,12 @@
       "resultado": "bloque 5/7 «página de venta, contacto y textos legales»: empieza",
       "fecha": "2026-12-22T21:49:47.671Z",
       "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T21:56:59.892Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
     }
   ],
   "tanda": {
@@ -515,7 +521,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "972604b024ddcdc5758d066fe23f4cc1ce7cdbd3",
         "archivos": [
           "capa_estructura_sass/01-diseno-construccion.md",
           "capa_estructura_sass/src/componentes/plan/dialogo-cambiar-plan.tsx",
@@ -597,9 +603,9 @@
           "RF-55"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
