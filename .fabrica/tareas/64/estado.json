@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 4/7 «operaciones como unidad e IVA»",
-    "desde": "2026-12-22T20:33:33.194Z",
-    "ultima": "2026-12-22T20:33:33.194Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -281,6 +277,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 4/7 «operaciones como unidad e IVA»",
       "fecha": "2026-12-22T20:33:33.194Z",
       "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-22T20:34:39.655Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
     }
   ],
   "tanda": {
