@@ -91,6 +91,7 @@ import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/se
 import { limpiar } from "../tareas/limpieza";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
+import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { displayValue, isFieldActive, normalizeValue } from "./values";
 
@@ -862,7 +863,7 @@ export class Capabase {
     return joinRel(this.orgFolderRoot(job.orgId), rel);
   }
 
-  async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer; mime?: string }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
+  async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
@@ -884,7 +885,7 @@ export class Capabase {
       const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(rel, f.data);
       if (folder) await this.storage.put(joinRel(folder, name), f.data).catch(() => undefined);
-      added.push({ id: fileId, name, size: f.data.length, mime: f.mime || mimeFromName(name), path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
+      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
     }
     const job = await this.patchJob(j, (x) => {
       x.files.push(...added);
@@ -958,7 +959,7 @@ export class Capabase {
       const fileId = newId("fil_");
       const dest = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(dest, data);
-      added.push({ id: fileId, name, size: data.length, mime: mimeFromName(name), path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() });
+      added.push({ id: fileId, name, size: data.length, mime: detectFileType(name, data).mime, path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() });
     }
     return this.patchJob(j, (x) => {
       x.files.push(...added);
@@ -1028,7 +1029,7 @@ export class Capabase {
       if (cached.text.trim()) docs.push({ fileId: f.id, name: f.name, documentType: nf.documentType, text: cached.text, tables: cached.tables });
       if (cached.needsVision && this.gateway.configured && f.size < 15 * 1024 * 1024) {
         const data = await this.storage.get(f.path);
-        vision.push({ name: f.name, mime: f.mime, base64: data.toString("base64") });
+        vision.push({ name: f.name, mime: detectFileType(f.name, data).mime, base64: data.toString("base64") });
       }
     }
     return { docs, vision, files };

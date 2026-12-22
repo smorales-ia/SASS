@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:20:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "seccion": "C14 (conexiones de la CSP)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118, RO-110", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Reutilizar mimeFromName y contentDisposition en vez de duplicarlos dejó el cambio del handler en un solo armado de cabeceras",
+      "firma": "api/respuesta-con-archivo-unica",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45"],
+      "evidencia": [
+        { "comando": "rg -n '\"Content-Disposition\"' capabase_core/src", "extracto": "capabase_core/src/api/handler.ts:169 (una sola línea; antes 5)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '\"Content-Disposition\"' capabase_core/src | wc -l → 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Con TS 5.7+ un parámetro Uint8Array genérico no se acepta como cuerpo de Response: hay que tiparlo Uint8Array<ArrayBuffer>",
+      "firma": "api/uint8array-bodyinit",
+      "alcance": "plataforma:typescript",
+      "sintoma": "TS2345: Uint8Array<ArrayBufferLike> no es asignable a BodyInit",
+      "solucion": "tipar el parámetro como Uint8Array<ArrayBuffer>; new Uint8Array(buffer) ya produce ese tipo",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "src/api/handler.ts(169,23): error TS2345: Argument of type 'string | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit | null | undefined'." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Leer la spec hermana de un bloque posterior (RF-48) antes de fijar la forma de la CSP evitó una firma que el bloque 6 tendría que romper",
+      "firma": "spec/specs-hermanas-tanda",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "extracto": "C14: connect-src con exactamente 'self' y el origen de Sentry; sin conexiones igual a la de RF-46" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

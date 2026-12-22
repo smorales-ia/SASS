@@ -5,6 +5,7 @@
 export type * from "./types";
 export * from "./util/chile";
 export { normalizeText } from "./util/text";
+export { securityHeaders, type SecurityHeader } from "./util/security-headers";
 export { displayValue, isFieldActive, normalizeValue, shiftDecimal } from "./engine/values";
 /**
  * Nombre de la cookie de sesión de un SaaS. Es distinto por pack para que dos SaaS en el mismo dominio

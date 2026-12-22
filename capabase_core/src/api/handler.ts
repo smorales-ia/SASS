@@ -9,6 +9,7 @@
 import type { Capabase } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
 import { HttpError, textoTope } from "../util/misc";
+import { FILE_SECURITY_HEADERS, detectFileType, isInlineMime } from "../util/file-type";
 import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
 import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
@@ -160,6 +161,14 @@ function contentDisposition(fileName: string, inline: boolean) {
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
+/**
+ * Toda respuesta con un archivo se arma aquí (RF-45): tipo, disposición, `nosniff` y la CSP que no ejecuta código.
+ * Una ruta nueva que entregue un archivo pasa por esta función y no puede saltarse esas cabeceras.
+ */
+function conArchivo(cuerpo: Uint8Array<ArrayBuffer> | string, a: { mime: string; fileName: string; inline: boolean }, extra: Record<string, string> = {}) {
+  return new Response(cuerpo, { headers: { "Content-Type": a.mime, "Content-Disposition": contentDisposition(a.fileName, a.inline), ...extra, ...FILE_SECURITY_HEADERS } });
+}
+
 /** Lo que recibe la acción de una ruta: la petición, su URL, los segmentos variables del patrón (`:id` → `p.id`) y la IP */
 interface Peticion {
   req: Request;
@@ -280,7 +289,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET account/payments/:id/invoice": async ({ s, p }) => {
       app.requireRole(s, "admin");
       const f = await facturaDe(app.store, app.storage, s.org.id, p.id);
-      return new Response(new Uint8Array(f.data), { headers: { "Content-Type": "application/pdf", "Content-Disposition": contentDisposition(f.fileName, false), "Cache-Control": "private, no-store" } });
+      return conArchivo(new Uint8Array(f.data), { mime: "application/pdf", fileName: f.fileName, inline: false }, { "Cache-Control": "private, no-store" });
     },
     "GET account/billing-profile": async ({ s }) => json(await app.billingProfile(s)),
     "PUT account/billing-profile": async ({ req, s }) => json(await app.saveBillingProfile(s, await body(req))),
@@ -321,7 +330,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "DELETE team/:id": async ({ s, p }) => (await app.removeMember(s, p.id), json({ ok: true })),
     "GET org/export": async ({ s }) => {
       const ex = await app.exportOrg(s);
-      return new Response(new Uint8Array(ex.data), { headers: { "Content-Type": "application/zip", "Content-Disposition": contentDisposition(ex.fileName, false), "Cache-Control": "private, no-store" } });
+      return conArchivo(new Uint8Array(ex.data), { mime: "application/zip", fileName: ex.fileName, inline: false }, { "Cache-Control": "private, no-store" });
     },
     "DELETE org": async ({ req, s }) => {
       await app.deleteOrg(s, String((await body<{ confirmacion?: string }>(req)).confirmacion ?? ""));
@@ -336,7 +345,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET templates": async ({ s }) => json(await app.listTemplates(s)),
     "GET templates/:id/docx": async ({ s, p }) => {
       const t = await app.templateDocx(s, p.id);
-      return new Response(new Uint8Array(t.data), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Content-Disposition": contentDisposition(t.fileName, false), "X-Template-Custom": String(t.custom) } });
+      return conArchivo(new Uint8Array(t.data), { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fileName: t.fileName, inline: false }, { "X-Template-Custom": String(t.custom) });
     },
     "PUT templates/:id/docx": subirPlantilla,
     "POST templates/:id/docx": subirPlantilla,
@@ -372,15 +381,18 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
         form
           .getAll("files")
           .filter((f): f is File => typeof f !== "string")
-          .map(async (f) => ({ name: f.name, mime: f.type, data: Buffer.from(await f.arrayBuffer()) })),
+          .map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })),
       );
       if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
       return json(await app.addFiles(s, p.id, files));
     },
     "GET jobs/:id/files/:archivo/text": async ({ s, p }) => json(await app.fileText(s, p.id, p.archivo)),
     "GET jobs/:id/files/:archivo": async ({ url, s, p }) => {
+      // el tipo se decide al servir con los bytes guardados, nunca con el registrado (vale para lo ya subido, RF-45)
       const { file, data } = await app.fileContent(s, p.id, p.archivo);
-      return new Response(new Uint8Array(data), { headers: { "Content-Type": file.mime, "Content-Disposition": contentDisposition(file.name, url.searchParams.get("download") !== "1"), "Cache-Control": "private, no-store" } });
+      const tipo = detectFileType(file.name, data);
+      const inline = tipo.inline && url.searchParams.get("download") !== "1";
+      return conArchivo(new Uint8Array(data), { mime: tipo.mime, fileName: file.name, inline }, { "Cache-Control": "private, no-store" });
     },
     "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
     "GET jobs/:id/folder": async ({ s, p }) => json(await app.folderListing(s, p.id)),
@@ -406,9 +418,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");
       const out = await app.renderOutput(s, p.id, p.salida, fmt);
       if (fmt === "blocks") return json(out.data);
-      const inline = url.searchParams.get("download") !== "1";
+      // solo los tipos que RF-45 deja en línea (hoy, el PDF); md, html y docx se descargan
+      const inline = isInlineMime(out.mime) && url.searchParams.get("download") !== "1";
       const payload = typeof out.data === "string" ? out.data : new Uint8Array(out.data as Buffer);
-      return new Response(payload, { headers: { "Content-Type": out.mime, "Content-Disposition": contentDisposition(out.fileName, inline), "Cache-Control": "private, no-store" } });
+      return conArchivo(payload, { mime: out.mime, fileName: out.fileName, inline }, { "Cache-Control": "private, no-store" });
     },
   };
 
