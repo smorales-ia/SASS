@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 228,
+      "detalle": "El comentario «Los cuerpos no esperan `whenReady()`: las diarias corren dentro de `init()`» dejó de ser cierto: este bloque sacó las diarias de `init()` a `runDailyOnStart()`, encadenada en `ready` después de `started`.",
+      "sugerencia": "Reemplazar por: «Los cuerpos no esperan `whenReady()`: las diarias del arranque son parte de esa espera (`runDailyOnStart()`)»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md",
+      "linea": 12,
+      "detalle": "ADR-034 describe las tareas programadas solo como «por un endpoint idempotente»; desde este bloque el propio proceso las revisa además cada hora (CLAUDE.md §Cómo trabajar aquí pide ADR si cambia la arquitectura). El archivo no está en la tabla §4 de la spec, así que no se toca en este bloque.",
+      "sugerencia": "No cambiarlo en este diff (CE1). Anotarlo como pendiente del PR para smorales-ia, junto a los pendientes de la spec §8."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/mercadopago.ts",
+      "linea": 270,
+      "detalle": "Al quitar `fmtDia` y `diaEnSantiago` quedó una línea en blanco sobrante al final del archivo.",
+      "sugerencia": "Borrar la última línea vacía."
+    }
+  ]
+}

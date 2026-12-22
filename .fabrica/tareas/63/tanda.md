@@ -2,13 +2,13 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 1/6 «tareas programadas y salud»
+- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 1/6 «tareas programadas y salud»
 - **Bloques:** 6 · listos 0 · parciales 0 · bloqueados 0 · por hacer 6
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | tareas programadas y salud | RF-28 | sí | revision | — | 1 | — |
+| 1 | tareas programadas y salud | RF-28 | sí | aprobacion | — | 1 | — |
 | 2 | aplicar pagos, contratar y tope de notificación | RF-18, RF-21 | no | spec | — | 0 | — |
 | 3 | morosidad, devoluciones y cancelación | RF-23, RF-24 | no | spec | — | 0 | — |
 | 4 | historial y topes de cuerpo | RF-22 | no | spec | — | 0 | — |

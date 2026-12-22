@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 63,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T05:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "§3, §4, §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Desvíos, Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Railway, Doppler, Lo propio del proyecto", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Existe un CLAUDE.md propio de la capa de servidor del núcleo (capabase_core/src/api)?",
+        "donde_busco": ["capabase_core/CLAUDE.md", "capabase_core/src/CLAUDE.md", "capabase_core/src/api/CLAUDE.md"],
+        "respuesta_hallada_en": "No existe; docs/brain/reglas/capa-servidor.md cubre lo que el revisor necesita (RO-106, RO-110, RO-118)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 sirvió para fijar el único control de la ruta de salud: sigue pública en RUTAS y el salto de whenReady solo aplica a esa clave exacta",
+      "firma": "api/ruta-salud-sin-esperar-arranque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 452, "extracto": "if (ruta && claveRuta(ruta.ruta) === RUTA_SALUD) await app.whenStarted(); else await app.whenReady();" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 25, "extracto": "pub(\"GET\", \"health\")," }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'RUTA_SALUD' capabase_core/src/api/handler.ts → una sola comparación de igualdad con claveRuta; grep -n 'pub(\"GET\", \"health\")' capabase_core/src/api/rutas.ts → 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El setInterval de la revisión horaria no se guarda ni tiene clearInterval: un motor no puede soltar su temporizador (baja; un motor por proceso en los nichos)",
+      "sintoma": "grep clearInterval en capabase_core/src da 0; cada new Capabase de las pruebas deja un temporizador vivo (unref) hasta que termina el proceso.",
+      "causa_raiz": "La spec pidió el temporizador con unref() y no pidió un método para cerrarlo; el constructor lo anotó como fuera de alcance (FA-128).",
+      "prevencion": "Cuando un recurso periódico nace en un constructor, la spec pide a la vez quién lo suelta (close/dispose) y la prueba que lo usa en afterEach.",
+      "firma": "api/temporizador-sin-cierre",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 251, "extracto": "setInterval(() => void this.reviewTasks(), TASK_REVIEW_MS).unref();" },
+        { "comando": "grep -rn 'clearInterval' capabase_core/src", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/src/server.ts", "linea": 39, "extracto": "if (!g[key]) { ... g[key] = { app, handlers: createHandlers(app) }; }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'clearInterval' capabase_core/src/engine/capabase.ts → al menos 1 cuando exista el cierre",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Spec §6 pidió revisar el console.error de la revisión: Tareas.correr atrapa el error de cada cuerpo, así que a reviewTasks solo llega un RangeError o la falla del arranque",
+      "firma": "api/log-revision-sin-datos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/tareas.ts", "linea": 126, "extracto": "console.error(`[capabase] tarea ${tarea} falló: ${mensaje(e)}`); ... return { ...base, estado: \"error\" };" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 332, "extracto": "console.error(\"[capabase] revisión de tareas:\", e instanceof Error ? e.message : e);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El test C7 de tareas-hora.test.ts (correr rechaza → console.error llamado, sin Unhandled Rejection) ya lo cubre.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Al buscar en un diff si cambió la firma de un webhook, el patrón «firma» calza con «pago_confirmado»: usar límites de palabra o los símbolos reales (createHmac, timingSafeEqual, x-signature)",
+      "sintoma": "grep -E '(createHmac|timingSafeEqual|x-signature|firma)' sobre el diff de mercadopago.ts dio 2 líneas que solo contenían «pago_confirmado».",
+      "solucion": "Repetir el grep sin «firma» y confirmar en el archivo final las líneas de la validación (mercadopago.ts:176-190), fuera del diff.",
+      "prevencion": "En la revisión de seguridad, los patrones de firma se buscan por los símbolos de código (`\\bfirma\\b`, `createHmac`, `timingSafeEqual`, `x-signature`), nunca por una subcadena en español.",
+      "firma": "metodo/grep-subcadena-falso-positivo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- capabase_core/src/cobro/mercadopago.ts | grep -nE '^[-+].*(createHmac|timingSafeEqual|x-signature|firma)'", "extracto": "19:-    return [{ tipo: \"pago_confirmado\", ... fecha: diaEnSantiago(instante), periodo }];\n22:+    return [{ tipo: \"pago_confirmado\", ... fecha, periodo }];" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
