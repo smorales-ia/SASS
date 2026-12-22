@@ -1029,7 +1029,13 @@ export class Capabase {
       if (cached.text.trim()) docs.push({ fileId: f.id, name: f.name, documentType: nf.documentType, text: cached.text, tables: cached.tables });
       if (cached.needsVision && this.gateway.configured && f.size < 15 * 1024 * 1024) {
         const data = await this.storage.get(f.path);
-        vision.push({ name: f.name, mime: detectFileType(f.name, data).mime, base64: data.toString("base64") });
+        const tipo = detectFileType(f.name, data);
+        // Bytes que no calzan con la extensión (p. ej. un PNG guardado como .jpg): el proveedor rechazaría
+        // `application/octet-stream` y se perdería la lectura con IA de toda la operación (RF-45).
+        if (tipo.mime === "application/octet-stream") {
+          nf.readStatus = "ilegible";
+          nf.readError = "No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.";
+        } else vision.push({ name: f.name, mime: tipo.mime, base64: data.toString("base64") });
       }
     }
     return { docs, vision, files };
