@@ -1,0 +1,137 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-49, RF-28", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 (151-167), §1.7 (84-115)", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§5.E", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/storage/storage.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/consola.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "41-59", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/resumen-plataforma.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué es una semana para «8 semanales» y si sin ningún respaldo cuenta como atrasado",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.11", "capa_estructura_sass/06-plan-cierre-tandas.md"],
+        "respuesta_hallada_en": "no existe: supuestos S2 y S3 de la spec, P2"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-49 no define la semana ni si los 8 semanales se solapan con los 14 diarios: supuesto S2 y P2",
+      "firma": "spec/retencion-semanal-ambigua",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 163, "extracto": "conserva 14 diarios y 8 semanales y borra los demás" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-49 «La consola ... avisa a los operadores» no dice si es correo, aviso en consola o ambos, ni fija el texto: S1, S7, P1 y P3",
+      "firma": "spec/textos-sin-fuente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49", "RN-06", "RF-30"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 163 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 115 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un módulo que recorre todas las colecciones con .collection(<variable>) rompe aislamiento.test.ts si no vive en src/datos/",
+      "causa_raiz": "aperturasFueraDeDatos marca como falla toda apertura sin literal fuera de capabase_core/src/datos/.",
+      "prevencion": "La spec de cualquier volcado o carga genérica de la base pone ese código en src/datos/ en §4.",
+      "firma": "aislamiento/coleccion-variable",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 54, "extracto": "const viola = lit ? POR_EMPRESA.includes(lit[2]) : true;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "la propia prueba de aislamiento ya lo mide",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Avisos.emitir exige orgId: un aviso de plataforma sin empresa (respaldo atrasado) no entra en reintentos ni en la lista de la consola",
+      "causa_raiz": "reintentar y deTodas recorren la colección orgs; un aviso con id de empresa ficticio queda fuera.",
+      "prevencion": "Un evento de operadores sin empresa se declara con ese límite en la spec (S4) o se amplía Avisos en una tarea propia.",
+      "firma": "avisos/evento-sin-empresa",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 142 },
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 272 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: se listaron en §4 las pruebas que fijan la lista de 8 tareas, el catálogo de 19 eventos y el resumen de la consola entero",
+      "firma": "tests/conteos-fijos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 200, "extracto": "expect(r.tareas).toHaveLength(8);" },
+        { "ruta": "capabase_core/test/consola.test.ts", "linea": 170 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor agotó turnos midiendo antes de escribir el borrador; el director tuvo que pedir la spec en un reintento",
+      "sintoma": "Mensaje del coordinador: «aún no existe 01-spec-RF-49.md, escríbela ahora».",
+      "solucion": "Escribir el borrador de las 8 secciones tras leer la Spec y los 3-4 archivos clave, y afinar después.",
+      "firma": "spec/borrador-tarde",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Escribe pronto un borrador con las 9 secciones y afínalo después" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

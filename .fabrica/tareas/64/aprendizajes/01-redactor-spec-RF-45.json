@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T16:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "seccion": "Requisitos, Dudas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Cuerpo y notas", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-45, §1.11", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 151-166", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 158-161, 280-411", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "addFiles, fileContent, importFromFolder, lectura con IA", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "mimeFromName", "util": "si" },
+      { "ruta": "capabase_core/src/readers/index.ts", "seccion": "SUPPORTED_EXTENSIONS", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "arnés llamar()", "util": "si" },
+      { "ruta": "capabase_core/test/historial-cobros.test.ts", "seccion": "C4 factura", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4 y §5", "util": "parcial" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué valor de Content-Security-Policy usar en respuestas con archivo sin romper el visor de PDF del navegador",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.11", "docs/brain/INDICE.md", "capabase_core/docs/PRIVACIDAD.md"],
+        "respuesta_hallada_en": "no está en el brain; supuesto S4 de 01-spec-RF-45.md, a confirmar en navegador real (P1)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "RF-45 no dice si «solo cinco tipos en línea» vale para las salidas generadas; se aplicó a toda respuesta con archivo (md, html y docx de salidas pasan a descarga).",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 159, "extracto": "Solo PDF, PNG, JPG, WEBP y texto plano se muestran en línea; todo lo demás se descarga. Toda respuesta con un archivo lleva …" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 409, "extracto": "const inline = url.searchParams.get(\"download\") !== \"1\";" }
+      ],
+      "firma": "spec/rf45-alcance-salidas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/archivos-servidos.test.ts › C8",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec pide una CSP «que no deja ejecutar código» en archivos y que el visor siga funcionando, sin fijar el valor; S4 elige uno sin sandbox ni default-src 'none'.",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 159, "extracto": "una Content-Security-Policy que no deja ejecutar código" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 160, "extracto": "El visor de documentos y el paso a la página de pago siguen funcionando." }
+      ],
+      "firma": "spec/csp-archivos-visor-pdf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "RF-46"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: antes de cambiar cabeceras de archivos se buscaron los tests que miden content-type y content-disposition; ninguno fija files/:archivo ni outputs.",
+      "evidencia": [
+        { "comando": "Grep content-type\"\\) capabase_core/test", "extracto": "historial-cobros.test.ts:154, privacidad.test.ts:347, solo-lectura.test.ts:275 (factura y exportación, siguen valiendo)" }
+      ],
+      "firma": "tests/cabeceras-archivo-ro99",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

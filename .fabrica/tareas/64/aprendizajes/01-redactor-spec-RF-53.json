@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-53, RF-42, RF-10, §1.12", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.9 RF-35 a RF-42, §1.11, §1.12 (168-177), §1.4 RF-10", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/montaje.test.ts", "seccion": "C16 portada", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/entrar/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "branding", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding, PackInfo", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "packInfo", "util": "si" },
+      { "ruta": "capabase_core/test/planes-dias-prueba.test.ts", "seccion": "C7 GET pack", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/", "seccion": "pagina-precios, tarjeta-plan, preguntas-frecuentes, cabecera, pie, cargar-precios", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "seccion": "useCarga, ListaError", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-42.md", "seccion": "C20 a C23", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "títulos", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Si la portada de venta sigue llevando a /inicio a quien ya tiene sesión",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.9 y §1.12"],
+        "respuesta_hallada_en": "no está; se conserva el comportamiento actual de capausuario_nicho_juridico/app/page.tsx (supuesto S1)"
+      },
+      {
+        "pregunta": "A dónde lleva «Contactar» de la portada",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.12 RF-53 y RF-54"],
+        "respuesta_hallada_en": "RF-54 define /contacto y lleva allí el Contactar de /precios; se toma el mismo destino (S2)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-53 no dice si quien ya tiene sesión ve la página de venta o va a la app; la spec conserva el salto a /inicio de hoy (S1, P1 no bloquea)",
+      "firma": "spec/rf53-portada-con-sesion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-53"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 172, "extracto": "La portada pública del nicho jurídico presenta el producto" },
+        { "ruta": "capausuario_nicho_juridico/app/page.tsx", "linea": 28, "extracto": ".then(() => alive && router.replace(\"/inicio\"))" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Sin cifras de ahorro no comprobadas» no es medible tal cual; la spec lo convierte en «los textos de venta no llevan números ni porcentajes» (S3)",
+      "firma": "spec/rf53-sin-cifras-medible",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-53"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 172, "extracto": "sin cifras de ahorro no comprobadas ni testimonios inventados" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/venta.test.ts › C3",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Cambiar la portada de un nicho rompe la prueba de montaje de RF-35 que fija sus textos (montaje.test.ts C16); la spec la lista en §4 para reescribirla, según RO-99",
+      "firma": "tests/portada-fijada-por-montaje",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-35", "RF-53"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/montaje.test.ts", "linea": 111, "extracto": "Crear la cuenta de mi estudio" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter capausuario_nicho_juridico test en verde tras el bloque 5",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Bash ni Edit: los grep de los criterios se miden con la herramienta Grep y una corrección exige reescribir el archivo entero con Write",
+      "firma": "fabrica/redactor-sin-bash-ni-edit",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-16"],
+      "evidencia": [
+        { "comando": "Edit sobre 01-spec-RF-53.md", "extracto": "No such tool available: Edit" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

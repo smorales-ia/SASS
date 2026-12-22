@@ -1,0 +1,137 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-46.md", "seccion": "§3 NO (origen de Sentry en la CSP)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-48", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 151-167", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§5 B", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§15, §16", "util": "parcial" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "Variables por servicio", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "catch del 500, líneas 546-550", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "CapabaseConfig y Tareas", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "errores.ambientes, riesgo de la ficha sentry", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué variable da el ambiente (dev o production) para los errores en Railway",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "docs/brain/despliegue.md", "capa_estructura_sass/01-diseno-construccion.md"],
+        "respuesta_hallada_en": "ninguna fuente del repo; la spec toma RAILWAY_ENVIRONMENT_NAME (variable que pone Railway) con production por omisión (S2)"
+      },
+      {
+        "pregunta": "Cómo se capturan los errores de pantalla en Next 15 sin withSentryConfig",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "plataformas/sentry/skill.md"],
+        "respuesta_hallada_en": "conocimiento del SDK: instrumentation-client.ts, app/global-error.tsx y onRequestError de instrumentation.ts"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "La Spec nombra SENTRY_DSN y la skill stack-app NEXT_PUBLIC_SENTRY_DSN para el navegador; la spec las une copiando una en otra en next.config.ts.",
+      "firma": "spec/sentry-nombre-dsn",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 162, "extracto": "Con `SENTRY_DSN`, los errores 500 de la API" },
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "extracto": "El DSN no es secreto (`NEXT_PUBLIC_SENTRY_DSN`)." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test que importa next.config.ts con SENTRY_DSN y mira nextConfig.env.NEXT_PUBLIC_SENTRY_DSN",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-48"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La skill dice que solo reportan los ambientes listados (qa, production) pero el plan pone SENTRY_DSN también en dev; la spec deja que dev reporte si su config trae la variable (P1).",
+      "firma": "spec/sentry-ambiente-dev",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "linea": 67, "extracto": "se pegan en Doppler → `sass-juridico` → `dev` y `prd`" },
+        { "ruta": "factory.config.json", "linea": 82, "extracto": "\"ambientes\": [ \"qa\", \"production\" ]" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-48", "ADR-048"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "RF-48 prohíbe enviar nombres y ninguna expresión regular los detecta: el filtro es una lista blanca y el mensaje del error no sale, solo tipo y pila.",
+      "firma": "spec/sentry-lista-blanca",
+      "alcance": "plataforma:sentry",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 162, "extracto": "nunca con cuerpos, documentos, nombres, correos, RUT ni cookies (se filtran antes de salir)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de filtrarEvento: JSON.stringify del resultado sin los datos inventados del evento de entrada",
+      "severidad": "media",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-48"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una CSP sin hosts (RF-46) bloquea el envío del SDK de Sentry desde el navegador: hace falta connect-src con el origen de ingesta tomado del propio DSN.",
+      "firma": "spec/csp-sentry-connect-src",
+      "alcance": "plataforma:sentry",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-46.md", "linea": 47, "extracto": "Agregar a la CSP el origen de Sentry para los errores de pantalla: lo agrega RF-48" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de securityHeaders con conexiones y del next.config con SENTRY_DSN",
+      "severidad": "media",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-46", "RF-48"]
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor no tuvo Bash ni Edit: los comandos de Verifica (git diff, pnpm) no se corrieron antes de escribirlos, y cada corrección exigió reescribir la spec entera.",
+      "firma": "factory/redactor-sin-bash",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "extracto": "C20, C22 y C23 citan comandos que no se pudieron correr en esta etapa" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El chequeo FA-137 rechaza cualquier línea de un criterio que nombre `git diff` sin la exclusión de .fabrica en esa misma línea, aunque sea prosa del Verifica que remite al comando ya escrito con exclusión: en C23 «los tres comandos y el `git diff` citados» bastó para el rechazo. Se corrige escribiendo el comando completo con la exclusión en la línea del Verifica.",
+      "firma": "factory/fa137-git-diff-en-prosa",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "extracto": "· **Verifica:** los tres comandos (código 0) y `git diff --name-only origin/dev...HEAD -- ... ':(exclude).fabrica'`" }
+      ],
+      "destino_sugerido": "skill",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "la skill dice que nunca se nombra `git diff` en un criterio sin el comando completo y su exclusión en la misma línea",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

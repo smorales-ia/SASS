@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 (168-177), §1.4 RF-10 a RF-12, RF-30 tabla, RF-71", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4 supuestos", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/planes.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cuenta.ts", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/cuota.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createJob, deleteJob, process, compare, deleteOrg", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/tarjeta-plan.tsx", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/01-spec-RF-37.md", "seccion": "RF-37 · P2 género", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué significa que una operación «ya se procesó» para no devolver el cupo al borrarla",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.12", "capa_estructura_sass/06-plan-cierre-tandas.md §4"],
+        "respuesta_hallada_en": "no está; supuesto S2: tiene startedAt (capabase.ts:1050)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-56 no define «ya se procesó» ni qué textos de RF-30 y de qué pantallas cambian; la spec toma startedAt, solo los textos del cupo y todas las pantallas que muestran trabajosMes (S2, S3)",
+      "firma": "spec/rf56-procesada-y-alcance-de-textos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-56", "RF-30", "RF-12"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 175, "extracto": "Borrar una operación que ya se procesó no devuelve el cupo. Los textos de RF-12, RF-30 y de las pantallas dicen pack.branding.jobNoun" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La franja de cuota dice «trabajos nuevos»: con el sustantivo del pack el adjetivo choca en género; la spec la cambia a «más {plural}» siguiendo RF-37 · P2",
+      "firma": "spec/rf56-genero-franja-cuota",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-56", "RF-40", "RF-37"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/cuenta.ts", "linea": 69, "extracto": "Podrás iniciar trabajos nuevos el 1 de ${mes} o al cambiar de plan." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/operaciones.test.ts › C11",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Cambiar la semilla del catálogo rompe unas 25 pruebas del núcleo que usan el plan sembrado «inicial» o sus límites; RO-99 obliga a listarlas en §4",
+      "firma": "tests/semilla-de-planes-y-pruebas-viejas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-10"],
+      "evidencia": [
+        { "comando": "Grep \"inicial\" en capabase_core/test", "extracto": "187 apariciones en 29 archivos (25 del núcleo)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test en verde tras el bloque 4",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

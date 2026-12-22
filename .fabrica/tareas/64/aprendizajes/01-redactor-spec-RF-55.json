@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T19:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "seccion": "Requisitos, Bloques, Dudas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-50.md", "seccion": "§3 NO, P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-51.md", "seccion": "login con paso, S1", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.3, §1.12", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§5 A", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/acceso/components/estructura/acceso/form-crear-cuenta.tsx", "seccion": "líneas 54 y 103-123", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/pie-publico.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "auth/login, auth/register", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "register, createAccount, login", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Pack, User", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "seccion": "C13", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/precios.test.tsx", "seccion": "C8", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.test.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo y cuándo se pide aceptar la nueva versión al volver a entrar (contraseña, Google, segundo factor) y con qué texto",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.12 RF-55", "capa_estructura_sass/v0/acceso", "capa_estructura_sass/01-diseno-construccion.md"],
+        "respuesta_hallada_en": "no existe: se escribió como supuesto (S3, S4) y pregunta que no bloquea (P1, P3)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-55 no fija el paso de aceptar la versión nueva al entrar ni su texto, ni si aceptar una invitación exige la casilla",
+      "firma": "spec/terminos-al-volver-a-entrar-e-invitacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 174, "extracto": "Crear cuenta exige aceptarlos y guarda versión y fecha; cuando cambia la versión, cada persona la acepta al volver a entrar." },
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-55.md", "extracto": "S3, S4, S5 y P1-P3" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-55", "RF-50", "RF-51", "RF-08"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-55 no dice qué son los «datos legales de la empresa» ni si la versión es una sola para términos y privacidad",
+      "firma": "spec/terminos-datos-legales-y-version-unica",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 174, "extracto": "Los textos de partida son un borrador con los datos legales de la empresa en `______`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-55"]
+    }
+  ]
+}

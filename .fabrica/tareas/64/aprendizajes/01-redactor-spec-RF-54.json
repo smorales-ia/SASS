@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 y §1.12 (151-177), RF-05, RF-28, RF-41, RF-42", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-47.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-50.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir exige orgId", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "correo alta_operador", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/limpieza.ts", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "C23", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "PUBLICAS_PERMITIDAS", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/precios-conectada.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/contenedor.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Textos de la página de contacto, del correo a operadores y de la sección de la consola",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.12 RF-54", "capabase_core/src/avisos/textos.ts"],
+        "respuesta_hallada_en": "no están; se reutilizan los de form-crear-cuenta.tsx y el resto queda como supuesto (S3, S4, S10)"
+      },
+      {
+        "pregunta": "Cómo avisar a operadores de algo que no es de una empresa",
+        "donde_busco": ["capabase_core/src/avisos/avisos.ts"],
+        "respuesta_hallada_en": "Avisos.emitir exige orgId; se usa el correo directo como alta_operador (operadores.ts:168)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-54 no fija los textos del formulario, del correo a operadores ni de la sección de la consola, ni el mensaje del 429; la spec usa supuestos (S3, S4, S10, P4)",
+      "firma": "spec/rf54-textos-contacto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-54", "RN-06", "RF-05"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 173, "extracto": "`POST contacto` lo guarda, avisa a los operadores y responde «Recibimos tu mensaje. Te respondemos por correo.»" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "RF-47 · C14 exige que tareas.test.ts no cambie en el diff de la tanda, pero RF-49 agrega la tarea respaldo y tareas.test.ts fija la lista exacta de tareas: los criterios de dos RF hermanas chocan",
+      "firma": "spec/tanda64-tareas-test-intacto-vs-respaldo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-47", "RF-49"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-47.md", "linea": 139, "extracto": "git diff origin/dev...HEAD --stat -- capabase_core/test/intentos.test.ts capabase_core/test/tareas.test.ts" },
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 42, "extracto": "{ nombre: \"limpieza\", frecuencia: \"diaria\" }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "la spec de RF-49 o la de INT-1 reconcilia RF-47 · C14 con el cambio de tareas.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Tres pruebas del núcleo fijan la lista exacta de rutas públicas (aislamiento, integracion-cobro C8, integracion-cuentas C10); las specs de RF-50 y RF-51 solo nombran aislamiento",
+      "firma": "tests/listas-exactas-de-rutas-publicas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RO-118"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 616, "extracto": "const publicas = RUTAS.filter((r) => !r.sesion && !r.operador).map(clave).sort();" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 502, "extracto": "const publicas = RUTAS.filter((r) => !r.sesion && !r.operador).map(k).sort();" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test en verde al cerrar la tanda",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una página pública nueva del jurídico necesita entrar al matcher de middleware.ts (lista de exclusión); el genérico usa lista de rutas protegidas y no cambia",
+      "firma": "nichos/pagina-publica-y-matcher",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/middleware.ts", "linea": 25, "extracto": "(?:entrar|crear-cuenta|acceso|precios|plataforma)(?:/|$)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "unstable_doesMiddlewareMatch da false para /contacto, /terminos y /privacidad",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
