@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cobro-seguro.test.ts",
+      "linea": 310,
+      "detalle": "`revision()` espera el cierre de `limpieza:<dia>` hasta 200 intentos y, si no llega, retorna sin fallar. En un runner lento, C3 o C4 fallarían después en una aserción que no dice que la revisión horaria no terminó.",
+      "sugerencia": "Opcional (archivo del candado: solo por commit `test(...)` de la etapa 2): tras el bucle, lanzar `throw new Error(`la revisión horaria de ${dia} no terminó`)`."
+    }
+  ]
+}
