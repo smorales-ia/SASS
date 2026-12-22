@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T06:20:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §El diff de la tarea · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-23 §3 SÍ, §5 C1/C13, §6 Riesgo de datos y seguridad · RF-24 §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "§Vuelta 3", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "seccion": "pendientes · descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "seccion": "ADR y RO que aplican", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "parcial" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque3-vuelta2.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque3-vuelta1.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 3 limpia: el único cambio de la app es un test con dobles (MemoryStore, reloj fijo, proveedor espía, correo simulado), sin red ni datos reales, y el gate probó el commit exacto de HEAD",
+      "solucion": "`git diff --stat e3583d3 HEAD -- ':(exclude).fabrica'` muestra solo `capabase_core/test/cobro-morosidad-cierre.test.ts` (+65/-1, commit `da81ee7`); `9781a4a` y `2e5b0d5` traen solo la carpeta de la tarea; `git diff --stat 9781a4a HEAD -- ':(exclude).fabrica'` vacío. Las dos pruebas nuevas usan `fs.mkdtemp` bajo `os.tmpdir()` y lo borran en `afterEach`, correos `@prueba.test`/`@ejemplo.test`, `secret: \"s\"` y `password: \"secreta123\"`; ningún `.env*`, `.data/`, `idea_base/`, `adjuntos/`, `.claude/`, `.github/` ni `*.check.mjs` en el diff contra `dev`. Sin adjuntos en el pedido.",
+      "firma": "secretos/vuelta-acotada-a-los-pendientes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat e3583d3 HEAD -- ':(exclude).fabrica'", "extracto": "capabase_core/test/cobro-morosidad-cierre.test.ts | 66 ++++++++++++++++++++++- · 1 file changed, 65 insertions(+), 1 deletion(-)" },
+        { "comando": "git diff --stat 9781a4a71262bdfcbea90d8a7541692d364968ef HEAD -- ':(exclude).fabrica'", "extracto": "(sin salida)" },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '(^|/)\\.env|\\.data/|idea_base|\\.claude/|\\.github/|check\\.mjs|hooks/|railway\\.(json|toml)|doppler\\.yaml|nixpacks'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 80 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "CE2 de `node scripts/fabrica/alcance.mjs verificar 63`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Las pruebas de regresión no abren superficie: `sincronizarEmpresa` ya era exportada en `dev` y la marca de `pagoConfirmado:187` solo restringe el acceso (pone `cancelarAlFinal`)",
+      "solucion": "El test importa `sincronizarEmpresa` (`cobro-morosidad-cierre.test.ts:12`); `git show origin/dev:capabase_core/src/cobro/morosidad.ts` la muestra `export` en la línea 126, así que la vuelta 3 no expuso nada nuevo. El caso C13 nuevo (`:358-391`) comprueba que `suscripciones.ts:187` exige `pagado` con la misma `suscripcionExterna` y la igualdad con `suscripcionExternaCancelada` (que solo escribe `canceladaEnProveedor`, `:216`), y que un pago `manual` o de otra suscripción no la pone. El caso C1 nuevo (`:171-198`) fija que `morosidad.ts:153` ordena una copia y que `AplicadorCobro.registrar` (`aplicar.ts:94-104`) sigue deduplicando por clave: el orden cambia qué efecto va primero, nunca cuántas veces.",
+      "firma": "api/efecto-restrictivo-desde-estado-confirmado-del-proveedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git show origin/dev:capabase_core/src/cobro/morosidad.ts | grep -n 'sincronizarEmpresa' | head -1", "extracto": "126:export async function sincronizarEmpresa(cobro: CobroTareas, sus: Suscripcion): Promise<{ proveedor: string; nuevos: number } | null> {" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 187 },
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 378 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest capabase_core/test/cobro-morosidad-cierre.test.ts (los dos casos nuevos C1 y C13)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Persiste de las vueltas 1 y 2: `deshacerCancelacion` no limpia `suscripcionExternaCancelada`; descartada como deuda por el aprobador y la vuelta 3 no la toca",
+      "sintoma": "`suscripciones.ts:288-293` borra solo `cancelarAlFinal`; `cerrarCancelacionVencida` (`cambios.ts`) omitiría el `PUT canceled` por la marca vieja si la pasarela reautorizara la suscripción.",
+      "causa_raiz": "La spec RF-23 (S5) creó la marca para el cierre y no dijo cuándo se borra; P1 deja `resume` como hoy.",
+      "prevencion": "Cuando una spec agregue una marca que omite una escritura irreversible externa, exigir que diga también qué la limpia (o por qué no hace falta). Queda para INT-1 o una tarea aparte.",
+      "firma": "api/marca-de-omision-sin-limpieza",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 291, "extracto": "delete x.cancelarAlFinal;" },
+        { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "linea": 20 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'suscripcionExternaCancelada' capabase_core/src/plataforma/suscripciones.ts debe mostrar un `delete` en `deshacerCancelacion` si se adopta la sugerencia",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "En una vuelta que solo agrega pruebas, lo que hay que revisar es qué expone el test (imports nuevos del `src`, carpetas que lee, dobles que podrían apuntar a algo real), no el código de la app",
+      "sintoma": "El diff de la vuelta 3 no toca `src`; el único riesgo posible era que el test importara algo recién exportado para él (ampliando la API del módulo), leyera `adjuntos/`, `idea_base/` o `.data/`, o usara un proveedor real. Comprobarlo exigió comparar el `export` con `origin/dev` y grepear rutas y patrones en las líneas agregadas.",
+      "prevencion": "En «Revisas» del revisor de seguridad, para una vuelta que solo trae tests: «comparar cada import nuevo de `src` con `<integración>` (un `export` agregado solo para el test amplía la superficie) y grepear en las líneas agregadas `idea_base|adjuntos|\\.data/|process\\.env`».",
+      "firma": "factory/vuelta-solo-tests-revisar-lo-que-el-test-expone",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- ':(exclude).fabrica' | grep -E '^\\+' | grep -Ev '^\\+\\+\\+' | grep -En 'idea_base|adjuntos|\\.data/|process\\.env\\.'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 12 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

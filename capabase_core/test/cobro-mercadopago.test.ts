@@ -34,6 +34,7 @@ import { HttpError } from "../src/util/misc";
 import type { Org, Pack, Plan, Suscripcion } from "../src/types";
 import { cobroFromEnv, type EventoCobro, type NotificacionCobro, type ProveedorCobro } from "../src/cobro/proveedor";
 import { probarContrato } from "../src/cobro/contrato.test-kit";
+import { cobroManual } from "../src/cobro/manual";
 import { entrarComoOperador } from "./ayudantes/operador";
 
 type Env = Record<string, string | undefined>;
@@ -256,6 +257,21 @@ const silenciar = () => ({
   log: vi.spyOn(console, "log").mockImplementation(() => undefined),
 });
 
+// ───────────── #63 · intentos de cobro y respuestas de Mercado Pago ─────────────
+const PRECIOS: Record<string, string> = { inicial: "19900", profesional: "29900" };
+const intento = (x: string, planId: string, extra: Reg = {}) => ({ suscripcionExterna: x, planId, monto: PRECIOS[planId], proveedor: "mercadopago", creado: "2026-12-01T12:00:00.000Z", ...extra });
+const fijarSub = (w: Mundo, cambios: Reg) => w.store.paraEmpresa(w.A.oid).collection<Ent>("suscripciones").update(`sus_${w.A.oid}`, (s) => void Object.assign(s, structuredClone(cambios)));
+const urlPre = (x: string) => U(`/preapproval/${x}`);
+const preEn = (x: string, status: "pending" | "authorized" | "cancelled", orgId: string): Record<string, Ruta> => ({ [`GET ${urlPre(x)}`]: ok({ id: x, status, external_reference: orgId }) });
+const putOk = (x: string): Record<string, Ruta> => ({ [`PUT ${urlPre(x)}`]: ok({}) });
+const postNuevo = (y: string): Record<string, Ruta> => ({ [`POST ${U("/preapproval")}`]: ok({ id: y, init_point: `${BASE}/pagar/${y}` }, 201) });
+const hechas = (l: Llamada[]) => l.map((x) => `${x.metodo} ${x.url}`);
+const POST_PRE = `POST ${U("/preapproval")}`;
+const CAIDO = "No pudimos consultar al proveedor de cobro. Vuelve a intentar en unos minutos.";
+type Anulador = ProveedorCobro & { anular: (id: string) => Promise<void> };
+const anulador = async () => (await adaptador()) as Anulador;
+const IMPAGO = { estado: "suspendida", suspendidaPor: "impago", proveedor: "mercadopago", suscripcionExterna: "pre-P" };
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(T);
@@ -290,7 +306,7 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
       back_url: "https://app.ejemplo.test/api/cobro/mercadopago/vuelta",
       status: "pending",
     });
-    expect(r).toEqual({ tipo: "redirigir", url: LINK });
+    expect(r).toEqual({ tipo: "redirigir", url: LINK, idExterno: "pre-1" });
   });
 
   it("C2 · subscribe con Mercado Pago redirige al enlace de pago", async () => {
@@ -481,6 +497,7 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
   it("C14 · pago confirmado una sola vez aunque llegue repetido", async () => {
     const t = await tabla();
     const w = await mundo();
+    await fijarSub(w, { intentos: [intento("pre-1", "profesional")] });
     simular(rutasCobro(t, w.A.oid, "PAGO-ABC", "pagado"));
     expect((await notificar(w, "PAGO-ABC")).status).toBe(200);
     expect((await notificar(w, "PAGO-ABC")).status).toBe(200);
@@ -569,7 +586,7 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
       const cuota = { ...cuotaMP({ id: "6114264375", cuota: "scheduled", monto: "19900", fecha: "2026-12-08T11:12:25.892-03:00" }), retry_attempt: 4 };
       expect(cuota).toMatchObject({ status: "scheduled", payment: { status: "approved", status_detail: "accredited" } });
       const eventos = await sincronizarCon(cuota);
-      expect(eventos).toEqual([{ tipo: "pago_confirmado", orgId: "org_prueba", idExterno: "6114264375", monto: "19900", moneda: "CLP", fecha: "2026-12-08", periodo: "2026-12" }]);
+      expect(eventos).toEqual([{ tipo: "pago_confirmado", orgId: "org_prueba", idExterno: "6114264375", monto: "19900", moneda: "CLP", fecha: "2026-12-08", periodo: "2026-12", suscripcionExterna: "pre-1" }]);
     });
 
     it("el status de la cuota no es el del pago: processed sin pago aprobado ni rechazado no confirma nada", async () => {
@@ -590,7 +607,8 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
 
     it("rechazo sin más reintentos: pago_rechazado con su propia clave, que no tapa un pago aprobado después", async () => {
       const rechazo = await sincronizarCon(cuotaMP({ id: "C-7", cuota: "processed", estado: "rechazado" }));
-      expect(rechazo).toEqual([{ tipo: "pago_rechazado", orgId: "org_prueba", idExterno: "C-7:rechazado", motivo: "Mercado Pago rechazó el cobro" }]);
+      // #63 RF-23: el rechazo lleva el día del cobro en America/Santiago
+      expect(rechazo).toEqual([{ tipo: "pago_rechazado", orgId: "org_prueba", idExterno: "C-7:rechazado", motivo: "Mercado Pago rechazó el cobro", fecha: "2026-12-05" }]);
       const cancelada = await sincronizarCon(cuotaMP({ id: "C-8", cuota: "canceled", estado: "rechazado" }));
       expect(cancelada.map((e) => e.tipo)).toEqual(["pago_rechazado"]);
       const aprobado = await sincronizarCon(cuotaMP({ id: "C-7", cuota: "processed", estado: "pagado" }));
@@ -732,6 +750,319 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
   });
 });
 
+describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
+  const redirige = (y: string) => ({ tipo: "redirigir", url: `${BASE}/pagar/${y}` });
+  const exigirRedirige = async (res: Response, y = "pre-B") => {
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(redirige(y));
+  };
+
+  it("#63 RF-21 · C1 · iniciar informa el id de la suscripción creada", async () => {
+    simular({ [POST_PRE]: ok({ id: "pre-1", init_point: LINK }, 201) });
+    expect(await (await adaptador()).iniciar(ORG, PROFESIONAL)).toEqual({ tipo: "redirigir", url: LINK, idExterno: "pre-1" });
+    simular({ [POST_PRE]: ok({ init_point: LINK }, 201) });
+    const e = await errorDe((await adaptador()).iniciar(ORG, PROFESIONAL));
+    expect(e).toBeInstanceOf(Error);
+    expect(e.message).not.toContain(TOKEN);
+  });
+
+  it("#63 RF-21 · C2 · el pago confirmado dice de qué suscripción es", async () => {
+    const t = await tabla();
+    simular({
+      [`GET ${urlCobro(t, "PAGO-1")}`]: ok({ ...cuotaMP({ id: "PAGO-1" }), preapproval_id: "pre-7" }),
+      ...preEn("pre-7", "authorized", "org_prueba"),
+    });
+    const porNotificacion = await (await adaptador()).procesarNotificacion(notif("PAGO-1"));
+    expect(porNotificacion).toHaveLength(1);
+    expect(porNotificacion[0]).toMatchObject({ tipo: "pago_confirmado", orgId: "org_prueba", idExterno: "PAGO-1", suscripcionExterna: "pre-7" });
+
+    simular({
+      [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba")] }),
+      [`GET ${urlBusquedaCobros(t, "pre-1")}`]: ok({ results: [cuotaMP({ id: "6114264375", monto: "19900", fecha: "2026-12-08T11:12:25.892-03:00" })] }),
+    });
+    expect(await (await adaptador()).sincronizar(SUS)).toEqual([
+      { tipo: "pago_confirmado", orgId: "org_prueba", idExterno: "6114264375", monto: "19900", moneda: "CLP", fecha: "2026-12-08", periodo: "2026-12", suscripcionExterna: "pre-1" },
+    ]);
+  });
+
+  it("#63 RF-21 · C3 · contratar anota el intento y responde sin su id", async () => {
+    const w = await mundo();
+    const sim = simular(postNuevo("pre-B"));
+    await exigirRedirige(await subscribe(w, "profesional"));
+    expect(hechas(sim.llamadas)).toEqual([POST_PRE]);
+    const sub = await subDe(w);
+    expect(sub.intentos).toEqual([{ suscripcionExterna: "pre-B", planId: "profesional", monto: "29900", proveedor: "mercadopago", creado: "2026-12-05T15:00:00.000Z" }]);
+    expect(sub.planProximo).toBe("profesional");
+    expect(sub.suscripcionExterna).toBeUndefined();
+  });
+
+  it("#63 RF-21 · C4 · anular cancela la pendiente y no toca la ya cancelada", async () => {
+    const pendiente = simular({ ...preEn("pre-A", "pending", "org_prueba"), ...putOk("pre-A") });
+    await (await anulador()).anular("pre-A");
+    expect(hechas(pendiente.llamadas)).toEqual([`GET ${urlPre("pre-A")}`, `PUT ${urlPre("pre-A")}`]);
+    expect(pendiente.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    for (const l of pendiente.llamadas) expect(new Headers(l.init.headers as HeadersInit).get("authorization")).toBe(`Bearer ${TOKEN}`);
+
+    const cancelada = simular(preEn("pre-A", "cancelled", "org_prueba"));
+    await (await anulador()).anular("pre-A");
+    expect(hechas(cancelada.llamadas)).toEqual([`GET ${urlPre("pre-A")}`]);
+    expect(((await tabla()) as unknown as Reg).estadoAnulacion).toBe("canceled");
+    expect((cobroManual(ENV) as unknown as Reg).anular).toBeUndefined();
+  });
+
+  it("#63 RF-21 · C5 · anular falla sin mostrar secretos", async () => {
+    silenciar();
+    const casos: Array<[Record<string, Ruta>, string]> = [
+      [{ ...preEn("pre-A", "pending", "org_prueba"), [`PUT ${urlPre("pre-A")}`]: ok({}, 500) }, "Mercado Pago respondió 500"],
+      [
+        {
+          ...preEn("pre-A", "pending", "org_prueba"),
+          [`PUT ${urlPre("pre-A")}`]: () => {
+            throw new DOMException("corte", "TimeoutError");
+          },
+        },
+        "Mercado Pago no respondió a tiempo",
+      ],
+      [{ [`GET ${urlPre("pre-A")}`]: ok({}, 404) }, "Mercado Pago respondió 404"],
+    ];
+    for (const [rutas, mensaje] of casos) {
+      simular(rutas);
+      const e = await errorDe((await anulador()).anular("pre-A"));
+      expect(e, mensaje).toBeInstanceOf(Error);
+      expect(e.message).toBe(mensaje);
+      expect(e.message).not.toContain(TOKEN);
+      expect(e.message).not.toContain(SECRETO);
+    }
+  });
+
+  it("#63 RF-21 · C6 · volver a contratar en prueba anula el intento sin pagar", async () => {
+    const w = await mundo();
+    await fijarSub(w, { intentos: [intento("pre-A", "inicial")] });
+    const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A"), ...postNuevo("pre-B") });
+    await exigirRedirige(await subscribe(w, "profesional"));
+    expect(hechas(sim.llamadas)).toEqual([`GET ${urlPre("pre-A")}`, `PUT ${urlPre("pre-A")}`, POST_PRE]);
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    const { intentos } = await subDe(w);
+    expect(intentos).toHaveLength(2);
+    expect(intentos[0]).toMatchObject({ suscripcionExterna: "pre-A", anulado: true });
+    expect(intentos[1].suscripcionExterna).toBe("pre-B");
+    expect(intentos[1].anulado).toBeUndefined();
+  });
+
+  it("#63 RF-21 · C7 · volver a contratar en suspendida anula el intento sin pagar", async () => {
+    const w = await mundo({ estado: "suspendida", suspendidaPor: "fin_prueba" });
+    await fijarSub(w, { intentos: [intento("pre-A", "inicial")] });
+    const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A"), ...postNuevo("pre-B") });
+    await exigirRedirige(await subscribe(w, "profesional"));
+    const l = hechas(sim.llamadas);
+    expect(l).toContain(`PUT ${urlPre("pre-A")}`);
+    expect(l.indexOf(`PUT ${urlPre("pre-A")}`)).toBeLessThan(l.indexOf(POST_PRE));
+    expect(sim.llamadas.find((x) => x.metodo === "PUT")!.cuerpo).toEqual({ status: "canceled" });
+  });
+
+  it("#63 RF-21 · C8 · desde impago se anula también la suscripción pagada", async () => {
+    const w = await mundo({ estado: "suspendida", suspendidaPor: "impago" });
+    await fijarSub(w, { ...IMPAGO, morosaDesde: "2026-11-20T12:00:00.000Z", intentos: [intento("pre-P", "inicial", { pagado: true }), intento("pre-A", "profesional")] });
+    const sim = simular({ ...preEn("pre-P", "authorized", w.A.oid), ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-P"), ...putOk("pre-A"), ...postNuevo("pre-B") });
+    await exigirRedirige(await subscribe(w, "profesional"));
+    const puts = sim.llamadas.filter((x) => x.metodo === "PUT");
+    expect(puts.map((x) => x.url).sort()).toEqual([urlPre("pre-A"), urlPre("pre-P")]);
+    expect(puts.map((x) => x.cuerpo)).toEqual([{ status: "canceled" }, { status: "canceled" }]);
+    expect(sim.llamadas.filter((x) => x.metodo === "POST")).toHaveLength(1);
+    expect(hechas(sim.llamadas).at(-1)).toBe(POST_PRE);
+    const sub = await subDe(w);
+    expect(sub.intentos).toHaveLength(3);
+    expect(sub.intentos[0]).toMatchObject({ suscripcionExterna: "pre-P", anulado: true, pagado: true });
+    expect(sub.intentos[1]).toMatchObject({ suscripcionExterna: "pre-A", anulado: true });
+    expect(sub.intentos[2].anulado).toBeUndefined();
+    expect(sub).toMatchObject({ estado: "suspendida", suspendidaPor: "impago", morosaDesde: "2026-11-20T12:00:00.000Z", suscripcionExterna: "pre-P" });
+  });
+
+  it("#63 RF-21 · C9 · la pagada sin intento anotado también se anula", async () => {
+    const w = await mundo({ estado: "suspendida", suspendidaPor: "impago" });
+    await fijarSub(w, IMPAGO);
+    const sim = simular({ ...preEn("pre-P", "authorized", w.A.oid), ...putOk("pre-P"), ...postNuevo("pre-B") });
+    expect((await subscribe(w, "profesional")).status).toBe(200);
+    expect(hechas(sim.llamadas)).toEqual([`GET ${urlPre("pre-P")}`, `PUT ${urlPre("pre-P")}`, POST_PRE]);
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    const { intentos } = await subDe(w);
+    expect(intentos.map((i: Reg) => i.suscripcionExterna)).toEqual(["pre-B"]);
+  });
+
+  it("#63 RF-21 · C10 · si no se puede anular la pagada, 502 y no se crea otra", async () => {
+    const fallas: Array<[string, Ruta]> = [
+      ["500", ok({}, 500)],
+      [
+        "corte",
+        () => {
+          throw new DOMException("corte", "TimeoutError");
+        },
+      ],
+    ];
+    for (const [nombre, falla] of fallas) {
+      const espias = silenciar();
+      espias.error.mockClear();
+      const w = await mundo({ estado: "suspendida", suspendidaPor: "impago" });
+      await fijarSub(w, IMPAGO);
+      const antes = structuredClone(await subDe(w));
+      const sim = simular({ ...preEn("pre-P", "authorized", w.A.oid), [`PUT ${urlPre("pre-P")}`]: falla, ...postNuevo("pre-B") });
+      const res = await subscribe(w, "profesional");
+      expect(res.status, nombre).toBe(502);
+      expect(await res.json(), nombre).toEqual({ error: CAIDO });
+      expect(hechas(sim.llamadas), nombre).not.toContain(POST_PRE);
+      expect(await subDe(w), nombre).toEqual(antes);
+      expect(espias.error, nombre).toHaveBeenCalled();
+      expect(inspect(espias.error.mock.calls, { depth: 10 }), nombre).not.toContain(TOKEN);
+    }
+  });
+
+  it("#63 RF-21 · C11 · si falla anular un intento sin pagar, 502 y lo ya anulado queda marcado", async () => {
+    silenciar();
+    const w = await mundo();
+    await fijarSub(w, { intentos: [intento("pre-A", "inicial"), intento("pre-C", "profesional")] });
+    const antes = structuredClone(await subDe(w));
+    const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...preEn("pre-C", "pending", w.A.oid), ...putOk("pre-A"), [`PUT ${urlPre("pre-C")}`]: ok({}, 500), ...postNuevo("pre-B") });
+    const res = await subscribe(w, "profesional");
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: CAIDO });
+    expect(hechas(sim.llamadas)).not.toContain(POST_PRE);
+    const sub = await subDe(w);
+    expect(sub.intentos).toHaveLength(2);
+    expect(sub.intentos[0]).toMatchObject({ suscripcionExterna: "pre-A", anulado: true });
+    expect(sub.intentos[1].anulado).toBeUndefined();
+    expect(sub.planProximo).toBe(antes.planProximo);
+  });
+
+  it("#63 RF-21 · C12 · una suscripción ya cancelada se marca sin PUT", async () => {
+    const w = await mundo();
+    await fijarSub(w, { intentos: [intento("pre-A", "inicial")] });
+    const sim = simular({ ...preEn("pre-A", "cancelled", w.A.oid), ...postNuevo("pre-B") });
+    expect((await subscribe(w, "profesional")).status).toBe(200);
+    expect(hechas(sim.llamadas)).toEqual([`GET ${urlPre("pre-A")}`, POST_PRE]);
+    expect((await subDe(w)).intentos[0]).toMatchObject({ suscripcionExterna: "pre-A", anulado: true });
+  });
+
+  it("#63 RF-21 · C13 · no se anula lo ya anulado, lo pagado fuera de impago ni lo de otro proveedor", async () => {
+    const cancelacion = { estado: "suspendida", suspendidaPor: "cancelacion", proveedor: "mercadopago", suscripcionExterna: "pre-P" };
+    const casos: Array<[string, Reg]> = [
+      ["a: ya anulado", { intentos: [intento("pre-A", "inicial", { anulado: true })] }],
+      ["b: pagada tras cancelación", { ...cancelacion, intentos: [intento("pre-P", "inicial", { pagado: true })] }],
+      ["c: otro proveedor", { intentos: [intento("ens-1", "inicial", { proveedor: "ensayo" })] }],
+      ["d: pagada y ya reemplazada", { ...cancelacion, intentos: [intento("pre-P", "inicial", { pagado: true }), intento("pre-O", "inicial", { pagado: true })] }],
+    ];
+    for (const [nombre, cambios] of casos) {
+      const w = await mundo(cambios.estado ? { estado: "suspendida", suspendidaPor: cambios.suspendidaPor } : {});
+      await fijarSub(w, cambios);
+      const sim = simular(postNuevo("pre-B"));
+      expect((await subscribe(w, "profesional")).status, nombre).toBe(200);
+      expect(hechas(sim.llamadas), nombre).toEqual([POST_PRE]);
+      const { intentos } = await subDe(w);
+      expect(intentos, nombre).toHaveLength(cambios.intentos.length + 1);
+      expect(intentos.slice(0, -1), nombre).toEqual(cambios.intentos);
+      expect(intentos.at(-1).suscripcionExterna, nombre).toBe("pre-B");
+    }
+  });
+
+  it("#63 RF-21 · C14 · sin anular ni anotar si una comprobación falla o el plan va a mano", async () => {
+    const casos: Array<[string, string, number, Reg, Suscripcion["estado"]]> = [
+      ["a", "no-existe", 400, { error: "El plan no existe" }, "prueba"],
+      ["b", "profesional", 409, { error: YA_CONTRATADO }, "activa"],
+      ["c", "empresa", 200, { tipo: "instrucciones" }, "prueba"],
+    ];
+    for (const [nombre, planId, status, cuerpo, estado] of casos) {
+      const w = await mundo({ estado });
+      await fijarSub(w, { intentos: [intento("pre-A", "inicial")] });
+      const sim = simular({});
+      const res = await subscribe(w, planId);
+      expect(res.status, nombre).toBe(status);
+      expect(await res.json(), nombre).toMatchObject(cuerpo);
+      expect(sim.fn, nombre).not.toHaveBeenCalled();
+      expect((await subDe(w)).intentos, nombre).toEqual([intento("pre-A", "inicial")]);
+    }
+  });
+});
+
+describe("#63 RF-24 · cambiar, cancelar y reanudar sobre la suscripción pagada", () => {
+  const TEXTO_409 = "No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan.";
+  const PAGADA: Suscripcion = { ...SUS, suscripcionExterna: "pre-pagada" };
+  const PRE_PAGADA = U("/preapproval/pre-pagada");
+  const enLista = (id: string, status: string) => ({ id, status, external_reference: "org_prueba" });
+  /** La búsqueda devuelve estas preaprobaciones; consultarlas y cambiarlas responde 200 */
+  const conBusqueda = (...lista: Array<{ id: string; status: string }>) => {
+    const rutas: Record<string, Ruta> = { [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: lista.map((p) => enLista(p.id, p.status)) }) };
+    for (const p of lista) {
+      rutas[`GET ${U(`/preapproval/${p.id}`)}`] = ok(enLista(p.id, p.status));
+      rutas[`PUT ${U(`/preapproval/${p.id}`)}`] = ok({ id: p.id });
+    }
+    return simular(rutas);
+  };
+  const conIntento = (status = "authorized") => conBusqueda({ id: "pre-abandonada", status: "pending" }, { id: "pre-pagada", status });
+  const puts = (l: Llamada[]) => l.filter((x) => x.metodo === "PUT");
+  const acciones = (a: ProveedorCobro, sus: Suscripcion): Array<[string, () => Promise<unknown>]> => [
+    ["cambiarPlan", () => a.cambiarPlan(sus, plan("pro", "Pro", "49900"))],
+    ["cancelar", () => a.cancelar(sus)],
+    ["reanudar", () => a.reanudar(sus)],
+    ["cerrarCancelacion", () => a.cerrarCancelacion!(sus)],
+  ];
+  const sinBusquedaNiIntento = (l: Llamada[]) => {
+    for (const x of l) {
+      expect(x.url).not.toContain("/preapproval/search");
+      expect(x.url).not.toContain("pre-abandonada");
+    }
+  };
+
+  it("RF-24 · C1 · con el id guardado se actúa sobre la suscripción pagada", async () => {
+    const sim = conIntento();
+    const a = await adaptador();
+    await a.cambiarPlan(PAGADA, plan("pro", "Pro", "49900"));
+    await a.cancelar(PAGADA);
+    await a.reanudar(PAGADA);
+    expect(puts(sim.llamadas).map((l) => l.url)).toEqual([PRE_PAGADA, PRE_PAGADA, PRE_PAGADA]);
+    expect(puts(sim.llamadas).map((l) => l.cuerpo)).toEqual([{ auto_recurring: { transaction_amount: 49900, currency_id: "CLP" } }, { status: "paused" }, { status: "authorized" }]);
+    sinBusquedaNiIntento(sim.llamadas);
+  });
+
+  it("RF-24 · C2 · el cierre de la cancelación va a la suscripción pagada", async () => {
+    const sim = conIntento();
+    await (await adaptador()).cerrarCancelacion!(PAGADA);
+    expect(puts(sim.llamadas).map((l) => [l.url, l.cuerpo])).toEqual([[PRE_PAGADA, { status: "canceled" }]]);
+    sinBusquedaNiIntento(sim.llamadas);
+  });
+
+  it("RF-24 · C3 · sin id guardado nunca se elige un intento pendiente", async () => {
+    for (const status of ["authorized", "paused"]) {
+      const sim = conIntento(status);
+      for (const [nombre, accion] of acciones(await adaptador(), SUS)) {
+        sim.llamadas.length = 0;
+        await accion();
+        expect(puts(sim.llamadas).map((l) => l.url), `${status} ${nombre}`).toEqual([PRE_PAGADA]);
+      }
+    }
+  });
+
+  it("RF-24 · C4 · sin suscripción pagada no se toca ningún intento", async () => {
+    const sim = conBusqueda({ id: "pre-abandonada", status: "pending" }, { id: "pre-vieja", status: "cancelled" });
+    const [cambiarPlan, cancelar, reanudar, cerrar] = acciones(await adaptador(), SUS);
+    for (const [nombre, accion] of [cambiarPlan, cancelar, reanudar]) {
+      const e = await errorDe(accion());
+      expect(e?.status, nombre).toBe(409);
+      expect(e?.message, nombre).toBe(TEXTO_409);
+    }
+    await errorDe(cerrar[1]()); // puede rechazar o no: solo se mide que no toque nada
+    expect(sim.llamadas.length).toBeGreaterThan(0);
+    expect(puts(sim.llamadas)).toEqual([]);
+  });
+
+  it("RF-24 · C7 · los estados de la suscripción pagada están en la tabla por confirmar", async () => {
+    const tablaJson = JSON.stringify(await tabla());
+    expect(tablaJson).toContain('"authorized"');
+    expect(tablaJson).toContain('"paused"');
+    const sim = conBusqueda({ id: "pre-x", status: "pending" }, { id: "pre-y", status: "paused" });
+    await (await adaptador()).cancelar(SUS);
+    expect(puts(sim.llamadas).map((l) => l.url)).toEqual([U("/preapproval/pre-y")]);
+  });
+});
+
 // ───────────── C27 · la batería de contrato sobre el adaptador, con `fetch` simulado ─────────────
 const ORG_CONTRATO = { ...ORG } as Org;
 const PLAN_CONTRATO = plan("inicial", "Inicial", "29900");
@@ -763,10 +1094,15 @@ function armarArnes() {
     const rutas: Record<string, Ruta> = {
       [`POST ${U("/preapproval")}`]: ok({ id: "pre-1", init_point: LINK }, 201),
       [`GET ${U("/preapproval/pre-1")}`]: ok(PRE("org_prueba")),
-      [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [PRE("org_prueba")] }),
+      // #63 RF-24: un intento abandonado aparece primero en la búsqueda
+      [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [{ id: "pre-abandonada", status: "pending", external_reference: "org_prueba" }, PRE("org_prueba")] }),
+      [`GET ${urlBusquedaCobros(t, "pre-abandonada")}`]: ok({ results: [] }),
+      [`PUT ${U("/preapproval/pre-abandonada")}`]: ok({ id: "pre-abandonada" }),
       [`GET ${urlBusquedaCobros(t, "pre-1")}`]: ok({ results: [cobroMP(t, "PAGO-PERDIDO-1", "pagado")] }),
       [`GET ${urlCobro(t, "PAGO-OK-1")}`]: ok(cobroMP(t, "PAGO-OK-1", "pagado")),
       [`GET ${urlCobro(t, "PAGO-NO-1")}`]: ok(cobroMP(t, "PAGO-NO-1", "rechazado")),
+      // #63 RF-23: la notificación de una devolución
+      [`GET ${urlCobro(t, "PAGO-DEV-1")}`]: ok(cuotaMP({ id: "PAGO-DEV-1", pago: { id: 1, status: "refunded" } })),
       [`PUT ${U("/preapproval/pre-1")}`]: ok({ id: "pre-1" }),
     };
     const r = rutas[`${metodo} ${url}`];
@@ -794,16 +1130,18 @@ function armarArnes() {
     adaptador: adapter,
     org: ORG_CONTRATO,
     plan: PLAN_CONTRATO,
-    suscripcion: SUS_CONTRATO,
+    suscripcion: { ...SUS_CONTRATO, suscripcionExterna: "pre-1" },
+    intentoAbandonado: "/preapproval/pre-abandonada",
     fetch: simulador as unknown as typeof fetch,
     peticiones,
     notificaciones: {
       valida,
       firmaInvalida: notif("PAGO-OK-1", TIPO_PAGO, sinFirmaValida(firmar("PAGO-OK-1"))),
       rechazo: notif("PAGO-NO-1"),
+      devolucion: notif("PAGO-DEV-1"),
     },
-    pagoInformado: { idExterno: "PAGO-OK-1", monto: "29900" },
-    pagoPerdido: { idExterno: "PAGO-PERDIDO-1", monto: "29900" },
+    pagoInformado: { idExterno: "PAGO-OK-1", monto: "29900", suscripcionExterna: "pre-1" },
+    pagoPerdido: { idExterno: "PAGO-PERDIDO-1", monto: "29900", suscripcionExterna: "pre-1" },
     esperadas: {
       cambiarPlan: { metodo: "PUT", url: "/preapproval/pre-1" },
       cancelar: { metodo: "PUT", url: "/preapproval/pre-1" },

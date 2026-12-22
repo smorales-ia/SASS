@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T05:45:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Vuelta 3 · Comando y resumen · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "seccion": "diff de da81ee7", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando todos los pendientes del aprobador son del probador-rojo (pruebas de regresión que ya salen en verde), el constructor no toca código: corre el comando del bloque, el typecheck y los CE, y lo deja escrito en 03-construccion.md.",
+      "sintoma": "Vuelta 3 con dos pendientes «[probador-rojo] … Solo prueba, sin tocar código».",
+      "causa_raiz": "FA-48: la premisa se mide antes de construir; lo pedido ya estaba hecho en la etapa 2.",
+      "solucion": "Comando del bloque en verde (193/193), suite del núcleo (786/786), pnpm typecheck, alcance verificar y base-vigente revisar en 0; 03-construccion.md sin archivos de la app.",
+      "prevencion": "Leer de quién es cada pendiente (prefijo entre corchetes) antes de abrir el código.",
+      "firma": "fabrica/vuelta-solo-pruebas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-128"],
+      "evidencia": [{ "ruta": ".fabrica/tareas/63/06-aprobacion.json", "extracto": "Solo prueba, sin tocar código; debe salir en verde con el código actual" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "cd capabase_core && pnpm exec vitest run <11 archivos de 02-pruebas.md> → 193 passed",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

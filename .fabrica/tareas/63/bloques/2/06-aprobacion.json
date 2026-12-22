@@ -1,0 +1,27 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/mercadopago.ts:233 — cerrarCancelacion manda el literal \"canceled\" en vez de POR_CONFIRMAR_MP.estadoAnulacion (dos fuentes del status de anulación)",
+      "razon": "ya existía en la rama de integración (origin/dev mercadopago.ts:217, mismo literal) y cerrarCancelacion es de RF-24, fuera del alcance SÍ de este bloque (01-spec.md no lo nombra); 01-spec-RF-24.md §4 ya pone mercadopago.ts en el bloque 3, que reescribe cerrarCancelacion: el cambio a POR_CONFIRMAR_MP.estadoAnulacion va ahí. Hoy el valor es el mismo (\"canceled\"), sin efecto en conducta."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/test/avisos-preferencias.test.ts:223 — RF-18 · C18 dice «avisos-preferencias.test.ts sin cambios» y la etapa 2 lo ajustó a 18 eventos (también integracion-cuentas.test.ts)",
+      "razon": "la regla no aplica: el paréntesis de C18 es un error de la spec, el evento nuevo operador_pago_sin_plan obliga a contar 18 (RO-99) y C3-C5 no se cumplen sin ese ajuste. Lo esencial de C18 (los tres comandos en código 0) se cumple (04-gate.json: core 60/755, juridico 7/16, typecheck sin errores). CE1 OK: alcance.mjs verificar 63 usa la unión de las §4 y 01-spec-RF-23.md §4 lista los dos archivos. Baja: queda anotada."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/mercadopago.ts:11 — la cabecera dice «no se guarda el de Mercado Pago» y desde este bloque sí se guarda",
+      "razon": "baja, queda como deuda: el uso del id guardado en cambiar/cancelar/reanudar es del bloque 3 (RF-24) y ese bloque reescribe esa línea de la cabecera."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/cobro/contratar.ts:79 — la pagada sin intento anotado se anula en Mercado Pago sin dejar rastro en la base",
+      "razon": "baja, queda como deuda de trazabilidad para un bloque futuro: cumple RF-21 · C9 (intentos = solo pre-B) y hoy no pesa (ADR-048, sin clientes)."
+    }
+  ]
+}

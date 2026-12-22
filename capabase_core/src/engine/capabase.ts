@@ -134,6 +134,8 @@ const ROLE_RANK: Record<Role, number> = { lector: 0, editor: 1, admin: 2 };
 export const ORG_AUDIT_RETENTION_DAYS = 365;
 /** Tiempo máximo que la baja espera a que terminen los procesos en curso antes de borrar los archivos */
 const DELETE_WAIT_MS = 20_000;
+/** Cada cuánto el proceso revisa las tareas programadas (RF-28, tarea 63): una hora */
+const TASK_REVIEW_MS = 3_600_000;
 const SETTING_LABELS: Record<string, string> = {
   language: "idioma",
   defaultFormat: "formato por defecto",
@@ -149,6 +151,9 @@ export class Capabase {
   readonly storage: FileStorage;
   readonly dataDir: string;
   private secret = "";
+  /** El arranque previo a las diarias (secreto, planes, operadores, trabajos interrumpidos, cuenta demo) */
+  private started: Promise<void>;
+  /** `started` y además las diarias pendientes del arranque (RF-28 · P4) */
   private ready: Promise<void>;
   private limit = createLimiter(2);
   private cancelled = new Set<string>();
@@ -180,7 +185,7 @@ export class Capabase {
   readonly accionesConsola: AccionesConsola;
   /** Cobro (`cobro/`): proveedor elegido, el de cada plan y el punto único de los eventos de pago */
   readonly cobro: CobroMotor;
-  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las 8 de la lista con su candado; las dispara `POST plataforma/tareas` */
+  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las 8 de la lista con su candado; las revisa el propio proceso cada hora y también `POST plataforma/tareas` */
   readonly tareas: Tareas;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
@@ -235,7 +240,15 @@ export class Capabase {
         limpieza: (ahora) => limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora),
       },
     });
-    this.ready = this.init();
+    // El arranque en dos partes: `GET health` espera solo `started` (sin base sigue en 500); las demás rutas esperan
+    // `ready`, con las diarias. Las dos quedan manejadas aunque nadie las pida aún; quien las espera recibe igual su error.
+    this.started = this.init();
+    this.ready = this.started.then(() => this.runDailyOnStart());
+    void this.started.catch((e: unknown) => console.error("[capabase] el arranque falló:", e instanceof Error ? e.message : e));
+    void this.ready.catch(() => undefined);
+    // Revisión cada hora dentro del proceso (RF-28, tarea 63): las 8 tareas con su candado (las diarias se saltan hasta
+    // que cambie el día de Santiago). La primera llega a la hora de crear el motor; no mantiene vivo el proceso.
+    setInterval(() => void this.reviewTasks(), TASK_REVIEW_MS).unref();
   }
 
   // ───────────── colecciones (las de una empresa, solo por `paraEmpresa`: lo ajeno es inexistente) ─────────────
@@ -282,6 +295,11 @@ export class Capabase {
     await this.ready;
   }
 
+  /** Espera solo el arranque previo a las diarias: lo usa `GET health`, que no espera las tareas del arranque */
+  async whenStarted() {
+    await this.started;
+  }
+
   private async init() {
     this.secret = this.cfg.secret ?? process.env.SESSION_SECRET ?? (await this.loadOrCreateSecret());
     await sembrarPlanes(this.store);
@@ -298,8 +316,21 @@ export class Capabase {
     if (demo && !(await this.users.findOne({ email: demo.email.toLowerCase() }))) {
       await this.createAccount({ orgName: demo.orgName, name: demo.name, email: demo.email, password: demo.password });
     }
-    // Las diarias pendientes (RF-28 · P4), con el mismo candado: una que falla queda en el log y el motor queda listo
+  }
+
+  /** Las diarias pendientes (RF-28 · P4), con el mismo candado: una que falla queda en el log y el motor queda listo */
+  private async runDailyOnStart() {
     await this.tareas.correr(new Date(), { solo: "diarias" }).catch((e: unknown) => console.error("[capabase] tareas del arranque:", e instanceof Error ? e.message : e));
+  }
+
+  /** Una revisión de la hora: espera el arranque y corre las 8 tareas; si falla, queda en el log y la siguiente llega igual */
+  private async reviewTasks() {
+    try {
+      await this.ready;
+      await this.tareas.correr(new Date());
+    } catch (e) {
+      console.error("[capabase] revisión de tareas:", e instanceof Error ? e.message : e);
+    }
   }
 
   private async loadOrCreateSecret(): Promise<string> {

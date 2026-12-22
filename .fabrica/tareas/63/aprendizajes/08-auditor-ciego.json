@@ -1,0 +1,148 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T08:05:00.000Z",
+  "paso": "auditoria-tanda",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado · §Carril", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "seccion": "cuatro clases de integración y tercera línea", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-14 · RF-18–RF-24 · RF-28", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.5 · §1.6 · §1.7 (líneas 66–95)", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "máquina de estados", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cuál es la máquina de estados de la suscripción contra la que el auditor debe medir la clase «estados» de una tanda?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "capabase_core/src/plataforma/suscripciones.ts (estados y transiciones en código) y 01-spec-INT-1.md S3"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "pagoConfirmado marca cancelarAlFinal al cobrar la suscripción que la pasarela ya informó cancelada: regla de producto que ninguna spec pide",
+      "sintoma": "Código y prueba («C13 · un cobro de la suscripción que la pasarela ya informó cancelada…») fuera de todo §3 SÍ de RF-18 y RF-23; la Spec no la tiene.",
+      "causa_raiz": "Las specs de RF-23 fijan el efecto del evento suscripcion_cancelada, pero no qué pasa si después llega un pago_confirmado de esa misma suscripción (reactivación desde impago): el constructor cerró el hueco con una regla propia.",
+      "solucion": "El responsable confirma la regla (coherente con la Respuesta RF-23 · P4) o la retira; si queda, va a la Spec RF-23 en su próxima versión.",
+      "prevencion": "Una spec que agrega un estado técnico (suscripcionExternaCancelada) enumera qué hace cada evento posterior con él, no solo el que lo escribe.",
+      "firma": "spec/estado-tecnico-sin-eventos-posteriores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-18"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "extracto": "if (pagado && pagado.suscripcionExterna === x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;" },
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 358 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal\" capabase_core/src/plataforma/suscripciones.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "hallazgo_auditor",
+      "resumen": "sincronizarEmpresa reordena el lote (pagos confirmados primero) para que la mora falsa vea el pago del mismo lote; la spec no lo nombra",
+      "sintoma": "Cambio en cobro/morosidad.ts y prueba «C1 · en un mismo lote de sincronizar…» sin criterio en 01-spec-RF-23.md.",
+      "causa_raiz": "La regla de la mora falsa compara contra cobros ya guardados; un lote con el rechazo antes que el pago la dejaría en mora. La spec no previó el orden del lote del proveedor.",
+      "solucion": "Aceptable como detalle de implementación de RF-23 §3 «mora falsa»; anotarlo en la Spec o en la RO de cobro si se formaliza.",
+      "firma": "spec/orden-del-lote-de-eventos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-18"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "extracto": "const orden = [...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"));" },
+        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 171 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'pago_confirmado\") - Number' capabase_core/src/cobro/morosidad.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110 quedó cumplida y su texto atrasado: ya se corta el envío sin content-length y POST jobs/:id/files pasa por el tope",
+      "solucion": "El bibliotecario actualiza RO-110: quitar «es un resto conocido» y «Hoy POST jobs/:id/files lee formData() sin exigirLargo»; el ayudante es bytesConTope/cuerpoDeArchivo en handler.ts y el código es 413.",
+      "firma": "api/tope-del-cuerpo-por-flujo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nE 'HttpError\\(400, (textoTope|\"La notificación es demasiado grande\")' capabase_core/src/api/handler.ts", "extracto": "(sin salida)" },
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 13 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'bytesConTope' capabase_core/src/api/handler.ts  (≥ 1) y grep -c 'HttpError(400, textoTope' capabase_core/src/api/handler.ts (0)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio de bloque que exige «estos archivos de prueba no cambian» choca con las RF hermanas que sí los tocan (RO-99); el auditor lo juzga por el estado final",
+      "sintoma": "RF-28 · C4 pide diff vacío en avisos-textos, cobro-mercadopago y cobro-morosidad; los bloques 2–3 los cambian con RO-99 declarada. Las fechas que C4 protegía siguen iguales.",
+      "solucion": "El redactor-spec de una tanda escribe ese tipo de criterio como «las expectativas X e Y siguen iguales» (valores concretos), no como «el archivo no cambia»; el auditor en modo tanda mide los valores.",
+      "firma": "spec/criterio-archivo-no-cambia-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-28.md", "linea": 157 },
+        { "comando": "grep -nE 'cambió el 4 de diciembre de 2026' capabase_core/test/avisos-textos.test.ts", "extracto": "245: … cambió el 4 de diciembre de 2026 …" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-05",
+      "tipo": "leccion",
+      "resumen": "El candado del auditor bloquea un grep cuyo patrón trae «>» (lo lee como redirección a un archivo): usar patrones sin ese carácter",
+      "sintoma": "Bloqueado: «mercadopago» está fuera de lo que auditor-ciego puede escribir… ese comando escribe archivos y lo nombra, al filtrar la salida de vitest con grep -E \"> mercadopago >\".",
+      "solucion": "Filtrar con el nombre del caso o con grep -E 'mercadopago .*(…)' sin «>»; no rodear el candado.",
+      "firma": "comandos/grep-con-mayor-que-en-el-candado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run cobro-mercadopago.test --reporter=verbose 2>&1 | grep -E \"> mercadopago >|Tests  \"", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de auditor-ciego (.claude/hooks/candado.mjs): «mercadopago» está fuera de lo que auditor-ciego puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-06",
+      "tipo": "dato_brain_falso",
+      "resumen": "La skill plataforma-datos está vacía: la clase «estados» del auditor de tanda no tiene máquina de estados escrita y se mide contra el código",
+      "solucion": "Escribir en plataforma-datos la máquina de estados de Suscripcion (prueba → activa → pago_pendiente → suspendida(impago|cancelacion|fin_prueba|operador), cancelarAlFinal, intentos anulado/pagado) con quién decide cada transición.",
+      "firma": "brain/plataforma-datos-sin-estados",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "Aún no tiene plataforma: ninguna ficha elegida corresponde a esta skill." },
+        { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "linea": 16 }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

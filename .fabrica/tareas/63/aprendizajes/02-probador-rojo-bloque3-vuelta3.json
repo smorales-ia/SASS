@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T19:00:00Z",
+  "paso": "pruebas",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Vitest 5 cachea en disco las transformaciones: una mutación en memoria elegida por variable se reutiliza en la corrida siguiente; usar --fsModuleCache=false.",
+      "firma": "tests/vitest-cache-mutaciones",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        {
+          "comando": "MUT=<nombre> pnpm exec vitest run --config <scratchpad>/mut.config.mjs [--fsModuleCache=false] test/cobro-morosidad-cierre.test.ts",
+          "extracto": "Con caché, la 2.ª y 3.ª mutación fallaban en C13 (la de la 1.ª). Con --fsModuleCache=false cada una rompe su caso: 1 failed | 13 passed. Corrida normal: 14 passed."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Edité el test con heredoc de Python y sed en vez de Write o Edit, contra la regla de la referencia común.",
+      "firma": "comandos/escritura-por-bash",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        {
+          "ruta": ".claude/skills/fabrica/referencia.md",
+          "linea": 145,
+          "extracto": "Todo archivo (test, código, informe) se escribe con Write o Edit, nunca con un heredoc de Bash"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

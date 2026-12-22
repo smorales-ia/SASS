@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T16:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-18 y RF-21", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-manual.test.ts", "seccion": "ayudantes", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-bloque2-01",
+      "tipo": "leccion",
+      "resumen": "La spec sumó un evento de aviso sin listar dos pruebas viejas que fijan el total (17): al agregar a un catálogo, buscar el recuento en todas las pruebas.",
+      "firma": "spec/recuento-de-catalogo-fuera-de-alcance",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run cobro-plan-pagado cobro-notificacion-tope cobro-contrato cobro-mercadopago avisos-catalogo avisos-textos avisos-preferencias integracion-cuentas",
+          "extracto": "avisos-preferencias C14 y integracion-cuentas C7: expected [ 'bienvenida', …(16) ] to have a length of 18 but got 17 · Tests 40 failed | 86 passed (126)"
+        }
+      ],
+      "prevencion": "El redactor de la spec busca con grep el recuento actual del catálogo en las pruebas antes de cerrar §4.",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-bloque2-02",
+      "tipo": "leccion",
+      "resumen": "Editar pruebas con un script por heredoc hizo que el guardia bloqueara el comando entero por los nombres de variables del texto; con Edit no pasa.",
+      "firma": "comandos/heredoc-para-escribir-pruebas",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        {
+          "comando": "cat > <scratchpad>/ed.py <<'EOF' … EOF && python3 -I <scratchpad>/ed.py",
+          "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos: nombrar una variable secreta en un comando la expone"
+        }
+      ],
+      "prevencion": "Seguir FA-135: las pruebas se escriben con Write o Edit, también para reemplazos repetidos.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

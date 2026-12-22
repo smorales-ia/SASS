@@ -1,0 +1,81 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T05:45:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril · §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Pendientes · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "sincronizarEmpresa", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "seccion": "C1, C11-C17", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un pendiente del aprobador que cambia comportamiento del núcleo sin pedir a la vez su prueba al probador-rojo deja el arreglo sin test y cuesta otra vuelta",
+      "sintoma": "rev-codigo media en la vuelta 2: los arreglos de suscripciones.ts:187 y morosidad.ts:153 solo se probaron fuera del repo; quitarlos deja la suite en verde",
+      "causa_raiz": "el pendiente de la vuelta 1 decía «sin tocar pruebas» y se verificaba por grep; el constructor no puede escribir tests (candado) y nadie más los pidió",
+      "solucion": "otra_vuelta con dos pendientes [probador-rojo] en cobro-morosidad-cierre.test.ts (ya en §4), sin cambio de código",
+      "prevencion": "si un pendiente del aprobador agrega o cambia una rama de comportamiento, en la misma vuelta va un pendiente [probador-rojo] con el caso que la cubre, en un test que ya esté en §4",
+      "firma": "factory/pendiente-de-comportamiento-sin-prueba",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "costo": { "vueltas_aprobador": 1 },
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/05-rev-codigo.json", "linea": 6 },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 187 },
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 153 },
+        { "comando": "grep -n \"suscripcionExternaCancelada\\|cancelarAlFinal\" capabase_core/test/cobro-morosidad-cierre.test.ts", "extracto": "solo casos de la cancelación (líneas 275-353); ninguno aplica un pago_confirmado sobre una suscripción cancelada" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "La lección aprobador-03 de la vuelta 1 («un pendiente sin test nuevo se verifica por grep y la suite») era falsa: la skill reglas-proyecto exige prueba del cambio del núcleo",
+      "causa_raiz": "se confundió «no crear un archivo de prueba fuera de §4» con «no pedir prueba»; un archivo de test ya listado en §4 sirve",
+      "solucion": "descartar aprobador-03 de 06-aprobador-bloque3-vuelta1.json",
+      "firma": "factory/verificacion-de-pendiente-sin-test-nuevo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/aprendizajes/06-aprobador-bloque3-vuelta1.json" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Un rechazo del mismo día que un pago aprobado, llegados en el mismo lote de sincronizar, abre la mora (RF-23 · C2): confirmar si es lo que se quiere",
+      "firma": "spec/rechazo-mismo-dia-que-pago",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 153 },
+        { "ruta": ".fabrica/tareas/63/03-construccion.md" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "reglas_relacionadas": ["RF-23"],
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

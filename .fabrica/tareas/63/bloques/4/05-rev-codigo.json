@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 472,
+      "detalle": "En PUT plataforma/payments/:id/invoice la lectura del flujo quedó fuera del .catch(() => null): un error de lectura que no es del tope (el cliente corta la conexión a mitad) ahora responde 500 con el texto genérico y deja un console.error; antes respondía el 400 de archivo ausente. Las otras cuatro rutas de archivo ya respondían 500 en ese caso, no se escribe nada y ningún Cn lo pide.",
+      "sugerencia": "Se puede dejar así. Si se quiere el 400 anterior: const bytes = await cuerpoDeArchivo(req, app.maxFileBytes).catch((e) => { if (e instanceof HttpError) throw e; return null; }); y armar el formulario solo si bytes no es null."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 113,
+      "detalle": "textoNotificacion repite la comparación de content-length contra el tope que ya hace exigirLargo (línea 123); quedan dos copias del mismo corte previo.",
+      "sugerencia": "Opcional: una función anunciaMasDe(req, tope): boolean usada por textoNotificacion y por exigirLargo, cada una con su HttpError."
+    }
+  ]
+}

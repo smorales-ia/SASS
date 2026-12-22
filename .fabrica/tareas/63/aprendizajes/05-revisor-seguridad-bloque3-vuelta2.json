@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T05:50:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §El diff de la tarea · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-23 §3 SÍ, §5 C2/C13, §6 Riesgo de datos y seguridad, §7 P1 · RF-24 §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "seccion": "pendientes · descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "seccion": "ADR y RO que aplican", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "parcial" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/aprendizajes/05-revisor-seguridad-bloque3-vuelta1.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Reordenar los eventos del proveedor antes del punto único no abre una doble aplicación: la clave de `eventos_cobro` es por evento y el arreglo del proveedor no se muta",
+      "solucion": "`sincronizarEmpresa` ordena una copia (`[...eventos].sort`, `morosidad.ts:153`) y `AplicadorCobro.registrar` (`aplicar.ts:94-104`) deduplica por `<proveedor>:<idExterno>` antes de cualquier efecto; el orden solo cambia qué efecto se aplica primero, nunca cuántas veces. La consecuencia funcional (un rechazo del mismo día que un pago ahora deja la cuenta en mora, C2 y S1) la anotó el constructor como pregunta de producto; no es un riesgo de seguridad ni de datos irreversible.",
+      "firma": "api/reorden-de-eventos-con-clave-idempotente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "ADR-034"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 153, "extracto": "const orden = [...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"));" },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 64 },
+        { "ruta": ".fabrica/tareas/63/03-construccion.md", "linea": 40 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest capabase_core/test/cobro-morosidad-cierre.test.ts (C1, C2) y test/integracion-cobro.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La marca nueva de `pagoConfirmado` solo restringe el acceso y se condiciona a un pago que el proveedor confirmó sobre la misma suscripción que él ya informó cancelada: sin superficie nueva",
+      "solucion": "`suscripciones.ts:187` exige `pagado` (solo lo arma `aplicar.ts:114-118` con la `suscripcionExterna` del evento confirmado por GET al proveedor o por notificación firmada), igualdad con `x.suscripcionExterna` y con `x.suscripcionExternaCancelada` (que solo escribe `canceladaEnProveedor`). El efecto es `cancelarAlFinal`, que cierra la cuenta al vencer el período: quien lo forzara solo se quitaría acceso. La firma HMAC con `timingSafeEqual` (`mercadopago.ts:209-226`) y la ruta de operador `POST plataforma/orgs/:id/sync` (`rutas.ts:130`) siguen intactas; sin rutas nuevas en el bloque.",
+      "firma": "api/efecto-restrictivo-desde-estado-confirmado-del-proveedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 187 },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 117 },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 226 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'suscripcionExternaCancelada' capabase_core/src/plataforma/suscripciones.ts muestra la escritura solo en `canceladaEnProveedor` (216) y la lectura en `pagoConfirmado` (187)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Persiste de la vuelta 1: `deshacerCancelacion` no limpia `suscripcionExternaCancelada`; el aprobador la descartó como deuda y la vuelta 2 no la toca ni la agrava",
+      "sintoma": "`suscripciones.ts:288-293` borra solo `cancelarAlFinal`; `cerrarCancelacionVencida` (`cambios.ts:114-116`) omitiría el `PUT canceled` por la marca vieja si la pasarela reautorizara la suscripción.",
+      "causa_raiz": "La spec RF-23 (S5) creó la marca para el cierre y no dijo cuándo se borra; P1 deja `resume` como hoy.",
+      "prevencion": "Cuando una spec agregue una marca que omite una escritura irreversible externa, exigir que diga también qué la limpia (o por qué no hace falta). Queda para INT-1 o una tarea aparte.",
+      "firma": "api/marca-de-omision-sin-limpieza",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 291, "extracto": "delete x.cancelarAlFinal;" },
+        { "ruta": ".fabrica/tareas/63/06-aprobacion.json", "linea": 16 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'suscripcionExternaCancelada' capabase_core/src/plataforma/suscripciones.ts debe mostrar un `delete` en `deshacerCancelacion` si se adopta la sugerencia",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 2 limpia: el gate probó el commit exacto de HEAD, el commit trajo solo los dos archivos de los pendientes y sus informes, y la rama sigue sin secretos ni archivos sensibles",
+      "solucion": "`git diff --stat e3583d3 HEAD -- ':(exclude).fabrica'` vacío (el `sha` de `04-gate.json` es el fix de la vuelta 2); `git show e3583d3 --stat` solo `morosidad.ts`, `suscripciones.ts` y la carpeta de la tarea; grep de secreto, `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, `*.check.mjs` sobre la rama sin salida; `console.error` de `morosidad.ts:148` recibe solo textos fijos o «Mercado Pago respondió <status>» (`mercadopago.ts:135-145`). Sin adjuntos en el pedido.",
+      "firma": "secretos/vuelta-acotada-a-los-pendientes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat e3583d3 HEAD -- ':(exclude).fabrica'", "extracto": "(sin salida)" },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '(^|/)\\.env|\\.data/|idea_base|\\.claude/|\\.github/|check\\.mjs|hooks/|railway\\.json|doppler\\.yaml'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 139 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "CE2 de `node scripts/fabrica/alcance.mjs verificar 63`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "leccion",
+      "resumen": "En una vuelta de pocas líneas, la seguridad del cambio se decide en el consumidor que no está en el diff: hay que leer entero también a quien recibe lo que cambió",
+      "sintoma": "El diff de la vuelta 2 son 7 líneas en dos archivos; que reordenar los eventos no duplique efectos depende de `AplicadorCobro.registrar` (`aplicar.ts:94-104`), que la vuelta no toca. Leer solo los archivos del diff no alcanzaba para dar el veredicto.",
+      "prevencion": "En «Lees» del revisor de seguridad, junto a «lee entero cada archivo tocado»: «y el módulo que consume lo que cambió (quien recibe el dato reordenado, la marca nueva o el retorno)».",
+      "firma": "factory/revisar-el-consumidor-del-diff",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git show e3583d3 --stat --format='' -- ':(exclude).fabrica'", "extracto": "capabase_core/src/cobro/morosidad.ts | 5 ++++- · capabase_core/src/plataforma/suscripciones.ts | 6 +++++- · 2 files changed, 9 insertions(+), 2 deletions(-)" },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 94 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

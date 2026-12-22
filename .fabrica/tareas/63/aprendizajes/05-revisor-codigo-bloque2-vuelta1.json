@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "issue": 63,
+  "fecha": "2026-12-22T04:34:21Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Se creó una constante en la tabla del adaptador y otro método del mismo archivo siguió con el literal",
+      "firma": "metodo/constante-con-dos-fuentes",
+      "alcance": "factory",
+      "prevencion": "Al crear una constante, buscar con grep el literal en el archivo y reemplazar todos sus usos",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 233, "extracto": "cerrarCancelacion: (sus) => cambiar(sus, { status: \"canceled\" })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un criterio pedía «sin cambios» en una prueba que cuenta los eventos, con un evento nuevo en la misma spec",
+      "firma": "spec/criterio-contradice-conteo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "linea": 259, "extracto": "avisos-preferencias.test.ts sin cambios" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 /**
- * Tareas programadas (Spec RF-28 · respuestas RF-28 · P1–P4): el trabajo periódico de todo SaaS. Lo dispara
- * `POST plataforma/tareas`, cuya única llave es el Bearer de `CAPABASE_CRON_SECRET` (lo llama n8n o un cron, desde
- * cualquier IP: es la única ruta `plataforma/…` fuera de `CAPABASE_OPERADOR_IPS`), y al arrancar el servidor corren las
- * diarias pendientes. La hora la pone quien llama: aquí no hay programador dentro del proceso.
+ * Tareas programadas (Spec RF-28 · respuestas RF-28 · P1–P4): el trabajo periódico de todo SaaS. Al arrancar el
+ * servidor corren las diarias pendientes y después el propio proceso las revisa cada hora (el temporizador vive en
+ * `engine/capabase.ts`, tarea 63): no depende de un reinicio ni de un servicio externo. `POST plataforma/tareas` se
+ * conserva, con el mismo candado: su única llave es el Bearer de `CAPABASE_CRON_SECRET` (lo puede llamar n8n o un cron,
+ * desde cualquier IP: es la única ruta `plataforma/…` fuera de `CAPABASE_OPERADOR_IPS`).
  *
  * - La lista de RF-28, en su orden: `purga`, `prueba`, `cobros`, `morosidad`, `cuota`, `bienvenida` (diarias), `avisos`
  *   (horaria) y `limpieza` (diaria). Los cuerpos los conecta el motor (`engine/capabase.ts`).
@@ -14,6 +15,7 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Collection, Store } from "../store/store";
+import { santiagoDateTime } from "../util/chile";
 import { HttpError } from "../util/misc";
 
 export type Frecuencia = "diaria" | "horaria";
@@ -56,15 +58,11 @@ interface RegistroCorrida {
   resultado?: "ok";
 }
 
-let formato: Intl.DateTimeFormat | undefined;
-
 /** Clave del candado: `<tarea>:<AAAA-MM-DD>` o `<tarea>:<AAAA-MM-DD>T<HH>` con el día y la hora (00 a 23) de Santiago */
 export function claveCandado(tarea: string, frecuencia: Frecuencia, ahora: Date): string {
-  formato ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
-  const partes = formato.formatToParts(ahora);
-  const p = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
-  const dia = `${p("year")}-${p("month")}-${p("day")}`;
-  return frecuencia === "horaria" ? `${tarea}:${dia}T${p("hour")}` : `${tarea}:${dia}`;
+  const t = santiagoDateTime(ahora);
+  if (!t) throw new RangeError("Invalid time value");
+  return frecuencia === "horaria" ? `${tarea}:${t.dia}T${t.hora}` : `${tarea}:${t.dia}`;
 }
 
 const huella = (texto: string) => createHash("sha256").update(texto, "utf8").digest();

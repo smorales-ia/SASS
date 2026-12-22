@@ -4,10 +4,12 @@
  * antes de llamar aquí) → correo confirmado → plan → datos de facturación → plan ya contratado → miembros → proveedor y
  * aviso. Con la cuenta en prueba o suspendida se contrata (sin la regla de solo lectura).
  *
- * El proveedor es el del plan (`app.cobro.proveedorPara`: sin precio, `manual`) y la respuesta es lo que da su `iniciar`.
- * Solo después de que `iniciar` responde, el plan pedido queda como `planProximo` (pasa a `planId` cuando se confirma el
- * pago, en `cobro/aplicar.ts`); con `manual`, además, se avisa a los operadores activos (`operador_pago_manual`): cada
- * pedido avisa, y un correo caído no cambia la respuesta.
+ * El proveedor es el del plan (`app.cobro.proveedorPara`: sin precio, `manual`) y la respuesta es lo que da su `iniciar`,
+ * sin el id de la suscripción de la pasarela. Con un proveedor que sabe anular, antes de `iniciar` se anulan las
+ * suscripciones anteriores que quedarían vivas (#63 RF-21). Solo después de que `iniciar` responde se anota el intento
+ * (si la pasarela dio su id) y el plan pedido queda como `planProximo` (pasa a `planId` cuando se confirma el pago, en
+ * `cobro/aplicar.ts`); con `manual`, además, se avisa a los operadores activos (`operador_pago_manual`): cada pedido
+ * avisa, y un correo caído no cambia la respuesta.
  */
 import type { Avisos } from "../avisos/avisos";
 import { exigirCorreoVerificado } from "../cuentas/verificacion";
@@ -17,13 +19,14 @@ import { exigirMiembrosParaPlan } from "../plataforma/limites";
 import { planPorId } from "../plataforma/planes";
 import type { Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
-import type { Org, Plan, Session } from "../types";
+import type { Org, Plan, Session, Suscripcion } from "../types";
 import { HttpError, newId } from "../util/misc";
+import { PROVEEDOR_CAIDO } from "./morosidad";
 import type { InicioCobro, ProveedorCobro } from "./proveedor";
 
 export interface DepsContratar {
   store: Store;
-  suscripciones: Pick<Suscripciones, "deEmpresa" | "fijarPlanProximo">;
+  suscripciones: Pick<Suscripciones, "deEmpresa" | "fijarPlanProximo" | "anotarIntento" | "marcarAnulado">;
   avisos: Pick<Avisos, "emitir">;
   proveedorPara: (plan: Plan) => ProveedorCobro;
 }
@@ -44,7 +47,12 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   const org = await deps.store.collection<Org>("orgs").get(orgId);
   if (!org) throw new HttpError(404, "La organización no existe");
   const proveedor = deps.proveedorPara(plan);
+  const anular = proveedor.anular?.bind(proveedor);
+  if (anular) await anularAnteriores(deps, sus, proveedor.id, anular);
   const inicio = await proveedor.iniciar(org, plan);
+  if (inicio.tipo === "redirigir" && inicio.idExterno) {
+    await deps.suscripciones.anotarIntento(orgId, { suscripcionExterna: inicio.idExterno, planId: plan.id, monto: plan.precioMensual, proveedor: proveedor.id, creado: new Date().toISOString() });
+  }
   await deps.suscripciones.fijarPlanProximo(orgId, plan.id);
   if (proveedor.id === "manual") {
     try {
@@ -54,5 +62,34 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
       console.error(`[capabase] no se pudo avisar a los operadores el pedido de plan de ${orgId}: ${(e as Error)?.message ?? e}`);
     }
   }
-  return inicio;
+  // el id de la suscripción de la pasarela no sale en la respuesta
+  return inicio.tipo === "redirigir" ? { tipo: "redirigir", url: inicio.url } : inicio;
+}
+
+/**
+ * Anula en la pasarela, antes de crear otra suscripción (#63 RF-21 · respuesta RF-21 · P1): cada intento sin pagar de este
+ * proveedor (sin `anulado` ni `pagado`, y que no es la suscripción pagada) y, con la cuenta `suspendida (impago)`, la
+ * suscripción pagada de este proveedor (aunque no tenga intento anotado). Cada anulación queda marcada al cumplirse; si
+ * una falla, 502 de proveedor caído y no se crea la nueva.
+ */
+async function anularAnteriores(deps: DepsContratar, sus: Suscripcion, proveedorId: string, anular: (suscripcionExterna: string) => Promise<void>): Promise<void> {
+  const intentos = sus.intentos ?? [];
+  const pendientes: string[] = [];
+  const pagada = sus.suscripcionExterna;
+  if (sus.estado === "suspendida" && sus.suspendidaPor === "impago" && pagada && sus.proveedor === proveedorId) {
+    const suyo = intentos.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === pagada);
+    if (!suyo?.anulado) pendientes.push(pagada);
+  }
+  for (const i of intentos) {
+    if (i.proveedor === proveedorId && !i.anulado && !i.pagado && i.suscripcionExterna !== pagada) pendientes.push(i.suscripcionExterna);
+  }
+  for (const id of pendientes) {
+    try {
+      await anular(id);
+    } catch (e) {
+      console.error(`[capabase] ${proveedorId} no pudo anular una suscripción anterior de ${sus.orgId}: ${(e as Error)?.message ?? e}`);
+      throw new HttpError(502, PROVEEDOR_CAIDO);
+    }
+    await deps.suscripciones.marcarAnulado(sus.orgId, proveedorId, id);
+  }
 }

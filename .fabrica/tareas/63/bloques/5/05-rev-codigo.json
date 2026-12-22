@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "scripts/nuevo-nicho.mjs",
+      "linea": 38,
+      "detalle": "El nicho nuevo ya no recibe .env.example (lo pide RF-35 · C1 y la Respuesta P1: el filtro está bien), pero sí copia el README del genérico, que manda «copia .env.example a .env.local» (capausuario_nicho_generico/README.md:18 y título de la línea 29). En el nicho nuevo esa instrucción apunta a un archivo que no existe. El arreglo queda fuera de §4 de la spec.",
+      "sugerencia": "No cambiar el filtro ni tocar el README en este bloque. Anotarlo en «Pendientes» del PR para el responsable: reescribir esas dos líneas del README del genérico para que no dependan de .env.example (la tabla de variables ya está en el mismo README)."
+    }
+  ]
+}

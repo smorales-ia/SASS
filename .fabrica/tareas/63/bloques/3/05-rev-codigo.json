@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/morosidad.ts",
+      "linea": 153,
+      "detalle": "Sigue abierto desde la vuelta 2 (descartado por el aprobador): un rechazo y un pago del mismo dia que llegan sin notificar en el mismo lote terminan en `pago_pendiente`, porque los pagos se aplican primero. Cumple RF-23 · C2.",
+      "sugerencia": "No cambiar en este bloque. Llevarlo a las preguntas del informe final para `<responsable>`: si un rechazo del mismo dia que un pago aprobado debe abrir la mora."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 101,
+      "detalle": "Sigue abierto desde la vuelta 2 (descartado por el aprobador): `reactivar` (operador) deja `activa` sin `cancelarAlFinal` una cuenta cuya suscripcion pagada la pasarela ya informo cancelada.",
+      "sugerencia": "Para INT-1 o una tarea aparte, en el `update` de `reactivar`: `if (x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;`."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T18:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-23 y RF-24", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-cambios.test.ts", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La spec listó en §4 las pruebas viejas con recuentos y lista de eventos: los ajustes de 18 a 19 salieron sin sorpresas.",
+      "firma": "tests/pruebas-viejas-listadas-en-spec",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run (11 archivos de §4 del bloque 3)",
+          "extracto": "Test Files 11 failed (11) · Tests 42 failed | 149 passed (191) · pnpm typecheck: Done en todos los paquetes"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

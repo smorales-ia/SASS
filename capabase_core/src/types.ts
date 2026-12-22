@@ -613,6 +613,35 @@ export interface Suscripcion {
   motivoMora?: string;
   /** Cancelación pedida por el admin (RF-24): la cuenta se suspende al llegar a `periodoFin` */
   cancelarAlFinal?: boolean;
+  /** Suscripciones creadas en la pasarela al contratar (RF-21): con ellas se sabe qué plan se pagó (RF-18) */
+  intentos?: IntentoCobro[];
+  /** La suscripción de la pasarela que se pagó (RF-18): la que se renueva cada mes */
+  suscripcionExterna?: string;
+  /**
+   * La suscripción pagada que la pasarela informó cancelada (RF-23, #63): con el mismo valor que `suscripcionExterna`,
+   * el cierre de la cancelación al fin del período no vuelve a pedirle al proveedor que la cancele
+   */
+  suscripcionExternaCancelada?: string;
+}
+
+/**
+ * Un intento de cobro (RF-21): la suscripción que la pasarela creó al contratar, con el plan y el monto que se le
+ * mandaron. Nunca se borra: un intento anulado que igual se paga activa su plan (RF-18).
+ */
+export interface IntentoCobro {
+  /** Id de la suscripción en la pasarela */
+  suscripcionExterna: string;
+  planId: string;
+  /** Precio mensual enviado a la pasarela, texto canónico (RN-05) */
+  monto: string;
+  /** Id del proveedor de cobro (`mercadopago`, …) */
+  proveedor: string;
+  /** Instante ISO de la contratación */
+  creado: string;
+  /** Se anuló en la pasarela al volver a contratar */
+  anulado?: true;
+  /** Un pago suyo activó su plan */
+  pagado?: true;
 }
 
 /** Una franja de cuenta que la interfaz muestra arriba de la app (RF-11, RF-40) */

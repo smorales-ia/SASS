@@ -4,8 +4,9 @@
  *
  *   node scripts/nuevo-nicho.mjs contable "Estados financieros en un clic" 3003
  *
- * Copia capausuario_nicho_generico → capausuario_nicho_<nombre> (sin node_modules, .next ni .data),
- * ajusta nombre y puerto, y deja lib/pack.ts con un esqueleto comentado para completar.
+ * Copia capausuario_nicho_generico → capausuario_nicho_<nombre> (sin node_modules, .next, .data ni
+ * archivos .env*, .env.example incluido, en ningún nivel), ajusta nombre y puerto, y deja lib/pack.ts
+ * con un esqueleto comentado para completar.
  * Luego: pnpm install && pnpm --filter capausuario_nicho_<nombre> dev
  */
 import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,7 +32,11 @@ if (!middleware.includes(COOKIE_GENERICO)) {
   process.exit(1);
 }
 const skip = new Set(["node_modules", ".next", ".data", "next-env.d.ts", "tsconfig.tsbuildinfo"]);
-cpSync(src, dest, { recursive: true, filter: (p) => !skip.has(path.basename(p)) });
+// Ningún archivo de entorno (.env, .env.example, .env.<algo>) pasa al nicho nuevo; en el genérico no se leen ni se tocan.
+cpSync(src, dest, {
+  recursive: true,
+  filter: (p) => !skip.has(path.basename(p)) && !path.basename(p).startsWith(".env"),
+});
 
 const pkgPath = path.join(dest, "package.json");
 const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
