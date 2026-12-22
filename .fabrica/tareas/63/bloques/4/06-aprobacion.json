@@ -1,0 +1,27 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/api/handler.ts:472 — en PUT plataforma/payments/:id/invoice un corte de conexión del cliente a mitad de la subida ahora responde 500 genérico (antes caía en .catch(() => null) y daba el 400 de archivo ausente)",
+      "razon": "baja, queda como deuda: ningún Cn lo pide, no se escribe nada y el texto al usuario es el canónico; las otras cuatro rutas de archivo ya respondían 500 en ese caso (el constructor lo avisó en 03-construccion.md §Notas, FA-128)."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/api/handler.ts:113 — textoNotificacion repite la comparación de content-length que hace exigirLargo",
+      "razon": "baja, queda como deuda: cada una lanza su propio HttpError (texto de notificación frente a textoTope); refactor opcional."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/api/handler.ts:90 — un error de lectura del flujo que no es el tope se registra como error inesperado (ruido en el log y, a futuro, en Sentry)",
+      "razon": "baja, queda como deuda: no filtra datos ni escribe nada; la sugerencia (traducir a HttpError 400 en bytesConTope) pide un literal nuevo que la Spec no fija, y puede verlo INT-1 o una tarea aparte."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/api/handler.ts:151 — body() lee req.json() sin tope, también en rutas públicas (auth/login, register, forgot)",
+      "razon": "baja y fuera del alcance SÍ: ya existía en la rama de integración y la spec lo deja explícito en §3 NO y §8 (RO-110 nombra solo formData(), req.text() y archivos). Tarea aparte reutilizando bytesConTope."
+    }
+  ]
+}

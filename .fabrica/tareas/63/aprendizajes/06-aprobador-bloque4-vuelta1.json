@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T06:40:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-22 §3 · §4 · C1-C8", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Desvíos · Notas", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/05-rev-codigo.json", "seccion": "hallazgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/05-rev-seguridad.json", "seccion": "hallazgos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Listo en vuelta 1 del bloque 4: gate verde sobre el sha del código (2a646f6), después solo informes; tests del candado intactos desde 54bed36; CE1-CE3 cumplen",
+      "firma": "factory/aprobar-con-sha-del-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 2a646f6 HEAD -- ':(exclude).fabrica'", "extracto": "(sin salida)" },
+        { "comando": "git diff --stat 54bed36 HEAD -- capabase_core/test/", "extracto": "(sin salida)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 63", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Las cuatro bajas (corte de conexión → 500, comparación de content-length duplicada, body() JSON sin tope) quedan como deuda; la del JSON sin tope es candidata a tarea aparte que reutilice bytesConTope",
+      "firma": "proyecto/tope-cuerpo-json-pendiente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 151 },
+        { "ruta": ".fabrica/tareas/63/01-spec.md", "linea": 180 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "reglas_relacionadas": ["RO-110", "RF-22"],
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
