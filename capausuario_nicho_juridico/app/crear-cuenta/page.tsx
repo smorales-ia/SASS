@@ -9,6 +9,8 @@ export default function CrearCuentaPage({ searchParams }: { searchParams: Promis
       lineasAcceso={lineasAcceso}
       correoSoporte={correoSoporte}
       hrefInicio="/inicio"
+      hrefTerminos="/terminos"
+      hrefPrivacidad="/privacidad"
       searchParams={searchParams}
     />
   );

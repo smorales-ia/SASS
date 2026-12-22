@@ -17,9 +17,12 @@ const MENSAJE_BLOQUEO = "Demasiados intentos. Espera unos minutos y vuelve a int
 /** Ingresos fallidos desde una IP, con cualquier correo, que la bloquean 15 minutos (RF-47) */
 const MAX_FALLOS_IP = 30;
 
-/** Pedidos por IP con su tope por hora (RF-47): crear cuenta (también con Google) y recuperar la contraseña */
-export type TipoPedidoIp = "crear-cuenta" | "recuperar";
-const LIMITES_PEDIDO: Record<TipoPedidoIp, number> = { "crear-cuenta": 5, recuperar: 10 };
+/**
+ * Pedidos por IP con su tope por hora (RF-47): crear cuenta (también con Google) y recuperar la contraseña; y los
+ * mensajes de la página de contacto (RF-54)
+ */
+export type TipoPedidoIp = "crear-cuenta" | "recuperar" | "contacto";
+const LIMITES_PEDIDO: Record<TipoPedidoIp, number> = { "crear-cuenta": 5, recuperar: 10, contacto: 5 };
 
 interface RegistroIntento {
   /** sha256 del correo normalizado y la IP, o de la IP sola con su tipo de conteo */
@@ -75,7 +78,8 @@ export class Intentos {
   }
 
   /**
-   * Cuenta un pedido de la IP (RF-47): crear cuenta admite 5 por hora y recuperar la contraseña 10, contados desde el
+   * Cuenta un pedido de la IP (RF-47): crear cuenta admite 5 por hora, recuperar la contraseña 10 y un mensaje de
+   * contacto 5 (RF-54), contados desde el
    * primero de la hora. Pasado el tope, 429 y el pedido no suma. Es el único conteo de crear cuenta por IP: toda forma de
    * crear cuenta lo usa
    */

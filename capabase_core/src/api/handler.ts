@@ -22,6 +22,7 @@ import { exigirSecretoCron } from "../tareas/tareas";
 import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
 import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 import { Intentos } from "../auth/intentos";
+import { MENSAJE_CONTACTO_LARGO } from "../plataforma/contactos";
 import { ErrorGoogle, GOOGLE_COOKIE_S, type ConfigGoogle, canjearCodigo, configGoogle, leerTokenId, mismoTexto, nuevoInicio, urlAutorizacion } from "../auth/google";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
@@ -85,6 +86,22 @@ async function bodyAcotado<T = Record<string, unknown>>(req: Request): Promise<T
     return (b !== null && typeof b === "object" ? b : {}) as T;
   } catch {
     return {} as T;
+  }
+}
+
+/**
+ * Cuerpo JSON de `POST contacto` (RF-54 · RO-110): el mismo tope de 16 KB que `bodyAcotado`, pero lo que lo pasa
+ * responde 413 con un texto que le dice a la persona qué hacer. Ilegible o que no es un objeto: vacío
+ */
+async function cuerpoContacto(req: Request): Promise<Record<string, unknown>> {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > TOPE_JSON_PUBLICO) throw new HttpError(413, MENSAJE_CONTACTO_LARGO);
+  const bytes = await bytesConTope(req, TOPE_JSON_PUBLICO, () => new HttpError(413, MENSAJE_CONTACTO_LARGO));
+  try {
+    const b: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return (b !== null && typeof b === "object" ? b : {}) as Record<string, unknown>;
+  } catch {
+    return {};
   }
 }
 
@@ -286,7 +303,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     }
     let r;
     try {
-      r = await app.entrarConGoogle(datos, ini.invitacion, { ip, agente: agenteDe(req) });
+      r = await app.entrarConGoogle(datos, ini.invitacion, { ip, agente: agenteDe(req) }, ini.terminos === true);
     } catch (e) {
       // un fallo del almacén o un 409 no deja al navegador con el JSON crudo: vuelve a Entrar con el aviso genérico
       console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof HttpError ? e.status : "error inesperado"}`);
@@ -302,6 +319,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
         return volverALaApp(invitacion);
       case "invitacion_otro_correo":
         return volverALaApp(`${invitacion}&error=google_otro_correo`);
+      // la versión de los términos cambió (RF-55): Entrar muestra el paso y repite el ingreso con `terminos=1`
+      case "terminos_pendientes":
+        return volverALaApp(`/entrar?terminos=pendiente&volver=${encodeURIComponent(ini.volver)}`);
       default:
         return volverALaApp("/entrar?error=google");
     }
@@ -315,11 +335,13 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     // suma a su conteo, y entrar bien no lo reinicia
     "POST auth/login": async ({ req, ip }) => {
       await intentos.comprobarIp(ip);
-      const b = await body<{ email: string; password: string }>(req);
-      const r = await app.entrar(b.email, b.password, ip, req.headers.get("user-agent") ?? "").catch(async (e: unknown) => {
+      const b = await body<{ email: string; password: string; aceptaTerminos?: unknown }>(req);
+      const r = await app.entrar(b.email, b.password, ip, req.headers.get("user-agent") ?? "", { aceptaTerminos: b.aceptaTerminos }).catch(async (e: unknown) => {
         if (e instanceof HttpError && e.status === 401) await intentos.falloIp(ip);
         throw e;
       });
+      // con la versión de los términos cambiada (RF-55) la contraseña sola no abre sesión: se repite con `aceptaTerminos`
+      if ("terminosPendientes" in r) return json({ terminosPendientes: true });
       // con el segundo factor (RF-51) la contraseña sola no abre sesión: sale el paso, sin cookie
       if ("paso" in r) return json(r.paso);
       return json(r.session, 200, { "Set-Cookie": sessionCookie(COOKIE, r.token, 14 * 86400) });
@@ -331,10 +353,13 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const { token, session, backupCodes } = await app.loginTotp(b.challenge, b.code, ip, agenteDe(req));
       return json({ ...session, ...(backupCodes ? { backupCodes } : {}) }, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
-    // Ingreso con Google (RF-50): el inicio guarda `state`, `nonce`, el verificador PKCE, `volver` y la invitación en su cookie
+    // Ingreso con Google (RF-50): el inicio guarda `state`, `nonce`, el verificador PKCE, `volver` y la invitación en su
+    // cookie; también `terminos=1` (RF-55), obligatorio con una invitación cuando el pack trae sus términos
     "GET auth/google": async ({ url }) => {
       const cfg = exigirGoogle();
-      const ini = nuevoInicio(url.searchParams.get("volver"), url.searchParams.get("invitacion"));
+      const terminos = url.searchParams.get("terminos") === "1";
+      if (url.searchParams.get("invitacion")) app.exigirTerminos(terminos);
+      const ini = nuevoInicio(url.searchParams.get("volver"), url.searchParams.get("invitacion"), terminos);
       return conCookies(302, [cookieGoogle(COOKIE_GOOGLE, app.cookiesGoogle.firmarInicio(ini), GOOGLE_COOKIE_S)], undefined, urlAutorizacion(cfg, ini));
     },
     "GET auth/google/vuelta": vueltaDeGoogle,
@@ -345,15 +370,18 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
       const alta = app.cookiesGoogle.leerAlta(readCookie(req, COOKIE_GOOGLE_ALTA));
       if (!alta) throw new HttpError(400, ALGO_NO_SALIO);
-      const b = await bodyAcotado<{ orgName?: unknown }>(req);
-      const { token, session } = await app.crearCuentaConGoogle(alta, typeof b.orgName === "string" ? b.orgName : "", { ip, agente: agenteDe(req) });
+      const b = await bodyAcotado<{ orgName?: unknown; aceptaTerminos?: unknown }>(req);
+      app.exigirTerminos(b.aceptaTerminos);
+      const { token, session } = await app.crearCuentaConGoogle(alta, typeof b.orgName === "string" ? b.orgName : "", { ip, agente: agenteDe(req) }, b.aceptaTerminos);
       return conCookies(201, [sessionCookie(COOKIE, token, 14 * 86400), cookieGoogle(COOKIE_GOOGLE_ALTA, "", 0)], session);
     },
     "POST auth/register": async ({ req, ip }) => {
       if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
       // 5 por hora por IP (RF-47), antes de crear nada; cuenta todo pedido, también el que termina en 400 o 409
       await intentos.pedidoPorIp("crear-cuenta", ip);
-      const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);
+      const b = await body<{ orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown }>(req);
+      // con los términos del pack (RF-55), sin aceptarlos no se crea nada
+      app.exigirTerminos(b.aceptaTerminos);
       const { token, session } = await app.register(b, { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
@@ -376,8 +404,19 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "GET auth/invitation/:token": async ({ p }) => json(await app.invitation(p.token)),
     "POST auth/invitation/:token/accept": async ({ req, p, ip }) => {
-      const { token, session } = await app.acceptInvitation(p.token, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
+      const b = await body<{ name?: unknown; password?: unknown; aceptaTerminos?: unknown }>(req);
+      // con los términos del pack (RF-55), sin aceptarlos la invitación no se gasta (respuesta RF-55 · P2)
+      app.exigirTerminos(b.aceptaTerminos);
+      const { token, session } = await app.acceptInvitation(p.token, b, { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
+    // Página de contacto (RF-54): mismo origen (403) y tope de 16 KB (413); después 5 por hora por IP, que cuenta todo
+    // envío que pasa esos dos (también el que termina en 400 o cae en la trampa); al final la trampa y la validación
+    "POST contacto": async ({ req, url, ip }) => {
+      exigirMismoOrigen(req, url);
+      const b = await cuerpoContacto(req);
+      await intentos.pedidoPorIp("contacto", ip);
+      return json(await app.contactos.recibir(b));
     },
     // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11)
     "GET plans": async () => json({ items: await planesVisibles(app.store), diasPrueba: diasPrueba() }),
@@ -632,6 +671,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET plataforma/notifications": async ({ url }) => json({ items: await app.avisos.deTodas({ estado: url.searchParams.get("estado") ?? undefined }) }),
     "POST plataforma/notifications/:id/retry": async ({ op, p }) => json(await app.accionesConsola.reintentarAviso(op, p.id)),
     "GET plataforma/audit": async () => json({ items: await app.bitacoraPlataforma.listar() }),
+    // mensajes de la página de contacto (RF-54): del más nuevo al más viejo; marcar respondido no pide confirmación (S7)
+    "GET plataforma/contacts": async () => json({ items: await app.contactos.listar() }),
+    "POST plataforma/contacts/:id/answered": async ({ op, p }) => (await app.contactos.marcarRespondido(op, p.id), json({ ok: true })),
     // entrar como soporte (RF-17): la sesión llega como la cookie de usuario de la app, 30 minutos
     "POST plataforma/orgs/:id/impersonate": async ({ req, op, p, ip }) => {
       const { token } = await app.entrarComoSoporte(op, p.id, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });

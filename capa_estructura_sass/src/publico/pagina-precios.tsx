@@ -20,7 +20,7 @@ export interface PaginaPreciosProps {
   hrefInicio: string;
   hrefEntrar: string;
   hrefCrearCuenta: string;
-  /** Destino de «Contactar»: el correo de soporte del nicho o, sin él, crear cuenta (Respuesta RF-42 · P1). */
+  /** Destino de «Contactar»: la página de contacto (RF-54). */
   hrefContacto: string;
   /** Muestra la lista de planes en estado de carga. */
   cargando?: boolean;
@@ -29,6 +29,9 @@ export interface PaginaPreciosProps {
   onReintentar?: () => Promise<void>;
   /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
   jobNounPlural?: string;
+  /** Rutas de los términos y de la privacidad del nicho (RF-55); con las dos, el pie las enlaza. */
+  hrefTerminos?: string;
+  hrefPrivacidad?: string;
 }
 
 /** Página pública de precios (RF-42): los planes visibles por orden, la línea de prueba y las preguntas frecuentes. */
@@ -44,6 +47,8 @@ export function PaginaPrecios({
   error,
   onReintentar,
   jobNounPlural,
+  hrefTerminos,
+  hrefPrivacidad,
 }: PaginaPreciosProps) {
   const planesVisibles = React.useMemo(() => planes.filter((plan) => plan.visible).sort((a, b) => a.orden - b.orden), [planes]);
 
@@ -80,7 +85,7 @@ export function PaginaPrecios({
         <PreguntasFrecuentes />
       </main>
 
-      <PiePublico productName={productName} />
+      <PiePublico productName={productName} hrefTerminos={hrefTerminos} hrefPrivacidad={hrefPrivacidad} />
     </div>
   );
 }

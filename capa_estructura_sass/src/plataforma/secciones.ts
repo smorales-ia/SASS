@@ -4,8 +4,8 @@
  */
 import type { EstadoCuenta } from "@capabase/core/client";
 
-/** Las 7 secciones del menú de la consola, en su orden. */
-export type SeccionPlataforma = "resumen" | "empresas" | "planes" | "cobros" | "avisos" | "bitacora" | "operadores";
+/** Las 8 secciones del menú de la consola, en su orden; «Contactos» (RF-54) va al final. */
+export type SeccionPlataforma = "resumen" | "empresas" | "planes" | "cobros" | "avisos" | "bitacora" | "operadores" | "contactos";
 
 /** Una pantalla de `/plataforma/**`: entrar y alta van sin sesión; las demás, dentro de la consola. */
 export type PantallaPlataforma =
@@ -18,7 +18,8 @@ export type PantallaPlataforma =
   | { tipo: "cobros" }
   | { tipo: "avisos" }
   | { tipo: "bitacora" }
-  | { tipo: "operadores" };
+  | { tipo: "operadores" }
+  | { tipo: "contactos" };
 
 export const BASE_PLATAFORMA = "/plataforma";
 export const HREF_ENTRAR = `${BASE_PLATAFORMA}/entrar`;
@@ -31,10 +32,11 @@ export const SECCIONES: ReadonlyArray<{ id: SeccionPlataforma; etiqueta: string 
   { id: "avisos", etiqueta: "Avisos" },
   { id: "bitacora", etiqueta: "Bitácora" },
   { id: "operadores", etiqueta: "Operadores" },
+  { id: "contactos", etiqueta: "Contactos" },
 ];
 
 /** Segmentos de un solo nivel que nombran una pantalla (`/plataforma/<segmento>`). */
-const SIMPLES = new Set(["entrar", "alta", "empresas", "planes", "cobros", "avisos", "bitacora", "operadores"]);
+const SIMPLES = new Set(["entrar", "alta", "empresas", "planes", "cobros", "avisos", "bitacora", "operadores", "contactos"]);
 
 /** La pantalla de los segmentos bajo `/plataforma`; `null` = la ruta no existe. */
 export function resolverPantalla(ruta: string[] | undefined): PantallaPlataforma | null {

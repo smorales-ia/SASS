@@ -252,6 +252,54 @@ export interface PackBranding {
   lineasAcceso?: string[];
   /** Correo del pie «¿Necesitas ayuda?» de las pantallas de acceso; sin él, no hay pie */
   correoSoporte?: string;
+  /** Textos de la portada de venta (RF-53); sin ellos, la portada muestra solo nombre, lema, botones y planes */
+  venta?: PackVenta;
+}
+
+/** Un ítem de una sección de la portada de venta (RF-53) */
+export interface ItemVenta {
+  titulo: string;
+  texto: string;
+}
+
+/** Sección de la portada de venta: título y sus ítems (RF-53) */
+export interface SeccionVenta {
+  titulo: string;
+  items: ItemVenta[];
+}
+
+/** Textos de la portada pública de venta del nicho (RF-53). Sin cifras de ahorro ni testimonios */
+export interface PackVenta {
+  /** Título principal de la portada */
+  titulo: string;
+  /** Párrafo bajo el título */
+  bajada: string;
+  /** Los entregables del producto */
+  entregables: SeccionVenta;
+  /** Cómo funciona, en pasos */
+  pasos: SeccionVenta;
+  /** La regla de la matriz y la aprobación */
+  regla: string;
+  /** Resguardo de datos */
+  resguardo: SeccionVenta;
+  preguntas: { pregunta: string; respuesta: string }[];
+}
+
+/** Una sección de los términos o de la política de privacidad (RF-55) */
+export interface SeccionLegal {
+  titulo: string;
+  parrafos: string[];
+}
+
+/** Términos de servicio y política de privacidad del nicho (RF-55); una sola versión y fecha para los dos */
+export interface PackLegal {
+  version: string;
+  /** AAAA-MM-DD */
+  fecha: string;
+  /** Mientras el responsable no los apruebe, las páginas muestran «Versión preliminar» */
+  preliminar: boolean;
+  terminos: SeccionLegal[];
+  privacidad: SeccionLegal[];
 }
 
 export interface Pack {
@@ -271,6 +319,11 @@ export interface Pack {
    * sus archivos ficticios del repo. Sin este campo, `POST onboarding/sample-job` responde 404. No sale en `PackInfo`
    */
   muestras?: { templateId: string; files: string[] };
+  /**
+   * Términos de servicio y política de privacidad (RF-55). Con este campo, crear cuenta, aceptar una invitación y entrar
+   * exigen aceptar su versión; sin él, nada de eso cambia. No sale en `PackInfo`
+   */
+  legal?: PackLegal;
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -531,6 +584,8 @@ export interface User {
   totpUltimoPaso?: number | null;
   /** SHA-256 de cada código de respaldo sin usar */
   codigosRespaldo?: string[];
+  /** Versión de los términos y la privacidad del pack que la persona aceptó, y cuándo (RF-55) */
+  terminos?: { version: string; fecha: string };
 }
 
 /** Lo que nunca sale del servidor en una persona: la contraseña, sus preferencias, el enlace con Google y su segundo factor */

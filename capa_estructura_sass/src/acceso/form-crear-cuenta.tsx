@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { BotonAccion, Campo, CampoPassword, MensajeError, MINIMO_PASSWORD, RequisitoPassword } from "../comun/piezas";
 import { correoValido, enfocarPrimerError, useAccion } from "../comun/use-accion";
 import { BotonGoogle } from "./boton-google";
+import { ACEPTAR_TERMINOS, CasillaTerminos } from "./casilla-terminos";
 import { EncabezadoTarjeta, EnlaceTexto } from "./partes";
 
 export interface DatosCrearCuenta {
@@ -13,6 +14,8 @@ export interface DatosCrearCuenta {
   nombre: string;
   email: string;
   password: string;
+  /** Solo con la casilla de los términos (RF-55): la persona la marcó */
+  aceptaTerminos?: true;
 }
 
 export interface FormCrearCuentaProps {
@@ -23,11 +26,16 @@ export interface FormCrearCuentaProps {
   diasPrueba?: number;
   /** Con el ingreso con Google activo, el enlace de inicio (RF-50); sin él no hay botón. */
   hrefGoogle?: string;
+  /** Rutas de los términos y de la privacidad del nicho (RF-55): con las dos, la casilla es obligatoria */
+  hrefTerminos?: string;
+  hrefPrivacidad?: string;
 }
 
-type Errores = Partial<Record<"empresa" | "nombre" | "email" | "password", string>>;
+type Errores = Partial<Record<"empresa" | "nombre" | "email" | "password" | "terminos", string>>;
 
-export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba, hrefGoogle }: FormCrearCuentaProps) {
+export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba, hrefGoogle, hrefTerminos, hrefPrivacidad }: FormCrearCuentaProps) {
+  const conTerminos = Boolean(hrefTerminos && hrefPrivacidad);
+  const [acepta, setAcepta] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [empresa, setEmpresa] = useState("");
   const [nombre, setNombre] = useState("");
@@ -44,12 +52,13 @@ export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba, 
     if (!email.trim()) nuevos.email = "Escribe tu correo.";
     else if (!correoValido(email)) nuevos.email = "Escribe un correo válido, por ejemplo nombre@empresa.cl.";
     if (password.length < MINIMO_PASSWORD) nuevos.password = `La contraseña debe tener al menos ${MINIMO_PASSWORD} caracteres.`;
+    if (conTerminos && !acepta) nuevos.terminos = ACEPTAR_TERMINOS;
     setErrores(nuevos);
     if (Object.keys(nuevos).length > 0) {
       enfocarPrimerError(formRef.current);
       return;
     }
-    await ejecutar({ empresa: empresa.trim(), nombre: nombre.trim(), email: email.trim(), password });
+    await ejecutar({ empresa: empresa.trim(), nombre: nombre.trim(), email: email.trim(), password, ...(conTerminos ? { aceptaTerminos: true as const } : {}) });
   }
 
   return (
@@ -92,6 +101,19 @@ export function FormCrearCuenta({ productName, hrefEntrar, onCrear, diasPrueba, 
           error={errores.password}
           ayuda={<RequisitoPassword password={password} />}
         />
+        {conTerminos ? (
+          <CasillaTerminos
+            id="crear-terminos"
+            marcada={acepta}
+            onCambio={(v) => {
+              setAcepta(v);
+              if (v) setErrores((e) => ({ ...e, terminos: undefined }));
+            }}
+            hrefTerminos={hrefTerminos!}
+            hrefPrivacidad={hrefPrivacidad!}
+            error={errores.terminos}
+          />
+        ) : null}
 
         <MensajeError mensaje={error} />
 

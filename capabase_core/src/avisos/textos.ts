@@ -124,6 +124,16 @@ export const TEXTO_ALTA_OPERADOR: TextoAviso = {
   cuerpo: "Te dieron acceso a la consola de {producto}. Crea tu contraseña y configura tu app de autenticación en {enlace}. Vence en 24 horas.",
 };
 
+/**
+ * Correo a cada operador activo cuando llega un mensaje de la página de contacto (RF-54, respuesta RF-54 · P3). Como
+ * `alta_operador`, no es un aviso de una empresa ni pasa por `avisos`. No lleva el mensaje ni los datos de contacto de
+ * quien escribe: el operador los lee en la consola.
+ */
+export const TEXTO_CONTACTO_OPERADOR: TextoAviso = {
+  asunto: "Nuevo mensaje de contacto",
+  cuerpo: "Llegó un mensaje de contacto de {empresa} en {producto}. Revísalo en la consola: {enlace}.",
+};
+
 /** Un evento de la tabla de RF-30 */
 export type EventoAviso = keyof typeof TEXTOS_AVISOS;
 

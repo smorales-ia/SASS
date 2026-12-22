@@ -43,6 +43,8 @@ export const RUTAS: Ruta[] = [
   pub("GET", "auth/google"),
   pub("GET", "auth/google/vuelta"),
   pub("POST", "auth/google/cuenta"),
+  // mensaje desde la página de contacto (RF-54): mismo origen, tope de cuerpo y 5 por hora por IP
+  pub("POST", "contacto"),
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("GET", "account"),
@@ -151,6 +153,9 @@ export const RUTAS: Ruta[] = [
   opr("GET", "plataforma/notifications", true),
   opr("POST", "plataforma/notifications/:id/retry", true),
   opr("GET", "plataforma/audit", true),
+  // mensajes de la página de contacto (RF-54): la lista y marcar uno como respondido
+  opr("GET", "plataforma/contacts", true),
+  opr("POST", "plataforma/contacts/:id/answered", true),
   // tareas programadas (RF-28): sin sesión de operador y fuera de la lista de IP; su llave es el Bearer del secreto
   opr("POST", "plataforma/tareas", false),
 ];

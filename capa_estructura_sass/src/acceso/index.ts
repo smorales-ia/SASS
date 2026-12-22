@@ -9,6 +9,9 @@ export { FormRestablecer, type FormRestablecerProps } from "./form-restablecer";
 export { TarjetaInvitacion, type TarjetaInvitacionProps } from "./tarjeta-invitacion";
 export { BotonGoogle } from "./boton-google";
 export { FormEmpresaGoogle, type FormEmpresaGoogleProps } from "./form-empresa-google";
+/** Términos y privacidad al crear cuenta, aceptar una invitación y entrar (RF-55) */
+export { ACEPTAR_TERMINOS, CasillaTerminos, type CasillaTerminosProps } from "./casilla-terminos";
+export { PasoTerminos, type PasoTerminosProps } from "./paso-terminos";
 export {
   CodigosRespaldo,
   InscribirFactor,

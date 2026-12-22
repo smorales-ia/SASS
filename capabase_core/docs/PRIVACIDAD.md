@@ -38,6 +38,7 @@ organización a una persona de otra.
 | Suscripción | una por organización: plan, estado de la cuenta (en prueba, activa, con pago pendiente o suspendida), fin de la prueba, inicio y fin del período en curso y, si está suspendida, el motivo (fin de la prueba, impago, decisión de un operador o cancelación); **sin** datos de personas | colección `suscripciones` |
 | Cobros | un registro por cobro de la organización: monto en pesos como texto exacto, estado (pagado, pendiente, rechazado o anulado), proveedor, fecha, período, medio de pago, el id del operador que lo registró y el folio de su factura | colección `cobros` |
 | Facturas | el PDF de la factura de un cobro que sube un operador | `plataforma/facturas/<id del cobro>.pdf` |
+| Contactos | un registro por mensaje de la página de contacto: nombre, correo, empresa, teléfono (si lo dejó), mensaje, fecha de llegada y, si un operador lo marcó como respondido, la fecha y el id de ese operador; **sin** la dirección IP (el límite de 5 envíos por hora la guarda solo resumida con SHA-256 en `intentos`). El correo que avisa a los operadores lleva solo el nombre de la empresa y el enlace a la consola | colección `contactos` |
 | Bitácora de plataforma | un registro por acción de un operador de la consola: id del operador, acción, id de la organización (si la hay), motivo escrito por el operador, detalle con ids (de la organización, el cobro, el aviso, el plan o el operador) y fecha; **sin** correos ni nombres de personas de la organización ni enlaces | colección `bitacora_plataforma` |
 | Archivos originales | cada archivo cargado en un trabajo | `orgs/<orgId>/trabajos/<id>/fuentes/` |
 | Texto leído | copia del texto extraído de cada archivo, para no volver a leerlo | `orgs/<orgId>/trabajos/<id>/textos/` |
@@ -86,6 +87,7 @@ para todos los servidores que usan la misma base.
 | Sesiones | hasta 30 días después de su vencimiento, revocadas o no; después las borra la tarea diaria `limpieza` |
 | Enlaces de un solo uso | hasta su vencimiento (usados, anulados o sin usar); después los borra la tarea diaria `limpieza` |
 | Intentos fallidos de ingreso | 15 minutos desde el primer fallo de la ventana, o hasta que termine el bloqueo si lo hay; después los borra la tarea diaria `limpieza` |
+| Contactos | 12 meses de calendario desde su llegada; después los borra la tarea diaria `limpieza` |
 | Bitácora de plataforma | por ahora no se borra: su plazo lo fijará la tarea de limpieza |
 | Todo lo demás de la organización | se borra completo con la baja (§7) |
 

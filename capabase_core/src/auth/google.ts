@@ -50,6 +50,8 @@ export interface InicioGoogle {
   verificador: string;
   volver: string;
   invitacion?: string;
+  /** La persona aceptó los términos y la privacidad antes de ir a Google (`terminos=1` del inicio, RF-55) */
+  terminos?: true;
 }
 
 /** Lo que el núcleo usa de la persona de Google */
@@ -81,10 +83,13 @@ export function volverSeguro(volver: unknown): string {
   return volver;
 }
 
-/** Un inicio nuevo: `state`, `nonce` y verificador PKCE distintos en cada llamada */
-export function nuevoInicio(volver: unknown, invitacion?: unknown): InicioGoogle {
+/**
+ * Un inicio nuevo: `state`, `nonce` y verificador PKCE distintos en cada llamada. `terminos`: la persona aceptó los
+ * términos antes de ir a Google (RF-55); viaja en la cookie firmada, nunca en la vuelta
+ */
+export function nuevoInicio(volver: unknown, invitacion?: unknown, terminos = false): InicioGoogle {
   const inv = typeof invitacion === "string" && invitacion ? invitacion.slice(0, 200) : undefined;
-  return { state: azar(), nonce: azar(), verificador: azar(), volver: volverSeguro(volver), ...(inv ? { invitacion: inv } : {}) };
+  return { state: azar(), nonce: azar(), verificador: azar(), volver: volverSeguro(volver), ...(inv ? { invitacion: inv } : {}), ...(terminos ? { terminos: true as const } : {}) };
 }
 
 /** La URL de autorización de Google con el desafío PKCE (S256) del inicio */
@@ -193,7 +198,9 @@ export class CookiesGoogle {
   leerInicio(valor: string | null): InicioGoogle | null {
     const p = verifyToken(valor, this.llave("inicio")) as (TokenPayload & { g?: InicioGoogle }) | null;
     const g = p?.g;
-    return g && typeof g.state === "string" && typeof g.nonce === "string" && typeof g.verificador === "string" ? { ...g, volver: volverSeguro(g.volver) } : null;
+    if (!g || typeof g.state !== "string" || typeof g.nonce !== "string" || typeof g.verificador !== "string") return null;
+    const { terminos, ...resto } = g;
+    return { ...resto, volver: volverSeguro(g.volver), ...(terminos === true ? { terminos: true as const } : {}) };
   }
 
   firmarAlta(d: DatosGoogle): string {

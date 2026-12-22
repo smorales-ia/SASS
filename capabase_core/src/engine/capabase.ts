@@ -79,6 +79,7 @@ import { BitacoraPlataforma } from "../plataforma/bitacora";
 import { CobrosPlataforma } from "../plataforma/cobros";
 import { AccionesConsola } from "../plataforma/acciones";
 import { Consola } from "../plataforma/consola";
+import { Contactos } from "../plataforma/contactos";
 import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
 import { guardarPerfil, leerPerfil, sinPerfil } from "../cuentas/facturacion";
 import { type EventoCobro, type InicioCobro, type ProveedorCobro, cobroFromEnv, proveedorPara } from "../cobro/proveedor";
@@ -158,9 +159,14 @@ const SETTING_LABELS: Record<string, string> = {
 };
 
 /** Resultado de la vuelta de Google en el motor (RF-50): a dónde lleva la pantalla y, si entró, el token de su sesión */
+/** 400 de crear cuenta o aceptar una invitación sin aceptar los términos del pack (RF-55, respuesta RF-55 · P2) */
+export const ACEPTAR_TERMINOS = "Para crear la cuenta debes aceptar los términos y la política de privacidad.";
+
 export type ResultadoGoogle =
   | { tipo: "sesion"; token: string }
   | { tipo: "alta" }
+  /** La persona tiene cuenta y le falta aceptar la versión vigente de los términos (RF-55): no se abrió la sesión */
+  | { tipo: "terminos_pendientes" }
   | { tipo: "rechazado" }
   | { tipo: "invitacion_vencida" }
   | { tipo: "invitacion_otro_correo" };
@@ -208,6 +214,8 @@ export class Capabase {
   readonly consola: Consola;
   /** Acciones de la consola (`plataforma/acciones.ts`) */
   readonly accionesConsola: AccionesConsola;
+  /** Mensajes de la página de contacto (`plataforma/contactos.ts`, RF-54) */
+  readonly contactos: Contactos;
   /** Cobro (`cobro/`): proveedor elegido, el de cada plan y el punto único de los eventos de pago */
   readonly cobro: CobroMotor;
   /** Tareas programadas (`tareas/tareas.ts`, RF-28): las 8 de la lista con su candado; las revisa el propio proceso cada hora y también `POST plataforma/tareas` */
@@ -238,6 +246,7 @@ export class Capabase {
     this.suscripciones = new Suscripciones(this.store);
     this.bitacoraPlataforma = new BitacoraPlataforma({ store: this.store, operadores: () => this.operadores.listar() });
     this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
+    this.contactos = new Contactos({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
     this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
     const proveedor = cfg.cobro ?? cobroFromEnv(process.env, { producto: this.pack.branding.productName });
@@ -265,7 +274,12 @@ export class Capabase {
         cuota: (ahora) => avisarCuota({ ...deps, unidad: unidadCupo(this.pack) }, ahora),
         bienvenida: (ahora) => tareaBienvenida(deps, ahora),
         avisos: (ahora) => this.avisos.reintentar(ahora),
-        limpieza: (ahora) => limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora),
+        // los contactos de más de 12 meses (RF-54) también se borran aquí, sin sumar una clave al detalle (S8)
+        limpieza: async (ahora) => {
+          const detalle = await limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora);
+          await this.contactos.borrarViejos(ahora);
+          return detalle;
+        },
       },
     });
     // El arranque en dos partes: `GET health` espera solo `started` (sin base sigue en 500); las demás rutas esperan
@@ -427,13 +441,41 @@ export class Capabase {
     return conCorreoVerificado({ ...rest, segundoFactor: tieneSegundoFactor(u) });
   }
 
+  // ───────────────────────── términos y privacidad (RF-55) ─────────────────────────
+  /**
+   * Con `pack.legal`, crear cuenta (también con Google) y aceptar una invitación exigen `aceptaTerminos: true`: si no,
+   * 400. Lo llaman las rutas antes de crear o gastar nada; sin `pack.legal` no exige nada
+   */
+  exigirTerminos(acepta: unknown): void {
+    if (this.pack.legal && acepta !== true) throw new HttpError(400, ACEPTAR_TERMINOS);
+  }
+
+  /**
+   * Lo que se guarda en la persona al aceptar la versión vigente: la versión y el momento, al segundo (ISO 8601, UTC);
+   * sin `pack.legal` o sin aceptar, `undefined`
+   */
+  private terminosAceptados(acepta: unknown): User["terminos"] {
+    const version = this.pack.legal?.version;
+    if (!version || acepta !== true) return undefined;
+    const ahora = new Date();
+    ahora.setUTCMilliseconds(0);
+    return { version, fecha: ahora.toISOString() };
+  }
+
+  /** Con `pack.legal`, si la persona no aceptó su versión vigente (o ninguna): debe aceptarla al entrar */
+  private terminosPendientes(u: User): boolean {
+    const version = this.pack.legal?.version;
+    return Boolean(version) && u.terminos?.version !== version;
+  }
+
   /**
    * Crea la cuenta y su primera sesión, y envía el enlace para confirmar el correo (RF-06). `origen`: IP y `User-Agent`
-   * de quien se registra (registro de sesión)
+   * de quien se registra (registro de sesión). Con `aceptaTerminos: true` y `pack.legal`, guarda la versión aceptada
+   * (RF-55); la exigencia la pone la ruta (`exigirTerminos`)
    */
-  async register(input: { orgName: string; name: string; email: string; password: string }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  async register(input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    const { user, org } = await this.createAccount(input);
+    const { user, org } = await this.createAccount(input, undefined, this.terminosAceptados(input.aceptaTerminos));
     await this.verificacion.enviar(user);
     // el aviso `bienvenida` (RF-33), después del enlace de verificación; no lanza
     await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
@@ -444,7 +486,7 @@ export class Capabase {
    * Crea la empresa, su prueba y su persona admin. Con `googleSub` (RF-50) la persona queda sin contraseña (la huella
    * vacía no coincide con ninguna, S4), con el correo ya confirmado y enlazada a su cuenta de Google
    */
-  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }): Promise<{ user: User; org: Org }> {
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }, terminos?: User["terminos"]): Promise<{ user: User; org: Org }> {
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if (!google && (input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
@@ -462,6 +504,7 @@ export class Capabase {
       createdAt: nowIso(),
       correoVerificado: Boolean(google),
       ...(google ? { googleSub: google.sub } : {}),
+      ...(terminos ? { terminos } : {}),
     };
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
@@ -472,9 +515,17 @@ export class Capabase {
   /**
    * `agente`: el `User-Agent` de quien entra (el registro de sesión guarda solo su resumen). Con el segundo factor activo,
    * o exigido por la empresa, la contraseña correcta no abre la sesión: devuelve el paso (RF-51) y la clave de intentos
-   * sigue con sus fallos hasta el ingreso completo
+   * sigue con sus fallos hasta el ingreso completo. Con `pack.legal` y la versión aceptada distinta de la vigente (o sin
+   * ninguna), tampoco: sin `aceptaTerminos: true` devuelve `{ terminosPendientes: true }` sin escribir nada; con él, guarda
+   * la versión y sigue. Orden: credenciales → términos → segundo factor → sesión (RF-55 · S4)
    */
-  async entrar(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session } | { paso: PasoSegundoFactor }> {
+  async entrar(
+    emailIn: string,
+    password: string,
+    ip = "",
+    agente = "",
+    opciones: { aceptaTerminos?: unknown } = {},
+  ): Promise<{ token: string; session: Session } | { paso: PasoSegundoFactor } | { terminosPendientes: true }> {
     await this.ready;
     const email = (emailIn ?? "").trim().toLowerCase();
     await this.intentos.comprobar(email, ip);
@@ -486,19 +537,25 @@ export class Capabase {
       throw new HttpError(401, "El correo o la contraseña no coinciden");
     }
     const org = (await this.orgs.get(user.orgId))!;
-    const paso = await this.segundoFactor.pasoAlEntrar(user, org);
+    let actual = user;
+    if (this.terminosPendientes(user)) {
+      const terminos = this.terminosAceptados(opciones.aceptaTerminos);
+      if (!terminos) return { terminosPendientes: true };
+      actual = await this.users.update(user.id, (u) => void (u.terminos = terminos));
+    }
+    const paso = await this.segundoFactor.pasoAlEntrar(actual, org);
     if (paso) return { paso };
     await this.intentos.limpiar(email, ip);
-    return this.abrirSesion(user, org, { ip, agente });
+    return this.abrirSesion(actual, org, { ip, agente });
   }
 
   /**
    * `entrar` para quien necesita la sesión de una vez (pruebas y usos del motor sin pantalla): si falta el segundo
-   * factor, 401 sin abrir nada. `POST auth/login` usa `entrar`, que devuelve el paso
+   * factor o los términos pendientes (RF-55), 401 sin abrir nada. `POST auth/login` usa `entrar`, que devuelve el paso
    */
   async login(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session }> {
     const r = await this.entrar(emailIn, password, ip, agente);
-    if ("paso" in r) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+    if ("paso" in r || "terminosPendientes" in r) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
     return r;
   }
 
@@ -557,9 +614,10 @@ export class Capabase {
    * si la hay, queda pendiente, S6); si su correo no estaba confirmado, antes de abrir la sesión nueva cierra todas las
    * anteriores, anula la contraseña, los enlaces vigentes de verificación y de recuperación y el segundo factor (respuesta
    * RF-50 · P6). Un correo sin cuenta acepta la invitación del mismo correo o pide el alta. Otra cuenta de Google con el
-   * correo de una persona ya enlazada no entra (S5).
+   * correo de una persona ya enlazada no entra (S5). `aceptaTerminos`: el inicio llevó `terminos=1` (RF-55); a quien le
+   * falta aceptar la versión vigente, sin él no entra ni cambia nada (`terminos_pendientes`) y con él la guarda.
    */
-  async entrarConGoogle(g: DatosGoogle, invitacion: string | undefined, origen: { ip?: string; agente?: string } = {}): Promise<ResultadoGoogle> {
+  async entrarConGoogle(g: DatosGoogle, invitacion: string | undefined, origen: { ip?: string; agente?: string } = {}, aceptaTerminos = false): Promise<ResultadoGoogle> {
     await this.ready;
     const email = g.email.trim().toLowerCase();
     const user = await this.users.findOne({ email });
@@ -567,6 +625,9 @@ export class Capabase {
       if (user.googleSub && user.googleSub !== g.sub) return { tipo: "rechazado" };
       const org = await this.orgs.get(user.orgId);
       if (!org) return { tipo: "rechazado" };
+      const pendientes = this.terminosPendientes(user);
+      const terminos = pendientes ? this.terminosAceptados(aceptaTerminos) : undefined;
+      if (pendientes && !terminos) return { tipo: "terminos_pendientes" };
       const limpiar = user.correoVerificado === false;
       if (limpiar) {
         await this.sesiones.revocarTodas(user.id);
@@ -580,11 +641,12 @@ export class Capabase {
           x.correoVerificado = true;
         }
         x.googleSub = g.sub;
+        if (terminos) x.terminos = terminos;
       });
       return { tipo: "sesion", token: (await this.abrirSesion(enlazado, org, origen)).token };
     }
     if (invitacion) {
-      const r = await this.invitaciones.aceptarConGoogle(invitacion, { ...g, email }, origen);
+      const r = await this.invitaciones.aceptarConGoogle(invitacion, { ...g, email }, origen, this.terminosAceptados(aceptaTerminos));
       if (r.tipo === "sesion") return { tipo: "sesion", token: r.token };
       return { tipo: r.tipo === "vencida" ? "invitacion_vencida" : "invitacion_otro_correo" };
     }
@@ -593,11 +655,12 @@ export class Capabase {
 
   /**
    * `POST auth/google/cuenta`: crea la cuenta del alta pendiente (empresa, prueba y persona admin con el correo confirmado
-   * y sin contraseña) y abre la sesión; no envía enlace de verificación
+   * y sin contraseña) y abre la sesión; no envía enlace de verificación. Con `aceptaTerminos: true`, guarda la versión
+   * aceptada (RF-55)
    */
-  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}, aceptaTerminos?: unknown): Promise<{ token: string; session: Session }> {
     await this.ready;
-    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub });
+    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub }, this.terminosAceptados(aceptaTerminos));
     await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
     return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
@@ -746,10 +809,13 @@ export class Capabase {
     return this.invitaciones.datos(token);
   }
 
-  /** `POST auth/invitation/:token/accept` (sin sesión): crea a la persona y abre su sesión */
-  async acceptInvitation(token: string, input: { name?: unknown; password?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  /**
+   * `POST auth/invitation/:token/accept` (sin sesión): crea a la persona y abre su sesión. Con `aceptaTerminos: true`,
+   * guarda la versión aceptada (RF-55); la exigencia la pone la ruta, antes de gastar el enlace
+   */
+  async acceptInvitation(token: string, input: { name?: unknown; password?: unknown; aceptaTerminos?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    return this.invitaciones.aceptar(token, input, origen);
+    return this.invitaciones.aceptar(token, input, origen, this.terminosAceptados(input?.aceptaTerminos));
   }
 
   async setRole(s: Session, userId: string, role: Role) {

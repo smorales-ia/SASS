@@ -22,6 +22,7 @@ import { FormOlvide } from "./form-olvide";
 import { FormRestablecer } from "./form-restablecer";
 import { CodigosRespaldo, InscribirFactor, PasoCodigo } from "./form-segundo-factor";
 import { EncabezadoTarjeta, EstadoMensaje } from "./partes";
+import { PasoTerminos } from "./paso-terminos";
 import { TarjetaInvitacion } from "./tarjeta-invitacion";
 
 /** Valores que cada nicho pasa a sus pantallas de acceso (desde `pack.branding` y su inicio). */
@@ -30,6 +31,12 @@ export type ValoresAcceso = {
   hrefInicio: string;
   lineasAcceso?: string[];
   correoSoporte?: string;
+  /**
+   * Rutas de los términos y de la privacidad del nicho (RF-55): con las dos, crear cuenta (también con Google) y aceptar
+   * una invitación piden la casilla, y el paso de términos al entrar los enlaza. Sin ellas, nada de eso aparece
+   */
+  hrefTerminos?: string;
+  hrefPrivacidad?: string;
 };
 
 const HREF_ENTRAR = "/entrar";
@@ -75,23 +82,47 @@ const errorDeGoogle = (error: string | undefined) => (error && Object.hasOwn(ERR
 /** Un paso del segundo factor en la respuesta de `api.login` (RF-51) */
 const esPaso = (r: unknown): r is PasoSegundoFactor => typeof r === "object" && r !== null && "segundoFactor" in r && typeof r.segundoFactor === "string";
 
+/** La respuesta de `api.login` cuando la versión de los términos cambió (RF-55) */
+const terminosPendientes = (r: unknown) => typeof r === "object" && r !== null && "terminosPendientes" in r && r.terminosPendientes === true;
+
 /**
  * `motivo` solo elige un aviso fijo: con `"inactividad"` (RF-52) se ve sobre el formulario el texto literal del núcleo;
  * tras entrar se vuelve a `volver` como siempre. `error` trae el de la vuelta de Google (RF-50) y `hrefGoogle`, el botón.
  * Con el segundo factor (RF-51), tras la contraseña sigue el paso del código o, si la empresa lo exige y la persona no lo
- * tiene, la inscripción y los códigos de respaldo antes de seguir.
+ * tiene, la inscripción y los códigos de respaldo antes de seguir. Si la versión de los términos cambió (RF-55), antes va
+ * el paso «Aceptar y continuar»: con contraseña repite el ingreso con la aceptación; tras la vuelta de Google
+ * (`hrefGoogleTerminos`, que trae `terminos=1`) es un enlace que repite el ingreso con Google.
  */
 export function PaginaEntrar({
   volver,
   motivo,
   error,
   hrefGoogle,
+  hrefGoogleTerminos,
   ...valores
-}: ValoresAcceso & { volver?: string; motivo?: string; error?: string; hrefGoogle?: string }) {
+}: ValoresAcceso & { volver?: string; motivo?: string; error?: string; hrefGoogle?: string; hrefGoogleTerminos?: string }) {
   const router = useRouter();
   const [paso, setPaso] = useState<PasoSegundoFactor | null>(null);
   const [codigos, setCodigos] = useState<string[] | null>(null);
+  /** Credenciales que dieron `terminosPendientes`: solo en memoria, para repetir el ingreso al aceptar */
+  const [pendientes, setPendientes] = useState<{ email: string; password: string } | null>(null);
   const destino = destinoTrasEntrar(volver, valores.hrefInicio);
+  const enlaces = { hrefTerminos: valores.hrefTerminos, hrefPrivacidad: valores.hrefPrivacidad };
+
+  /** La respuesta de `api.login`: el paso del segundo factor, el de los términos o, con la sesión, el destino */
+  function trasEntrar(r: unknown, credenciales: { email: string; password: string }) {
+    if (terminosPendientes(r)) {
+      setPendientes(credenciales);
+      return;
+    }
+    if (esPaso(r)) {
+      setPendientes(null);
+      setPaso(r);
+      return;
+    }
+    // con la sesión, el paso de términos (si lo hubo) sigue en vuelo hasta que la pantalla cambie (Regla D)
+    router.replace(destino);
+  }
 
   if (codigos) {
     return (
@@ -132,6 +163,26 @@ export function PaginaEntrar({
       </Marco>
     );
   }
+  if (pendientes) {
+    return (
+      <Marco valores={valores}>
+        <PasoTerminos
+          {...enlaces}
+          onAceptar={async () => {
+            const r: unknown = await api.login(pendientes.email, pendientes.password, { aceptaTerminos: true });
+            trasEntrar(r, pendientes);
+          }}
+        />
+      </Marco>
+    );
+  }
+  if (hrefGoogleTerminos) {
+    return (
+      <Marco valores={valores}>
+        <PasoTerminos {...enlaces} hrefGoogle={hrefGoogleTerminos} />
+      </Marco>
+    );
+  }
   return (
     <Marco valores={valores}>
       {motivo === "inactividad" ? (
@@ -147,11 +198,7 @@ export function PaginaEntrar({
         errorInicial={errorDeGoogle(error)}
         onEntrar={async ({ email, password }) => {
           const r: unknown = await api.login(email, password);
-          if (esPaso(r)) {
-            setPaso(r);
-            return;
-          }
-          router.replace(destino);
+          trasEntrar(r, { email, password });
         }}
       />
     </Marco>
@@ -169,8 +216,11 @@ export function PaginaGoogle({ volver, ...valores }: ValoresAcceso & { volver?: 
       <FormEmpresaGoogle
         productName={valores.productName}
         hrefEntrar={HREF_ENTRAR}
-        onCrear={async ({ empresa }) => {
-          await api.googleSignup(empresa);
+        hrefTerminos={valores.hrefTerminos}
+        hrefPrivacidad={valores.hrefPrivacidad}
+        onCrear={async ({ empresa, aceptaTerminos }) => {
+          // sin la casilla (nicho sin términos) la llamada no cambia: un solo argumento
+          await (aceptaTerminos ? api.googleSignup(empresa, true) : api.googleSignup(empresa));
           router.replace(destinoTrasEntrar(volver, valores.hrefInicio));
         }}
       />
@@ -192,8 +242,10 @@ export function PaginaCrearCuenta({ hrefGoogle, ...valores }: ValoresAcceso & { 
         hrefEntrar={HREF_ENTRAR}
         diasPrueba={diasPrueba}
         hrefGoogle={hrefGoogle}
-        onCrear={async ({ empresa, nombre, email, password }) => {
-          await api.register({ orgName: empresa, name: nombre, email, password });
+        hrefTerminos={valores.hrefTerminos}
+        hrefPrivacidad={valores.hrefPrivacidad}
+        onCrear={async ({ empresa, nombre, email, password, aceptaTerminos }) => {
+          await api.register({ orgName: empresa, name: nombre, email, password, ...(aceptaTerminos ? { aceptaTerminos } : {}) });
           router.replace(valores.hrefInicio);
         }}
       />
@@ -288,9 +340,9 @@ export function PaginaInvitacion({ token, hrefGoogle, error: errorVuelta, ...val
     );
   });
 
-  async function aceptar({ nombre, password }: { nombre: string; password: string }) {
+  async function aceptar({ nombre, password, aceptaTerminos }: { nombre: string; password: string; aceptaTerminos?: true }) {
     try {
-      await api.acceptInvitation(token, { name: nombre, password });
+      await api.acceptInvitation(token, { name: nombre, password, ...(aceptaTerminos ? { aceptaTerminos } : {}) });
     } catch (e) {
       if (esVencido(e)) setEstado("vencida");
       throw e;
@@ -313,6 +365,8 @@ export function PaginaInvitacion({ token, hrefGoogle, error: errorVuelta, ...val
         onAceptar={aceptar}
         hrefGoogle={hrefGoogle}
         errorGoogle={errorGoogle}
+        hrefTerminos={valores.hrefTerminos}
+        hrefPrivacidad={valores.hrefPrivacidad}
       />
     );
   } else {

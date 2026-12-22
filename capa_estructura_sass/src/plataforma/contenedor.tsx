@@ -21,6 +21,7 @@ import { crearControlador, ENLACE_VENCIDO, type ControladorPlataforma, type Resu
 import { DetalleEmpresa } from "./detalle-empresa";
 import { EntrarOperador, MarcoAcceso } from "./entrar-operador";
 import { ListaCobros } from "./lista-cobros";
+import { ListaContactos } from "./lista-contactos";
 import { ListaEmpresas } from "./lista-empresas";
 import { ListaEnviosAvisos } from "./lista-envios-avisos";
 import { ListaOperadores } from "./lista-operadores";
@@ -244,6 +245,8 @@ function Seccion({ h, pantalla, operador, unidad }: { h: Herramientas; pantalla:
       return <SeccionBitacora h={h} />;
     case "operadores":
       return <SeccionOperadores h={h} emailActual={operador.email} />;
+    case "contactos":
+      return <SeccionContactos h={h} />;
     default:
       return <SeccionResumen h={h} />;
   }
@@ -388,6 +391,22 @@ function SeccionAvisos({ h }: { h: Herramientas }) {
 function SeccionBitacora({ h }: { h: Herramientas }) {
   const carga = useCarga(() => h.leer(h.c.cargarBitacora()));
   return <BitacoraPlataforma entradas={lista(datosDe(carga))} {...estadoDe(carga)} />;
+}
+
+/** Mensajes de la página de contacto (RF-54): tras marcar uno, la lista se vuelve a leer */
+function SeccionContactos({ h }: { h: Herramientas }) {
+  const carga = useCarga(() => h.leer(h.c.cargarContactos()));
+  return (
+    <ListaContactos
+      contactos={lista(datosDe(carga))}
+      onMarcar={async (id) => {
+        const r = await h.hecho(h.c.marcarContactoRespondido(id));
+        if (r.datos) carga.actualizar(() => r.datos!);
+        else await carga.recargar();
+      }}
+      {...estadoDe(carga)}
+    />
+  );
 }
 
 function SeccionOperadores({ h, emailActual }: { h: Herramientas; emailActual: string }) {

@@ -45,6 +45,7 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `POST auth/login` `{email,password}` | `api.login` | público | `Session` + cookie |
 | `POST auth/register` `{orgName,name,email,password}` | `api.register` | público (si `CAPABASE_ALLOW_SIGNUP` ≠ `false`) | `Session` + cookie |
 | `POST auth/logout` | `api.logout` | — | `{ok}` |
+| `POST contacto` `{nombre,correo,empresa,telefono?,mensaje,sitio?}` | `api.contact` | público (mismo origen, cuerpo ≤ 16 KB, 5 por hora por IP) | `{ mensaje }`; guarda el mensaje y avisa por correo a los operadores; `sitio` es un campo trampa que una persona deja vacío; 400 con el texto del campo que falta, 413 si el cuerpo pasa el tope, 429 al pasar el límite |
 | `GET auth/me` | `api.me` | lector | `Session` |
 | `PATCH auth/profile` `{name?,password?,currentPassword?}` | `api.updateProfile` | lector | `PublicUser` |
 | `POST auth/verify/resend` | `api.resendVerification` | lector | `{ ok: true }`; envía otro enlace de confirmación del correo |
