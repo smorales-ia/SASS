@@ -6,7 +6,11 @@
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue la integración",
+    "desde": "2026-12-22T07:19:11.315Z",
+    "ultima": "2026-12-22T07:19:11.315Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -319,6 +323,12 @@
       "resultado": "tanda: bloques terminados, empieza la integración",
       "fecha": "2026-12-22T07:19:00.535Z",
       "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-12-22T07:19:11.315Z",
+      "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
     }
   ],
   "tanda": {
@@ -483,7 +493,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "45319f4bee6c8cb39e07dd8ac564c190eb9fb226",
         "archivos": [
           "capabase_core/src/cobro/contratar.ts",
           "capabase_core/src/cobro/mercadopago.ts",
