@@ -6,11 +6,7 @@
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue la integración",
-    "desde": "2026-12-22T07:19:11.315Z",
-    "ultima": "2026-12-22T07:19:11.315Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -329,6 +325,12 @@
       "resultado": "en espera: relevo de sesión: sigue la integración",
       "fecha": "2026-12-22T07:19:11.315Z",
       "sesion": "cse_012gisQMDV8qUL4ra4x2fnSf"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "reanudada",
+      "fecha": "2026-12-22T07:20:17.870Z",
+      "sesion": "cse_012gisQQVabc6e8NgsuKbseo"
     }
   ],
   "tanda": {
