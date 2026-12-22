@@ -1,0 +1,55 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 347,
+      "detalle": "La portada («al vencer el plazo se borran») y la política de privacidad (capausuario_nicho_juridico/lib/legal.ts:90, «Las operaciones, con sus documentos, se conservan ... y después se borran») prometen un borrado que no ocurre del todo. El jurídico copia insumos y documentos generados a la carpeta de entrega (capabase_core/src/engine/capabase.ts:1153 y 1655) y purgeExpired (capabase.ts:1932-1942) solo borra orgs/<orgId>/trabajos/<id>. capabase_core/docs/PRIVACIDAD.md §4 dice que la retención no toca la carpeta de entrega. La persona creería que sus documentos ya no están guardados.",
+      "sugerencia": "Portada: «El administrador elige por cuántos días se conservan las operaciones; al vencer el plazo se borran. Las copias de la carpeta de entrega se mantienen mientras exista la cuenta.» Política (legal.ts:90): «Las operaciones, con sus documentos, se conservan los días que elige el administrador de tu estudio y después se borran. Las copias que quedan en la carpeta de entrega se mantienen mientras exista la cuenta.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 84,
+      "detalle": "«Quién más los procesa» se lee como lista completa y nombra solo el hosting y la lectura de documentos; el servicio también usa un envío de correos y puede usar el ingreso con Google y un medio de pago. PRIVACIDAD.md §1 tampoco los lista. Es un borrador marcado como «Versión preliminar»; queda como aviso para el responsable antes de aprobarlo.",
+      "sugerencia": "Para el responsable: agregar «También intervienen el proveedor de envío de correos y, si los usas, el ingreso con Google y el medio de pago.» y confirmar la lista."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx",
+      "linea": 99,
+      "detalle": "Sin la casilla, el clic se frena con su mensaje, pero abrir «Continuar con Google» en otra pestaña (botón central o menú) no pasa por onClick y llega a GET auth/google sin terminos=1, que responde el 400 como JSON en la pantalla.",
+      "sugerencia": "Frenar también onAuxClick o, sin la casilla, dibujar un botón que muestre el mismo mensaje en lugar del enlace."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/form-contacto.tsx",
+      "linea": 69,
+      "detalle": "Al enviarse, el formulario se reemplaza y el foco del teclado se pierde; la región role=\"status\" se inserta ya con su texto y puede no anunciarse.",
+      "sugerencia": "Dar tabIndex={-1} a la confirmación y enfocarla al aparecer."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/form-contacto.tsx",
+      "linea": 105,
+      "detalle": "maxLength recorta sin aviso un texto pegado de más de 4000 caracteres; la persona puede enviar el mensaje incompleto sin saberlo.",
+      "sugerencia": "Mostrar bajo el campo «Máximo 4000 caracteres.» asociado con aria-describedby."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paso-terminos.tsx",
+      "linea": 46,
+      "detalle": "El paso de términos al entrar no ofrece cómo volver al formulario si la persona no quiere aceptar o se equivocó de cuenta; con Google, recargar la deja en el mismo paso.",
+      "sugerencia": "Para el responsable, la Spec no lo pide: un enlace «Volver a Entrar» a /entrar."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/pagina-condiciones.tsx",
+      "linea": 64,
+      "detalle": "El pie de /terminos y /privacidad no enlaza al otro documento (no recibe las rutas).",
+      "sugerencia": "Pasar hrefTerminos=\"/terminos\" y hrefPrivacidad=\"/privacidad\" al PiePublico."
+    }
+  ]
+}

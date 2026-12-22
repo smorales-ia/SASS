@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/contactos.ts",
+      "linea": 78,
+      "detalle": "`recibir` valida presencia y forma de los campos pero no acota el largo de ninguno: el único tope es el del cuerpo entero (16 KB, `handler.ts:96-99`). El `maxLength` 4000 del mensaje (S5) vive solo en el formulario (`form-contacto.tsx:105`); el servidor no lo revalida (DF-001: «el servidor revalida»). `nombre`, `correo`, `empresa` y `telefono` tampoco tienen tope. Además `empresa`, escrito por el visitante, va al cuerpo del correo que reciben todos los operadores activos (`contactos.ts:95-99`): el HTML se escapa (`correo.ts:122,134`) y el asunto es fijo, así que no hay inyección, pero un visitante puede meter hasta ~16 KB de texto libre (p. ej. un enlace de phishing) en un correo que llega a la consola con el remitente del producto. Lo mitigan el mismo origen, el tope de 16 KB y los 5 envíos por hora por IP; no hay riesgo de datos ni de producción.",
+      "sugerencia": "Acotar por campo en `recibir` antes de guardar y avisar: p. ej. 200 caracteres para `nombre`, `correo`, `empresa` y `telefono` y 4000 para `mensaje` (el mismo largo del `maxLength`), respondiendo 400 con el texto del campo o 413 con `MENSAJE_CONTACTO_LARGO`. Opcional dentro de este bloque; si se deja, anotarlo como resto conocido de RO-110 junto al del cuerpo JSON con sesión."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/contactos.ts",
+      "linea": 77,
+      "detalle": "El campo trampa solo descarta cuando `sitio` es un string con texto (`texto(input.sitio)` devuelve \"\" para cualquier otro tipo). Un envío con `sitio: 1`, `true` o `{}` pasa la trampa y se procesa como un mensaje normal. No es un hueco de acceso ni de datos (la ruta sigue protegida por origen, tope y 5 por hora), solo debilita la trampa frente a un bot que no manda texto.",
+      "sugerencia": "Descartar cuando `input.sitio !== undefined && input.sitio !== \"\"` (cualquier valor presente que no sea la cadena vacía), manteniendo C5 (`sitio: \"\"` se guarda). Mejora opcional."
+    }
+  ]
+}

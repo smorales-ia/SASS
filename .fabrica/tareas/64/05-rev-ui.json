@@ -1,0 +1,41 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-contactos.tsx",
+      "linea": 34,
+      "detalle": "RF-54 · C19: en computador el correo se puede partir a mitad de palabra. La tabla tiene 8 columnas; el correo lleva break-all (ancho mínimo de una letra) y «Mensaje» (hasta 4000 caracteres) se queda con casi todo el ancho libre. A 1280 px, con la barra lateral de 240 px, la columna Correo queda en unos 70 px y una dirección corriente sale en 3 líneas. Es el dato con el que el operador responde. Estimado desde las clases; no hay fotos.",
+      "sugerencia": "Darle a la columna un ancho mínimo (p. ej. className \"lg:min-w-48\" en la columna correo, o break-words en vez de break-all) y, si aun así no cabe, juntar correo y teléfono bajo el nombre o la empresa para quitar columnas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-contactos.tsx",
+      "linea": 77,
+      "detalle": "A 375 px «Marcar respondido» mide 32 px (h-8), bajo los 44 px. Es el mismo alto de las acciones por fila de la consola (lista-envios-avisos.tsx).",
+      "sugerencia": "Tratarlo aparte para todas las acciones de fila de la consola."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/pie-publico.tsx",
+      "linea": 23,
+      "detalle": "A 375 px los enlaces «Términos de servicio» y «Política de privacidad» del pie miden unos 20 px de alto, bajo los 44 px. Siguen el pie de v0 y el patrón de enlace de texto del paquete.",
+      "sugerencia": "Opcional: sumar py-3 a los dos enlaces (y bajar gap-y)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/cabecera-publica.tsx",
+      "linea": 30,
+      "detalle": "La portada nueva usa esta cabecera: «Entrar» y «Crear cuenta» miden 28 px (size sm) y los botones «Crear cuenta» y «Contactar» del cuerpo 40 px (h-10), bajo los 44 px. La portada anterior usaba 44 px. La cabecera no cambia en este bloque.",
+      "sugerencia": "Tratarlo aparte en CabeceraPublica para todas las páginas públicas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx",
+      "linea": 44,
+      "detalle": "En la portada los demás títulos de sección crecen a sm:text-2xl y «Preguntas frecuentes» se queda en text-xl.",
+      "sugerencia": "Sumar sm:text-2xl cuando recibe preguntas por prop, sin cambiar /precios."
+    }
+  ]
+}

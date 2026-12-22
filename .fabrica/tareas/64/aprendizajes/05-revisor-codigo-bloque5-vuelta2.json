@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T23:09:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Candado", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-05, FA-55", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un texto que responde el servidor y muestra la pantalla quedó escrito en los dos lados",
+      "causa_raiz": "La constante nació en el motor (solo servidor) y la pantalla no podía importarla; se copió en vez de ponerla en un módulo seguro para el navegador",
+      "prevencion": "FA-05: un literal compartido entre ruta y pantalla nace en capabase_core/src/types.ts",
+      "firma": "ui/texto-con-dos-fuentes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/acceso/casilla-terminos.tsx", "linea": 8 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 163 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'Para crear la cuenta debes aceptar' capabase_core/src capa_estructura_sass/src, sin pruebas, debe dar una sola línea",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El borrador de privacidad omite a los proveedores de correo, pago e identidad que el producto sí usa",
+      "causa_raiz": "El texto se derivó de la lista de subencargados de PRIVACIDAD.md, que solo nombra hosting y lectura",
+      "solucion": "Completar el texto legal y revisar la lista de subencargados de capabase_core/docs/PRIVACIDAD.md §1",
+      "firma": "spec/texto-legal-sin-medir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 84 },
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 12 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

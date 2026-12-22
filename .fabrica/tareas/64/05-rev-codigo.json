@@ -1,0 +1,76 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/publico/pagina-venta.tsx",
+      "linea": 159,
+      "detalle": "`PlanesCargando` es una copia exacta de `ListaPlanesCargando` de `pagina-precios.tsx:93` (mismo role=status, mismo texto «Cargando planes», mismos tres esqueletos y misma grilla). Duplica algo que ya existe (FA-125).",
+      "sugerencia": "Exportar `ListaPlanesCargando` desde `pagina-precios.tsx` (está en §4 de RF-55; `tarjeta-plan.tsx` no se toca), importarla en `pagina-venta.tsx` y borrar `PlanesCargando` y el import de `TarjetaPlanSkeleton`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/acceso/casilla-terminos.tsx",
+      "linea": 8,
+      "detalle": "`ACEPTAR_TERMINOS` queda definida dos veces con el mismo literal: aquí y en `capabase_core/src/engine/capabase.ts:163`. Es el texto del 400 del servidor y del error de la casilla: dos fuentes (FA-05, FA-55).",
+      "sugerencia": "Definir `export const ACEPTAR_TERMINOS` en `capabase_core/src/types.ts` (seguro para el navegador, como `CODIGO_SESION_INACTIVA`); en `engine/capabase.ts` importarla y reexportarla; en `casilla-terminos.tsx` importarla y reexportarla desde `@capabase/core/client` (sumando la reexportación en `client.ts`, junto a la de `CODIGO_SESION_INACTIVA`) o desde una entrada del núcleo que las pruebas no simulen; `@capabase/core` solo exporta tipos de `./types`, así que ahí habría que sumar la exportación en `index.ts`, fuera de §4."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 84,
+      "detalle": "La política de privacidad pública dice que procesan los datos solo el hosting y el proveedor de lectura. El núcleo además envía correos con datos personales por un proveedor externo (`capabase_core/src/avisos/correo.ts`: brevo o webhook), cobra por un proveedor de pago y admite ingreso con Google. El texto publicado no dice la verdad, aunque sea un borrador.",
+      "sugerencia": "En «Quién más los procesa» agregar, sin nombrar proveedores: «El proveedor que envía los correos del servicio, el proveedor de pago cuando pagas tu plan y, si entras con Google, Google, que confirma tu identidad.» Mantener el resto del párrafo."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/plataforma/consola-plataforma.tsx",
+      "linea": 28,
+      "detalle": "Este archivo y `capabase_core/test/integracion-consola.test.ts` siguen fuera de §4 de la spec, así que CE1 falla (`03-construccion.md`, vuelta 2). El cambio en sí es necesario y correcto. El aprobador de la vuelta 1 dejó la suma a §4 a cargo del director y todavía no está hecha.",
+      "sugerencia": "Para el director, no para el constructor: sumar las dos rutas a §4 de `01-spec-RF-54.md`, recomponer `01-spec.md` y repetir `node scripts/fabrica/alcance.mjs verificar 64` (resolver también los archivos de bloques anteriores que CE1 nombra). El código no cambia."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 161,
+      "detalle": "`ACEPTAR_TERMINOS` se insertó entre el comentario de `ResultadoGoogle` y su tipo: quedan dos JSDoc seguidos y `ResultadoGoogle` sin el suyo.",
+      "sugerencia": "Mover la constante (con su comentario) por encima del comentario «Resultado de la vuelta de Google…», o quitarla de ahí al aplicar el hallazgo de fuente única."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/CONTRATO-UI.md",
+      "linea": 45,
+      "detalle": "Las filas de `auth/login` y `auth/register` no dicen lo de RF-55: `aceptaTerminos`, la respuesta `{ terminosPendientes: true }` sin cookie y el 400 al crear cuenta o aceptar una invitación sin aceptar. Una interfaz hecha según el contrato fallaría con un pack que trae términos.",
+      "sugerencia": "Completar esas filas (y las de `auth/invitation/:token/accept`, `auth/google` y `auth/google/cuenta` si figuran). El archivo está en §4 del bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/PRIVACIDAD.md",
+      "linea": 32,
+      "detalle": "La fila «Personas» no menciona el dato nuevo `terminos` (versión y fecha aceptadas) que RF-55 guarda en `users`.",
+      "sugerencia": "Agregar a la fila «la versión de los términos y la privacidad que aceptó y cuándo»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/contactos.ts",
+      "linea": 51,
+      "detalle": "Se suma otra copia de la expresión de correo (ya en `operadores.ts:55`, `invitaciones.ts:23`, `facturacion.ts:14`) y de `NO_EXISTE` (`avisos.ts:91`, `datos/para-empresa.ts:13`).",
+      "sugerencia": "Opcional: dejarlo y unificar en una tarea aparte; no hay hoy un módulo común que exporte ninguna de las dos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/form-contacto.tsx",
+      "linea": 14,
+      "detalle": "`RECIBIDO` repite `MENSAJE_CONTACTO_RECIBIDO` del núcleo como respaldo para una respuesta sin texto que la ruta nunca produce.",
+      "sugerencia": "Opcional: tipar `onEnviar` como `Promise<string>` y quitar el respaldo, o mover el literal a `capabase_core/src/types.ts` y usarlo en los dos lados."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paso-terminos.tsx",
+      "linea": 28,
+      "detalle": "`claseEnlace` es la misma cadena que en `casilla-terminos.tsx:20`.",
+      "sugerencia": "Exportarla desde `casilla-terminos.tsx` (o `partes.tsx` si se suma a §4) e importarla."
+    }
+  ]
+}
