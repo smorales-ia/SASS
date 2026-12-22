@@ -223,10 +223,12 @@ describe("RF-56 · el límite cuenta operaciones", () => {
   });
 
   it("C10 · aviso de cuota con la unidad del pack", async () => {
-    enHora("2026-11-16T15:00:00.000Z");
+    // el motor arranca el día anterior: las diarias del arranque no toman el candado del día que corre el caso
+    enHora("2026-11-15T15:00:00.000Z");
     const m = await armar([], "independiente");
     const A = await m.registrar("Empresa Prueba", "admin@prueba.test");
     for (let i = 0; i < 8; i++) await m.jobs(A.oid).insert({ id: `job_${i}`, orgId: A.oid, status: "borrador", createdAt: "2026-11-05T15:00:00.000Z", updatedAt: "2026-11-05T15:00:00.000Z" });
+    enHora("2026-11-16T15:00:00.000Z");
     await m.app.tareas.correr(new Date("2026-11-16T15:00:00.000Z"));
     const avisos = (await m.store.paraEmpresa(A.oid).collection<Ent>("avisos").find()).filter((a) => a.evento === "cuota_80");
     expect(avisos.map((a) => a.canal).sort()).toEqual(["app", "correo"]);

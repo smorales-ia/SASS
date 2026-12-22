@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T21:22:11Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una prueba de tarea diaria debe arrancar el motor un día antes: las diarias del arranque toman el candado del día",
+      "solucion": "Fijar el reloj en el día anterior antes de crear el motor y moverlo al día del caso antes de correr las tareas",
+      "firma": "tests/diarias-del-arranque",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run test/operaciones.test.ts test/planes.test.ts",
+          "extracto": "Test Files 2 passed (2) · Tests 23 passed (23)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una prueba jsdom con un diálogo con Switch de radix necesita simular ResizeObserver; en rojo no se ve y falla al construir",
+      "solucion": "Copiar el beforeAll de catalogo.test.tsx en las pruebas nuevas que abran diálogos",
+      "firma": "tests/jsdom-resizeobserver",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/estructura exec vitest run src/plataforma/operaciones.test.tsx src/plataforma/precio-iva.test.tsx",
+          "extracto": "Test Files 2 passed (2) · Tests 6 passed (6)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

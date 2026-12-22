@@ -230,7 +230,7 @@ describe("RF-10 · catálogo de planes", () => {
     };
     const app = await crear(rompible);
     await app.whenReady();
-    expect(await planesDe(base)).toHaveLength(3); // gemelo de presencia: sin el fallo la lectura funciona
+    expect(await planesDe(base)).toHaveLength(4); // gemelo de presencia: sin el fallo la lectura funciona
     romper = true;
     const res = await llamar(createHandlers(app), "GET", "plans");
     expect(res.status).toBe(500);

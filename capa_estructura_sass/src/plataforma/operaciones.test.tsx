@@ -3,7 +3,7 @@
  * #64 · RF-56 · la consola nombra la unidad del cupo con la del pack; sin ella dice «trabajos». SDK, `sonner` y
  * `next/navigation` simulados. Sin red ni base real. Datos inventados.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -41,6 +41,13 @@ const nada = async () => {};
 const manejadores = { onSuspender: nada, onReactivar: nada, onCambiarPlan: nada, onExtenderPrueba: nada, onRegistrarPago: nada, onSincronizar: nada, onEntrarSoporte: nada };
 const texto = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
 
+beforeAll(() => {
+  (globalThis as unknown as Record<string, unknown>).ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
 afterEach(cleanup);
 
 describe("RF-56 · la unidad en la consola", () => {

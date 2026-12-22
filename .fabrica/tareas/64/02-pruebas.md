@@ -123,3 +123,24 @@ Modificados:
 - `capabase_core/test/planes.test.ts`
 - `capabase_core/test/suscripcion.test.ts`
 - `capabase_core/test/tareas.test.ts`
+
+## Vuelta 2 · pendientes `[probador-rojo]` de `06-aprobacion.json`
+
+Son arreglos de las pruebas, con la construcción de la vuelta 1 ya puesta: se espera verde, no rojo. Los fallos de la
+columna «Fallaba con» son los que anota el aprobador; no los volví a reproducir.
+
+| Cn | Archivo · caso | Fallaba con | Arreglo |
+|---|---|---|---|
+| RF-56 · C10 | `capabase_core/test/operaciones.test.ts` · C10 | las diarias del arranque tomaban `cuota:2026-11-16`; la corrida salía «saltada», sin avisos | el motor arranca el 15 y el reloj pasa al 16 antes de `correr` |
+| RF-10 · C9 | `capabase_core/test/planes.test.ts` · C9 | `toHaveLength(3)` con 4 planes en la semilla | `toHaveLength(4)` |
+| RF-56 · C16 | `capa_estructura_sass/src/plataforma/operaciones.test.tsx` | `ResizeObserver is not defined` | simulado en `beforeAll` |
+| RF-57 · C19 | `capa_estructura_sass/src/plataforma/precio-iva.test.tsx` | `ResizeObserver is not defined` | simulado en el `beforeAll` existente |
+
+| Comando | Resultado |
+|---|---|
+| `pnpm --filter @capabase/core exec vitest run test/operaciones.test.ts test/planes.test.ts` | 2 archivos · 23 pasan, 0 fallan |
+| `pnpm --filter @capabase/estructura exec vitest run src/plataforma/operaciones.test.tsx src/plataforma/precio-iva.test.tsx` | 2 archivos · 6 pasan, 0 fallan |
+| `pnpm typecheck` | los 4 paquetes sin errores |
+
+No corrí las suites completas: el pendiente `[gate]` (cuentas de los cuatro paquetes) queda para el gate. El candado
+no cambia: los cuatro archivos ya estaban en la lista.
