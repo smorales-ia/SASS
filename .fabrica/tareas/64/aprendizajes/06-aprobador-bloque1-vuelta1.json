@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:40:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-45 §3, §4, C12, C13, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "readAll, extractFields, generación dinámica", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Reusar la detección de tipo de servir archivos en la lectura con IA mandó application/octet-stream al proveedor sin caso de rechazo",
+      "sintoma": "Una imagen cuya extensión no calza con sus bytes llega a la visión como data:application/octet-stream; el proveedor la rechaza y se pierde la lectura con IA de toda la operación o falla la plantilla dinámica.",
+      "causa_raiz": "La spec de RF-45 pidió que la lectura con IA usara detectFileType, pensado para servir (donde octet-stream = descargar), sin decir qué hacer con el resultado binario en ese otro consumidor.",
+      "solucion": "En readAll, octet-stream no va a visión y el archivo queda ilegible con el literal existente del lector.",
+      "prevencion": "Cuando una spec reutiliza una función con un valor de rechazo en otro flujo, debe dar un criterio Cn para ese valor en cada flujo.",
+      "firma": "spec/consumidor-sin-caso-de-rechazo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-45"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1032 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1131 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1363 },
+        { "ruta": "capabase_core/src/ai/prompts.ts", "linea": 29 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'application/octet-stream' capabase_core/src/engine/capabase.ts muestra la guarda antes de vision.push",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

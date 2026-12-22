@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1030-1033 — en readAll, calcula una vez `const tipo = detectFileType(f.name, data)`; si `tipo.mime === \"application/octet-stream\"`, no hagas `vision.push`: deja `nf.readStatus = \"ilegible\"` y `nf.readError` con el literal que ya usa `capabase_core/src/readers/index.ts:54` («No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.»), sin tocar `readers/index.ts` (fuera de §4, CE1); si no, `vision.push` con `tipo.mime`. Hoy un .jpg con bytes PNG viaja como `data:application/octet-stream;base64,…` (ai/prompts.ts:29): el proveedor lo rechaza, `extractFields` pierde la lectura con IA de todos los archivos de la operación (capabase.ts:1131, aviso «La lectura con IA falló») y la plantilla dinámica cae en error de generación (capabase.ts:1363, sin catch). Antes viajaba con image/jpeg — verifica: `rg -n 'application/octet-stream' capabase_core/src/engine/capabase.ts` muestra la guarda dentro de readAll antes de `vision.push`; las dos búsquedas de RF-45 · C13 siguen sin salida; `(cd capabase_core && pnpm exec vitest run)` verde"
+  ],
+  "descartes": []
+}
