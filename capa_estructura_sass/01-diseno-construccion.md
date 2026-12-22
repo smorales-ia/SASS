@@ -595,6 +595,7 @@ estas rutas y estados.
 | `CAPABASE_CRON_SECRET` | para las tareas | Secreto del endpoint de tareas |
 | `CAPABASE_DIAS_PRUEBA` · `CAPABASE_DIAS_GRACIA` · `CAPABASE_PLAN_PRUEBA` | no (14 · 10 · `profesional`) | Valores del ciclo de cuenta |
 | `CAPABASE_COBRO` | no (`manual`) | `manual` · `mercadopago` · `flow` · `lemonsqueezy` |
+| `CAPABASE_IVA` | no (19) | Tasa de IVA en porcentaje con punto decimal («19», «10.5», «0»); vacía o inválida vale 19. Al proveedor de cobro se le pide el neto del plan más este IVA, redondeado al peso (RF-57) |
 | `CAPABASE_COBRO_INSTRUCCIONES` | no | Texto de pago manual (datos de transferencia) |
 | `MP_ACCESS_TOKEN` · `MP_WEBHOOK_SECRET` · `MP_API_URL` (por omisión `https://api.mercadopago.com`) | para Mercado Pago | Credenciales de prueba o de producción |
 | `FLOW_API_URL` · `FLOW_API_KEY` · `FLOW_SECRET_KEY` | cuando se construya Flow | Sandbox o producción |

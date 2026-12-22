@@ -452,6 +452,8 @@ export interface JobSummary {
   pendingConfirmations: number;
   createdAt: string;
   updatedAt: string;
+  /** Solo en una operación ya procesada (`POST jobs/:id/process`): borrarla no devuelve el cupo del mes (RF-56) */
+  startedAt?: string;
 }
 
 // ───────────────────────── Organizaciones y usuarios ─────────────────────────
@@ -634,6 +636,12 @@ export interface Plan {
   limites: { trabajosMes: number; miembros: number };
   visible: boolean;
   orden: number;
+  /**
+   * Solo en las respuestas de `GET plans` y `GET plataforma/orgs/:id` (RF-57), nunca guardados: el IVA y el total del
+   * precio neto como texto canónico; `""` si el plan no tiene precio
+   */
+  precioIva?: string;
+  precioTotal?: string;
 }
 
 export type EstadoCuenta = "prueba" | "activa" | "pago_pendiente" | "suspendida";
@@ -740,6 +748,9 @@ export interface Cobro {
   factura?: { folio: string; archivo: string };
   /** Id del pago en el proveedor de cobro (RF-18) */
   idExterno?: string;
+  /** Neto e IVA del cobro, desglosados de `monto` (el total pagado) con la tasa vigente (RF-57 · respuesta P1) */
+  neto?: string;
+  iva?: string;
 }
 
 /** Un ítem de `GET account/payments` (RF-22): `folio` solo si el cobro tiene factura */

@@ -21,6 +21,7 @@ export function PaginaPreciosConectada() {
       productName={datos?.productName ?? ""}
       diasPrueba={datos?.diasPrueba ?? 0}
       planes={datos?.planes ?? []}
+      jobNounPlural={datos?.jobNounPlural}
       hrefInicio="/"
       hrefEntrar="/entrar"
       hrefCrearCuenta="/crear-cuenta"

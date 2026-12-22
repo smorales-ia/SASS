@@ -133,6 +133,8 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
     // ── lecturas con sesión ──
     cargarOperador: () => leer(() => p.me()),
     cargarProducto: () => leer(async () => (await api.pack()).branding.productName),
+    /** La unidad del cupo en plural, la del pack (RF-56); un pack sin ella deja «trabajos». */
+    cargarUnidad: () => leer(async () => (await api.pack()).branding.jobNoun?.plural?.trim() || "trabajos"),
     cargarResumen: () => leer(() => p.summary()),
     cargarEmpresas: (filtro: FiltroEmpresas = {}) => leer(() => p.orgs(filtro)),
     cargarEmpresa: (id: string) => leer(() => p.org(id)),

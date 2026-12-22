@@ -2,18 +2,24 @@
  * Catálogo de planes (Spec RF-10 · RN-07). La colección global `planes` guarda nombre, precio y límites de cada plan:
  * son datos que el operador cambia después, no constantes del código. Este archivo es el único que conoce los valores de
  * partida, y solo para sembrarlos cuando `planes` está vacía al arrancar; si ya tiene algo, el arranque no la toca.
- * `GET plans` (pública) entrega los visibles ordenados, con solo los campos del plan. El operador ve todos, crea y edita
+ * `GET plans` (pública) entrega los visibles ordenados, con solo los campos del plan más el IVA y el total de su precio
+ * neto (RF-57, `cobro/iva.ts`; calculados en cada respuesta, nunca guardados). El operador ve todos, crea y edita
  * planes desde la consola (RF-16): nunca se borra uno, se oculta con `visible: false`.
  */
+import { precioConIva } from "../cobro/iva";
 import type { Store } from "../store/store";
 import type { Plan } from "../types";
 import { HttpError } from "../util/misc";
 
-/** Planes de partida: el responsable pone los valores definitivos en la consola (RF-16) */
+/**
+ * Planes de partida por operación (RF-56, reemplaza la semilla de RF-10): el responsable pone los precios y los valores
+ * definitivos en la consola (RF-16)
+ */
 const SEMILLA: Plan[] = [
-  { id: "inicial", nombre: "Inicial", descripcion: "", precioMensual: "", limites: { trabajosMes: 30, miembros: 3 }, visible: true, orden: 1 },
-  { id: "profesional", nombre: "Profesional", descripcion: "", precioMensual: "", limites: { trabajosMes: 150, miembros: 10 }, visible: true, orden: 2 },
-  { id: "empresa", nombre: "Empresa", descripcion: "", precioMensual: "", limites: { trabajosMes: 1000, miembros: 50 }, visible: true, orden: 3 },
+  { id: "independiente", nombre: "Independiente", descripcion: "", precioMensual: "", limites: { trabajosMes: 10, miembros: 1 }, visible: true, orden: 1 },
+  { id: "estudio", nombre: "Estudio", descripcion: "", precioMensual: "", limites: { trabajosMes: 30, miembros: 3 }, visible: true, orden: 2 },
+  { id: "profesional", nombre: "Profesional", descripcion: "", precioMensual: "", limites: { trabajosMes: 100, miembros: 10 }, visible: true, orden: 3 },
+  { id: "empresa", nombre: "Empresa", descripcion: "", precioMensual: "", limites: { trabajosMes: 400, miembros: 50 }, visible: true, orden: 4 },
 ];
 
 const col = (store: Store) => store.collection<Plan>("planes");
@@ -47,10 +53,15 @@ export function planPublico(p: Plan): Plan {
   };
 }
 
-/** `GET plans`: los planes visibles, por `orden` ascendente */
+/** `GET plans`: los planes visibles, por `orden` ascendente, con el IVA y el total de su precio neto (RF-57, sin guardarlos) */
 export async function planesVisibles(store: Store): Promise<Plan[]> {
   const visibles = await col(store).find((p) => p.visible === true);
-  return visibles.sort((a, b) => a.orden - b.orden).map(planPublico);
+  return visibles.sort((a, b) => a.orden - b.orden).map((p) => conPrecioTotal(planPublico(p)));
+}
+
+/** El plan con `precioIva` y `precioTotal` (RF-57): solo para una respuesta, nunca se escribe en `planes` */
+export function conPrecioTotal(p: Plan): Plan {
+  return { ...p, ...precioConIva(p.precioMensual) };
 }
 
 // ───────────── administración del catálogo desde la consola (RF-16): nunca se borra un plan, se oculta ─────────────

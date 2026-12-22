@@ -21,6 +21,8 @@ const PANTALLA_PLAN = "/configuracion/plan";
 export interface DepsCuenta {
   store: Store;
   suscripciones: Pick<Suscripciones, "deEmpresa">;
+  /** La unidad del cupo en plural (`unidadCupo(pack)`, RF-56); sin ella, «trabajos» */
+  unidad?: string;
 }
 
 export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user" | "soporte">): Promise<Cuenta> {
@@ -46,7 +48,7 @@ export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user"
   if (sus.estado === "prueba") franjas.push({ tipo: "prueba", texto: `Te quedan ${cuenta.pruebaDiasRestantes} días de prueba`, accion: { etiqueta: "Elegir plan", href: PANTALLA_PLAN } });
   if (sus.estado === "pago_pendiente") franjas.push({ tipo: "pago_pendiente", texto: "No pudimos cobrar tu plan", accion: { etiqueta: "Actualizar medio de pago", href: PANTALLA_PLAN } });
   if (sus.estado === "suspendida") franjas.push({ tipo: "suspendida", texto: CUENTA_SUSPENDIDA });
-  const cuota = sus.estado === "suspendida" ? null : franjaCuota(cuenta.uso.trabajosMes, cuenta.limites);
+  const cuota = sus.estado === "suspendida" ? null : franjaCuota(cuenta.uso.trabajosMes, cuenta.limites, deps.unidad || "trabajos");
   if (cuota) franjas.push(cuota);
   if (s.user.correoVerificado === false) franjas.push({ tipo: "correo_sin_verificar", texto: "Confirma tu correo" });
   if (s.soporte) franjas.push(franjaSoporte(s.soporte));
@@ -55,19 +57,20 @@ export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user"
 }
 
 /**
- * Franja `cuota` (RF-40 · respuesta RF-40 · P1): desde el 80 % del límite de trabajos del mes avisa cuánto lleva y, en el
- * límite o sobre él (el mismo borde en que crear responde 402, `limites.ts`), que no podrá iniciar trabajos nuevos hasta
- * el 1 del mes siguiente de Santiago. Sin límites (plan fuera del catálogo) no hay franja. Números con punto de miles.
+ * Franja `cuota` (RF-40 · respuesta RF-40 · P1 · RF-56): desde el 80 % del límite de operaciones del mes avisa cuánto
+ * lleva y, en el límite o sobre él (el mismo borde en que crear responde 402, `limites.ts`), que no podrá iniciar más
+ * hasta el 1 del mes siguiente de Santiago. La unidad es la del pack, sin adjetivo con género («más {unidad}»). Sin
+ * límites (plan fuera del catálogo) no hay franja. Números con punto de miles.
  */
-function franjaCuota(usados: number, limites: Cuenta["limites"], ahora: Date = new Date()): Franja | null {
+function franjaCuota(usados: number, limites: Cuenta["limites"], unidad: string, ahora: Date = new Date()): Franja | null {
   if (!limites) return null;
   const limite = limites.trabajosMes;
   if (usados * 100 < limite * 80) return null;
   const mes = mesSiguiente(ahora);
   const texto =
     usados >= limite
-      ? `Llegaste al límite de ${formatNumber(limite)} trabajos de este mes. Podrás iniciar trabajos nuevos el 1 de ${mes} o al cambiar de plan.`
-      : `Usaste ${formatNumber(usados)} de ${formatNumber(limite)} trabajos de este mes. Al llegar al límite no podrás iniciar trabajos nuevos hasta el 1 de ${mes}.`;
+      ? `Llegaste al límite de ${formatNumber(limite)} ${unidad} de este mes. Podrás iniciar más ${unidad} el 1 de ${mes} o al cambiar de plan.`
+      : `Usaste ${formatNumber(usados)} de ${formatNumber(limite)} ${unidad} de este mes. Al llegar al límite no podrás iniciar más ${unidad} hasta el 1 de ${mes}.`;
   return { tipo: "cuota", texto, accion: { etiqueta: "Ver planes", href: PANTALLA_PLAN } };
 }
 

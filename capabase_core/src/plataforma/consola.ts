@@ -20,7 +20,7 @@ import { HttpError, normalizeText } from "../util/misc";
 import type { BitacoraPlataforma } from "./bitacora";
 import type { CobrosPlataforma } from "./cobros";
 import { miembrosDe, trabajosDelMes } from "./limites";
-import { planPorId } from "./planes";
+import { conPrecioTotal, planPorId } from "./planes";
 import type { Suscripciones } from "./suscripciones";
 
 const DIA_MS = 86_400_000;
@@ -101,7 +101,9 @@ export class Consola {
     const org = await this.o.store.collection<Org>("orgs").get(orgId);
     if (!org) throw new HttpError(404, "La organización no existe");
     const sus = await this.o.suscripciones.deEmpresa(org.id);
-    const plan = (await planPorId(this.o.store, sus.planId)) ?? null;
+    const vigente = await planPorId(this.o.store, sus.planId);
+    // con el IVA y el total de su precio (RF-57 · respuesta P2): la consola propone el total al registrar un pago manual
+    const plan = vigente ? conPrecioTotal(vigente) : null;
     const personas = (await this.personas(org.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     const perfil = (org as Org & { perfilFacturacion?: PerfilFacturacion }).perfilFacturacion;
     return {

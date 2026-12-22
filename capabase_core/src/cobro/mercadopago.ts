@@ -4,6 +4,7 @@
  * - Contratar crea una suscripción sin plan asociado con pago pendiente (`POST /preapproval`) y devuelve su enlace de
  *   pago y su id (el intento que anota `contratar`): ningún dato de tarjeta pasa por el sistema. Cada pago confirmado
  *   dice de qué suscripción es (`suscripcionExterna`), y `anular` cancela una suscripción que ya no sirve (RF-21, #63).
+ *   Contratar y cambiar de plan piden el total con IVA del precio neto del plan (RF-57, `cobro/iva.ts`).
  * - La notificación se acepta solo con firma válida (`x-signature`, HMAC-SHA256 con `MP_WEBHOOK_SECRET`, comparada en
  *   tiempo constante y con `ts` de menos de 10 minutos) y se aplica lo que dice la consulta al proveedor, nunca el aviso.
  * - La vuelta del navegador consulta la suscripción y nunca activa sola; `sincronizar` recupera los cobros autorizados,
@@ -23,6 +24,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Org, Plan, Suscripcion } from "../types";
 import { santiagoDay, santiagoMonth } from "../util/chile";
 import { HttpError } from "../util/misc";
+import { precioConIva } from "./iva";
 import { MOTIVO_DEVUELTO } from "./morosidad";
 import type { EventoCobro, NotificacionCobro, ProveedorCobro } from "./proveedor";
 
@@ -238,7 +240,7 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
         reason: c.producto ? `${c.producto} · plan ${plan.nombre}` : `Plan ${plan.nombre}`,
         external_reference: org.id,
         payer_email: correo,
-        auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: montoJson(plan.precioMensual), currency_id: "CLP" },
+        auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: totalJson(plan.precioMensual), currency_id: "CLP" },
         back_url: `${c.appUrl}/api/cobro/mercadopago/vuelta`,
         status: "pending",
       });
@@ -257,7 +259,7 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
       await llamar("PUT", `/preapproval/${encodeURIComponent(id)}`, { status: POR_CONFIRMAR_MP.estadoAnulacion });
     },
 
-    cambiarPlan: (sus, plan) => cambiar(sus, { auto_recurring: { transaction_amount: montoJson(plan.precioMensual), currency_id: "CLP" } }),
+    cambiarPlan: (sus, plan) => cambiar(sus, { auto_recurring: { transaction_amount: totalJson(plan.precioMensual), currency_id: "CLP" } }),
     cancelar: (sus) => cambiar(sus, { status: "paused" }),
     reanudar: (sus) => cambiar(sus, { status: "authorized" }),
     // al fin del período de una cancelación (tarea `cobros`, RF-24): no se deshace en Mercado Pago
@@ -307,6 +309,14 @@ const conId = (ruta: string, id: string) => ruta.replace("{id}", encodeURICompon
 function montoJson(canonico: string): number {
   if (!/^[0-9]+(\.[0-9]+)?$/.test(canonico ?? "")) throw new Error("El plan no tiene un precio válido para Mercado Pago");
   return Number(canonico);
+}
+
+/**
+ * Lo que se pide a Mercado Pago por un plan: el total con IVA de su precio neto (RF-57, `cobro/iva.ts`), como número JSON.
+ * Un precio vacío o que no es un entero canónico no se envía.
+ */
+function totalJson(precioNeto: string): number {
+  return montoJson(precioConIva(precioNeto).precioTotal);
 }
 
 /** El importe que informa Mercado Pago como CLP en texto canónico sin decimales («29900», «29900.0» → «29900»); si no se lee, vacío */

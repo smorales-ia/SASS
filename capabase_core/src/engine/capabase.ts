@@ -72,7 +72,7 @@ import { avisarContrasenaCambiada } from "../avisos/contrasena";
 import { sembrarPlanes } from "../plataforma/planes";
 import { Suscripciones } from "../plataforma/suscripciones";
 import { cuentaDe } from "../plataforma/cuenta";
-import { exigirCupoMiembros, exigirCupoTrabajos } from "../plataforma/limites";
+import { borrarMarcasDe, exigirCupoMiembros, exigirCupoTrabajos, marcarSiProcesada, unidadCupo } from "../plataforma/limites";
 import { exigirCuentaActiva } from "../plataforma/solo-lectura";
 import { type OperadorPublico, Operadores } from "../plataforma/operadores";
 import { BitacoraPlataforma } from "../plataforma/bitacora";
@@ -262,7 +262,7 @@ export class Capabase {
         prueba: (ahora) => tareaPrueba(deps, ahora),
         cobros: (ahora) => cobros({ ...deps, cobro: this.cobro }, ahora),
         morosidad: (ahora) => morosidad(deps, ahora),
-        cuota: (ahora) => avisarCuota(deps, ahora),
+        cuota: (ahora) => avisarCuota({ ...deps, unidad: unidadCupo(this.pack) }, ahora),
         bienvenida: (ahora) => tareaBienvenida(deps, ahora),
         avisos: (ahora) => this.avisos.reintentar(ahora),
         limpieza: (ahora) => limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora),
@@ -669,7 +669,7 @@ export class Capabase {
   // ───────────────────────── cuenta y plan ─────────────────────────
   /** `GET account` (`plataforma/cuenta.ts`): estado, plan, uso, límites y franjas de la cuenta de la empresa */
   async account(s: Session): Promise<Cuenta> {
-    return cuentaDe({ store: this.store, suscripciones: this.suscripciones }, s);
+    return cuentaDe({ store: this.store, suscripciones: this.suscripciones, unidad: unidadCupo(this.pack) }, s);
   }
 
   /** `POST account/subscribe` (`cobro/contratar.ts`): solo un admin contrata */
@@ -913,6 +913,8 @@ export class Capabase {
       pendingConfirmations: Object.values(j.fields).filter((f) => f.requiresConfirmation && !f.confirmed).length,
       createdAt: j.createdAt,
       updatedAt: j.updatedAt,
+      // solo si ya se procesó: el diálogo de borrar avisa que no devuelve el cupo (RF-56)
+      ...(j.startedAt ? { startedAt: j.startedAt } : {}),
     };
   }
 
@@ -965,7 +967,7 @@ export class Capabase {
   async createJob(s: Session, input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }): Promise<Job> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
-    await exigirCupoTrabajos({ store: this.store, suscripciones: this.suscripciones }, s.org.id);
+    await exigirCupoTrabajos({ store: this.store, suscripciones: this.suscripciones, unidad: unidadCupo(this.pack) }, s.org.id);
     const t = this.template(input.templateId);
     const selections: Record<string, string> = {};
     for (const req of t.requires ?? []) {
@@ -1027,6 +1029,8 @@ export class Capabase {
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
     await this.storage.remove(this.jobDir(j));
+    // una operación ya procesada sigue contando en el cupo de su mes (RF-56): la marca va antes de borrar el registro
+    await marcarSiProcesada(this.store, j);
     await this.jobs(j.orgId).remove(j.id);
   }
 
@@ -1824,7 +1828,7 @@ export class Capabase {
   }
 
   /**
-   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
+   * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
    * solo uso e invitaciones, su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
    * como confirmación.
    */
@@ -1844,6 +1848,7 @@ export class Capabase {
     await this.sesiones.borrarDeEmpresa(org.id);
     await this.orgs.remove(org.id);
     for (const j of jobs) await this.jobs(org.id).remove(j.id);
+    await borrarMarcasDe(this.store, org.id);
     for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
     await this.avisos.borrarDeEmpresa(org.id);

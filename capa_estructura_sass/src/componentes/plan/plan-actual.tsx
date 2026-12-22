@@ -74,6 +74,8 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
         {plan ? (
           <div className="flex items-baseline gap-1.5 sm:flex-col sm:items-end sm:gap-0">
             <p className="text-2xl font-semibold tabular-nums">{formatoCLP(plan.precioMensual)}</p>
+            {/* precio neto (RF-57) */}
+            {tienePrecio(plan.precioMensual) ? <p className="text-sm text-muted-foreground">+ IVA</p> : null}
             {tienePrecio(plan.precioMensual) ? <p className="text-sm text-muted-foreground">al mes</p> : null}
           </div>
         ) : null}

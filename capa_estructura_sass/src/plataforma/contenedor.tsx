@@ -87,6 +87,20 @@ function useProducto(c: ControladorPlataforma): string {
   return nombre;
 }
 
+/** La unidad del cupo del pack (RF-56); mientras llega o si falla, «trabajos». */
+function useUnidad(c: ControladorPlataforma): string {
+  const [unidad, setUnidad] = React.useState("trabajos");
+  const iniciada = React.useRef(false);
+  React.useEffect(() => {
+    if (iniciada.current) return;
+    iniciada.current = true;
+    void c.cargarUnidad().then((r) => {
+      if (r.ok && r.datos) setUnidad(r.datos);
+    });
+  }, [c]);
+  return unidad;
+}
+
 export function ContenedorPlataforma({ pantalla, hrefInicio }: ContenedorPlataformaProps) {
   const c = React.useMemo(() => crearControlador(api, { hrefInicio }), [hrefInicio]);
   const h = useHerramientas(c);
@@ -180,6 +194,7 @@ function PantallaAlta({ h, productName }: { h: Herramientas; productName: string
 
 function Consola({ h, pantalla, productName }: { h: Herramientas; pantalla: PantallaPlataforma; productName: string }) {
   const { estado, recargar } = useCarga<OperadorActual>(() => h.leer(h.c.cargarOperador()));
+  const unidad = useUnidad(h.c);
 
   if (estado.tipo === "cargando") {
     return (
@@ -208,19 +223,19 @@ function Consola({ h, pantalla, productName }: { h: Herramientas; pantalla: Pant
         h.ir(r.destino ?? BASE_PLATAFORMA);
       }}
     >
-      <Seccion key={hrefPlataforma(pantalla)} h={h} pantalla={pantalla} operador={operador} />
+      <Seccion key={hrefPlataforma(pantalla)} h={h} pantalla={pantalla} operador={operador} unidad={unidad} />
     </ConsolaPlataforma>
   );
 }
 
-function Seccion({ h, pantalla, operador }: { h: Herramientas; pantalla: PantallaPlataforma; operador: OperadorActual }) {
+function Seccion({ h, pantalla, operador, unidad }: { h: Herramientas; pantalla: PantallaPlataforma; operador: OperadorActual; unidad: string }) {
   switch (pantalla.tipo) {
     case "empresas":
       return <SeccionEmpresas h={h} />;
     case "empresa":
-      return <SeccionEmpresa h={h} id={pantalla.id} />;
+      return <SeccionEmpresa h={h} id={pantalla.id} jobNounPlural={unidad} />;
     case "planes":
-      return <SeccionPlanes h={h} />;
+      return <SeccionPlanes h={h} jobNounPlural={unidad} />;
     case "cobros":
       return <SeccionCobros h={h} />;
     case "avisos":
@@ -274,7 +289,7 @@ function SeccionEmpresas({ h }: { h: Herramientas }) {
   );
 }
 
-function SeccionEmpresa({ h, id }: { h: Herramientas; id: string }) {
+function SeccionEmpresa({ h, id, jobNounPlural }: { h: Herramientas; id: string; jobNounPlural: string }) {
   const carga = useCarga(() => h.leer(h.c.cargarEmpresa(id)));
   const planes = usePlanes(h);
   const datos = datosDe(carga);
@@ -295,6 +310,7 @@ function SeccionEmpresa({ h, id }: { h: Herramientas; id: string }) {
     <DetalleEmpresa
       datos={datos}
       planes={planes}
+      jobNounPlural={jobNounPlural}
       hrefVolver={hrefPlataforma({ tipo: "empresas" })}
       onSuspender={accion("suspender")}
       onReactivar={accion("reactivar")}
@@ -310,11 +326,12 @@ function SeccionEmpresa({ h, id }: { h: Herramientas; id: string }) {
   );
 }
 
-function SeccionPlanes({ h }: { h: Herramientas }) {
+function SeccionPlanes({ h, jobNounPlural }: { h: Herramientas; jobNounPlural: string }) {
   const carga = useCarga(() => h.leer(h.c.cargarPlanes()));
   return (
     <ListaPlanes
       planes={lista(datosDe(carga))}
+      jobNounPlural={jobNounPlural}
       onGuardar={async (b) => {
         const r = await h.hecho(h.c.guardarPlan(b));
         if (r.datos) carga.actualizar(() => r.datos!);

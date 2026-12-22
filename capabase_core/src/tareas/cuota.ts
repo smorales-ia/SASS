@@ -1,6 +1,7 @@
 /**
  * Tarea diaria `cuota` (Spec RF-28 · RF-12 · RF-30 · respuesta RF-28 · P5): avisa a los admins de cada empresa cuánto
- * del plan usó en el mes. `usados` = trabajos del mes de Santiago de `ahora` (RF-12) y `limite` = `trabajosMes` del plan
+ * del plan usó en el mes. `usados` = operaciones del mes de Santiago de `ahora` (RF-12 · RF-56), `unidad` = la del pack
+ * y `limite` = `trabajosMes` del plan
  * de su suscripción; sale **solo el umbral más alto**: `cuota_100` si `usados ≥ limite`, si no `cuota_80` si
  * `usados × 100 ≥ 80 × limite`. El período del aviso es el mes de Santiago, así la clave de RF-25 no lo repite en el mes.
  * Una empresa cuyo plan ya no está en el catálogo no recibe nada; un error en una empresa no detiene a las demás.
@@ -18,6 +19,8 @@ export interface DepsCuota {
   store: Store;
   suscripciones: Pick<Suscripciones, "deEmpresa">;
   avisos: Pick<Avisos, "emitir">;
+  /** La unidad del cupo en plural (`unidadCupo(pack)`, RF-56); sin ella, «trabajos» */
+  unidad?: string;
 }
 
 /** El umbral que corresponde a `usados` de `limite` (el más alto), o `null` si no llega al 80 % */
@@ -50,6 +53,7 @@ export async function avisarCuota(deps: DepsCuota, ahora: Date): Promise<{ enUmb
         empresa: org.name,
         usados,
         limite,
+        unidad: deps.unidad || "trabajos",
         plan: plan.nombre,
         enlace: enlaceApp(PANTALLA_PLAN),
       });

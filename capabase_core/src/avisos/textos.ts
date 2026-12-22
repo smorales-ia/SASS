@@ -17,9 +17,10 @@ export type VariablesAviso = Record<string, unknown>;
 /** Lo que sale en lugar de una variable sin valor (ausente, `null` o vacía) */
 export const SIN_DATO = "______";
 
+/** `{unidad}` = la unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`, RF-56) */
 const CUOTA: TextoAviso = {
   asunto: "Usaste el {porcentaje} % de tu plan este mes",
-  cuerpo: "{empresa} usó {usados} de {limite} trabajos del plan {plan} este mes. Puedes cambiar de plan en {enlace}.",
+  cuerpo: "{empresa} usó {usados} de {limite} {unidad} del plan {plan} este mes. Puedes cambiar de plan en {enlace}.",
 };
 
 /**

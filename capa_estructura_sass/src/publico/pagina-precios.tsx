@@ -27,6 +27,8 @@ export interface PaginaPreciosProps {
   /** Mensaje de error al leer los planes, tal como viene. Si existe, reemplaza la lista. */
   error?: string;
   onReintentar?: () => Promise<void>;
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
 }
 
 /** Página pública de precios (RF-42): los planes visibles por orden, la línea de prueba y las preguntas frecuentes. */
@@ -41,6 +43,7 @@ export function PaginaPrecios({
   cargando = false,
   error,
   onReintentar,
+  jobNounPlural,
 }: PaginaPreciosProps) {
   const planesVisibles = React.useMemo(() => planes.filter((plan) => plan.visible).sort((a, b) => a.orden - b.orden), [planes]);
 
@@ -68,7 +71,7 @@ export function PaginaPrecios({
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {planesVisibles.map((plan) => (
-                <TarjetaPlan key={plan.id} plan={plan} hrefCrearCuenta={hrefCrearCuenta} hrefContacto={hrefContacto} />
+                <TarjetaPlan key={plan.id} plan={plan} hrefCrearCuenta={hrefCrearCuenta} hrefContacto={hrefContacto} jobNounPlural={jobNounPlural} />
               ))}
             </div>
           )}
