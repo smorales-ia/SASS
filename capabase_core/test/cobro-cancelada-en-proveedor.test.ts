@@ -378,3 +378,34 @@ describe("#65 RF-23 · el pago de la suscripción cancelada deja la cancelación
     expect(await deEvento(w, "cuenta_reactivada")).toHaveLength(2);
   });
 });
+
+describe("#65 RF-23 · el pago manual tras la cancelación de la pasarela", () => {
+  it("C16 · el pago manual del plan contratado tras la cancelación de la pasarela no hereda la cancelación", async () => {
+    // como lo deja Contratar: en mora, con la cancelación puesta y el plan pedido
+    const w = await cancelada({ ...EN_MORA, cancelarAlFinal: true, planProximo: "profesional" });
+    const pago = { tipo: "pago_confirmado", orgId: w.A, idExterno: "cob-manual-40", monto: "117810", moneda: "CLP", fecha: "2026-12-15", periodo: "2026-12" } as EventoCobro;
+    expect(await (w.app as any).cobro.aplicar("manual", [pago])).toBe(1);
+
+    const sub = await subDe(w);
+    expect(sub).toMatchObject({ estado: "activa", proveedor: "manual", planId: "profesional", periodoFin: "2027-02-10T12:00:00.000Z" });
+    for (const clave of ["cancelarAlFinal", "suscripcionExterna", "suscripcionExternaCancelada"]) expect(Object.keys(sub), clave).not.toContain(clave);
+
+    const cuenta = await verCuenta(w);
+    expect(cuenta.status).toBe(200);
+    expect(Object.keys(await cuenta.json())).not.toContain("volverAContratar");
+
+    const res = await contratar(w, "profesional");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual(YA);
+    expect(w.sim.iniciar).not.toHaveBeenCalled();
+
+    // la tarea sí pasa por la cuenta: el período manual vencido entra en mora, no se cierra por cancelación
+    const corrida = await correrCobros(w, "2027-02-11T12:00:00.000Z");
+    expect(corrida.enMora).toBe(1);
+    const despues = await subDe(w);
+    expect(despues.estado).toBe("pago_pendiente");
+    expect(despues.suspendidaPor).not.toBe("cancelacion");
+    expect(w.sim.cerrarCancelacion).not.toHaveBeenCalled();
+    expect((await deEvento(w, "cuenta_suspendida")).filter((a) => a.cuerpo.includes("plan cancelado"))).toEqual([]);
+  });
+});

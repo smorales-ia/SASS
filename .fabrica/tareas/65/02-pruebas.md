@@ -48,6 +48,18 @@ C8 dan `0`, `1`, `2`, `7`; el quinto, contra `origin/dev` con el árbol de traba
   2 fallidos (C13 y C14).
 - `pnpm typecheck` (raíz): los cuatro proyectos terminan sin errores.
 
+## Vuelta 2 · pendiente del aprobador (pago manual tras la cancelación de la pasarela)
+
+| Cn | Archivo de test | Caso | Falla con |
+|---|---|---|---|
+| C16 (S6 extendido al pago manual) | `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` | `C16 · el pago manual del plan contratado tras la cancelación de la pasarela no hereda la cancelación` | `cancelarAlFinal: expected [ 'id', 'orgId', 'planId', …(8) ] to not include 'cancelarAlFinal'` |
+
+- `pnpm exec vitest run test/cobro-cancelada-en-proveedor.test.ts` (en `capabase_core/`): 12 casos, 11 pasados,
+  1 fallido (C16). C1–C11 no cambiaron.
+- `pnpm typecheck` (raíz): los cuatro proyectos terminan sin errores.
+- Las aserciones posteriores a la que falla se comprobaron con una copia temporal (ya borrada) que quitaba las tres claves
+  tras el pago: C16 pasó entero.
+
 ## Cn sin test
 - RF-21 · C8 y C9, RF-23 · C12 y C15: son comandos (grep y suites enteras) que la spec fija como verificación; miden qué
   cambió o la suite completa, no un comportamiento. RF-23 · C12 hoy da `0` (los textos no existen) y debe dar `1`.

@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T23:10:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Vueltas y §Candado por agente", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-cancelada-en-proveedor.test.ts", "seccion": "ayudantes y C8", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La regla «el plan nuevo no hereda la cancelación» se probó solo por el pago de la pasarela; el pago manual, otro camino al mismo estado, quedó sin caso",
+      "firma": "tests/invariante-por-todos-los-caminos",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run test/cobro-cancelada-en-proveedor.test.ts",
+          "extracto": "AssertionError: cancelarAlFinal: expected [ 'id', 'orgId', 'planId', …(8) ] to not include 'cancelarAlFinal' · Tests 1 failed | 11 passed (12)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
