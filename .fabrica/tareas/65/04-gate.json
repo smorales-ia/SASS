@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "fee7a49d3381e12e7718bcec789fe3961cae05df",
+  "sha": "328b94066161ccc5c3298666da9da5eb46bafbde",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos (no-unused-vars) en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293, deuda conocida" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 89 archivos/1070 pruebas; capa_estructura_sass 53/289; generico 6/14; juridico 24/88; todo en verde" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail, 27 skipped" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (tamano de agentes y otros, no bloquean)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: Compiled successfully en capausuario_nicho_generico (8.5s) y capausuario_nicho_juridico (14.9s), sin errores" }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos (no-unused-vars, '_d' y '_d2' en capausuario_nicho_juridico, líneas 292-293), deuda conocida" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capausuario_nicho_generico 6 archivos/14 pruebas; capausuario_nicho_juridico 24 archivos/88 pruebas; todo en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail (duración ~426 s)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195), tamaño de agentes y excepciones del núcleo, no bloquean" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: compilado en capausuario_nicho_generico y capausuario_nicho_juridico, sin errores" }
   ],
-  "fecha": "2026-12-23T18:25:00Z"
+  "fecha": "2026-12-23T18:46:43Z"
 }
