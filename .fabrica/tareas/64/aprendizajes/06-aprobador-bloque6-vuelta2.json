@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T01:10:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-49 SÍ (aviso, consola, PRIVACIDAD), C5–C11, S3–S6; RF-48 C18", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/consola.ts", "seccion": "resumen, línea 73", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/respaldo.ts", "seccion": "estadoRespaldo, avisarSiAtrasado", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/restaurar-respaldo.ts", "seccion": "armar, líneas 31-40", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor, líneas 232-236", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/global-error.tsx", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§8, líneas 160-166", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una lectura nueva del almacenamiento dentro de un endpoint agregado (resumen de la consola) quedó sin aislar: si el almacenamiento falla, todo el resumen responde 500",
+      "sintoma": "rev-codigo media: consola.ts:73 `resumen.respaldo = await this.o.respaldo(ahora)` sin try/catch; los indicadores de empresas y cobros pasan a depender del bucket.",
+      "causa_raiz": "La spec agregó un campo opcional a un endpoint existente sin decir qué pasa si su fuente falla; constructor y probador cubrieron solo el camino sano (C10).",
+      "solucion": "try/catch solo en esa línea, console.error con prefijo [capabase] y resumen sin `respaldo`.",
+      "prevencion": "Cuando una spec suma a un endpoint agregado un campo que viene de otra fuente (almacenamiento, proveedor), el redactor agrega un criterio: si esa fuente falla, el resto del endpoint responde igual y el campo falta.",
+      "firma": "spec/campo-agregado-de-otra-fuente-sin-falla-aislada",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/consola.ts", "linea": 73 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "global-error.tsx de Next trae su propio <html> sin <head> con viewport ni título: en teléfono se dibuja a ancho de escritorio",
+      "sintoma": "rev-ui media en capausuario_nicho_juridico/app/global-error.tsx:13; rev-ux baja por la falta de título en la misma línea.",
+      "causa_raiz": "La spec (RF-48 · C18) fijó solo el texto del archivo (use client, globals.css, import del componente) y no el head que el límite raíz pierde al reemplazar el layout.",
+      "solucion": "Agregar <head> con meta viewport y <title> dentro del <html> de global-error.tsx.",
+      "prevencion": "Un global-error.tsx de Next App Router declara siempre <head> con meta viewport y <title>, porque reemplaza el layout raíz.",
+      "firma": "next/global-error-sin-viewport",
+      "alcance": "plataforma:nextjs",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/global-error.tsx", "linea": 13 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -L 'name=\"viewport\"' --glob '**/app/global-error.tsx' (cada archivo listado es una falta)",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El comando de restauración reescribió a mano la disposición del directorio de datos (db, archivos) que ya fija el motor",
+      "sintoma": "rev-codigo media: restaurar-respaldo.ts:34-35 duplica engine/capabase.ts:235-236.",
+      "causa_raiz": "La spec pedía armar la base «con las mismas variables que server.ts»; el constructor copió en vez de extraer una fuente única (FA-125).",
+      "solucion": "Exportar carpetaBase y carpetaArchivos desde tareas/respaldo.ts y usarlas en los dos sitios.",
+      "prevencion": "Un comando que arma lo mismo que el motor fuera de él importa las rutas del motor; no las reescribe.",
+      "firma": "codigo/comando-duplica-disposicion-del-motor",
+      "alcance": "proyecto",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/restaurar-respaldo.ts", "linea": 34 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 235 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'join\\([^)]*\"(db|archivos)\"' capabase_core/src",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un texto de privacidad afirmó una garantía de plazo («a más tardar en 8 semanas») que la retención implementada no da si la tarea deja de correr",
+      "sintoma": "rev-codigo media y rev-ux baja en capabase_core/docs/PRIVACIDAD.md:162-164.",
+      "causa_raiz": "El constructor redactó una consecuencia absoluta a partir de la regla de retención, que cuenta respaldos y corre solo tras un respaldo exitoso.",
+      "solucion": "Condicionar la frase a que la tarea corra y precisar «8 semanas más recientes con respaldo».",
+      "prevencion": "Un documento que alimenta un anexo legal describe la retención tal como la implementa el código (cuenta y condición), sin convertirla en plazo máximo.",
+      "firma": "docs/privacidad-garantia-mas-fuerte-que-el-codigo",
+      "alcance": "proyecto",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 164 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'a más tardar' capabase_core/docs/PRIVACIDAD.md",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-05",
+      "tipo": "decision_tomada",
+      "resumen": "Descartada la media de rev-codigo sobre el aviso de 48 h con el almacenamiento caído entero: la spec define el aviso por el estado leído y avisar sin poder medir choca con C8",
+      "firma": "aprobador/descarte-aviso-sin-estado-medible",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/respaldo.ts", "linea": 127 },
+        { "ruta": ".fabrica/tareas/64/01-spec.md", "linea": 582 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
