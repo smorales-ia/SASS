@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "5b16b55e2a1ffc58afea6b11623919a8bfdd7756",
+  "ok": true,
+  "sha": "142a583422863820cf82cf0d93a08c7c47bb0a0c",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: sin errores en los 4 paquetes" },
-    { "nombre": "lint", "ok": false, "resumen": "1 error: capausuario_nicho_juridico/lib/segundo-comprador.test.ts:313:9 'abiertas' is never reassigned (prefer-const). Avisos 292:25 y 293:25 no cuentan" },
-    { "nombre": "test", "ok": true, "resumen": "1389/1389 pruebas, 163 archivos (capabase_core 1019, capa_estructura_sass 289, generico 14, juridico 67); TZ=UTC" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022/1022 pruebas (node --test .claude/hooks/*.check.mjs y scripts/fabrica/*.check.mjs); 0 fallidas" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS 195 (tamano y otros, no cuentan)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: sin errores en los 4 paquetes (tsc --noEmit juridico y los demás)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos (no cuentan, deuda conocida): capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292:25 y :293:25 '_d' y '_d2' sin usar" },
+    { "nombre": "test", "ok": true, "resumen": "1389/1389 pruebas en 163 archivos (capabase_core 1019/1019 en 85; capa_estructura_sass 289/289 en 53; generico 14/14 en 6; juridico 67/67 en 19); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195), todos de tamaño de agentes/reglas; no cuentan" },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": false, "resumen": "next build falla por el mismo error de lint: capausuario_nicho_juridico/lib/segundo-comprador.test.ts:313:9 'abiertas' (prefer-const)" }
+    { "nombre": "build", "ok": true, "resumen": "next build: genérico compiled (24/24 páginas) y jurídico compiled (28/28 páginas), sin errores" }
   ],
-  "fecha": "2026-12-23T14:33:48Z"
+  "fecha": "2026-12-23T14:47:38Z"
 }
