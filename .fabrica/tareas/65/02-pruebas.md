@@ -55,3 +55,9 @@ Archivos: `S` = `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` ·
 - `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` (nuevo)
 - `capausuario_nicho_juridico/tests/datos-personas.test.ts` (nuevo)
 - `capausuario_nicho_juridico/tests/flujo-escritura.test.ts` (modificado)
+
+## Vuelta 2 · pendiente del aprobador
+En `S`, `abiertas` del caso C9 pasa de `let` a `const`; ninguna comprobación cambia.
+- `pnpm --filter capausuario_nicho_juridico lint` → código 0, 0 errores, 2 avisos `no-unused-vars` (líneas 292-293).
+- `pnpm exec vitest run lib/segundo-comprador.test.ts` (nicho jurídico) → 14 pasados · 0 fallidos.
+- `pnpm typecheck` → código 0. `pnpm --filter capausuario_nicho_juridico build` → código 0.

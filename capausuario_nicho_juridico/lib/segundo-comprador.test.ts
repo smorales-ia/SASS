@@ -310,7 +310,7 @@ describe("RF-59 · segundo comprador", () => {
     const etiquetas = parrafos.flatMap((texto, p) => [...texto.matchAll(/\{([^{}]*)\}/g)].map((m) => ({ p, tag: m[1].trim(), desde: m.index, hasta: m.index + m[0].length })));
     expect(etiquetas.map((e) => e.tag)).toContain("comprador2.nombre");
 
-    let abiertas: Array<(typeof etiquetas)[number]> = [];
+    const abiertas: Array<(typeof etiquetas)[number]> = [];
     const enUnParrafo = new Map<number, Array<[number, number]>>();
     for (const e of etiquetas) {
       if (e.tag === "#comprador2.tiene") abiertas.push(e);

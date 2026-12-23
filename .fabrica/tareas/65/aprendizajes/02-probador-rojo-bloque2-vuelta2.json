@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T14:40:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un let sin reasignar en un test nuevo puso el gate en rojo: vitest y typecheck no lo ven, el probador debe correr también lint sobre sus tests",
+      "firma": "tests/lint-en-pruebas-nuevas",
+      "alcance": "factory",
+      "solucion": "Cambiar let por const; lint, vitest del archivo, typecheck y build en verde",
+      "prevencion": "El probador-rojo corre el lint de la app sobre sus tests antes de entregar",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter capausuario_nicho_juridico lint",
+          "extracto": "292:25 warning '_d' is assigned a value but never used\n293:25 warning '_d2' is assigned a value but never used\n2 problems (0 errors, 2 warnings)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr el lint de la app en la etapa de pruebas",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
