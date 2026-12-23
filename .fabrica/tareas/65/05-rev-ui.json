@@ -1,41 +1,13 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
-      "linea": 97,
-      "detalle": "Toque menor a 44 px a 375 px en las acciones nuevas: «Usar este valor» (línea 97) y «Confirmar que corresponde» (línea 151) usan size=sm (28 px); «Ir a los insumos» (línea 51), «Cancelar» y «Confirmar» (líneas 176 y 179) usan el tamaño por defecto (32 px). La primitiva Button no agranda el blanco en teléfono. Medido en el código, sin foto.",
-      "sugerencia": "Usar el patrón de las pantallas vecinas: className=\"h-11 sm:h-7\" en los de size=sm y className=\"h-11 sm:h-8\" en los demás."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
-      "linea": 137,
-      "detalle": "A 375 px la fila del insumo de otra persona aplasta el nombre del archivo: el bloque del texto es flex-1 (base 0), así que flex-wrap nunca baja el botón. Al botón «Confirmar que corresponde» (nowrap, cerca de 185 px) le queda al lado una columna de unos 90 px, donde un nombre como «certificado.pdf» se parte a media palabra. Calculado desde las clases, sin foto.",
-      "sugerencia": "Apilar en teléfono: li con flex-col items-stretch sm:flex-row sm:items-center, o basis-full sm:basis-0 en el bloque del texto."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 272,
-      "detalle": "Los avisos nuevos `cruce` y `otra-persona` llevan nombres de archivo, que suelen ser largos y sin espacios. El <span> del aviso es un hijo flex sin min-w-0 ni corte de palabra, así que a 375 px se sale a lo ancho (skill stack-app §Móvil: nada se desborda). Lo mismo pasa con el mensaje bajo el dato (components/review/field-row.tsx, líneas 196-200) y en el diálogo de cross-checks.tsx (líneas 155 y 164): el form es un ítem de grid sin min-w-0 y break-words no reduce su ancho mínimo. Medido en el código, sin foto.",
-      "sugerencia": "Poner min-w-0 wrap-anywhere en el <span> del aviso y en el texto del mensaje de field-row (envuelto en un span), y min-w-0 en el <form> del diálogo."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
-      "linea": 75,
-      "detalle": "«Usar este valor» llama api.reviewFields por fuera de la cola de guardado de la página (revision/page.tsx, líneas 104 y 122-139). Mientras guarda, la barra fija sigue diciendo «Cambios guardados», y si hay un campo guardándose a la vez las respuestas pueden llegar en otro orden y dejar en pantalla el trabajo anterior.",
-      "sugerencia": "Pasar a CrossChecks una función de guardado de la página que encole en `queue`, sume a `saving` y devuelva la promesa, para mantener «Guardando…» en el botón y el error junto a la diferencia."
-    },
-    {
       "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
-      "linea": 151,
-      "detalle": "El diálogo se abre con un Button suelto y no con DialogTrigger: al cerrarlo, el foco de teclado no vuelve al botón.",
-      "sugerencia": "Envolver el botón en <DialogTrigger asChild>."
+      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
+      "linea": 198,
+      "detalle": "El mensaje bajo el dato es un nodo de texto dentro de un <p> flex, sin min-w-0 ni corte de palabra: un nombre de archivo largo sin espacios puede salirse a lo ancho a 375 px. Ya está descartado en la vuelta 1 (06-aprobacion.json: field-row.tsx fuera de los archivos de la spec) y anotado como deuda para INT-1. Medido en el código, sin foto.",
+      "sugerencia": "En INT-1, envolver i.message en <span className=\"min-w-0 wrap-anywhere\">."
     }
   ]
 }
