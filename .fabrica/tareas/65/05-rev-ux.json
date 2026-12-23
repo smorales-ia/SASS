@@ -6,14 +6,14 @@
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
       "linea": 187,
-      "detalle": "Con parte del lote creada la zona queda cerrada, pero sigue diciendo «Suelta aquí los archivos o elígelos» y un archivo soltado se ignora sin explicación (en táctil solo se ve atenuada).",
+      "detalle": "Sigue de la vuelta 2: con parte del lote creada la zona queda cerrada, pero sigue diciendo «Suelta aquí los archivos o elígelos» y un archivo soltado se ignora sin explicación (en táctil solo se ve atenuada).",
       "sugerencia": "Con creadas.length > 0 mostrar en la zona: «Ya creaste operaciones de este lote. Para subir otros archivos, elige «Empezar de nuevo».»"
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
       "linea": 137,
-      "detalle": "El toast junta los archivos no subidos de varias operaciones sin decir de qué comprador es cada uno; ya en la lista de operaciones no se sabe en cuál agregarlos (un nombre repetido aparece además como «… (2)»).",
+      "detalle": "Sigue de la vuelta 2: el toast junta los archivos no subidos de varias operaciones sin decir de qué comprador es cada uno; ya en la lista de operaciones no se sabe en cuál agregarlos (un nombre repetido aparece además como «… (2)»).",
       "sugerencia": "Anteponer el RUT a cada entrada: «12.345.678-5, <archivo>: <motivo>», y decir «Agrégalos en los insumos de cada operación.» en el toast."
     },
     {

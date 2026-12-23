@@ -1,20 +1,20 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/ingreso/propuesta.ts",
-      "linea": 94,
-      "detalle": "El arreglo del RUT de otro rol quedó a medias: `longer` solo mira `aliases` de los demás campos RUT, no su `label`. Con el pack del nicho, «RUT del Vendedor: 76.543.210-3» (también «RUT del cónyuge:», «RUT del fiador:», «RUT del mandatario:», «RUT del acreedor:», que son los `label` de esos campos) no calza con ningún alias más largo («rut vendedor» no está seguido en el texto), así que el alias «RUT» de `comprador.rut` calza, `normalizeValue` saca el RUT de «del Vendedor: 76…» y, si el documento no trae el del comprador, sale como `group`. Es el mismo caso del pendiente 1 (S3, «sin adivinar»). Medido leyendo `findField` y `normalizeValue`, sin correrlo.",
-      "sugerencia": "Sumar el rótulo visible del campo a sus alias: `const longer = others.flatMap((o) => [o.label, ...(o.aliases ?? [])]).map(normalizeText).filter(...)` (el filtro actual ya deja solo los que contienen un alias de `groupField` y son más largos; sin términos del rubro). Así también cubre los campos sin alias («RUT del segundo comprador», «RUT del cónyuge del fiador»). Actualizar la cabecera del módulo («por sus rótulos o su etiqueta») y anotar en 03-construccion la corrida ad hoc con «RUT del Vendedor: 76.543.210-3» → `group: null`, `unmatched: \"missing\"`."
+      "linea": 38,
+      "detalle": "El comentario de `otherRutFields` dice que solo «sus rótulos» marcan el RUT de otro rol; desde la vuelta 3 también cuenta la etiqueta (`label`), como ya dicen la cabecera del módulo y `otherLabel`. El de `capabase_core/src/engine/capabase.ts:1158` tiene la misma omisión.",
+      "sugerencia": "Decir «sus rótulos o su etiqueta» en los dos comentarios. Opcional; no justifica otra vuelta."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/ingreso/propuesta.ts",
-      "linea": 92,
-      "detalle": "Las dos correcciones de comportamiento de la vuelta 2, `otherLabel` y `reemplazarPropuesta` (`capausuario_nicho_juridico/lib/lote.ts:165`), quedan sin prueba de regresión: se comprobaron con corridas ad hoc que no se commitearon, y ningún caso de `ingreso.test.ts` ni de `lote.test.ts` falla si se quitan.",
-      "sugerencia": "No es del constructor (candado de la etapa 2): que la spec INT-1 o el probador agreguen un caso «archivo con solo el RUT de otro rol → `missing`» y otro «ODE A con nombre y luego ODE B sin nombre → nombre vacío»."
+      "linea": 94,
+      "detalle": "Sigue sin prueba de regresión commiteada para `otherLabel` (incluida la forma «RUT del <rol>:») ni para `reemplazarPropuesta` (`capausuario_nicho_juridico/lib/lote.ts:165`). Ya está descartado por el aprobador en la vuelta 2 como deuda para INT-1.",
+      "sugerencia": "No es del constructor: los dos casos quedan para la spec INT-1, como anotó el aprobador."
     }
   ]
 }
