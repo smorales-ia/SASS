@@ -6,11 +6,7 @@
   "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "falla ajena a la tarea en scripts/fabrica/adjuntos.check.mjs:674 (persiste con dev al día)",
-    "desde": "2026-12-23T01:28:19.450Z",
-    "ultima": "2026-12-23T01:28:19.450Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -497,6 +493,12 @@
       "resultado": "en espera: falla ajena a la tarea en scripts/fabrica/adjuntos.check.mjs:674 (persiste con dev al día)",
       "fecha": "2026-12-23T01:28:19.450Z",
       "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2026-12-23T02:28:45.364Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
     }
   ],
   "tanda": {
