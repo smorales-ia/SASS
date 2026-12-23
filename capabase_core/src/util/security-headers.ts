@@ -13,14 +13,14 @@ export interface SecurityHeader {
  * `form-action` ni `navigate-to`: la página de pago (y el ingreso con Google) se alcanzan por navegación de nivel
  * superior, que así no queda bloqueada. El visor pide el texto con `fetch` al mismo origen (`connect-src 'self'`).
  */
-function contentSecurityPolicy(production: boolean): string {
+function contentSecurityPolicy(production: boolean, conexiones: readonly string[]): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${production ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    ["connect-src 'self'", ...conexiones].join(" "),
     "base-uri 'self'",
     "frame-ancestors 'self'",
   ].join("; ");
@@ -29,10 +29,11 @@ function contentSecurityPolicy(production: boolean): string {
 /**
  * Las cabeceras de RF-46. `Strict-Transport-Security` sale solo en producción y sin `includeSubDomains` ni `preload`:
  * la app vive en un subdominio y no obliga a los demás sitios del dominio (respuesta RF-46 · P1 del issue #64).
+ * `conexiones` suma orígenes a `connect-src` (RF-48: el de ingesta de Sentry); sin ellos, o con `[]`, la CSP es la de RF-46.
  */
-export function securityHeaders({ production }: { production: boolean }): SecurityHeader[] {
+export function securityHeaders({ production, conexiones = [] }: { production: boolean; conexiones?: readonly string[] }): SecurityHeader[] {
   const headers: SecurityHeader[] = [
-    { key: "Content-Security-Policy", value: contentSecurityPolicy(production) },
+    { key: "Content-Security-Policy", value: contentSecurityPolicy(production, conexiones) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },

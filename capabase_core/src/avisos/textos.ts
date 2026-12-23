@@ -24,8 +24,8 @@ const CUOTA: TextoAviso = {
 };
 
 /**
- * Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63) y los tres del
- * segundo factor (#64, RF-51)
+ * Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63), los tres del
+ * segundo factor (#64, RF-51) y `operador_respaldo_atrasado` (#64, RF-49)
  */
 export const TEXTOS_AVISOS = {
   bienvenida: {
@@ -112,6 +112,11 @@ export const TEXTOS_AVISOS = {
   codigos_respaldo_nuevos: {
     asunto: "Tus códigos de respaldo cambiaron",
     cuerpo: "Se generaron 10 códigos de respaldo nuevos para tu cuenta en {producto} el {fecha}. Los anteriores ya no sirven. Si no fuiste tú, escríbenos respondiendo este correo.",
+  },
+  // #64 · RF-49 y respuestas RF-49 · P1 y P3: a los operadores, solo correo; aún no está en la tabla de RF-30
+  operador_respaldo_atrasado: {
+    asunto: "Sin respaldo hace más de 48 horas",
+    cuerpo: "{producto} lleva más de 48 horas sin un respaldo nuevo. Último respaldo: {fecha}. Revisa la consola: {enlace}.",
   },
 } satisfies Record<string, TextoAviso>;
 

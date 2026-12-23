@@ -108,5 +108,25 @@ queda en el log y en la respuesta.
   `SESSION_SECRET` (fíjalo y la app queda sin estado en disco).
 - Uso directo: `new S3Storage({ endpoint, region, bucket, accessKeyId, secretAccessKey, prefix?, forcePathStyle? })`.
 
+## Respaldo y restauración (RF-49)
+- La tarea diaria `respaldo` (RF-28, después de `limpieza`) guarda todas las colecciones con registros en un solo archivo
+  `respaldos/respaldo-AAAA-MM-DD.json.gz` del almacenamiento de archivos (disco o bucket; día de America/Santiago). Es
+  JSON `{ "version": 1, "creado", "colecciones": { "<nombre>": [registros…] } }` comprimido con gzip. Un segundo
+  respaldo del mismo día reemplaza el archivo. No respalda los archivos del almacenamiento ni va cifrado aparte: trae
+  hashes de contraseñas y secretos cifrados, así que el bucket es privado y ninguna ruta lo entrega.
+- Retención: quedan los 14 más recientes y el más reciente de cada una de las 8 semanas (lunes a domingo) más recientes
+  con respaldo; los demás `respaldo-*.json.gz` se borran. Otro archivo de `respaldos/` no se toca.
+- La consola (`GET plataforma/summary`, campo `respaldo`) muestra el último respaldo; si pasan más de 48 horas sin uno,
+  avisa ahí y por correo a los operadores activos, una vez por día.
+- Restaurar lo corre una persona, **antes de arrancar el servicio** y sobre una base vacía (el arranque siembra planes y
+  operadores). Con las mismas variables del servicio (`DATABASE_URL`, `STORAGE_S3_*`, `CAPABASE_DATA_DIR`), desde la raíz:
+
+  ```
+  pnpm --filter capausuario_nicho_juridico exec tsx ../capabase_core/src/tareas/restaurar-respaldo.ts respaldo-AAAA-MM-DD.json.gz
+  ```
+
+  Si la base tiene algún registro, se niega y no cambia nada. Los secretos cifrados del respaldo se leen solo con el
+  mismo `SESSION_SECRET`.
+
 ## Pruebas
 `pnpm test` (vitest).

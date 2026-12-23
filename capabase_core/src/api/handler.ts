@@ -9,6 +9,7 @@
 import type { Capabase } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
 import { HttpError, textoTope } from "../util/misc";
+import { avisarError } from "../util/errores";
 import { FILE_SECURITY_HEADERS, detectFileType, isInlineMime } from "../util/file-type";
 import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
@@ -693,6 +694,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   if (descuadre.length) throw new Error(`[capabase] la tabla de rutas y el enrutador no calzan: ${descuadre.join(", ")}`);
 
   const handle: Handler = async (req, ctx) => {
+    // la ruta del aviso del 500 (RF-48): el patrón de la ruta resuelta, nunca el id real
+    let rutaAviso = "desconocida";
     try {
       const url = new URL(req.url);
       let segs: string[] | undefined;
@@ -702,6 +705,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const method = req.method.toUpperCase();
       const ip = ipCliente(req);
       const ruta = resolverRuta(method, segs);
+      if (ruta) rutaAviso = ruta.ruta.patron;
       // `GET health` espera solo el arranque previo a las diarias (sin base sigue en 500); las demás rutas, también las
       // diarias del arranque (respuestas RF-28 · P1 y P2 de la tarea 63)
       if (ruta && claveRuta(ruta.ruta) === RUTA_SALUD) await app.whenStarted();
@@ -741,6 +745,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
       console.error("[capabase] error inesperado:", e);
+      avisarError(app.reportarError, e, { origen: "api", metodo: req.method.toUpperCase(), ruta: rutaAviso });
       return json({ error: "Algo no salió bien. Inténtalo de nuevo en unos segundos." }, 500);
     }
   };

@@ -30,6 +30,8 @@ export interface Store {
   collection<T extends Entity>(name: string): Collection<T>;
   /** Única puerta a las colecciones por empresa: pone el `orgId` al insertar y trata lo ajeno como inexistente */
   paraEmpresa(orgId: string): ColeccionesDeEmpresa;
+  /** Nombres de las colecciones con al menos un registro, ordenados (RF-49: respaldo y «base vacía»; RO-106) */
+  colecciones(): Promise<string[]>;
 }
 
 /** Separa los argumentos de `find`/`findOne`: una función sola es el predicado de siempre */

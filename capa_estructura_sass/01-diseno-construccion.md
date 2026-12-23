@@ -477,6 +477,7 @@ rechazadas, se aplica `suscripcion_cancelada` y el admin debe volver a contratar
 | `bienvenida` | diaria | Recordatorio del día 3 |
 | `avisos` | horaria | Reintentos de correos fallidos |
 | `limpieza` | diaria | Borra tokens vencidos, intentos viejos y sesiones vencidas hace más de 30 días |
+| `respaldo` | diaria | Guarda todas las colecciones, comprimidas, en `respaldos/respaldo-<AAAA-MM-DD>.json.gz` del almacenamiento; deja los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes; con más de 48 horas sin respaldo avisa por correo a los operadores (RF-49) |
 
 - **Quién la llama:** un workflow de n8n en el n8n del responsable (el de iapro, el mismo de `supabase-despierto`),
   cada hora, con una petición por SaaS. Alternativa: un servicio cron de Railway con `curl`. Al arrancar el servidor

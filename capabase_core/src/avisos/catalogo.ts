@@ -37,8 +37,8 @@ const entrada = (evento: EventoAviso, reglas: Pick<EntradaCatalogo, "destinatari
 
 /**
  * Los 17 eventos, en el orden de la tabla de RF-30, `operador_pago_sin_plan` (#63, respuesta RF-18 · P1),
- * `operador_pago_devuelto` (#63, respuesta RF-23 · P1) y los tres del segundo factor (#64, RF-51): solo a la persona,
- * por correo y sin poder apagarlos
+ * `operador_pago_devuelto` (#63, respuesta RF-23 · P1), los tres del segundo factor (#64, RF-51): solo a la persona,
+ * por correo y sin poder apagarlos, y `operador_respaldo_atrasado` (#64, RF-49 · P3): a los operadores, solo correo
  */
 export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   bienvenida: entrada("bienvenida", { destinatarios: "usuario", canales: APP_Y_CORREO, apagable: true }),
@@ -64,4 +64,5 @@ export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   segundo_factor_quitado: entrada("segundo_factor_quitado", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
   segundo_factor_desactivado: entrada("segundo_factor_desactivado", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
   codigos_respaldo_nuevos: entrada("codigos_respaldo_nuevos", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
+  operador_respaldo_atrasado: entrada("operador_respaldo_atrasado", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
 };

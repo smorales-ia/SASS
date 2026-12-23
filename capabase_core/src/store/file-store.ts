@@ -92,6 +92,11 @@ class FileCollection<T extends Entity> implements Collection<T> {
       return had;
     });
   }
+
+  /** Cuántos registros tiene (lee el archivo si aún no está en memoria) */
+  async contar(): Promise<number> {
+    return (await this.load()).size;
+  }
 }
 
 async function renameWithRetry(from: string, to: string) {
@@ -110,16 +115,32 @@ async function renameWithRetry(from: string, to: string) {
 export class FileStore implements Store {
   private cols = new Map<string, FileCollection<Entity>>();
   constructor(private dir: string) {}
-  collection<T extends Entity>(name: string): Collection<T> {
+  private abrir(name: string): FileCollection<Entity> {
     let c = this.cols.get(name);
     if (!c) {
       c = new FileCollection<Entity>(path.join(this.dir, `${name}.json`));
       this.cols.set(name, c);
     }
-    return c as unknown as Collection<T>;
+    return c;
+  }
+  collection<T extends Entity>(name: string): Collection<T> {
+    return this.abrir(name) as unknown as Collection<T>;
   }
   paraEmpresa(orgId: string) {
     return paraEmpresa(this, orgId);
+  }
+  /** Las colecciones con registros: las de los archivos `<nombre>.json` de la carpeta y las abiertas en este proceso */
+  async colecciones(): Promise<string[]> {
+    let archivos: string[] = [];
+    try {
+      archivos = await fs.readdir(this.dir);
+    } catch (e: unknown) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
+    const nombres = new Set([...archivos.filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length)), ...this.cols.keys()]);
+    const con: string[] = [];
+    for (const n of nombres) if ((await this.abrir(n).contar()) > 0) con.push(n);
+    return con.sort();
   }
 }
 
@@ -157,5 +178,9 @@ export class MemoryStore implements Store {
   }
   paraEmpresa(orgId: string) {
     return paraEmpresa(this, orgId);
+  }
+  /** Las colecciones con al menos un registro, ordenadas */
+  async colecciones(): Promise<string[]> {
+    return [...this.cols].filter(([, m]) => m.size > 0).map(([n]) => n).sort();
   }
 }

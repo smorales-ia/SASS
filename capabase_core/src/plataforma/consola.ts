@@ -13,7 +13,7 @@
  */
 import type { Store } from "../store/store";
 import type { Avisos } from "../avisos/avisos";
-import type { DetalleEmpresa, EmpresaResumen, EstadoCuenta, Org, PerfilFacturacion, ResumenPlataforma, User } from "../types";
+import type { DetalleEmpresa, EmpresaResumen, EstadoCuenta, EstadoRespaldo, Org, PerfilFacturacion, ResumenPlataforma, User } from "../types";
 import { cobrosDeTodas } from "../datos/cobros-plataforma";
 import { santiagoMonth, sumDecimals } from "../util/chile";
 import { HttpError, normalizeText } from "../util/misc";
@@ -37,6 +37,8 @@ export interface OpcionesConsola {
   avisos: Pick<Avisos, "paraConsola">;
   cobros: Pick<CobrosPlataforma, "deEmpresa">;
   bitacora: Pick<BitacoraPlataforma, "deEmpresa">;
+  /** El estado del respaldo diario (RF-49, `tareas/respaldo.ts`); sin él, el resumen no trae `respaldo` */
+  respaldo?: (ahora: Date) => Promise<EstadoRespaldo>;
 }
 
 export class Consola {
@@ -67,7 +69,9 @@ export class Consola {
     }
     const mes = santiagoMonth(ahora);
     const cobrados = (await cobrosDeTodas(this.o.store)).filter((c) => c.estado === "pagado" && mesDeCobro(c.fecha) === mes).map((c) => c.monto);
-    return { porEstado, altas30, ingresoMensual: sumDecimals(precios), cobrosMes: sumDecimals(cobrados) };
+    const resumen: ResumenPlataforma = { porEstado, altas30, ingresoMensual: sumDecimals(precios), cobrosMes: sumDecimals(cobrados) };
+    if (this.o.respaldo) resumen.respaldo = await this.o.respaldo(ahora);
+    return resumen;
   }
 
   /** `GET plataforma/orgs`: búsqueda en el nombre (sin mayúsculas ni tildes) y filtros por estado y plan, de la más nueva a la más vieja */

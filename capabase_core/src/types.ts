@@ -838,6 +838,17 @@ export interface ResumenPlataforma {
   altas30: number;
   ingresoMensual: string;
   cobrosMes: string;
+  /** El último respaldo de la base y si está atrasado (RF-49) */
+  respaldo?: EstadoRespaldo;
+}
+
+/**
+ * Estado del respaldo diario (RF-49): el último archivo de `respaldos/` (por la fecha de su nombre) con su fecha de
+ * modificación (ISO) y su tamaño en bytes, o `null` si no hay ninguno; `atrasado` = sin respaldo o más de 48 horas.
+ */
+export interface EstadoRespaldo {
+  ultimo: { archivo: string; fecha: string; bytes: number } | null;
+  atrasado: boolean;
 }
 
 /** Un ítem de `GET plataforma/orgs` */

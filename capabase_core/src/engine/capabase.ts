@@ -94,6 +94,8 @@ import { avisarCuota } from "../tareas/cuota";
 import { NOMBRE_POR_OMISION } from "../bienvenida/estado";
 import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/secuencia";
 import { limpiar } from "../tareas/limpieza";
+import { estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
+import type { ReportarError } from "../util/errores";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
@@ -117,6 +119,8 @@ export interface CapabaseConfig {
   correo?: Correo;
   /** Proveedor de cobro; si viene, manda sobre `CAPABASE_COBRO` (sin ninguno de los dos, `manual`) */
   cobro?: ProveedorCobro;
+  /** Aviso de errores (RF-48): los 500 de la API y las tareas en `error`; lo pone el nicho (Sentry). Sin él, solo el log */
+  reportarError?: ReportarError;
 }
 
 /** `app.cobro` (RF-18): el proveedor elegido, el de cada plan y el punto único que aplica los eventos de pago */
@@ -216,8 +220,10 @@ export class Capabase {
   readonly contactos: Contactos;
   /** Cobro (`cobro/`): proveedor elegido, el de cada plan y el punto único de los eventos de pago */
   readonly cobro: CobroMotor;
-  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las 8 de la lista con su candado; las revisa el propio proceso cada hora y también `POST plataforma/tareas` */
+  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las de la lista (con `respaldo`, RF-49) con su candado; las revisa el propio proceso cada hora y también `POST plataforma/tareas` */
   readonly tareas: Tareas;
+  /** Aviso de errores del nicho (RF-48): lo usan la API (500) y `Tareas` */
+  readonly reportarError?: ReportarError;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -246,7 +252,15 @@ export class Capabase {
     this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
     this.contactos = new Contactos({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
-    this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
+    this.reportarError = cfg.reportarError;
+    this.consola = new Consola({
+      store: this.store,
+      suscripciones: this.suscripciones,
+      avisos: this.avisos,
+      cobros: this.cobrosPlataforma,
+      bitacora: this.bitacoraPlataforma,
+      respaldo: (ahora) => estadoRespaldo(this.storage, ahora),
+    });
     const proveedor = cfg.cobro ?? cobroFromEnv(process.env, { producto: this.pack.branding.productName });
     const manual = proveedor.id === "manual" ? proveedor : cobroManual();
     const aplicador = new AplicadorCobro({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos });
@@ -278,7 +292,10 @@ export class Capabase {
           await this.contactos.borrarViejos(ahora);
           return detalle;
         },
+        // todas las colecciones a `respaldos/` del almacenamiento y el aviso de 48 horas a los operadores (RF-49)
+        respaldo: (ahora) => tareaRespaldo({ store: this.store, storage: this.storage, avisos: this.avisos }, ahora),
       },
+      reportarError: cfg.reportarError,
     });
     // El arranque en dos partes: `GET health` espera solo `started` (sin base sigue en 500); las demás rutas esperan
     // `ready`, con las diarias. Las dos quedan manejadas aunque nadie las pida aún; quien las espera recibe igual su error.
@@ -286,7 +303,7 @@ export class Capabase {
     this.ready = this.started.then(() => this.runDailyOnStart());
     void this.started.catch((e: unknown) => console.error("[capabase] el arranque falló:", e instanceof Error ? e.message : e));
     void this.ready.catch(() => undefined);
-    // Revisión cada hora dentro del proceso (RF-28, tarea 63): las 8 tareas con su candado (las diarias se saltan hasta
+    // Revisión cada hora dentro del proceso (RF-28, tarea 63): las tareas de la lista con su candado (las diarias se saltan hasta
     // que cambie el día de Santiago). La primera llega a la hora de crear el motor; no mantiene vivo el proceso.
     setInterval(() => void this.reviewTasks(), TASK_REVIEW_MS).unref();
   }
@@ -363,7 +380,7 @@ export class Capabase {
     await this.tareas.correr(new Date(), { solo: "diarias" }).catch((e: unknown) => console.error("[capabase] tareas del arranque:", e instanceof Error ? e.message : e));
   }
 
-  /** Una revisión de la hora: espera el arranque y corre las 8 tareas; si falla, queda en el log y la siguiente llega igual */
+  /** Una revisión de la hora: espera el arranque y corre las tareas de la lista; si falla, queda en el log y la siguiente llega igual */
   private async reviewTasks() {
     try {
       await this.ready;
