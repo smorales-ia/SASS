@@ -11,7 +11,45 @@ export interface ReadResult {
   tables?: string[][][];
   /** El documento necesita lectura con visión (escaneado o imagen) */
   needsVision?: boolean;
+  /** PDF que no va entero a la lectura con visión: páginas (desde 1) con menos texto que el umbral (RF-63) */
+  unreadablePages?: number[];
   error?: string;
+}
+
+/** Motivos de rechazo al subir (RF-63 · a) */
+export const MOTIVO_CLAVE = "El archivo está protegido con contraseña. Quítale la clave y vuelve a subirlo.";
+export const MOTIVO_DANADO = "El archivo está dañado y no se puede abrir. Revisa el original y vuelve a subirlo.";
+
+/** Firma de un contenedor cifrado de Office (un .docx o .xlsx con clave, o un .doc antiguo) */
+const FIRMA_OFFICE_CIFRADO = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+
+/** Texto mínimo (sin espacios) de una página para darla por leída */
+const UMBRAL_PAGINA = 40;
+
+/**
+ * Revisión local al subir (RF-63 · a): abre un `.pdf`, `.docx` o `.xlsx` con el mismo lector que la lectura y devuelve
+ * el motivo si tiene clave o está dañado; `null` si abre o si el formato no se revisa (supuesto S2).
+ */
+export async function revisarApertura(data: Buffer | Uint8Array, fileName: string): Promise<string | null> {
+  const ext = extensionOf(fileName);
+  if (ext !== "pdf" && ext !== "docx" && ext !== "xlsx") return null;
+  const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+  if (ext !== "pdf" && buf.subarray(0, FIRMA_OFFICE_CIFRADO.length).equals(FIRMA_OFFICE_CIFRADO)) return MOTIVO_CLAVE;
+  try {
+    if (ext === "pdf") {
+      const { getDocumentProxy } = await import("unpdf");
+      await getDocumentProxy(new Uint8Array(buf));
+    } else if (ext === "docx") {
+      const mammoth = await import("mammoth");
+      await mammoth.extractRawText({ buffer: buf });
+    } else {
+      const ExcelJS = (await import("exceljs")).default;
+      await new ExcelJS.Workbook().xlsx.load(buf as unknown as ArrayBuffer);
+    }
+    return null;
+  } catch (e) {
+    return (e as { name?: string } | null)?.name === "PasswordException" ? MOTIVO_CLAVE : MOTIVO_DANADO;
+  }
 }
 
 export const SUPPORTED_EXTENSIONS = ["pdf", "docx", "xlsx", "xls", "csv", "txt", "md", "json", "png", "jpg", "jpeg", "webp"];
@@ -62,7 +100,10 @@ async function readPdf(buf: Buffer): Promise<ReadResult> {
   const pages = (Array.isArray(text) ? text : [text]).map((t) => tidy(t));
   const joined = pages.map((t, i) => `[Página ${i + 1}]\n${t}`).join("\n\n");
   const meaningful = pages.join("").replace(/\s/g, "").length;
-  return { kind: "pdf", text: joined, pages: totalPages, needsVision: meaningful < 40 * Math.max(1, totalPages) };
+  const needsVision = meaningful < UMBRAL_PAGINA * Math.max(1, totalPages);
+  // si el PDF entero va a la lectura con visión no se marca ninguna página (supuesto S4)
+  const unreadablePages = needsVision ? [] : pages.flatMap((t, i) => (t.replace(/\s/g, "").length < UMBRAL_PAGINA ? [i + 1] : []));
+  return { kind: "pdf", text: joined, pages: totalPages, needsVision, unreadablePages };
 }
 
 async function readDocx(buf: Buffer): Promise<ReadResult> {

@@ -61,6 +61,7 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `POST jobs/:id/files` (multipart `files`, ≤25 MB c/u) | `uploadFiles` · `uploadFileWithProgress` | editor | `{ job, rejected[] }` |
 | `GET jobs/:id/files/:fileId[?download=1]` · `DELETE` | `fileUrl` · `removeFile` | lector · editor | archivo · `Job` |
 | `GET jobs/:id/files/:fileId/text` | `fileText` | lector | `{ text, status }` (para el visor de revisión) |
+| `PATCH jobs/:id/files/:fileId {documentType}` | `setFileType` | editor | `Job` (el tipo queda elegido por la persona: la lectura y la IA no lo cambian) |
 | `GET jobs/:id/folder` · `POST jobs/:id/folder/import {paths}` | `folderListing` · `importFromFolder` | lector · editor | archivos de la carpeta de entrega · `Job` |
 | `POST jobs/:id/process` | `process` | editor | `Job` (estado `extrayendo`) |
 | `PATCH jobs/:id/fields {changes:{clave:{value?,confirmed?}}}` | `reviewFields` | editor | `Job` (recalcula avisos) |

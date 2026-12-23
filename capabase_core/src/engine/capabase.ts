@@ -54,7 +54,7 @@ import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
 import { type LlmGateway, gatewayFromEnv, parseJsonLoose } from "../ai/gateway";
 import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
 import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
-import { isSupported, readDocument } from "../readers";
+import { isSupported, readDocument, revisarApertura } from "../readers";
 import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
@@ -1231,6 +1231,12 @@ export class Capabase {
         rejected.push({ name, reason: textoTope(this.maxFileBytes) });
         continue;
       }
+      // con clave o dañado no se guarda en ningún lado (RF-63 · a)
+      const motivo = await revisarApertura(f.data, name);
+      if (motivo) {
+        rejected.push({ name, reason: motivo });
+        continue;
+      }
       const fileId = newId("fil_");
       const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(rel, f.data);
@@ -1255,6 +1261,21 @@ export class Capabase {
       x.files = x.files.filter((y) => y.id !== fileId);
       if (!x.files.length && x.status === "documentos_cargados") x.status = "borrador";
     }, { by: s.user.email, action: "archivo quitado", detail: f.name });
+  }
+
+  /** `PATCH jobs/:id/files/:archivo` (RF-63 · b): la persona corrige el tipo de un archivo; no relee la operación */
+  async setFileType(s: Session, id: string, fileId: string, documentType: unknown) {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const f = j.files.find((x) => x.id === fileId);
+    if (!f) throw new HttpError(404, "El archivo no existe");
+    if (j.status === "extrayendo" || j.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
+    const def = this.pack.documentTypes.find((t) => t.id === documentType);
+    if (!def) throw new HttpError(400, "Ese tipo de documento no existe.");
+    return this.patchJob(j, (x) => {
+      x.files = x.files.map((y) => (y.id === fileId ? { ...y, documentType: def.id, documentTypeManual: true } : y));
+    }, { by: s.user.email, action: "tipo de archivo corregido", detail: `${f.name}: ${def.name}` });
   }
 
   async fileContent(s: Session, id: string, fileId: string) {
@@ -1359,6 +1380,8 @@ export class Capabase {
         cached = { text: r.text, tables: r.tables, needsVision: r.needsVision };
         nf.pages = r.pages;
         nf.chars = r.text.length;
+        if (r.unreadablePages?.length) nf.unreadablePages = r.unreadablePages;
+        else delete nf.unreadablePages;
         if (r.kind === "unsupported") {
           nf.readStatus = "no_soportado";
           nf.readError = r.error;
@@ -1454,7 +1477,8 @@ export class Capabase {
       job = await this.jobs(ref.orgId).update(ref.id, (x) => {
         x.fields = extracted.fields ?? {};
         if (extracted.classification) {
-          x.files = x.files.map((f) => (extracted.classification![f.name] ? { ...f, documentType: extracted.classification![f.name] } : f));
+          // un tipo que eligió una persona no lo cambia la IA (RF-63 · b)
+          x.files = x.files.map((f) => (extracted.classification![f.name] && !f.documentTypeManual ? { ...f, documentType: extracted.classification![f.name] } : f));
         }
       });
       const ctx = await this.renderContext(job);

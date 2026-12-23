@@ -536,6 +536,8 @@ export const pack: Pack = {
         { key: "representanteRut", label: "RUT del representante", type: "rut" },
         { key: "personeria", label: "Personería del representante", type: "longtext", hint: "Escritura pública donde consta la personería" },
         { key: "correoVistoBueno", label: "Correo desde el que piden el visto bueno", type: "email" },
+        // RF-63: ids de los tipos de documento separados por coma; se edita con una casilla por tipo (lib/insumos.ts)
+        { key: "insumosExigidos", label: "Insumos exigidos", type: "text", hint: "Si no marcas ninguno, se exige la ODE." },
       ],
       seed: [
         {

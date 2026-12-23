@@ -31,6 +31,7 @@ import { useSession } from "@/components/session-provider";
 import { errorMessage, formatDateTime } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
 import { parseRefs, parseRows, tableColumns } from "@/lib/catalog-fields";
+import { CAMPO_INSUMOS_EXIGIDOS, escribirInsumosExigidos, leerInsumosExigidos } from "@/lib/insumos";
 import { CatalogRowsField } from "@/components/app/catalog-rows-field";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -270,7 +271,8 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
         {def.fields.map((f) => {
           const id = `cat-${f.key}`;
           const problem = touched ? problems[f.key] : undefined;
-          const wide = f.type === "longtext" || f.type === "refs" || f.type === "rows" || f.key === def.titleField;
+          const insumos = f.key === CAMPO_INSUMOS_EXIGIDOS;
+          const wide = f.type === "longtext" || f.type === "refs" || f.type === "rows" || insumos || f.key === def.titleField;
           const set = (v: string) => setData((d) => ({ ...d, [f.key]: v }));
           return (
             <div key={f.key} className={wide ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
@@ -278,7 +280,9 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
                 {f.label}
                 {f.required ? <span className="text-danger">*</span> : null}
               </Label>
-              {f.type === "refs" ? (
+              {insumos ? (
+                <InsumosExigidosField id={id} field={f} value={data[f.key]} onChange={set} disabled={readOnly} />
+              ) : f.type === "refs" ? (
                 <RefsField id={id} field={f} value={data[f.key]} onChange={set} disabled={readOnly} />
               ) : f.type === "rows" ? (
                 <CatalogRowsField id={id} label={f.label} columns={f.columns ?? []} rows={parseRows(data[f.key])} onChange={(rows) => set(JSON.stringify(rows))} disabled={readOnly} />
@@ -322,6 +326,38 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
         ) : null}
       </DialogFooter>
     </form>
+  );
+}
+
+/**
+ * Insumos exigidos de una mutuaria (RF-63): una casilla por tipo de documento del pack. Viaja como los ids separados por
+ * coma; sin ninguno marcado, la operación exige la ODE. Marcar no llama al servidor: se guarda con el formulario.
+ */
+function InsumosExigidosField({ id, field, value, onChange, disabled }: { id: string; field: CatalogField; value: string | undefined; onChange: (v: string) => void; disabled: boolean }) {
+  const { pack } = useSession();
+  const elegidos = leerInsumosExigidos(value);
+  return (
+    <div className="space-y-2">
+      <div id={id} role="group" aria-label={field.label} className="grid gap-2 sm:grid-cols-2">
+        {pack.documentTypes.map((t) => {
+          const cid = `${id}-${t.id}`;
+          return (
+            <div key={t.id} className="flex min-w-0 items-center gap-2">
+              <Checkbox
+                id={cid}
+                checked={elegidos.includes(t.id)}
+                disabled={disabled}
+                onCheckedChange={(c) => onChange(escribirInsumosExigidos(c ? [...elegidos, t.id] : elegidos.filter((x) => x !== t.id)))}
+              />
+              <Label htmlFor={cid} className="flex-1 min-h-11 sm:min-h-0 font-normal break-words">
+                {t.name}
+              </Label>
+            </div>
+          );
+        })}
+      </div>
+      {field.hint ? <p className="text-xs text-muted-foreground">{field.hint}</p> : null}
+    </div>
   );
 }
 

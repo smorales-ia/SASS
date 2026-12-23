@@ -596,6 +596,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return conArchivo(new Uint8Array(data), { mime: tipo.mime, fileName: file.name, inline }, { "Cache-Control": "private, no-store" });
     },
     "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
+    "PATCH jobs/:id/files/:archivo": async ({ req, s, p }) => json(await app.setFileType(s, p.id, p.archivo, (await body<{ documentType?: unknown }>(req)).documentType)),
     "GET jobs/:id/folder": async ({ s, p }) => json(await app.folderListing(s, p.id)),
     "POST jobs/:id/folder/import": async ({ req, s, p }) => json(await app.importFromFolder(s, p.id, (await body<{ paths: string[] }>(req)).paths ?? [])),
     "POST jobs/:id/process": async ({ s, p }) => json(await app.process(s, p.id)),

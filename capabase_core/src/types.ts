@@ -421,11 +421,15 @@ export interface StoredFile {
   /** Ruta relativa dentro del almacenamiento */
   path: string;
   documentType?: string;
+  /** El tipo lo eligió una persona (RF-63): la lectura y la IA no lo cambian */
+  documentTypeManual?: boolean;
   /** "upload" = subido en la app; "folder" = tomado de la carpeta de la organización */
   via: "upload" | "folder";
   readStatus: "pendiente" | "leido" | "ilegible" | "no_soportado" | "no_se_lee";
   readError?: string;
   pages?: number;
+  /** Páginas de un PDF que no se pudieron leer, desde 1 (RF-63); sin el campo, ninguna */
+  unreadablePages?: number[];
   chars?: number;
   uploadedAt: string;
 }

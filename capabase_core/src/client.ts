@@ -226,6 +226,8 @@ export const api = {
       xhr.send(fd);
     }),
   removeFile: (id: string, fileId: string) => request<Job>(`/jobs/${id}/files/${fileId}`, { method: "DELETE" }),
+  /** Corrige el tipo de un archivo (RF-63): la lectura y la IA ya no lo cambian */
+  setFileType: (id: string, fileId: string, documentType: string) => request<Job>(`/jobs/${id}/files/${fileId}`, { method: "PATCH", body: jsonBody({ documentType }) }),
   fileUrl: (id: string, fileId: string, download = false) => `${BASE}/jobs/${id}/files/${fileId}${download ? "?download=1" : ""}`,
   fileText: (id: string, fileId: string) => request<{ text: string; status: string }>(`/jobs/${id}/files/${fileId}/text`),
 
