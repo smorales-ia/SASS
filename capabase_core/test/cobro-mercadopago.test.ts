@@ -1290,3 +1290,82 @@ describe("RF-57 · precio e IVA en Mercado Pago", () => {
     ]);
   });
 });
+
+describe("#65 INT-1 · cobro: reanudar y contratar con la suscripción cancelada en el proveedor", () => {
+  const PREFIJO = "Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar.";
+  const VOLVER = { error: `${PREFIJO} Vuelve a contratar un plan.` };
+  const HASTA = (f: string) => ({ error: `${PREFIJO} Podrás contratar un plan desde el ${f}.` });
+  const GET_A = `GET ${urlPre("pre-A")}`;
+  const PUT_A = `PUT ${urlPre("pre-A")}`;
+  const CANCELADA = { proveedor: "mercadopago", suscripcionExterna: "pre-P", suscripcionExternaCancelada: "pre-P" };
+  const cuenta = (w: Mundo) => llamar(w.h, "GET", "account", { cookie: w.A.cookie });
+  const reanudar = (w: Mundo) => llamar(w.h, "POST", "account/resume", { cookie: w.A.cookie });
+
+  it("#65 INT-1 · C6 · con la suscripción cancelada en el proveedor, reanudar y contratar responden lo mismo en impago, en mora y activa", async () => {
+    {
+      const w = await mundo({ estado: "suspendida", suspendidaPor: "impago" });
+      await fijarSub(w, { ...CANCELADA, intentos: [intento("pre-A", "inicial")] });
+      const sim = simular({ ...preEn("pre-P", "cancelled", w.A.oid), ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A") });
+      expect((await cuenta(w)).status, "a: cuenta").toBe(200);
+      const res = await reanudar(w);
+      expect(res.status, "a: reanudar").toBe(409);
+      expect(await res.json(), "a: reanudar").toEqual(VOLVER);
+      expect(sim.fn, "a: reanudar no llama").not.toHaveBeenCalled();
+      const alta = await subscribe(w, "empresa");
+      expect(alta.status, "a: contratar").toBe(200);
+      expect((await alta.json()).tipo).toBe("instrucciones");
+      expect(hechas(sim.llamadas)).toEqual(expect.arrayContaining([GET_A, PUT_A]));
+      expect(sim.llamadas.find((l) => l.metodo === "PUT" && l.url === urlPre("pre-A"))?.cuerpo).toEqual({ status: "canceled" });
+      expect(hechas(sim.llamadas)).not.toContain(`PUT ${urlPre("pre-P")}`);
+      expect(hechas(sim.llamadas)).not.toContain(POST_PRE);
+      const sub = await subDe(w);
+      expect(sub).toMatchObject({ estado: "suspendida", suspendidaPor: "impago", planProximo: "empresa" });
+      expect(sub.intentos.find((i: Reg) => i.suscripcionExterna === "pre-A")?.anulado).toBe(true);
+    }
+    {
+      const w = await mundo({ estado: "pago_pendiente" });
+      await fijarSub(w, { ...CANCELADA, morosaDesde: "2026-12-03T12:00:00.000Z", intentos: [intento("pre-P", "inicial", { pagado: true }), intento("pre-A", "inicial")] });
+      const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A") });
+      const c = await cuenta(w);
+      expect(c.status, "b: cuenta").toBe(200);
+      expect((await c.json()).volverAContratar, "b: cuenta").toBe(true);
+      const res = await reanudar(w);
+      expect(res.status, "b: reanudar").toBe(409);
+      expect(await res.json(), "b: reanudar").toEqual(VOLVER);
+      expect(sim.fn, "b: reanudar no llama").not.toHaveBeenCalled();
+      const alta = await subscribe(w, "empresa");
+      expect(alta.status, "b: contratar").toBe(200);
+      expect((await alta.json()).tipo).toBe("instrucciones");
+      expect(hechas(sim.llamadas)).toEqual([GET_A, PUT_A]);
+      expect(sim.llamadas.some((l) => l.url.includes("pre-P"))).toBe(false);
+      const sub = await subDe(w);
+      expect(sub).toMatchObject({ planProximo: "empresa", suscripcionExternaCancelada: "pre-P" });
+      expect(sub.intentos.find((i: Reg) => i.suscripcionExterna === "pre-A")?.anulado).toBe(true);
+    }
+    {
+      const w = await mundo();
+      await fijarSub(w, {
+        ...CANCELADA,
+        estado: "activa",
+        cancelarAlFinal: true,
+        periodoInicio: "2026-12-01T12:00:00.000Z",
+        periodoFin: "2027-01-10T12:00:00.000Z",
+        intentos: [intento("pre-A", "inicial")],
+      });
+      const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A") });
+      const c = await cuenta(w);
+      expect(c.status, "c: cuenta").toBe(200);
+      expect(Object.keys(await c.json()), "c: cuenta").not.toContain("volverAContratar");
+      for (const [nombre, pedir] of [["reanudar", () => reanudar(w)], ["contratar", () => subscribe(w, "empresa")]] as const) {
+        const res = await pedir();
+        expect(res.status, `c: ${nombre}`).toBe(409);
+        expect(await res.json(), `c: ${nombre}`).toEqual(HASTA("10 de enero de 2027"));
+      }
+      expect(sim.fn, "c: sin llamadas").not.toHaveBeenCalled();
+      const sub = await subDe(w);
+      expect(sub.estado).toBe("activa");
+      expect(sub.planProximo).toBeUndefined();
+      expect(sub.intentos).toEqual([intento("pre-A", "inicial")]);
+    }
+  });
+});

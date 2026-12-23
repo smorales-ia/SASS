@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T23:36:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente y §Tanda", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "mundo y llamadas HTTP", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "seccion": "revisión de muestra", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Bloque de integración de la tanda sin ningún rojo: los bloques 1 a 8 ya cumplían los criterios y el paso de pruebas en rojo no tiene qué mostrar",
+      "sintoma": "Las pruebas de integración pasan a la primera; el constructor no tiene código que cambiar",
+      "causa_raiz": "La spec de integración se escribe en la fase de specs y lo que dejaba condicional lo construyeron los bloques",
+      "prevencion": "El flujo del bloque de integración debe aceptar pruebas en verde desde el inicio como resultado válido",
+      "firma": "metodo/integracion-sin-rojo",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run test/integracion-escritura.test.ts test/cobro-mercadopago.test.ts",
+          "extracto": "Test Files  2 passed (2) · Tests  70 passed (70)"
+        },
+        {
+          "comando": "pnpm exec vitest run tests/cierre3-integracion.test.ts",
+          "extracto": "Test Files  1 passed (1) · Tests  11 passed (11)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
