@@ -6,11 +6,7 @@
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "falla ajena a la tarea en capabase_core/test/cobro-manual.test.ts:299 (persiste con dev al día)",
-    "desde": "2026-12-23T20:29:30.443Z",
-    "ultima": "2026-12-23T20:29:30.443Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -509,6 +505,12 @@
       "resultado": "en espera: falla ajena a la tarea en capabase_core/test/cobro-manual.test.ts:299 (persiste con dev al día)",
       "fecha": "2026-12-23T20:29:30.443Z",
       "sesion": "cse_019NUukBYop6WyeX9RQXzGi6"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2026-12-23T21:23:17.215Z",
+      "sesion": "cse_012gisQL4rBx2nzduKC8SrES"
     }
   ],
   "tanda": {
