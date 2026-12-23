@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 líneas 73-83", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "seccion": "§3, §5, §7 P1 y P2", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/manual.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 120-132, 266-269, 760-763", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "ayudantes 211-276; #63 RF-21 C6-C14", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Con un plan manual desde suspendida (impago) se anula también la suscripción pagada de Mercado Pago?",
+        "donde_busco": ["issue.md:17 (a)", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.6", ".fabrica/tareas/63/issue.md:44"],
+        "respuesta_hallada_en": "No está dicho para el plan manual: supuesto S1 y P1 «Bloquea: no» en 01-spec-RF-21.md."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Contratar un plan manual desde suspendida (impago) con Mercado Pago elegido: el pedido (a) nombra solo el intento sin pagar; la spec anula también la pagada (S1), extendiendo la Respuesta RF-21 · P1 de #63.",
+      "sintoma": "issue.md:17 (a) dice «el intento de Mercado Pago sin pagar»; la regla de #63 para la pagada desde impago se escribió para planes con precio.",
+      "causa_raiz": "La Spec §1.6 no trata la anulación al contratar; las reglas salen de pedidos sueltos.",
+      "solucion": "Supuesto S1 (misma regla que con plan con precio) y P1 sin bloquear para que smorales-ia lo confirme.",
+      "prevencion": "Escribir en RF-21 de la Spec qué se anula al volver a contratar, con cualquier proveedor del plan.",
+      "firma": "cobro/anular-al-contratar-plan-manual",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-21", "RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 50, "extracto": "const proveedor = deps.proveedorPara(plan);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec §1.6 (RF-18, RF-20, RF-21) no dice que POST account/subscribe anule en la pasarela ni el 502 si falla: todo sale de los pedidos #63 y #65.",
+      "sintoma": "Dos tandas seguidas resuelven la anulación con Respuestas y supuestos fuera de la Spec.",
+      "causa_raiz": "RF-21 describe el adaptador, no qué pasa con lo anterior al volver a contratar.",
+      "solucion": "Queda en §8 «Fuera de la Spec» de 01-spec-RF-21.md.",
+      "prevencion": "Un PR a la Spec que agregue la regla a RF-21.",
+      "firma": "spec/rf-21-sin-anulacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 79, "extracto": "| RF-20 | **Cobro manual.** `POST account/subscribe { planId }` con proveedor manual responde `{ tipo: \"instrucciones\", texto }`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda con dos RF en el mismo bloque y un pedido con puntos (a)-(d) sin repartir, la spec de una RF no puede comprobar el SÍ de la hermana si se escriben a la vez: deja el reparto escrito en §6 para que el director lo compare al componer el bloque.",
+      "sintoma": "01-spec-RF-21.md deja (b) y (d) a RF-23, cuya spec aún figura «falta» en tanda.md.",
+      "causa_raiz": "spec-factory §4 (DF-063) exige leer la spec hermana antes de mandar algo al NO, y la de la misma tanda puede no existir todavía.",
+      "solucion": "Línea del NO con → #65 RF-23 y aviso en §6 de alcance sin dueño si RF-23 no lo toma.",
+      "prevencion": "Que la recepción reparta por RF los puntos sueltos del pedido cuando un bloque trae más de una RF.",
+      "firma": "tanda/reparto-de-puntos-entre-rf-del-bloque",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-063", "DF-041"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/tanda.md", "linea": 34, "extracto": "| RF-23 | 8 | falta | — |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "Notas", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (178-197)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-58..61, RN-10..12", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/informe-final.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/render/docx.ts", "seccion": "fillDocxTemplate (paragraphLoop)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/data.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extract, reviewFields, pendingApproval, approve, generate, compare", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-56.md", "seccion": "forma de una spec de tanda", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo se verifica «el documento queda igual que hoy» sin una copia guardada de la escritura de hoy, si otra RF del mismo bloque (RF-60) puede cambiar el texto",
+        "donde_busco": ["capausuario_nicho_juridico/tests/", "capabase_core/src/render/docx.ts", "docs/brain/reglas/tests.md"],
+        "respuesta_hallada_en": "no hay línea base guardada; la spec lo mide con una regla estática sobre la plantilla (condiciones sin párrafos vacíos, paragraphLoop) más las pruebas existentes que fijan la escritura (C9, C14)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-59 no dice cómo se marca que hay segundo comprador, sus etiquetas, el texto del informe final ni el nombre de archivo; la spec toma el patrón del fiador y supuestos S1-S5",
+      "firma": "spec/rf59-segundo-comprador-detalle",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-59", "ADR-010"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 189, "extracto": "Una operación admite un segundo comprador con los mismos datos y reglas de confirmación que el primero. La plantilla de ejemplo, el cotejo, el informe final y el nombre de los archivos lo consideran" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 40, "extracto": "fiador.tiene: boolean, humanReview, defaultValue \"false\"" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts › C1, C2, C10, C11",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-59 pide que «el cotejo» considere al segundo comprador y RF-68 (tanda 4) vuelve a nombrarlo en el cotejo por mutuaria: dos RF sobre lo mismo; la spec agrega a los dos cotejos del pack los mismos datos que del primero",
+      "firma": "spec/rf59-rf68-cotejo-segundo-comprador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-59", "RF-68"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 203, "extracto": "Cada mutuaria define qué datos se cotejan (por omisión, los actuales más CAE, régimen, segundo comprador, fiador, fecha y región de la resolución)." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts › C13",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una sección condicional de la plantilla escrita como p(\"{#x}…{/x}\") deja un párrafo vacío en Word cuando x es falso; para no cambiar el documento hay que dejar la apertura y el cierre solos en su párrafo (paragraphLoop) o insertarla en un párrafo con texto",
+      "firma": "spec/plantilla-docx-condicion-sin-parrafo-vacio",
+      "alcance": "plataforma:docxtemplater",
+      "evidencia": [
+        { "ruta": "capabase_core/src/render/docx.ts", "linea": 91, "extracto": "paragraphLoop: true" },
+        { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "linea": 47, "extracto": "p(\"{#fiador.tiene}Comparece también, en calidad de fiador … {/fiador.tiene}\")" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts › C9",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El cotejo del núcleo usa el valor guardado de un campo aunque su showIf lo deje inactivo; un dato desactivado puede seguir entrando a un cotejo",
+      "firma": "api/cotejo-usa-campos-inactivos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1737, "extracto": ".map((k) => ({ def: defs.get(k)!, value: j.fields[k]?.value ?? null })).filter((x) => x.def && x.value)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba del núcleo: compare con un campo inactivo con valor no lo incluye en items",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

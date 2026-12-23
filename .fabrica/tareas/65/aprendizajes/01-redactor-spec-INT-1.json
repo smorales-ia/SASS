@@ -1,0 +1,169 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T18:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "fase specs (desactualizado: todas las specs figuran «falta»)", "util": "no" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "forma de una spec de integración", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 líneas 178-197; RF-13 línea 62", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-13", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "líneas 173-233", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "ayudantes 205-279", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "seccion": "líneas 25-98", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "acciones de audit y exigirCuentaActiva", "util": "si" },
+      { "ruta": "capabase_core/src/server.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/cierre2-integracion.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos del comprador, documentTypes", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/generar-muestras.mjs", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, revisarGit, revisarRecursivo", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué método del motor atiende PATCH jobs/:id/files/:archivo (RF-63) y la subida de matrices (RF-58)?",
+        "donde_busco": [".fabrica/tareas/65/01-spec-RF-63.md §3-§5", ".fabrica/tareas/65/01-spec-RF-58.md §4"],
+        "respuesta_hallada_en": "No lo fijan: la spec de integración nombra la ruta «o el método del motor que la atiende»."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "RF-61 · C15 exige git diff vacío en flujo-escritura.test.ts, pero RF-58 · C24 (mismo bloque) y RF-60 §4 modifican ese archivo: ese criterio no puede cumplirse.",
+      "sintoma": "Dos specs de la misma tanda: una lista el archivo en su §4 y otra pide que su diff quede vacío.",
+      "causa_raiz": "Cada spec de RF se redacta sin ver el §4 de las hermanas que se escriben después; nadie cruza los «diff vacío» contra la unión de los §4.",
+      "solucion": "INT-1 · C19 mide lo que RF-61 quería proteger (ninguna comprobación vieja se quita) y §6 avisa al director.",
+      "prevencion": "Que estado.mjs, al cerrar la fase specs de una tanda, cruce las rutas de los criterios «git diff … --stat … vacío» con la unión de los §4.",
+      "firma": "factory/tanda-diff-vacio-contra-cuarto-de-hermana",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-61", "RF-58", "RF-60"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "linea": 222, "extracto": "git diff origin/dev...HEAD --stat -- capausuario_nicho_juridico/tests/flujo-escritura.test.ts ... no imprime nada" },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "linea": 82, "extracto": "| `capausuario_nicho_juridico/tests/flujo-escritura.test.ts` | modificar | la operación de punta a punta sube antes su matriz ficticia (C24) |" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al pasar la tanda a construcción: por cada criterio con «git diff … --stat -- <rutas>» y salida vacía, ninguna de esas rutas en el §4 de otra spec de la tanda.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Una ruta nueva de mutación en jobs, catalogs, templates o team necesita su fila en solo-lectura.test.ts y exigirCuentaActiva (RF-13); RF-64 no lo pidió y su bloque rompe esa prueba.",
+      "sintoma": "solo-lectura.test.ts arma la lista desde RUTAS y exige una fila por mutación; 01-spec-RF-64.md no la trae en §4 ni pide el 402.",
+      "causa_raiz": "RO-118 nombra la fila en RUTAS, el caso de aislamiento y el rol, pero no la prueba de solo lectura ni la cuenta activa.",
+      "solucion": "INT-1 · C5 y filas condicionales de §4 (solo-lectura.test.ts y capabase.ts).",
+      "prevencion": "Ampliar RO-118 con «y su fila en solo-lectura.test.ts + exigirCuentaActiva si es mutación de los cuatro grupos (RF-13)».",
+      "firma": "api/ruta-nueva-sin-solo-lectura",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-13", "RF-64"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 212, "extracto": "const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== \"GET\" && GRUPOS.includes(r.patron.split(\"/\")[0]) ..." },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-64.md", "linea": 78, "extracto": "| `capabase_core/src/api/rutas.ts` | modificar | fila `emp(\"POST\", \"jobs/:id/files/:archivo/confirm-identity\")` |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "La propia prueba C1 de solo-lectura.test.ts ya falla si falta la fila; la regla evita escribir la spec sin ella.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un grep de términos del rubro sin distinguir mayúsculas con siglas cortas («ODE», «notar») calza con code, node, mode o anotar y da rojos falsos.",
+      "sintoma": "01-spec-RF-66.md C10 busca `ODE` con -i; 01-spec-RF-58.md C27 busca `notar` con -i.",
+      "causa_raiz": "El criterio no se corrió contra código real antes de escribirse (FA-16).",
+      "solucion": "INT-1 · C18 usa \\bode\\b y notar[ií]a.",
+      "prevencion": "En spec-factory §Criterios: una sigla o raíz corta en un grep sin mayúsculas va con límite de palabra.",
+      "firma": "spec/grep-sigla-sin-limite-de-palabra",
+      "alcance": "factory",
+      "reglas_relacionadas": ["ADR-045", "RF-66", "RF-58"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-66.md", "linea": 174, "extracto": "se busca `mutuari|proyecto|comprador|escritura|notar|ODE` sin distinguir mayúsculas" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -i 'ODE' sobre cualquier .ts con «code» o «node» devuelve coincidencias.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "criteriosCiegos marca un rg sobre archivos que aún no existen como búsqueda recursiva sobre .fabrica; con -g '!.fabrica' pasa.",
+      "sintoma": "En una spec, los archivos que el bloque va a crear no existen al avanzar la etapa spec.",
+      "causa_raiz": "revisarRecursivo (ceguera.mjs:203) solo da por acotada la búsqueda si alguna ruta nombrada existe.",
+      "solucion": "INT-1 · C18 agrega -g '!.fabrica' al rg.",
+      "prevencion": "Decirlo en spec-factory §Criterios: un rg/grep -r sobre archivos por crear lleva -g '!.fabrica'.",
+      "firma": "factory/ceguera-rg-archivos-por-crear",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 203, "extracto": "if (rutas.length > 0 && !rutas.some((t) => contieneCiego(resolve(cwd, t), raiz))) continue" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node -e con criteriosCiegos sobre un criterio «rg -n 'x' archivo/inexistente.ts»: da hallazgo; con -g '!.fabrica', no.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-58 «muestra las que faltan» no define si una etiqueta derivada ({comprador.cedulaTexto}) cubre su campo de origen (comprador.tipoCedula).",
+      "sintoma": "Con RF-58 S4, la escritura de ejemplo, que usa el texto de la cédula, aparece con comprador.tipoCedula como faltante.",
+      "causa_raiz": "La Spec §1.13 RF-58 no define «faltan»; RF-60 agrega etiquetas derivadas en otro bloque.",
+      "solucion": "INT-1 S4 deja la regla de RF-58 S4 (solo informa) y P1 «Bloquea: no».",
+      "prevencion": "Definir en RF-58 de la Spec qué cuenta como etiqueta presente.",
+      "firma": "spec/rf-58-etiquetas-derivadas-faltan",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-60", "RF-59"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188, "extracto": "Subir valida las etiquetas y muestra las que faltan o sobran" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor de specs corrió sin consola: los grep, rg y git diff de los criterios no se pudieron correr antes de escribirlos (FA-16).",
+      "sintoma": "Solo había Read, Grep, Glob y Write; la skill pide correr cada comando de «Verifica».",
+      "causa_raiz": "Herramientas del agente en esta pasada.",
+      "solucion": "Los comandos siguen la forma de los que ya corren en las specs hermanas y §6 lo avisa para el probador.",
+      "prevencion": "Dar al redactor un Bash de solo lectura (grep, rg, git diff con la exclusión) o quitar esa exigencia de la skill.",
+      "firma": "factory/redactor-sin-consola",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "extracto": "Comandos sin correr: este redactor no tiene consola en esta pasada" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

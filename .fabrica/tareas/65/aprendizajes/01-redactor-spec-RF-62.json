@@ -1,0 +1,149 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T15:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "seccion": "Dudas 4", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "seccion": "§3 NO (deja a RF-62 el segundo comprador en lista y búsqueda)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "seccion": "forma de criterios de pantalla con grep", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 RF-62; §1.14 RF-67, RF-74, RF-75; §1.15 RF-77", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§1", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "summary, listJobs, stats, createJob, updateJob, deliveryFolder, addFiles, generateOne", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "GET jobs, PATCH jobs/:id", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "JobListQuery, listJobs, updateJob", "util": "si" },
+      { "ruta": "capabase_core/docs/CONTRATO-UI.md", "seccion": "tabla de trabajos", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "operacion.numero, inmueble.rol, cbr.*.fojas, deliveryPath", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/inicio/page.tsx", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, revisarRecursivo, EXCLUYE_FABRICA", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué es el «identificador» de una operación que RF-62 y RF-74 piden mostrar y buscar?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md (Grep identificador)", "capausuario_nicho_juridico/lib/pack.ts", "capabase_core/src/types.ts"],
+        "respuesta_hallada_en": "No está definido. Existe el campo leído «N° de operación» (pack.ts:23), que falta antes de leer; la spec usa un código corto del id (S1)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-62 pide mostrar y buscar por «identificador» sin decir cuál es; la spec usa los 8 últimos caracteres del id (S1).",
+      "sintoma": "La Spec nombra «identificador» en RF-62 y RF-74 sin definirlo; el único candidato del dominio (N° de operación de la ODE) falta antes de leer.",
+      "causa_raiz": "Spec §1.13 RF-62 y §1.14 RF-74 no traen la definición.",
+      "solucion": "Supuesto S1 de 01-spec-RF-62.md: código corto del id, también sufijo de la carpeta; el N° de operación se busca.",
+      "firma": "spec/rf-62-identificador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-62", "RF-74"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 192, "extracto": "Inicio y la lista muestran identificador, comprador, mutuaria, proyecto y estado; [...] se busca por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas." },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 23, "extracto": "{ key: \"operacion.numero\", label: \"N° de operación\", type: \"text\", group: \"Operación\" ... }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-62 dice «archivar y recuperar» sin decir qué cambia en una archivada; la spec solo la saca de la lista, Inicio y el resumen (S7).",
+      "sintoma": "Sin la regla, archivar podría bloquear acciones o devolver el cupo del mes.",
+      "causa_raiz": "Spec §1.13 RF-62 no describe el efecto de archivar.",
+      "solucion": "Supuesto S7: se sigue abriendo y funciona igual, sigue contando en el cupo (RF-56) y se deshace sin confirmación.",
+      "firma": "spec/rf-62-archivar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-62", "RF-56", "ADR-010"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 192, "extracto": "Una operación se puede archivar y recuperar." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "La carpeta de entrega se arma con el nombre del comprador: dos operaciones iguales comparten carpeta y addFiles pisa la copia del insumo.",
+      "sintoma": "deliveryPath = mutuaria/proyecto/Operaciones individuales/job.name y addFiles hace storage.put(folder/name) sin mirar si existe.",
+      "causa_raiz": "La carpeta de entrega no lleva nada propio de la operación y la copia no busca un nombre libre.",
+      "solucion": "La spec pide sufijo {code} cuando la carpeta ya existe y nombre libre «(2)» al copiar o entregar (S5, S6).",
+      "firma": "api/carpeta-entrega-compartida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-62", "RF-77"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 471, "extracto": "deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? \"Mutuaria\", ctx.catalogs.proyectos?.nombre ?? \"Proyecto\", \"Operaciones individuales\", ctx.job.name].join(\"/\")" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1174, "extracto": "if (folder) await this.storage.put(joinRel(folder, name), f.data).catch(() => undefined);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/encontrar-operacion.test.ts › C8, C10 y C11 de 01-spec-RF-62.md.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una prueba de búsqueda, un valor numérico corto puede aparecer por azar dentro de un id hexadecimal y dar un falso positivo.",
+      "sintoma": "La búsqueda también mira el id y su código; «4567» o «12345» pueden estar en el id al azar de otro trabajo.",
+      "causa_raiz": "newId usa 12 caracteres hexadecimales al azar más la hora en base 36.",
+      "solucion": "Los criterios usan valores de 6 dígitos o más, o textos con letras fuera de a-f.",
+      "firma": "tests/busqueda-id-azar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/util/misc.ts", "linea": 3, "extracto": "const t = Date.now().toString(36); const r = randomBytes(6).toString(\"hex\"); return `${prefix}${t}${r}`;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Edit: afinar el borrador obliga a reescribir el archivo entero con Write.",
+      "sintoma": "Tras el primer borrador, los ajustes de cinco criterios exigieron volver a escribir la spec completa; el reintento por FA-137 obligó a una tercera reescritura para cambiar cinco comandos.",
+      "causa_raiz": "Las herramientas del agente redactor-spec son Read, Grep, Glob y Write.",
+      "solucion": "Revisar los datos de las pruebas (azar, orden de pasos) y los comandos de Verifica contra la ceguera antes del primer Write.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-62.md", "extracto": "escrita tres veces con Write (borrador, ajuste y reintento FA-137)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Un «rg» de un criterio con la ruta entre comillas se toma como búsqueda que abarca .fabrica/ aunque la ruta sea un archivo: el chequeo reemplaza lo entrecomillado por un comodín y ya no ve la ruta.",
+      "sintoma": "estado.mjs avanzar rechazó C18–C21 de 01-spec-RF-62.md («rg -n '<patrón>' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'») por FA-137; C23 («rg -n '<patrón>' capabase_core/docs/CONTRATO-UI.md», ruta sin comillas) pasó.",
+      "causa_raiz": "revisarRecursivo cambia cada tramo entre comillas por « Q » antes de buscar rutas existentes; una ruta con paréntesis como «(app)» necesita comillas, así que queda sin rutas y cuenta como búsqueda sobre todo el repo.",
+      "solucion": "En un criterio, todo rg o grep lleva -g '!.fabrica' (o --exclude-dir=.fabrica), aunque apunte a un solo archivo; o la ruta va sin comillas cuando no tiene paréntesis ni espacios.",
+      "firma": "factory/ceguera-rg-ruta-entrecomillada",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 200, "extracto": "let args = tokens(m[2].replace(/'[^']*'|\"(?:[^\"\\\\]|\\\\.)*\"/g, ' Q ')).filter((t) => !t.startsWith('-') && !/^\\/[a-z]$/i.test(t))" },
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 203, "extracto": "if (rutas.length > 0 && !rutas.some((t) => contieneCiego(resolve(cwd, t), raiz))) continue" }
+      ],
+      "destino_sugerido": "skill",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en .claude/hooks/ceguera check: criteriosCiegos de «- **C1** · x · **Verifica:** `rg -n 'a' 'app/(app)/page.tsx'`» no debería dar hallazgo si la ruta existe; o la skill spec-factory §Criterios pide -g '!.fabrica' en todo rg.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

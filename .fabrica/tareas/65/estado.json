@@ -2,7 +2,7 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -18,6 +18,12 @@
       "etapa": "recepcion",
       "resultado": "ok",
       "fecha": "2026-12-23T11:24:55.575Z",
+      "sesion": "cse_012gisQNzxNQdPhFyZp6Fm4J"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-23T12:07:34.990Z",
       "sesion": "cse_012gisQNzxNQdPhFyZp6Fm4J"
     }
   ],
@@ -169,5 +175,6 @@
         "archivos": []
       }
     ]
-  }
+  },
+  "issue_huella": "313c2187a8f65982"
 }

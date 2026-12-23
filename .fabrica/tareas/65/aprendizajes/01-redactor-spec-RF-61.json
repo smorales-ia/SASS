@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-61, §1.13", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (178-197)", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§1, §5 D", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-56.md", "seccion": "forma de una spec de tanda", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "mantenedores, createJob, extractFields", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "fields y catalogs", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Para qué se usan en una operación los mantenedores Bancos alzantes y Apoderados de RF-61?",
+        "donde_busco": ["Spec §1.13", "Spec (Grep alzante|apoderad)", "capa_estructura_sass/06-plan-cierre-tandas.md", "docs/brain/"],
+        "respuesta_hallada_en": "No está en ninguna fuente; queda como P1 no bloqueante de 01-spec-RF-61.md."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-61 agrega Bancos alzantes y Apoderados pero no dice si se eligen en la operación ni cómo llegan a la escritura.",
+      "sintoma": "La escritura de ejemplo deja «Presente en este acto don(ña) ______» en la cláusula de alzamiento y ningún requisito une el mantenedor con la operación.",
+      "causa_raiz": "La Spec §1.13 RF-61 solo enumera los campos de los mantenedores nuevos.",
+      "solucion": "La spec solo los mantiene (CRUD versionado) y deja la pregunta P1 para el responsable.",
+      "prevencion": "Al agregar un mantenedor a la Spec, decir dónde se elige y qué etiqueta de la matriz alimenta.",
+      "firma": "spec/mantenedor-sin-uso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191, "extracto": "Se agregan Bancos alzantes (razón social, RUT, representante, personería) y Apoderados (nombre, RUT, mutuaria o vendedor que representa, personería, vigencia)." },
+        { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "linea": 77, "extracto": "Presente en este acto don(ña) ______, en representación de {bancoAlzante}" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-61 suma «mutuarias asociadas» a Proyectos sin decir qué efecto tienen al crear una operación.",
+      "sintoma": "No se sabe si filtran, preseleccionan o validan la mutuaria elegida.",
+      "causa_raiz": "La Spec §1.13 RF-61 solo nombra el dato.",
+      "solucion": "Supuesto S4 de la spec: se guardan y editan, sin filtrar ni validar.",
+      "firma": "spec/mutuarias-asociadas-sin-efecto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191, "extracto": "Proyectos suma mutuarias asociadas, vendedor, direcciones y roles por unidad." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un campo con fromCatalog nunca se lee de los insumos: pasar un dato leído a mantenedor sin respaldo rompe los proyectos guardados.",
+      "sintoma": "vendedor y datos de la unidad hoy se leen de la ODE; con fromCatalog puro quedarían vacíos en proyectos sin esos datos.",
+      "causa_raiz": "capabase.ts excluye de la lectura todo campo con fromCatalog.",
+      "solucion": "La spec pide fromCatalog.readIfMissing: valor del mantenedor si lo hay y, si no, lectura de insumos.",
+      "prevencion": "Antes de mover un campo leído a un mantenedor, revisar extractFields y fijar la lectura de respaldo.",
+      "firma": "spec/fromcatalog-sin-respaldo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1414, "extracto": "const toExtract = fields.filter((f) => !f.fromCatalog);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/mantenedores-filas.test.ts › C8",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

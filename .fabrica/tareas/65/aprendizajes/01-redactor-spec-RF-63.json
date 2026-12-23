@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 líneas 178-196; RF-70 línea 205", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-63", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "addFiles, readAll, runExtraction", "util": "si" },
+      { "ruta": "capabase_core/src/readers/index.ts", "util": "si" },
+      { "ruta": "capabase_core/test/archivos-servidos.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué textos literales lleva RF-63 (motivo de rechazo por clave o daño, páginas sin leer, correo de faltantes)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.13", "capabase_core/src/readers/index.ts"],
+        "respuesta_hallada_en": "No existen: se dejaron como supuesto S1 en 01-spec-RF-63.md, siguiendo la nota del issue."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-63 no fija textos, dónde define la mutuaria sus insumos exigidos ni a quién va el correo de faltantes; quedaron como supuestos S1, S6 y S7.",
+      "sintoma": "La Spec dice «cada mutuaria define los insumos exigidos» y «prepara un correo» sin dato, destinatario ni literales.",
+      "causa_raiz": "RF-63 es un requisito de una línea con cinco comportamientos y ningún texto.",
+      "solucion": "Supuesto más simple escrito en la spec (campo en el mantenedor Mutuarias; correo que la persona copia o abre en su programa, sin destinatario), como pide el issue.",
+      "prevencion": "Las RF de §1.13 que muestran textos nuevos podrían traer sus literales en la Spec.",
+      "firma": "spec/rf-sin-literales",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-63", "RF-70", "RN-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 193, "extracto": "Cada mutuaria define los insumos exigidos (por omisión, la ODE); la operación muestra una lista de recibidos y faltantes y prepara un correo para pedir los que faltan, que solo sale si la persona lo confirma." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Endurecer la subida rompe pruebas de RF-45 que suben PDF y Word falsos por la API; la spec las incluye en §4 y las pasa a archivos válidos o al almacén.",
+      "sintoma": "archivos-servidos.test.ts C5-C7 e integracion-acceso-venta.test.ts C17 suben «%PDF-1.7 …», HTML como .pdf y una firma ZIP como .docx.",
+      "causa_raiz": "Las pruebas de servir archivos usaban la ruta de subida para sembrar bytes arbitrarios.",
+      "solucion": "Sembrar lo «ya guardado» directo en el almacén, como el C4 de esa misma prueba.",
+      "prevencion": "Antes de endurecer una validación de entrada, buscar con Grep las pruebas que siembran por esa misma ruta.",
+      "firma": "tests/siembra-por-ruta-validada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "RF-63"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/archivos-servidos.test.ts", "linea": 20, "extracto": "const FIRMA_PDF = Buffer.from(\"%PDF-1.7\\n% documento inventado\\n\");" },
+        { "ruta": "capabase_core/test/integracion-acceso-venta.test.ts", "linea": 577, "extracto": "form.append(\"files\", new File([... \"%PDF-1.7\\n% documento inventado\\n\" ...], \"informe.pdf\" ..." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '%PDF-1.7\\\\n% documento inventado' capabase_core/test",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: la ruta nueva PATCH jobs/:id/files/:archivo lleva su fila en RUTAS, caso de aislamiento y entrada en solo-lectura (cuenta 24 a 25).",
+      "firma": "api/ruta-nueva-aislamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 217, "extracto": "expect(claves).toHaveLength(24);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "estado.mjs avanzar rechazó la spec porque los Verifica «rg -n … '<archivo entre comillas>'» de C20-C24 se tomaron como búsquedas que abarcan .fabrica/ (FA-137), aunque apuntaban a un solo archivo de la app; se resolvió agregando -g '!.fabrica'.",
+      "sintoma": "Rechazo de `estado.mjs avanzar 65 spec` en C20, C21, C22, C23 y C24; C26 (ruta sin comillas) no se marcó.",
+      "causa_raiz": "El chequeo de FA-137 no reconoce como acotada una ruta de archivo entre comillas con paréntesis y corchetes (rutas de Next.js como `app/(app)/.../[id]/...`).",
+      "solucion": "Todo `rg` en un Verifica lleva `-g '!.fabrica'`, aunque la ruta sea un archivo concreto.",
+      "prevencion": "La skill spec-factory (o la plantilla 01-spec.md) podría decir, junto al ':(exclude).fabrica' del git diff, que todo rg lleva -g '!.fabrica'; o el chequeo de FA-137 aceptar una ruta de archivo con extensión como acotada.",
+      "firma": "spec/rg-sin-exclusion-fabrica",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "linea": 212, "extracto": "rg -n -g '!.fabrica' 'api\\.setFileType\\(|Guardando…|Tipo de documento de' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx'" }
+      ],
+      "destino_sugerido": "skill",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/estado.mjs avanzar 65 spec",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

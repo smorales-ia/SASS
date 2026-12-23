@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (RN-10..12, RF-58..66)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "capabase_core/docs/CONTRATO-UI.md", "seccion": "§3 tabla de rutas, §4 revisión", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "runExtraction, extractFields, reviewFields, approve, removeFile", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "fields, documentTypes, validations", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4 supuestos", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se prueba una pantalla del nicho jurídico con vitest (entorno DOM, librería de pruebas)?",
+        "donde_busco": ["capausuario_nicho_juridico/package.json", "Glob **/vitest.config.*", "docs/brain/reglas/tests.md"],
+        "respuesta_hallada_en": "No hay: el nicho no tiene vitest.config ni jsdom ni testing-library; solo capa_estructura_sass/vitest.config.ts. Las pruebas del nicho son de lib pura (lib/borrar-operacion.test.ts)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-64 no trae los textos del aviso de diferencia ni del insumo de otra persona; la spec los fija como supuesto (P1, no bloquea).",
+      "sintoma": "La Spec dice «muestra ambos valores con su documento» y «bloquea la aprobación» sin literal; la skill reglas-proyecto pide literales de la Spec.",
+      "causa_raiz": "Spec §1.13 RF-64 describe el comportamiento sin tabla de textos.",
+      "solucion": "Textos escritos en la spec (S7) con las reglas de §Mensajes; el responsable los corrige en el PR.",
+      "firma": "spec/rf-64-sin-literales",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-64"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 194, "extracto": "Una diferencia muestra ambos valores con su documento y exige que la persona elija. Un insumo de otra persona bloquea la aprobación hasta quitarlo o confirmarlo con motivo." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-64 no dice qué documentos entran en cada dato ni qué es «otra persona»; la spec toma certificados solo para estado civil y compara RUT con los de la operación.",
+      "sintoma": "Sin esa precisión, el certificado del fiador o del cónyuge daría una diferencia falsa con el estado civil o el RUT del comprador.",
+      "causa_raiz": "La frase «comparan ODE, hoja resumen, resolución y certificados: … y estado civil contra el certificado» no separa datos por documento.",
+      "solucion": "Supuestos S2 y S5 de la spec; documentos de otra persona de la operación no se comparan.",
+      "firma": "spec/rf-64-documentos-por-dato",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-64"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 194, "extracto": "reglas fijas comparan ODE, hoja resumen, resolución del subsidio y certificados: RUT y nombre del comprador, precio, crédito, ahorro, subsidio, plazo, tasa, número y fecha de la resolución, y estado civil contra el certificado" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "El nicho jurídico no tiene entorno DOM para vitest: los criterios de pantalla van a una lib pura probada y a typecheck más Grep.",
+      "sintoma": "Un criterio de Regla D en una pantalla del nicho no se puede escribir como prueba de vitest sin agregar dependencias.",
+      "causa_raiz": "capausuario_nicho_juridico/package.json no trae jsdom ni testing-library y no hay vitest.config en el nicho.",
+      "solucion": "Lógica y textos en lib/*.ts con su .test.ts; el componente se verifica con typecheck y Grep.",
+      "prevencion": "Anotarlo en docs/brain/reglas/tests.md para que cada spec de pantalla del nicho lo sepa de entrada.",
+      "firma": "tests/nicho-sin-dom",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/package.json", "linea": 52, "extracto": "\"vitest\": \"^5.1.2\" (sin jsdom ni @testing-library)" },
+        { "ruta": "capa_estructura_sass/vitest.config.ts", "linea": 3, "extracto": "una prueba de pantalla declara jsdom en su primera línea" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Glob capausuario_nicho_juridico/vitest.config.* y Grep jsdom en su package.json.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

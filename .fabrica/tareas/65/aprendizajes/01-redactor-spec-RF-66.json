@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T15:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (RN-10..12, RF-58..66) y Grep RF-66 (RF-78 en §1.15)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "§3, §4 (nueva/page.tsx compartida)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "seccion": "§3 NO, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-64.md", "seccion": "identityField, §4", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "seccion": "PackInfo.templates, §4", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "packInfo, createJob, addFiles, classify, readAll", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capabase_core/src/readers/index.ts", "seccion": "readDocument, readXlsx", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "POST jobs/:id/files", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "peticiones, GRUPOS, cuenta", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "casos, cargarModulos", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/generar-muestras.mjs", "seccion": "ode()", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "fields comprador, documentTypes, catalogs, templates", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De qué dato de la ODE sale la mutuaria y el proyecto que RF-66 pide proponer?",
+        "donde_busco": ["Spec §1.13 RF-66", "capausuario_nicho_juridico/scripts/generar-muestras.mjs", "capausuario_nicho_juridico/lib/pack.ts (mutuaria.* y proyecto son fromCatalog, sin aliases)"],
+        "respuesta_hallada_en": "En ningún lado: la ODE de muestra no trae mutuaria ni proyecto y el pack no los lee de los insumos. La spec lo resuelve con el supuesto S2 (ítem único cuyo título o RUT aparece en el texto)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-66 pide proponer mutuaria y proyecto desde la ODE, pero ni la Spec ni el pack dicen de qué dato salen; la spec usa el ítem único cuyo título o RUT aparece en el texto (S2).",
+      "sintoma": "La ODE de muestra no nombra mutuaria ni proyecto, y mutuaria.* se toma del mantenedor (fromCatalog), sin rótulos de lectura.",
+      "causa_raiz": "Spec §1.13 RF-66 describe el resultado («se proponen») sin la regla de reconocimiento.",
+      "solucion": "Supuesto S2 escrito en la spec; con ninguno o con varios ítems no se propone nada («sin adivinar»).",
+      "firma": "spec/rf-66-proponer-mantenedores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 196, "extracto": "Se puede crear una operación soltando la ODE: mutuaria, proyecto y comprador se proponen y la persona confirma." },
+        { "ruta": "capausuario_nicho_juridico/scripts/generar-muestras.mjs", "linea": 34, "extracto": "const rows = [ … sin fila de mutuaria ni de proyecto" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-66 no dice si la propuesta usa la lectura con IA ni trae los textos del lote; la spec toma el lector local (S1) y fija los textos (S8), P1 y P2 sin bloquear.",
+      "sintoma": "Una ODE escaneada no tendría propuesta con el lector local; los mensajes de «Sin asociar» y del botón no tienen literal en la Spec.",
+      "causa_raiz": "Spec §1.13 RF-66 sin tabla de textos ni regla sobre la IA antes de crear la operación.",
+      "solucion": "Supuestos S1 y S8 en la spec; el responsable los corrige en la revisión.",
+      "firma": "spec/rf-66-ia-y-textos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 196, "extracto": "lo que no se pudo asociar queda a la vista, sin adivinar" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una ruta nueva con POST bajo jobs, catalogs, templates o team entra sola a la prueba de solo lectura: cada bloque de una tanda que agrega una sube la cuenta, y la spec debe decirla relativa al bloque anterior.",
+      "sintoma": "Las specs de RF-58, RF-63 y RF-66 de la misma tanda fijan cuentas distintas (24 a 26, 25) para la misma aserción.",
+      "causa_raiz": "capabase_core/test/solo-lectura.test.ts filtra RUTAS por grupo y método y afirma un número fijo.",
+      "solucion": "El criterio dice «1 más que la que dejaron los bloques anteriores» en vez de un número absoluto.",
+      "firma": "tests/solo-lectura-cuenta-en-tanda",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 217, "extracto": "expect(claves).toHaveLength(24);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep toHaveLength en solo-lectura.test.ts tras cada bloque y compararlo con las filas de RUTAS que filtra.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
