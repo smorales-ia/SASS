@@ -2,9 +2,9 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 1,
-  "riesgo": null,
+  "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -559,6 +559,12 @@
       "resultado": "tanda: bloques terminados, empieza la integración",
       "fecha": "2026-12-23T03:08:38.827Z",
       "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-23T03:11:12.623Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
     }
   ],
   "tanda": {
@@ -971,7 +977,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "3501f77f537f9e544c51c6bb18e57467f3f6436a",
         "archivos": [
           ".gitleaksignore",
           "capa_estructura_sass/src/acceso/boton-google.tsx",
