@@ -149,11 +149,13 @@ function TemplateCard({
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base font-bold text-primary">
           {t.name}
-          {t.custom ? (
+          {/* Con `matrixBy` ni la propia ni la base generan (RF-58 · S6): la insignia no se muestra */}
+          {!matrixBy && t.custom ? (
             <span className="rounded-md bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-ink">Tu plantilla</span>
-          ) : (
+          ) : null}
+          {!matrixBy && !t.custom ? (
             <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-primary">Plantilla base</span>
-          )}
+          ) : null}
           {t.hidden ? <span className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">Se genera junto con la escritura</span> : null}
         </CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}

@@ -51,7 +51,30 @@ export default function Matrices({ templateId, catalogo, catalogoOpcional, isAdm
     principal: await api.listCatalog(catalogo.id),
     opcional: catalogoOpcional ? await api.listCatalog(catalogoOpcional.id) : [],
   }));
-  const datos = items.estado.tipo === "listo" ? items.estado.datos : { principal: [], opcional: [] };
+  // Las matrices y los mantenedores se ven como una sola carga: un mantenedor que falla o carga nunca se muestra como
+  // «—» ni como lista vacía (el resumen nunca se deriva de una lista vacía por error). Reintentar recarga las dos.
+  const recargarTodo = React.useCallback(async () => {
+    await Promise.all([lista.recargar(), items.recargar()]);
+  }, [lista.recargar, items.recargar]);
+  const error = lista.estado.tipo === "error" ? lista.estado.mensaje : items.estado.tipo === "error" ? items.estado.mensaje : null;
+
+  if (error) {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <ListaError mensaje={error} onReintentar={recargarTodo} />
+      </div>
+    );
+  }
+  if (lista.estado.tipo !== "listo" || items.estado.tipo !== "listo") {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <ListaCargando filas={2} etiqueta="Cargando…" />
+      </div>
+    );
+  }
+
+  const matrices = lista.estado.datos;
+  const datos = items.estado.datos;
   const nombres = {
     principal: nombresDe(datos.principal, catalogo.campoTitulo),
     opcional: catalogoOpcional ? nombresDe(datos.opcional, catalogoOpcional.campoTitulo) : {},
@@ -59,15 +82,11 @@ export default function Matrices({ templateId, catalogo, catalogoOpcional, isAdm
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {lista.estado.tipo === "cargando" ? (
-        <ListaCargando filas={2} etiqueta="Cargando…" />
-      ) : lista.estado.tipo === "error" ? (
-        <ListaError mensaje={lista.estado.mensaje} onReintentar={lista.recargar} />
-      ) : lista.estado.datos.length === 0 ? (
+      {matrices.length === 0 ? (
         <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Todavía no hay matrices.</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {lista.estado.datos.map((m) => (
+          {matrices.map((m) => (
             <TarjetaMatriz
               key={m.id}
               matriz={m}
@@ -93,7 +112,6 @@ export default function Matrices({ templateId, catalogo, catalogoOpcional, isAdm
           catalogoOpcional={catalogoOpcional}
           principal={datos.principal}
           opcional={datos.opcional}
-          errorItems={items.estado.tipo === "error" ? items.estado.mensaje : null}
           onSubida={lista.recargar}
         />
       ) : null}
@@ -147,7 +165,7 @@ function TarjetaMatriz({
             type="button"
             variant={destino === "vigente" ? "default" : "outline"}
             size="sm"
-            className="h-9 w-full sm:w-auto sm:self-end"
+            className="h-11 w-full sm:h-9 sm:w-auto sm:self-end"
             pendiente={pendiente}
             textoPendiente={destino === "vigente" ? "Dejando vigente…" : "Retirando…"}
             onClick={() => void ejecutar()}
@@ -166,7 +184,6 @@ function FormularioSubida({
   catalogoOpcional,
   principal,
   opcional,
-  errorItems,
   onSubida,
 }: {
   templateId: string;
@@ -174,7 +191,6 @@ function FormularioSubida({
   catalogoOpcional?: CatalogoMatriz;
   principal: CatalogItem[];
   opcional: CatalogItem[];
-  errorItems: string | null;
   onSubida: () => Promise<void>;
 }) {
   const base = React.useId();
@@ -253,7 +269,6 @@ function FormularioSubida({
           onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
         />
       </div>
-      <MensajeError mensaje={errorItems} />
       <MensajeError mensaje={error} />
       {etiquetas && (etiquetas.faltan.length || etiquetas.sobran.length) ? (
         <div role="status" className="flex flex-col gap-1 text-sm break-words">

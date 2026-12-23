@@ -3,7 +3,8 @@
 /**
  * Editor de un campo `rows` de mantenedor (RF-61), por ejemplo las unidades de un proyecto: un bloque apilado por fila
  * con sus columnas (sin tabla, para que a 375 px nada se desborde), y botones para agregar y quitar filas. Agregar o
- * quitar no llama al servidor: lo guarda el formulario del ítem.
+ * quitar no llama al servidor: lo guarda el formulario del ítem. El bloque raíz lleva el `id` del rótulo del campo y se
+ * anuncia como grupo con ese rótulo (`label`).
  */
 import type { FieldDef } from "@capabase/core";
 import { Plus, Trash2 } from "lucide-react";
@@ -13,12 +14,14 @@ import { Label } from "@/components/ui/label";
 
 export function CatalogRowsField({
   id,
+  label,
   columns,
   rows,
   onChange,
   disabled,
 }: {
   id: string;
+  label: string;
   columns: FieldDef[];
   rows: Array<Record<string, string>>;
   onChange: (rows: Array<Record<string, string>>) => void;
@@ -29,7 +32,7 @@ export function CatalogRowsField({
   const cambiar = (i: number, key: string, value: string) => onChange(rows.map((r, j) => (j === i ? { ...r, [key]: value } : r)));
 
   return (
-    <div className="space-y-3">
+    <div id={id} role="group" aria-label={label} className="space-y-3">
       {rows.length ? (
         <ul className="space-y-3">
           {rows.map((row, i) => (
@@ -53,6 +56,7 @@ export function CatalogRowsField({
                   type="button"
                   size="sm"
                   variant="ghost"
+                  className="h-11 sm:h-7"
                   onClick={() => onChange(rows.filter((_, j) => j !== i))}
                   aria-label={`Quitar ${nombre} ${row[primera?.key ?? ""] || i + 1}`}
                 >
@@ -64,7 +68,7 @@ export function CatalogRowsField({
         </ul>
       ) : null}
       {!disabled ? (
-        <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, {}])}>
+        <Button type="button" size="sm" variant="outline" className="h-11 sm:h-7" onClick={() => onChange([...rows, {}])}>
           <Plus aria-hidden /> Agregar {nombre}
         </Button>
       ) : null}

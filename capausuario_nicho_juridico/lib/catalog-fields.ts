@@ -4,28 +4,18 @@
  * de la tabla y para ofrecer las filas (unidades) de un ítem al crear una operación. Puros, sin DOM.
  */
 import type { CatalogDef, CatalogFieldDef, CatalogItem } from "@capabase/core";
-
-/** Una lista guardada como texto JSON; si no es una lista, vacía */
-function lista(raw: string | undefined): unknown[] {
-  if (!raw) return [];
-  try {
-    const v: unknown = JSON.parse(raw);
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-}
+import { listFrom } from "@capabase/core/client";
 
 /** Las filas guardadas de un campo `rows` (cada una `{ columna: valor }`) */
 export function parseRows(raw: string | undefined): Array<Record<string, string>> {
-  return lista(raw)
+  return listFrom(raw)
     .filter((r): r is Record<string, unknown> => !!r && typeof r === "object" && !Array.isArray(r))
     .map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === "string")) as Record<string, string>);
 }
 
 /** Los ids guardados de un campo `refs` */
 export function parseRefs(raw: string | undefined): string[] {
-  return lista(raw).filter((x): x is string => typeof x === "string");
+  return listFrom(raw).filter((x): x is string => typeof x === "string");
 }
 
 /** Las columnas de la tabla del mantenedor: las dos primeras que no son el título, una lista (`refs`, `rows`) ni texto largo */

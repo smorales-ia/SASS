@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { formatNumber, formatRut, isValidRut } from "@capabase/core";
 import { api, type CatalogItem, type PackInfo } from "@capabase/core/client";
 import { BookOpenCheck, Info, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
@@ -57,9 +57,9 @@ export default function MantenedoresPage() {
       </Alert>
       {catalogs.length ? (
         <Tabs defaultValue={catalogs[0].id}>
-          <TabsList className="h-auto max-w-full flex-wrap justify-start">
+          <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
             {catalogs.map((c) => (
-              <TabsTrigger key={c.id} value={c.id}>
+              <TabsTrigger key={c.id} value={c.id} className="h-11 flex-none sm:h-8">
                 {c.name}
               </TabsTrigger>
             ))}
@@ -78,7 +78,7 @@ export default function MantenedoresPage() {
 }
 
 function CatalogPanel({ def }: { def: CatalogDef }) {
-  const { canEdit } = useSession();
+  const { canEdit, pack } = useSession();
   const items = useResource(() => api.listCatalog(def.id), [def.id]);
   const [editing, setEditing] = useState<CatalogItem | "new" | null>(null);
   const columns = tableColumns(def);
@@ -115,7 +115,8 @@ function CatalogPanel({ def }: { def: CatalogDef }) {
         <EmptyState
           icon={BookOpenCheck}
           title={`Aún no hay ${def.name.toLowerCase()}`}
-          description={`Agrega ${def.singular === "Mutuaria" ? "la primera" : "el primero"} para poder crear operaciones.`}
+          // «para poder crear operaciones» solo es cierto si alguna plantilla pide este mantenedor (RF-61 · C22)
+          description={pack.templates.some((t) => t.requires?.some((r) => r.catalog === def.id)) ? `Agrega ${def.singular === "Mutuaria" ? "la primera" : "el primero"} para poder crear operaciones.` : undefined}
           action={canEdit ? <Button variant="brand" onClick={() => setEditing("new")}>Agregar {def.singular.toLowerCase()}</Button> : null}
         />
       ) : (
@@ -280,7 +281,7 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
               {f.type === "refs" ? (
                 <RefsField id={id} field={f} value={data[f.key]} onChange={set} disabled={readOnly} />
               ) : f.type === "rows" ? (
-                <CatalogRowsField id={id} columns={f.columns ?? []} rows={parseRows(data[f.key])} onChange={(rows) => set(JSON.stringify(rows))} disabled={readOnly} />
+                <CatalogRowsField id={id} label={f.label} columns={f.columns ?? []} rows={parseRows(data[f.key])} onChange={(rows) => set(JSON.stringify(rows))} disabled={readOnly} />
               ) : f.type === "date" ? (
                 <Input id={id} type="date" value={data[f.key]} onChange={(e) => set(e.target.value)} disabled={readOnly} aria-invalid={!!problem || undefined} className="h-9" />
               ) : f.type === "longtext" ? (
@@ -326,7 +327,8 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
 
 /**
  * Campo `refs` (RF-61): una casilla por ítem del mantenedor referido de la empresa. Un id de un ítem que ya no existe no
- * se muestra y se quita de la lista al cargar, para que guardar no falle por él (marcar no llama al servidor).
+ * se muestra pero sigue en la lista: el núcleo lo conserva al guardar sin validarlo otra vez (S4; marcar no llama al
+ * servidor).
  */
 function RefsField({ id, field, value, onChange, disabled }: { id: string; field: CatalogField; value: string | undefined; onChange: (v: string) => void; disabled: boolean }) {
   const { pack } = useSession();
@@ -334,13 +336,6 @@ function RefsField({ id, field, value, onChange, disabled }: { id: string; field
   const items = useResource(() => api.listCatalog(refCatalog), [refCatalog]);
   const def = pack.catalogs.find((c) => c.id === refCatalog);
   const elegidos = parseRefs(value);
-
-  useEffect(() => {
-    if (!items.data || disabled) return;
-    const conocidos = elegidos.filter((x) => items.data!.some((i) => i.id === x));
-    if (conocidos.length !== elegidos.length) onChange(JSON.stringify(conocidos));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.data]);
 
   if (items.error) return <p className="text-sm text-danger">{errorMessage(items.error)}</p>;
   if (!items.data) return <LoadingState label={`Cargando ${(def?.name ?? field.label).toLowerCase()}…`} />;

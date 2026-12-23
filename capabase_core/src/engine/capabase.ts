@@ -102,7 +102,7 @@ import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from ".
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { displayValue, isFieldActive, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
-import { Matrices, sinMatriz } from "../plantillas/matrices";
+import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -941,9 +941,11 @@ export class Capabase {
   /**
    * Los datos de un ítem, limpios. `refs` y `rows` (RF-61) llegan como lista o como su texto JSON y se guardan como texto
    * JSON completo: los ids de `refs` deben ser ítems del mantenedor referido en la misma empresa; las filas de `rows`
-   * conservan solo sus columnas y una con datos exige sus columnas obligatorias.
+   * conservan solo sus columnas y una con datos exige sus columnas obligatorias. Un id que el ítem ya tenía guardado en
+   * ese campo (`stored`) se conserva sin validarlo otra vez, aunque su ítem se haya borrado: editar el ítem no falla por
+   * eso y la pantalla no lo muestra (RF-61 · S4); un id nuevo sí se valida.
    */
-  private async cleanCatalogData(orgId: string, catalogId: string, data: Record<string, unknown>) {
+  private async cleanCatalogData(orgId: string, catalogId: string, data: Record<string, unknown>, stored: Record<string, string> = {}) {
     const def = this.catalogDef(catalogId);
     const out: Record<string, string> = {};
     for (const f of def.fields) {
@@ -951,7 +953,9 @@ export class Capabase {
       if (v === undefined || v === null || v === "") continue;
       if (f.type === "refs") {
         const ids = refsFrom(v);
+        const yaGuardados = new Set(refsFrom(stored[f.key]));
         for (const id of ids) {
+          if (yaGuardados.has(id)) continue;
           const ref = await this.catalogItems(orgId).get(id);
           if (!ref || ref.catalogId !== f.ref?.catalog) throw new HttpError(400, `${f.label}: la opción elegida no existe`);
         }
@@ -986,7 +990,7 @@ export class Capabase {
     this.requireRole(s, "editor");
     const cur = await this.catalogItems(s.org.id).get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
-    const clean = await this.cleanCatalogData(s.org.id, catalogId, { ...cur.data, ...data });
+    const clean = await this.cleanCatalogData(s.org.id, catalogId, { ...cur.data, ...data }, cur.data);
     const saved = await this.catalogItems(s.org.id).update(itemId, (i) => {
       i.data = clean;
       i.version += 1;
@@ -1915,14 +1919,8 @@ export class Capabase {
     this.requireRole(s, "admin");
     const t = this.template(templateId);
     if (t.mode !== "fixed") throw new HttpError(400, "Solo las plantillas fijas usan archivo Word");
-    if (data.subarray(0, 2).toString() !== "PK") throw new HttpError(400, "El archivo debe ser un Word (.docx)");
-    try {
-      await fillDocxTemplate(data, {});
-    } catch (e) {
-      const err = e as { properties?: { errors?: Array<{ properties?: { explanation?: string } }> } };
-      const detail = err.properties?.errors?.map((x) => x.properties?.explanation).filter(Boolean).slice(0, 3).join(" · ");
-      throw new HttpError(400, `La plantilla tiene etiquetas mal escritas${detail ? ": " + detail : ""}`);
-    }
+    // Una sola fuente para validar un Word: la misma que las matrices (no es Word o etiquetas mal escritas → 400)
+    await etiquetasDeWord(data);
     await this.storage.put(joinRel(this.orgTemplatesDir(s.org.id), `${t.id}.docx`), data);
     await this.logOrg(s.org.id, s.user.email, "plantilla Word subida", t.name);
     return { ok: true };

@@ -57,6 +57,8 @@ export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } fro
 export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, SESION_INACTIVA, plazoInactividad } from "./types";
 /** Texto del 400 sin aceptar los términos y del error de la casilla sin marcar (RF-55), la misma fuente que usa el servidor */
 export { ACEPTAR_TERMINOS } from "./types";
+/** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
+export { listFrom } from "./engine/values";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
