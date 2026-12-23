@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1241,
+      "detalle": "updateJob que mueve la carpeta (nombre, mantenedores o plantilla) no crea la carpeta nueva. Si dos operaciones se renombran al mismo comprador y proyecto antes de usar su carpeta, o si se renombra una y después se crea otra igual, deliveryFolderTaken responde falso y las dos quedan en la misma carpeta, sin sufijo. Rompe RF-62 (d) y S5 (carpetas distintas); S6 solo evita que se pisen archivos. C9 no lo detecta porque su carpeta de destino ya existía. Hoy se alcanza por la API (PATCH jobs/:id); la pantalla jurídica no renombra. El constructor lo anotó en 03-construccion.md §Notas como fuera de alcance, pero es parte de S5.",
+      "sugerencia": "En updateJob, guardar la carpeta de destino en una variable fuera del if (let destino: string | null = null; se asigna cuando after !== before). Después de patchJob, si destino existe y suffix es falso: await this.storage.ensureDir(destino), como hace createJob. No afecta test/s3-storage.test.ts:456 (carpeta fija: after === before). Luego devolver el Job que entregó patchJob. Si se puede agregar una prueba fuera del candado: renombrar J1 a «X», crear J2 «X» y comprobar que J2 queda con folderSuffix."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 102,
+      "detalle": "Archivar o recuperar la única fila de la página 2 o siguientes recarga la misma página, que queda vacía: se muestra «Tu historial está vacío» (o «No hay operaciones archivadas») aunque hay operaciones en las páginas anteriores, y sin paginación para volver. El borrado ya tenía este caso; este bloque agrega dos caminos.",
+      "sugerencia": "Junto a los otros efectos: useEffect(() => { if (!list.loading && page > 1 && list.data && !list.data.items.length) setPage(page - 1); }, [list.loading, list.data, page]). Cubre también el borrado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1184,
+      "detalle": "Desvío de S5, documentado en 03-construccion.md: la carpeta con sufijo no se crea al crear la operación sino al primer uso, así que no aparece al recorrer las carpetas (browseFolder) hasta que se abre, recibe un insumo o se entrega. Los criterios C8 y C9 se cumplen.",
+      "sugerencia": "Sin cambio de código. El director lo lleva a los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1229,
+      "detalle": "PATCH jobs/:id con un archived que no es booleano (por ejemplo \"true\") y sin otros campos responde 200 sin hacer nada.",
+      "sugerencia": "Tras requireRole: if (patch.archived !== undefined && typeof patch.archived !== \"boolean\") throw new HttpError(400, ...) con un texto del núcleo, o dejarlo así si no hay un texto canónico."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/lista-operaciones.ts",
+      "linea": 7,
+      "detalle": "El rótulo «Sin dato» queda con dos fuentes (FA-55): esta constante y el literal de components/review/field-row.tsx:41.",
+      "sugerencia": "Exportar SIN_DATO y usarlo en field-row.tsx solo si ese archivo entra en §4; si no, dejarlo anotado."
+    }
+  ]
+}

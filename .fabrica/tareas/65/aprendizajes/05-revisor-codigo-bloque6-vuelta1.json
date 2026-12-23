@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T18:06:30Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una regla de carpeta libre que mira el almacenamiento falla si al renombrar no se crea la carpeta nueva",
+      "causa_raiz": "La carpeta ocupada se detecta por su existencia, pero solo createJob la crea; updateJob la deja sin reservar",
+      "firma": "api/reserva-de-carpeta-sin-crear",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1241 }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: renombrar J1 a X, crear J2 X y esperar folderSuffix en J2",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

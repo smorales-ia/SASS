@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T18:07:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Severidad · Tanda · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Quitar un ítem de una lista paginada puede dejar una página vacía que se muestra como historial vacío",
+      "firma": "ui/pagina-vacia-tras-quitar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 68, "extracto": "setPage(1) solo al cambiar filtros; toggleArchive recarga la misma página sin ajustar page al total nuevo" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Función pura en lib/ que devuelva la página válida según total y PAGE_SIZE, con su prueba",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

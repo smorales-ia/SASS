@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 310,
+      "detalle": "A 1280 px la columna de acciones queda fuera de la vista y hay que mover la tabla de lado. El ancho útil es de unos 944 px (1280 menos 256 de la barra lateral y 80 de margen). Las celdas no cortan línea y la tabla muestra ahí Identificador, Comprador, Mutuaria, Proyecto, Estado, Actualizada, Por confirmar y Acciones, ahora con el botón de texto «Archivar». Con valores cortos suman cerca de 1.060 px y con valores largos más de 1.200. En 2xl se suman Tipo y Creada, con el mismo problema. Calculado desde el código, sin foto.",
+      "sugerencia": "Sin quitar las cinco columnas de la spec: pasar Actualizada y Por confirmar, y Tipo y Creada, bajo el comprador como segunda línea, o mostrarlas solo donde caben. Si aún no alcanza, permitir que Mutuaria y Proyecto corten en dos líneas (whitespace-normal). Comprobar a 1280 con una operación «Por revisar» y nombres largos."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 450,
+      "detalle": "Toques bajo 44 px a 375 px en los controles nuevos: «Archivar» y «Recuperar» miden 28 px (size=\"sm\"), los selectores «Mutuaria», «Proyecto» y «Mostrar» 32 px (líneas 207, 225 y 243) y «Reintentar» del aviso 28 px (línea 256). En los bloques 1, 3 y 4 de esta tanda lo nuevo quedó en 44 px.",
+      "sugerencia": "Botones con h-11 sm:h-7; selectores con data-[size=default]:h-11 sm:data-[size=default]:h-8. Agregar flex-wrap al contenedor de RowActions (línea 431) para que la fila de acciones no se salga a 375 px al crecer."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/inicio/page.tsx",
+      "linea": 140,
+      "detalle": "A 375 px el comprador de cada operación reciente usa truncate en unos 250 px. Con segundo comprador («{comprador} y {segundo comprador}», C21) el «…» esconde el segundo nombre, que es el dato que este bloque agrega. Calculado desde el código, sin foto.",
+      "sugerencia": "Cambiar «block truncate» por «block break-words», como en las tarjetas de la lista."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 147,
+      "detalle": "El texto que dice qué busca el campo solo está en el placeholder (la etiqueta es sr-only) y se corta: a 375 px se ven unos 32 de sus 71 caracteres y a 1280 px el campo queda en unos 208 px junto a la rejilla de 720 px, con unos 24. No se llega a leer RUT, rol ni fojas, que es lo nuevo.",
+      "sugerencia": "Dar al buscador una fila propia (quitar lg:flex-row) y mostrar el texto completo como etiqueta visible o ayuda bajo el campo, con un placeholder corto («Buscar»). Mantener el literal de C18 en la etiqueta."
+    }
+  ]
+}
