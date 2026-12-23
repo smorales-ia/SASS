@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 7/9 «crear desde insumos y en lote»",
+    "desde": "2026-12-23T18:55:44.623Z",
+    "ultima": "2026-12-23T18:55:44.623Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -463,6 +467,12 @@
       "resultado": "bloque 7/9 «crear desde insumos y en lote»: empieza",
       "fecha": "2026-12-23T18:55:37.929Z",
       "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 7/9 «crear desde insumos y en lote»",
+      "fecha": "2026-12-23T18:55:44.623Z",
+      "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
     }
   ],
   "tanda": {
@@ -658,7 +668,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "08e6ec75e8091af13bd1c76a2ee9b610d79bf8b4",
         "archivos": [
           "capabase_core/README.md",
           "capabase_core/docs/CONTRATO-UI.md",
