@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capausuario_nicho_juridico/lib/segundo-comprador.test.ts:313 — cambiar `let abiertas` por `const abiertas` (solo se le hace push/pop, nunca se reasigna); no tocar ninguna comprobación del caso «C9 · la plantilla no deja párrafos vacíos sin segundo comprador» — verifica: `pnpm --filter capausuario_nicho_juridico lint` sin errores (los avisos no-unused-vars de las líneas 292-293 no fallan) y `pnpm --filter capausuario_nicho_juridico build` termina en 0; después el gate completo en verde y los 4 revisores sobre el sha nuevo (en la vuelta 1 no corrieron: revisión omitida por gate rojo)"
+  ],
+  "descartes": []
+}
