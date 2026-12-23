@@ -27,3 +27,4 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Capa estructural de todo SaaS: diseño, plan por tandas, requisitos, prompts de v0 y APIs de pago (ADR-034) | [capa_estructura_sass/](../../capa_estructura_sass/README.md) |
 | Plan de cierre del producto: tandas 1 a 5, última etapa del responsable y lo que queda fuera (ADR-050) | [06-plan-cierre-tandas.md](../../capa_estructura_sass/06-plan-cierre-tandas.md) |
 | Privacidad (Ley 21.719): datos, retención, exportar, baja, bitácora | [capabase_core/docs/PRIVACIDAD.md](../../capabase_core/docs/PRIVACIDAD.md) |
+| Investigación comercial del nicho jurídico: nichos, fuentes de prospección, competencia y planes, estrategia de venta y plan de acción (11-12-2026) | `docs/investigacion/` (archivos fechados; los precios son propuesta hasta que el responsable los fije en la consola de planes) |
