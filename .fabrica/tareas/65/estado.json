@@ -2,8 +2,8 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -235,6 +235,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-23T15:35:13.127Z",
       "sesion": "cse_012gisQNnHNkr5TtL69id3Gv"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-23T15:36:17.400Z",
+      "sesion": "cse_012gisQNnHNkr5TtL69id3Gv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/9 «validaciones cruzadas»: empieza",
+      "fecha": "2026-12-23T15:36:17.418Z",
+      "sesion": "cse_012gisQNnHNkr5TtL69id3Gv"
     }
   ],
   "tanda": {
@@ -253,7 +265,7 @@
       "RF-23",
       "INT-1"
     ],
-    "bloque_actual": 3,
+    "bloque_actual": 4,
     "bloques": [
       {
         "k": 1,
@@ -333,8 +345,8 @@
           "RF-63"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -365,12 +377,31 @@
           "RF-64"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/engine/cross-check.ts",
+          "capabase_core/src/engine/data.ts",
+          "capabase_core/src/server.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-cruces.ts",
+          "capabase_core/test/cruces.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+          "capausuario_nicho_juridico/components/review/cross-checks.tsx",
+          "capausuario_nicho_juridico/lib/cruces.test.ts",
+          "capausuario_nicho_juridico/lib/cruces.ts",
+          "capausuario_nicho_juridico/lib/pack-cruces.test.ts",
+          "capausuario_nicho_juridico/lib/pack.ts"
+        ]
       },
       {
         "k": 5,

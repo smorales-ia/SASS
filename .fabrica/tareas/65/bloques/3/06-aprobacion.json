@@ -1,0 +1,30 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "bloque": "3/9",
+  "pendientes": [],
+  "descartes": [],
+  "deuda_baja": [
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1278 — el recálculo de readStatus en setFileType (leido <-> no_se_lee) no tiene caso en capabase_core/test/: el constructor no puede agregarlo (insumos.test.ts bajo candado, CE1). Para el probador del bloque de integración (INT-1): en insumos.test.ts, tipo con extract:false sobre un archivo leido da no_se_lee, volver a un tipo que se lee da leido, ilegible no cambia.",
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1460 — si se detiene la lectura y se corrige un tipo mientras readAll sigue, el update reemplaza el archivo por la copia anterior y pierde documentType/documentTypeManual/readStatus; ventana angosta.",
+    "[rev-codigo] capabase_core/src/readers/index.ts:33 — revisarApertura repite la carga de mammoth y exceljs en vez de llamar readDocx/readXlsx.",
+    "[rev-codigo] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:451 — el literal canónico «Algo no salió bien. Inténtalo de nuevo.» repetido; errorMessage(null) de lib/format.ts:4 da el mismo texto.",
+    "[rev-ui] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:425 — desde sm el disparador mide unos 34 px y no 28 (manda el py-2 de la primitiva); agregar py-1.",
+    "[rev-ui] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:185 — muted-foreground sobre warning-soft cerca de 4,3:1 en el aviso de páginas sin leer.",
+    "[rev-ux] capabase_core/src/engine/capabase.ts:1282 — al pasar un archivo de «Se adjunta, no se lee» a un tipo que se lee, sus datos entran solo con «Volver a leer los datos» y la pantalla no lo dice.",
+    "[rev-ux] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:52 — sin aviso de lectura terminada cuando no pasa sola a la revisión.",
+    "[rev-ux] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:193 — el literal de C21 no dice «quita la anterior»; cambiarlo es cambiar la spec (lo decide el responsable).",
+    "[rev-ux] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:421 — el selector deshabilitado en vuelo pierde el foco de teclado y el role=status se monta con su texto.",
+    "[rev-seguridad] capabase_core/src/readers/index.ts:33 — revisarApertura parsea PDF/Office no confiables dentro de la petición, sin tope de tamaño descomprimido ni tiempo máximo (aceptado en §6 de la spec; tarea del núcleo aparte).",
+    "[rev-seguridad] capabase_core/src/api/handler.ts:599 — body() sin tope en la ruta nueva, igual que las demás rutas JSON con sesión (resto conocido de RO-110).",
+    "[rev-seguridad] .gitleaksignore:8 — excepción de la fase specs (commit 871792e), ya descartada en los bloques 1 y 2; queda para el revisor de riesgo y el PR."
+  ],
+  "verificado": [
+    "04-gate.json ok: true en sha eee88cc, el último commit de código: `git diff --stat eee88cc..HEAD -- . ':(exclude).fabrica'` vacío (después solo van los commits del gate y de la revisión)",
+    "Los cuatro pendientes de la vuelta 1 están en el diff c569cb7..eee88cc: DialogContent con `max-h-[90svh] overflow-y-auto`; `min-h-11`/`h-11` en el disparador, el SelectItem, «Pedir los que faltan» y los dos botones del pie; `whitespace-normal text-left … line-clamp-none` en el SelectTrigger sin tocar la primitiva; setFileType recalcula readStatus en el mismo patchJob",
+    "Desvío del constructor en el disparador (`data-[size=sm]:h-auto min-h-11 sm:min-h-7` en vez de `h-11` fijo) aceptado: cumple el alto de 44 px a 375 px y deja crecer el valor en dos líneas, que es lo que pedía el pendiente 4",
+    "setFileType: `no_se_lee` solo nace de un `leido` (capabase.ts:1281 y :1406), así que al volver a `leido` el texto en caché existe; C5 no cambia (el archivo corregido sigue `pendiente`)",
+    "C1–C12 y C13–C19, C27 en la suite verde del gate (núcleo 1029, estructura 289, genérico 14, jurídico 74); C20–C24 y C26 como en la vuelta 1 (el delta solo agrega clases); C25: las clases nuevas son del tema y de alto, sin anchos fijos ni colores fuera del tema",
+    "Los cuatro revisores corrieron en esta vuelta (capturas 05-revisor-*-bloque3-vuelta2.json) y aprobaron; ningún alta ni media abierta"
+  ]
+}
