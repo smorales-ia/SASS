@@ -22,6 +22,7 @@ import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
 import { errorMessage } from "@/lib/format";
+import { ordenarPorNivel } from "@/lib/nivel-lectura";
 import { useJob } from "@/lib/use-job";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -104,7 +105,11 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const values = currentValues(job);
-  const activeFields = fields.filter((f) => isFieldActive(f, values));
+  // Primero los datos de nivel más bajo (RF-65): así salen los grupos, sus datos y «Siguiente pendiente»
+  const activeFields = ordenarPorNivel(
+    fields.filter((f) => isFieldActive(f, values)),
+    job,
+  );
   const pendingKeys = activeFields.filter((f) => job.fields[f.key]?.requiresConfirmation && !job.fields[f.key]?.confirmed).map((f) => f.key);
   const errorIssues = job.issues.filter((i) => i.level === "error");
   const warningIssues = job.issues.filter((i) => i.level !== "error");
@@ -213,6 +218,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
       fileId={viewerFile}
       onFileChange={setViewerFile}
       quote={activeState?.sourceFileId === viewerFile ? activeState?.quote : undefined}
+      page={activeState?.sourceFileId === viewerFile ? activeState?.page : undefined}
       fieldLabel={activeLabel}
       className="h-full"
     />

@@ -66,6 +66,9 @@ export interface FieldChange {
   note?: string;
 }
 
+/** Nivel de un dato leído, calculado con reglas fijas (RF-65): cita literal, formato válido y acuerdo entre documentos */
+export type ReadingLevel = "alto" | "medio" | "bajo";
+
 export interface FieldState {
   value: FieldValue;
   origin: FieldOrigin;
@@ -75,6 +78,10 @@ export interface FieldState {
   sourceName?: string;
   /** Texto del documento de donde salió el dato */
   quote?: string;
+  /** Página de la cita en su documento (marca `[Página N]`; una imagen es la 1). Solo en un dato leído (RF-65) */
+  page?: number;
+  /** Nivel del dato leído (RF-65); «bajo» pide confirmación. Un registro anterior no lo trae */
+  level?: ReadingLevel;
   requiresConfirmation: boolean;
   confirmed: boolean;
   confirmedBy?: string;

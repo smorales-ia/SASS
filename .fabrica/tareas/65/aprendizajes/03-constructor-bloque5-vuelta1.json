@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T16:55:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/4/03-construccion.md", "seccion": "Notas (FA-128) · umbral 0,5 de readOne", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "seccion": "sameValue exportado", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields · sameValue local del cotejo", "util": "si" },
+      { "ruta": "capabase_core/src/readers/index.ts", "seccion": "readPdf · marcas [Página N]", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de escribir una igualdad por tipo, buscar si ya está exportada (RF-64 la tenía en cross-check.ts) y reexportarla desde el módulo nuevo; e importar con alias cuando el archivo destino ya tiene una función local con el mismo nombre y otra firma",
+      "firma": "codigo/reexportar-antes-de-duplicar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/provenance.ts", "comando": "rg -n 'export \\{ sameValue \\}' capabase_core/src/engine/provenance.ts", "extracto": "export { sameValue } from \"./cross-check\";" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "comando": "rg -n 'sameValue as sameReadValue|^function sameValue' capabase_core/src/engine/capabase.ts", "extracto": "105: import { …, sameValue as sameReadValue, … } · function sameValue(def, expectedRaw, found) del cotejo" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'export function sameValue' capabase_core/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una causa nueva de confirmación se suma dentro de la condición que ya excluye los orígenes user y catalog: un dato corregido conserva su level del registro anterior al releer, y sin esa guarda volvería a pedir confirmación",
+      "firma": "datos/confirmacion-solo-para-lo-leido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-51"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "comando": "rg -n 'st.level === \"bajo\"' capabase_core/src/engine/capabase.ts", "extracto": "1650: const dudoso = st.origin !== \"user\" && st.origin !== \"catalog\" && (st.confidence < 0.7 || st.level === \"bajo\");" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/origen-confianza.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

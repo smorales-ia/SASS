@@ -11,8 +11,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { ToneBadge } from "@/components/app/status-badge";
 import { formatDateTime } from "@/lib/format";
 import { isDoubtful, rutProblem, shownValue, type PackField } from "@/lib/field-values";
+import { TEXTOS_NIVEL, TONO_NIVEL, nivelDe } from "@/lib/nivel-lectura";
 import { cn } from "@/lib/utils";
 
 export interface FieldRowProps {
@@ -86,6 +88,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
   const rutError = rutProblem(field, draft);
   const doubtful = isDoubtful(state);
   const history = state?.history ?? [];
+  const level = nivelDe(state);
   const invalid = errors.length > 0 || !!rutError || (field.required && !draft.trim() && !!state);
 
   const control = (() => {
@@ -181,6 +184,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
               <Gavel aria-hidden /> Criterio profesional
             </Badge>
           ) : null}
+          {level ? <ToneBadge tone={TONO_NIVEL[level]}>{TEXTOS_NIVEL[level]}</ToneBadge> : null}
           <OriginBadge state={state} onShowSource={onShowSource} />
         </div>
       </div>

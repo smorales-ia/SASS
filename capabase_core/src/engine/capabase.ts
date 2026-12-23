@@ -54,7 +54,7 @@ import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
 import { type LlmGateway, gatewayFromEnv, parseJsonLoose } from "../ai/gateway";
 import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
 import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
-import { isSupported, readDocument, revisarApertura } from "../readers";
+import { extensionOf, isSupported, readDocument, revisarApertura } from "../readers";
 import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
@@ -102,6 +102,7 @@ import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from ".
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { crossCheck, sameReadings } from "./cross-check";
+import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
 import { displayValue, isFieldActive, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 
@@ -1626,7 +1627,9 @@ export class Capabase {
         // Verificación anti-invención: la cita debe existir en el documento
         let conf = Math.max(0, Math.min(1, Number(a?.confidence ?? 0.5)));
         if (v && a?.quote && src && !normalizeText(src.text).includes(normalizeText(a.quote).slice(0, 40))) conf = Math.min(conf, 0.5);
-        state = { ...state, value: v, origin: "ai", confidence: v ? conf : 0, sourceFileId: src?.fileId, sourceName: src?.name ?? a?.source ?? undefined, quote: a?.quote ?? undefined, note: a?.note ?? undefined };
+        // Un dato leído de una imagen (o de un escaneado) no está entre los documentos con texto: su archivo se busca por nombre (RF-65)
+        const fileId = src?.fileId ?? (a?.source ? job.files.find((x) => x.name === a.source)?.id : undefined);
+        state = { ...state, value: v, origin: "ai", confidence: v ? conf : 0, sourceFileId: fileId, sourceName: src?.name ?? a?.source ?? undefined, quote: a?.quote ?? undefined, note: a?.note ?? undefined };
       } else {
         const found = findField(f, docs);
         if (found) state = { ...state, value: found.value, origin: "heuristic", confidence: found.confidence, sourceFileId: found.fileId, sourceName: found.fileName, quote: found.quote };
@@ -1636,17 +1639,39 @@ export class Capabase {
       const p = prev[f.key];
       if (p && p.origin === "user") state = { ...p };
       if (aiNote && state.origin !== "user" && state.origin !== "catalog") state.note = state.note ?? aiNote;
+      if ((state.origin === "ai" || state.origin === "heuristic") && state.value !== null) this.provenance(f, state, docs, job.files);
       result[f.key] = state;
     }
     const values = Object.fromEntries(Object.entries(result).map(([k, v]) => [k, v.value]));
     for (const f of fields) {
       const st = result[f.key];
       const active = isFieldActive(f, values);
-      st.requiresConfirmation = active && (!!f.humanReview || (st.origin !== "user" && st.origin !== "catalog" && st.confidence < 0.7) || (!!f.required && !st.value));
+      // Un dato leído de nivel bajo pide confirmación aunque su confianza sea 0,7 o más (RF-65 · P2)
+      const dudoso = st.origin !== "user" && st.origin !== "catalog" && (st.confidence < 0.7 || st.level === "bajo");
+      st.requiresConfirmation = active && (!!f.humanReview || dudoso || (!!f.required && !st.value));
       const p = prev[f.key];
       st.confirmed = st.origin === "user" ? !!p?.confirmed : !!(p?.confirmed && p.value === st.value);
     }
     return { fields: result, classification };
+  }
+
+  /**
+   * Página y nivel de un dato leído (RF-65), con reglas fijas y sin IA. Cita literal: la cita está en el texto de su
+   * documento. Formato válido: `validFormat`. Acuerdo: ningún otro documento da, con el lector local, otro valor (las
+   * lecturas débiles, confianza < 0,5, no cuentan: igual que en los cruces de RF-64). Una imagen es su página 1.
+   */
+  private provenance(f: FieldDef, st: FieldState, docs: SourceDoc[], files: StoredFile[]) {
+    const doc = st.sourceFileId ? docs.find((d) => d.fileId === st.sourceFileId) : undefined;
+    const file = st.sourceFileId ? files.find((x) => x.id === st.sourceFileId) : undefined;
+    const imagen = !doc && !!file && ["png", "jpg", "jpeg", "webp"].includes(extensionOf(file.name));
+    const page = doc ? pageOf(doc.text, st.quote) : imagen ? 1 : undefined;
+    if (page !== undefined) st.page = page;
+    const agreement = docs.every((d) => {
+      if (d.fileId === st.sourceFileId) return true;
+      const r = findField(f, [d]);
+      return !r?.value || r.confidence < 0.5 || sameReadValue(f, r.value, st.value!);
+    });
+    st.level = readingLevel({ literal: !!doc && quoteInText(doc.text, st.quote), validFormat: validFormat(f, st.value), agreement });
   }
 
   /** Correcciones y confirmaciones de la revisión humana (cada cambio queda versionado) */

@@ -100,6 +100,11 @@ borrador → documentos_cargados → extrayendo → pendiente_revision → gener
    activo (`isFieldActive(field, valores)`) mostrar `job.fields[clave]`:
    `value` · `origin` (ai, heuristic, catalog, user, default) · `confidence` · `sourceName` + `quote` (de dónde salió) ·
    `requiresConfirmation` / `confirmed` · `note` · `history`. Los `humanReview` siempre piden confirmación explícita.
+   Un dato leído (origen `ai` o `heuristic`, con valor) trae además (RF-65) `sourceFileId`, `page` (la página de la cita,
+   de la marca `[Página N]` del PDF; una imagen es la 1; sin página en Word, planillas o texto) y `level` (`alto`,
+   `medio` o `bajo`: cuántas de tres reglas cumple, cita literal en el texto, formato válido y acuerdo entre documentos).
+   Un `level` «bajo» deja el dato activo con `requiresConfirmation: true` aunque su `confidence` sea 0,7 o más. Se
+   calculan al leer; un registro anterior no los trae y abre igual. Conviene mostrar primero los de nivel bajo.
    Guardar con `reviewFields`; avisos en `job.issues` (`error` bloquea, `warning` informa).
    Si el pack declara `crossCheck` (RF-64), `job.crossChecks[]` trae cada dato que los documentos no dicen igual
    (`field`, `values[]` con `value`, `fileId`, `fileName` y `quote` por documento; `chosen` cuando alguien eligió):
