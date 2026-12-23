@@ -5,7 +5,7 @@
  */
 import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("next/navigation", () => ({
@@ -75,6 +75,8 @@ describe("RF-54 · formulario de contacto", () => {
     await u.click(screen.getByRole("button", { name: "Enviar" }));
     for (const t of ["Escribe tu nombre.", "Escribe tu correo.", "Escribe el nombre de tu empresa.", "Escribe tu mensaje."]) expect(screen.getByText(t)).toBeTruthy();
     expect(onEnviar).not.toHaveBeenCalled();
+    // el foco pasa al primer error en el cuadro siguiente: sin esperarlo, puede quitarle letras al correo que se escribe
+    await waitFor(() => expect(document.activeElement).toBe(campo("Nombre")));
 
     await u.type(campo("Correo"), "persona@");
     await u.click(screen.getByRole("button", { name: "Enviar" }));
