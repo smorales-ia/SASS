@@ -2,7 +2,7 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -564,6 +564,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2026-12-23T03:11:12.623Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "FALLA",
+      "fecha": "2026-12-23T03:33:03.296Z",
       "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
     }
   ],
