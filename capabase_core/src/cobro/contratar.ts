@@ -2,11 +2,14 @@
  * Contratar un plan: `POST account/subscribe { planId }` (Spec RF-20 · RF-19 · RF-06 · RF-13 · respuestas RF-19 · P5,
  * RF-20 · P1–P3, RF-21 · P4). Las comprobaciones van en un orden fijo y ninguna deja efectos si falla: rol admin (el motor,
  * antes de llamar aquí) → correo confirmado → plan → datos de facturación → plan ya contratado → miembros → proveedor y
- * aviso. Con la cuenta en prueba o suspendida se contrata (sin la regla de solo lectura).
+ * aviso. Con la cuenta en prueba o suspendida se contrata (sin la regla de solo lectura). Con la cuenta `activa` o
+ * `pago_pendiente` no se contrata (409), salvo que la pasarela ya haya cancelado la suscripción pagada: en `pago_pendiente`
+ * se contrata de inmediato y en `activa` desde `periodoFin`, con un 409 antes que dice desde qué día (#65 RF-23).
  *
  * El proveedor es el del plan (`app.cobro.proveedorPara`: sin precio, `manual`) y la respuesta es lo que da su `iniciar`,
- * sin el id de la suscripción de la pasarela. Con un proveedor que sabe anular, antes de `iniciar` se anulan las
- * suscripciones anteriores que quedarían vivas (#63 RF-21). Solo después de que `iniciar` responde se anota el intento
+ * sin el id de la suscripción de la pasarela. Si el proveedor elegido (`app.cobro.proveedor`) sabe anular, antes de
+ * `iniciar` se anulan con él las suscripciones anteriores que quedarían vivas (#63 RF-21), también cuando el plan va por
+ * `manual` (#65 RF-21). Solo después de que `iniciar` responde se anota el intento
  * (si la pasarela dio su id) y el plan pedido queda como `planProximo` (pasa a `planId` cuando se confirma el pago, en
  * `cobro/aplicar.ts`); con `manual`, además, se avisa a los operadores activos (`operador_pago_manual`): cada pedido
  * avisa, y un correo caído no cambia la respuesta.
@@ -17,10 +20,11 @@ import { exigirPerfilCompleto } from "../cuentas/facturacion";
 import { enlaceApp } from "../plataforma/acciones";
 import { exigirMiembrosParaPlan } from "../plataforma/limites";
 import { planPorId } from "../plataforma/planes";
-import type { Suscripciones } from "../plataforma/suscripciones";
+import { canceladaEnPasarela, puedeVolverAContratar, type Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Org, Plan, Session, Suscripcion } from "../types";
 import { HttpError, newId } from "../util/misc";
+import { canceladaHasta } from "./cambios";
 import { precioConIva } from "./iva";
 import { PROVEEDOR_CAIDO } from "./morosidad";
 import type { InicioCobro, ProveedorCobro } from "./proveedor";
@@ -30,6 +34,8 @@ export interface DepsContratar {
   suscripciones: Pick<Suscripciones, "deEmpresa" | "fijarPlanProximo" | "anotarIntento" | "marcarAnulado">;
   avisos: Pick<Avisos, "emitir">;
   proveedorPara: (plan: Plan) => ProveedorCobro;
+  /** El proveedor de cobro elegido (`app.cobro.proveedor`): con él se anulan las suscripciones anteriores (#65 RF-21) */
+  proveedorElegido: ProveedorCobro;
 }
 
 /** El rol de quien llama ya lo comprobó el motor (`requireRole(s, "admin")`) */
@@ -42,14 +48,20 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   // un plan oculto solo se puede pedir si ya es el de la cuenta (respuesta RF-20 · P3)
   if (!plan || (!plan.visible && plan.id !== sus.planId)) throw new HttpError(400, "El plan no existe");
   await exigirPerfilCompleto(deps.store, orgId);
-  if (sus.estado === "activa" || sus.estado === "pago_pendiente") throw new HttpError(409, "Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar plan.");
+  if ((sus.estado === "activa" || sus.estado === "pago_pendiente") && !puedeVolverAContratar(sus, new Date())) {
+    // la pasarela canceló la pagada de una cuenta `activa`: se espera hasta `periodoFin` para no cobrar dos veces (#65 RF-23)
+    if (sus.estado === "activa" && canceladaEnPasarela(sus)) throw new HttpError(409, canceladaHasta(sus.periodoFin));
+    throw new HttpError(409, "Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar plan.");
+  }
   await exigirMiembrosParaPlan(deps.store, orgId, plan);
 
   const org = await deps.store.collection<Org>("orgs").get(orgId);
   if (!org) throw new HttpError(404, "La organización no existe");
   const proveedor = deps.proveedorPara(plan);
-  const anular = proveedor.anular?.bind(proveedor);
-  if (anular) await anularAnteriores(deps, sus, proveedor.id, anular);
+  // se anula con la pasarela elegida, aunque el plan vaya por `manual`: su enlace sin pagar no queda vivo (#65 RF-21)
+  const elegido = deps.proveedorElegido;
+  const anular = elegido.anular?.bind(elegido);
+  if (anular) await anularAnteriores(deps, sus, elegido.id, anular);
   const inicio = await proveedor.iniciar(org, plan);
   if (inicio.tipo === "redirigir" && inicio.idExterno) {
     // el monto del intento es el total con IVA, el mismo que el adaptador pidió a la pasarela (RF-57)
@@ -70,8 +82,8 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
 }
 
 /**
- * Anula en la pasarela, antes de crear otra suscripción (#63 RF-21 · respuesta RF-21 · P1): cada intento sin pagar de este
- * proveedor (sin `anulado` ni `pagado`, y que no es la suscripción pagada) y, con la cuenta `suspendida (impago)`, la
+ * Anula en la pasarela elegida, antes de crear otra suscripción con cualquier plan (#63 RF-21 · respuesta RF-21 · P1 ·
+ * #65 RF-21): cada intento sin pagar de este proveedor (sin `anulado` ni `pagado`, y que no es la suscripción pagada) y, con la cuenta `suspendida (impago)`, la
  * suscripción pagada de este proveedor (aunque no tenga intento anotado). Cada anulación queda marcada al cumplirse; si
  * una falla, 502 de proveedor caído y no se crea la nueva.
  */

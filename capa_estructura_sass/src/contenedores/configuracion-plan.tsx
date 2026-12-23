@@ -130,8 +130,9 @@ function PlanAdmin({
     texto: "",
   });
 
-  // Con la cuenta en curso, cualquier plan se cambia; en prueba o suspendida se contrata (ninguno es «Tu plan»).
-  const enCurso = cuenta.estado === "activa" || cuenta.estado === "pago_pendiente";
+  // Con la cuenta en curso, cualquier plan se cambia; en prueba o suspendida se contrata (ninguno es «Tu plan»). Si el
+  // servidor dice que se puede volver a contratar (la pasarela canceló la suscripción pagada), también se contrata.
+  const enCurso = (cuenta.estado === "activa" || cuenta.estado === "pago_pendiente") && !cuenta.volverAContratar;
   // Sin leer aún el perfil (o si falló la lectura) se deja seguir: el núcleo igual responde 400 si faltan datos.
   const completo = perfil.estado.tipo === "listo" ? perfilCompleto(perfil.estado.datos) : true;
 

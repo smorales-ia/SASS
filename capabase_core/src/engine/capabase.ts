@@ -770,7 +770,7 @@ export class Capabase {
   /** `POST account/subscribe` (`cobro/contratar.ts`): solo un admin contrata */
   async subscribe(s: Session, input: { planId?: unknown }): Promise<InicioCobro> {
     this.requireRole(s, "admin");
-    return contratar({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, proveedorPara: (plan) => this.cobro.proveedorPara(plan) }, s, input);
+    return contratar({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, proveedorPara: (plan) => this.cobro.proveedorPara(plan), proveedorElegido: this.cobro.proveedor }, s, input);
   }
 
   /** Lo que usan cambiar, cancelar y reanudar el plan (`cobro/cambios.ts`) */

@@ -10,7 +10,9 @@
  *   `plataforma/limites.ts`) → plan a convenir con una pasarela → proveedor → `planProximo` (rige desde el próximo período:
  *   pasa a `planId` cuando se confirma el pago, en `cobro/aplicar.ts`; sin prorrateo).
  * - `cancel`: estado → ya cancelado → proveedor → `cancelarAlFinal`; el acceso sigue hasta `periodoFin`.
- * - `resume`: cancelación pendiente que aún no vence → proveedor → sin `cancelarAlFinal`.
+ * - `resume`: suscripción pagada que la pasarela ya canceló (409 sin llamar al proveedor; en `activa` antes de `periodoFin`
+ *   dice desde qué día se puede contratar, si no, que vuelvas a contratar; #65 RF-23) → cancelación pendiente que aún no
+ *   vence → proveedor → sin `cancelarAlFinal`.
  *
  * Primero el proveedor y después el cambio local: si el proveedor falla, el error sale como 500 genérico del handler y la
  * suscripción queda igual. El proveedor es el de la suscripción (`manual` si falta, sin llamadas externas); si su pasarela
@@ -21,9 +23,10 @@ import type { Avisos } from "../avisos/avisos";
 import { PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { exigirMiembrosParaPlan } from "../plataforma/limites";
 import { planPorId } from "../plataforma/planes";
-import type { Suscripciones } from "../plataforma/suscripciones";
+import { canceladaEnPasarela, type Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Org, Session, Suscripcion } from "../types";
+import { formatDateLong, santiagoDay } from "../util/chile";
 import { HttpError } from "../util/misc";
 import type { ProveedorCobro } from "./proveedor";
 
@@ -33,6 +36,13 @@ const CANCELACION_PENDIENTE = "Tu plan tiene una cancelación pendiente. Reanúd
 const YA_CANCELADO = "Tu plan ya tiene una cancelación pendiente";
 const SIN_CANCELACION = "Tu plan no tiene una cancelación pendiente";
 const PLAN_A_CONVENIR = "Este plan es a convenir. Escríbenos para coordinar el cambio.";
+/** Los dos 409 de una suscripción que la pasarela ya canceló (#65 RF-23 · S1): viven solo aquí */
+const CANCELADA_EN_PASARELA = "Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar.";
+const VOLVER_A_CONTRATAR = `${CANCELADA_EN_PASARELA} Vuelve a contratar un plan.`;
+/** 409 de `activa` antes de `periodoFin`: desde qué día (Santiago, «10 de enero de 2027») se puede contratar (S4) */
+export function canceladaHasta(periodoFin: string): string {
+  return `${CANCELADA_EN_PASARELA} Podrás contratar un plan desde el ${formatDateLong(santiagoDay(periodoFin))}.`;
+}
 /** `{motivo}` del `cuenta_suspendida` al cerrar una cancelación (respuesta RF-24 · P4) */
 const MOTIVO_CANCELACION = "plan cancelado";
 
@@ -67,6 +77,11 @@ function reglaCancelar(x: Suscripcion): void {
   if (x.cancelarAlFinal) throw new HttpError(409, YA_CANCELADO);
 }
 const reglaReanudar = (ahora: Date) => (x: Suscripcion) => {
+  // la pasarela ya canceló la pagada: no se reanuda; en `activa` antes del fin del período dice desde cuándo contratar (#65 RF-23)
+  if (canceladaEnPasarela(x)) {
+    const espera = x.estado === "activa" && ahora.getTime() < Date.parse(x.periodoFin);
+    throw new HttpError(409, espera ? canceladaHasta(x.periodoFin) : VOLVER_A_CONTRATAR);
+  }
   if (!x.cancelarAlFinal || ahora.getTime() >= Date.parse(x.periodoFin)) throw new HttpError(409, SIN_CANCELACION);
 };
 
@@ -111,8 +126,7 @@ export async function reanudarPlan(deps: DepsCambios, s: Session, ahora: Date = 
  * `false` si la cuenta ya no estaba para cerrar.
  */
 export async function cerrarCancelacionVencida(deps: DepsCierre, org: Org, sus: Suscripcion, ahora: Date): Promise<boolean> {
-  const yaCancelada = !!sus.suscripcionExterna && sus.suscripcionExternaCancelada === sus.suscripcionExterna;
-  const proveedor = yaCancelada ? null : proveedorDe(deps.cobro, sus);
+  const proveedor = canceladaEnPasarela(sus) ? null : proveedorDe(deps.cobro, sus);
   if (proveedor?.cerrarCancelacion) await proveedor.cerrarCancelacion(sus);
   const cerrada = await deps.suscripciones.cerrarCancelacion(org.id, ahora);
   if (!cerrada) return false;

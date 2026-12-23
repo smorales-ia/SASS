@@ -2,7 +2,7 @@
  * `GET account` (Spec RF-11): el estado de la cuenta de la empresa de la sesión, para cualquier rol. Entrega el estado
  * (y su motivo si está suspendida), el plan, el período, los días de prueba restantes, el uso del mes y de miembros
  * (contados como RF-12, `plataforma/limites.ts`), los límites del plan, la cancelación pendiente y el plan próximo
- * (RF-24 · respuesta RF-24 · P5) y las franjas que la interfaz muestra (la de cuota desde el 80 %, RF-40; con una
+ * (RF-24 · respuesta RF-24 · P5), si puede volver a contratar tras la cancelación de la pasarela (#65 RF-23) y las franjas que la interfaz muestra (la de cuota desde el 80 %, RF-40; con una
  * sesión de soporte, además la franja `soporte` de RF-17, `plataforma/soporte.ts`). Solo lee:
  * no cambia el estado de la suscripción (una prueba vencida sigue en prueba con 0 días hasta que otra tarea la cierre).
  */
@@ -13,7 +13,7 @@ import { miembrosDe, trabajosDelMes } from "./limites";
 import { planPorId } from "./planes";
 import { CUENTA_SUSPENDIDA } from "./solo-lectura";
 import { franjaSoporte } from "./soporte";
-import type { Suscripciones } from "./suscripciones";
+import { puedeVolverAContratar, type Suscripciones } from "./suscripciones";
 
 const DIA_MS = 86_400_000;
 const PANTALLA_PLAN = "/configuracion/plan";
@@ -42,6 +42,8 @@ export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user"
   const proximo = sus.planProximo ? await planPorId(deps.store, sus.planProximo) : undefined;
   if (proximo) cuenta.planProximo = proximo;
   if (sus.estado === "suspendida" && sus.suspendidaPor) cuenta.motivoSuspension = sus.suspendidaPor;
+  // la misma regla con que `subscribe` deja volver a contratar tras la cancelación de la pasarela (#65 RF-23)
+  if (puedeVolverAContratar(sus, new Date())) cuenta.volverAContratar = true;
   if (sus.estado === "prueba") cuenta.pruebaDiasRestantes = Math.max(0, Math.ceil((Date.parse(sus.pruebaHasta) - Date.now()) / DIA_MS));
 
   const franjas: Franja[] = [];

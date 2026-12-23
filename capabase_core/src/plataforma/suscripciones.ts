@@ -38,6 +38,24 @@ export function cancelacionVencida(x: Suscripcion, ahora: Date): boolean {
   return !!x.cancelarAlFinal && (x.estado === "activa" || x.estado === "pago_pendiente") && Date.parse(x.periodoFin) <= ahora.getTime();
 }
 
+/**
+ * La suscripción pagada que la pasarela ya informó cancelada (#63 RF-23 · #65 RF-23 · S2): `suscripcionExternaCancelada`
+ * igual a `suscripcionExterna`. Se mira en los datos, sin llamar al proveedor; sin suscripción pagada, `false`.
+ */
+export function canceladaEnPasarela(x: Suscripcion): boolean {
+  return !!x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna;
+}
+
+/**
+ * Con la pagada cancelada en la pasarela, la cuenta en curso puede volver a contratar (#65 RF-23 · respuesta P1 · S5): en
+ * `pago_pendiente` de inmediato; en `activa`, desde `periodoFin` (antes, para no cobrar dos veces, se espera). La usan
+ * `subscribe` (`cobro/contratar.ts`) y `GET account` (`volverAContratar`, `plataforma/cuenta.ts`).
+ */
+export function puedeVolverAContratar(x: Suscripcion, ahora: Date): boolean {
+  if (!canceladaEnPasarela(x)) return false;
+  return x.estado === "pago_pendiente" || (x.estado === "activa" && ahora.getTime() >= Date.parse(x.periodoFin));
+}
+
 /** El mismo día y hora UTC del mes siguiente; si ese día no existe, el último día de ese mes */
 function unMesDespues(d: Date): Date {
   const y = d.getUTCFullYear();
@@ -138,7 +156,8 @@ export class Suscripciones {
    *   suscripción pasa a ser la pagada;
    * - si nada calza, la suscripción no cambia en nada y `calzo` es `false`.
    * Los montos se comparan con `equalDecimals` (RN-05). Si la suscripción cobrada es la que la pasarela informó cancelada
-   * (`suscripcionExternaCancelada`), la cuenta queda además con `cancelarAlFinal` (#63 RF-23).
+   * (`suscripcionExternaCancelada`), la cuenta queda además con `cancelarAlFinal` (#63 RF-23); si la que se paga es un
+   * intento que reemplaza esa pagada cancelada, la cuenta queda sin `cancelarAlFinal` (#65 RF-23 · S6).
    */
   async pagoConfirmado(
     orgId: string,
@@ -158,6 +177,8 @@ export class Suscripciones {
             delete x.planProximo;
           }
         } else if (intento) {
+          // el plan nuevo no hereda la cancelación de la pagada que la pasarela canceló (#65 RF-23 · S6)
+          if (canceladaEnPasarela(x)) delete x.cancelarAlFinal;
           x.planId = intento.planId;
           delete x.planProximo;
           x.suscripcionExterna = intento.suscripcionExterna;

@@ -934,6 +934,11 @@ export interface Cuenta {
   cancelarAlFinal: boolean;
   /** El plan que rige desde el próximo período (RF-20, RF-24); solo si la suscripción lo tiene */
   planProximo?: Plan;
+  /**
+   * La pasarela canceló la suscripción pagada y `subscribe` ya deja contratar (#65 RF-23): en `pago_pendiente`, o en
+   * `activa` desde `periodoFin`. Sin la clave en los demás casos
+   */
+  volverAContratar?: true;
 }
 
 // ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────
