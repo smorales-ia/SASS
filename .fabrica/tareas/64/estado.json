@@ -2,7 +2,7 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -571,10 +571,16 @@
       "resultado": "FALLA",
       "fecha": "2026-12-23T03:33:03.296Z",
       "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/72",
+      "fecha": "2026-12-23T03:35:24.109Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-45",
       "RF-46",
