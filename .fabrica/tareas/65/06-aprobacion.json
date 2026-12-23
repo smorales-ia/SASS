@@ -1,0 +1,31 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "bloque": "3/9",
+  "pendientes": [
+    "[rev-ui] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:458 — el diálogo «Correo para pedir los insumos que faltan» no tiene alto máximo ni desplazamiento (components/ui/dialog.tsx no trae max-h ni overflow): con varios faltantes, en un teléfono bajo «Copiar el texto», «Abrir en mi correo» y el cierre quedan fuera de pantalla (stack-app §Móvil). Usar `<DialogContent className=\"max-h-[90svh] overflow-y-auto\">`, el mismo patrón de mantenedores/page.tsx:208 (atiende también el media de rev-ux sobre la misma línea) — verifica: `rg -n 'max-h-\\[90svh\\] overflow-y-auto' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx'` da 1 línea, dentro de PedirFaltantes",
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1277 — setFileType cambia documentType pero deja el readStatus del tipo anterior; un archivo leído como `anexo` (extract: false, pack.ts:514) queda `no_se_lee` para siempre al corregirlo, porque readAll con texto en caché copia el estado y solo convierte leido → no_se_lee (capabase.ts:1399), y la pantalla muestra «Se adjunta, no se lee» aunque sus datos sí se extraen. Dentro del mismo patchJob: si `def.extract === false` y readStatus es `leido`, pasar a `no_se_lee`; si `def.extract !== false` y readStatus es `no_se_lee`, pasar a `leido`; los demás estados quedan (C5 sigue igual: el archivo está `pendiente`) — verifica: la lectura de setFileType muestra los dos casos y `pnpm --filter @capabase/core test insumos` sigue en verde",
+    "[rev-ui] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:422 — toques bajo 44 px a 375 px en los controles nuevos (mismo criterio que se exigió en el bloque 1, catalog-rows-field.tsx:59 y :71): en el SelectTrigger `data-[size=sm]:h-11 sm:data-[size=sm]:h-7` (y quitar el `h-7` suelto), en cada SelectItem de :427 `min-h-11 sm:min-h-0`, en «Pedir los que faltan» (:454) `h-11 sm:h-7`, y en «Copiar el texto» y «Abrir en mi correo» (:474-481) `h-11 sm:h-8` — verifica: `rg -n 'h-11' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx'` da una línea en el disparador, en el SelectItem, en el botón que abre el diálogo y en los dos del pie",
+    "[rev-ui] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:422 — el disparador del selector hereda `whitespace-nowrap` y `flex` en el valor (components/ui/select.tsx), así que «Certificado (estado civil, matrimonio, no deuda)» se corta a media palabra y sin «…» a 375 px. Dejar que el valor baje de línea en este selector: en el className del SelectTrigger `whitespace-normal text-left h-auto *:data-[slot=select-value]:line-clamp-none` (manteniendo el alto mínimo del pendiente anterior), sin tocar la primitiva — verifica: `rg -n 'whitespace-normal' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx'` da la línea del SelectTrigger y C25 sigue limpio con el comando de la spec"
+  ],
+  "descartes": [],
+  "deuda_baja": [
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1453 — si se detiene la lectura y se corrige un tipo mientras readAll sigue, el update reemplaza el archivo por la copia anterior y pierde documentType/documentTypeManual; ventana angosta. Sugerencia del revisor: conservar el tipo manual del registro actual.",
+    "[rev-codigo] capabase_core/src/readers/index.ts:40 — revisarApertura repite la carga de mammoth y exceljs en vez de llamar readDocx/readXlsx.",
+    "[rev-codigo] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:447 — el literal canónico «Algo no salió bien. Inténtalo de nuevo.» repetido; `errorMessage(null)` de lib/format.ts:4 da el mismo texto.",
+    "[rev-ui] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:185 — muted-foreground sobre warning-soft cerca de 4,3:1 en el aviso de páginas sin leer.",
+    "[rev-ux] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:52 — sin aviso de lectura terminada cuando no pasa sola a la revisión.",
+    "[rev-ux] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:193 — el literal de C21 no dice «quita la anterior» y el lector ve la misma instrucción; cambiarlo es cambiar la spec (lo decide el responsable).",
+    "[rev-ux] capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx:421 — el selector deshabilitado en vuelo pierde el foco de teclado y el role=status se monta con su texto.",
+    "[rev-seguridad] capabase_core/src/readers/index.ts:33 — revisarApertura parsea PDF/Office no confiables dentro de la petición, sin tope de tamaño descomprimido ni tiempo máximo (aceptado en §6 de la spec; tarea del núcleo aparte).",
+    "[rev-seguridad] capabase_core/src/api/handler.ts:599 — body() sin tope en la ruta nueva, igual que las demás rutas JSON con sesión (resto conocido de RO-110).",
+    "[rev-seguridad] .gitleaksignore:8 — excepción de la fase specs (commit 871792e), ya descartada en los bloques 1 y 2; queda para el revisor de riesgo y el PR."
+  ],
+  "verificado": [
+    "04-gate.json ok: true en sha c569cb7, el último commit de código: `git diff --stat c569cb7..HEAD -- . ':(exclude).fabrica'` vacío",
+    "C1–C10 (insumos.test.ts), C11 (aislamiento y solo-lectura, `toHaveLength(27)` en :220 y la ruta en :181), C12, C13–C19 (lib/insumos.test.ts) y C27 en la suite verde del gate (núcleo 1029, estructura 289, genérico 14, jurídico 74)",
+    "C20–C24 y C26: cada `rg` de la spec da al menos una línea por patrón; «Insumos esperados» 0; `api.*` de la pantalla = las 9 exactas; CONTRATO-UI.md:64",
+    "C25: las líneas agregadas de las dos pantallas no traen anchos fijos ni colores fuera del tema",
+    "Los cuatro revisores corrieron (capturas 05-revisor-*-bloque3-vuelta1.json); ninguno bloqueante; el media de rev-ux (page.tsx:458) es el mismo hallazgo que el alta de rev-ui y lo atiende el primer pendiente"
+  ]
+}
