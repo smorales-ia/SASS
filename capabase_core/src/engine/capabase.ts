@@ -55,7 +55,7 @@ import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
 import { type LlmGateway, gatewayFromEnv, parseJsonLoose } from "../ai/gateway";
 import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
 import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
-import { isSupported, readDocument, revisarApertura } from "../readers";
+import { MOTIVO_FORMATO, isSupported, readDocument, revisarApertura } from "../readers";
 import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
@@ -1151,10 +1151,12 @@ export class Capabase {
   async proposeFromFile(s: Session, templateId: string, file: { name: string; data: Buffer }): Promise<IntakeProposal> {
     const t = await this.intakeTemplate(s, templateId);
     const fileName = safeFileName(file.name);
-    if (!isSupported(fileName)) throw new HttpError(400, "Este formato no está soportado. Usa PDF, Word, Excel, imágenes o texto.");
+    if (!isSupported(fileName)) throw new HttpError(400, MOTIVO_FORMATO);
     if (file.data.length > this.maxFileBytes) throw new HttpError(413, textoTope(this.maxFileBytes));
     const r = await readDocument(file.data, fileName);
     const fieldDef = (key: string) => this.pack.fields.find((f) => f.key === key);
+    // los demás campos RUT de la plantilla: sus rótulos («RUT <otro rol>») no son el del grupo
+    const otherRutFields = templateFields(this.pack, t).filter((f) => f.type === "rut" && f.key !== t.intake.groupField);
     const catalogs = [];
     for (const req of t.requires ?? []) {
       const def = this.pack.catalogs?.find((c) => c.id === req.catalog);
@@ -1165,6 +1167,7 @@ export class Capabase {
       read: { text: r.text, tables: r.tables, error: r.error },
       titleField: fieldDef(t.intake.titleField),
       groupField: fieldDef(t.intake.groupField),
+      otherRutFields,
       catalogs,
     });
   }
@@ -1364,7 +1367,7 @@ export class Capabase {
     for (const f of files) {
       const name = safeFileName(f.name);
       if (!isSupported(name)) {
-        rejected.push({ name, reason: "Este formato no está soportado. Usa PDF, Word, Excel, imágenes o texto." });
+        rejected.push({ name, reason: MOTIVO_FORMATO });
         continue;
       }
       if (f.data.length > this.maxFileBytes) {

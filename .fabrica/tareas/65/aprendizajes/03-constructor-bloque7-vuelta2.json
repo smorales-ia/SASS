@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T22:20:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "C21 a C24", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "aliasRegex · findField", "util": "si" },
+      { "ruta": "capabase_core/src/engine/data.ts", "seccion": "templateFields", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/form-segundo-factor.tsx", "seccion": "min-h-11", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un rótulo genérico de findField («RUT») calza dentro de rótulos más largos de otros campos del mismo tipo («RUT <otro rol>»); para no tomar el valor de otro rol se mira, en el lugar donde findField lee el alias, si hay un alias más largo de otro campo, sin usar la confianza",
+      "firma": "lector/alias-generico-dentro-de-otro-rotulo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "comando": "rg -n 'function otherLabel' capabase_core/src/ingreso/propuesta.ts", "extracto": "function otherLabel(field: FieldDef, others: FieldDef[]): (text: string) => boolean" },
+        { "comando": "corrida ad hoc de app.proposeFromFile con datos.txt", "extracto": "\"RUT Vendedor: 76.543.210-3\" → {\"group\":null,\"unmatched\":\"missing\"}" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "una prueba en capabase_core/test/ que espere group null con «RUT Otro: <rut>» cuando otro campo rut de la plantilla tiene el alias «RUT Otro»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Reutilizar antes de crear (FA-125) y una pieza de pantalla hermana se exporta: titleOf, los textos de carga y el estado vacío de mantenedores pasan a lib/lote.ts y aliasRegex se exporta del lector en vez de reescribirlo",
+      "firma": "metodo/exportar-no-reescribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "rg -n 'const titleOf|function escapeRegex' capausuario_nicho_juridico/app capabase_core/src/ingreso", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'const titleOf' 'capausuario_nicho_juridico/app/(app)/operaciones'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "decision_tomada",
+      "resumen": "En vitest de este repo un console.log de un test ad hoc no llegó a la salida filtrada; para mostrar la salida literal de una corrida ad hoc se escribe a un archivo del scratchpad y el test temporal se borra tras correr",
+      "firma": "metodo/salida-de-corrida-ad-hoc",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run tests/adhoc-rut-otro-rol.test.ts | grep '→'", "extracto": "(sin líneas; con fs.writeFile al scratchpad sí)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Al leer una segunda fuente que rellena un formulario, se guarda lo que puso la anterior y se vacía solo lo que sigue igual a eso; el formulario se lee de un ref del último render para no pisar lo escrito durante la espera",
+      "firma": "ui/reemplazar-propuesta-anterior",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66", "RF-61"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/lote.ts", "comando": "rg -n 'export function reemplazarPropuesta' capausuario_nicho_juridico/lib/lote.ts", "extracto": "export function reemplazarPropuesta(form: FormularioOde, anterior: PropuestaAplicada | null, nueva: PropuestaAplicada): FormularioOde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "una prueba de lib/lote que espere nombre vacío tras A con nombre y B sin nombre",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

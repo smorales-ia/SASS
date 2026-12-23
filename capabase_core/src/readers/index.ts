@@ -19,6 +19,8 @@ export interface ReadResult {
 /** Motivos de rechazo al subir (RF-63 · a) */
 export const MOTIVO_CLAVE = "El archivo está protegido con contraseña. Quítale la clave y vuelve a subirlo.";
 export const MOTIVO_DANADO = "El archivo está dañado y no se puede abrir. Revisa el original y vuelve a subirlo.";
+/** Formato que no se lee: al subir a un trabajo y al proponer desde un documento (RF-66) */
+export const MOTIVO_FORMATO = "Este formato no está soportado. Usa PDF, Word, Excel, imágenes o texto.";
 
 /** Firma de un contenedor cifrado de Office (un .docx o .xlsx con clave, o un .doc antiguo) */
 const FIRMA_OFFICE_CIFRADO = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);

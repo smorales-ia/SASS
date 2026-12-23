@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, type CatalogItem } from "@capabase/core/client";
-import { ArrowLeft, Check, FileText, FileUp, Loader2, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, Check, FileText, FileUp, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -15,25 +15,34 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BottomBar } from "@/components/app/bottom-bar";
 import { PageHeader } from "@/components/app/page-header";
-import { ErrorState, LoadingState } from "@/components/app/states";
+import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { errorMessage } from "@/lib/format";
 import {
+  DESCRIPCION_SIN_MANTENEDORES,
   ETIQUETA_NOMBRE,
   LIMITE_LOTE,
   type LecturaLote,
   type ResultadoLote,
+  TEXTO_CARGANDO_MANTENEDORES,
+  TITULO_ERROR_MANTENEDORES,
   agruparLote,
   crearLote,
+  mantenedoresFaltantes,
   puedeCrearLote,
   textoBotonCrear,
   textoExcesoLote,
   textoLeyendo,
+  textoPrimeroAgrega,
   textoResultadoLote,
+  titleOf,
 } from "@/lib/lote";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
+
+/** Lo que quedó sin subir en una operación ya creada: en su tarjeta y en el aviso al terminar */
+const AVISO_NO_SUBIDOS = "Estos archivos no se subieron. Agrégalos en los insumos de la operación.";
 
 /** Un nombre de archivo que no choca con los ya soltados: «ODE.xlsx», «ODE (2).xlsx»… (los grupos guardan sus archivos por nombre) */
 function claveUnica(nombre: string, usadas: Set<string>): string {
@@ -62,7 +71,8 @@ export default function LotePage() {
     const entries = await Promise.all(requires.map(async (r) => [r.catalog, await api.listCatalog(r.catalog)] as const));
     return Object.fromEntries(entries) as Record<string, CatalogItem[]>;
   });
-  const titleOf = (catalogId: string, item: CatalogItem) => item.data[pack.catalogs.find((c) => c.id === catalogId)?.titleField ?? "nombre"] ?? item.id;
+  // sin ítems en un mantenedor obligatorio no se puede crear ninguna: se muestra lo mismo que en «Nueva operación»
+  const faltantes = mantenedoresFaltantes(requires, catalogs.data);
 
   const [lecturas, setLecturas] = useState<LecturaLote[]>([]);
   const [archivos, setArchivos] = useState<Map<string, File>>(() => new Map());
@@ -75,6 +85,9 @@ export default function LotePage() {
   const [dragging, setDragging] = useState(false);
 
   const ocupado = !!leyendo || creando;
+  // tras crear parte del lote no se suman archivos: uno con el RUT de una operación ya creada no se subiría nunca;
+  // «Empezar de nuevo» abre otro lote
+  const zonaCerrada = ocupado || creadas.length > 0;
   const { grupos: propuestos, sinAsociar } = agruparLote(lecturas);
   const enLista = (catalogId: string, id: string) => (catalogs.data?.[catalogId] ?? []).some((i) => i.id === id);
   const grupos = propuestos.map((g) => {
@@ -86,7 +99,7 @@ export default function LotePage() {
   const pendientes = grupos.filter((g) => !creadaDe.has(g.rut));
 
   async function leer(lista: File[]) {
-    if (!template || ocupado || !lista.length) return;
+    if (!template || ocupado || creadas.length > 0 || !lista.length) return;
     setError(null);
     setResultado(null);
     const usadas = new Set(archivos.keys());
@@ -119,8 +132,9 @@ export default function LotePage() {
     setCreadas((c) => [...c, ...r.creadas]);
     const texto = textoResultadoLote(r.creadas.length, total);
     if (!r.error) {
-      const noSubidos = r.creadas.flatMap((c) => c.noSubidos);
-      if (noSubidos.length) toast.error(texto, { description: noSubidos.map((n) => `${n.archivo}: ${n.motivo}`).join(" · ") });
+      // lo no subido de todo el lote, también de los intentos anteriores; el aviso se queda hasta que se cierre
+      const noSubidos = [...creadas, ...r.creadas].flatMap((c) => c.noSubidos);
+      if (noSubidos.length) toast.error(texto, { description: `${AVISO_NO_SUBIDOS} ${noSubidos.map((n) => `${n.archivo}: ${n.motivo}`).join(" · ")}`, duration: Infinity });
       else toast.success(texto);
       // el botón sigue en vuelo hasta que cambie la pantalla
       router.push("/operaciones");
@@ -153,17 +167,28 @@ export default function LotePage() {
             <AlertDescription>Tu rol es de solo lectura: puedes ver las operaciones, pero no crear nuevas. Pide a la persona administradora que cambie tu rol.</AlertDescription>
           </Alert>
         ) : !template ? null : catalogs.error ? (
-          <ErrorState title="No pudimos cargar las mutuarias y los proyectos" error={catalogs.error} onRetry={() => void catalogs.reload()} />
+          <ErrorState title={TITULO_ERROR_MANTENEDORES} error={catalogs.error} onRetry={() => void catalogs.reload()} />
         ) : catalogs.loading && !catalogs.data ? (
-          <LoadingState label="Cargando mutuarias y proyectos…" />
+          <LoadingState label={TEXTO_CARGANDO_MANTENEDORES} />
+        ) : faltantes.length ? (
+          <EmptyState
+            icon={BookOpenCheck}
+            title={textoPrimeroAgrega(faltantes)}
+            description={DESCRIPCION_SIN_MANTENEDORES}
+            action={
+              <Button asChild variant="brand">
+                <Link href="/mantenedores">Ir a Mantenedores</Link>
+              </Button>
+            }
+          />
         ) : (
           <>
             <label
               htmlFor="lote-archivos"
-              aria-disabled={ocupado}
+              aria-disabled={creadas.length > 0 || ocupado}
               onDragOver={(e) => {
                 e.preventDefault();
-                if (!ocupado) setDragging(true);
+                if (!zonaCerrada) setDragging(true);
               }}
               onDragLeave={() => setDragging(false)}
               onDrop={(e) => {
@@ -174,7 +199,7 @@ export default function LotePage() {
               className={cn(
                 "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                 dragging ? "border-brand bg-muted" : "border-primary/25 bg-card hover:border-primary/40",
-                ocupado && "cursor-wait opacity-70",
+                ocupado ? "cursor-wait opacity-70" : zonaCerrada && "cursor-not-allowed opacity-70",
               )}
             >
               {leyendo ? <Loader2 className="size-7 animate-spin text-brand" aria-hidden /> : <FileUp className="size-7 text-primary" aria-hidden />}
@@ -187,7 +212,7 @@ export default function LotePage() {
                 multiple
                 aria-label="Suelta aquí los archivos o elígelos"
                 className="sr-only"
-                disabled={ocupado}
+                disabled={zonaCerrada}
                 onChange={(e) => {
                   void leer(Array.from(e.target.files ?? []));
                   e.target.value = "";
@@ -230,7 +255,7 @@ export default function LotePage() {
                                   <SelectContent position="popper">
                                     {(catalogs.data?.[r.catalog] ?? []).map((item) => (
                                       <SelectItem key={item.id} value={item.id}>
-                                        {titleOf(r.catalog, item)}
+                                        {titleOf(pack.catalogs, r.catalog, item)}
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
@@ -249,6 +274,7 @@ export default function LotePage() {
                           {creada?.noSubidos.length ? (
                             <Alert variant="destructive">
                               <AlertDescription>
+                                <p>{AVISO_NO_SUBIDOS}</p>
                                 <ul className="flex flex-col gap-1">
                                   {creada.noSubidos.map((n) => (
                                     <li key={n.archivo} className="break-words">

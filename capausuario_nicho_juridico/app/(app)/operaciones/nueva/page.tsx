@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, type CatalogItem, type PackInfo } from "@capabase/core/client";
@@ -21,7 +21,20 @@ import { useSession } from "@/components/session-provider";
 import { errorMessage } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
 import { rowChoices } from "@/lib/catalog-fields";
-import { aplicarPropuesta, pendientesPropuesta, textoPendientesPropuesta } from "@/lib/lote";
+import {
+  DESCRIPCION_SIN_MANTENEDORES,
+  ETIQUETA_NOMBRE,
+  TEXTO_CARGANDO_MANTENEDORES,
+  TITULO_ERROR_MANTENEDORES,
+  type PropuestaAplicada,
+  aplicarPropuesta,
+  mantenedoresFaltantes,
+  pendientesPropuesta,
+  reemplazarPropuesta,
+  textoPendientesPropuesta,
+  textoPrimeroAgrega,
+  titleOf,
+} from "@/lib/lote";
 import { cn } from "@/lib/utils";
 
 type Template = PackInfo["templates"][number];
@@ -72,6 +85,11 @@ export default function NuevaOperacionPage() {
   const [odeError, setOdeError] = useState<string | null>(null);
   const [odePending, setOdePending] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // lo que puso la última ODE leída: al leer otra, eso se vacía si nadie lo cambió (no se mezclan dos compradores)
+  const [lastApplied, setLastApplied] = useState<PropuestaAplicada | null>(null);
+  // el formulario del último render, para no pisar lo que se escriba mientras se lee la ODE
+  const formRef = useRef({ name, selections, rows });
+  formRef.current = { name, selections, rows };
 
   async function readOde(file: File) {
     if (!template?.intake || readingOde) return;
@@ -82,10 +100,11 @@ export default function NuevaOperacionPage() {
       const propuesta = await api.proposeFromFile(template.id, file);
       const loaded = catalogs.data ?? {};
       const applied = aplicarPropuesta(propuesta, requires, loaded);
-      if (applied.name) setName(applied.name);
-      setSelections((s) => ({ ...s, ...applied.selections }));
-      // un ítem propuesto limpia la fila elegida del anterior (RF-61)
-      setRows((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !Object.keys(applied.selections).some((c) => k.startsWith(`${c}.`)))));
+      const next = reemplazarPropuesta(formRef.current, lastApplied, applied);
+      setName(next.name);
+      setSelections(next.selections);
+      setRows(next.rows);
+      setLastApplied(applied);
       setOdePending(textoPendientesPropuesta(pendientesPropuesta(propuesta, requires, loaded)));
       setOde(file);
     } catch (err) {
@@ -95,14 +114,10 @@ export default function NuevaOperacionPage() {
     }
   }
 
-  const missing = requires.filter((r) => catalogs.data && !catalogs.data[r.catalog]?.length);
-  const titleOf = (catalogId: string, item: CatalogItem) => {
-    const def = pack.catalogs.find((c) => c.id === catalogId);
-    return item.data[def?.titleField ?? "nombre"] ?? item.id;
-  };
+  const missing = mantenedoresFaltantes(requires, catalogs.data);
   const selectedTitle = (catalogId: string) => {
     const item = catalogs.data?.[catalogId]?.find((i) => i.id === selections[catalogId]);
-    return item ? titleOf(catalogId, item) : null;
+    return item ? titleOf(pack.catalogs, catalogId, item) : null;
   };
   const ready = !!template && name.trim().length > 1 && requires.every((r) => selections[r.catalog]);
 
@@ -147,9 +162,9 @@ export default function NuevaOperacionPage() {
           <AlertDescription>Tu rol es de solo lectura: puedes ver las operaciones, pero no crear nuevas. Pide a la persona administradora que cambie tu rol.</AlertDescription>
         </Alert>
       ) : catalogs.error ? (
-        <ErrorState title="No pudimos cargar las mutuarias y los proyectos" error={catalogs.error} onRetry={() => void catalogs.reload()} />
+        <ErrorState title={TITULO_ERROR_MANTENEDORES} error={catalogs.error} onRetry={() => void catalogs.reload()} />
       ) : catalogs.loading && !catalogs.data ? (
-        <LoadingState label="Cargando mutuarias y proyectos…" />
+        <LoadingState label={TEXTO_CARGANDO_MANTENEDORES} />
       ) : (
         <form onSubmit={create} id="nueva-operacion" className="space-y-8">
           <section aria-labelledby="h-plantilla">
@@ -169,8 +184,8 @@ export default function NuevaOperacionPage() {
           {missing.length ? (
             <EmptyState
               icon={BookOpenCheck}
-              title={`Primero agrega ${missing.map((m) => (m.catalog === "mutuarias" ? "una mutuaria" : m.catalog === "proyectos" ? "un proyecto" : m.label.toLowerCase())).join(" y ")}`}
-              description="La escritura toma de los mantenedores al representante del acreedor, los antecedentes del inmueble matriz, los deslindes y las superficies. Sin ellos no se puede crear la operación."
+              title={textoPrimeroAgrega(missing)}
+              description={DESCRIPCION_SIN_MANTENEDORES}
               action={
                 <Button asChild variant="brand">
                   <Link href="/mantenedores">Ir a Mantenedores</Link>
@@ -191,7 +206,7 @@ export default function NuevaOperacionPage() {
                     <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-bold text-primary">Crear desde la ODE</h3>
-                        <Button asChild variant="link" className="h-auto p-0">
+                        <Button asChild variant="link" className="h-auto min-h-11 px-0 sm:min-h-0">
                           <Link href="/operaciones/lote">
                             <Layers data-icon="inline-start" aria-hidden /> Crear varias en lote
                           </Link>
@@ -248,7 +263,7 @@ export default function NuevaOperacionPage() {
                     </div>
                   ) : null}
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="op-name">Nombre del comprador</Label>
+                    <Label htmlFor="op-name">{ETIQUETA_NOMBRE}</Label>
                     <Input id="op-name" required autoFocus placeholder="Nombre y apellidos, como se usa en la carpeta" value={name} onChange={(e) => setName(e.target.value)} aria-describedby="op-name-hint" className="h-10" />
                     <p id="op-name-hint" className="text-xs text-muted-foreground">
                       Identifica la operación y da nombre a la carpeta del comprador.
@@ -272,7 +287,7 @@ export default function NuevaOperacionPage() {
                           <SelectContent position="popper">
                             {(catalogs.data?.[r.catalog] ?? []).map((item) => (
                               <SelectItem key={item.id} value={item.id}>
-                                {titleOf(r.catalog, item)}
+                                {titleOf(pack.catalogs, r.catalog, item)}
                               </SelectItem>
                             ))}
                           </SelectContent>

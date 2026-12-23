@@ -4,7 +4,7 @@
  * formulario y crear el lote con el SDK que se recibe. Nada se adivina: lo que no coincide queda sin elegir y lo que no
  * se pudo asociar queda a la vista (supuestos S3 a S6 de la spec).
  */
-import type { IntakeProposal, IntakeUnmatched, TemplateRequirement } from "@capabase/core/client";
+import type { CatalogItem, IntakeProposal, IntakeUnmatched, TemplateRequirement } from "@capabase/core/client";
 import { errorMessage } from "./format";
 
 /** Hasta cuántas operaciones crea un lote (S5) */
@@ -12,6 +12,30 @@ export const LIMITE_LOTE = 30;
 
 /** Rótulo del campo del nombre en «Nueva operación» (lo que falta completar a mano) */
 export const ETIQUETA_NOMBRE = "Nombre del comprador";
+
+/** Carga de los mantenedores en «Nueva operación» y en el lote */
+export const TITULO_ERROR_MANTENEDORES = "No pudimos cargar las mutuarias y los proyectos";
+export const TEXTO_CARGANDO_MANTENEDORES = "Cargando mutuarias y proyectos…";
+
+/** Sin ítems en un mantenedor obligatorio no se crea ninguna operación: «Nueva operación» y el lote lo dicen igual */
+export const DESCRIPCION_SIN_MANTENEDORES =
+  "La escritura toma de los mantenedores al representante del acreedor, los antecedentes del inmueble matriz, los deslindes y las superficies. Sin ellos no se puede crear la operación.";
+
+/** El título de un ítem en los selectores: el campo `titleField` de su mantenedor o, sin él, su id */
+export function titleOf(defs: Array<{ id: string; titleField: string }>, catalogId: string, item: CatalogItem): string {
+  const def = defs.find((c) => c.id === catalogId);
+  return item.data[def?.titleField ?? "nombre"] ?? item.id;
+}
+
+/** Los mantenedores que la plantilla pide y no tienen ningún ítem (con la lista ya cargada) */
+export function mantenedoresFaltantes(requires: TemplateRequirement[], catalogos: Record<string, unknown[]> | undefined): TemplateRequirement[] {
+  return requires.filter((r) => catalogos && !catalogos[r.catalog]?.length);
+}
+
+/** «Primero agrega una mutuaria y un proyecto» */
+export function textoPrimeroAgrega(faltantes: TemplateRequirement[]): string {
+  return `Primero agrega ${faltantes.map((m) => (m.catalog === "mutuarias" ? "una mutuaria" : m.catalog === "proyectos" ? "un proyecto" : m.label.toLowerCase())).join(" y ")}`;
+}
 
 /** La lectura de un archivo: la propuesta del servidor o, si la rechazó, su nombre y el mensaje */
 export type LecturaLote = IntakeProposal | { fileName: string; error: string };
@@ -120,6 +144,31 @@ export function aplicarPropuesta(p: IntakeProposal, requires: TemplateRequiremen
     if (id && (catalogos[r.catalog] ?? []).some((i) => i.id === id)) selections[r.catalog] = id;
   }
   return { name: p.title?.trim() ?? "", selections };
+}
+
+/** Lo que una propuesta puso en el formulario (lo que devolvió `aplicarPropuesta`) */
+export type PropuestaAplicada = ReturnType<typeof aplicarPropuesta>;
+
+/** El formulario de «Nueva operación»: el nombre, el ítem de cada mantenedor y su fila (RF-61, `"<mantenedor>.<campo>"`) */
+export interface FormularioOde {
+  name: string;
+  selections: Record<string, string>;
+  rows: Record<string, string>;
+}
+
+/**
+ * Pone la propuesta de una ODE nueva en el formulario sin dejar la de la anterior: lo que la anterior puso y sigue igual
+ * (el nombre, cada ítem) se vacía antes; lo que la persona escribió o cambió a mano se queda. La propuesta nueva manda en
+ * lo que trae, y la fila de un mantenedor que se vació, cambió o que la propuesta nueva pone se borra (RF-61: la fila es
+ * de esta operación, no de la anterior).
+ */
+export function reemplazarPropuesta(form: FormularioOde, anterior: PropuestaAplicada | null, nueva: PropuestaAplicada): FormularioOde {
+  const base = anterior && form.name === anterior.name ? "" : form.name;
+  const selections = Object.fromEntries(Object.entries(form.selections).filter(([c, id]) => anterior?.selections[c] !== id));
+  Object.assign(selections, nueva.selections);
+  const cambio = (c: string) => c in nueva.selections || selections[c] !== form.selections[c];
+  const rows = Object.fromEntries(Object.entries(form.rows).filter(([k]) => !cambio(k.split(".")[0])));
+  return { name: nueva.name || base, selections, rows };
 }
 
 /** Los rótulos de lo que la propuesta no trajo y hay que completar a mano */
