@@ -148,7 +148,9 @@ export class Suscripciones {
    * `pruebaHasta`). Anota el proveedor, deja el plan que se pagó y la cuenta `activa`, salvo que la haya suspendido el
    * operador: esa suspensión manda (respuesta RF-18 · P3). Devuelve el motivo de la suspensión de la que salió.
    *
-   * El plan (#63 RF-18): sin `pagado` (pago manual), `planProximo` pasa a `planId`. Con `pagado` (la suscripción de la
+   * El plan (#63 RF-18): sin `pagado` (pago manual), `planProximo` pasa a `planId`; si la pagada es la que la pasarela
+   * informó cancelada, la cuenta la suelta (sin `cancelarAlFinal`, `suscripcionExterna` ni `suscripcionExternaCancelada`,
+   * #65 RF-23 · S6): el plan que se paga a mano no hereda esa cancelación. Con `pagado` (la suscripción de la
    * pasarela que se pagó y su monto):
    * - si es la suscripción ya pagada, renueva: `planProximo` pasa a `planId` solo si el monto es el precio de ese plan
    *   (`precioDe`, RF-24: el cambio rige cuando se cobra su precio); si no, el plan no cambia;
@@ -187,9 +189,17 @@ export class Suscripciones {
           calzo = false;
           return;
         }
-      } else if (x.planProximo) {
-        x.planId = x.planProximo;
-        delete x.planProximo;
+      } else {
+        // el plan que se paga a mano tampoco hereda la cancelación: suelta la pagada que la pasarela canceló (#65 RF-23 · S6)
+        if (canceladaEnPasarela(x)) {
+          delete x.cancelarAlFinal;
+          delete x.suscripcionExterna;
+          delete x.suscripcionExternaCancelada;
+        }
+        if (x.planProximo) {
+          x.planId = x.planProximo;
+          delete x.planProximo;
+        }
       }
       const finVigente = Date.parse(x.estado === "prueba" ? x.pruebaHasta : x.periodoFin);
       const inicio = proveedorId === "manual" && finVigente > ahora.getTime() ? new Date(finVigente) : ahora;
@@ -204,7 +214,8 @@ export class Suscripciones {
       delete x.morosaDesde;
       delete x.motivoMora;
       // un cobro de la suscripción que la pasarela ya informó cancelada: el acceso sigue hasta el nuevo `periodoFin` y la
-      // tarea `cobros` cierra la cuenta (#63 RF-23 · C13, respuesta P4); un pago manual o de otra suscripción no cambia
+      // tarea `cobros` cierra la cuenta (#63 RF-23 · C13, respuesta P4); un pago de otra suscripción no la marca y uno
+      // manual ya la soltó arriba (#65 RF-23 · S6)
       if (pagado && pagado.suscripcionExterna === x.suscripcionExterna && x.suscripcionExternaCancelada === x.suscripcionExterna) x.cancelarAlFinal = true;
     });
     return { sus, salioDe, calzo };
