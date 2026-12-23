@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capausuario_nicho_juridico/lib/pack.ts:74 — con «¿Hay segundo comprador?» en «No» tras cargar «Casado(a)», régimen y cónyuge del segundo comprador siguen activos y la aprobación pide «Falta régimen matrimonial del segundo comprador» (isFieldActive mira una sola condición)",
+      "razon": "Fuera del alcance SÍ y sin salida para el constructor: RF-59 · C1 fija el showIf literal del gemelo (`comprador2.Y` sobre `comprador2.estadoCivil` con el mismo `equals`, segundo-comprador.test.ts:159, en el candado), RF-59 §3 NO excluye cambios en `capabase_core/**` y RF-60 §3 NO dice «No se cambia `isFieldActive` del núcleo para encadenar condiciones (§6, riesgo R3)»; R3 acepta el mismo caso para `fiador.regimen`. Encadenar condiciones en `capabase_core/src/engine/values.ts` (riesgo alto, todos los nichos) va a los pendientes del PR para el responsable o al bloque 9 (INT-1), con el recorrido escrito por rev-ux."
+    }
+  ]
+}
