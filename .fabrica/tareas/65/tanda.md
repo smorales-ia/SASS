@@ -2,8 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 9/9 «integración»
-- **Bloques:** 9 · listos 8 · parciales 0 · bloqueados 0 · por hacer 1
+- **Fase:** integracion · **Etapa:** riesgo
+- **Bloques:** 9 · listos 9 · parciales 0 · bloqueados 0 · por hacer 0
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -16,7 +16,7 @@
 | 6 | lista, búsqueda y archivo | RF-62 | no | cerrada | listo | 3 | — |
 | 7 | crear desde insumos y en lote | RF-66 | no | cerrada | listo | 3 | — |
 | 8 | cobro: detalles de la tanda 1 | RF-21, RF-23 | no | cerrada | listo | 2 | — |
-| 9 | integración | INT-1 | no | aprobacion | — | 1 | — |
+| 9 | integración | INT-1 | no | cerrada | listo | 1 | — |
 
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |

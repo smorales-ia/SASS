@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T23:59:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "INT-1 §3, §4, §5 C1-C20, §6 S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Resultado: ningún criterio en rojo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "filas condicionales de §4 sin cambio", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "nota CE1 de bloques anteriores", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts", "seccion": "C11 :317-335 · C20 :436-474", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque de integración sin código propio: listo en la vuelta 1 porque las filas condicionales de §4 se cumplen solas y cada Cn tiene su prueba o comando en verde",
+      "sintoma": "02-pruebas.md sin rojos; 03-construccion.md sin cambios de código; gate ok en ddb0172 con HEAD distinto solo en .fabrica",
+      "causa_raiz": "Los bloques 1-8 ya dejaron derivedTags de escritura y la regla de _palabras; la spec de INT-1 escribió esas filas como condicionales (S6, §6 «Reparto entre hermanas»)",
+      "solucion": "Aprobado tras medir C5 (grep 1 y 1), C18 (rg vacío, stat vacío) y C19 (0 y stat vacío) en el disco, y leer C11 y C20 contra §5",
+      "prevencion": "En la spec de integración, marcar como condicional cada fila de código que un bloque anterior puede dejar hecha evita una vuelta de construcción vacía",
+      "firma": "factory/integracion-filas-condicionales",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 129 },
+        { "comando": "git diff ddb0172 HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "grep -c \"toHaveLength(29)\" capabase_core/test/solo-lectura.test.ts", "extracto": "1" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter capausuario_nicho_juridico exec vitest run tests/cierre3-integracion.test.ts → 11/11",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill plataforma-datos gana sobre S2 de la spec (sí define rastro para la clase estados); C6 no hace transiciones, así que no se exige otra aserción",
+      "firma": "spec/skill-proyecto-gana-sobre-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 515 },
+        { "ruta": ".fabrica/tareas/65/05-rev-codigo.json", "linea": 30 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "CE1 de la tanda falla por archivos fuera de §4 que entraron en bloques ya cerrados (.gitleaksignore del bloque 8, heuristic.ts del bloque 7); no es del bloque 9 y lo decide el auditor sobre toda la tanda",
+      "sintoma": "alcance.mjs verificar 65 → CE1 FALLA (nota de rev-seguridad)",
+      "causa_raiz": "Los aprobadores de los bloques 7 y 8 aceptaron archivos que la §4 compuesta del bloque no lista; CE1 mide la tanda entera al final",
+      "prevencion": "El aprobador de cada bloque de una tanda corre alcance.mjs verificar antes de dar listo y deja en descartes cada archivo fuera de §4 con su razón, para que el auditor no lo encuentre recién al final",
+      "firma": "factory/ce1-tanda-por-bloque",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "linea": 18 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar <id> → CE1 OK al cerrar cada bloque",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
