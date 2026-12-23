@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T12:00:00Z",
+  "paso": "recepcion",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-58..66, RF-21, RF-23, RN-10..12", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 y §1.13 por tramo", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§1 tabla de tandas", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "interfaces, commits.tipos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué ADR o regla dice si el mapa de la Spec marca como retirada una RF que el texto no retira?",
+        "donde_busco": ["docs/brain/spec-mapa.md (cabecera)", "docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Lo confirmé por Grep: la palabra «retirada» aparece en la enumeración de estados de RF-58 (línea 188 de la Spec)."
+      },
+      {
+        "pregunta": "¿Dónde están los CLAUDE.md de carpeta de los nichos y del núcleo?",
+        "donde_busco": ["docs/brain/INDICE.md", "Glob CLAUDE.md"],
+        "respuesta_hallada_en": "No existen en esas carpetas."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "El mapa de la Spec marca RF-58 como retirada por una coincidencia con la palabra «retirada» en su texto.",
+      "sintoma": "La fila de RF-58 en spec-mapa.md dice Estado «retirada».",
+      "causa_raiz": "El generador del mapa toma la palabra de la enumeración de estados de la RF y la lee como estado.",
+      "solucion": "Tratar RF-58 como vigente y anotar la duda en 00-recepcion.md; corregir el generador.",
+      "prevencion": "El generador debe buscar el estado en un marcador propio y no en el texto libre.",
+      "firma": "spec/mapa-estado-falso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "linea": 111, "extracto": "| RF-58 | Matrices por mutuaria y proyecto ... | retirada | 188 (§1.13 · retirada) |" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188, "extracto": "estado (`borrador`, `vigente`, `retirada`)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/brain/spec-mapa.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de la columna Estado del mapa frente a las RF con la palabra en el texto.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
