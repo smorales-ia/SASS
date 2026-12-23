@@ -1748,6 +1748,206 @@
       ],
       "tarea": 63,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/radix-jsdom-stubs",
+      "alcance": "plataforma:vitest",
+      "resumen": "Una prueba de pantalla que abre un diálogo con un Switch de radix necesita simular ResizeObserver en jsdom; las pruebas nuevas de consola no lo hacían y quedan en rojo sin importar el código",
+      "sintoma": "ReferenceError: ResizeObserver is not defined (radix use-size)",
+      "causa_raiz": "jsdom no trae ResizeObserver y el proyecto no tiene un archivo de setup común",
+      "prevencion": "el probador copia el beforeAll de catalogo.test.tsx al abrir diálogos de la consola",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/03-constructor-bloque4-vuelta1.json",
+          "linea": 72
+        },
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/06-aprobador-bloque4-vuelta1.json",
+          "linea": 45
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "resumen": "FA-135: armé dos copias temporales de pruebas con awk en la terminal; aunque se borraron enseguida, toda escritura de archivo va con Write o Edit, también los temporales",
+      "sintoma": "dos archivos creados por redirección de shell",
+      "causa_raiz": "atajo para insertar una línea en copias de diagnóstico",
+      "prevencion": "los temporales de diagnóstico también se crean con Write",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/03-constructor-bloque4-vuelta1.json",
+          "linea": 92
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/gate-pnpm-r-corta-en-el-primer-paquete",
+      "alcance": "factory",
+      "resumen": "El resumen del paso test del gate solo nombra el primer paquete rojo: pnpm -r test se detiene ahí y los fallos de los demás paquetes no aparecen",
+      "sintoma": "04-gate.json informó 2 fallos de @capabase/core; @capabase/estructura tenía 2 más (medidos por el constructor y por el aprobador) que el gate no listó.",
+      "causa_raiz": "pnpm -r corre los paquetes en orden y corta en el primer fallo salvo --no-bail.",
+      "prevencion": "El probador-gate usa pnpm -r --no-bail test, así un rojo del núcleo no esconde los de la capa de pantallas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/06-aprobador-bloque4-vuelta1.json",
+          "linea": 68
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/waitfor-adelanta-reloj-falso",
+      "alcance": "plataforma:vitest",
+      "resumen": "vi.waitFor con el reloj falso de vitest adelanta el reloj en cada revisión (50 ms): una prueba que espera una fecha exacta después de un waitFor la ve corrida",
+      "sintoma": "terminos.test.ts C10 y C11: fecha 2026-12-22T12:00:00.100Z en vez de .000Z",
+      "causa_raiz": "vi.waitFor llama vi.advanceTimersByTime(interval) en cada revisión cuando hay timers falsos, también con toFake: ['Date']",
+      "prevencion": "tras un vi.waitFor, la prueba fija de nuevo la hora con vi.setSystemTime antes de medir una fecha exacta",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/03-constructor-bloque5-vuelta1.json",
+          "linea": 52
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "gate/falla-ajena-intermitente-test-hooks",
+      "alcance": "factory",
+      "resumen": "test:hooks falla: proyecto-minimo.check.mjs ve «falla: adjuntos.check.mjs» en la corrida completa; el mismo check pasa solo.",
+      "sintoma": "4 pruebas de proyecto-minimo.check.mjs (C1, FB-02 C8 x2, INT-1 C2) fallan con doesNotMatch /^falla:/ sobre la salida de probar.",
+      "causa_raiz": "No determinada. Corrida aislada de adjuntos.check.mjs: 35/35 ok. Sospecha: fallo intermitente de un test con tiempo o carga dentro de la corrida completa (la salida anidada no muestra la prueba que falló).",
+      "prevencion": "En el gate, leer la línea «falla:» de la salida de probar antes de buscar el test rojo en el log anidado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/04-probador-gate-bloque6-vuelta3.json",
+          "linea": 27
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/prueba-tiempo-regex",
+      "alcance": "factory",
+      "resumen": "test:hooks falla por una prueba de tiempo de adjuntos.check.mjs (regex con menos de 2 s).",
+      "sintoma": "«revisión · textos hechos para trabar expresiones regulares se convierten en menos de 2 s» sale 1 !== 0; proyecto-minimo la repite en 4 pruebas.",
+      "causa_raiz": "Prueba de tiempo fijo que depende de la carga del equipo; corrió con otras pruebas en paralelo. No verificado en aislamiento.",
+      "prevencion": "Evitar umbrales de milisegundos en pruebas que corren en el gate; usar un tope amplio.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/04-probador-gate-vuelta1.json",
+          "linea": 54
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/consumidor-sin-caso-de-rechazo",
+      "alcance": "factory",
+      "resumen": "Cambiar de dónde sale un tipo MIME afecta a otros consumidores: la lectura con IA puede recibir octet-stream",
+      "sintoma": "Una imagen cuya extensión no calza con sus bytes viaja a la IA como data:application/octet-stream.",
+      "causa_raiz": "La spec pidió usar la función de servir archivos también para la lectura con IA sin decir qué hacer con el tipo binario.",
+      "prevencion": "Si una función con un caso de rechazo se reutiliza en otro flujo, la spec da un criterio para ese caso en cada flujo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-codigo-bloque1-vuelta1.json",
+          "linea": 20
+        },
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/06-aprobador-bloque1-vuelta1.json",
+          "linea": 21
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/campo-agregado-de-otra-fuente-sin-falla-aislada",
+      "alcance": "factory",
+      "resumen": "Una lectura nueva del almacenamiento dentro de un endpoint agregado (resumen de la consola) quedó sin aislar: si el almacenamiento falla, todo el resumen responde 500",
+      "sintoma": "rev-codigo media: consola.ts:73 `resumen.respaldo = await this.o.respaldo(ahora)` sin try/catch; los indicadores de empresas y cobros pasan a depender del bucket.",
+      "causa_raiz": "La spec agregó un campo opcional a un endpoint existente sin decir qué pasa si su fuente falla; constructor y probador cubrieron solo el camino sano (C10).",
+      "prevencion": "Cuando una spec suma a un endpoint agregado un campo que viene de otra fuente (almacenamiento, proveedor), el redactor agrega un criterio: si esa fuente falla, el resto del endpoint responde igual y el campo falta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/06-aprobador-bloque6-vuelta2.json",
+          "linea": 30
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/huella-sin-clave-de-ip",
+      "alcance": "factory",
+      "resumen": "Una huella SHA-256 sin clave de una IPv4 sola es reversible por fuerza bruta (2^32 valores): es seudónimo, no anonimización; la de correo+IP no lo es en la misma medida",
+      "sintoma": "RF-47 guarda `sha256(\"IP|<TIPO>|<ip>\")` en `intentos` y PRIVACIDAD.md dice «no guardan la IP en claro»; es cierto, pero cualquiera con la base recupera la IP en minutos.",
+      "causa_raiz": "La Spec pide «IP resumida (SHA-256)» y el proyecto no tiene una regla sobre cómo resumir un dato personal de espacio pequeño.",
+      "prevencion": "Al revisar una huella de un dato con espacio enumerable (IP, RUT, teléfono, fecha): mirar si lleva clave o sal. Sin ella, la huella se revierte por fuerza bruta y hay que decidirlo a propósito (TTL corto o HMAC).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 42
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "next/global-error-sin-viewport",
+      "alcance": "plataforma:nextjs",
+      "resumen": "global-error.tsx de Next trae su propio <html> sin <head> con viewport ni título: en teléfono se dibuja a ancho de escritorio",
+      "sintoma": "rev-ui media en capausuario_nicho_juridico/app/global-error.tsx:13; rev-ux baja por la falta de título en la misma línea.",
+      "causa_raiz": "La spec (RF-48 · C18) fijó solo el texto del archivo (use client, globals.css, import del componente) y no el head que el límite raíz pierde al reemplazar el layout.",
+      "prevencion": "Un global-error.tsx de Next App Router declara siempre <head> con meta viewport y <title>, porque reemplaza el layout raíz.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/06-aprobador-bloque6-vuelta2.json",
+          "linea": 50
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "aprobador/rama-de-error-nueva-sin-caso-probador",
+      "alcance": "factory",
+      "resumen": "Un pendiente que agrega una rama de error (try/catch) deja esa rama sin prueba si no pide también el caso al probador",
+      "sintoma": "El catch nuevo de vueltaDeGoogle quedó sin test; rev-codigo y el constructor lo anotan como baja.",
+      "causa_raiz": "El pendiente de la vuelta 1 pidió el comportamiento y verificó con la suite existente, que no ejercita el fallo del motor; los tests están bajo el candado del probador.",
+      "prevencion": "Cuando un pendiente agrega una rama de error observable, sumar un segundo pendiente `[probador-rojo]` con el caso, para que el director relance la etapa 2 solo para ese test.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/06-aprobador-bloque3-vuelta2.json",
+          "linea": 44
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/ceguera-bloquea-rg-acotado",
+      "alcance": "factory",
+      "resumen": "La ceguera bloquea `rg -n <patrón> capabase_core/src` aunque la búsqueda esté acotada a una carpeta fuera de .fabrica.",
+      "sintoma": "PreToolUse:Bash hook error: [command hook 2]: Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): esa búsqueda recursiva abarca .fabrica/… Acótala a una carpeta…",
+      "causa_raiz": "El hook trata `rg` como búsqueda recursiva del repo aunque reciba una ruta; `grep -rn … capabase_core/src` sí pasó en la misma sesión.",
+      "prevencion": "Que la ceguera acepte `rg` con una ruta explícita que no sea la raíz ni .fabrica, igual que acepta `grep -r` con ruta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/64/aprendizajes/08-auditor-ciego.json",
+          "linea": 76
+        }
+      ],
+      "tarea": 64,
+      "version_fabrica": "1.1.15"
     }
   ]
 }
