@@ -597,6 +597,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
     "PATCH jobs/:id/files/:archivo": async ({ req, s, p }) => json(await app.setFileType(s, p.id, p.archivo, (await body<{ documentType?: unknown }>(req)).documentType)),
+    // RF-64: confirmar con motivo que un insumo de otra persona corresponde
+    "POST jobs/:id/files/:archivo/confirm-identity": async ({ req, s, p }) => json(await app.confirmFileIdentity(s, p.id, p.archivo, (await body<{ reason?: unknown }>(req)).reason)),
     "GET jobs/:id/folder": async ({ s, p }) => json(await app.folderListing(s, p.id)),
     "POST jobs/:id/folder/import": async ({ req, s, p }) => json(await app.importFromFolder(s, p.id, (await body<{ paths: string[] }>(req)).paths ?? [])),
     "POST jobs/:id/process": async ({ s, p }) => json(await app.process(s, p.id)),

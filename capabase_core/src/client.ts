@@ -228,6 +228,8 @@ export const api = {
   removeFile: (id: string, fileId: string) => request<Job>(`/jobs/${id}/files/${fileId}`, { method: "DELETE" }),
   /** Corrige el tipo de un archivo (RF-63): la lectura y la IA ya no lo cambian */
   setFileType: (id: string, fileId: string, documentType: string) => request<Job>(`/jobs/${id}/files/${fileId}`, { method: "PATCH", body: jsonBody({ documentType }) }),
+  /** Confirma con motivo que un insumo de otra persona corresponde (RF-64) */
+  confirmFileIdentity: (id: string, fileId: string, reason: string) => request<Job>(`/jobs/${id}/files/${fileId}/confirm-identity`, { method: "POST", body: jsonBody({ reason }) }),
   fileUrl: (id: string, fileId: string, download = false) => `${BASE}/jobs/${id}/files/${fileId}${download ? "?download=1" : ""}`,
   fileText: (id: string, fileId: string) => request<{ text: string; status: string }>(`/jobs/${id}/files/${fileId}/text`),
 

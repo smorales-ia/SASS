@@ -2,6 +2,7 @@ import type { FieldDef, FieldValue, Issue, Job, OutputTemplate, Pack, RenderCont
 import { cleanRut, formatDateLong, formatDateWords, formatNumber, isValidRut, numberToWords, numberToWordsFixed, rutToWords } from "../util/chile";
 import { nest } from "../util/misc";
 import { displayValue, isFieldActive } from "./values";
+import { crossCheckIssues } from "./cross-check";
 
 export function templateFields(pack: Pack, template: OutputTemplate): FieldDef[] {
   if (!template.fields?.length) return [];
@@ -86,7 +87,7 @@ export function slug(s: string): string {
     .replace(/^_|_$/g, "");
 }
 
-/** Validaciones básicas + reglas del pack */
+/** Validaciones básicas + reglas del pack + cruces entre documentos (RF-64, de `job.crossChecks` y `job.files`) */
 export function validate(job: Job, fields: FieldDef[], rules: ValidationRule[], ctx: RenderContext): Issue[] {
   const issues: Issue[] = [];
   const values = currentValues(job);
@@ -110,5 +111,7 @@ export function validate(job: Job, fields: FieldDef[], rules: ValidationRule[], 
       issues.push({ level: "warning", code: r.id, message: `No se pudo verificar: ${r.description}` });
     }
   }
+  // Diferencias entre documentos e insumos de otra persona (RF-64)
+  issues.push(...crossCheckIssues(job, fields, values));
   return issues;
 }

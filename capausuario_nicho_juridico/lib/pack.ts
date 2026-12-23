@@ -763,6 +763,24 @@ export const pack: Pack = {
       "Anexo 1 - Productos conexos ejemplo.pdf",
     ].map((nombre) => path.join(process.cwd(), "muestras", "Operación de ejemplo", nombre)),
   },
+  // RF-64: datos que se comparan entre ODE, hoja resumen y resolución; el estado civil, también contra el certificado.
+  // El segundo comprador se cruza solo en los documentos que su RUT identifica (sin alias de lectura, RF-59)
+  crossCheck: {
+    fields: [
+      ...["comprador.rut", "comprador.nombre", "precio", "credito.monto", "ahorro", "subsidio.total", "credito.plazo", "credito.tasa", "resolucion.numero", "resolucion.fecha"].map((key) => ({
+        key,
+        documentTypes: ["ode", "hoja-resumen", "resolucion-subsidio"],
+      })),
+      { key: "comprador.estadoCivil", documentTypes: ["ode", "hoja-resumen", "certificado"] },
+    ],
+    identityField: "comprador.rut",
+    people: [
+      {
+        identityField: "comprador2.rut",
+        fields: { "comprador.rut": "comprador2.rut", "comprador.nombre": "comprador2.nombre", "comprador.estadoCivil": "comprador2.estadoCivil" },
+      },
+    ],
+  },
   compare: [
     {
       id: "visto-bueno",

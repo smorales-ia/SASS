@@ -62,6 +62,7 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `GET jobs/:id/files/:fileId[?download=1]` · `DELETE` | `fileUrl` · `removeFile` | lector · editor | archivo · `Job` |
 | `GET jobs/:id/files/:fileId/text` | `fileText` | lector | `{ text, status }` (para el visor de revisión) |
 | `PATCH jobs/:id/files/:fileId {documentType}` | `setFileType` | editor | `Job` (el tipo queda elegido por la persona: la lectura y la IA no lo cambian) |
+| `POST jobs/:id/files/:fileId/confirm-identity {reason}` | `confirmFileIdentity` | editor | `Job` (RF-64: el insumo de otra persona queda confirmado con su motivo, hasta 500 caracteres, y deja de bloquear; motivo vacío 400) |
 | `GET jobs/:id/folder` · `POST jobs/:id/folder/import {paths}` | `folderListing` · `importFromFolder` | lector · editor | archivos de la carpeta de entrega · `Job` |
 | `POST jobs/:id/process` | `process` | editor | `Job` (estado `extrayendo`) |
 | `PATCH jobs/:id/fields {changes:{clave:{value?,confirmed?}}}` | `reviewFields` | editor | `Job` (recalcula avisos) |
@@ -100,6 +101,11 @@ borrador → documentos_cargados → extrayendo → pendiente_revision → gener
    `value` · `origin` (ai, heuristic, catalog, user, default) · `confidence` · `sourceName` + `quote` (de dónde salió) ·
    `requiresConfirmation` / `confirmed` · `note` · `history`. Los `humanReview` siempre piden confirmación explícita.
    Guardar con `reviewFields`; avisos en `job.issues` (`error` bloquea, `warning` informa).
+   Si el pack declara `crossCheck` (RF-64), `job.crossChecks[]` trae cada dato que los documentos no dicen igual
+   (`field`, `values[]` con `value`, `fileId`, `fileName` y `quote` por documento; `chosen` cuando alguien eligió):
+   guardar un valor de ese dato con `reviewFields` lo elige. Cada diferencia sin elegir es un aviso `error` con código
+   `cruce`; un archivo cuyo RUT (`files[].identityValue`) no es de la operación, un aviso `error` con código
+   `otra-persona` y su `fileId`: se quita (`removeFile`) o se confirma con motivo (`confirmFileIdentity`).
    `approve` responde 409 con el detalle si falta confirmar algo o hay errores.
 5. **Resultado:** `job.outputs` (la plantilla principal y sus acompañantes). Vista previa con `outputBlocks` (render de
    `DocBlock`: heading, paragraph con runs bold/italic, list, table, notice, pagebreak); descarga con `outputUrl`.

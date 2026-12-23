@@ -16,6 +16,7 @@ import { BottomBar } from "@/components/app/bottom-bar";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
+import { CrossChecks } from "@/components/review/cross-checks";
 import { FieldRow } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
@@ -281,6 +282,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
           <div className="min-w-0 space-y-7">
+            <CrossChecks job={job} fields={fields} canEdit={canEdit} onChange={setJob} />
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                 <Gavel className="mr-1.5 inline size-3.5 align-[-2px] text-gold-ink" aria-hidden />

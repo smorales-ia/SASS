@@ -222,6 +222,28 @@ export interface Issue {
   message: string;
   field?: string;
   code?: string;
+  /** Archivo al que se refiere el aviso (RF-64: `otra-persona`) */
+  fileId?: string;
+}
+
+// ───────────────────────── Validaciones cruzadas (RF-64) ─────────────────────────
+
+/**
+ * Qué datos se comparan entre documentos y en qué tipos (RF-64). Sin esta declaración no hay cruces.
+ * `identityField` identifica a la persona principal de cada documento; `people` son personas adicionales: su campo de
+ * identidad y, por cada dato de la principal, la clave del mismo dato de esa persona.
+ */
+export interface CrossCheckConfig {
+  fields: Array<{ key: string; documentTypes: string[] }>;
+  identityField?: string;
+  people?: Array<{ identityField: string; fields: Record<string, string> }>;
+}
+
+/** Un dato que los documentos no dicen igual: un valor por documento; `chosen`, cuando una persona eligió (RF-64) */
+export interface CrossCheck {
+  field: string;
+  values: Array<{ value: string; fileId: string; fileName: string; quote: string }>;
+  chosen?: { value: string | null; by: string; at: string };
 }
 
 export interface ValidationRule {
@@ -341,6 +363,8 @@ export interface Pack {
   templates: OutputTemplate[];
   validations?: ValidationRule[];
   compare?: CompareConfig[];
+  /** Validaciones cruzadas entre documentos (RF-64): sin la declaración, nada se cruza */
+  crossCheck?: CrossCheckConfig;
   /** Instrucciones de dominio comunes para el lector de IA */
   extractionInstructions?: string;
   /**
@@ -432,6 +456,10 @@ export interface StoredFile {
   unreadablePages?: number[];
   chars?: number;
   uploadedAt: string;
+  /** RUT de identidad leído en el documento por las reglas fijas (RF-64); sin el campo, no se leyó o fue ambiguo */
+  identityValue?: string;
+  /** Una persona confirmó que el archivo corresponde aunque su RUT no sea de la operación (RF-64) */
+  identityConfirmed?: { reason: string; by: string; at: string };
 }
 
 export interface GeneratedOutput {
@@ -548,6 +576,8 @@ export interface Job {
   files: StoredFile[];
   fields: Record<string, FieldState>;
   issues: Issue[];
+  /** Diferencias entre documentos (RF-64); sin el campo, la operación se leyó antes de RF-64 */
+  crossChecks?: CrossCheck[];
   outputs: GeneratedOutput[];
   comparisons: CompareResult[];
   steps: JobStep[];

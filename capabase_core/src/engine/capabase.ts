@@ -101,6 +101,7 @@ import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, s
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
+import { crossCheck, sameReadings } from "./cross-check";
 import { displayValue, isFieldActive, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 
@@ -1257,10 +1258,31 @@ export class Capabase {
     const f = j.files.find((x) => x.id === fileId);
     if (!f) throw new HttpError(404, "El archivo no existe");
     if (f.via === "upload") await this.storage.remove(f.path).catch(() => undefined);
-    return this.patchJob(j, (x) => {
+    const job = await this.patchJob(j, (x) => {
       x.files = x.files.filter((y) => y.id !== fileId);
       if (!x.files.length && x.status === "documentos_cargados") x.status = "borrador";
     }, { by: s.user.email, action: "archivo quitado", detail: f.name });
+    // sin ese archivo cambian las diferencias y los insumos de otra persona (RF-64)
+    if (job.crossChecks === undefined) return job;
+    return this.revalidate(await this.refreshCrossChecks(job));
+  }
+
+  /**
+   * `POST jobs/:id/files/:archivo/confirm-identity` (RF-64): una persona confirma, con su motivo, que un insumo cuyo RUT
+   * no es de la operación sí corresponde. Queda en la bitácora y deja de bloquear la aprobación.
+   */
+  async confirmFileIdentity(s: Session, id: string, fileId: string, reason: unknown) {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const f = j.files.find((x) => x.id === fileId);
+    if (!f) throw new HttpError(404, "El archivo no existe");
+    const motivo = typeof reason === "string" ? reason.trim().slice(0, 500) : "";
+    if (!motivo) throw new HttpError(400, "Escribe el motivo.");
+    const job = await this.patchJob(j, (x) => {
+      x.files = x.files.map((y) => (y.id === fileId ? { ...y, identityConfirmed: { reason: motivo, by: s.user.email, at: nowIso() } } : y));
+    }, { by: s.user.email, action: "insumo de otra persona confirmado", detail: `${f.name} · ${motivo}` });
+    return job.crossChecks === undefined ? job : this.revalidate(job);
   }
 
   /** `PATCH jobs/:id/files/:archivo` (RF-63 · b): la persona corrige el tipo de un archivo; no relee la operación */
@@ -1421,6 +1443,65 @@ export class Capabase {
     return { docs, vision, files };
   }
 
+  // ───────────────────────── validaciones cruzadas (RF-64) ─────────────────────────
+  /** Los textos ya leídos de los archivos, con su tipo actual (sin volver a leer ni llamar a la IA) */
+  private async crossDocs(job: Job): Promise<SourceDoc[]> {
+    const docs: SourceDoc[] = [];
+    for (const f of job.files) {
+      if (f.readStatus === "no_soportado" || this.pack.documentTypes.find((t) => t.id === f.documentType)?.extract === false) continue;
+      const cached = await this.readCached(job, f);
+      if (cached?.text.trim()) docs.push({ fileId: f.id, name: f.name, documentType: f.documentType, text: cached.text, tables: cached.tables });
+    }
+    return docs;
+  }
+
+  /**
+   * Recalcula diferencias y RUT de identidad con los valores actuales (dentro de un `update`). Una elección se conserva
+   * si la diferencia se leyó igual; una confirmación, si el RUT del archivo no cambió. Sin declaración, nada se cruza.
+   */
+  private applyCrossCheck(x: Job, fields: FieldDef[], docs: SourceDoc[]) {
+    const config = this.pack.crossCheck;
+    if (!config) {
+      x.crossChecks = [];
+      for (const f of x.files) delete f.identityValue;
+      return;
+    }
+    const { checks, identities } = crossCheck(config, fields, docs, currentValues(x));
+    const prev = x.crossChecks ?? [];
+    x.crossChecks = checks.map((c) => {
+      const p = prev.find((q) => q.field === c.field);
+      return p?.chosen && sameReadings(p, c) ? { ...c, chosen: p.chosen } : c;
+    });
+    for (const f of x.files) {
+      const id = identities[f.id];
+      if (id !== f.identityValue) delete f.identityConfirmed;
+      if (id) f.identityValue = id;
+      else delete f.identityValue;
+    }
+  }
+
+  /** Recalcula los cruces de una operación leída con RF-64 (una anterior no cambia: C12) */
+  private async refreshCrossChecks(job: Job, chosen?: { keys: string[]; by: string }): Promise<Job> {
+    if (job.crossChecks === undefined) return job;
+    const fields = templateFields(this.pack, this.template(job.templateId));
+    const docs = this.pack.crossCheck ? await this.crossDocs(job) : [];
+    return this.jobs(job.orgId).update(job.id, (x) => {
+      if (this.pack.crossCheck) this.applyCrossCheck(x, fields, docs);
+      // guardar un valor de un dato con diferencia es elegir (RF-64 · S4)
+      for (const key of chosen?.keys ?? []) {
+        const c = x.crossChecks?.find((y) => y.field === key);
+        if (c) c.chosen = { value: x.fields[key]?.value ?? null, by: chosen!.by, at: nowIso() };
+      }
+    });
+  }
+
+  /** Vuelve a calcular los avisos con los valores y cruces actuales */
+  private async revalidate(job: Job): Promise<Job> {
+    const ctx = await this.renderContext(job);
+    const issues = validate(job, ctx.fields, this.pack.validations ?? [], ctx);
+    return this.jobs(job.orgId).update(job.id, (x) => void (x.issues = issues));
+  }
+
   // ───────────────────────── proceso ─────────────────────────
   /** Inicia lectura + extracción (y la generación si la plantilla no exige revisión). No bloquea. */
   async process(s: Session, id: string): Promise<Job> {
@@ -1488,6 +1569,9 @@ export class Capabase {
           x.files = x.files.map((f) => (extracted.classification![f.name] && !f.documentTypeManual ? { ...f, documentType: extracted.classification![f.name] } : f));
         }
       });
+      // Cruces entre documentos con el tipo final de cada archivo (RF-64 · S8), siempre con el lector local
+      const tipos = new Map(job.files.map((f) => [f.id, f.documentType]));
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => this.applyCrossCheck(x, fields, docs.map((d) => ({ ...d, documentType: tipos.get(d.fileId) }))));
       const ctx = await this.renderContext(job);
       const issues = validate(job, fields, this.pack.validations ?? [], ctx);
       job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.issues = issues));
@@ -1597,6 +1681,9 @@ export class Capabase {
       }
       if (x.status === "generada" || x.status === "error_generacion") x.status = "pendiente_revision";
     }, { by: s.user.email, action: "revisión", detail: Object.keys(changes).join(", ") });
+    // Con los valores nuevos cambian los dueños de los documentos y las diferencias; guardar un valor la elige (RF-64)
+    const elegidos = Object.keys(changes).filter((k) => defs.has(k) && changes[k]?.value !== undefined);
+    job = await this.refreshCrossChecks(job, { keys: elegidos, by: s.user.email });
     // Recalcular campos condicionales y validaciones
     const values = currentValues(job);
     const ctx = await this.renderContext(job);

@@ -117,6 +117,7 @@ export const RUTAS: Ruta[] = [
   emp("GET", "jobs/:id/files/:archivo/text"),
   emp("DELETE", "jobs/:id/files/:archivo"),
   emp("PATCH", "jobs/:id/files/:archivo"),
+  emp("POST", "jobs/:id/files/:archivo/confirm-identity"),
   emp("GET", "jobs/:id/folder"),
   emp("POST", "jobs/:id/folder/import"),
   emp("POST", "jobs/:id/process"),
