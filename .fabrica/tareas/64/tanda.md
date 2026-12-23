@@ -2,8 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 7/7 «integración»
-- **Bloques:** 7 · listos 6 · parciales 0 · bloqueados 0 · por hacer 1
+- **Fase:** integracion · **Etapa:** riesgo
+- **Bloques:** 7 · listos 7 · parciales 0 · bloqueados 0 · por hacer 0
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -14,7 +14,7 @@
 | 4 | operaciones como unidad e IVA | RF-56, RF-57 | no | cerrada | listo | 2 | — |
 | 5 | página de venta, contacto y textos legales | RF-53, RF-54, RF-55 | no | cerrada | listo | 3 | — |
 | 6 | errores y respaldo | RF-48, RF-49 | no | cerrada | listo | 3 | — |
-| 7 | integración | INT-1 | no | aprobacion | — | 1 | — |
+| 7 | integración | INT-1 | no | cerrada | listo | 1 | — |
 
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |
