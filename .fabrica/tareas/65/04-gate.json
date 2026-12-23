@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "d8b9291d4d071bcbc17d629438561a43fa696fe8",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile OK. node_modules estaba desactualizado (faltaba @sentry/nextjs, que sí está en pnpm-lock.yaml); se reinstaló, sin cambios en el repo" },
+    { "nombre": "typecheck", "ok": true, "resumen": "1.ª corrida: 4 errores TS2307 «Cannot find module '@sentry/nextjs'» (node_modules desactualizado). Tras install: 0 errores" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 2 avisos de deuda conocida (_d, _d2 sin usar, capausuario_nicho_juridico)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: 81/81 archivos, 382/382 pruebas (capa_estructura_sass 289, nicho_generico 14, nicho_juridico 79); 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0, 0 errores; solo avisos de tamaño (p. ej. .claude/agents/revisor-seguridad.md 61/60 líneas)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "1.ª corrida: fallo «Module not found: @sentry/nextjs» (node_modules desactualizado). Tras install: nicho_generico y nicho_juridico compilan (Next 15.5.29)" }
+  ],
+  "fecha": "2026-12-23T00:00:00Z"
+}
