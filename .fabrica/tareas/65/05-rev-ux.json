@@ -1,0 +1,41 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 109,
+      "detalle": "El orden por nivel se recalcula en cada render con el job ya guardado. Al corregir un dato leído su origen pasa a «user» (capabase.ts, reviewFields), deja de tener nivel y la fila salta al final, justo al salir del campo o al elegir en una lista o un sí/no. Si era el primero de su grupo, el grupo entero cambia de lugar. La persona pierde de vista lo que acaba de corregir y el campo siguiente se mueve mientras lo usa; el foco puede perderse al reordenar el DOM (inferido del código, no probado en navegador).",
+      "sugerencia": "Fijar el orden al abrir la revisión (C14 habla de cuando la persona la abre) y no moverlo con cada guardado: guardar en estado las claves que devuelve ordenarPorNivel(fields, job) la primera vez, por job.id (y recalcular solo al recargar o releer los datos), y filtrar después por isFieldActive sobre ese orden. La insignia sigue saliendo de nivelDe(state) en vivo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 129,
+      "detalle": "Si la imagen no carga (sesión vencida, red o archivo que no se sirve en línea) queda el ícono roto con el texto alternativo, sin decir qué pasó ni qué hacer.",
+      "sugerencia": "Agregar onError y mostrar en su lugar: «No pudimos mostrar la imagen de este archivo. Ábrelo en el original.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 125,
+      "detalle": "El área enfocable se anuncia como «Texto de {archivo}» aunque ahora puede contener una imagen.",
+      "sugerencia": "Con imagen usar aria-label={textoImagen(active.name)} y dejar «Texto de …» para los demás."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 118,
+      "detalle": "«· Página N» usa text-muted-foreground sobre bg-gold-soft en texto pequeño; el contraste calculado en tema claro es cercano a 4,4:1, bajo 4,5:1.",
+      "sugerencia": "Usar text-gold-ink, como el rótulo «Cita para …»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 122,
+      "detalle": "El nivel cuenta la cita como literal sin mirar tildes (normalizeText), pero el resaltado sí las distingue: un dato puede salir «Nivel alto» y el visor decir «La cita no aparece literal en el texto».",
+      "sugerencia": "Hacer que rangoDeCita ignore también las tildes, para que use el mismo criterio que el nivel."
+    }
+  ]
+}

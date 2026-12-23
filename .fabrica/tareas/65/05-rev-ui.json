@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 109,
+      "detalle": "ordenarPorNivel se recalcula en cada render con el job recién guardado. Al corregir un valor, reviewFields pasa el dato a origin \"user\" (capabase.ts:1695), nivelDe deja de darle nivel y la fila salta al final de su grupo apenas responde el guardado. En listas y sí/no salta al elegir, y si era el primero del grupo también puede cambiar el orden de los grupos. La persona pierde de vista el dato que acaba de corregir y la pantalla se mueve mientras sigue con el siguiente. Medido en el código, sin foto.",
+      "sugerencia": "Fijar el orden al abrir la revisión (guardar las claves ordenadas por job.id, por ejemplo con useState inicial) y aplicarlo a los campos activos; los que aparezcan después conservan el orden del pack. C14 sigue cumpliéndose: al abrir, el orden es el de ordenarPorNivel."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 129,
+      "detalle": "Si la imagen no carga (sin red, sesión vencida o bytes que no son de imagen), queda el icono de imagen rota con el texto alternativo, sin mensaje como el que tiene la vista de texto. \"Abrir original\" sigue disponible.",
+      "sugerencia": "Con onError, mostrar el mismo aviso de la vista de texto (\"No pudimos mostrar … Ábrelo en el original\") con un literal del núcleo o de la spec."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 125,
+      "detalle": "El contenedor enfocable se anuncia como \"Texto de {archivo}\" también cuando muestra una imagen.",
+      "sugerencia": "Usar textoImagen(active.name) como aria-label cuando image sea true."
+    }
+  ]
+}
