@@ -1,0 +1,31 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "1/9",
+  "vuelta": 1,
+  "sha_revisado": "12efff7",
+  "resumen": "Sin secretos ni datos reales en el diff (código, tests, fixtures, docs, informes de la tarea: correos @ejemplo.cl/@example.com, RUT 11.111.111-1, 12.345.678-5, 96.555.555-2, 76.111.111-6, nombres de muestras/). Ningún .env*, nada de idea_base/, .data/ ni del nicho genérico. Las tres rutas nuevas tienen fila en RUTAS, caso de aislamiento (FileStore y PostgresStore) y caso de solo lectura; en POST y PATCH la cuenta activa y el rol admin van antes de leer el cuerpo (handler.ts:542,551 → exigirAdminDeMatrices) y la subida pasa por formularioConTope (RO-110); el estado se valida antes de buscar la matriz; lo ajeno es 404 por paraEmpresa; la ruta del archivo no sale de la API (publica() quita path) y la arma el servidor (newId); la marca sample solo la pone bienvenida/muestra.ts (C14 lo prueba); refs de otra empresa se rechazan (C2, C13); subir y cambiar el estado quedan en la bitácora de la empresa. El panel de cliente usa solo @capabase/core/client y isAdmin solo oculta. Sin cambios en .claude/, .github/, hooks ni guardia. El constructor no tocó ningún test del candado.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": ".gitleaksignore",
+      "linea": 8,
+      "detalle": "La rama agrega una excepción al escáner de secretos (commit 871792e, fase specs de la tanda): huella 74aded01…:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126. Verificada con `git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p`: la línea es `showIf: { key: \"comprador2.tiene\", equals: \"true\" }`, una clave de campo, no un secreto. La excepción está fijada por commit, archivo, regla y línea, así que no debilita el gate para ninguna otra línea.",
+      "sugerencia": "Nada que cambiar. Queda anotado para que el aprobador y el revisor de riesgo sepan que el diff toca la lista de excepciones de gitleaks (riesgo alto lo da igual el núcleo)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plantillas/matrices.ts",
+      "linea": 75,
+      "detalle": "El 400 «La plantilla tiene etiquetas mal escritas: …» agrega la `explanation` de docxtemplater (texto técnico en inglés, p. ej. «The tag beginning with \"{\" did not end») y llega tal cual a la pantalla por el SDK. Es el mismo patrón que ya tiene `setTemplateDocx` (`capabase_core/src/engine/capabase.ts:1922-1924`, vigente en dev) y la spec C3 solo exige el prefijo; no expone secretos ni rutas, solo detalle técnico (reglas-proyecto §Mensajes).",
+      "sugerencia": "En una tarea aparte, dejar el mensaje sin la `explanation` o traducirla a un texto humano, en los dos sitios a la vez (matrices.ts y setTemplateDocx) para no duplicar criterios."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 952,
+      "detalle": "`cleanCatalogData` acepta listas `refs` y `rows` sin tope de elementos y, por diseño de la spec (RF-61 §3), guarda `rows` sin el corte de 300 caracteres; cada id de `refs` hace un `get` al almacén (`:955`). La ruta `POST/PATCH catalogs/:catalogo` lee el cuerpo con `body()` (`handler.ts:206-213`, `req.json()` sin tope: resto conocido de RO-110, issue `api/json-publico-sin-tope`). Solo con sesión y rol editor, y por empresa: riesgo bajo, pero un cuerpo grande se guarda entero en `data`.",
+      "sugerencia": "Opcional: un tope de filas y de referencias por campo (p. ej. 500) en `rowsFrom`/`refsFrom` con un 400 humano, o cerrar el tope del JSON con sesión cuando se atienda `api/json-publico-sin-tope`."
+    }
+  ]
+}

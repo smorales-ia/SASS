@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T13:31:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un módulo nuevo del núcleo copió la validación del Word y el nicho copió el lector de listas JSON creado en el mismo cambio",
+      "firma": "api/logica-con-dos-fuentes",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 56 },
+        { "ruta": "capausuario_nicho_juridico/lib/catalog-fields.ts", "linea": 9 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una excepción de .gitleaksignore agregada en la fase specs de la tanda hace fallar CE1 porque ninguna spec la declara en su tabla de archivos",
+      "firma": "factory/excepcion-secretos-fuera-de-alcance",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 8, "comando": "node scripts/fabrica/alcance.mjs verificar 65", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 13 specs de la tanda): .gitleaksignore" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs trata .gitleaksignore como permitido si sus líneas nuevas apuntan solo a archivos de la carpeta de la tarea, o el director declara el archivo en la §4 al agregar la excepción",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
