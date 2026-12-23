@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 7/9 «crear desde insumos y en lote»",
-    "desde": "2026-12-23T18:55:44.623Z",
-    "ultima": "2026-12-23T18:55:44.623Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -473,6 +469,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 7/9 «crear desde insumos y en lote»",
       "fecha": "2026-12-23T18:55:44.623Z",
       "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-23T18:56:51.386Z",
+      "sesion": "cse_012gisQLiFE5YvtAWhzhANEN"
     }
   ],
   "tanda": {
