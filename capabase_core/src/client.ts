@@ -118,6 +118,10 @@ export interface JobListQuery {
   to?: string;
   page?: number;
   pageSize?: number;
+  /** El ítem elegido de cada mantenedor, `{ <catálogo>: <itemId> }` (RF-62): viaja como `sel.<catálogo>` */
+  selections?: Record<string, string>;
+  /** `true`: solo las archivadas (RF-62); sin él o `false`, solo las activas */
+  archived?: boolean;
 }
 
 export const api = {
@@ -191,14 +195,18 @@ export const api = {
 
   // trabajos
   listJobs: (q: JobListQuery = {}) => {
+    const { selections, archived, ...rest } = q;
     const p = new URLSearchParams();
-    Object.entries(q).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+    Object.entries(rest).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+    Object.entries(selections ?? {}).forEach(([cat, itemId]) => itemId && p.set(`sel.${cat}`, itemId));
+    if (archived) p.set("archived", "1");
     return request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${p}`);
   },
   /** `selectionRows` (RF-61): la fila elegida de un campo `rows` del ítem elegido, `{ "<catálogo>.<campo>": "<primera columna>" }` */
   createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; selectionRows?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
   getJob: (id: string) => request<Job>(`/jobs/${id}`),
-  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
+  /** `archived` (RF-62): `true` archiva y `false` recupera la operación */
+  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
   deleteJob: (id: string) => request<{ ok: true }>(`/jobs/${id}`, { method: "DELETE" }),
 
   uploadFiles: (id: string, files: File[] | FileList) => {

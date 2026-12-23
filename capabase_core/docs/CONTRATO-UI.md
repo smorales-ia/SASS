@@ -54,10 +54,11 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `GET account` | `api.account` | lector | `Cuenta` (estado, plan, uso, límites, franjas) |
 | `GET account/billing-profile` · `PUT` `{razonSocial,rut,giro,direccion,comuna,correoFacturacion}` | `billingProfile` · `saveBillingProfile` | admin | `PerfilFacturacion` (campo sin dato: `""`) |
 | `GET notifications/preferences` · `PUT` `{correo:{evento:boolean}}` | `notificationPreferences` · `saveNotificationPreferences(correo)` | lector | `{ items: PreferenciaAviso[] }` (`{ evento, correo, bloqueado }`; los bloqueados no se apagan) |
-| `GET stats` | `api.stats` | lector | `Stats` (total, generated, inProgress, pendingReview, thisMonth, errors) |
-| `GET jobs?q&status&template&from&to&page&pageSize` | `api.listJobs` | lector | `{ items: JobSummary[], total, page, pageSize }` |
-| `POST jobs` `{templateId,name?,selections?,params?}` | `api.createJob` | editor | `Job` |
+| `GET stats` | `api.stats` | lector | `Stats` (total, generated, inProgress, pendingReview, thisMonth, errors; sin las archivadas) |
+| `GET jobs?q&status&template&from&to&sel.<catálogo>&archived&page&pageSize` | `api.listJobs` (`selections`, `archived`) | lector | `{ items: JobSummary[], total, page, pageSize }`. `q` busca en el nombre, `code`, `id`, títulos de los mantenedores elegidos y `pack.searchFields`, sin mayúsculas, tildes, puntos, guiones ni espacios; `sel.<catálogo>=<itemId>` filtra por el ítem elegido (se combinan con «y»); sin `archived=1` quedan fuera las archivadas y con él, solo ellas. `JobSummary` trae `code`, `selectionTitles`, `listValues` (`pack.listFields`) y `archivedAt?` (RF-62) |
+| `POST jobs` `{templateId,name?,selections?,params?}` | `api.createJob` | editor | `Job` (si su carpeta de entrega ya existe, `folderSuffix` = su `code` y la carpeta es «{carpeta} ({code})», RF-62) |
 | `GET jobs/:id` · `PATCH` · `DELETE` | `getJob` · `updateJob` · `deleteJob` | lector · editor · editor | `Job` |
+| `PATCH jobs/:id` `{archived: true\|false}` | `updateJob(id, { archived })` | editor | `Job`: archiva (`archivedAt`, evento «archivada») o recupera (evento «recuperada»); igual al estado actual no cambia nada. Sigue contando en el cupo del mes (RF-62) |
 | `POST jobs/:id/files` (multipart `files`, ≤25 MB c/u) | `uploadFiles` · `uploadFileWithProgress` | editor | `{ job, rejected[] }` |
 | `GET jobs/:id/files/:fileId[?download=1]` · `DELETE` | `fileUrl` · `removeFile` | lector · editor | archivo · `Job` |
 | `GET jobs/:id/files/:fileId/text` | `fileText` | lector | `{ text, status }` (para el visor de revisión) |

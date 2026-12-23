@@ -41,6 +41,8 @@ export const { GET, POST, PATCH, PUT, DELETE } = handlers;
   Word vigente que la empresa subió para el ítem elegido (rutas `templates/:id/matrices`); `derivedTags` declara las
   etiquetas que arma `prepare` y los campos de los que salen, para la validación de etiquetas al subir.
 - `templates`: `mode: "fixed"` (`docxPath` con etiquetas docxtemplater o `renderBlocks`) o `"dynamic"` (`prompt`, `sections`); `review`; `requires`; `prepare` (datos derivados); `fileName`; `deliveryPath`; `companions`.
+- `searchFields` y `listFields` (RF-62): campos en que también busca `GET jobs?q=` y campos cuyo valor viaja en
+  `JobSummary.listValues` para la lista. Ninguno sale en `PackInfo`.
 - `validations`: reglas que devuelven `Issue` (los `error` bloquean la aprobación).
 - `compare`: cotejos (campos a verificar y texto de aprobación).
 

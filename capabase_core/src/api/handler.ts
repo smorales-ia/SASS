@@ -559,6 +559,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "DELETE catalogs/:catalogo/:id": async ({ s, p }) => (await app.deleteCatalogItem(s, p.catalogo, p.id), json({ ok: true })),
     "GET jobs": async ({ url, s }) => {
       const q = url.searchParams;
+      // RF-62: `sel.<catálogo>=<itemId>` filtra por el ítem elegido de cada mantenedor; `archived=1`, solo lo archivado
+      const selections: Record<string, string> = {};
+      for (const [k, v] of q) if (k.startsWith("sel.") && k.length > 4 && v) selections[k.slice(4)] = v;
       return json(
         await app.listJobs(s, {
           search: q.get("q") ?? undefined,
@@ -566,6 +569,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
           templateId: q.get("template") ?? undefined,
           from: q.get("from") ?? undefined,
           to: q.get("to") ?? undefined,
+          selections,
+          archived: q.get("archived") === "1" || q.get("archived") === "true",
           page: Number(q.get("page") ?? 1),
           pageSize: Number(q.get("pageSize") ?? 20),
         }),

@@ -1,4 +1,5 @@
 import { randomBytes, createHash } from "node:crypto";
+import { normalizeText } from "./text";
 
 export function newId(prefix = ""): string {
   const t = Date.now().toString(36);
@@ -50,6 +51,25 @@ export function safeSegment(seg: string): string {
 }
 
 export { normalizeText } from "./text";
+
+/** Identificador corto de un trabajo (RF-62): los 8 últimos caracteres del `id` en mayúsculas */
+export function jobCode(id: string): string {
+  return id.slice(-8).toUpperCase();
+}
+
+/**
+ * Texto comparable para buscar (RF-62): sin tildes, en minúsculas y sin puntos, guiones ni espacios, así «111111111»
+ * encuentra «11.111.111-1» y «123456» encuentra «123-456»
+ */
+export function searchKey(s: string): string {
+  return normalizeText(s).replace(/[.\-\s]/g, "");
+}
+
+/** «{base} ({n}).{ext}»: el nombre de la copia número `n` de un archivo (RF-62), p. ej. «ficha (2).txt» */
+export function numberedName(name: string, n: number): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
+}
 
 export function mimeFromName(name: string): string {
   const ext = name.toLowerCase().split(".").pop() ?? "";

@@ -97,7 +97,7 @@ import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/se
 import { limpiar } from "../tareas/limpieza";
 import { carpetaArchivos, carpetaBase, estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
 import type { ReportarError } from "../util/errores";
-import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
+import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -1019,8 +1019,13 @@ export class Capabase {
   }
 
   // ───────────────────────── trabajos: consulta ─────────────────────────
-  private summary(j: Job): JobSummary {
+  private summary(j: Job, selectionTitles: Record<string, string>): JobSummary {
     const t = this.pack.templates.find((x) => x.id === j.templateId);
+    const listValues: Record<string, string> = {};
+    for (const k of this.pack.listFields ?? []) {
+      const v = j.fields[k]?.value;
+      if (v !== null && v !== undefined && v !== "") listValues[k] = String(v);
+    }
     return {
       id: j.id,
       name: j.name,
@@ -1035,29 +1040,68 @@ export class Capabase {
       updatedAt: j.updatedAt,
       // solo si ya se procesó: el diálogo de borrar avisa que no devuelve el cupo (RF-56)
       ...(j.startedAt ? { startedAt: j.startedAt } : {}),
+      code: jobCode(j.id),
+      selectionTitles,
+      listValues,
+      ...(j.archivedAt ? { archivedAt: j.archivedAt } : {}),
     };
   }
 
-  async listJobs(s: Session, q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; page?: number; pageSize?: number } = {}) {
-    const search = q.search ? normalizeText(q.search) : "";
+  /**
+   * Título de cada ítem de mantenedor elegido (RF-62 · S2): el de la versión que usó la operación o, si no hay, el del ítem
+   * actual; si el ítem ya no existe, la clave falta. `items` = los ítems de la empresa por id
+   */
+  private selectionTitles(j: Job, items: Map<string, CatalogItem>): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [cat, itemId] of Object.entries(j.selections ?? {})) {
+      const titleField = this.pack.catalogs?.find((c) => c.id === cat)?.titleField ?? "nombre";
+      const title = j.selectionSnapshots?.[cat]?.[titleField] ?? items.get(itemId)?.data[titleField];
+      if (title) out[cat] = title;
+    }
+    return out;
+  }
+
+  /**
+   * `GET jobs` (RF-62): `selections` filtra por el ítem elegido de cada mantenedor (se combinan con «y»); `archived`
+   * muestra solo lo archivado y, sin él, lo archivado queda fuera. `search` busca en el nombre, el identificador, el `id`,
+   * los títulos de los mantenedores elegidos y los campos de `pack.searchFields`, sin distinguir mayúsculas, tildes,
+   * puntos, guiones ni espacios
+   */
+  async listJobs(
+    s: Session,
+    q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; selections?: Record<string, string>; archived?: boolean; page?: number; pageSize?: number } = {},
+  ) {
+    const search = q.search ? searchKey(q.search) : "";
     const statuses = q.status ? q.status.split(",") : null;
+    const selections = Object.entries(q.selections ?? {});
+    const items = new Map((await this.catalogItems(s.org.id).find()).map((i) => [i.id, i]));
+    const titles = new Map<string, Record<string, string>>();
     let list = await this.jobs(s.org.id).find();
     list = list.filter((j) => {
-      if (search && !normalizeText(j.name).includes(search)) return false;
+      if (!!q.archived !== !!j.archivedAt) return false;
       if (statuses && !statuses.includes(j.status)) return false;
       if (q.templateId && j.templateId !== q.templateId) return false;
       if (q.from && j.createdAt < q.from) return false;
       if (q.to && j.createdAt.slice(0, 10) > q.to) return false;
+      if (selections.some(([cat, itemId]) => j.selections?.[cat] !== itemId)) return false;
+      const own = this.selectionTitles(j, items);
+      titles.set(j.id, own);
+      if (search) {
+        const values = (this.pack.searchFields ?? []).map((k) => j.fields[k]?.value ?? "");
+        const haystack = [j.name, jobCode(j.id), j.id, ...Object.values(own), ...values];
+        if (!haystack.some((v) => v && searchKey(String(v)).includes(search))) return false;
+      }
       return true;
     });
     list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const pageSize = Math.min(100, Math.max(1, q.pageSize ?? 20));
     const page = Math.max(1, q.page ?? 1);
-    return { items: list.slice((page - 1) * pageSize, page * pageSize).map((j) => this.summary(j)), total: list.length, page, pageSize };
+    return { items: list.slice((page - 1) * pageSize, page * pageSize).map((j) => this.summary(j, titles.get(j.id) ?? {})), total: list.length, page, pageSize };
   }
 
   async stats(s: Session): Promise<Stats> {
-    const list = await this.jobs(s.org.id).find();
+    // lo archivado no entra al resumen (RF-62); el cupo del mes se cuenta aparte y no cambia
+    const list = (await this.jobs(s.org.id).find()).filter((j) => !j.archivedAt);
     const month = new Date().toISOString().slice(0, 7);
     return {
       total: list.length,
@@ -1131,11 +1175,21 @@ export class Capabase {
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
+    // Si la carpeta de entrega ya existe (otra operación del mismo comprador y proyecto, viva o borrada), esta usa la
+    // suya con su identificador (RF-62 · S5)
+    if (await this.deliveryFolderTaken(job)) job.folderSuffix = jobCode(job.id);
     await this.jobs(s.org.id).insert(job);
-    // Carpeta de entrega: se crea desde ya con la estructura del nicho (nunca se duplica)
-    const folder = await this.deliveryFolder(job);
+    // Carpeta de entrega: se crea desde ya con la estructura del nicho (nunca se duplica). La de un sufijo es única por su
+    // identificador: se crea al primer uso (al abrirla, al copiar un insumo o al entregar)
+    const folder = job.folderSuffix ? null : await this.deliveryFolder(job);
     if (folder) await this.storage.ensureDir(folder);
     return job;
+  }
+
+  /** Verdadero si la carpeta de entrega que tendría el trabajo sin sufijo ya existe en el almacenamiento (RF-62 · S5) */
+  private async deliveryFolderTaken(job: Job): Promise<boolean> {
+    const folder = await this.deliveryFolder({ ...job, folderSuffix: undefined });
+    return !!folder && folder !== this.orgFolderRoot(job.orgId) && (await this.storage.exists(folder));
   }
 
   /**
@@ -1159,7 +1213,12 @@ export class Capabase {
     return out;
   }
 
-  async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) {
+  /**
+   * `PATCH jobs/:id`. `archived` (RF-62) archiva o recupera con su evento en la historia; igual al estado actual, no
+   * cambia nada. Con nombre, mantenedores o plantilla, si la carpeta de entrega nueva ya existe, la operación toma su
+   * sufijo (RF-62 · S5)
+   */
+  async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean }) {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
@@ -1167,12 +1226,31 @@ export class Capabase {
       this.template(patch.templateId);
       if (j.outputs.length) throw new HttpError(409, "Este documento ya se generó; crea uno nuevo para usar otra plantilla");
     }
-    return this.patchJob(j, (x) => {
+    const archive = typeof patch.archived === "boolean" && patch.archived !== !!j.archivedAt ? patch.archived : undefined;
+    const edits = patch.name !== undefined || patch.params !== undefined || patch.selections !== undefined || patch.templateId !== undefined;
+    // solo `archived`, igual al estado actual: nada cambia (S7)
+    if (!edits && "archived" in patch && archive === undefined) return j;
+    const apply = (x: Job) => {
       if (patch.name !== undefined) x.name = patch.name.trim() || x.name;
       if (patch.params) x.params = { ...x.params, ...patch.params };
       if (patch.selections) x.selections = { ...x.selections, ...patch.selections };
       if (patch.templateId) x.templateId = patch.templateId;
-    }, { by: s.user.email, action: "editado" });
+    };
+    let suffix = false;
+    const movesFolder = patch.name !== undefined || patch.selections !== undefined || patch.templateId !== undefined;
+    if (movesFolder && !j.folderSuffix) {
+      const next: Job = { ...j, selections: { ...j.selections } };
+      apply(next);
+      const [before, after] = [await this.deliveryFolder(j), await this.deliveryFolder(next)];
+      suffix = after !== before && (await this.deliveryFolderTaken(next));
+    }
+    return this.patchJob(j, (x) => {
+      apply(x);
+      if (suffix) x.folderSuffix = jobCode(x.id);
+      if (archive === true) x.archivedAt = nowIso();
+      if (archive === false) delete x.archivedAt;
+      if (archive !== undefined) x.audit.push({ at: nowIso(), by: s.user.email, action: archive ? "archivada" : "recuperada" });
+    }, edits || !("archived" in patch) ? { by: s.user.email, action: "editado" } : undefined);
   }
 
   async deleteJob(s: Session, id: string) {
@@ -1211,8 +1289,20 @@ export class Capabase {
     if (!t.deliveryPath) return null;
     const ctx = await this.renderContext(job);
     const data = buildTemplateData(job, ctx.fields, ctx);
-    const rel = t.deliveryPath(data, ctx);
-    return joinRel(this.orgFolderRoot(job.orgId), rel);
+    return joinRel(this.orgFolderRoot(job.orgId), this.withFolderSuffix(job, t.deliveryPath(data, ctx)));
+  }
+
+  /** «{carpeta} ({sufijo})» si el trabajo tiene sufijo de carpeta (RF-62 · S5); sin carpeta o sin sufijo, igual */
+  private withFolderSuffix(job: Pick<Job, "folderSuffix">, rel: string): string {
+    const clean = joinRel(rel);
+    return job.folderSuffix && clean ? `${clean} (${job.folderSuffix})` : clean;
+  }
+
+  /** El primer nombre libre en la carpeta: el mismo o «{base} (2).{ext}», «(3)»… (RF-62 · S6: nunca se pisa un archivo) */
+  private async freeFileName(folder: string, name: string): Promise<string> {
+    let candidate = name;
+    for (let n = 2; await this.storage.exists(joinRel(folder, candidate)); n++) candidate = numberedName(name, n);
+    return candidate;
   }
 
   async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
@@ -1242,7 +1332,7 @@ export class Capabase {
       const fileId = newId("fil_");
       const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(rel, f.data);
-      if (folder) await this.storage.put(joinRel(folder, name), f.data).catch(() => undefined);
+      if (folder) await this.freeFileName(folder, name).then((free) => this.storage.put(joinRel(folder, free), f.data)).catch(() => undefined);
       added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
     }
     const job = await this.patchJob(j, (x) => {
@@ -1885,10 +1975,12 @@ export class Capabase {
 
     let deliveredTo: string | undefined;
     if (t.deliveryPath) {
-      const folder = joinRel(this.orgFolderRoot(job.orgId), t.deliveryPath(data, ctx));
+      const folder = joinRel(this.orgFolderRoot(job.orgId), this.withFolderSuffix(job, t.deliveryPath(data, ctx)));
       const buf = docxBuf ?? (await blocksToDocx(JSON.parse((await this.storage.get(rel)).toString("utf8")), { title: baseName }));
       let fname = `${baseName}.docx`;
       if (version > 1 || (await this.storage.exists(joinRel(folder, fname)))) fname = `${baseName} (v${version}).docx`;
+      // y si ese también existe, el primero libre: nunca se pisa un documento (RF-62 · S6)
+      fname = await this.freeFileName(folder, fname);
       await this.storage.put(joinRel(folder, fname), buf);
       deliveredTo = joinRel(folder, fname).slice(this.orgFolderRoot(job.orgId).length + 1);
     }

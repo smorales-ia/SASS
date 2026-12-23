@@ -521,6 +521,17 @@ export const pack: Pack = {
     },
   ],
   fields: [...fields, ...informeFields],
+  // RF-62: la búsqueda de la lista también mira estos datos leídos; la lista muestra el segundo comprador (ningún RUT)
+  searchFields: [
+    "operacion.numero",
+    "comprador.nombre",
+    "comprador.rut",
+    `${SEGUNDO}.nombre`,
+    `${SEGUNDO}.rut`,
+    "inmueble.rol",
+    ...INSCRIPCIONES.map((ins) => cbrKey(ins.id, "fojas")),
+  ],
+  listFields: [`${SEGUNDO}.tiene`, `${SEGUNDO}.nombre`],
   catalogs: [
     {
       id: "mutuarias",

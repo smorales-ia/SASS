@@ -384,6 +384,13 @@ export interface Pack {
    * exigen aceptar su versión; sin él, nada de eso cambia. No sale en `PackInfo`
    */
   legal?: PackLegal;
+  /**
+   * Campos en que también busca `GET jobs?q=` (RF-62), además del nombre, el identificador y los títulos de los
+   * mantenedores elegidos. No sale en `PackInfo`
+   */
+  searchFields?: string[];
+  /** Campos cuyo valor viaja en `JobSummary.listValues` para mostrarlos en la lista (RF-62). No sale en `PackInfo` */
+  listFields?: string[];
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -580,6 +587,13 @@ export interface Job {
   selectionSnapshots?: Record<string, Record<string, string>>;
   /** Trabajo de muestra (RF-32): solo lo marca el servidor (`bienvenida/muestra.ts`), nunca la petición */
   sample?: true;
+  /** Archivada (RF-62): sale de la lista por omisión, de Inicio y de `GET stats`; sigue contando en el cupo del mes */
+  archivedAt?: string;
+  /**
+   * Sufijo de la carpeta de entrega (RF-62): si al crearla o al cambiarle nombre o mantenedores su carpeta ya existía,
+   * la operación usa «{carpeta} ({sufijo})». Es su identificador corto y no se quita
+   */
+  folderSuffix?: string;
   files: StoredFile[];
   fields: Record<string, FieldState>;
   issues: Issue[];
@@ -613,6 +627,14 @@ export interface JobSummary {
   updatedAt: string;
   /** Solo en una operación ya procesada (`POST jobs/:id/process`): borrarla no devuelve el cupo del mes (RF-56) */
   startedAt?: string;
+  /** Identificador corto (RF-62): los 8 últimos caracteres del `id` en mayúsculas */
+  code: string;
+  /** Título de cada ítem de mantenedor elegido, `{ <catálogo>: <título> }`; falta la clave si el ítem ya no existe */
+  selectionTitles: Record<string, string>;
+  /** Valores de los campos que el pack nombra en `listFields` (solo los que tienen valor) */
+  listValues: Record<string, string>;
+  /** Solo en una operación archivada */
+  archivedAt?: string;
 }
 
 // ───────────────────────── Organizaciones y usuarios ─────────────────────────

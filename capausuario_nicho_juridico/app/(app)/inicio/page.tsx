@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { formatDateTime } from "@/lib/format";
+import { filaOperacion } from "@/lib/lista-operaciones";
 import { primaryAction } from "@/lib/status";
 import { useResource } from "@/lib/use-resource";
 
@@ -126,16 +127,24 @@ export default function InicioPage() {
             {recent.data.items.map((j) => {
               const action = primaryAction(j.id, j.status, j.templateId);
               const pending = j.pendingConfirmations > 0 && (j.status === "pendiente_revision" || j.status === "aprobada");
+              const fila = filaOperacion(j);
               return (
                 <li key={j.id}>
                   <Card className="py-0 transition-shadow hover:shadow-sm">
                     <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                      <Link href={action.href} aria-label={`Abrir la operación de ${j.name}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Link href={action.href} aria-label={`Abrir la operación de ${fila.comprador}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-muted text-primary">
                           <Scale className="size-5" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-primary">{j.name}</span>
+                          <span className="block truncate text-sm font-semibold text-primary">{fila.comprador}</span>
+                          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                            <span className="font-mono">{fila.identificador}</span>
+                            <span aria-hidden>·</span>
+                            <span className="break-words">{fila.mutuaria}</span>
+                            <span aria-hidden>·</span>
+                            <span className="break-words">{fila.proyecto}</span>
+                          </span>
                           <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                             <span>Actualizada {formatDateTime(j.updatedAt)}</span>
                             <span aria-hidden>·</span>
