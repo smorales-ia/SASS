@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "3337496d394107e22d53d939d88c1cd55d38e6d3",
+  "sha": "890bc9894561274544f5f314eb802717796f6f24",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "4 paquetes (capa_estructura_sass, capabase_core, capausuario_nicho_generico, capausuario_nicho_juridico) sin errores de tsc" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (no cuentan)" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 1499/1499 tests verdes en 176 archivos (capabase_core 1097, capa_estructura_sass 291, generico 14, juridico 97)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck sin errores de tsc en los 4 paquetes (capa_estructura_sass, capabase_core, capausuario_nicho_generico, capausuario_nicho_juridico)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico (no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 1500/1500 tests verdes en 176 archivos (capabase_core 1098 en 91 archivos, capa_estructura_sass 291 en 53, generico 14 en 6, juridico 97 en 26)" },
     { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail (1049 tests)" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (tamano, deuda conocida; no cuentan)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "compila generico (8.3s) y juridico (12.5s) sin errores" }
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 0 avisos en el resumen (126 archivos revisados; el log lista avisos [tamano] de .claude/agents y hooks, no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados · 0 errores" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: compila capausuario_nicho_generico y capausuario_nicho_juridico sin errores" }
   ],
-  "fecha": "2026-12-23T23:00:47Z"
+  "fecha": "2026-12-23T23:24:19Z"
 }
