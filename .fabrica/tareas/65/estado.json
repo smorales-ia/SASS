@@ -6,11 +6,7 @@
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "falla ajena a la tarea en capa_estructura_sass/src/publico/contacto.test.tsx:81 (persiste con dev al día)",
-    "desde": "2026-12-23T19:20:28.035Z",
-    "ultima": "2026-12-23T19:20:28.035Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -497,6 +493,12 @@
       "resultado": "en espera: falla ajena a la tarea en capa_estructura_sass/src/publico/contacto.test.tsx:81 (persiste con dev al día)",
       "fecha": "2026-12-23T19:20:28.035Z",
       "sesion": "cse_012gisQLiFE5YvtAWhzhANEN"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2026-12-23T19:54:57.593Z",
+      "sesion": "cse_019NUukBYop6WyeX9RQXzGi6"
     }
   ],
   "tanda": {
