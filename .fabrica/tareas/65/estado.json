@@ -2,8 +2,8 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -451,6 +451,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-23T18:51:17.688Z",
       "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-23T18:55:37.909Z",
+      "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/9 «crear desde insumos y en lote»: empieza",
+      "fecha": "2026-12-23T18:55:37.929Z",
+      "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
     }
   ],
   "tanda": {
@@ -469,7 +481,7 @@
       "RF-23",
       "INT-1"
     ],
-    "bloque_actual": 6,
+    "bloque_actual": 7,
     "bloques": [
       {
         "k": 1,
@@ -642,8 +654,8 @@
           "RF-62"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -670,12 +682,29 @@
           "RF-66"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/ingreso/propuesta.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento/casos-ingreso.ts",
+          "capabase_core/test/ingreso.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+          "capausuario_nicho_juridico/lib/lote.test.ts",
+          "capausuario_nicho_juridico/lib/lote.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/tests/crear-desde-insumos.test.ts"
+        ]
       },
       {
         "k": 8,
