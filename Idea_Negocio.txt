@@ -31,11 +31,70 @@ y
 
 
 
-===Metodología que retoma Idea Antigua:
-1-quiero continuar con este proyecto, descrito en esta carpeta, pero no se como retomarlo, guíame
+===METODOLOGIA TRABAJO USANDO LA FABRICA
 
-2-Necesito que seas los expertos necesarios y juntos como equipo determinen la respuestas mas optima para: que se haga este proyecto todo casi solo, pues se debe pedir a mi,  lo estrictamente necesario. Regla: Se trabajará enviando tandas largas haciendo uso eficiente de la fabrica.
+	PRE-REQUISITO:  1-HACER EL ARCHIVO WORD CON EL DETALLE POR RF   y   2-DEJAR ABIERTA LA SESION DE v0.dev
 
-3-nota: se debe poder actualizar en forma automatica el cerebro de la fabrica. y recuerda que este proyecto usa la fabrica, pero mantiene un cerebro con el contexto del proyecto. haz uso eficiente de la fabrica manteniendo la autonomia o independecia como proyecto, que para ello se copia lo esencial de la fabrica(Investiga como debe hacerse segun la documentacion de la fabrica)
+PROMPT:
+
+ROL:
+  Necesito que seas los expertos necesarios y juntos como equipo determinen la respuestas mas optima para: 
+
+CONTEXTO:
+  Continuar con este proyecto, descrito en esta carpeta, 
+  pero no se como retomarlo haciendo todos los pasos siguientes en una sola tanda, guíame.
+
+ORDEN DE TAREAS:
+paso 1
+  Actualizar el documento de Especificación, 
+  continuando con el patrón actual de especificación que tiene este proyecto,
+  con estos requerimientos funcionales:
+
+  que se describen en: "RF_ApoyoCEO_ApoyoGestion_V1.docx" ubicado en: "". 
+
+paso 2
+  Tener en cuenta que se deben hacer prompt optimizados para V0.dev,
+  donde se construirá el prototipo de las Interfaces de Usuario.
+
+  Las que, una vez que todas estén hechas, se deben traer al repositorio correspondiente de este proyecto,
+  para continuar con su integración y construcción.
+
+  nota: te deje la sesión abierta de v0.dev, en el navegador de Claude de acá a la derecha.
+ 
+
+paso 3 
+  Luego crea diseño y plan de construcción de las tandas para la fabrica, 
+  para esto te dejo a modo de referencia o ejemplo,
+  lo que hiciste para construir la capa "capa_estructura_sass", ubicada en: "C:\proyectos\GitHub\SASS\capa_estructura_sass".
+
+
+REGLAS: 
+
+1-Se trabajará enviando tandas largas haciendo uso eficiente de la fabrica.
+
+2-Que se haga este proyecto todo casi solo, pues se debe pedir a mi,  lo estrictamente necesario. 
+
+3-Lo que se pida a mi, se me pida en la ultima tanda, donde se considere hacer:
+	Abrir una sesión nueva en mi pc, para que en una tanda, crear las configuraciones, apis, token, u otros,
+	necesarios, donde los expertos necesarios lo hagan todo solo, 
+	si necesitan autorización para algo, desde ya se las doy y lo estrictamente necesario que haga yo, 
+	me lo piden señalando y marcando donde(recordar que yo solo pego). 
+	Antes de empezar que me digan que sesiones abiertas necesitan en el navegador de claude.
+
+
+
+===0====
+
+EN EL CASO DE SER UN PROYECTO EXISTENTE: 
+	paso 0: 
+  		Continuar con este proyecto, descrito en esta carpeta, 
+  		pero no se como retomarlo haciendo todos los pasos siguientes en una sola tanda, guíame.
+
+EN EL CASO DE NECESITAR INSTALAR FABRICA(REEMPLAZAR LA REGLA 1 ANTERIOR) : 
+
+	1-Se debe poder actualizar en forma automatica el cerebro de la fabrica. 
+	y recuerda que este proyecto debe usar la fabrica, pero mantiene un cerebro con el contexto del proyecto. 
+	haz uso eficiente de la fabrica manteniendo la autonomia o independecia como proyecto, 
+	que para ello se copia lo esencial de la fabrica(Investiga como debe hacerse segun la documentacion de la fabrica).
 
 
