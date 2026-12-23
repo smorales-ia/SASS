@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "6648700bddccaa20783d1a982f98b2a189027c77",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico: sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos (no-unused-vars) en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293, deuda conocida" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 89 archivos/1070 pruebas; capa_estructura_sass 53/289; generico 6/14; juridico 24/88; todo en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (tamano de agentes y otros, no bloquean)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin errores en el entorno de la sesión (nube Linux)" }
+  ],
+  "fecha": "2026-12-23T18:05:00Z"
+}
