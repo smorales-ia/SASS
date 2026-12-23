@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "c569cb75d2e96e80de8c2612ea0cf1fce96df7de",
+  "sha": "eee88cc4bfbd245a67a51af45888bb7c986397b9",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos (deuda conocida, no cuentan): capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292 y :293 '_d' y '_d2' sin usar" },
-    { "nombre": "test", "ok": true, "resumen": "vitest verde: capabase_core 1029/1029 (86 archivos), capa_estructura_sass 289/289 (53), capausuario_nicho_generico 14/14 (6), capausuario_nicho_juridico 74/74 (20); TZ=UTC" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped de 1049" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195), que no cuentan para el gate" },
-    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "next build de capausuario_nicho_juridico termina con Done, sin errores" }
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos (deuda conocida) en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292 y :293, no cuentan." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1029/1029 (86 archivos); capa_estructura_sass 289/289; nicho_generico 14/14; nicho_juridico 74/74. Sin fallas." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 0 fallas, 27 omitidas." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (110 ro-salto, 38 adr-salto, 31 excepcion-nucleo, 11 tamano, 5 ruta), no cuentan." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "capabase_core build Done; nicho_generico y nicho_juridico Compiled successfully (Next)." }
   ],
-  "fecha": "2026-12-23T15:12:00Z"
+  "fecha": "2026-12-23T15:30:00Z"
 }
