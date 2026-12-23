@@ -2,7 +2,7 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #65 (tanda, bloque 2 de 9, junto con RF-60)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #65 (tanda, bloque 2 de 9, junto con RF-60) · reescrita con `issue.md` §Respuestas
 
 ## 1. Objetivo
 Una operación del nicho jurídico admite un segundo comprador con los mismos datos y las mismas reglas de confirmación
@@ -11,9 +11,9 @@ nombre de los archivos lo incluyen; sin segundo comprador, el documento queda ig
 revisan y aprueban operaciones (editor y admin), sin pantallas nuevas.
 
 ## 2. Contexto (fuentes)
-- Spec §1.13 · **RF-59** (fila 189, sin ⚠ en el mapa): «Una operación admite un segundo comprador con los mismos datos
-  y reglas de confirmación que el primero. La plantilla de ejemplo, el cotejo, el informe final y el nombre de los
-  archivos lo consideran; sin segundo comprador, el documento queda igual que hoy.»
+- Spec §1.13 · **RF-59** (fila 189, sin ⚠ en el mapa): segundo comprador con los mismos datos y reglas de confirmación
+  que el primero; la plantilla de ejemplo, el cotejo, el informe final y el nombre de los archivos lo consideran; sin
+  segundo comprador, el documento queda igual que hoy.
 - Spec §1.13 · RN-10 (la escritura sale de una matriz vigente; la de ejemplo sirve solo para la muestra, RF-58) ·
   RN-12 (solo muestras ficticias en repo, issue y pruebas) · RF-60 (mismo bloque: tipo de cédula, RUT en palabras,
   régimen y cónyuge del fiador) · RF-58 (bloque 1: matrices por mutuaria, validación de etiquetas al subir).
@@ -25,16 +25,25 @@ revisan y aprueban operaciones (editor y admin), sin pantallas nuevas.
   (`idea_base/` no se lee; se usa `muestras/`) · RO-99 (no fijar a mano lo que otra tarea puede ampliar).
 - Notas del issue #65: «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» · «Los datos
   ya guardados siguen abriendo sin migración manual» · «El nicho genérico sigue igual».
-- Código medido (FA-48, 23-dic-2026). La premisa es cierta: nada está hecho. Grep `segundo comprador|comprador2` fuera
-  de `.fabrica` y `docs/_md` no encuentra nada.
+- **Respuestas** (`issue.md` §Respuestas). Ninguna pregunta era de RF-59; estas tocan su borde y se aplican aquí:
+  - RF-64 · P2: «Se comparan también RUT, nombre y estado civil del segundo comprador cuando exista. Si las reglas fijas
+    no pueden distinguir de qué comprador es el dato, no se avisa ni se adivina.» → la comparación entre documentos del
+    segundo comprador es de RF-64 (bloque 4) y usa las claves `comprador2.nombre`, `.rut` y `.estadoCivil` que fija C1
+    (§3 NO, §6).
+  - INT-1 · P1: «Una etiqueta derivada da por presente el campo del que sale y no aparece como faltante.» → vale para las
+    etiquetas que este bloque arma para el segundo comprador (§6).
+  - RF-65 · P2: un dato de nivel bajo exige confirmación. Un `comprador2.*` sin valor no recibe nivel
+    (`01-spec-RF-65.md` §3 SÍ, «sin valor no reciben `level`»), así que C3 sigue igual (§6).
+- Código medido (FA-48, 23-dic-2026). La premisa es cierta: nada está hecho. Grep `comprador2|segundo comprador` fuera
+  de `.fabrica` y `docs/_md` solo encuentra el mapa de la Spec, `.gitleaksignore` y el plan de cierre.
   - `capausuario_nicho_juridico/lib/pack.ts:26-37`: 11 campos `comprador.*` (grupo «Comprador»); `:40-47`: patrón del
     fiador con el interruptor `fiador.tiene` (boolean, `humanReview`, `defaultValue: "false"`) y `showIf` en los demás;
-    `:108` `ESCRITURA_FIELDS` = todas las claves de `fields`; `:149-166` `INFORME_CIERRE_FIELDS` (solo
-    `comprador.nombre` y `comprador.rut`); `:200-247` `prepareEscritura` (don/doña, estado civil en texto, comparecencia
-    del cónyuge con sociedad conyugal, numeración de cláusulas); `:249-251` `fileNameComprador`, usado en `:470`,
-    `:483` y `:504`; `:259-298` `informeFinalBlocks` («I. Deudor», tabla Nombre/RUT); `:585-602` los dos cotejos
-    (`visto-bueno` con `comprador.nombre`, `.rut` y `.estadoCivil`; `inscripciones-cbr` con `.nombre` y `.rut`).
-  - `capausuario_nicho_juridico/scripts/construir-plantilla.mjs:28-89` arma la plantilla de ejemplo
+    `:108` `ESCRITURA_FIELDS` = todas las claves de `fields`; `:149` `INFORME_CIERRE_FIELDS` (solo
+    `comprador.nombre` y `comprador.rut`); `:200` `prepareEscritura` (don/doña, estado civil en texto, comparecencia
+    del cónyuge con sociedad conyugal, numeración de cláusulas); `:249` `fileNameComprador`; `:259`
+    `informeFinalBlocks` («I. Deudor», tabla Nombre/RUT); `:587` y `:595` los dos cotejos (`visto-bueno` con
+    `comprador.nombre`, `.rut` y `.estadoCivil`; `inscripciones-cbr` con `.nombre` y `.rut`).
+  - `capausuario_nicho_juridico/scripts/construir-plantilla.mjs` arma la plantilla de ejemplo
     `plantillas/escritura-compraventa-mutuo.docx` (`pnpm --filter capausuario_nicho_juridico plantilla`): portada,
     comparecencia, cláusulas COMPRAVENTA y MUTUO, firmas. Hoy el fiador usa `p("{#fiador.tiene}…{/fiador.tiene}")`,
     que deja un párrafo vacío cuando no hay fiador.
@@ -46,30 +55,37 @@ revisan y aprueban operaciones (editor y admin), sin pantallas nuevas.
     sin las claves nuevas no pide confirmarlas; `:1534` `approve` responde 409 «Falta confirmar: …» / «Corrige: …»;
     `data.ts:93` mensaje «Falta {label en minúsculas}»; `data.ts:97` RUT con dígito verificador inválido.
   - `capabase_core/src/engine/capabase.ts:1736-1740`: el cotejo descarta los campos sin valor (sin segundo comprador
-    la lista de ítems queda como hoy; `tests/informe-final.test.ts:136` fija los 4 ítems del cotejo del Conservador).
+    la lista de ítems queda como hoy; `tests/informe-final.test.ts` fija los 4 ítems del cotejo del Conservador).
   - `capabase_core/src/ai/heuristic.ts:36-37`: el lector local solo busca por `aliases`; un campo sin alias queda vacío.
   - `app/(app)/operaciones/[id]/revision/page.tsx:106-118` agrupa los campos activos por `group` sin lista fija, y
     `components/review/field-row.tsx:20,36` admite un `state` indefinido («Sin dato»): el grupo nuevo aparece solo.
-- Specs hermanas: `01-spec-RF-60.md` (mismo bloque) aún no está escrita; Grep `→ #65` en `.fabrica/tareas/`: nada.
+- Specs hermanas leídas: `01-spec-RF-60.md` (mismo bloque) deja a esta spec los datos del segundo comprador (§3 NO:
+  «Los datos del segundo comprador no son de esta spec … su spec los toma de aquí»; §6: «el segundo comprador lleva su
+  propio `tipoCedula` con la misma regla que el primero») → en el SÍ y en C1 y C15. `01-spec-RF-62.md` usa
+  `comprador2.tiene`, `.nombre` y `.rut` (búsqueda y lista). `01-spec-INT-1.md` S3 une la cédula del segundo comprador
+  con filas condicionales que este bloque deja sin trabajo (C15). Grep `→ #65` en `.fabrica/tareas/`: nada dejado a RF-59.
 
 ## 3. Alcance
 **SÍ**
-- Campos `comprador2.*` en el pack jurídico, uno por cada campo `comprador.*`, con el mismo tipo, opciones, unidad,
-  decimales, `required` y `humanReview`, grupo «Segundo comprador», sin `aliases` y con estas etiquetas (S1, S3):
-  «Nombre del segundo comprador», «RUT del segundo comprador», «Tratamiento del segundo comprador», «Nacionalidad del
-  segundo comprador», «Estado civil del segundo comprador», «Régimen matrimonial del segundo comprador», «Nombre del
-  cónyuge del segundo comprador», «RUT del cónyuge del segundo comprador», «Profesión u oficio del segundo comprador»,
-  «Domicilio del segundo comprador», «Comuna del segundo comprador».
+- Campos `comprador2.*` en el pack jurídico, uno por cada campo `comprador.*` (los 11 de hoy y los que RF-60 agrega al
+  comprador en este mismo bloque: `comprador.tipoCedula` y `comprador.conyugeTipoCedula`), con el mismo tipo,
+  opciones, unidad, decimales, `required` y `humanReview`, grupo «Segundo comprador», sin `aliases`; las 11 de hoy con
+  estas etiquetas (S1, S3): «Nombre del segundo comprador», «RUT del segundo comprador», «Tratamiento del segundo
+  comprador», «Nacionalidad del segundo comprador», «Estado civil del segundo comprador», «Régimen matrimonial del
+  segundo comprador», «Nombre del cónyuge del segundo comprador», «RUT del cónyuge del segundo comprador», «Profesión u
+  oficio del segundo comprador», «Domicilio del segundo comprador», «Comuna del segundo comprador».
 - Interruptor `comprador2.tiene` «¿Hay segundo comprador?» (boolean, `humanReview`, `defaultValue: "false"`, como
   `fiador.tiene`); los campos del segundo comprador solo se activan con él en «true», y los de cónyuge y régimen además
   con su estado civil «Casado(a)», igual que los del primero (S2).
 - Orden: el grupo «Segundo comprador» va justo después de los campos `comprador.*` y antes de `fiador.tiene`; todas las
   claves `comprador2.*` entran a la escritura; `comprador2.tiene`, `.nombre` y `.rut` entran al informe final de cierre.
 - `prepareEscritura` calcula para el segundo comprador lo mismo que para el primero (don/doña, domiciliado/a, estado
-  civil en texto con régimen y comparecencia del cónyuge con sociedad conyugal).
+  civil en texto con régimen, comparecencia del cónyuge con sociedad conyugal y, con RF-60, el texto de su cédula
+  `comprador2.cedulaTexto` y el de la cédula de su cónyuge `comprador2.conyugeCedulaTexto`).
 - Plantilla de ejemplo (`construir-plantilla.mjs` y el `.docx` regenerado): el segundo comprador aparece en la portada,
-  la comparecencia (con los mismos datos que el primero), la comparecencia de su cónyuge si corresponde, las cláusulas
-  COMPRAVENTA y MUTUO y las firmas, todo dentro de condiciones sobre `comprador2.tiene` que no dejan párrafos vacíos.
+  la comparecencia (con los mismos datos que el primero, su cédula como `{comprador2.cedulaTexto} número
+  {comprador2.rut}`), la comparecencia de su cónyuge si corresponde, las cláusulas COMPRAVENTA y MUTUO y las firmas,
+  todo dentro de condiciones sobre `comprador2.tiene` que no dejan párrafos vacíos.
 - Informe final (borrador y cierre): con segundo comprador, «I. Deudores» y dos filas más (S5); sin él, igual que hoy.
 - Nombre de los archivos de escritura, borrador del informe e informe final: «… {nombre 1} y {nombre 2}» con segundo
   comprador; igual que hoy sin él (S4).
@@ -77,18 +93,20 @@ revisan y aprueban operaciones (editor y admin), sin pantallas nuevas.
 - Datos ya guardados sin las claves nuevas: se revisan, aprueban y generan igual que hoy, sin migración.
 
 **NO**
-- Tipo de cédula, RUT en palabras y régimen y cónyuge del fiador (RF-60 · Spec §1.13): mismo bloque 2 de esta tanda;
-  si RF-60 agrega un campo `comprador.*`, su gemelo `comprador2.*` lo exige C1 (§6).
-- Validación de etiquetas al subir una matriz y la elección de la matriz por mutuaria y proyecto (RF-58 · Spec §1.13,
-  bloque 1 de esta tanda).
-- Mostrar el segundo comprador en la lista, la búsqueda o Inicio (RF-62 · Spec §1.13, bloque 6 de esta tanda).
+- Tipo de cédula del comprador y de su cónyuge, RUT en palabras, y régimen y cónyuge del fiador (→ #65 RF-60 · Spec
+  §1.13; `01-spec-RF-60.md` §3 SÍ): mismo bloque 2. Esta spec solo agrega sus gemelos `comprador2.*` (C1, C15).
+- Comparar RUT, nombre y estado civil del segundo comprador entre los documentos de la operación (→ #65 RF-64 · Spec
+  §1.13 · `issue.md` §Respuestas RF-64 · P2): bloque 4 de esta tanda; usa las claves de C1.
+- Validación de etiquetas al subir una matriz y la elección de la matriz por mutuaria y proyecto (→ #65 RF-58 · Spec
+  §1.13, bloque 1 de esta tanda).
+- Mostrar o buscar el segundo comprador en la lista, la búsqueda o Inicio (→ #65 RF-62 · Spec §1.13;
+  `01-spec-RF-62.md` §3 SÍ (b), bloque 6 de esta tanda).
 - Cotejo configurable por mutuaria (RF-68 · Spec §1.14): no está entre los requisitos de #65; el plan de cierre lo
   pone en la tanda 4 (`capa_estructura_sass/06-plan-cierre-tandas.md:14`).
-- Validaciones nuevas (RUT del segundo comprador distinto del vendedor o del primero), alias de lectura y una muestra
-  ficticia con dos compradores: «Fuera de la Spec».
+- Alias de lectura y una muestra ficticia con dos compradores: «Fuera de la Spec».
 - Cambios en el núcleo (`capabase_core/**`), en la pantalla de revisión, en `muestras/`, en
-  `scripts/generar-muestras.mjs`, en `tests/flujo-escritura.test.ts` o `tests/informe-final.test.ts`, en el nicho
-  genérico, rutas o dependencias nuevas.
+  `scripts/generar-muestras.mjs`, en `tests/informe-final.test.ts`, en el nicho genérico, rutas o dependencias nuevas.
+  (`tests/flujo-escritura.test.ts` solo lo toca RF-60, por su §4.)
 - Rehacer la redacción legal de la plantilla fuera de lo que agrega el segundo comprador (S6).
 
 ## 4. Archivos a tocar
@@ -97,7 +115,7 @@ revisan y aprueban operaciones (editor y admin), sin pantallas nuevas.
 | `capausuario_nicho_juridico/lib/pack.ts` | modificar | campos `comprador2.*` e interruptor; `prepareEscritura`; nombre de archivos; `informeFinalBlocks`; `INFORME_CIERRE_FIELDS`; campos de los dos cotejos |
 | `capausuario_nicho_juridico/scripts/construir-plantilla.mjs` | modificar | segundo comprador en portada, comparecencia, cónyuge, COMPRAVENTA, MUTUO y firmas, dentro de condiciones |
 | `capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx` | modificar | regenerada con `pnpm --filter capausuario_nicho_juridico plantilla` |
-| `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` | crear | pruebas de C1–C13 |
+| `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` | crear | pruebas de C1–C13 y C15 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 65`; no se repiten abajo):
@@ -108,25 +126,25 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
 - **Operación M**: `Capabase` con `MemoryStore`, `LocalStorage` en una carpeta temporal y `LocalGateway` (sin IA ni
   red), una empresa registrada, el primer registro de `mutuarias` y de `proyectos`; trabajo `escritura` «Camila Rojas
   Muñoz» con los 4 archivos de `muestras/Operación de ejemplo` que no empiezan con «Borrador» ni «Inscripciones»,
-  procesado, con las mismas 8 correcciones de `tests/flujo-escritura.test.ts:58-67` y luego todo lo pendiente
-  confirmado. Si `01-spec-RF-60.md` exige datos nuevos para aprobar, se agregan con sus valores de ejemplo.
+  procesado, con las mismas correcciones que `tests/flujo-escritura.test.ts` (que, por RF-60, incluyen
+  `comprador.tipoCedula` «Nacional») y luego todo lo pendiente confirmado.
 - **Segundo comprador P**, cargado con `reviewFields` sobre M: `comprador2.tiene` «true», `.nombre` «PEDRO PRUEBA
   DOS», `.rut` «12.345.678-5», `.genero` «Masculino», `.nacionalidad` «chileno», `.estadoCivil` «Soltero(a)»,
-  `.profesion` «profesor», `.domicilio` «Calle Inventada 123», `.comuna` «Rancagua» (y lo que RF-60 exija para el
-  segundo comprador).
+  `.tipoCedula` «Nacional», `.profesion` «profesor», `.domicilio` «Calle Inventada 123», `.comuna` «Rancagua».
 - **D**: un `TemplateData` con `comprador` `{ nombre: "CAMILA ANDREA ROJAS MUÑOZ", rut: "11.111.111-1", genero:
   "Femenino", estadoCivil: "Soltero(a)" }`, `hoy` fijo y sin la clave `comprador2` (como una operación guardada antes
   del cambio).
 - «Párrafo de comparecencia» = el párrafo del Markdown de la escritura que contiene «ante mí».
 
-**Del cambio:**
+**Del cambio** (todos citan Spec §1.13 RF-59):
 - **C1** · Dado `pack.fields` · Cuando se recorre cada campo cuya clave empieza con `comprador.` · Entonces existe
   `comprador2.<mismo sufijo>` con el mismo `type`, `options`, `unit`, `decimals`, `required` y `humanReview`, `group`
   «Segundo comprador», sin `aliases` y una etiqueta que contiene «segundo comprador» y no repite la de otro campo; si el
   original no tiene `showIf`, el gemelo tiene `showIf: { key: "comprador2.tiene", equals: "true" }`; si lo tiene sobre
-  `comprador.Y`, el gemelo lo tiene sobre `comprador2.Y` con el mismo `equals`; y las 11 etiquetas de §3 SÍ están
-  · **Verifica:** `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` › «C1 · el segundo comprador tiene los
-  mismos datos y reglas que el primero»
+  `comprador.Y`, el gemelo lo tiene sobre `comprador2.Y` con el mismo `equals`; las 11 etiquetas de §3 SÍ están; y
+  existen `comprador2.tipoCedula` y `comprador2.conyugeTipoCedula` · **Verifica:**
+  `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` › «C1 · el segundo comprador tiene los mismos datos y
+  reglas que el primero»
 - **C2** · Dado `pack` · Cuando se busca `comprador2.tiene` · Entonces es `type: "boolean"`, `label` «¿Hay segundo
   comprador?», `group` «Segundo comprador», `humanReview: true`, `defaultValue: "false"` y sin `showIf`; en
   `pack.fields` todos los `comprador2.*` quedan después del último `comprador.*` y antes de `fiador.tiene`; la plantilla
@@ -209,7 +227,15 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   run tests/flujo-escritura.test.ts tests/informe-final.test.ts` · Entonces termina con código 0 y 3 pruebas pasadas
   (fijan la escritura, el informe, los nombres de archivo y los 4 ítems del cotejo del Conservador de una operación sin
   segundo comprador: «igual que hoy») · **Verifica:** el comando y su salida (es un comando porque mide pruebas que ya
-  existen y que este bloque no toca).
+  existen y que esta RF no toca; hoy son 1 + 2 pruebas, medido con Grep).
+- **C15** · Dado D'' más `comprador2.tipoCedula` «De extranjería», `comprador2.estadoCivil` «Casado(a)» y
+  `comprador2.conyugeTipoCedula` «Nacional» · Cuando se llama `prepare` de `escritura` · Entonces
+  `comprador2.cedulaTexto` es «cédula de identidad para extranjeros» y `comprador2.conyugeCedulaTexto` es «cédula
+  nacional de identidad» (los textos de RF-60 · S1); sin `tipoCedula` en `comprador2`, `comprador2.cedulaTexto` es
+  «______»; y en M con P aprobada, el párrafo de comparecencia contiene «PEDRO PRUEBA DOS» seguido, antes de
+  «12.345.678-5», de «cédula nacional de identidad número » · **Verifica:**
+  `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` › «C15 · la cédula del segundo comprador sigue la regla
+  del primero»
 
 Camino de error: C4 (mensajes literales del núcleo, `data.ts:93,97`, y el 409 de `approve`). Regla D: esta RF no agrega
 botones ni mutaciones; la revisión usa los controles y el guardado que ya existen.
@@ -218,15 +244,23 @@ botones ni mutaciones; la revisión usa los controles y el guardado que ya exist
 - **Riesgo de datos:** ninguna escritura nueva a la base ni al orquestador: los campos nuevos se guardan en el trabajo
   como los demás, y solo cuando una persona los carga o los lee la IA. Las pruebas usan `MemoryStore` y datos
   inventados. Una operación guardada sin las claves nuevas no pide confirmarlas (`capabase.ts:1519`) y genera igual (C8).
-- **Nivel esperado: bajo** para este bloque (`lib/pack.ts`, un script y una plantilla del nicho, una prueba). Lo
-  subiría tocar `capabase_core/src/engine/**` o `src/api/**` (alto, fuera de alcance). La tanda completa sale con el
-  nivel de sus otros bloques.
-- **RF-60 en el mismo bloque:** C1 recorre los `comprador.*` que haya al construir, así que un campo nuevo de RF-60 para
-  el comprador (p. ej. el tipo de cédula) exige su gemelo `comprador2.*`. Si RF-60 cambia el texto de la comparecencia
-  («cédula nacional de identidad»), C5 no lo fija: solo pide nombre, nacionalidad, estado civil, profesión, RUT y
-  domicilio. Los datos de las pruebas suman lo que RF-60 exija para aprobar.
-- **RF-58 (bloque 1):** si la validación de etiquetas al subir una matriz lista las que «faltan», las `comprador2.*`
-  aparecerán para una matriz sin segundo comprador; INT-1 decide cómo calzan.
+- **Nivel esperado: alto.** Lo sube `capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx`
+  (`factory.config.json` → `riesgo.reglas_proyecto`, patrón `capausuario_nicho_juridico/plantillas/**`, «plantilla fija
+  de la escritura: texto legal que llega a notaría»). `lib/pack.ts`, el script y la prueba son bajo. Tocar
+  `capabase_core/src/engine/**` o `src/api/**` también sería alto (fuera de alcance). La tanda ya es alta por su núcleo.
+- **RF-60 en el mismo bloque:** C1 recorre los `comprador.*` que haya al construir, así que los campos que RF-60 agrega
+  al comprador exigen su gemelo `comprador2.*` (y C1 los nombra). C15 usa los textos de cédula de RF-60 (S1 de su spec):
+  si su revisión los cambia, C15 los sigue. C5 no fija «cédula nacional de identidad»; C15 sí, para el segundo comprador.
+- **INT-1:** con C15 cumplido, sus filas condicionales de `pack.ts` y `construir-plantilla.mjs` (S3 de
+  `01-spec-INT-1.md`) quedan sin trabajo.
+- **RF-58 (bloque 1) e INT-1 · P1:** si la validación de etiquetas al subir una matriz lista las que «faltan», las
+  `comprador2.*` aparecerán para una matriz sin segundo comprador (solo informa). Por la respuesta INT-1 · P1, una
+  etiqueta derivada que arma este bloque (`comprador2.cedulaTexto`, `comprador2.conyugeCedulaTexto`) da por presente el
+  campo del que sale; cómo calza lo prueba INT-1.
+- **RF-64 · P2 (bloque 4):** compara el segundo comprador entre documentos con las claves de C1. Su spec se rehace con
+  esa respuesta en esta misma ronda; si al construir el bloque 4 no lo trae en su SÍ, es alcance sin dueño para INT-1.
+- **RF-65 · P2 (bloque 5):** un dato de nivel bajo exige confirmación, pero los `comprador2.*` sin valor no reciben
+  nivel, así que C3 («todo otro `comprador2.*` … `requiresConfirmation: false`») sigue valiendo después del bloque 5.
 - **Cotejo con datos inactivos:** el cotejo del núcleo usa el valor guardado aunque el campo esté inactivo
   (`capabase.ts:1736-1740`): si alguien carga un segundo comprador y luego pone el interruptor en «false», el cotejo
   igual lo revisa. Corregirlo es del núcleo (riesgo alto) y queda fuera.
@@ -249,14 +283,14 @@ botones ni mutaciones; la revisión usa los controles y el guardado que ya exist
   C9 (sin párrafos vacíos nuevos en Word) y C14 (las pruebas que ya fijan la escritura y el informe siguen en verde).
 - **S8** · «El cotejo lo considera» = los dos cotejos de `pack.compare` revisan del segundo comprador los mismos datos
   que del primero: nombre, RUT y estado civil en el visto bueno; nombre y RUT en el del Conservador. Los textos de
-  aprobación fijos de los cotejos no cambian.
+  aprobación fijos de los cotejos no cambian. Coincide con lo que la respuesta RF-64 · P2 pide comparar entre documentos.
 
 ## 7. Preguntas abiertas
-- Ninguna. Lo que la Spec no dice va como supuesto (S1–S8), como pide el issue.
+- Ninguna. Ninguna respuesta del issue era de RF-59; lo que la Spec no dice va como supuesto (S1–S8), como pide el issue.
 
 ## 8. Fuera de la Spec
-- Validar que el RUT del segundo comprador sea distinto del vendedor y del primer comprador: RF-59 no lo pide; las
-  validaciones cruzadas son de RF-64 (bloque 4).
+- Validar que el RUT del segundo comprador sea distinto del vendedor y del primer comprador: RF-59 no lo pide; RF-64
+  compara entre documentos (respuesta RF-64 · P2), no exige que dos personas tengan RUT distintos.
 - Alias de lectura para una ODE con dos compradores y una muestra ficticia con dos compradores: RF-59 no los pide y no
   se conocen los rótulos reales (están en `idea_base/`, RO-86).
 - Que el cotejo ignore los datos de un segundo comprador desactivado: es del núcleo (§6).

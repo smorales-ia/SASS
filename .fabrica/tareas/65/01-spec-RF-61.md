@@ -3,13 +3,14 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #65 (tanda, bloque 1 de 9, base)
+- **Rehecha con las Respuestas del issue** (`issue.md:19-31`, DF-047): aplica «RF-61 · P1» (`issue.md:22`).
 
 ## 1. Objetivo
 Los editores y administradores de cada empresa del nicho jurídico mantienen dos mantenedores nuevos, Bancos alzantes y
-Apoderados, y los Proyectos suman mutuarias asociadas, vendedor y unidades con su dirección y rol. Al crear una
-operación eligiendo proyecto y unidad, el vendedor y los datos de la unidad entran a la revisión con origen
-«mantenedor»; sin esos datos se leen de los insumos como hoy. Lo genérico (listas, referencias, unidad elegida, lectura
-de respaldo) va al núcleo sin términos del rubro.
+Apoderados (en esta tanda solo se mantienen: no se eligen en la operación), y los Proyectos suman mutuarias asociadas,
+vendedor y unidades con su dirección y rol. Al crear una operación eligiendo proyecto y unidad, el vendedor y los datos
+de la unidad entran a la revisión con origen «mantenedor»; sin esos datos se leen de los insumos como hoy. Lo genérico
+(listas, referencias, unidad elegida, lectura de respaldo) va al núcleo sin términos del rubro.
 
 ## 2. Contexto (fuentes)
 - Spec §1.13 · **RF-61** (fila 191, sin ⚠ en el mapa): Bancos alzantes (razón social, RUT, representante, personería);
@@ -23,13 +24,16 @@ de respaldo) va al núcleo sin términos del rubro.
 - Issue #65, Notas (`issue.md:16`): «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec»;
   «Lo genérico va en el núcleo sin términos del rubro (ADR-045)»; «Los datos ya guardados siguen abriendo sin migración
   manual»; «Pantallas con los componentes existentes, a 375 px sin desborde»; solo `muestras/` y datos ficticios.
+- **Respuesta** `issue.md:22` (RF-61 · P1): «en esta tanda solo se mantienen; no se eligen en la operación». Confirma lo
+  que la spec anterior suponía; ahora es requisito y lo fija C22.
 - Plan de cierre `capa_estructura_sass/06-plan-cierre-tandas.md:13` (tanda 3) y §5 D (`:85-87`: los datos reales de
   proyectos, representantes, personerías y apoderados los entrega el cliente en la última etapa, no esta tanda).
-- Código medido (FA-48, 23-dic-2026; nada de RF-61 está construido):
+- Código medido (FA-48, 23-dic-2026; nada de RF-61 está construido: Grep de `readIfMissing`, `selectionRows`,
+  `bancos-alzantes`, `rowChoices` y `tableColumns` fuera de `.fabrica/` no encuentra nada):
   - `capausuario_nicho_juridico/lib/pack.ts:389-450`: solo dos mantenedores, `mutuarias` (7 campos) y `proyectos`
     (10 campos, sin vendedor, mutuarias ni unidades); `:55-61` `vendedor.nombre`, `vendedor.rut`, `inmueble.unidad`,
     `inmueble.direccion`, `inmueble.rol` se leen de los insumos (alias, sin `fromCatalog`); `:85` `bancoAlzante` es
-    texto leído; `:464-467` la escritura exige elegir Mutuaria y Proyecto.
+    texto leído; `:464-467` y `:499-502` `escritura` e `informe-final-cierre` exigen elegir Mutuaria y Proyecto.
   - `capabase_core/src/types.ts:24-50` `FieldDef` (tipos `text`…`boolean`, sin lista ni referencia); `:97-107`
     `CatalogDef`; `:109-117` `CatalogItem.data: Record<string, string>`; `:475-478` `Job.selections` (catálogo → id) y
     `selectionSnapshots`.
@@ -55,8 +59,16 @@ de respaldo) va al núcleo sin términos del rubro.
   - El nicho jurídico no tiene entorno de pruebas de pantallas (sin `jsdom` ni Testing Library en
     `capausuario_nicho_juridico/package.json`): la lógica de pantalla va a un ayudante de `lib/` con prueba, y la
     página se mide con `grep`.
-- Specs hermanas: ninguna spec de la tanda está escrita aún (`tanda.md`). Grep `→ #65` en `.fabrica/tareas/`: sin
-  resultados. RF-58 es del mismo bloque 1 y también toca `lib/pack.ts`, `types.ts` y `capabase.ts`.
+- Specs hermanas (todas las de la tanda están escritas; leídas las que tocan RF-61):
+  - `01-spec-RF-58.md` (mismo bloque 1): cambia `lib/pack.ts`, `types.ts`, `capabase.ts` y además
+    `tests/flujo-escritura.test.ts` (§4, C24); `01-spec-RF-60.md` (bloque 2) también modifica esa prueba (§4). Por eso C15
+    ya no exige ese archivo intacto, sino que no se quite ninguna comprobación vieja, igual que `01-spec-INT-1.md` C19
+    (que señaló el choque en su §6).
+  - `01-spec-RF-66.md` (bloque 7) también cambia `nueva/page.tsx` y deja el selector «Unidad» de RF-61 igual (`:84-85`).
+  - `01-spec-RF-62.md:95` deja en su NO «Filtrar los proyectos por la mutuaria elegida (mutuarias asociadas de RF-61)»:
+    RF-61 no lo pide (Spec §1.13 solo nombra el dato), así que tampoco es de esta spec (§3 NO, S4, §8); no es alcance sin
+    dueño porque la Spec no lo exige en ninguna pantalla.
+  - Grep `→ #65` en `.fabrica/tareas/`: nada que otra spec deje a RF-61 (solo repartos entre RF-21, RF-23 y RF-64).
 
 ## 3. Alcance
 **SÍ**
@@ -82,6 +94,8 @@ de respaldo) va al núcleo sin términos del rubro.
   (refs), `vendedor`, `vendedorRut` y `unidades` (rows) al final de sus campos (detalle en C10). `vendedor.nombre`,
   `vendedor.rut`, `inmueble.unidad`, `inmueble.direccion` e `inmueble.rol` pasan a `fromCatalog` de `proyectos` con
   `readIfMissing: true` y conservan sus alias.
+- Bancos alzantes y Apoderados solo se mantienen: ninguna plantilla los pide en `requires` ni toma de ellos un campo
+  (`fromCatalog`), y «Nueva operación» no ofrece elegirlos (C22; Respuesta `issue.md:22`).
 - Pantalla Mantenedores: cuatro pestañas que se acomodan a 375 px sin desborde; el formulario edita `refs` con una
   casilla por ítem del mantenedor referido, `rows` con un bloque apilado por fila (agregar y quitar filas) y `date` con
   un campo de fecha; la tabla no muestra columnas `rows`, `refs` ni `longtext`. Guardar sigue la Regla D actual
@@ -92,18 +106,21 @@ de respaldo) va al núcleo sin términos del rubro.
 
 **NO**
 - Elegir un banco alzante o un apoderado en una operación, o completar con ellos la cláusula de alzamiento de la
-  escritura de ejemplo (`scripts/construir-plantilla.mjs:77`, «Presente en este acto don(ña) ______»): RF-61 no lo
-  pide (§7 P1, §8).
-- Filtrar o preseleccionar la mutuaria por las mutuarias asociadas del proyecto (S4, §8).
+  escritura de ejemplo (`scripts/construir-plantilla.mjs:77`, «Presente en este acto don(ña) ______»): la Respuesta
+  `issue.md:22` lo deja fuera de esta tanda.
+- Filtrar o preseleccionar la mutuaria o el proyecto por las mutuarias asociadas del proyecto (S4, §8; RF-61 no lo
+  pide y `01-spec-RF-62.md:95` también lo excluye).
 - Matrices por mutuaria y proyecto (RF-58, mismo bloque 1 de esta tanda · Spec §1.13), tipo de cédula y RUT en palabras
   (RF-60, bloque 2), nivel de confianza y documento de origen por dato (RF-65, bloque 5), crear operación desde la ODE
-  (RF-66, bloque 7): son otras RF de esta misma tanda.
+  (RF-66, bloque 7): son otras RF de esta misma tanda, cada una con su spec.
 - Mantenedor Notarías (RF-81, Spec §1.15): no es de RF-61.
 - Cambiar la semilla de `mutuarias` o `proyectos`, sembrar bancos o apoderados, o migrar ítems guardados (S2).
 - Cambiar textos actuales de la página Mantenedores (aviso de versiones, vacío, diálogo de eliminar, avisos `toast`) o
   de Nueva operación fuera del selector «Unidad».
 - Rutas nuevas, cambios en `handler.ts`, `rutas.ts`, `app/api/[...path]/route.ts`, en los almacenes o dependencias
   nuevas. El nicho genérico no cambia.
+- Tocar `tests/flujo-escritura.test.ts` o `tests/informe-final.test.ts` desde este cambio (los cambios de RF-58 y RF-60
+  a la primera son de sus specs).
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
@@ -117,7 +134,7 @@ de respaldo) va al núcleo sin términos del rubro.
 | `capausuario_nicho_juridico/lib/pack.ts` | modificar | mantenedores `bancos-alzantes` y `apoderados`; campos nuevos de `proyectos`; `fromCatalog` con `readIfMissing` en los cinco campos |
 | `capausuario_nicho_juridico/lib/catalog-fields.ts` | crear | `parseRows`, `parseRefs`, `tableColumns`, `rowChoices` |
 | `capausuario_nicho_juridico/lib/catalog-fields.test.ts` | crear | C16–C18 |
-| `capausuario_nicho_juridico/tests/mantenedores-completos.test.ts` | crear | C10–C15 |
+| `capausuario_nicho_juridico/tests/mantenedores-completos.test.ts` | crear | C10–C15 y C22 |
 | `capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx` | modificar | pestañas con `flex-wrap`; editores de `refs`, `rows` y `date`; columnas con `tableColumns` |
 | `capausuario_nicho_juridico/components/app/catalog-rows-field.tsx` | crear | `CatalogRowsField`: editor de filas apilado (sin tabla) |
 | `capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx` | modificar | selector «Unidad» con `rowChoices`; envía `selectionRows` |
@@ -218,11 +235,14 @@ texto); plantilla fija `doc` (`review: "required"`, `requires: [{ catalog: "siti
   fila `{ unidad: "Lote 55", direccion: "Pasaje Prueba 123" }` (sin rol) elegida, ambos con los mismos 4 insumos ·
   Cuando se procesan · Entonces en (a) `inmueble.rol` vale «670-55» con `origin: "heuristic"` y `vendedor.nombre` tiene
   valor no nulo con `origin: "heuristic"`, y en (b) `inmueble.rol` vale «670-55» con `origin: "heuristic"` e
-  `inmueble.direccion` «Pasaje Prueba 123» con `origin: "catalog"`; y
-  `git diff origin/dev...HEAD --stat -- capausuario_nicho_juridico/tests/flujo-escritura.test.ts capausuario_nicho_juridico/tests/informe-final.test.ts ':(exclude).fabrica'`
-  no imprime nada (las pruebas del flujo siguen sin cambios) · **Verifica:**
+  `inmueble.direccion` «Pasaje Prueba 123» con `origin: "catalog"`; además, con la rama terminada,
+  `git diff origin/dev...HEAD --stat -- capausuario_nicho_juridico/tests/informe-final.test.ts ':(exclude).fabrica'`
+  no imprime nada, y en la salida de
+  `git diff origin/dev...HEAD -U0 -- capausuario_nicho_juridico/tests/flujo-escritura.test.ts ':(exclude).fabrica'`
+  ninguna línea que empieza con un solo `-` (no `---`) contiene `expect(` (RF-58 · C24 y RF-60 §4 agregan pasos a esa
+  prueba; ninguna comprobación vieja se quita, RO-99) · **Verifica:**
   `capausuario_nicho_juridico/tests/mantenedores-completos.test.ts` › «C15 · sin dato del mantenedor se lee como hoy» y
-  el comando
+  los dos comandos
 - **C16** · Dado `parseRows` y `parseRefs` de `lib/catalog-fields.ts` · Cuando se llaman con
   `'[{"unidad":"Lote 1","direccion":"Pasaje 1"}]'` y `'["cat_1","cat_2"]'`, y con `undefined`, `""`, `"no es json"` y
   `'{"a":1}'` · Entonces devuelven `[{ unidad: "Lote 1", direccion: "Pasaje 1" }]` y `["cat_1", "cat_2"]`, y `[]` en los
@@ -251,6 +271,15 @@ texto); plantilla fija `doc` (`review: "required"`, `requires: [{ catalog: "siti
 - **C21** · Dada la rama terminada · Cuando se corren `grep -c "readIfMissing" capabase_core/README.md` y
   `grep -c "selectionRows" capabase_core/README.md` · Entonces cada uno imprime un número ≥ 1 (hoy 0) · **Verifica:** los
   dos comandos
+- **C22** · Dado el `pack` de `capausuario_nicho_juridico/lib/pack.ts` con los mantenedores de C10 · Cuando se recorren
+  `pack.templates` · Entonces `requires.map((r) => r.catalog)` de `escritura` y de `informe-final-cierre` es
+  exactamente `["mutuarias", "proyectos"]`, ninguna plantilla trae en `requires` `bancos-alzantes` ni `apoderados`, y
+  ningún campo de ninguna plantilla tiene `fromCatalog.catalog` igual a `bancos-alzantes` o `apoderados` (por eso
+  «Nueva operación», que muestra un selector por cada `requires`, no ofrece elegirlos); y
+  `grep -cE "bancos-alzantes|apoderados" 'capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx'` imprime `0`
+  · **Respuesta:** issue.md §Respuestas RF-61 · P1 («en esta tanda solo se mantienen; no se eligen en la operación»)
+  · **Verifica:** `capausuario_nicho_juridico/tests/mantenedores-completos.test.ts` › «C22 · bancos y apoderados solo se
+  mantienen» y el comando
 
 Camino de error: C2, C4, C6, C11, C12 y C13 (mensajes con el patrón literal del núcleo, `capabase.ts:944` y `:1067`);
 en pantalla los muestra el manejo actual (`errorMessage` junto al formulario, `mantenedores/page.tsx:248-250` y
@@ -270,7 +299,7 @@ confirmación (ADR-010).
   `reglas-proyecto`, «afectan a todos los nichos»); el resto (tipos, SDK, README, pack, pantallas, pruebas) es bajo. Lo
   subiría igual tocar `src/api/**` o `src/auth/**` (fuera de alcance).
 - **Mismo bloque que RF-58:** las dos RF cambian `lib/pack.ts`, `types.ts` y `capabase.ts`; el constructor junta ambos
-  cambios sin pisar el otro.
+  cambios sin pisar el otro. RF-66 (bloque 7) vuelve a cambiar `nueva/page.tsx` y debe conservar el selector «Unidad».
 - **Pruebas viejas (RO-99):** ninguna prueba cuenta los mantenedores del pack jurídico ni las claves de un ítem (Grep
   `catalogs` en `*.test.ts`); `flujo-escritura.test.ts` e `informe-final.test.ts` usan el proyecto de la semilla, sin
   unidades ni vendedor: con `readIfMissing` siguen leyendo de los insumos (C15). Si otra prueba falla, el constructor lo
@@ -280,11 +309,12 @@ confirmación (ADR-010).
   poder (`date`, opcional); «mutuaria o vendedor que representa» es texto, porque el vendedor no es un mantenedor.
   Bancos y apoderados no traen descripción (no hay texto en la Spec).
 - **S2** · Sin semilla para bancos ni apoderados y sin cambio en la semilla de proyectos: así la operación de muestra
-  (RF-32) y las pruebas del flujo no cambian.
+  (RF-32) y las pruebas del flujo no cambian por este cambio.
 - **S3** · Una unidad se identifica por su primera columna («Unidad»); si dos filas repiten el valor se usa la primera.
   Elegir unidad es opcional. Si la fila se borró del proyecto antes de leer, sus datos se leen de los insumos.
 - **S4** · «Mutuarias asociadas» se guarda y se edita; no filtra ni elige la mutuaria al crear la operación (RF-61 no lo
-  dice). Un id de una mutuaria borrada queda en la lista y la pantalla no lo muestra.
+  dice; `01-spec-RF-62.md:95` tampoco lo toma). Un id de una mutuaria borrada queda en la lista y la pantalla no lo
+  muestra.
 - **S5** · Si el proyecto y los insumos traen el dato, gana el del mantenedor (como hoy con los demás `fromCatalog`); la
   persona lo corrige en la revisión y su corrección prevalece (`capabase.ts:1448-1450`).
 - **S6** · La unidad va en `Job.selectionRows` y no dentro de `selections`, porque `operation-header.tsx:19-33` y
@@ -292,14 +322,18 @@ confirmación (ADR-010).
 - **S7** · Textos nuevos de pantalla: el rótulo del selector es el de la primera columna («Unidad») con el patrón actual
   de marcador «Elige {rótulo en minúscula}» (`nueva/page.tsx:148`); agregar fila usa «Agregar {rótulo en minúscula}»
   como el botón actual de `mantenedores/page.tsx:101`.
+- **Respuesta aplicada:** la antigua P1 (¿se eligen bancos y apoderados en la operación?) la contestó `issue.md:22`
+  («solo se mantienen»); ahora es C22 y una línea del SÍ y del NO. La cláusula de alzamiento de la escritura de ejemplo
+  sigue con «______» para quien alza (ADR-010).
+- **Comandos de C15, C19–C22:** escritos con la misma forma que los de la spec anterior y de `01-spec-INT-1.md` C19; en
+  esta vuelta el redactor no tuvo shell para volver a correrlos (solo Grep: hoy ningún archivo fuera de `.fabrica/`
+  contiene `rowChoices`, `selectionRows`, `readIfMissing`, `tableColumns` ni `bancos-alzantes`).
 
 ## 7. Preguntas abiertas
-- P1 · ¿Bancos alzantes y Apoderados se eligen en la operación (por ejemplo, para completar quién alza en la cláusula de
-  alzamiento, hoy «______»), o en esta tanda solo se mantienen? · **Bloquea:** no (esta spec solo los mantiene, NO y §8)
-  · **Se resuelve con:** Spec §1.13 RF-61 (no lo dice) · `scripts/construir-plantilla.mjs:77`
+- Ninguna. La única (P1) quedó resuelta por `issue.md:22` y aplicada en C22.
 
 ## 8. Fuera de la Spec
 - Usar bancos alzantes y apoderados dentro de una operación o de la escritura, y avisar un apoderado con la vigencia
-  vencida: RF-61 solo pide mantenerlos (P1).
-- Filtrar la mutuaria por las mutuarias asociadas del proyecto, o avisar si no está asociada (S4).
+  vencida: RF-61 solo pide mantenerlos y la Respuesta `issue.md:22` lo deja fuera de esta tanda.
+- Filtrar la mutuaria o el proyecto por las mutuarias asociadas del proyecto, o avisar si no está asociada (S4).
 - Proponer la comuna del inmueble desde la comuna del proyecto: RF-61 nombra direcciones y roles por unidad, no comuna.

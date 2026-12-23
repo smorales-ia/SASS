@@ -2,34 +2,31 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-23T12:30:00Z",
+  "fecha": "2026-12-23T13:10:00Z",
   "paso": "spec",
   "issue": 65,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "Respuestas (líneas 19-31)", "util": "si" },
       { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 RF-60 (líneas 178-196)", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-58..60", "util": "si" },
-      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "no" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "§2, §6 S4, §7 P1, C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "seccion": "§6 S4", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-196)", "util": "si" },
       { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "util": "si" },
       { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "util": "si" },
       { "ruta": "capabase_core/src/engine/data.ts", "util": "si" },
-      { "ruta": "capabase_core/src/util/chile.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "reviewFields y pendingApproval (1466-1534)", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Pack", "util": "si" },
       { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Con qué texto aparece en la escritura una cédula de extranjería y cómo se escribe un RUT en palabras (guion, K)?",
-        "donde_busco": ["Spec §1.13 RF-60", "docs/brain/", "capausuario_nicho_juridico/scripts/construir-plantilla.mjs"],
-        "respuesta_hallada_en": "En ninguna parte: quedó como supuesto S1 y S4 de la spec."
-      },
-      {
-        "pregunta": "¿Cómo se regenera la plantilla Word de ejemplo del nicho jurídico?",
-        "donde_busco": ["docs/brain/INDICE.md"],
-        "respuesta_hallada_en": "capausuario_nicho_juridico/package.json script «plantilla» (node scripts/construir-plantilla.mjs)"
+        "pregunta": "¿Dónde declara el pack de qué campo sale una etiqueta derivada de prepare (p. ej. comprador.cedulaTexto)?",
+        "donde_busco": ["capabase_core/src/types.ts (Pack, FieldDef)", "capabase_core/src (Grep derived)"],
+        "respuesta_hallada_en": "En ninguna parte: no hay mecanismo. La spec deja la tabla etiqueta → campo de origen en §6 para RF-58 e INT-1."
       }
     ]
   },
@@ -38,7 +35,7 @@
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
       "resumen": "RF-60 no fija el texto de la cédula de extranjería en la escritura ni la forma del RUT en palabras; la spec supone «cédula de identidad para extranjeros» y «… guion k».",
-      "sintoma": "RF-60 dice «con su texto en la escritura» y «RUT en palabras» sin literal.",
+      "sintoma": "RF-60 dice «con su texto en la escritura» y «RUT en palabras» sin literal; las Respuestas del issue no lo tocan.",
       "causa_raiz": "La Spec deja el literal legal a la matriz de cada cliente.",
       "solucion": "Supuestos S1 y S4 en 01-spec-RF-60.md; el responsable los corrige en la revisión.",
       "firma": "spec/literal-legal-sin-fijar",
@@ -101,6 +98,26 @@
         { "ruta": "factory.config.json", "linea": 218, "extracto": "\"patron\": \"capausuario_nicho_juridico/plantillas/**\"" }
       ],
       "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_tomada",
+      "resumen": "La Respuesta INT-1 · P1 (etiqueta derivada da por presente su campo de origen) toca etiquetas que crea RF-60: la spec deja la tabla etiqueta → origen para RF-58 e INT-1.",
+      "sintoma": "La respuesta va dirigida a INT-1, pero las etiquetas derivadas *.cedulaTexto las crea RF-60 y el pack no tiene dónde declarar su origen.",
+      "causa_raiz": "La regla de «faltan» de RF-58 S4 solo reconoce el prefijo <clave>_; cedulaTexto no comparte prefijo con tipoCedula.",
+      "solucion": "§3 NO deja el mecanismo a RF-58/INT-1 citando issue.md:31; §6 trae la tabla de origen de cada etiqueta nueva.",
+      "firma": "spec/etiqueta-derivada-origen",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-60"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 31, "extracto": "INT-1 · P1: sí. Una etiqueta derivada da por presente el campo del que sale y no aparece como faltante." },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "linea": 257, "extracto": "Faltan = claves de `fields` de la plantilla sin ninguna etiqueta igual o que empiece por `<clave>_`" }
+      ],
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"

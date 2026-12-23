@@ -2,31 +2,33 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-23T14:00:00Z",
+  "fecha": "2026-12-23T15:30:00Z",
   "paso": "spec",
   "issue": 65,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "§Respuestas RF-23 · P1", "util": "si" },
       { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-21.md", "seccion": "§3 NO, §4, C7, §6 coordinación", "util": "si" },
       { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 (RF-18..RF-24)", "util": "si" },
-      { "ruta": ".fabrica/tareas/63/01-spec-RF-23.md", "seccion": "§3, §7 P1", "util": "si" },
-      { "ruta": ".fabrica/tareas/63/01-spec-RF-24.md", "seccion": "§3", "util": "parcial" },
-      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
-      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
       { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
-      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado, canceladaEnProveedor, deshacerCancelacion", "util": "si" },
-      { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "seccion": "simulado(), cancelación en la pasarela", "util": "si" },
-      { "ruta": "capabase_core/test/cobro-cambios.test.ts", "seccion": "mundo(), C6-C9", "util": "si" },
-      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "seccion": "C18 · reanudar el plan", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "no" }
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "cobros, cerrarCancelacionVencida", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "aplicar, confirmado", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado, canceladaEnProveedor, cerrarCancelacion", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cuenta.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Suscripcion, Cuenta", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "seccion": "enCurso, elegir", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "seccion": "cuenta(), preparar, C8-C13", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "seccion": "simulado(), mundo(), cancelación en la pasarela", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué texto responde POST account/resume sobre una suscripción que la pasarela ya canceló?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.6 RF-23 y RF-24", "capabase_core/src/cobro/", "capa_estructura_sass/06-plan-cierre-tandas.md"],
-        "respuesta_hallada_en": "En ninguna fuente: la spec lo redacta como supuesto S1 con textos que la interfaz ya usa."
+        "pregunta": "¿Qué texto responden resume y subscribe cuando la pasarela ya canceló la suscripción pagada?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.6 RF-23 y RF-24", "capabase_core/src/cobro/"],
+        "respuesta_hallada_en": "En ninguna fuente: la spec fija dos literales (S1) con textos que la interfaz ya usa y la fecha que pide la Respuesta RF-23 · P1."
       }
     ]
   },
@@ -34,11 +36,11 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec no trae el literal del 409 de reanudar una suscripción cancelada en la pasarela; la spec lo fija como supuesto S1.",
-      "sintoma": "El pedido (issue.md:17 b) pide «un texto que diga que hay que volver a contratar» y la skill reglas-proyecto exige literales de la Spec.",
-      "causa_raiz": "RF-23 dice «el admin debe volver a contratar» sin texto, y RF-24 no contempla reanudar una suscripción cancelada fuera de la app.",
-      "solucion": "S1: «Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Vuelve a contratar un plan.»; agregarlo a la Spec en una sesión aparte si se acepta.",
-      "firma": "spec/rf-23-resume-cancelada-sin-literal",
+      "resumen": "La Spec no trae los literales del 409 de reanudar o contratar con la suscripción cancelada en la pasarela; la spec los fija como S1.",
+      "sintoma": "El pedido (issue.md:17 b) y la Respuesta RF-23 · P1 (issue.md:30) piden un texto que diga volver a contratar y desde qué fecha; reglas-proyecto exige literales de la Spec.",
+      "causa_raiz": "RF-23 dice «el admin debe volver a contratar» sin texto ni regla de cuándo.",
+      "solucion": "S1: «Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Vuelve a contratar un plan.» y la variante «Podrás contratar un plan desde el {fecha}.»; agregarlos a RF-23 o RF-24 en una sesión aparte si se aceptan.",
+      "firma": "spec/rf-23-cancelada-en-pasarela-sin-literal",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-23", "RF-24"],
       "evidencia": [
@@ -52,37 +54,55 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Con la suscripción cancelada en la pasarela y la cuenta activa o en mora, el admin no puede volver a contratar hasta que la cuenta se suspende (contratar.ts:45).",
-      "sintoma": "El 409 nuevo dice «Vuelve a contratar un plan.» pero POST account/subscribe responde 409 «Tu cuenta ya tiene un plan contratado» mientras la cuenta esté activa o pago_pendiente.",
-      "causa_raiz": "RF-23 manda volver a contratar y la respuesta RF-21 · P4 de #22 solo permite contratar desde prueba o suspendida; ninguna fuente cruza los dos casos.",
-      "solucion": "Pregunta P1 de 01-spec-RF-23.md (no bloquea): se deja como está hasta que smorales-ia decida.",
-      "firma": "spec/rf-23-volver-a-contratar-bloqueado",
+      "resumen": "La regla de volver a contratar desde pago_pendiente o desde periodoFin en activa, y el campo volverAContratar de GET account, salen de la Respuesta RF-23 · P1 y no están en RF-23 ni en RF-11.",
+      "sintoma": "Sin un dato en GET account la pantalla Plan manda a Cambiar plan con la cuenta en pago_pendiente y el admin nunca llega a subscribe.",
+      "causa_raiz": "configuracion-plan.tsx decide contratar o cambiar solo por el estado; RF-11 no prevé la cancelación de la pasarela.",
+      "solucion": "La spec agrega volverAContratar (el servidor decide) y lo anota en §8 «Fuera de la Spec» para llevarlo a RF-23/RF-11.",
+      "firma": "spec/rf-23-volver-a-contratar-fuera-de-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-21", "RF-23"],
+      "reglas_relacionadas": ["RF-11", "RF-23"],
       "evidencia": [
-        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 45, "extracto": "if (sus.estado === \"activa\" || sus.estado === \"pago_pendiente\") throw new HttpError(409, \"Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar plan.\");" }
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 134, "extracto": "const enCurso = cuenta.estado === \"activa\" || cuenta.estado === \"pago_pendiente\";" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "POST account/subscribe con una cuenta activa cuya suscripcionExterna es igual a suscripcionExternaCancelada responde 409.",
+      "propuesta_verificacion": "GET account con pago_pendiente y suscripcionExterna igual a suscripcionExternaCancelada trae volverAContratar: true.",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Un punto «se confirma» de un pedido puede estar ya construido: la spec lo mide y lo convierte en pruebas de los estados que faltaban, sin tocar el código.",
-      "sintoma": "El punto (d) de issue.md:17 ya vive en plataforma/suscripciones.ts:187 y su prueba cubría solo pago_pendiente y suspendida (impago).",
-      "causa_raiz": "El pendiente del PR #69 pedía confirmar una regla de la tanda 1, no construirla.",
-      "solucion": "C6 y C7 cubren activa y suspendida (cancelacion) y el cruce con el 409 nuevo; S5 avisa que un arreglo fuera de §4 se anuncia antes (FA-128).",
-      "firma": "spec/confirmar-regla-ya-hecha",
+      "resumen": "Una respuesta que abre un camino en el servidor (permitir contratar) puede no llegar al usuario si la pantalla decide por otra regla: medir también la pantalla que dispara la llamada.",
+      "sintoma": "La respuesta RF-23 · P1 permite subscribe en pago_pendiente, pero la pantalla Plan en ese estado solo ofrece Cambiar plan.",
+      "causa_raiz": "La spec anterior y la de RF-21 midieron solo el núcleo; el contenedor de la pantalla tiene su propia regla de estados.",
+      "solucion": "La spec rehecha suma un dato de GET account y una línea del contenedor, con pruebas de pantalla (C13, C14).",
+      "firma": "spec/respuesta-abre-camino-sin-pantalla",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "linea": 364, "extracto": "C13 · un cobro de la suscripción que la pasarela ya informó cancelada deja la cuenta activa hasta el nuevo fin" }
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 138, "extracto": "if (enCurso) setCambiar({ open: true, plan });" }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": false,
-      "severidad": "baja",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Permitir contratar con una cancelación pendiente obliga a mirar qué hereda la suscripción nueva: pagoConfirmado no borra cancelarAlFinal al pagarse un intento nuevo.",
+      "sintoma": "Tras contratar desde pago_pendiente o activa con cancelarAlFinal, la tarea cobros cerraría el plan nuevo y pediría a la pasarela cancelarlo.",
+      "causa_raiz": "suscripciones.ts:160-164 cambia suscripcionExterna sin tocar cancelarAlFinal; hasta ahora solo se contrataba desde prueba o suspendida, sin esa marca.",
+      "solucion": "S6 y C8: el intento nuevo que reemplaza una pagada cancelada en la pasarela borra cancelarAlFinal.",
+      "firma": "codigo/pago-intento-hereda-cancelacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 160, "extracto": "} else if (intento) {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C8 de 01-spec-RF-23.md de la tarea 65.",
+      "severidad": "alta",
       "confianza": "medida"
     }
   ]

@@ -15,15 +15,26 @@ obligatoria, como ya pasa con el estado civil.
   matriz), RN-12 (en las pruebas solo van muestras ficticias).
 - ADR-009 (la plantilla es fija y la IA solo lee) · ADR-010 (nada se inventa: un dato ausente sale `______`) · ADR-045
   (el núcleo no usa términos del rubro) · ADR-002 (el dominio va en `lib/pack.ts`; lo que sirve a todos, al núcleo).
-- RO-86 (las pruebas no usan `idea_base/`, sino `muestras/`) · RO-99 (los tests que cuentan campos se buscaron con grep y no hay ninguno: §4).
-- `issue.md` «Notas»: los datos ya guardados siguen abriendo sin migración manual; lo que la Spec no dice se resuelve
+- RO-86 (las pruebas no usan `idea_base/`, sino `muestras/`) · RO-99 (un campo obligatorio nuevo obliga a revisar las
+  pruebas que exigen una revisión sin errores: §4).
+- `issue.md:16` «Notas»: los datos ya guardados siguen abriendo sin migración manual; lo que la Spec no dice se resuelve
   con el supuesto más simple, escrito aquí (§6).
-- Código medido (FA-48), **nada de RF-60 existe hoy**:
+- **Respuestas** (`issue.md:19-31`, 23-dic-2026). Ninguna es para RF-60 y ninguna contradice un criterio de esta spec.
+  Una toca las etiquetas que esta spec agrega:
+  - **INT-1 · P1** (`issue.md:31`): «Una etiqueta derivada da por presente el campo del que sale y no aparece como
+    faltante». Las etiquetas `*.cedulaTexto` y `fiador.estadoCivilTexto` de esta spec son derivadas: §3 NO y §6
+    «Para el bloque 1 (RF-58) y la integración (INT-1)» dejan el campo de origen de cada una.
+  - RF-64 · P2 (`issue.md:24`) compara RUT, nombre y estado civil del segundo comprador: es del bloque 4, no cambia nada
+    aquí.
+- Código medido (FA-48, 23-dic-2026), **nada de RF-60 existe hoy**:
   - `capausuario_nicho_juridico/lib/pack.ts:21-52` no tiene un campo de tipo de cédula. El fiador no tiene régimen ni cónyuge.
   - `pack.ts:214` arma el estado civil del fiador sin régimen (`estadoCivilTexto(f.estadoCivil, null, …)`).
-  - `scripts/construir-plantilla.mjs:40,46,47,76` deja escrito «cédula nacional de identidad número {…rut}» para las 4 personas.
+  - `scripts/construir-plantilla.mjs:40,46,47,76` deja escrito «cédula nacional de identidad número {…rut}» para las 4
+    personas; `:42` y `:44` lo dejan para los representantes del vendedor y del acreedor.
   - `capabase_core/src/engine/data.ts:39-58` arma `x_palabras` solo para los tipos número, monto, porcentaje y fecha. Un RUT no lo tiene.
-- Sin adjuntos ni «Respuestas» en el issue.
+  - `capabase_core/src/engine/capabase.ts:1504-1510`: tras `reviewFields`, un campo activo con `humanReview` vuelve a
+    pedir confirmación; así un campo que se activa al revisar (el régimen del fiador) queda pendiente (C7).
+- Sin adjuntos.
 
 ## 3. Alcance
 **SÍ**
@@ -60,7 +71,9 @@ obligatoria, como ya pasa con el estado civil.
 - No se cambia `isFieldActive` del núcleo para encadenar condiciones (§6, riesgo R3).
 - No se agregan alias de lectura ni reglas que deduzcan el tipo de cédula desde la nacionalidad. Eso sería inventar (ADR-010).
 - Los datos del segundo comprador no son de esta spec. RF-59 es del mismo bloque 2 de esta tanda y pide «los mismos datos y reglas de confirmación que el primero» (Spec §1.13 RF-59): su spec los toma de aquí.
-- La validación de etiquetas al subir una matriz y su lista de etiquetas válidas son de RF-58, bloque 1 de esta tanda (Spec §1.13 RF-58). §6 anota lo que debe reconocer.
+- La validación de etiquetas al subir una matriz, su lista de etiquetas válidas y la regla de «faltan» que da por
+  presente el campo de origen de una etiqueta derivada (→ #65 RF-58, bloque 1, e INT-1, bloque 9 · Spec §1.13 RF-58 ·
+  `issue.md:31` Respuesta INT-1 · P1). §6 deja el origen de cada etiqueta que agrega esta spec.
 - El cotejo (`comparisons` del pack) y el informe final no cambian. El cotejo de régimen y fiador es RF-68, fuera de esta tanda.
 - No se toca el nicho genérico, no se agregan dependencias y no se refactoriza `estadoCivilTexto` ni el resto de `prepareEscritura`.
 
@@ -76,7 +89,7 @@ obligatoria, como ya pasa con el estado civil.
 | `capausuario_nicho_juridico/app/(app)/plantillas/page.tsx` | modificar | ayuda de etiquetas: `{comprador.cedulaTexto}` y `{comprador.rut_palabras}` |
 | `capabase_core/test/rut-palabras.test.ts` | crear | C9 |
 | `capausuario_nicho_juridico/tests/datos-personas.test.ts` | crear | C1–C8 y C10 |
-| `capausuario_nicho_juridico/tests/flujo-escritura.test.ts` | modificar | la revisión elige `comprador.tipoCedula` «Nacional» para que siga en verde, porque el campo nuevo es obligatorio (RO-99) |
+| `capausuario_nicho_juridico/tests/flujo-escritura.test.ts` | modificar | la revisión elige `comprador.tipoCedula` «Nacional» para que siga en verde, porque el campo nuevo es obligatorio (RO-99); no se quita ninguna comprobación |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 65`; no se repiten abajo):
@@ -92,6 +105,7 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (la plantilla del nich
   - `fiador.tipoCedula` tiene `required: true` y `showIf {key:"fiador.tiene", equals:"true"}`;
   - `mandatario.tipoCedula` no es obligatorio y no tiene `showIf`;
   - los 4 están en `fields` de la plantilla `escritura`.
+
   · **Verifica:** `capausuario_nicho_juridico/tests/datos-personas.test.ts` › «C1 · tipo de cédula de las cuatro personas»
 - **C2** · Dado un objeto de datos con estos valores:
   - comprador `{tipoCedula:"Nacional", conyugeTipoCedula:"De extranjería", estadoCivil:"Casado(a)", genero:"Femenino"}`;
@@ -105,13 +119,14 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (la plantilla del nich
   - `mandatario.cedulaTexto` es «cédula nacional de identidad».
 
   · **Verifica:** `datos-personas.test.ts` › «C2 · texto de cada cédula»
-- **C3** · Dado el mismo objeto de C2 pero sin `tipoCedula` ni `conyugeTipoCedula` en ninguna persona. Es lo que trae
-  una operación guardada antes de este cambio · Cuando se llama a `prepare` · Entonces los 4 textos de cédula valen
+- **C3** · Dado el mismo objeto de C2 pero sin `tipoCedula` ni `conyugeTipoCedula` en ninguna persona (es lo que trae
+  una operación guardada antes de este cambio) · Cuando se llama a `prepare` · Entonces los 4 textos de cédula valen
   `"______"` · **Verifica:** `datos-personas.test.ts` › «C3 · cédula sin dato queda en blanco»
 - **C4** · Dado `capausuario_nicho_juridico/scripts/construir-plantilla.mjs` · Cuando se corren 2 comandos ·
   Entonces la salida es la siguiente:
   - `grep -c "cédula nacional de identidad número {" capausuario_nicho_juridico/scripts/construir-plantilla.mjs`
-    imprime `2`. Hoy imprime `6`, medido. Quedan solo las líneas de `proyecto.representanteVendedorRut` y `mutuaria.representanteRut`;
+    imprime `2`. Hoy imprime `6` (medido: líneas 40, 42, 44, 46, 47 y 76). Quedan solo las líneas de
+    `proyecto.representanteVendedorRut` y `mutuaria.representanteRut`;
   - `grep -cE "\{(comprador\.cedulaTexto\} número \{comprador\.rut|comprador\.conyugeCedulaTexto\} número \{comprador\.conyugeRut|fiador\.cedulaTexto\} número \{fiador\.rut|mandatario\.cedulaTexto\} número \{mandatario\.rut)\}" capausuario_nicho_juridico/scripts/construir-plantilla.mjs`
     imprime `4`.
 
@@ -147,7 +162,7 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (la plantilla del nich
   · Cuando se llama a `pendingApproval(job)` · Entonces se cumple:
   - `errors` contiene «Falta régimen matrimonial del fiador», el mensaje canónico del núcleo (`data.ts:93`);
   - `unconfirmed` contiene «Régimen matrimonial del fiador», «Nombre del cónyuge del fiador» y «RUT del cónyuge del fiador»;
-  - `approve` rechaza la operación.
+  - `approve` rechaza la operación con 409.
 
   · **Verifica:** `datos-personas.test.ts` › «C7 · fiador casado exige régimen y confirmar al cónyuge»
 - **C8** · Dado el estado de C7 · Cuando se hace lo siguiente:
@@ -181,20 +196,24 @@ secreto · CE3 `brain:check` sin errores · CE4 no aplica (la plantilla del nich
 - **C11** · Dado `capausuario_nicho_juridico/app/(app)/plantillas/page.tsx` y `capabase_core/README.md` · Cuando se
   corren 3 comandos · Entonces la salida es la siguiente:
   - `grep -c "{comprador.cedulaTexto}" "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx"` imprime un número
-    `≥ 1`. Hoy imprime `0`, medido;
+    `≥ 1`. Hoy imprime `0` (medido);
   - `grep -c "{comprador.rut_palabras}" "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx"` imprime un número `≥ 1`;
-  - `grep -n "clave_palabras" capabase_core/README.md` muestra una línea que contiene «RUT».
+  - `grep -n "clave_palabras" capabase_core/README.md` muestra una línea que contiene «RUT» (hoy la línea 36 dice
+    «montos y fechas en palabras», sin «RUT»).
 
   · **Verifica:** los tres comandos. Es un texto de ayuda estático y no necesita un test de vitest.
 
 No aplica la Regla D: no hay mutación nueva, porque los datos se guardan con la revisión existente (`reviewFields`).
-El camino de error es el mensaje canónico del núcleo, `Falta <etiqueta>` (`data.ts:93`), cubierto en C7.
+El camino de error es el mensaje canónico del núcleo, `Falta <etiqueta>` (`data.ts:93`), y el 409 de `approve`
+(`capabase.ts:1534`), cubiertos en C7.
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** no hay escrituras irreversibles.
   - Los campos nuevos viajan en `job.fields`, el JSON que ya guarda el store, sin migración ni tabla nueva. No hay orquestador ni envío.
-  - Una operación guardada abre igual: la revisión tolera un campo sin estado (`field-row.tsx:36`) y `reviewFields` lo crea al editarlo (`capabase.ts:1477`).
+  - Una operación guardada abre igual: la revisión tolera un campo sin estado (`components/review/field-row.tsx:36`) y
+    `reviewFields` lo crea al editarlo (`capabase.ts:1477`).
   - Si esa operación está en revisión, no se aprueba hasta elegir el tipo de cédula del comprador. Es lo esperado por ADR-010.
+- **Riesgo de seguridad:** ninguno nuevo; no hay rutas ni permisos nuevos.
 - **Nivel esperado: alto.** Lo suben `capabase_core/src/engine/data.ts` (`riesgo.reglas_proyecto`: «motor común») y
   `capausuario_nicho_juridico/plantillas/**` («texto legal que llega a notaría»). La tanda ya es alta por el núcleo de
   cobro y el resto: no entra sola.
@@ -203,27 +222,34 @@ El camino de error es el mensaje canónico del núcleo, `Falta <etiqueta>` (`dat
   haber fiador. Es improbable con las muestras y no se corrige aquí (NO).
 - **S1** · «Nacional» → «cédula nacional de identidad»: es el texto que la plantilla de ejemplo ya usa (`construir-plantilla.mjs:40`).
   «De extranjería» → «cédula de identidad para extranjeros»: es el nombre del documento que emite el Registro Civil.
-  Es el supuesto más simple (issue «Notas») y lo corrige `smorales-ia` en la revisión. Cada matriz puede escribir su
+  Es el supuesto más simple (`issue.md:16` «Notas») y lo corrige `smorales-ia` en la revisión. Cada matriz puede escribir su
   propio texto con `{#comprador.tipoCedula_es.de_extranjeria}`, que el núcleo ya arma para los enum (`data.ts:57`).
 - **S2** · Cada tipo de cédula es obligatorio solo donde el RUT de esa persona lo es (`pack.ts:28,34,42,51`). No hay
   valor por omisión, porque suponer «Nacional» sería inventar (ADR-010).
 - **S3** · «cónyuge» en la lista de RF-60 es el cónyuge del comprador, el único que comparece en la escritura
   (`construir-plantilla.mjs:46`). El cónyuge del fiador es nombre y RUT, igual que el del comprador (`pack.ts:33-34`).
-- **S4** · El RUT en palabras se escribe así: el cuerpo con `integerToWords` del núcleo, «guion» y después el dígito en
-  palabras («k» para K). Es el supuesto más simple (issue «Notas»). Con un dígito inválido sale `______`, porque la
-  validación ya marca ese RUT como error (`data.ts:97`).
+- **S4** · El RUT en palabras se escribe así: el cuerpo con `integerToWords` del núcleo (`util/chile.ts:171`), «guion» y
+  después el dígito en palabras («k» para K). Es el supuesto más simple (`issue.md:16`). Con un dígito inválido sale
+  `______`, porque la validación ya marca ese RUT como error (`data.ts:97`).
 - **S5** · El régimen del fiador entra en su estado civil de la escritura con la función del comprador (`pack.ts:169-196`).
   Sin régimen, el texto sigue siendo «casado/a» como hoy.
-- **Para el bloque 1 (RF-58) y la integración (INT-1):** la validación de etiquetas al subir una matriz debe aceptar
-  dos grupos de etiquetas:
-  - las derivadas `comprador.cedulaTexto`, `comprador.conyugeCedulaTexto`, `fiador.cedulaTexto` y `mandatario.cedulaTexto`;
-  - las `<campo rut>_palabras`.
+- **Para el bloque 1 (RF-58) y la integración (INT-1):** al subir una matriz, las etiquetas de esta spec no «sobran» y,
+  por la Respuesta INT-1 · P1 (`issue.md:31`), cada derivada da por presente su campo de origen en «faltan»:
 
-  Si no, las marcaría como «sobran».
-- **Para RF-59 (mismo bloque):** el segundo comprador lleva su propio `tipoCedula` con la misma regla que el primero.
+  | Etiqueta que arma esta spec | Campo de origen |
+  |---|---|
+  | `comprador.cedulaTexto` | `comprador.tipoCedula` |
+  | `comprador.conyugeCedulaTexto` | `comprador.conyugeTipoCedula` |
+  | `fiador.cedulaTexto` | `fiador.tipoCedula` |
+  | `mandatario.cedulaTexto` | `mandatario.tipoCedula` |
+  | `fiador.estadoCivilTexto` (ya existe; desde aquí suma el régimen) | `fiador.estadoCivil` y `fiador.regimen` |
+  | `<campo rut>_palabras` (núcleo) | `<campo rut>`; ya lo cubre la regla de prefijo `<clave>_` de `01-spec-RF-58.md` S4 |
+
+- **Para RF-59 (mismo bloque):** el segundo comprador lleva su propio `tipoCedula` y `conyugeTipoCedula` con la misma
+  regla que el primero (RF-59 «los mismos datos y reglas de confirmación que el primero»).
 
 ## 7. Preguntas abiertas
-- Ninguna que bloquee. El issue pide resolver con el supuesto más simple: S1, S2, S4 y S5 quedan escritos y
+- Ninguna. Las respuestas del issue no tocan RF-60; S1, S2, S4 y S5 siguen como supuesto más simple (`issue.md:16`) y
   `smorales-ia` los corrige en la revisión del PR.
 
 ## 8. Fuera de la Spec

@@ -3,23 +3,26 @@
   "issue": 65,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-23T12:30:00Z",
+  "fecha": "2026-12-23T15:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-58, §1.13", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
       { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "si" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "generateOne, setTemplateDocx, deleteOrg", "util": "si" },
-      { "ruta": "capabase_core/test/aislamiento.test.ts", "util": "si" },
-      { "ruta": "capabase_core/test/solo-lectura.test.ts", "util": "si" }
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "C11, S4, §6 Choques, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-60.md", "seccion": "§6 Para el bloque 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "seccion": "§6 RF-58", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "prepareEscritura 200-247, plantillas 451-500", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "seccion": "etiquetas derivadas usadas", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "templateDocx, setTemplateDocx 1808-1842", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx", "seccion": "botones de la tarjeta", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué pruebas de una ruta nueva del núcleo hay que actualizar además de la propia?",
-        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/reglas/tests.md"],
-        "respuesta_hallada_en": "capabase_core/test/aislamiento.test.ts (rutasSinCaso y lista fija de rutas) y capabase_core/test/solo-lectura.test.ts (tabla de rutas de escritura con cuenta fija de 24)"
+        "pregunta": "¿Qué etiquetas de la escritura son derivadas y de qué campos salen?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "capabase_core/README.md"],
+        "respuesta_hallada_en": "capausuario_nicho_juridico/lib/pack.ts:204-225 (prepareEscritura): solo el código lo dice"
       }
     ]
   },
@@ -44,6 +47,40 @@
     },
     {
       "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Una respuesta etiquetada con otra RF (INT-1 · P1) cambiaba la regla de «faltan» que vive en RF-58: al rehacer una spec hay que leer todas las respuestas, no solo las de su RF.",
+      "firma": "fabrica/respuestas-cruzan-rf",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 31, "extracto": "- INT-1 · P1: sí. Una etiqueta derivada da por presente el campo del que sale y no aparece como faltante." },
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "linea": 423, "extracto": "para «faltan» rige RF-58 S4 tal cual" }
+      ],
+      "causa_raiz": "Las respuestas se agrupan por la RF de la spec que preguntó, no por la RF dueña de la regla.",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "La respuesta INT-1 · P1 se aplicó en RF-58 con un campo genérico OutputTemplate.derivedTags (etiqueta → campos de origen) y su declaración en la escritura para lo que hoy arma prepareEscritura; las *.cedulaTexto y comprador2.* quedan anotadas para el bloque 2 e INT-1, que aún no las tienen en su SÍ.",
+      "firma": "spec/rf58-derived-tags",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 204, "extracto": "c.don = fem ? \"doña\" : \"don\";" },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-60.md", "linea": 217, "extracto": "Para el bloque 1 (RF-58) y la integración (INT-1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "01-spec-RF-58.md C5, C24 y C27; la spec de RF-60 o INT-1 rehecha debe sumar comprador.cedulaTexto ← comprador.tipoCedula a derivedTags.",
+      "severidad": "media",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-58", "RF-60", "INT-1"]
+    },
+    {
+      "id": "redactor-spec-04",
       "tipo": "regla_contradictoria",
       "resumen": "El mensaje genérico de error de useAccion no es el canónico que fija la skill reglas-proyecto.",
       "firma": "ui/mensaje-error-generico",
@@ -59,44 +96,14 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-03",
-      "tipo": "decision_tomada",
-      "resumen": "RF-58 no dice estados, versión ni textos de interfaz: se escribieron como supuestos S2–S8 según la nota del issue.",
-      "firma": "spec/rf58-supuestos-matrices",
-      "alcance": "proyecto",
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188 }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": false,
-      "severidad": "baja",
-      "confianza": "inferida",
-      "reglas_relacionadas": ["RF-58", "RN-10"]
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Falta decidir si la plantilla propia ya subida por la vía anterior se convierte en matriz y de qué mutuaria (P1; no bloquea).",
-      "firma": "spec/rf58-migrar-plantilla-propia",
-      "alcance": "proyecto",
-      "evidencia": [
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1628, "extracto": "const override = joinRel(this.orgTemplatesDir(job.orgId), `${t.id}.docx`);" }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "baja",
-      "confianza": "medida",
-      "reglas_relacionadas": ["RF-58", "RN-10"]
-    },
-    {
       "id": "redactor-spec-05",
       "tipo": "leccion",
-      "resumen": "Una ruta nueva con sesión obliga a tocar aislamiento.test.ts y, si escribe, solo-lectura.test.ts: van en la tabla de archivos.",
+      "resumen": "Una ruta nueva con sesión obliga a tocar aislamiento.test.ts y, si escribe, solo-lectura.test.ts; en una tanda la cuenta fija de rutas se escribe como «sube en N», porque varios bloques la cambian.",
       "firma": "tests/ruta-nueva-pruebas-transversales",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 35 },
-        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 217, "extracto": "expect(claves).toHaveLength(24);" }
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 217, "extracto": "expect(claves).toHaveLength(24);" },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "linea": 95, "extracto": "la cuenta de rutas de 24 a 25 (C11)" }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": "docs/brain/reglas/capa-servidor.md",

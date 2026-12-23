@@ -3,6 +3,9 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #65 (tanda, `· solo RF-62`, bloque 6 de 9)
+- **Rehecha con las Respuestas del issue** (`issue.md:19-31`, DF-047): ninguna es de RF-62 y ninguna cambia un criterio
+  de esta spec; las que tocan su borde están en §2 («Respuestas»). Los números C1–C24 no cambian (los cita
+  `01-spec-INT-1.md`).
 
 ## 1. Objetivo
 Quien trabaja en el nicho jurídico (lector, editor o admin) encuentra una operación sin abrirla una por una: Inicio y la
@@ -20,16 +23,23 @@ quedan en carpetas distintas y ningún archivo de la carpeta se pisa.
   lo cambia).
 - Spec §1.15 · RF-77 solo como límite: la carpeta `interna` es «la actual»; las carpetas del cliente (OneDrive, Google
   Drive) son de la tanda 5. Recepción `00-recepcion.md` §Dudas 4: «carpetas distintas» = la carpeta interna de la app.
-- `01-spec-RF-59.md` §3 NO: «Mostrar el segundo comprador en la lista, la búsqueda o Inicio (RF-62 · Spec §1.13, bloque 6
-  de esta tanda)»: lo recibe esta spec (§3 SÍ, S3 y S4).
 - ADR-002 y ADR-045 (lo que sirve a cualquier nicho va al núcleo, sin términos del rubro; lo jurídico, en `lib/pack.ts` y
   las pantallas del nicho) · ADR-010 (lo que no se puede deshacer pide confirmación: archivar se deshace, no la pide).
 - RO-118 (`docs/brain/reglas/capa-servidor.md`: rol antes de escribir; lo ajeno 404) · RO-99
   (`docs/brain/reglas/tests.md`: no se fijan conteos ni cuerpos enteros) · RO-86 (sin `idea_base/`).
-- Issue #65, notas: «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» · «Los datos ya
-  guardados siguen abriendo sin migración manual» · «Pantallas con los componentes existentes, a 375 px sin desborde» ·
-  «El nicho genérico sigue igual».
-- Código medido (FA-48, 23-dic-2026). La premisa es cierta salvo el filtro de fechas, que ya existe:
+- Issue #65, notas (`issue.md:16`): «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» ·
+  «Los datos ya guardados siguen abriendo sin migración manual» · «Pantallas con los componentes existentes, a 375 px
+  sin desborde» · «El nicho genérico sigue igual».
+- **Respuestas** (`issue.md` §Respuestas). Ninguna pregunta era de RF-62; estas tocan su borde:
+  - RF-61 · P1 (`issue.md:22`): «en esta tanda solo se mantienen; no se eligen en la operación». Bancos alzantes y
+    Apoderados no entran a `job.selections`, así que no son filtros de la lista ni aparecen en `selectionTitles`: los
+    filtros son solo «Mutuaria» y «Proyecto» (C3, C18; S2).
+  - RF-64 · P2 (`issue.md:24`): comparar el segundo comprador entre documentos es de RF-64 (bloque 4); aquí el segundo
+    comprador solo se busca y se muestra (S3, S4), como ya decía esta spec.
+  - Las demás (RF-58, RF-65, RF-66, RF-21, RF-23 e INT-1) no tocan la lista, la búsqueda, el archivo ni la carpeta de
+    entrega.
+- Código medido (FA-48, 23-dic-2026, de nuevo al rehacer: sin cambios). La premisa es cierta salvo el filtro de fechas,
+  que ya existe:
   - `capabase_core/src/engine/capabase.ts:989-1006` `summary` no trae identificador corto, mutuaria ni proyecto;
     `:1008-1024` `listJobs` busca solo en `j.name` y filtra por estado, plantilla y fechas de creación (`from`/`to`, ya
     hecho); `:1026-1037` `stats` cuenta todos los trabajos.
@@ -51,7 +61,16 @@ quedan en carpetas distintas y ningún archivo de la carpeta se pisa.
     las 5 recientes y `:126-160` muestra nombre, fecha, plantilla y estado.
   - El «N° de operación» de la ODE es `operacion.numero` (`pack.ts:23`); las fojas son `cbr.<inscripción>.fojas`
     (`pack.ts:113-143`); el rol, `inmueble.rol` (`pack.ts:61`).
-- Specs hermanas: `01-spec-RF-59.md` (arriba). Grep `→ #65` en `.fabrica/tareas/`: nada que deje alcance a esta spec.
+- Specs hermanas (leídas al rehacer):
+  - `01-spec-RF-59.md` §3 NO: «Mostrar o buscar el segundo comprador en la lista, la búsqueda o Inicio (→ #65 RF-62 ·
+    Spec §1.13; `01-spec-RF-62.md` §3 SÍ (b))»: lo recibe esta spec (§3 SÍ, S3 y S4); sus claves `comprador2.tiene`,
+    `.nombre` y `.rut` son las de su C1.
+  - `01-spec-RF-61.md` §2 y §3 NO: filtrar los proyectos por las mutuarias asociadas no lo pide la Spec en ninguna
+    pantalla; ni RF-61 ni esta spec lo hacen (§3 NO), y no es alcance sin dueño. RF-61 guarda la unidad elegida en
+    `Job.selectionRows`, no en `selections`: `selectionTitles` no la ve.
+  - `01-spec-RF-66.md` §6: la creación en lote usa la misma creación y recibe el sufijo de carpeta de este bloque.
+  - `01-spec-INT-1.md` une RF-62 · C1, C4, C5, C7, C8, C14, C15 y S6 en sus C4, C7, C8, C10 y C13.
+  - Grep `→ #65` en `.fabrica/tareas/`: lo único dejado a RF-62 es lo de RF-59 (arriba).
 
 ## 3. Alcance
 **SÍ**
@@ -92,7 +111,9 @@ quedan en carpetas distintas y ningún archivo de la carpeta se pisa.
 - Bloquear acciones en una operación archivada: archivar solo la saca de la lista, de Inicio y del resumen (S7).
 - Cambiar la vista previa «Carpeta del comprador» de «Nueva operación» (`nueva/page.tsx:173-176`): la carpeta real con
   su sufijo se ve en la operación (`GET jobs/:id/folder`).
-- Filtrar los proyectos por la mutuaria elegida (mutuarias asociadas de RF-61, bloque 1 de esta tanda · Spec §1.13).
+- Filtrar los proyectos por la mutuaria elegida (mutuarias asociadas de RF-61): la Spec §1.13 no lo pide en ninguna
+  pantalla y `01-spec-RF-61.md` §3 NO tampoco lo hace.
+- Filtrar o mostrar bancos alzantes o apoderados: no se eligen en la operación (Respuesta RF-61 · P1, `issue.md:22`).
 - Mostrar o buscar por `comprador.nombre` leído en lugar del nombre que la persona escribió al crear (S3); el leído se
   busca, pero no reemplaza al mostrado.
 - Ruta nueva, cambios en `capabase_core/src/api/rutas.ts`, en las pruebas de aislamiento o de solo lectura (no hay ruta
@@ -133,6 +154,7 @@ proyectos «Proyecto Norte» y «Proyecto Sur». Las peticiones van por `createH
 «Escrito directo en el almacén» = el registro del trabajo actualizado en la colección `jobs` de la empresa, sin pasar por
 el motor. Las respuestas se comparan por los campos que cada criterio nombra (RO-99).
 
+**Del cambio** (todos citan Spec §1.13 RF-62):
 - **C1** · Dado el trabajo J1 «Cliente Prueba» con «Entidad Uno» y «Proyecto Norte» y su campo `persona.nombre` «ANA
   PRUEBA SOTO» escrito directo en el almacén · Cuando el lector pide `GET jobs` · Entonces responde 200 y el ítem de J1
   trae `code` igual a `J1.id.slice(-8).toUpperCase()`, `selectionTitles` igual a `{ "entidades": "Entidad Uno",
@@ -243,10 +265,11 @@ el motor. Las respuestas se comparan por los campos que cada criterio nombra (RO
   consulta sale de `consultaOperaciones`, la búsqueda se rotula «Buscar por identificador, nombre, RUT, proyecto,
   mutuaria, rol o fojas» y hay los filtros «Mutuaria» («Todas las mutuarias», con los ítems de
   `api.listCatalog("mutuarias")`), «Proyecto» («Todos los proyectos», con los de `api.listCatalog("proyectos")`) y
-  «Mostrar» («Activas», «Archivadas»)
+  «Mostrar» («Activas», «Archivadas»); no hay filtro de bancos alzantes ni de apoderados
+  · **Respuesta:** issue.md §Respuestas RF-61 · P1 (solo la última parte: no se eligen en la operación)
   · **Verifica:** `rg -n -g '!.fabrica' 'Identificador|filaOperacion\(|consultaOperaciones\(|Buscar por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas|Todas las mutuarias|Todos los proyectos|listCatalog\("mutuarias"\)|listCatalog\("proyectos"\)|Mostrar|Archivadas' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'`
-  da al menos una línea por cada patrón (no se prueba con vitest: el nicho no tiene pruebas de componentes, solo de
-  `lib/`)
+  da al menos una línea por cada patrón, y `rg -n -g '!.fabrica' 'bancos-alzantes|apoderados' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'`
+  no da ninguna (no se prueba con vitest: el nicho no tiene pruebas de componentes, solo de `lib/`)
 - **C19** · Dado un editor en la lista · Cuando pulsa «Archivar» (o «Recuperar» en «Archivadas») · Entonces la pantalla
   llama `api.updateJob(<id>, { archived: <accionArchivo(j).archived> })`; mientras espera, ese botón queda deshabilitado
   con el texto `enCurso` («Archivando…» o «Recuperando…»); con éxito muestra `toast.success` con `aviso` y recarga la
@@ -275,10 +298,10 @@ el motor. Las respuestas se comparan por los campos que cada criterio nombra (RO
 - **C23** · Dado el contrato de la interfaz · Cuando se buscan las rutas que cambian · Entonces
   `capabase_core/docs/CONTRATO-UI.md` trae una fila de `GET jobs` que nombra `sel.<catálogo>` y `archived`, y una de
   `PATCH jobs/:id` que nombra `archived`
-  · **Verifica:** `rg -n 'GET jobs\?.*sel\..*archived' capabase_core/docs/CONTRATO-UI.md` da 1 línea y
-  `rg -n 'PATCH.*archived' capabase_core/docs/CONTRATO-UI.md` da al menos 1
-- **C24** · Dado el cambio terminado · Cuando corren, sin cambiarlas, las pruebas que ya fijan carpetas, listados y
-  entregas · Entonces `pnpm --filter @capabase/core test test/core.test.ts test/s3-storage.test.ts
+  · **Verifica:** `rg -n -g '!.fabrica' 'GET jobs\?.*sel\..*archived' capabase_core/docs/CONTRATO-UI.md` da 1 línea y
+  `rg -n -g '!.fabrica' 'PATCH.*archived' capabase_core/docs/CONTRATO-UI.md` da al menos 1
+- **C24** · Dado el cambio terminado · Cuando corren, sin cambiarlas desde este bloque, las pruebas que ya fijan
+  carpetas, listados y entregas · Entonces `pnpm --filter @capabase/core test test/core.test.ts test/s3-storage.test.ts
   test/aislamiento.test.ts test/para-empresa.test.ts` y `pnpm --filter capausuario_nicho_juridico exec vitest run
   tests/flujo-escritura.test.ts tests/informe-final.test.ts` terminan con código 0
   · **Verifica:** los dos comandos y su salida.
@@ -303,8 +326,9 @@ Regla D: C19 (botón deshabilitado con «Archivando…» o «Recuperando…» y 
   `alreadyAdded: false` (compara por nombre, `capabase.ts:1223`): la persona lo vería como no agregado. Queda igual.
 - **Choque dentro de la tanda:** los bloques 1, 2, 3, 4 y 7 también cambian `capabase.ts`, `types.ts`, `client.ts`,
   `CONTRATO-UI.md`, `README.md` o `pack.ts`; los bloques van en serie y este parte de lo que dejen. C14 depende de RF-59
-  solo si su bloque dejó los campos `comprador2.*`. La creación en lote de RF-66 (bloque 7) usa la misma creación y
-  recibe el sufijo sin cambios.
+  solo si su bloque dejó los campos `comprador2.*`. RF-58 y RF-60 cambian `tests/flujo-escritura.test.ts` en sus
+  bloques: C24 lo corre tal como lo dejaron, sin cambiarlo desde este bloque. La creación en lote de RF-66 (bloque 7) usa
+  la misma creación y recibe el sufijo sin cambios (`01-spec-INT-1.md` C13 lo prueba).
 - **S1 · Identificador:** la Spec no dice cuál es. Se usa un código corto que toda operación tiene sin migración: los 8
   últimos caracteres del `id` en mayúsculas (hexadecimales al azar en los `id` que genera `newId`,
   `capabase_core/src/util/misc.ts:3-7`). Es también el sufijo de la carpeta (S5), así la carpeta y la lista dicen lo
@@ -312,7 +336,8 @@ Regla D: C19 (botón deshabilitado con «Archivando…» o «Recuperando…» y 
   antes de leer.
 - **S2 · Mutuaria y proyecto mostrados:** el título del ítem en la versión que usó la operación (`selectionSnapshots`) o,
   si no hay, el ítem actual; si el ítem ya no existe, «Sin dato» (texto que ya usa la revisión,
-  `components/review/field-row.tsx`).
+  `components/review/field-row.tsx`). Solo entran los mantenedores de `job.selections`: bancos alzantes y apoderados no
+  se eligen en la operación (Respuesta RF-61 · P1) y la unidad de RF-61 va en `selectionRows`.
 - **S3 · Comprador:** el nombre que la persona escribe al crear («Nombre del comprador», que también nombra la carpeta);
   con segundo comprador confirmado (`comprador2.tiene` «true» y nombre), «{comprador} y {segundo comprador}». El núcleo
   no conoce «comprador»: el pack nombra los campos de la lista en `listFields`.
@@ -337,8 +362,8 @@ Regla D: C19 (botón deshabilitado con «Archivando…» o «Recuperando…» y 
 
 ## 7. Preguntas abiertas
 - Ninguna. Lo que la Spec no dice va como supuesto (S1–S8), como pide el issue («no dejes preguntas de producto salvo que
-  cambien el alcance»); `smorales-ia` los corrige en la revisión si hace falta. El más visible es S1 (qué se muestra como
-  identificador).
+  cambien el alcance»), y las Respuestas del issue no corrigieron ninguno. `smorales-ia` los corrige en la revisión si
+  hace falta; el más visible es S1 (qué se muestra como identificador).
 
 ## 8. Fuera de la Spec
 - Mostrar el «N° de operación» de la ODE como columna propia: RF-62 no lo pide (S1).

@@ -25,10 +25,28 @@
       "resultado": "ok",
       "fecha": "2026-12-23T12:07:34.990Z",
       "sesion": "cse_012gisQNzxNQdPhFyZp6Fm4J"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-23T12:33:21.770Z",
+      "sesion": "cse_012gisQNnHNkr5TtL69id3Gv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (9 bloques)",
+      "fecha": "2026-12-23T12:57:20.421Z",
+      "sesion": "cse_012gisQNnHNkr5TtL69id3Gv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/9 «matrices y mantenedores»: empieza",
+      "fecha": "2026-12-23T12:57:20.423Z",
+      "sesion": "cse_012gisQNnHNkr5TtL69id3Gv"
     }
   ],
   "tanda": {
-    "fase": "specs",
+    "fase": "construccion",
     "rfs": [
       "RF-58",
       "RF-61",
@@ -53,12 +71,40 @@
           "RF-61"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/rutas/matrices.test.tsx",
+          "capa_estructura_sass/src/rutas/matrices.tsx",
+          "capabase_core/README.md",
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/bienvenida/muestra.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/engine/values.ts",
+          "capabase_core/src/plantillas/matrices.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/mantenedores-filas.test.ts",
+          "capabase_core/test/matrices.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
+          "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
+          "capausuario_nicho_juridico/lib/catalog-fields.test.ts",
+          "capausuario_nicho_juridico/lib/catalog-fields.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/tests/flujo-escritura.test.ts",
+          "capausuario_nicho_juridico/tests/mantenedores-completos.test.ts",
+          "capausuario_nicho_juridico/tests/matrices.test.ts"
+        ]
       },
       {
         "k": 2,
@@ -176,5 +222,5 @@
       }
     ]
   },
-  "issue_huella": "313c2187a8f65982"
+  "issue_huella": "b3954b6b739bd1c7"
 }
