@@ -179,6 +179,7 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "POST jobs/:id/files": { ruta: `jobs/${jobId}/files`, form: form("files", "otro.txt", "texto inventado") },
     "DELETE jobs/:id/files/:archivo": { ruta: `jobs/${jobId}/files/${fileId}` },
     "PATCH jobs/:id/files/:archivo": { ruta: `jobs/${jobId}/files/${fileId}`, body: { documentType: "ode" } },
+    "POST jobs/:id/files/:archivo/confirm-identity": { ruta: `jobs/${jobId}/files/${fileId}/confirm-identity`, body: { reason: "Motivo de prueba" } },
     "POST jobs/:id/folder/import": { ruta: `jobs/${jobId}/folder/import`, body: { paths: ["ficha.txt"] } },
     "POST jobs/:id/process": { ruta: `jobs/${jobId}/process`, body: {} },
     "PATCH jobs/:id/fields": { ruta: `jobs/${jobId}/fields`, body: { changes: { "cliente.nombre": { value: "Tomado" } } } },
@@ -217,7 +218,7 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const tabla = peticiones(m, docx);
     // la lista llamada incluye las 27 rutas (24 de RF-13, 2 de RF-58 · C8 y 1 de RF-63 · C11); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(27);
+    expect(claves).toHaveLength(28);
 
     const antes = await m.foto();
     const fallas: string[] = [];
