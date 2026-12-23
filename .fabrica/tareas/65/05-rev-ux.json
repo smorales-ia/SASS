@@ -6,7 +6,7 @@
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
       "linea": 61,
-      "detalle": "Si la subida o el cambio de estado se guardan y la recarga de la lista falla, el panel entero pasa a ListaError y se desmonta el formulario: se pierde el aviso de etiquetas que faltan o sobran y la persona puede creer que la subida falló. «Reintentar» muestra la matriz, pero no el aviso.",
+      "detalle": "Sigue de la vuelta 2: si la subida o el cambio de estado se guardan y la recarga de la lista falla, el panel entero pasa a ListaError y se desmonta el formulario; se pierde el aviso de etiquetas que faltan o sobran y la persona puede creer que la subida falló. «Reintentar» muestra la matriz, pero no el aviso.",
       "sugerencia": "Subir el estado `etiquetas` a Matrices, o mostrar ListaError sin desmontar el formulario cuando las dos cargas ya habían terminado bien."
     },
     {
@@ -27,7 +27,7 @@
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
       "linea": 39,
-      "detalle": "El campo «Unidades» ya tiene grupo y rótulo, pero cada fila repite «Unidad», «Dirección» y «Rol de avalúo» sin agrupar: con lector de pantalla no se distingue la fila que se edita.",
+      "detalle": "Sigue de la vuelta 2: el campo «Unidades» tiene grupo y rótulo, pero cada fila repite «Unidad», «Dirección» y «Rol de avalúo» sin agrupar; con lector de pantalla no se distingue la fila que se edita.",
       "sugerencia": "Dar a cada fila un contenedor con role=\"group\" y aria-label «Unidad {n}»."
     }
   ]

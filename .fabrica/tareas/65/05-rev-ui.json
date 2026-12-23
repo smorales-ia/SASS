@@ -1,20 +1,20 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 348,
-      "detalle": "Las casillas de «Mutuarias asociadas» (RefsField, nuevo en esta tarea) quedan bajo 44 px de toque a 375 px: la casilla mide 16 px, con el área extendida de la primitiva llega a unos 40 x 32 px, y el rótulo en una línea mide unos 14 px de alto. Ya estaba en la vuelta 1 y no lo informé entonces. Medido en el código, sin foto.",
-      "sugerencia": "Dar al Label 'flex-1 min-h-11 sm:min-h-0' (tocar el rótulo marca la casilla) y alinear la fila con 'items-center'."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
       "linea": 61,
-      "detalle": "Con las dos cargas unidas, si la recarga de la lista falla justo después de subir una matriz (o de cambiar su estado), el panel entero pasa a ListaError y el formulario se desmonta: se pierde el aviso «Faltan estas etiquetas» / «Sobran estas etiquetas» de la subida que sí se hizo.",
+      "detalle": "Sigue de la vuelta 2 (deuda baja): si la recarga de la lista falla justo después de una subida que sí se guardó, ListaError desmonta el formulario y se pierde el aviso de etiquetas que faltan o sobran.",
       "sugerencia": "Mostrar el error de pantalla completa solo si no hay datos previos, o guardar el aviso de etiquetas en el componente Matrices."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
+      "linea": 229,
+      "detalle": "A 375 px los dos selectores, el campo de archivo y «Subir matriz» miden 40 px de alto, no 44. Es la altura que ya usan los controles de las pantallas vecinas del paquete (h-10, también BotonAccion), no algo que abra esta tarea; por eso queda como baja. Medido en el código, sin foto.",
+      "sugerencia": "Subir a 44 px los controles de formulario en teléfono para todo el paquete, en una tarea aparte."
     }
   ]
 }

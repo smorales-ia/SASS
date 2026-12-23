@@ -6,22 +6,22 @@
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
       "linea": 958,
-      "detalle": "La conducta nueva de la vuelta 2 (un id de `refs` ya guardado se conserva sin validarlo, RF-61 S4) no tiene prueba en capabase_core/test/. El constructor la probó con una prueba de descarte fuera del repo. C2 y C13 siguen cubriendo el rechazo de ids nuevos o ajenos.",
-      "sugerencia": "Sin cambio del constructor (las pruebas son del candado). Dejar el caso en Pendientes del PR o pedirlo al probador: tras borrar la entidad referida, editar otro campo del ítem responde 200 y conserva el id."
+      "detalle": "Sigue de la vuelta 2: un id de `refs` ya guardado se conserva sin validarlo (RF-61 S4) y esa conducta no tiene prueba en capabase_core/test/.",
+      "sugerencia": "Sin cambio del constructor (las pruebas son del candado). Dejarlo en Pendientes del PR o pedir el caso al probador: tras borrar la entidad referida, editar otro campo del ítem responde 200 y conserva el id."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/README.md",
       "linea": 31,
-      "detalle": "El contrato de `refs` no dice que un id ya guardado cuyo ítem se borró se conserva al editar.",
-      "sugerencia": "Agregar al final del punto de `refs`: «Un id nuevo que no es un ítem de ese mantenedor responde 400; uno que el ítem ya tenía guardado se conserva aunque su ítem se haya borrado.»"
+      "detalle": "Sigue de la vuelta 2: el contrato de `refs` no dice que un id ya guardado cuyo ítem se borró se conserva al editar.",
+      "sugerencia": "Agregar al punto de `refs`: «Un id nuevo que no es un ítem de ese mantenedor responde 400; uno que el ítem ya tenía guardado se conserva aunque su ítem se haya borrado.»"
     },
     {
       "severidad": "baja",
       "archivo": ".gitleaksignore",
       "linea": 8,
-      "detalle": "Sigue fuera de «Archivos a tocar». El aprobador lo descartó en la vuelta 1 (no es del constructor); queda para el director antes de la auditoría o CE1 fallará.",
-      "sugerencia": "El director lo declara en la §4 de 01-spec-RF-59.md o queda en Pendientes del PR."
+      "detalle": "Sigue fuera de «Archivos a tocar» (CE1). El aprobador lo descartó en las vueltas 1 y 2: no es del constructor.",
+      "sugerencia": "El director lo declara en la §4 de 01-spec-RF-59.md antes de la auditoría o queda en Pendientes del PR."
     },
     {
       "severidad": "baja",
