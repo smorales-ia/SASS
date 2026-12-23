@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { Document, Packer, Paragraph, TextRun } from "docx";
+import PDFDocument from "pdfkit";
 import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers, type ChatMessage, type LlmGateway } from "../src/server";
 import type { Pack, Session } from "../src/types";
 
@@ -59,6 +60,19 @@ async function llamar(h: Handlers, metodo: string, ruta: string, init: { cookie?
   return (h as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>)[metodo](req, { params: Promise.resolve({ path: p.split("/") }) });
 }
 
+/** Un PDF válido: al subir se rechaza el dañado (RF-63) */
+function pdfValido(): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const trozos: Buffer[] = [];
+    doc.on("data", (d: Buffer) => trozos.push(d));
+    doc.on("end", () => resolve(Buffer.concat(trozos)));
+    doc.on("error", reject);
+    doc.text("Documento inventado");
+    doc.end();
+  });
+}
+
 const carpetas: string[] = [];
 afterEach(async () => {
   for (const c of carpetas.splice(0)) await fs.rm(c, { recursive: true, force: true });
@@ -73,7 +87,8 @@ async function mundo(gateway: LlmGateway = new LocalGateway()) {
   await fs.writeFile(tplPath, await Packer.toBuffer(doc));
   const correo = { proveedor: "consola" as const, enviar: async () => undefined };
   const store = new MemoryStore();
-  const app = new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, "files")), gateway, secret: "s", correo });
+  const storage = new LocalStorage(path.join(tmp, "files"));
+  const app = new Capabase({ pack, dataDir: tmp, store, storage, gateway, secret: "s", correo });
   await app.whenReady();
   const h = createHandlers(app);
 
@@ -87,7 +102,7 @@ async function mundo(gateway: LlmGateway = new LocalGateway()) {
   });
   const { session } = await app.login("admin@prueba.test", "secreta123");
   const job = await app.createJob(session, { templateId: "escritura", name: "Trabajo de prueba" });
-  return { app, store, h, cookie, session, oid, jobId: job.id as string };
+  return { app, store, storage, h, cookie, session, oid, jobId: job.id as string };
 }
 
 type Mundo = Awaited<ReturnType<typeof mundo>>;
@@ -102,6 +117,22 @@ async function subir(m: Mundo, nombre: string, contenido: string | Buffer, decla
   const archivo = job.files.find((x: { name: string }) => x.name === nombre);
   expect(archivo, `archivo ${nombre} en el trabajo`).toBeDefined();
   return archivo as { id: string; mime: string };
+}
+
+/** Deja un archivo como lo ya guardado antes de RF-63: directo en el almacén y en el trabajo, sin pasar por la subida */
+async function sembrar(m: Mundo, nombre: string, contenido: string | Buffer, mime: string) {
+  const id = "fil_guardado";
+  const rel = `orgs/${m.oid}/trabajos/${m.jobId}/fuentes/${id}-${nombre}`;
+  const data = Buffer.from(contenido);
+  await m.storage.put(rel, data);
+  await m.store
+    .paraEmpresa(m.oid)
+    .collection<any>("jobs")
+    .update(m.jobId, (j) => {
+      j.files.push({ id, name: nombre, size: data.length, mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: new Date().toISOString() });
+      j.status = "documentos_cargados";
+    });
+  return { id };
 }
 
 const ver = (m: Mundo, fileId: string, query = "") => llamar(m.h, "GET", `jobs/${m.jobId}/files/${fileId}${query}`, { cookie: m.cookie });
@@ -176,7 +207,7 @@ describe("RF-45 · archivos servidos sin riesgo", () => {
 
   it("C5 · un PDF real se ve en línea y se descarga con download=1", async () => {
     const m = await mundo();
-    const { id } = await subir(m, "informe.pdf", FIRMA_PDF, "application/pdf");
+    const { id } = await subir(m, "informe.pdf", await pdfValido(), "application/pdf");
     for (const [query, forma] of [["", /^inline;/], ["?download=1", /^attachment;/]] as const) {
       const res = await ver(m, id, query);
       expect(res.status, query).toBe(200);
@@ -188,7 +219,7 @@ describe("RF-45 · archivos servidos sin riesgo", () => {
 
   it("C6 · un PDF cuyo contenido no es PDF se descarga", async () => {
     const m = await mundo();
-    const { id } = await subir(m, "falso.pdf", HTML, "application/pdf");
+    const { id } = await sembrar(m, "falso.pdf", HTML, "application/pdf");
     const res = await ver(m, id);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/octet-stream");
@@ -197,7 +228,7 @@ describe("RF-45 · archivos servidos sin riesgo", () => {
 
   it("C7 · lo que no es de los cinco tipos se descarga aunque no pida download", async () => {
     const m = await mundo();
-    const { id } = await subir(m, "contrato.docx", FIRMA_ZIP, DOCX_MIME);
+    const { id } = await sembrar(m, "contrato.docx", FIRMA_ZIP, DOCX_MIME);
     const res = await ver(m, id);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe(DOCX_MIME);

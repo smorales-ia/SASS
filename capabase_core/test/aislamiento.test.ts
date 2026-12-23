@@ -148,6 +148,8 @@ const casosBase: Caso[] = [
   { clave: "GET jobs/:id/files/:archivo", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}` }) },
   { clave: "GET jobs/:id/files/:archivo/text", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}/text` }) },
   { clave: "DELETE jobs/:id/files/:archivo", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}` }) },
+  // RF-63: corregir el tipo de un insumo
+  { clave: "PATCH jobs/:id/files/:archivo", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}`, body: { documentType: "ode" } }) },
   { clave: "GET jobs/:id/folder", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/folder` }) },
   { clave: "POST jobs/:id/folder/import", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/folder/import`, body: { paths: ["ficha.txt"] } }) },
   { clave: "POST jobs/:id/process", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/process`, body: {} }) },
@@ -386,7 +388,7 @@ const CON_SESION = [
   "GET org/export", "DELETE org", "GET audit", "GET settings", "PATCH settings", "GET templates", "GET templates/:id/docx", "PUT templates/:id/docx",
   "POST templates/:id/docx", "DELETE templates/:id/docx", "GET folder", "GET catalogs/:catalogo", "POST catalogs/:catalogo", "PATCH catalogs/:catalogo/:id",
   "PUT catalogs/:catalogo/:id", "DELETE catalogs/:catalogo/:id", "GET jobs", "POST jobs", "GET jobs/:id", "PATCH jobs/:id", "DELETE jobs/:id",
-  "POST jobs/:id/files", "GET jobs/:id/files/:archivo", "GET jobs/:id/files/:archivo/text", "DELETE jobs/:id/files/:archivo", "GET jobs/:id/folder",
+  "POST jobs/:id/files", "GET jobs/:id/files/:archivo", "GET jobs/:id/files/:archivo/text", "DELETE jobs/:id/files/:archivo", "PATCH jobs/:id/files/:archivo", "GET jobs/:id/folder",
   "POST jobs/:id/folder/import", "POST jobs/:id/process", "PATCH jobs/:id/fields", "POST jobs/:id/approve", "POST jobs/:id/regenerate",
   "POST jobs/:id/cancel", "POST jobs/:id/feedback", "POST jobs/:id/compare", "GET jobs/:id/outputs/:salida",
   "POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp",
