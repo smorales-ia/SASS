@@ -1,14 +1,15 @@
 {
   "ok": false,
-  "sha": "b58e1b240fc474eb3b5bb0b812ad33bff15920b4",
+  "sha": "61019cedd87859b6f1fb5a6921795b67b3ce571d",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0." },
-    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0 (solo errores cuentan; sin errores)." },
-    { "nombre": "test", "ok": false, "resumen": "capabase_core 90/90 archivos, 1079/1079 pruebas en verde. capa_estructura_sass 288/289: falla C14 en capa_estructura_sass/src/publico/contacto.test.tsx:81 (no encuentra el texto «Escribe un correo válido, por ejemplo nombre@empresa.cl.»). La rama no toca ese archivo." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0." },
-    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check exit 0 (sin errores)." },
-    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0." }
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile ok. node_modules estaba desfasado: faltaba @sentry/nextjs 11.29.0 declarado en capausuario_nicho_juridico/package.json." },
+    { "nombre": "typecheck", "ok": true, "resumen": "0 errores de tipos tras el install. La 1.ª corrida (antes del install) fallo: TS2307 Cannot find module '@sentry/nextjs' en capausuario_nicho_juridico/instrumentation.ts:1." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores. Avisos de deuda conocida (2 en capausuario_nicho_juridico, no cuentan)." },
+    { "nombre": "test", "ok": false, "resumen": "1077/1079 ok; 2 fallas en capabase_core test/cobro-manual.test.ts: C11 (:299) y C14 (:347), TestTimeoutError 5000 ms, no aserción. No es de red: sin reintento." },
+    { "nombre": "test:hooks", "ok": false, "resumen": "1018/1049 ok, 27 omitidas, 4 fallas: C1 (842), FB-02 C8 (859 y 862) e INT-1 C2 (865); todas en scripts/fabrica/proyecto-minimo.check.mjs, que falla por adjuntos.check.mjs (1 de 35). Aislado, adjuntos.check.mjs pasa 35/35." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0. 195 avisos (tamaño de .claude/agents/*.md, 61 líneas, máx 60): no cuentan." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build terminó (Done) sin errores; 0 líneas de error en el log." }
   ],
-  "fecha": "2026-12-23T19:20:00Z"
+  "fecha": "2026-12-23T12:00:00Z"
 }
