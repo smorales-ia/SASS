@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "5981962a7cae664152846e80cabcc7e4a31e8aa7",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en los dos nichos (0 errores; avisos de deuda conocida no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "1366/1366 en 160 archivos (core 1018, estructura 289, genérico 14, jurídico 45); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped de 1049" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); solo avisos de tamaño y de excepción de agentes, que no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build sin error en los dos nichos (Next 15, salida estática y dinámica generada)" }
+  ],
+  "fecha": "2026-12-23T13:30:00Z"
+}
