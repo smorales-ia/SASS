@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 6/7 «errores y respaldo»
+- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 6/7 «errores y respaldo»
 - **Bloques:** 7 · listos 5 · parciales 0 · bloqueados 0 · por hacer 2
 
 ## Bloques
@@ -13,7 +13,7 @@
 | 3 | ingreso con Google y segundo factor | RF-50, RF-51 | no | cerrada | listo | 2 | — |
 | 4 | operaciones como unidad e IVA | RF-56, RF-57 | no | cerrada | listo | 2 | — |
 | 5 | página de venta, contacto y textos legales | RF-53, RF-54, RF-55 | no | cerrada | listo | 3 | — |
-| 6 | errores y respaldo | RF-48, RF-49 | no | gate | — | 1 | — |
+| 6 | errores y respaldo | RF-48, RF-49 | no | revision | — | 1 | — |
 | 7 | integración | INT-1 | no | spec | — | 0 | — |
 
 ## Specs de la fase «solo specs»
