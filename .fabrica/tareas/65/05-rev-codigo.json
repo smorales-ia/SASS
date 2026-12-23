@@ -1,0 +1,62 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/ingreso/propuesta.ts",
+      "linea": 51,
+      "detalle": "Un documento PDF, Word o de texto que solo trae «RUT Vendedor: 76.x» (o «RUT Mandatario:», «RUT Fiador:») sale con ese RUT como `group`: el alias «RUT» de `comprador.rut` calza y `findField` lee «Vendedor: 76.x» con confianza 0.6; al ser el único candidato, gana. La spec (S3, «sin adivinar») pide que un archivo sin el RUT del comprador quede «Sin asociar» (`missing`). En el lote aparece un comprador que no existe, que no se puede quitar y que recibe el archivo. El desvío anotado en 03-construccion solo cubre el caso en que el RUT del comprador también está.",
+      "sugerencia": "Sin términos del rubro: pasar a `buildIntakeProposal` los demás campos `type: \"rut\"` del pack (desde `proposeFromFile`) y, en `groupValues`, descartar el segmento (línea, o línea más la siguiente) cuando nombra un rótulo de otro campo RUT que contiene un rótulo de `groupField` y es más largo («RUT Vendedor» sobre «RUT»). No filtrar por confianza: «RUT Titular:» y «, RUT x,» de las muestras leen con 0.6 y deben seguir asociando."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/ingreso/propuesta.ts",
+      "linea": 65,
+      "detalle": "`lines.slice(i + 1).find(...)` se ejecuta por cada línea con texto que no calza con el rótulo, o sea casi todas: copia el resto del arreglo cada vez y queda O(n²). El tope de archivo es 25 MB; un .txt, .md o .json de cientos de miles de líneas bloquea el proceso de Node para todas las empresas. `findField` solo busca la línea siguiente cuando el rótulo calzó.",
+      "sugerencia": "Filtrar una vez (`const lines = doc.text.split(\"\\n\").filter((l) => l.trim())`) y usar `const next = lines[i + 1]`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 88,
+      "detalle": "Si el lote se detiene a mitad de camino y la persona suelta más archivos, uno con el RUT de un grupo ya creado cae en esa tarjeta marcada «Creada» (`agruparLote` agrupa todas las lecturas; `pendientes` excluye el RUT creado). El archivo se ve como parte de la operación, pero nunca se sube y nada lo avisa.",
+      "sugerencia": "Deshabilitar la zona cuando `creadas.length > 0` (`disabled={ocupado || creadas.length > 0}` en el input, y el mismo guardia en `leer`, `onDragOver` y `aria-disabled`); «Empezar de nuevo» ya permite cargar otro lote."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 85,
+      "detalle": "Al leer una segunda ODE, los valores que propuso la primera se quedan si la nueva no los trae (`if (applied.name)` y la mezcla de `selections`). Con la ODE B sin nombre, el campo conserva el comprador de A, el aviso dice «Completa a mano ... Nombre del comprador» y se puede crear la operación a nombre de A con la ODE de B.",
+      "sugerencia": "Guardar en el estado lo que aplicó la última propuesta y, antes de aplicar la nueva, vaciar el nombre y las elecciones que sigan iguales a eso; lo que la persona escribió o cambió no se toca."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1154,
+      "detalle": "El motivo «Este formato no está soportado. Usa PDF, Word, Excel, imágenes o texto.» queda escrito dos veces en el mismo archivo (aquí y en `addFiles`): dos fuentes del mismo texto (FA-05, FA-55).",
+      "sugerencia": "Declarar `MOTIVO_FORMATO` en `readers/index.ts`, junto a `MOTIVO_CLAVE` y `MOTIVO_DANADO`, y usarlo en los dos lugares."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/ingreso/propuesta.ts",
+      "linea": 84,
+      "detalle": "`escapeRegex` y `namesTitle` reescriben `aliasRegex` de `ai/heuristic.ts` (mismo escape, mismos espacios como `\\s+` y los mismos límites de palabra).",
+      "sugerencia": "Exportar `aliasRegex` desde `ai/heuristic.ts` y dejar `namesTitle` como `!!normalizeText(title) && aliasRegex(title).test(normalized)`; borrar `escapeRegex`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 153,
+      "detalle": "La pantalla nueva copia de «Nueva operación» el aviso de solo lectura, el título «No pudimos cargar las mutuarias y los proyectos», «Cargando mutuarias y proyectos…» y `titleOf` (líneas 65 y 153-158). Además `nueva/page.tsx:251` sigue con el literal «Nombre del comprador» mientras `lib/lote.ts` define `ETIQUETA_NOMBRE`. Skill reglas-proyecto: una pieza de una pantalla hermana se exporta, no se reescribe (FA-05).",
+      "sugerencia": "Exportar esos textos y `titleOf(catalogs, catalogId, item)` desde un módulo del nicho (por ejemplo `lib/lote.ts` o `lib/catalog-fields.ts`), usarlos en las dos pantallas y usar `ETIQUETA_NOMBRE` en el `Label` de `nueva/page.tsx`. Los `rg` de C21 y C22 buscan «Tu rol es de solo lectura» en `lote/page.tsx`: dejar el patrón en la pantalla (por ejemplo, un componente `AvisoSoloLecturaOperaciones` con un comentario que cite el texto) o anotar el desvío."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/aislamiento/casos-ingreso.ts",
+      "linea": 28,
+      "detalle": "El pack de la matriz no declara `intake`: el caso responde 400 sin leer el archivo ni los mantenedores, así que la matriz no ejercita el aislamiento de esta ruta. Lo cubre C8 en `ingreso.test.ts`.",
+      "sugerencia": "Opcional: declarar `intake` en la plantilla del pack de la matriz si ese pack se puede tocar."
+    }
+  ]
+}

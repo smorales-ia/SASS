@@ -1,0 +1,33 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "7/9",
+  "vuelta": 1,
+  "sha_revisado": "a260d65",
+  "diff_revisado": "git diff db3616a HEAD ':(exclude).fabrica' (mezcla de dev del bloque 7 → HEAD): 16 archivos, 1448 líneas agregadas, 5 borradas. Entre el sha del gate (8c61245) y HEAD no cambió código.",
+  "revisado": [
+    "Secretos: grep de secret/token/bearer/x-api-key/webhook/DATABASE_URL/DOPPLER/process.env/NEXT_PUBLIC sobre las líneas agregadas del bloque: solo `secret: \"x\"` y contraseñas de prueba en tests (valores inventados). Sin `.env*`, `.data/` ni `idea_base/` en el diff; `.claude/`, `.github/`, hooks y guardia intactos (el `.gitleaksignore` del diff de la rama es del bloque 1, ya revisado).",
+    "Datos personales (RO-86, RN-12, FA-147): el nombre y el RUT de C13 (`tests/crear-desde-insumos.test.ts:53-54`) salen de `scripts/generar-muestras.mjs:26` (muestra ficticia generada), no de `idea_base/`. Sin adjuntos en la tarea (`contexto.md:29`).",
+    "Capa de servidor (RO-110, RO-118): `POST templates/:id/intake` tiene su fila en `RUTAS` (`rutas.ts:105`), su acción (`handler.ts:556-562`) y su caso de aislamiento; `intakeTemplate` (cuenta activa 402 → rol editor 403 → plantilla 404/400) corre antes de `formularioConTope` (`exigirLargo` + `bytesConTope`, 413 sin leer), un archivo por petición; CSRF por `Origin` y sesión de soporte bloqueada por el enrutador común (`handler.ts:776-779`).",
+    "Aislamiento: los ítems salen de `catalogItems(s.org.id)` = `paraEmpresa` (`capabase.ts:332-333`, `:1161`) y `matchItems` filtra por `catalogId` (`propuesta.ts:102`); C8 prueba el gemelo A/B por el handler (`ingreso.test.ts:263-281`).",
+    "Sin escritura ni IA: `proposeFromFile` no toca base, almacenamiento ni bitácora (C5, `ingreso.test.ts:231-240`) y no llama a `this.gateway` (`capabase.ts:1148-1170`; C4 con `chat` simulado en 0 llamadas); `readDocument` es local (`readers/index.ts:1-5`, imágenes → `needsVision` sin leer). La respuesta trae solo nombre de archivo saneado (`safeFileName`), RUT, título e ids; nunca el texto.",
+    "Cliente: `lote/page.tsx` y `nueva/page.tsx` solo usan `api.*` del SDK (`proposeFromFile`, `listCatalog`, `createJob`, `uploadFiles`); sin variables de servidor, sin `dangerouslySetInnerHTML`, sin fetch directo. El aviso de solo lectura es UX: el permiso lo decide el servidor. El cliente filtra la propuesta contra la lista cargada (`aplicarPropuesta`, `lote.ts:116-123`) y el servidor revalida cada selección en `createJob` (`capabase.ts:1187-1196`).",
+    "Pruebas: `MemoryStore`, `LocalStorage` en carpeta temporal, `LocalGateway` o gateway simulado, `fetch` simulado con `vi.unstubAllGlobals` en `afterEach`; ningún camino a una base o almacenamiento de producción (DF-004)."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/lote.ts",
+      "linea": 150,
+      "detalle": "`crearLote` muestra en pantalla `errorMessage(e)` (también en :165 y :158), y `errorMessage` de `lib/format.ts:6` devuelve `e.message` de cualquier `Error`, no solo de `ApiError`. El SDK hace `await res.json()` fuera del `try` (`capabase_core/src/client.ts:82`): una respuesta 200 sin JSON lanzaría un `SyntaxError` cuyo texto técnico llegaría al aviso junto al botón del lote (`lote/page.tsx:305`). La skill `reglas-proyecto` §Mensajes pide `mensajeDeError` de `capa_estructura_sass/src/comun/use-accion.ts:8`, que el nicho jurídico no importa en ningún archivo (12 archivos usan `errorMessage`). Es un patrón que ya está en dev (`nueva/page.tsx:135` y el resto del nicho); este bloque no abre un camino nuevo, por eso queda en baja.",
+      "sugerencia": "Fuera de este bloque: que `lib/format.ts` `errorMessage` delegue en `mensajeDeError` (o filtre todo `Error` que no sea `ApiError` al texto canónico «Algo no salió bien. Inténtalo de nuevo.») en una tarea aparte para todo el nicho; anotarlo en «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/aislamiento/casos-ingreso.ts",
+      "linea": 28,
+      "detalle": "El caso `propio` de `POST templates/:id/intake` llama a la plantilla de B del pack de la matriz, que no declara `intake` (`grep intake capabase_core/test/aislamiento.test.ts` no da nada; el propio archivo lo dice en :4-5), así que la ruta responde 400 en `intakeTemplate` antes de leer el archivo ni consultar los mantenedores. La matriz cumple la forma de RO-118 (fila + caso) pero no ejercita el camino que lee datos de la empresa para esta ruta; hoy eso lo prueba solo C8 en `ingreso.test.ts:263-281` con dos empresas reales.",
+      "sugerencia": "Dar `intake` a la plantilla del pack de la matriz (o un `sembrar` del caso) para que el caso `propio` llegue a `buildIntakeProposal` y la foto de A confirme que la propuesta de B no toma ítems de A; así la matriz sigue cubriendo la ruta si C8 cambia."
+    }
+  ]
+}

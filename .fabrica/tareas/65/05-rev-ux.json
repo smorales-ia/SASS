@@ -1,0 +1,69 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 85,
+      "detalle": "Al soltar una segunda ODE (otro comprador o una corrección), lo que puso la primera no se limpia: el nombre solo se pisa si la nueva lo trae y la mutuaria y el proyecto se mezclan con los anteriores. El aviso dice «Completa a mano lo que no encontramos en la ODE: Nombre del comprador» mientras el campo muestra el nombre del comprador anterior, y se puede crear la operación con ese nombre y la ODE nueva.",
+      "sugerencia": "Guardar lo que puso la lectura anterior y, al aplicar la nueva, vaciar el nombre y los selectores que sigan con ese valor (lo escrito o elegido a mano se conserva), junto con la fila de unidad asociada."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 249,
+      "detalle": "Lo que no se subió no dice que no se subió ni qué hacer. La tarjeta «Creada» lista «archivo: motivo» sin encabezado, debajo de la lista de archivos del grupo; el toast (líneas 122-123) se titula «Se crearon 3 operaciones.» y desaparece solo tras unos segundos, ya en otra pantalla, así que se pierde la lista de qué subir a mano. Además, si un intento deja archivos sin subir y el reintento termina bien, el router.push solo informa los del último intento (r.creadas) y muestra un éxito.",
+      "sugerencia": "En la tarjeta, antes de la lista: «Estos archivos no se subieron. Agrégalos en los insumos de la operación.». En el toast: description «No se subieron estos archivos. Agrégalos en los insumos de cada operación: <archivo>: <motivo> · …» y duration: Infinity (el Toaster ya trae closeButton). Juntar para el toast los noSubidos de creadas anteriores y de r.creadas."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 86,
+      "detalle": "Tras un error parcial la zona se vuelve a habilitar. Un archivo soltado después, con el RUT de un comprador ya «Creada», se agrega a la lista de archivos de esa tarjeta y nunca se sube (el grupo queda fuera de pendientes): la persona lo ve como parte de una operación creada y no recibe ningún aviso.",
+      "sugerencia": "Para los grupos creados, mostrar solo los archivos con que se creó y llevar los posteriores a «Sin asociar» con el motivo «La operación de este comprador ya se creó. Agrégalo en sus insumos.»."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 160,
+      "detalle": "Sin mutuarias o proyectos en la empresa, el lote deja soltar y leer los archivos, muestra selectores vacíos y el botón queda deshabilitado sin explicar la causa ni qué sigue. «Nueva operación» ya cubre este estado vacío (EmptyState «Primero agrega …» con «Ir a Mantenedores»).",
+      "sugerencia": "Reutilizar el mismo estado vacío de «Nueva operación» (exportarlo y usarlo en las dos pantallas): título «Primero agrega una mutuaria y un proyecto» según lo que falte y botón «Ir a Mantenedores», en lugar de la zona para soltar."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 325,
+      "detalle": "Antes de soltar archivos (y cuando todo queda «Sin asociar» o ya creado) el botón dice «Crear 0 operaciones».",
+      "sugerencia": "Con 0 pendientes, mostrar «Crear operaciones» deshabilitado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/lote.ts",
+      "linea": 58,
+      "detalle": "Con un solo archivo el progreso dice «Leyendo 1 de 1 archivos…».",
+      "sugerencia": "Con total 1: «Leyendo 1 de 1 archivo…»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 227,
+      "detalle": "Un grupo incompleto solo marca aria-invalid en el nombre; el selector sin elegir no queda marcado. Con hasta 30 tarjetas cuesta encontrar qué impide habilitar el botón.",
+      "sugerencia": "Poner aria-invalid en el SelectTrigger cuando el grupo no está creado y falta la elección obligatoria."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 224,
+      "detalle": "La ODE elegida muestra solo su nombre: no dice que se subirá a la operación al crearla, no se puede quitar, y si la lectura encuentra todo no hay aviso de que los campos se completaron (tampoco para lector de pantalla).",
+      "sugerencia": "Bajo el nombre: «Se subirá a la operación al crearla. Revisa los datos propuestos.» con role=\"status\"; opcionalmente un botón «Quitar»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 126,
+      "detalle": "Si la subida de la ODE se rechaza, se descarta el motivo que entrega la API; la persona puede reintentar en Insumos el mismo archivo sin saber por qué falló.",
+      "sugerencia": "Mantener el texto fijado y agregar el motivo como description del toast."
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T21:45:14Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El rótulo corto «RUT» calza con «RUT Vendedor» y propone como comprador el RUT de otra persona",
+      "causa_raiz": "El lector por rótulos acepta un rótulo corto dentro de otro más largo en texto corrido",
+      "solucion": "Descartar la línea que nombra un rótulo más largo de otro campo del mismo tipo",
+      "firma": "spec/rotulo-corto-calza-con-otro-campo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 51 },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 26 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: un archivo con solo «RUT Vendedor: x» responde group null con unmatched missing",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Copiar el resto de las líneas en cada vuelta deja la lectura de un archivo grande en tiempo cuadrático",
+      "firma": "api/bucle-cuadratico-con-archivo-de-usuario",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 65 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La pantalla nueva copió textos y ayudantes de la pantalla hermana en vez de exportarlos",
+      "firma": "ui/texto-y-ayudante-duplicados",
+      "alcance": "proyecto",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx", "linea": 153 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1154 },
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 84 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
