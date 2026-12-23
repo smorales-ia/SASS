@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/tareas/respaldo.ts:127 — con el almacenamiento caído entero, `estadoRespaldo` lanza en `list` y el correo de 48 horas no sale; sugiere recordar en el proceso la última fecha (WeakMap) y emitir con `fecha: undefined` cuando no se conoce (media de la vuelta 2, descartada entonces y vigente)",
+      "razon": "fuera del alcance SÍ: la spec del bloque define el aviso como función del estado leído del almacenamiento (01-spec.md:582-585; S5) y C6–C8 simulan solo el `put` caído. Avisar un atraso que no se puede medir, o recordarlo en memoria, es comportamiento nuevo que choca con C8 (no avisar sin 48 h de atraso). La falla no queda muda: `respaldar` lanza, la tarea queda `error` y RF-48 la avisa a Sentry. Si se quiere, es una tarea aparte"
+    }
+  ]
+}
