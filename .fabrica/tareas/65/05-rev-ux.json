@@ -5,23 +5,23 @@
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 84,
-      "detalle": "La página vacía tras archivar quedó corregida. Queda un instante, entre el cambio de página y el inicio de la recarga (page <= pages, loading falso y la lista vieja vacía), en que corrigiendo es falso y puede alcanzar a pintarse «Tu historial está vacío». Deducido de la lectura del código, no medido en el navegador.",
-      "sugerencia": "Que el fetcher devuelva junto a la lista la página que pidió y tratar como carga mientras no coincida: corrigiendo = desfasada && (page > pages || list.loading || list.data.pedida !== page)."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 309,
-      "detalle": "Sigue de la vuelta 1 (deuda_baja): con todas las operaciones archivadas, «Activas» dice «Tu historial está vacío» y ofrece «Crear mi primera operación», e Inicio dice «Todavía no hay operaciones».",
+      "linea": 313,
+      "detalle": "Sigue de las vueltas 1 y 2 (deuda_baja): con todas las operaciones archivadas, «Activas» dice «Tu historial está vacío» y ofrece «Crear mi primera operación», e Inicio dice «Todavía no hay operaciones».",
       "sugerencia": "Título «No tienes operaciones activas», descripción «Las operaciones que crees aparecen aquí. Las que archivaste están en Mostrar, Archivadas.», botón «Crear operación»."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 305,
-      "detalle": "Sigue de la vuelta 1 (deuda_baja): un lector, que no puede archivar ni recuperar, lee «Las operaciones que archives quedan aquí y puedes recuperarlas cuando quieras.»",
+      "linea": 309,
+      "detalle": "Sigue de las vueltas 1 y 2 (deuda_baja): un lector, que no puede archivar ni recuperar, lee «Las operaciones que archives quedan aquí y puedes recuperarlas cuando quieras.»",
       "sugerencia": "Para quien no puede editar: «Las operaciones archivadas aparecen aquí.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 119,
+      "detalle": "Ya existía en origin/dev (la tarea no cambia remove()): al confirmar «Eliminar operación» el diálogo se cierra y el botón de la fila no queda deshabilitado ni muestra gerundio mientras se borra, así que se puede pedir el borrado otra vez (Regla D). No bloquea este bloque.",
+      "sugerencia": "Fuera de este bloque, a «Pendientes» del PR: tratarlo como «Archivar», con el botón de la fila deshabilitado y el texto «Eliminando…» hasta que responda."
     }
   ]
 }

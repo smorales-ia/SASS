@@ -1,20 +1,13 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 346,
-      "detalle": "Los cuatro hallazgos de la vuelta 1 quedan cerrados; este no lo informé entonces. En la tabla (desde 768 px) la celda Comprador sigue con «block truncate» y max-w-[18rem]. Con segundo comprador, «{comprador} y {segundo comprador}» con nombres completos pasa de 288 px y el «…» esconde el segundo nombre, que es el dato que agrega este bloque. El truncado del nombre solo ya existía en origin/dev; el segundo comprador es nuevo. Calculado desde el código, sin foto.",
-      "sugerencia": "En la celda (líneas 345-346) usar «whitespace-normal break-words» y en el enlace «block» sin truncate, igual que en Mutuaria y Proyecto. Reduce además el ancho mínimo de la tabla."
-    },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 333,
-      "detalle": "Entre 1536 y unos 1700 px se suman Tipo, Creada y Actualizada a la vez y con valores largos la tabla puede volver a necesitar desplazamiento de lado. A 375 y 1280 px no ocurre. Calculado desde el código, sin foto.",
-      "sugerencia": "Comprobar a 1536 px; si desborda, quitar «truncate» de Tipo y permitir que corte en dos líneas."
+      "linea": 335,
+      "detalle": "Sigue como en la vuelta 2 (deuda baja ya anotada): entre 1536 y unos 1700 px se suman Tipo, Creada y Actualizada y con valores largos la tabla puede volver a pedir desplazamiento de lado. A 375 y 1280 px no ocurre. Calculado desde el código, sin foto.",
+      "sugerencia": "Comprobar a 1536 px en el bloque de integración; si desborda, quitar «truncate» de Tipo y permitir que corte en dos líneas."
     }
   ]
 }

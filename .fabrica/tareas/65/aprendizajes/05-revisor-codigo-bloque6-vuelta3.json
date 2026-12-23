@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T18:47:32Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Se agregó en el cliente un campo con la página pedida cuando la respuesta paginada ya la devuelve",
+      "causa_raiz": "No se miró el tipo de respuesta de listJobs en el SDK antes de marcar los datos",
+      "solucion": "Comparar el campo page de la respuesta con la página pedida",
+      "firma": "ui/campo-duplicado-de-la-respuesta",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 79 },
+        { "ruta": "capabase_core/src/client.ts", "linea": 203 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
