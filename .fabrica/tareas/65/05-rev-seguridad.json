@@ -1,0 +1,28 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "8/9",
+  "vuelta": 1,
+  "sha_revisado": "df7670c",
+  "diff_revisado": "git diff 211a691...HEAD ':(exclude).fabrica' (mezcla de dev al empezar el bloque → HEAD): 10 archivos, 614 líneas agregadas y 21 borradas. Código: capabase_core/src/cobro/contratar.ts, cobro/cambios.ts, plataforma/suscripciones.ts, plataforma/cuenta.ts, engine/capabase.ts (1 línea), types.ts (5 líneas) y capa_estructura_sass/src/contenedores/configuracion-plan.tsx (1 línea). Pruebas: capabase_core/test/cobro-cancelada-en-proveedor.test.ts (nuevo, 380 líneas), test/cobro-mercadopago.test.ts (+118) y configuracion-plan.test.tsx (+44). Leídos enteros los 7 archivos de código y el test nuevo; de cobro-mercadopago.test.ts y capabase.ts, el diff más las regiones tocadas (subscribe, construcción de this.cobro, ayudantes TOKEN/CAIDO/IMPAGO). El sha del gate (3337496) es el commit de código: `git diff 3337496 HEAD --stat ':(exclude).fabrica'` vacío; `git status --porcelain` fuera de .fabrica vacío.",
+  "revisado": [
+    "Secretos: grep de bearer/x-api-key/apikey/secret/token/password/webhook/APP_USR/sk_live/ghp_/AKIA sobre las líneas agregadas del bloque: solo valores de prueba evidentes (`CLAVE` de la prueba, `secret: \"s\"`, `MP_ACCESS_TOKEN`/`MP_WEBHOOK_SECRET` con `vi.stubEnv` a cadenas que dicen «falso de prueba», 21 caracteres) y la aserción de C5 de que el `TOKEN` no sale en `console.error`. `git diff origin/dev...HEAD --name-only` de toda la tanda no trae `.env*`, `.data/`, `idea_base/`, `adjuntos/`, `.claude/`, `.github/` ni hooks.",
+    "Datos personales (RO-86, FA-147): sin adjuntos (contexto.md). En el test nuevo todo es inventado y obvio: `@prueba.test`, RUT `11.111.111-1`, «Calle Falsa 123», IP de documentación `203.0.113.7`, nombres «Ana Prueba», «Edu Editor», «Lola Lectora»; coinciden con los datos de la spec RF-23 §5. En cobro-mercadopago.test.ts, «olga@prueba.test / Olga Operadora» igual que en C6 de #63.",
+    "Sesión y rol (RO-118): sin rutas nuevas. `subscribe`, `resumePlan` y `account` siguen con su `requireRole(s, \"admin\")` o sesión en engine/capabase.ts:772-773, 796-798, 766-767; las comprobaciones nuevas (`puedeVolverAContratar`, `canceladaEnPasarela`) van después del rol y antes de cualquier escritura o llamada al proveedor (contratar.ts:51-55, cambios.ts:79-86). C4 del test nuevo prueba 403 editor/lector y 401 sin cookie sin tocar la suscripción.",
+    "Servidor revalida: `reglaReanudar` se vuelve a mirar dentro del `update` de `deshacerCancelacion` (cambios.ts:115-118, suscripciones.ts:309-314), así el 409 nuevo no se salta con una carrera. `volverAContratar` de `GET account` sale de la misma función que usa `subscribe` (cuenta.ts:46, contratar.ts:51): la pantalla solo lee la marca, no decide (configuracion-plan.tsx:135).",
+    "Errores al usuario: los dos 409 nuevos son literales fijos de cambios.ts:40-45 con una fecha formateada por el núcleo; el 502 sigue siendo `PROVEEDOR_CAIDO`. El `console.error` de contratar.ts:105 lleva `e.message`, y el adaptador de Mercado Pago solo lanza mensajes con el status o el corte (mercadopago.ts:137, 141, 147), nunca el token ni el cuerpo; C5 lo afirma con `inspect(consola.error.mock.calls)`.",
+    "Inyección: ningún texto del usuario entra en una consulta, ruta, HTML ni comando; `planId` solo se compara con el catálogo (`planPorId`). El id que va a `PUT /preapproval/{id}` lo pone `encodeURIComponent` (mercadopago.ts:259).",
+    "Datos y ambientes (DF-004): pruebas con `MemoryStore`, `mkdtemp` en `os.tmpdir()`, correo doble, `fetch` con `vi.stubGlobal` antes de construir el motor en C5 y `CAPABASE_COBRO` vacío por defecto; ningún id de base fijo ni URL real. La escritura irreversible nueva (anular en Mercado Pago también con plan manual, y la pagada desde `suspendida (impago)`) la pide el issue y la Respuesta RF-21 · P1; su rastro es `anulado: true` en el intento (ver hallazgo 1). La firma del webhook no se toca (mercadopago.ts:216-228 fuera del diff).",
+    "Cliente: configuracion-plan.tsx solo cambia `enCurso` con `cuenta.volverAContratar`; sin variables de servidor, sin fetch directo a la base ni al orquestador, sin `dangerouslySetInnerHTML`.",
+    "Permisos de la factory: ningún archivo de `.claude/`, `.github/`, hooks ni `*.check.mjs` en el diff de la tanda. Skill `reglas-proyecto` gana sobre `spec-factory` en dónde van las pruebas del núcleo (`capabase_core/test/`): cumplido, ya reportado por la spec."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/contratar.ts",
+      "linea": 94,
+      "detalle": "Al anular la suscripción pagada desde `suspendida (impago)` (líneas 94-97), `marcarAnulado` (línea 108) solo marca un intento con ese `suscripcionExterna`; si la pagada no tiene intento anotado, la cancelación en Mercado Pago (irreversible, fuera del repo) no deja ningún rastro en la base: ni `anulado`, ni evento ni bitácora. El test «#65 RF-21 · C4» lo fija así (`intentos ?? []` igual a `[]` tras el PUT canceled). Es la regla que #63 dejó en `dev` («aunque no tenga intento anotado»); este bloque la hace alcanzable también con un plan manual, no la crea.",
+      "sugerencia": "Fuera de este bloque (ya existe en `dev`): que la anulación de la pagada quede anotada (p. ej. una marca `suscripcionExternaAnulada` o un intento sintético con `anulado: true`), o que la tanda «estados» de la skill `plataforma-datos` la cuente entre los rastros que mide. Si el aprobador la descarta, razón: ya existía en la rama de integración."
+    }
+  ]
+}

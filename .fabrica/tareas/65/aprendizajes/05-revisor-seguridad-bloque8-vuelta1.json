@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T23:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Vueltas, §Escala de severidad, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-21 §3, §5 C1–C7, §6 Riesgo de datos y Seguridad · RF-23 §3, §5 C1–C14, §6 Seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Archivos, Desvíos, Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "Llave y adjuntos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta (rastro de auditoría)", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Qué mira cada agente", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una anulación irreversible en la pasarela que solo se anota marcando un intento no deja rastro cuando ese intento no existe; lo fija el test que espera `intentos` vacío tras el PUT.",
+      "sintoma": "`anularAnteriores` anula la pagada de `suspendida (impago)` «aunque no tenga intento anotado» y después `marcarAnulado` no encuentra qué marcar; «#65 RF-21 · C4» espera `(intentos ?? [])` igual a `[]` después del `PUT … canceled`.",
+      "causa_raiz": "El rastro de la anulación vive solo en `IntentoCobro.anulado`; la pagada que entró por `pagoConfirmado` sin pasar por `anotarIntento` no tiene intento.",
+      "solucion": "Baja en el informe (ya existía en `dev` desde #63); propuesta: una marca propia en la suscripción o contarla en la tanda «estados» de la skill `plataforma-datos`.",
+      "prevencion": "En una spec que anula o cancela algo fuera del repo, pedir el criterio «qué queda escrito en la base por cada anulación» y probarlo también para el caso sin intento.",
+      "firma": "api/anulacion-externa-sin-rastro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 94, "extracto": "if (sus.estado === \"suspendida\" && sus.suspendidaPor === \"impago\" && pagada && sus.proveedor === proveedorId) { const suyo = intentos.find(...); if (!suyo?.anulado) pendientes.push(pagada); }" },
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 108, "extracto": "await deps.suscripciones.marcarAnulado(sus.orgId, proveedorId, id);" },
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 1039, "extracto": "expect(sub.intentos ?? []).toEqual([]);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un test que, tras anular la pagada sin intento, encuentre en la suscripción o en una colección de rastro un registro de esa anulación; hoy `grep -n 'suscripcionExternaAnulada' capabase_core/src` no imprime nada.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un 409 nuevo decidido antes del proveedor se revisa también dentro del `update`: aquí fue a `reglaReanudar`, que `deshacerCancelacion` vuelve a correr, y no hay carrera que lo salte.",
+      "firma": "api/regla-409-dentro-del-update",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 81, "extracto": "if (canceladaEnPasarela(x)) { const espera = x.estado === \"activa\" && ahora.getTime() < Date.parse(x.periodoFin); throw new HttpError(409, …); }" },
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 118, "extracto": "await deps.suscripciones.deshacerCancelacion(s.org.id, regla);" },
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "linea": 49, "extracto": "La comprobación de la pagada cancelada va dentro de `reglaReanudar` … se vuelve a mirar dentro del `update` de `deshacerCancelacion`" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Cada `throw new HttpError(409` de `cobro/cambios.ts` está en una función `regla*` que se pasa como `exigir` a `plataforma/suscripciones.ts`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un test que simula la pasarela con token en `vi.stubEnv` se revisa por tres cosas: valor obviamente falso, `fetch` reemplazado antes de construir el motor y `unstubAll*` en `afterEach`.",
+      "firma": "tests/pasarela-simulada-sin-red",
+      "alcance": "plataforma:mercadopago",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-cancelada-en-proveedor.test.ts", "linea": 249, "extracto": "vi.stubEnv(\"MP_ACCESS_TOKEN\", <cadena que dice «falso de prueba»>); … vi.stubGlobal(\"fetch\", vi.fn(…))" },
+        { "ruta": "capabase_core/test/cobro-cancelada-en-proveedor.test.ts", "linea": 263, "extracto": "const w = await cancelada(conPre, AHORA, { mercadopago: true });" },
+        { "ruta": "capabase_core/test/cobro-cancelada-en-proveedor.test.ts", "linea": 171, "extracto": "afterEach(async () => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En cada test que hace `vi.stubEnv(\"MP_ACCESS_TOKEN\"`, el valor contiene «falso» o «prueba» y en el mismo archivo hay `vi.stubGlobal(\"fetch\"` y `vi.unstubAllGlobals()`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
