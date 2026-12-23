@@ -2,7 +2,7 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
@@ -433,6 +433,12 @@
       "resultado": "otra_vuelta 3",
       "fecha": "2026-12-23T18:31:47.921Z",
       "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-23T18:33:46.476Z",
+      "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
     }
   ],
   "tanda": {
@@ -624,7 +630,7 @@
           "RF-62"
         ],
         "base": false,
-        "etapa": "construccion",
+        "etapa": "gate",
         "resultado": null,
         "vueltas": 3,
         "causa": null,

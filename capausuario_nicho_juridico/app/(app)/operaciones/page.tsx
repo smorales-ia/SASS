@@ -73,15 +73,19 @@ function Historial() {
     return { mutuarias, proyectos };
   });
   const list = useResource(
-    () => api.listJobs(consultaOperaciones({ q: debounced, status, template, mutuaria, proyecto, from, to, page, ver })),
+    () =>
+      api
+        .listJobs(consultaOperaciones({ q: debounced, status, template, mutuaria, proyecto, from, to, page, ver }))
+        .then((r) => ({ ...r, pagina: page })),
     [debounced, status, template, mutuaria, proyecto, from, to, page, ver],
   );
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // archivar, recuperar o borrar la única fila de la última página la deja vacía con `total > 0`: se vuelve a la última
-  // página con filas y, mientras tanto, no se muestra el estado vacío
+  // página con filas y, mientras tanto, no se muestra el estado vacío (tampoco en el render entre `setPage` y el inicio
+  // de la recarga: los datos aún son de otra página)
   const desfasada = !!list.data && !list.data.items.length && total > 0;
-  const corrigiendo = desfasada && (page > pages || list.loading);
+  const corrigiendo = desfasada && (page > pages || list.loading || list.data?.pagina !== page);
   useEffect(() => {
     if (desfasada && page > 1 && page > pages) setPage(Math.max(1, Math.ceil(total / PAGE_SIZE)));
   }, [desfasada, page, pages, total]);
@@ -342,8 +346,8 @@ function Historial() {
                   return (
                     <TableRow key={j.id}>
                       <TableCell className="pl-4 font-mono text-xs whitespace-nowrap text-muted-foreground">{fila.identificador}</TableCell>
-                      <TableCell className="max-w-[18rem] font-semibold text-primary">
-                        <Link href={a.href} className="block truncate hover:text-link">
+                      <TableCell className="max-w-[18rem] whitespace-normal break-words font-semibold text-primary">
+                        <Link href={a.href} className="block hover:text-link">
                           {fila.comprador}
                         </Link>
                       </TableCell>
