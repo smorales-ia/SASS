@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "b58e1b240fc474eb3b5bb0b812ad33bff15920b4",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0 (solo errores cuentan; sin errores)." },
+    { "nombre": "test", "ok": false, "resumen": "capabase_core 90/90 archivos, 1079/1079 pruebas en verde. capa_estructura_sass 288/289: falla C14 en capa_estructura_sass/src/publico/contacto.test.tsx:81 (no encuentra el texto «Escribe un correo válido, por ejemplo nombre@empresa.cl.»). La rama no toca ese archivo." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0." },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check exit 0 (sin errores)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0." }
+  ],
+  "fecha": "2026-12-23T19:20:00Z"
+}
