@@ -78,6 +78,13 @@ function Historial() {
   );
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // archivar, recuperar o borrar la única fila de la última página la deja vacía con `total > 0`: se vuelve a la última
+  // página con filas y, mientras tanto, no se muestra el estado vacío
+  const desfasada = !!list.data && !list.data.items.length && total > 0;
+  const corrigiendo = desfasada && (page > pages || list.loading);
+  useEffect(() => {
+    if (desfasada && page > 1 && page > pages) setPage(Math.max(1, Math.ceil(total / PAGE_SIZE)));
+  }, [desfasada, page, pages, total]);
   const filtered = !!debounced || status !== "todos" || template !== "todas" || mutuaria !== "todas" || proyecto !== "todos" || !!from || !!to;
   const first = total ? (page - 1) * PAGE_SIZE + 1 : 0;
   const last = Math.min(page * PAGE_SIZE, total);
@@ -134,19 +141,25 @@ function Historial() {
       <Card className="py-0">
         <CardContent className="flex flex-col gap-3 p-4">
           <div className="flex flex-col gap-3 lg:flex-row">
-            <div className="relative min-w-52 flex-1">
+            <div className="min-w-52 flex-1">
               <Label htmlFor="f-q" className="sr-only">
                 Buscar por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas
               </Label>
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input
-                id="f-q"
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas"
-                className="h-10 pl-9"
-              />
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  id="f-q"
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Buscar operaciones"
+                  aria-describedby="f-q-ayuda"
+                  className="h-10 pl-9"
+                />
+              </div>
+              <p id="f-q-ayuda" className="mt-1 text-xs text-muted-foreground">
+                Busca por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas.
+              </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:w-[720px] lg:grid-cols-4">
               <div className="flex flex-col gap-1">
@@ -204,7 +217,7 @@ function Historial() {
                 Mutuaria
               </Label>
               <Select value={mutuaria} onValueChange={setMutuaria} disabled={sinOpciones}>
-                <SelectTrigger id="f-mutuaria" className="w-full">
+                <SelectTrigger id="f-mutuaria" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -222,7 +235,7 @@ function Historial() {
                 Proyecto
               </Label>
               <Select value={proyecto} onValueChange={setProyecto} disabled={sinOpciones}>
-                <SelectTrigger id="f-proyecto" className="w-full">
+                <SelectTrigger id="f-proyecto" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -240,7 +253,7 @@ function Historial() {
                 Mostrar
               </Label>
               <Select value={ver} onValueChange={(v) => setVer(v === "archivadas" ? "archivadas" : "activas")}>
-                <SelectTrigger id="f-ver" className="w-full">
+                <SelectTrigger id="f-ver" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -253,7 +266,7 @@ function Historial() {
           {sinOpciones ? (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
               <span>No pudimos cargar las mutuarias y los proyectos para filtrar.</span>
-              <Button variant="outline" size="sm" onClick={() => void opciones.reload()} disabled={opciones.loading}>
+              <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => void opciones.reload()} disabled={opciones.loading}>
                 Reintentar
               </Button>
             </div>
@@ -273,7 +286,7 @@ function Historial() {
 
       {list.error ? (
         <ErrorState title="No pudimos cargar el historial" error={list.error} onRetry={() => void list.reload()} safe />
-      ) : list.loading && !list.data ? (
+      ) : (list.loading && !list.data) || corrigiendo ? (
         <Card className="py-0">
           <CardContent className="p-8 text-center" role="status">
             <p className="font-semibold text-primary">Estamos organizando tu historial…</p>
@@ -317,8 +330,8 @@ function Historial() {
                   <TableHead>Estado</TableHead>
                   <TableHead className="hidden 2xl:table-cell">Tipo</TableHead>
                   <TableHead className="hidden 2xl:table-cell">Creada</TableHead>
-                  <TableHead className="hidden xl:table-cell">Actualizada</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Por confirmar</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Actualizada</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Por confirmar</TableHead>
                   <TableHead className="pr-4 text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -334,15 +347,15 @@ function Historial() {
                           {fila.comprador}
                         </Link>
                       </TableCell>
-                      <TableCell className="max-w-[12rem] truncate text-muted-foreground">{fila.mutuaria}</TableCell>
-                      <TableCell className="max-w-[12rem] truncate text-muted-foreground">{fila.proyecto}</TableCell>
+                      <TableCell className="max-w-[12rem] whitespace-normal break-words text-muted-foreground">{fila.mutuaria}</TableCell>
+                      <TableCell className="max-w-[12rem] whitespace-normal break-words text-muted-foreground">{fila.proyecto}</TableCell>
                       <TableCell>
                         <StatusBadge status={j.status} />
                       </TableCell>
                       <TableCell className="hidden max-w-[14rem] truncate text-muted-foreground 2xl:table-cell">{j.templateName}</TableCell>
                       <TableCell className="hidden text-muted-foreground 2xl:table-cell">{formatDate(j.createdAt)}</TableCell>
-                      <TableCell className="hidden whitespace-nowrap text-muted-foreground xl:table-cell">{formatDateTime(j.updatedAt)}</TableCell>
-                      <TableCell className="hidden text-right tabular-nums lg:table-cell">
+                      <TableCell className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">{formatDateTime(j.updatedAt)}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums xl:table-cell">
                         {j.pendingConfirmations > 0 ? <span className="font-semibold text-warning">{j.pendingConfirmations}</span> : <span className="text-muted-foreground">0</span>}
                       </TableCell>
                       <TableCell className="pr-4">
@@ -428,7 +441,7 @@ function RowActions({ job, canEdit, onDelete, onArchive }: { job: JobSummary; ca
   }
 
   return (
-    <div className="flex justify-end gap-1">
+    <div className="flex flex-wrap justify-end gap-1">
       {job.status === "pendiente_revision" && canEdit ? (
         <Button asChild size="sm" variant="brand">
           <Link href={a.href}>Revisar</Link>
@@ -447,7 +460,7 @@ function RowActions({ job, canEdit, onDelete, onArchive }: { job: JobSummary; ca
         </Button>
       ) : null}
       {canEdit ? (
-        <Button size="sm" variant="ghost" onClick={() => void archive()} disabled={archiving} aria-label={archiving ? archivo.enCurso : archivo.aria}>
+        <Button size="sm" variant="ghost" className="h-11 sm:h-7" onClick={() => void archive()} disabled={archiving} aria-label={archiving ? archivo.enCurso : archivo.aria}>
           {archiving ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : archivo.archived ? <Archive data-icon="inline-start" aria-hidden /> : <ArchiveRestore data-icon="inline-start" aria-hidden />}
           {archiving ? archivo.enCurso : archivo.etiqueta}
         </Button>

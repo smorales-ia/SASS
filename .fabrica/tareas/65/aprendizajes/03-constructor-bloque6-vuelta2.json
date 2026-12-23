@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T18:20:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§4 Archivos a tocar y C18–C22", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/use-resource.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/select.tsx", "seccion": "data-size", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createJob / updateJob", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una prueba extra que la tabla §4 no nombra rompe CE1: se corre fuera del repo con vitest --root <scratchpad> --globals e imports absolutos a src/, y se cita en el informe en lugar de commitearla",
+      "firma": "pruebas/extra-fuera-de-alcance",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "comando": "pnpm exec vitest run --globals --root <scratchpad>/renombrar", "extracto": "Tests  1 passed (1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "useResource conserva los datos viejos mientras recarga: una corrección de página que oculta el estado vacío debe mirar también loading, y solo saltar si page > páginas para no quedar en bucle",
+      "firma": "ui/pagina-vacia-tras-borrar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/use-resource.ts", "comando": "rg -n 'setDataState' capausuario_nicho_juridico/lib/use-resource.ts", "extracto": "if (my === seq.current) setDataState(d);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'corrigiendo' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

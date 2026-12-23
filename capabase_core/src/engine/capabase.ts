@@ -1237,20 +1237,26 @@ export class Capabase {
       if (patch.templateId) x.templateId = patch.templateId;
     };
     let suffix = false;
+    // carpeta nueva sin sufijo: se crea al moverse, como en `createJob`, para que otra operación del mismo comprador y
+    // proyecto la vea ocupada y tome su sufijo (RF-62 · S5)
+    let destino: string | null = null;
     const movesFolder = patch.name !== undefined || patch.selections !== undefined || patch.templateId !== undefined;
     if (movesFolder && !j.folderSuffix) {
       const next: Job = { ...j, selections: { ...j.selections } };
       apply(next);
       const [before, after] = [await this.deliveryFolder(j), await this.deliveryFolder(next)];
       suffix = after !== before && (await this.deliveryFolderTaken(next));
+      if (after && after !== before && !suffix) destino = after;
     }
-    return this.patchJob(j, (x) => {
+    const updated = await this.patchJob(j, (x) => {
       apply(x);
       if (suffix) x.folderSuffix = jobCode(x.id);
       if (archive === true) x.archivedAt = nowIso();
       if (archive === false) delete x.archivedAt;
       if (archive !== undefined) x.audit.push({ at: nowIso(), by: s.user.email, action: archive ? "archivada" : "recuperada" });
     }, edits || !("archived" in patch) ? { by: s.user.email, action: "editado" } : undefined);
+    if (destino) await this.storage.ensureDir(destino);
+    return updated;
   }
 
   async deleteJob(s: Session, id: string) {

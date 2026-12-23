@@ -137,7 +137,7 @@ export default function InicioPage() {
                           <Scale className="size-5" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-primary">{fila.comprador}</span>
+                          <span className="block text-sm font-semibold break-words text-primary">{fila.comprador}</span>
                           <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                             <span className="font-mono">{fila.identificador}</span>
                             <span aria-hidden>·</span>
