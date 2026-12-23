@@ -1,303 +1,381 @@
-# Spec · bloque 5/9 · origen y confianza por dato (tarea 65)
+# Spec · bloque 6/9 · lista, búsqueda y archivo (tarea 65)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-65 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-62 · C1». -->
 
-- **Bloque:** 5/9 · **RF:** RF-65 · **Base:** no
+- **Bloque:** 6/9 · **RF:** RF-62 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-65.md -->
-# Spec · tarea 65 · bloque 5 · RF-65 Origen y confianza por dato
+<!-- 01-spec-RF-62.md -->
+# Spec · tarea 65 · RF-62 · Encontrar una operación (bloque 6 «lista, búsqueda y archivo» de la tanda «Escritura»)
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #65 (tanda, bloque 5 «origen y confianza por dato»)
-- **Vuelta de specs:** rehecha con las «Respuestas» de `issue.md` (RF-65 · P1 y P2), 23-dic-2026.
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #65 (tanda, `· solo RF-62`, bloque 6 de 9)
+- **Rehecha con las Respuestas del issue** (`issue.md:19-31`, DF-047): ninguna es de RF-62 y ninguna cambia un criterio
+  de esta spec; las que tocan su borde están en §2 («Respuestas»). Los números C1–C24 no cambian (los cita
+  `01-spec-INT-1.md`).
 
 ## 1. Objetivo
-Cada dato que la app lee de un insumo guarda, además del documento y la cita que ya guarda, la página y un nivel
-(alto, medio, bajo) que calcula el núcleo con tres reglas fijas, sin IA. Un dato de nivel bajo exige que una persona lo
-confirme. En la revisión del nicho jurídico el editor ve el nivel de cada dato, los de nivel bajo aparecen primero, y al
-pulsar el dato el visor abre ese documento en esa página con el fragmento resaltado o, si es una imagen, muestra la imagen.
+Quien trabaja en el nicho jurídico (lector, editor o admin) encuentra una operación sin abrirla una por una: Inicio y la
+lista de operaciones muestran identificador, comprador, mutuaria, proyecto y estado; la lista filtra por mutuaria,
+proyecto, estado y fechas y busca por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas. Un editor puede
+archivar una operación para sacarla de la vista y recuperarla después. Dos operaciones del mismo comprador y proyecto
+quedan en carpetas distintas y ningún archivo de la carpeta se pisa.
 
 ## 2. Contexto (fuentes)
-- Spec §1.13 · **RF-65** (leída por el mapa: `docs/brain/spec-mapa.md`, fila RF-65 → línea 195, sin ⚠).
-- Spec §1.13 · **RN-12** (solo muestras ficticias en pruebas) · **RN-11** (nada sale sin aprobación de una persona).
-- ADR-009 (la IA solo lee; el nivel sale de reglas, no de la IA) · ADR-010 (nada se inventa; una cita que no está en el
-  documento no cuenta como literal; nada se aprueba sin persona) · ADR-045 (el núcleo sin términos del rubro) · ADR-002
-  (lo genérico al núcleo; las pantallas del dominio, al nicho).
-- RO-99 (`docs/brain/reglas/tests.md`: lo que solo agrega no rompe pruebas viejas) · RO-86 (no leer `idea_base/`).
-- Pedido: `issue.md:16` (Notas: supuesto más simple escrito en la spec; los datos guardados abren sin migración; pantallas
-  con componentes existentes y a 375 px sin desborde; lo genérico en el núcleo; el nicho genérico sigue igual). Sin adjuntos.
-- **Respuestas** (`issue.md` §Respuestas, líneas 25-26):
-  - RF-65 · P1: «sí, los textos quedan así» → «Nivel alto», «Nivel medio», «Nivel bajo», «Página N» e «Imagen de {archivo}»
-    quedan fijos (C13).
-  - RF-65 · P2: «Un dato de nivel bajo exige confirmación de una persona, aunque su confidence sea 0.7 o más» → regla nueva
-    en el núcleo (§3 SÍ, C16); reemplaza el supuesto S9 de la vuelta anterior, que dejaba la confirmación igual.
-- Código medido (FA-48, 23-dic-2026): RF-65 **no existe**. `capabase_core/src/engine/` solo tiene `capabase.ts`, `data.ts`
-  y `values.ts` (no hay `provenance.ts`); `FieldState` no tiene `page` ni `level` (`capabase_core/src/types.ts:65-80`).
-  - Ya existe: `FieldState` guarda `sourceFileId`, `sourceName`, `quote` y una `confidence` numérica 0..1; la llenan el
-    lector local (`findField`, `capabase_core/src/ai/heuristic.ts:34`) y la IA (`extractFields`,
-    `capabase_core/src/engine/capabase.ts:1409`). La confirmación se decide en `capabase.ts:1458`
-    (`humanReview`, origen leído con `confidence < 0.7`, o requerido sin valor, solo si el campo está activo) y
-    `pendingApproval` (`capabase.ts:1515`) lista los activos con `requiresConfirmation` sin `confirmed`. La pantalla marca
-    pendiente todo `requiresConfirmation` (`components/review/field-row.tsx:81-83`, `revision/page.tsx:107`). El visor
-    resalta la cita en el texto leído (`findQuote`, `components/review/source-viewer.tsx:20`) y pulsar «Leído de …» abre
-    ese archivo (`showSource`, `revision/page.tsx:173`).
-  - Falta: la página (el lector de PDF ya marca cada página con `[Página N]`, `capabase_core/src/readers/index.ts:63`,
-    pero nadie la guarda); el nivel por reglas; que el nivel bajo pida confirmación; el orden de la revisión (hoy sigue el
-    orden del pack, `revision/page.tsx:112-118`); abrir una imagen (hoy el visor dice «No hay texto legible…»,
-    `source-viewer.tsx:149`); y un dato que la IA leyó de una imagen queda sin `sourceFileId` porque solo se busca entre
-    los documentos con texto (`capabase.ts:1438`).
-- Specs hermanas leídas: `01-spec-RF-59.md` (§2 y §6 ya cuentan con RF-65 · P2: un `comprador2.*` sin valor no recibe
-  nivel, así que su C3 sigue), `01-spec-RF-63.md` y `01-spec-RF-64.md` (§3 NO de ambas dejan a RF-65 página, fragmento y
-  nivel), `01-spec-INT-1.md` (une RF-65 · C1, C2, C4, C5, C14, S4, S5 y S6; esos números no cambian). Grep `→ #65` en
-  `.fabrica/tareas/`: nada dejado a RF-65.
+- Spec §1.13 · **RF-62** (mapa: línea 192, sin ⚠). Sus cuatro partes: (a) Inicio y la lista muestran identificador,
+  comprador, mutuaria, proyecto y estado; (b) filtros por mutuaria, proyecto, estado y fechas, y búsqueda por
+  identificador, nombre, RUT, proyecto, mutuaria, rol o fojas; (c) archivar y recuperar; (d) dos operaciones del mismo
+  comprador y proyecto usan carpetas distintas y nunca se pisan archivos.
+- Spec §1.13 · RN-12 (pruebas solo con datos ficticios) · Spec §1.12 · RF-56 (el cupo cuenta operaciones: archivar no
+  lo cambia).
+- Spec §1.15 · RF-77 solo como límite: la carpeta `interna` es «la actual»; las carpetas del cliente (OneDrive, Google
+  Drive) son de la tanda 5. Recepción `00-recepcion.md` §Dudas 4: «carpetas distintas» = la carpeta interna de la app.
+- ADR-002 y ADR-045 (lo que sirve a cualquier nicho va al núcleo, sin términos del rubro; lo jurídico, en `lib/pack.ts` y
+  las pantallas del nicho) · ADR-010 (lo que no se puede deshacer pide confirmación: archivar se deshace, no la pide).
+- RO-118 (`docs/brain/reglas/capa-servidor.md`: rol antes de escribir; lo ajeno 404) · RO-99
+  (`docs/brain/reglas/tests.md`: no se fijan conteos ni cuerpos enteros) · RO-86 (sin `idea_base/`).
+- Issue #65, notas (`issue.md:16`): «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» ·
+  «Los datos ya guardados siguen abriendo sin migración manual» · «Pantallas con los componentes existentes, a 375 px
+  sin desborde» · «El nicho genérico sigue igual».
+- **Respuestas** (`issue.md` §Respuestas). Ninguna pregunta era de RF-62; estas tocan su borde:
+  - RF-61 · P1 (`issue.md:22`): «en esta tanda solo se mantienen; no se eligen en la operación». Bancos alzantes y
+    Apoderados no entran a `job.selections`, así que no son filtros de la lista ni aparecen en `selectionTitles`: los
+    filtros son solo «Mutuaria» y «Proyecto» (C3, C18; S2).
+  - RF-64 · P2 (`issue.md:24`): comparar el segundo comprador entre documentos es de RF-64 (bloque 4); aquí el segundo
+    comprador solo se busca y se muestra (S3, S4), como ya decía esta spec.
+  - Las demás (RF-58, RF-65, RF-66, RF-21, RF-23 e INT-1) no tocan la lista, la búsqueda, el archivo ni la carpeta de
+    entrega.
+- Código medido (FA-48, 23-dic-2026, de nuevo al rehacer: sin cambios). La premisa es cierta salvo el filtro de fechas,
+  que ya existe:
+  - `capabase_core/src/engine/capabase.ts:989-1006` `summary` no trae identificador corto, mutuaria ni proyecto;
+    `:1008-1024` `listJobs` busca solo en `j.name` y filtra por estado, plantilla y fechas de creación (`from`/`to`, ya
+    hecho); `:1026-1037` `stats` cuenta todos los trabajos.
+  - `capabase_core/src/api/handler.ts:545-558` `GET jobs` lee `q`, `status`, `template`, `from`, `to`, `page`,
+    `pageSize`; `:561` `PATCH jobs/:id` pasa el cuerpo entero a `updateJob` (`capabase.ts:1097-1111`, rol editor,
+    evento «editado»). No hay campo de archivo en `Job` (`capabase_core/src/types.ts:467-493`).
+  - `capabase_core/src/client.ts:108-116` `JobListQuery` y `:188-192` `listJobs` serializan cada clave con `String(v)`.
+  - Carpeta de entrega: `deliveryPath` del pack jurídico = `[mutuaria, proyecto, "Operaciones individuales",
+    job.name]` (`capausuario_nicho_juridico/lib/pack.ts:471,484,505`), y `job.name` es el «Nombre del comprador»
+    (`app/(app)/operaciones/nueva/page.tsx:136-139`). Dos operaciones del mismo comprador y proyecto comparten carpeta:
+    `addFiles` copia cada insumo con su nombre y lo pisa (`capabase.ts:1174`), y la generación usa `(v{versión})` si el
+    nombre existe, que también puede pisar (`capabase.ts:1674-1676`). `deleteJob` borra la carpeta interna del trabajo y
+    no la de entrega (`capabase.ts:1113-1122`). La carpeta interna de cada trabajo (`orgs/<empresa>/trabajos/<id>`) ya
+    es propia.
+  - `storage.exists` responde verdadero para una carpeta con contenido en `LocalStorage` y `S3Storage`
+    (`capabase_core/src/storage/storage.ts:70-77`, `s3-storage.ts:302-311`).
+  - Pantallas: `app/(app)/operaciones/page.tsx:124-131` busca «por comprador», filtros Tipo, Estado, Desde y Hasta;
+    `:231-237` columnas Comprador, Tipo, Estado, Creada, Actualizada, Por confirmar. `app/(app)/inicio/page.tsx:23` pide
+    las 5 recientes y `:126-160` muestra nombre, fecha, plantilla y estado.
+  - El «N° de operación» de la ODE es `operacion.numero` (`pack.ts:23`); las fojas son `cbr.<inscripción>.fojas`
+    (`pack.ts:113-143`); el rol, `inmueble.rol` (`pack.ts:61`).
+- Specs hermanas (leídas al rehacer):
+  - `01-spec-RF-59.md` §3 NO: «Mostrar o buscar el segundo comprador en la lista, la búsqueda o Inicio (→ #65 RF-62 ·
+    Spec §1.13; `01-spec-RF-62.md` §3 SÍ (b))»: lo recibe esta spec (§3 SÍ, S3 y S4); sus claves `comprador2.tiene`,
+    `.nombre` y `.rut` son las de su C1.
+  - `01-spec-RF-61.md` §2 y §3 NO: filtrar los proyectos por las mutuarias asociadas no lo pide la Spec en ninguna
+    pantalla; ni RF-61 ni esta spec lo hacen (§3 NO), y no es alcance sin dueño. RF-61 guarda la unidad elegida en
+    `Job.selectionRows`, no en `selections`: `selectionTitles` no la ve.
+  - `01-spec-RF-66.md` §6: la creación en lote usa la misma creación y recibe el sufijo de carpeta de este bloque.
+  - `01-spec-INT-1.md` une RF-62 · C1, C4, C5, C7, C8, C14, C15 y S6 en sus C4, C7, C8, C10 y C13.
+  - Grep `→ #65` en `.fabrica/tareas/`: lo único dejado a RF-62 es lo de RF-59 (arriba).
 
 ## 3. Alcance
 **SÍ**
-- Núcleo, genérico: tipo `ReadingLevel = "alto" | "medio" | "bajo"` y dos campos opcionales en `FieldState`: `page?: number`
-  y `level?: ReadingLevel`. Los registros guardados sin ellos abren igual.
-- Núcleo, módulo puro `capabase_core/src/engine/provenance.ts`: `pageOf(text, quote)`, `validFormat(field, value)`,
-  `sameValue(field, a, b)` y `readingLevel({ literal, validFormat, agreement })` (formas exactas en §5).
-- Al leer (`extractFields`), cada dato leído (origen `ai` o `heuristic` con valor) guarda `page` y `level`:
-  - página: la de la marca `[Página N]` previa a la cita en el texto de su documento; en una imagen, 1; sin marcas o sin
-    cita encontrada, sin `page`;
-  - nivel: cuenta de las tres reglas de RF-65 — coincidencia literal de la cita con el texto de su documento, formato
-    válido del valor, y acuerdo entre documentos (ningún otro documento leído da, con el lector local, un valor distinto
-    para ese dato): 3 → `alto`, 2 → `medio`, 0 o 1 → `bajo`.
-- Al leer, un dato activo con `level` «bajo» queda con `requiresConfirmation: true` aunque su `confidence` sea 0.7 o más;
-  las demás causas de confirmación de `capabase.ts:1458` siguen igual y un campo inactivo sigue sin pedirla.
-  (Respuesta RF-65 · P2.)
-- Un dato que la IA leyó de una imagen guarda el `sourceFileId` de ese archivo (buscado por nombre en los archivos de la
-  operación).
-- Los datos que no se leyeron (origen `catalog`, `default`, `user`, o sin valor) no reciben `level` ni `page`.
-- Nicho jurídico, revisión: cada dato leído muestra su nivel («Nivel alto», «Nivel medio», «Nivel bajo»); los datos se
-  ordenan bajo → medio → alto → sin nivel antes de agruparse, así el primer grupo y el primer dato de cada grupo son los de
-  nivel más bajo (y «Siguiente pendiente» sigue ese orden). El dato bajo pendiente se ve como cualquier pendiente: la
-  pantalla ya marca todo `requiresConfirmation` sin `confirmed`.
-- Nicho jurídico, visor: pulsar el dato abre su documento; muestra «Página N» junto a la cita, resalta el fragmento buscándolo
-  primero dentro de esa página, «Abrir original» lleva `#page=N` si el archivo es PDF, y un archivo de imagen se muestra
-  como imagen (`<img>` con texto alternativo) en vez del aviso de texto ilegible. A 375 px sin desborde.
-- Documentar en `capabase_core/docs/CONTRATO-UI.md` (paso 4 «Revisión») `page`, `level` y que `level` «bajo» pide
-  confirmación.
+- (a) `JobSummary` trae `code` (identificador corto: los 8 últimos caracteres del `id` en mayúsculas, S1),
+  `selectionTitles` (título de cada ítem de mantenedor elegido, `{ <catálogo>: <título> }`, S2), `listValues` (valores
+  de los campos que el pack nombra en `listFields`, S3) y `archivedAt` cuando la operación está archivada.
+- (a) La lista muestra las columnas «Identificador», «Comprador», «Mutuaria», «Proyecto» y «Estado» (y en las tarjetas
+  de 375 px, los mismos datos); Inicio muestra los mismos datos en cada operación reciente. Con segundo comprador, el
+  comprador se muestra como «{comprador} y {segundo comprador}» (recibido de RF-59).
+- (b) `GET jobs` filtra por el ítem elegido de cualquier mantenedor (`sel.<catálogo>=<itemId>`, se combinan con «y») y
+  busca, además de en el nombre, en el identificador, el `id`, los títulos de los mantenedores elegidos y los campos que
+  el pack nombra en `searchFields`, sin distinguir mayúsculas, tildes, puntos, guiones ni espacios (S4).
+- (b) Pack jurídico: `searchFields` con N° de operación, nombre y RUT del comprador (y del segundo comprador), rol y las
+  fojas de las cuatro inscripciones; `listFields` con los dos datos del segundo comprador (S3).
+- (b) La lista agrega los filtros «Mutuaria» y «Proyecto» (con los ítems de cada mantenedor) y la búsqueda dice qué
+  busca; los filtros de estado, tipo y fechas siguen como hoy.
+- (c) `PATCH jobs/:id` con `{ "archived": true | false }` archiva o recupera (rol editor), con su evento en la historia;
+  `GET jobs` deja fuera lo archivado salvo con `archived=1`, que muestra solo lo archivado; `GET stats` no cuenta lo
+  archivado; el cupo del mes no cambia.
+- (c) La lista agrega «Mostrar» («Activas» / «Archivadas»), el botón «Archivar» en las activas y «Recuperar» en las
+  archivadas, solo para quien puede editar (Regla D).
+- (d) Al crear una operación, o al cambiarle nombre o mantenedores, si su carpeta de entrega ya existe, la operación
+  queda con `folderSuffix` = su `code` y su carpeta es «{carpeta} ({code})» (S5).
+- (d) Ningún archivo de la carpeta de entrega se pisa: la copia de un insumo y el documento generado toman «{nombre}
+  (2).{ext}», «(3)»… si el nombre ya existe (S6).
+- SDK: `JobListQuery` con `selections` y `archived`; `updateJob` acepta `archived`. `CONTRATO-UI.md` y el README del
+  núcleo lo documentan.
 
 **NO**
-- IA para calcular el nivel o la página, o cambiar el prompt de lectura (`capabase_core/src/ai/prompts.ts`).
-- Cambiar `findField` (`heuristic.ts`), cómo se elige el valor principal de cada dato, la `confidence` numérica, la regla
-  `confidence < 0.7` (sigue pidiendo confirmación) o el aviso «Lectura dudosa (…% de seguridad)» de `field-row.tsx` y
-  `isDoubtful` de `lib/field-values.ts` (S9).
-- Recalcular el nivel o la confirmación por nivel en `reviewFields` o en registros guardados: la regla corre al leer (S11).
-- Dibujar el PDF dentro de la app (pdf.js u otra dependencia nueva): el visor sigue mostrando el texto leído.
-- Mostrar dos valores de documentos distintos y elegir uno: es RF-64 (→ #65 RF-64, bloque 4 · Spec §1.13; está en el SÍ de
-  `01-spec-RF-64.md`).
-- Páginas que no se pudieron leer y tipo corregible: es RF-63 (→ #65 RF-63, bloque 3 · Spec §1.13; SÍ de
-  `01-spec-RF-63.md`); no se toca `capabase_core/src/readers/index.ts`.
-- El origen «mantenedor» de los datos de proyecto y unidad: es RF-61 (→ #65 RF-61, bloque 1 · Spec §1.13; SÍ de
-  `01-spec-RF-61.md`).
-- Borrar `level` o `page` al corregir un dato a mano (la pantalla ya no los usa, S6), migrar datos guardados, cambiar el
-  nicho genérico o `capa_estructura_sass/`, refactor de `FieldRow` o `SourceViewer` más allá de lo de RF-65.
+- Exportar la lista a Excel: es RF-74 (Spec §1.14), fuera de esta tanda; el plan de cierre lo pone en la tanda 4
+  (`capa_estructura_sass/06-plan-cierre-tandas.md:14`).
+- Etapas de la operación, filtro por etapa y los grupos de Inicio «Vistos buenos pendientes» e «Informes por cerrar»: es
+  RF-67 (Spec §1.14), tanda 4 (plan de cierre:14).
+- Carpetas del cliente en OneDrive o Google Drive y su estructura: es RF-77 (Spec §1.15), tanda 5 (plan de cierre:15).
+  Aquí solo la carpeta interna actual.
+- Borrar la carpeta de entrega al eliminar una operación: es RF-75 (Spec §1.14), tanda 4.
+- Mover o renombrar carpetas o archivos que ya existen: las operaciones guardadas conservan su carpeta (sin migración).
+- Bloquear acciones en una operación archivada: archivar solo la saca de la lista, de Inicio y del resumen (S7).
+- Cambiar la vista previa «Carpeta del comprador» de «Nueva operación» (`nueva/page.tsx:173-176`): la carpeta real con
+  su sufijo se ve en la operación (`GET jobs/:id/folder`).
+- Filtrar los proyectos por la mutuaria elegida (mutuarias asociadas de RF-61): la Spec §1.13 no lo pide en ninguna
+  pantalla y `01-spec-RF-61.md` §3 NO tampoco lo hace.
+- Filtrar o mostrar bancos alzantes o apoderados: no se eligen en la operación (Respuesta RF-61 · P1, `issue.md:22`).
+- Mostrar o buscar por `comprador.nombre` leído en lugar del nombre que la persona escribió al crear (S3); el leído se
+  busca, pero no reemplaza al mostrado.
+- Ruta nueva, cambios en `capabase_core/src/api/rutas.ts`, en las pruebas de aislamiento o de solo lectura (no hay ruta
+  nueva), en el nicho genérico o en `capa_estructura_sass/`; dependencias nuevas; refactor de las pantallas fuera de lo
+  que nombra esta spec.
+- Cambiar el orden (más reciente primero), el tamaño de página (15) o la eliminación de una operación.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/types.ts` | modificar | `ReadingLevel`; `FieldState.page?` y `FieldState.level?` |
-| `capabase_core/src/engine/provenance.ts` | crear | `pageOf`, `validFormat`, `sameValue`, `readingLevel` (puros, sin dependencias de Node) |
-| `capabase_core/src/engine/capabase.ts` | modificar | `extractFields` guarda `page` y `level`; nivel bajo → `requiresConfirmation`; `sourceFileId` de una imagen leída por la IA |
-| `capabase_core/src/engine/cross-check.ts` | modificar | solo si hace falta exportar su igualdad por tipo (RF-64) para que `sameValue` la reutilice en vez de duplicarla |
-| `capabase_core/docs/CONTRATO-UI.md` | modificar | `page`, `level` y la confirmación del nivel bajo en el paso 4 «Revisión» |
-| `capabase_core/test/origen-confianza.test.ts` | crear | C1 a C8 y C16 |
-| `capausuario_nicho_juridico/lib/nivel-lectura.ts` | crear | `nivelDe`, `ordenarPorNivel`, `rangoDeCita`, `enlaceOriginal`, `esImagen`, `TEXTOS_NIVEL`, `etiquetaPagina`, `textoImagen` |
-| `capausuario_nicho_juridico/lib/nivel-lectura.test.ts` | crear | C9 a C13 |
-| `capausuario_nicho_juridico/components/review/field-row.tsx` | modificar | insignia de nivel del dato |
-| `capausuario_nicho_juridico/components/review/source-viewer.tsx` | modificar | prop `page`; «Página N»; rango dentro de la página; `#page=N`; imagen |
-| `capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx` | modificar | ordenar con `ordenarPorNivel` antes de agrupar; pasar `page` al visor |
+| `capabase_core/src/types.ts` | modificar | `Job.archivedAt?`, `Job.folderSuffix?`; `JobSummary.code`, `.selectionTitles`, `.listValues`, `.archivedAt?`; `Pack.searchFields?`, `Pack.listFields?` |
+| `capabase_core/src/engine/capabase.ts` | modificar | `summary`, `listJobs` (búsqueda, `selections`, `archived`), `stats` sin archivadas, `updateJob` con `archived`, sufijo de carpeta en `createJob`/`updateJob`/`deliveryFolder`/generación, nombre libre en `addFiles` y en la generación |
+| `capabase_core/src/util/misc.ts` | modificar | `jobCode(id)` y el ayudante del nombre libre (si el constructor los pone aquí) |
+| `capabase_core/src/api/handler.ts` | modificar | `GET jobs` lee `sel.<catálogo>` y `archived` |
+| `capabase_core/src/client.ts` | modificar | `JobListQuery.selections` y `.archived`; `updateJob` acepta `archived` |
+| `capabase_core/docs/CONTRATO-UI.md` | modificar | filas de `GET jobs` y `PATCH jobs/:id` |
+| `capabase_core/README.md` | modificar | línea de `searchFields` y `listFields` del pack |
+| `capabase_core/test/encontrar-operacion.test.ts` | crear | C1–C13 |
+| `capausuario_nicho_juridico/lib/pack.ts` | modificar | `searchFields` y `listFields` |
+| `capausuario_nicho_juridico/lib/lista-operaciones.ts` | crear | `filaOperacion`, `consultaOperaciones`, `accionArchivo` |
+| `capausuario_nicho_juridico/lib/lista-operaciones.test.ts` | crear | C14–C17 |
+| `capausuario_nicho_juridico/app/(app)/operaciones/page.tsx` | modificar | columnas, filtros «Mutuaria», «Proyecto» y «Mostrar», búsqueda, archivar y recuperar |
+| `capausuario_nicho_juridico/app/(app)/inicio/page.tsx` | modificar | identificador, comprador, mutuaria y proyecto en las recientes |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 65`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
-secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio.** Formas fijadas para que el probador escriba las pruebas antes de construir:
-`pageOf(text: string, quote: string | undefined): number | undefined` ·
-`validFormat(field: FieldDef, value: FieldValue): boolean` · `sameValue(field: FieldDef, a: string, b: string): boolean` ·
-`readingLevel(r: { literal: boolean; validFormat: boolean; agreement: boolean }): ReadingLevel`, todas en
-`capabase_core/src/engine/provenance.ts`. Todos los datos de prueba son inventados (RN-12).
+**Datos de las pruebas del núcleo** (todos inventados, RN-12; cada criterio arma los suyos): `Capabase` con
+`MemoryStore`, `LocalStorage` en una carpeta temporal y `LocalGateway`; «Empresa Prueba» con su admin, un editor y un
+lector; un pack de prueba con los mantenedores `entidades` y `proyectos` (`titleField: "nombre"`), los campos
+`persona.nombre`, `persona.rut`, `bien.rol`, `registro.fojas` y `bien.direccion` (texto), `searchFields:
+["persona.nombre", "persona.rut", "bien.rol", "registro.fojas"]`, `listFields: ["persona.nombre"]` y una plantilla fija
+`t` (`review: "none"`, `renderBlocks`, `fileName` «Documento {nombre del trabajo}», `requires` de los dos mantenedores
+y `deliveryPath` = `{entidad}/{proyecto}/{nombre del trabajo}`). Ítems: entidades «Entidad Uno» y «Entidad Dos»;
+proyectos «Proyecto Norte» y «Proyecto Sur». Las peticiones van por `createHandlers(app)` con la cookie de la sesión.
+«Escrito directo en el almacén» = el registro del trabajo actualizado en la colección `jobs` de la empresa, sin pasar por
+el motor. Las respuestas se comparan por los campos que cada criterio nombra (RO-99).
 
-Pack de prueba de C4 a C8 y C16: tipos `orden` y `resumen` (keywords iguales al id); campos `cliente.nombre` (text, alias
-«Nombre»), `cliente.rut` (rut, etiqueta «RUT del cliente», alias «RUT»), `precio` (money, etiqueta «Precio», `unit` «UF»,
-`decimals` 2, alias «Precio»), `tasa` (percent, alias «Tasa»), `tieneFiador` (boolean, alias «Fiador», `defaultValue`
-«false») y `fiador.rut` (rut, etiqueta «RUT del fiador», alias «RUT Fiador», `showIf: { key: "tieneFiador", equals: "true" }`);
-plantilla `escritura` `fixed`, `review: "required"`, con esos seis campos y `renderBlocks` simple. Sin IA (`LocalGateway`)
-salvo en C7 y C16. Los `.txt` llevan las marcas `[Página N]` tal como las escribe el lector de PDF (`readers/index.ts:63`).
-Ningún `.txt` de C4 a C8 trae «RUT Fiador», así que `fiador.rut` queda sin valor ni nivel en ellos.
+**Del cambio** (todos citan Spec §1.13 RF-62):
+- **C1** · Dado el trabajo J1 «Cliente Prueba» con «Entidad Uno» y «Proyecto Norte» y su campo `persona.nombre` «ANA
+  PRUEBA SOTO» escrito directo en el almacén · Cuando el lector pide `GET jobs` · Entonces responde 200 y el ítem de J1
+  trae `code` igual a `J1.id.slice(-8).toUpperCase()`, `selectionTitles` igual a `{ "entidades": "Entidad Uno",
+  "proyectos": "Proyecto Norte" }`, `listValues` igual a `{ "persona.nombre": "ANA PRUEBA SOTO" }`, `name` «Cliente
+  Prueba», `status` «borrador» y no trae `archivedAt`
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C1 · el resumen trae identificador, mantenedores y datos de la lista»
+- **C2** · Dado J1 con `selectionSnapshots.entidades = { nombre: "Entidad Antigua" }` escrito directo en el almacén y J2
+  «Otra Persona» con «Proyecto Sur», cuyo ítem se borró después con `DELETE catalogs/proyectos/:id`, sin
+  `selectionSnapshots` ni campos · Cuando se pide `GET jobs` · Entonces J1 trae `selectionTitles.entidades` «Entidad
+  Antigua», `selectionTitles` de J2 no tiene la clave `proyectos` y `listValues` de J2 es `{}`
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C2 · el título sale de la versión usada y falta si el ítem ya no existe»
+- **C3** · Dado J1 (Entidad Uno, Proyecto Norte), J2 (Entidad Uno, Proyecto Sur) y J3 (Entidad Dos, Proyecto Norte) ·
+  Cuando se pide `GET jobs?sel.entidades=<id de Entidad Uno>`, `GET jobs?sel.entidades=<Uno>&sel.proyectos=<Norte>`,
+  `GET jobs?sel.proyectos=<Norte>&status=borrador` y `GET jobs?sel.entidades=item_inexistente` · Entonces los `id` de
+  `items` son, en ese orden, {J1, J2} con `total` 2, {J1} con `total` 1, {J1, J3} con `total` 2, y `items` vacío con
+  `total` 0
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C3 · filtra por el ítem de cada mantenedor»
+- **C4** · Dado solo J1 «Cliente Prueba» (Entidad Uno, Proyecto Norte) con `persona.nombre` «ANA PRUEBA SOTO»,
+  `persona.rut` «11.111.111-1», `bien.rol` «123-456», `registro.fojas` «456789» y `bien.direccion` «Calle Buscada 1»
+  escritos directo en el almacén, y J2 «Otra Persona» (Entidad Dos, Proyecto Sur) sin campos · Cuando se pide
+  `GET jobs?q=` con cada uno de: el `code` de J1 en minúsculas, el `id` de J1, `ana prueba`, `Ána Prueba`, `111111111`,
+  `11.111.111-1`, `123456`, `123-456`, `456789`, `entidad uno`, `NORTE` y `cliente prueba` · Entonces cada respuesta
+  trae `total` 1 y el único ítem es J1; y con `q=calle buscada` (campo fuera de `searchFields`) y con `q=zzz`, `total` 0
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C4 · busca por identificador, nombre, RUT, mantenedores, rol y fojas»
+- **C5** · Dado J1 y J2 activos y el editor con sesión · Cuando el editor pide `PATCH jobs/<J1>` con
+  `{ "archived": true }` · Entonces responde 200 con el `Job` y `archivedAt` como fecha ISO; su `audit` tiene un solo
+  evento más que antes y es `{ action: "archivada", by: <correo del editor> }`; `GET jobs` trae solo J2 (`total` 1);
+  `GET jobs?archived=1` trae solo J1 con `archivedAt`; `GET stats` da `total` 1; y `GET account` da el mismo
+  `uso.trabajosMes` que antes de archivar (RF-56)
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C5 · archivar saca la operación de la lista y del resumen, no del cupo»
+- **C6** · Dado J1 archivado como en C5 · Cuando el editor pide `PATCH jobs/<J1>` con `{ "archived": false }` y después
+  repite el mismo cuerpo · Entonces la primera responde 200 con un `Job` sin `archivedAt`, un único evento nuevo
+  `{ action: "recuperada", by: <correo del editor> }` y `GET jobs` vuelve a traer J1 (`total` 2); la segunda responde 200
+  y `audit` queda con el mismo largo; y `{ "archived": true }` mandado dos veces deja después de la segunda el mismo
+  `archivedAt` y el mismo largo de `audit` que después de la primera
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C6 · recuperar devuelve la operación y repetir no cambia nada»
+- **C7** · Dado J1 activo de «Empresa Prueba» · Cuando el lector pide `PATCH jobs/<J1>` con `{ "archived": true }`; el
+  editor de otra empresa «Empresa B» pide lo mismo; y el editor lo pide con la cuenta de «Empresa Prueba» suspendida ·
+  Entonces responden, en ese orden, 403 `{ "error": "Tu rol no permite esta acción" }`, 404 `{ "error": "No encontramos
+  este documento" }` y 402, y en los tres casos J1 queda sin `archivedAt` y con el mismo `audit`
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C7 · lector, empresa ajena y cuenta suspendida no archivan»
+- **C8** · Dado J1 «Cliente Prueba» con Entidad Uno y Proyecto Norte · Cuando se crea J2 con el mismo nombre y los
+  mismos ítems y J3 con el mismo nombre y Proyecto Sur, se leen sus carpetas, y después se borra J1 con
+  `DELETE jobs/<J1>` y se crea J4 igual a J1 · Entonces `GET jobs/<id>/folder` da `folder` «Entidad Uno/Proyecto
+  Norte/Cliente Prueba» para J1, «Entidad Uno/Proyecto Norte/Cliente Prueba ({code de J2})» para J2, «Entidad
+  Uno/Proyecto Sur/Cliente Prueba» para J3 y «Entidad Uno/Proyecto Norte/Cliente Prueba ({code de J4})» para J4; J2 y J4
+  traen `folderSuffix` igual a su `code`, y J1 y J3 no lo traen
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C8 · el mismo comprador y proyecto usan carpetas distintas»
+- **C9** · Dado J1 sin sufijo en «Entidad Uno/Proyecto Norte/Cliente Prueba» y J5 «Otro Cliente» con Entidad Uno y
+  Proyecto Norte · Cuando el editor pide `PATCH jobs/<J5>` con `{ "name": "Cliente Prueba" }` · Entonces J5 queda con
+  `folderSuffix` igual a su `code` y su `GET jobs/<J5>/folder` da «Entidad Uno/Proyecto Norte/Cliente Prueba ({code de
+  J5})»; y un `PATCH` de J1 con `{ "archived": true }` no le agrega `folderSuffix`
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C9 · cambiar el nombre hacia una carpeta ocupada también separa»
+- **C10** · Dado J1 y J2 creados como en C8 (mismo nombre y mismos ítems, J2 con sufijo) · Cuando el editor sube por
+  `POST jobs/:id/files`, uno por petición, `ficha.txt` con «texto uno» a J1, `ficha.txt` con «texto dos» a J2 y
+  `ficha.txt` con «texto tres» a J1 · Entonces en el almacenamiento la carpeta de J1 tiene `ficha.txt` con «texto uno» y
+  `ficha (2).txt` con «texto tres», la de J2 tiene `ficha.txt` con «texto dos», y las dos copias internas de J1
+  (`GET jobs/<J1>/files/:archivo`) dan «texto uno» y «texto tres»
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C10 · subir un insumo con un nombre que ya está no pisa la carpeta»
+- **C11** · Dado J6 y J7 «Cliente Legado» con Entidad Dos y Proyecto Sur, escritos directo en el almacén sin
+  `folderSuffix` (como lo guardado antes de este cambio: comparten carpeta) · Cuando el editor sube `ficha.txt` con
+  «texto seis» a J6 y luego `ficha.txt` con «texto siete» a J7 · Entonces `GET jobs/<J6>` y `GET jobs/<J7>` responden 200
+  sin `folderSuffix`, y la carpeta «Entidad Dos/Proyecto Sur/Cliente Legado» tiene `ficha.txt` con «texto seis» y
+  `ficha (2).txt` con «texto siete»
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C11 · lo guardado antes abre igual y tampoco se pisa»
+- **C12** · Dado J6 de C11 (con su `ficha.txt`) y en su carpeta `Documento Cliente Legado.docx` y `Documento Cliente
+  Legado (v1).docx` con los bytes «previo» · Cuando se procesa J6 hasta `generada` · Entonces
+  `job.outputs[0].deliveredTo` termina en «Cliente Legado/Documento Cliente Legado (v1) (2).docx» y los dos archivos
+  anteriores siguen con los bytes «previo»
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C12 · el documento generado no pisa uno anterior»
+- **C13** · Dado `api` del SDK con `fetch` simulado que responde 200 · Cuando se llama
+  `api.listJobs({ q: "ana", selections: { mutuarias: "cat_1", proyectos: "cat_2" }, archived: true })`,
+  `api.listJobs({ archived: false })` y `api.updateJob("job_1", { archived: true })` · Entonces la primera URL contiene
+  `/jobs?` con los parámetros `q=ana`, `sel.mutuarias=cat_1`, `sel.proyectos=cat_2` y `archived=1`, y no contiene
+  `selections` ni `object`; la segunda no lleva `archived`; y la tercera es `PATCH` a una URL que termina en
+  `/jobs/job_1` con cuerpo `{"archived":true}`
+  · **Verifica:** `capabase_core/test/encontrar-operacion.test.ts` › «C13 · el SDK manda filtros, archivo y recuperación»
+- **C14** · Dado el pack del nicho jurídico · Cuando se leen `pack.searchFields` y `pack.listFields` · Entonces
+  `searchFields` trae `operacion.numero`, `comprador.nombre`, `comprador.rut`, `inmueble.rol`, `cbr.dominio.fojas`,
+  `cbr.hipoteca.fojas`, `cbr.prohibicionAcreedor.fojas` y `cbr.prohibicionServiu.fojas`, y además `comprador2.nombre` y
+  `comprador2.rut` si existen en `pack.fields` (RF-59, bloque 2); `listFields` es `["comprador2.tiene",
+  "comprador2.nombre"]` si esas dos claves existen en `pack.fields`, o `[]`; y toda clave de las dos listas está en
+  `pack.fields`
+  · **Verifica:** `capausuario_nicho_juridico/lib/lista-operaciones.test.ts` › «C14 · el pack dice dónde se busca y qué va a la lista»
+- **C15** · Dado un `JobSummary` con `code` «AB12CD34», `name` «Cliente Prueba», `selectionTitles` `{ mutuarias:
+  "Mutuaria Prueba", proyectos: "Proyecto Prueba" }` y `listValues` `{}` · Cuando se llama `filaOperacion` con él, con
+  `listValues` `{ "comprador2.tiene": "true", "comprador2.nombre": "Pedro Prueba" }`, con `{ "comprador2.tiene":
+  "false", "comprador2.nombre": "Pedro Prueba" }` y con `selectionTitles` `{}` · Entonces devuelve
+  `{ identificador: "AB12CD34", comprador: "Cliente Prueba", mutuaria: "Mutuaria Prueba", proyecto: "Proyecto Prueba" }`;
+  luego `comprador` «Cliente Prueba y Pedro Prueba»; luego «Cliente Prueba»; y con `{}`, `mutuaria` y `proyecto`
+  «Sin dato»
+  · **Verifica:** `capausuario_nicho_juridico/lib/lista-operaciones.test.ts` › «C15 · la fila de una operación»
+- **C16** · Dado los filtros de la pantalla · Cuando se llama `consultaOperaciones` con `{ q: "ana", status: "todos",
+  template: "todas", mutuaria: "todas", proyecto: "todos", from: "", to: "", page: 1, ver: "activas" }` y con
+  `{ q: "rol", status: "generada", template: "escritura", mutuaria: "cat_1", proyecto: "cat_2", from: "2026-01-01",
+  to: "2026-01-31", page: 2, ver: "archivadas" }` · Entonces, comparado con `toEqual`, devuelve
+  `{ q: "ana", page: 1, pageSize: 15 }` y `{ q: "rol", status: "generada", template: "escritura", from: "2026-01-01",
+  to: "2026-01-31", page: 2, pageSize: 15, selections: { mutuarias: "cat_1", proyectos: "cat_2" }, archived: true }`
+  · **Verifica:** `capausuario_nicho_juridico/lib/lista-operaciones.test.ts` › «C16 · los filtros arman la consulta»
+- **C17** · Dado un `JobSummary` de «Cliente Prueba» sin `archivedAt` y otro con `archivedAt` · Cuando se llama
+  `accionArchivo` con cada uno · Entonces devuelve `{ archived: true, etiqueta: "Archivar", enCurso: "Archivando…",
+  aria: "Archivar la operación de Cliente Prueba", aviso: "Archivaste la operación de Cliente Prueba." }` y
+  `{ archived: false, etiqueta: "Recuperar", enCurso: "Recuperando…", aria: "Recuperar la operación de Cliente Prueba",
+  aviso: "Recuperaste la operación de Cliente Prueba." }`, con «…» U+2026
+  · **Verifica:** `capausuario_nicho_juridico/lib/lista-operaciones.test.ts` › «C17 · los textos de archivar y recuperar»
+- **C18** · Dado la lista de operaciones con datos · Cuando se abre · Entonces la tabla tiene los encabezados
+  «Identificador», «Comprador», «Mutuaria», «Proyecto» y «Estado», cada fila y cada tarjeta móvil usan `filaOperacion`, la
+  consulta sale de `consultaOperaciones`, la búsqueda se rotula «Buscar por identificador, nombre, RUT, proyecto,
+  mutuaria, rol o fojas» y hay los filtros «Mutuaria» («Todas las mutuarias», con los ítems de
+  `api.listCatalog("mutuarias")`), «Proyecto» («Todos los proyectos», con los de `api.listCatalog("proyectos")`) y
+  «Mostrar» («Activas», «Archivadas»); no hay filtro de bancos alzantes ni de apoderados
+  · **Respuesta:** issue.md §Respuestas RF-61 · P1 (solo la última parte: no se eligen en la operación)
+  · **Verifica:** `rg -n -g '!.fabrica' 'Identificador|filaOperacion\(|consultaOperaciones\(|Buscar por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas|Todas las mutuarias|Todos los proyectos|listCatalog\("mutuarias"\)|listCatalog\("proyectos"\)|Mostrar|Archivadas' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'`
+  da al menos una línea por cada patrón, y `rg -n -g '!.fabrica' 'bancos-alzantes|apoderados' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'`
+  no da ninguna (no se prueba con vitest: el nicho no tiene pruebas de componentes, solo de `lib/`)
+- **C19** · Dado un editor en la lista · Cuando pulsa «Archivar» (o «Recuperar» en «Archivadas») · Entonces la pantalla
+  llama `api.updateJob(<id>, { archived: <accionArchivo(j).archived> })`; mientras espera, ese botón queda deshabilitado
+  con el texto `enCurso` («Archivando…» o «Recuperando…»); con éxito muestra `toast.success` con `aviso` y recarga la
+  lista; con error muestra `toast.error(errorMessage(e))` y el botón vuelve a habilitarse con su `etiqueta`; un lector no
+  ve el botón
+  · **Verifica:** `rg -n -g '!.fabrica' 'accionArchivo\(|api\.updateJob\(|enCurso|archived' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'`
+  da al menos una línea por cada patrón, y quien audita lee que el botón está dentro de un bloque condicionado a
+  `canEdit` (por qué grep: como C18)
+- **C20** · Dado la lista con la carga de los mantenedores fallida · Cuando se abre · Entonces los filtros «Mutuaria» y
+  «Proyecto» quedan deshabilitados, se muestra «No pudimos cargar las mutuarias y los proyectos para filtrar.» con un
+  botón «Reintentar» que vuelve a pedirlos, y la lista de operaciones se carga igual; y en «Archivadas» sin resultados ni
+  búsqueda se muestra «No hay operaciones archivadas» con «Las operaciones que archives quedan aquí y puedes
+  recuperarlas cuando quieras.»
+  · **Verifica:** `rg -n -g '!.fabrica' 'No pudimos cargar las mutuarias y los proyectos para filtrar\.|Reintentar|No hay operaciones archivadas|Las operaciones que archives quedan aquí y puedes recuperarlas cuando quieras\.' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'`
+  da al menos una línea por cada patrón (por qué grep: como C18)
+- **C21** · Dado Inicio con operaciones recientes · Cuando se abre · Entonces cada operación reciente muestra
+  `identificador`, `comprador`, `mutuaria` y `proyecto` de `filaOperacion` junto al `StatusBadge`, y la llamada a
+  `api.listJobs` de Inicio no pasa `archived` (las archivadas no salen)
+  · **Verifica:** `rg -n -g '!.fabrica' 'filaOperacion\(' 'capausuario_nicho_juridico/app/(app)/inicio/page.tsx'` da al menos una línea
+  y `rg -n -g '!.fabrica' 'archived' 'capausuario_nicho_juridico/app/(app)/inicio/page.tsx'` no da ninguna (por qué grep: como C18)
+- **C22** · Dado las dos pantallas del nicho que cambian · Cuando se revisan sus líneas agregadas · Entonces ninguna trae
+  un ancho fijo en px ni una clase de color fuera del tema (skill `stack-app` §Móvil: a 375 px nada se desborda; bajo
+  `md` siguen las tarjetas en lugar de la tabla)
+  · **Verifica:** `git diff origin/dev...HEAD -- 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx' 'capausuario_nicho_juridico/app/(app)/inicio/page.tsx' ':(exclude).fabrica'`
+  no trae líneas agregadas que calcen con `w-\[\d+px\]|min-w-\[\d+px\]|(bg|text|border)-(red|green|blue|yellow|gray|slate)-\d`
+- **C23** · Dado el contrato de la interfaz · Cuando se buscan las rutas que cambian · Entonces
+  `capabase_core/docs/CONTRATO-UI.md` trae una fila de `GET jobs` que nombra `sel.<catálogo>` y `archived`, y una de
+  `PATCH jobs/:id` que nombra `archived`
+  · **Verifica:** `rg -n -g '!.fabrica' 'GET jobs\?.*sel\..*archived' capabase_core/docs/CONTRATO-UI.md` da 1 línea y
+  `rg -n -g '!.fabrica' 'PATCH.*archived' capabase_core/docs/CONTRATO-UI.md` da al menos 1
+- **C24** · Dado el cambio terminado · Cuando corren, sin cambiarlas desde este bloque, las pruebas que ya fijan
+  carpetas, listados y entregas · Entonces `pnpm --filter @capabase/core test test/core.test.ts test/s3-storage.test.ts
+  test/aislamiento.test.ts test/para-empresa.test.ts` y `pnpm --filter capausuario_nicho_juridico exec vitest run
+  tests/flujo-escritura.test.ts tests/informe-final.test.ts` terminan con código 0
+  · **Verifica:** los dos comandos y su salida.
 
-- **C1** · Dado `T = "[Página 1]\nNombre: Ana\n\n[Página 2]\nPrecio: 2.400,00 UF"` · Cuando se llama `pageOf` · Entonces
-  `pageOf(T, "Precio: 2.400,00 UF")` es `2`; `pageOf(T, "precio:   2.400,00 uf")` es `2` (sin distinguir mayúsculas ni
-  espacios repetidos); `pageOf(T, "Nombre: Ana")` es `1`; `pageOf(T, "Precio: 9.999,00 UF")`, `pageOf(T, undefined)`,
-  `pageOf(T, "")` y `pageOf("Precio: 2.400,00 UF", "Precio: 2.400,00 UF")` (texto sin marcas) son `undefined`.
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C1 · la página sale de la marca previa a la cita»
-- **C2** · Dado los campos del pack de prueba y un `enum` con `options` «Soltero(a)», «Casado(a)» y un `date` · Cuando se
-  llaman `validFormat` y `sameValue` · Entonces `validFormat` da `true` para rut «12.345.678-5», money «2400.5», percent
-  «4.5», date «2026-01-23», enum «Casado(a)», boolean «true» y text «Ana Prueba»; y `false` para rut «12.345.678-9»,
-  money «2400 UF», date «fecha por definir», enum «Viudo», boolean «quizá», text «   » y `null`. `sameValue` da `true`
-  para rut «12.345.678-5» / «12345678-5», money «2400» / «2400.00» (`equalDecimals`) y text «MARÍA  Pérez» / «maria perez»;
-  y `false` para money «2400» / «2450» y date «2026-01-23» / «2026-01-24».
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C2 · formato válido e igualdad por tipo»
-- **C3** · Dado las 8 combinaciones de `{ literal, validFormat, agreement }` · Cuando se llama `readingLevel` · Entonces las
-  tres en `true` dan `"alto"`; cada una de las tres con exactamente un `false` da `"medio"`; las que tienen dos o tres
-  `false` dan `"bajo"`.
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C3 · el nivel cuenta las tres reglas»
-- **C4** · Dado una operación con `orden.txt` = `"[Página 1]\nRUT: 12.345.678-5\n\n[Página 2]\nPrecio: 2.400,00 UF\nTasa: 4,5%"`
-  y `resumen.txt` = `"Nombre: Ana Prueba\nPrecio: 2.400,00 UF"` · Cuando `app.process` termina en `pendiente_revision` ·
-  Entonces `job.fields.precio` tiene `value` «2400», `origin` «heuristic», `sourceName` «orden.txt», `quote` «Precio:
-  2.400,00 UF», `page` 2 y `level` «alto»; `job.fields["cliente.rut"]` tiene `page` 1 y `level` «alto»;
-  `job.fields["cliente.nombre"]` tiene `sourceName` «resumen.txt», `level` «alto» y no tiene `page` (texto sin marcas);
-  `job.fields.tieneFiador` (origen `default`) no tiene `level` ni `page`.
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C4 · cada dato leído guarda documento, página, fragmento y nivel»
-- **C5** · Dado la operación de C4 pero con `resumen.txt` = `"Nombre: Ana Prueba\nPrecio: 2.450,00 UF"` · Cuando
-  `app.process` termina · Entonces `job.fields.precio` tiene `value` «2400», `sourceName` «orden.txt», `page` 2 y `level`
-  «medio» (cita literal y formato válido, pero otro documento da otro valor).
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C5 · un desacuerdo entre documentos baja a medio»
-- **C6** · Dado (a) una operación con `orden.txt` = `"[Página 1]\nRUT: 12.345.678-9"` y `resumen.txt` = `"RUT: 11.111.111-1"`,
-  y (b) otra con solo ese `orden.txt` · Cuando `app.process` termina en cada una · Entonces en (a)
-  `job.fields["cliente.rut"]` tiene `value` «12.345.678-9», `level` «bajo» (solo cumple la cita literal) y
-  `requiresConfirmation: true`; en (b) `level` «medio» (dígito verificador inválido, sin desacuerdo).
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C6 · formato inválido y desacuerdo dan bajo»
-- **C7** · Dado un gateway doble con `configured: true` (como el de `capabase_core/test/archivos-servidos.test.ts:243`) que
-  responde `{"fields":{"precio":{"value":"2.400,00","source":"orden.txt","quote":"Precio: 2.400,00 UF","confidence":0.9},"cliente.nombre":{"value":"Ana Prueba","source":"orden.txt","quote":"Nombre: Ana Inventada","confidence":0.9},"cliente.rut":{"value":"12.345.678-5","source":"foto.jpg","quote":"RUT 12.345.678-5","confidence":0.8}}}`,
-  y una operación con `orden.txt` = `"[Página 1]\nNombre: Ana Prueba\n\n[Página 2]\nPrecio: 2.400,00 UF"` y `foto.jpg` con
-  bytes de firma JPEG válida (como `FIRMA_JPG`, `archivos-servidos.test.ts:22`) · Cuando `app.process` termina · Entonces
-  `job.fields.precio` tiene `origin` «ai», `page` 2 y `level` «alto»; `job.fields["cliente.nombre"]` tiene `level` «medio»
-  y no tiene `page` (la cita no está en el texto); `job.fields["cliente.rut"]` tiene `sourceFileId` igual al id de
-  `foto.jpg`, `page` 1 y `level` «medio» (una imagen no tiene texto para la cita literal).
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C7 · lectura con IA: página, nivel y la imagen como documento»
-- **C8** · Dado una operación guardada en el almacén en `pendiente_revision` cuyos `fields` no tienen `page` ni `level`
-  (registro anterior a RF-65) y cuyo `precio` tiene `requiresConfirmation: false` · Cuando se llama `app.getJob` y después
-  `app.reviewFields(s, id, { tasa: { value: "5" } })` · Entonces ninguna de las dos lanza, ningún campo gana `level` ni
-  `page`, y `precio` sigue con `requiresConfirmation: false`.
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C8 · los datos guardados abren sin migración»
-- **C9** · Dado estados de campo · Cuando se llama `nivelDe(state)` de `lib/nivel-lectura.ts` · Entonces
-  `{ origin: "heuristic", value: "2400", level: "bajo" }` → «bajo»; `{ origin: "ai", value: "2400", level: "alto" }` →
-  «alto»; `{ origin: "user", value: "2400", level: "bajo" }` → `undefined`; `{ origin: "ai", value: null, level: "bajo" }`
-  → `undefined`; `{ origin: "heuristic", value: "2400" }` sin `level` → `undefined`; `undefined` → `undefined` (los demás
-  campos de `FieldState` con cualquier valor).
-  · **Verifica:** `capausuario_nicho_juridico/lib/nivel-lectura.test.ts` › «C9 · solo un dato leído tiene nivel»
-- **C10** · Dado los campos `a`, `b`, `c`, `d`, `e` en ese orden y un `job.fields` con `a` heuristic «alto», `b` catalog
-  (sin nivel), `c` heuristic «bajo», `d` ai «medio», `e` ai «bajo» · Cuando se llama `ordenarPorNivel(campos, job)` ·
-  Entonces devuelve las claves `["c", "e", "d", "a", "b"]`; con un `job.fields` sin ningún `level` devuelve el mismo orden
-  de entrada; y en ambos casos el arreglo de entrada no cambia.
-  · **Verifica:** `capausuario_nicho_juridico/lib/nivel-lectura.test.ts` › «C10 · la revisión ordena primero los de nivel bajo»
-- **C11** · Dado `T = "[Página 1]\nPrecio: 2.400,00 UF\n\n[Página 2]\nPrecio: 2.400,00 UF"` y `q = "Precio: 2.400,00 UF"` ·
-  Cuando se llama `rangoDeCita(T, q, página)` · Entonces con página 2 devuelve `[T.lastIndexOf("Precio"), T.lastIndexOf("Precio") + 19]`;
-  con página `undefined` o 3 (inexistente) devuelve `[T.indexOf("Precio"), T.indexOf("Precio") + 19]`; con la cita
-  «Precio: 9.999,00 UF» o `undefined`, `null`. Fuera de la página, la búsqueda tolera espacios, saltos de línea y
-  mayúsculas como `findQuote` hoy (`source-viewer.tsx:20`).
-  · **Verifica:** `capausuario_nicho_juridico/lib/nivel-lectura.test.ts` › «C11 · el fragmento se resalta en su página»
-- **C12** · Dado `u = "/api/jobs/job_1/files/fil_1"` · Cuando se llaman `enlaceOriginal` y `esImagen` · Entonces
-  `enlaceOriginal(u, "orden.pdf", 2)` y `enlaceOriginal(u, "ORDEN.PDF", 2)` son `u + "#page=2"`;
-  `enlaceOriginal(u, "orden.docx", 2)` y `enlaceOriginal(u, "orden.pdf", undefined)` son `u`; `esImagen` es `true` para
-  «foto.jpg», «foto.JPEG», «foto.png», «foto.webp» y `false` para «orden.pdf» y «orden.txt».
-  · **Verifica:** `capausuario_nicho_juridico/lib/nivel-lectura.test.ts` › «C12 · el original abre en la página y la imagen se reconoce»
-- **C13** · Dado `lib/nivel-lectura.ts` · Cuando se leen sus textos · Entonces `TEXTOS_NIVEL` es exactamente
-  `{ alto: "Nivel alto", medio: "Nivel medio", bajo: "Nivel bajo" }`, `etiquetaPagina(2)` es «Página 2» y
-  `textoImagen("foto.jpg")` es «Imagen de foto.jpg».
-  · **Respuesta:** issue.md §Respuestas RF-65 · P1
-  · **Verifica:** `capausuario_nicho_juridico/lib/nivel-lectura.test.ts` › «C13 · textos del nivel, la página y la imagen»
-- **C14** · Dado la revisión de una operación con datos de nivel bajo, medio y alto, una cita en la página 2 de un PDF y un
-  dato leído de una imagen · Cuando la persona la abre y pulsa «Leído de …» en un dato · Entonces cada dato leído muestra la
-  insignia de `TEXTOS_NIVEL[nivelDe(state)]` y los demás no muestran insignia de nivel; los grupos y datos salen en el orden
-  de `ordenarPorNivel`; el visor muestra `etiquetaPagina(page)` junto a la cita, resalta con `rangoDeCita(texto, cita, page)`,
-  «Abrir original» usa `enlaceOriginal(…)`, y un archivo con `esImagen(nombre)` se muestra con `<img>` y `alt`
-  `textoImagen(nombre)`.
-  · **Verifica:** no se prueba con vitest: el nicho no tiene entorno DOM y agregarlo es una dependencia nueva (§3 NO).
-  Comandos: `pnpm --filter capausuario_nicho_juridico typecheck` sin errores; Grep de `nivelDe` y `TEXTOS_NIVEL` en
-  `capausuario_nicho_juridico/components/review/field-row.tsx` → al menos una línea cada uno; Grep de `rangoDeCita`,
-  `enlaceOriginal`, `esImagen`, `etiquetaPagina`, `textoImagen` y `<img` en
-  `capausuario_nicho_juridico/components/review/source-viewer.tsx` → al menos una línea cada uno, y de `function findQuote`
-  → 0 líneas (pasa a `rangoDeCita`); Grep de `ordenarPorNivel` y `page=\{` en
-  `capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx` → al menos una línea cada uno. Lo demás lo mira
-  el revisor de UI en las capturas.
-- **C15** · Dado los archivos tocados de la pantalla · Cuando se busca color fijo o ancho fijo · Entonces Grep de
-  `\b(bg|text|border)-(red|green|blue|yellow|gray|slate|zinc|neutral|amber|emerald|rose|white|black)(-\d+)?\b|w-\[\d{3,}px\]`
-  en `capausuario_nicho_juridico/components/review/field-row.tsx`, `capausuario_nicho_juridico/components/review/source-viewer.tsx`
-  y `capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx` → sin coincidencias (colores del tema, nada
-  que desborde a 375 px; hoy los tres dan 0, medido).
-  · **Verifica:** el Grep indicado.
-- **C16** · Dado un gateway doble con `configured: true` (como el de C7) que responde
-  `{"fields":{"precio":{"value":"2.400,00","source":"orden.txt","quote":"Precio: 2.400,00 UF","confidence":0.9},"cliente.rut":{"value":"12.345.678-9","source":"foto.jpg","quote":"RUT 12.345.678-9","confidence":0.7},"fiador.rut":{"value":"12.345.678-9","source":"foto.jpg","quote":"RUT Fiador 12.345.678-9","confidence":0.9}}}`,
-  y una operación con `orden.txt` = `"[Página 1]\nPrecio: 2.400,00 UF"` y `foto.jpg` con bytes de firma JPEG válida
-  · Cuando `app.process` termina en `pendiente_revision` · Entonces `job.fields["cliente.rut"]` tiene `confidence` 0.7,
-  `level` «bajo» (imagen sin cita literal y dígito verificador inválido), `requiresConfirmation: true` y `confirmed: false`;
-  `job.fields.precio` tiene `level` «alto» y `requiresConfirmation: false`; `job.fields["fiador.rut"]` tiene `level` «bajo»
-  y `requiresConfirmation: false` (campo inactivo: `tieneFiador` vale «false» por defecto); y `app.pendingApproval(job).unconfirmed`
-  contiene «RUT del cliente» y no contiene «Precio» ni «RUT del fiador».
-  · **Respuesta:** issue.md §Respuestas RF-65 · P2
-  · **Verifica:** `capabase_core/test/origen-confianza.test.ts` › «C16 · un dato de nivel bajo exige confirmación aunque su confidence sea 0.7 o más»
-- **C17** · Dado `capabase_core/docs/CONTRATO-UI.md` · Cuando se busca lo nuevo del paso 4 «Revisión» · Entonces Grep de
-  `` `page` `` → al menos una línea; Grep de `` `level` `` → al menos una línea; y Grep de
-  `` `level`.*bajo.*requiresConfirmation|requiresConfirmation.*`level`.*bajo `` → al menos una línea (hoy los tres dan 0,
-  medido el 23-dic-2026).
-  · **Verifica:** los tres Grep indicados sobre `capabase_core/docs/CONTRATO-UI.md`; además
-  `git diff origin/dev...HEAD -- capabase_core/docs/CONTRATO-UI.md ':(exclude).fabrica'` muestra solo líneas del paso 4.
+Camino de error: C7 (403, 404 y 402 con los textos del núcleo), C19 y C20 (aviso con `errorMessage` y «Reintentar»).
+Regla D: C19 (botón deshabilitado con «Archivando…» o «Recuperando…» y vuelta a su etiqueta con error).
 
 ## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** Toca `capabase_core/src/engine/**` (skill `reglas-proyecto` §Qué mira cada agente y
-  `riesgo.reglas_proyecto` de `factory.config.json`): nunca auto-merge. No toca `src/api/**`, rutas, despliegue,
-  `package.json` ni lockfile; nada de este bloque lo sube más (ya es el máximo).
-- **Riesgo · datos:** escribe en la base solo dentro del registro de la operación (`page`, `level` y `requiresConfirmation`
-  de cada `FieldState`, al leer). Sin orquestador ni correo, sin borrar nada. Los registros viejos abren igual (C8): los
-  campos nuevos son opcionales y la regla del nivel no corre sobre lo guardado.
-- **Riesgo · funcional (por la respuesta P2):** más datos pasan a pedir confirmación, así que una operación puede tardar
-  más en quedar lista para aprobar. Con el lector local un dato bajo con `confidence` ≥ 0.7 es raro (la cita sale del
-  propio texto); con la IA aparece cuando la fuente es una imagen y el formato no calza. Si una prueba existente que lista
-  pendientes (`capabase_core/test/core.test.ts:268`, `capausuario_nicho_juridico/tests/flujo-escritura.test.ts:69`,
-  `tests/informe-final.test.ts:82` y `:164`) cambia, es por esta regla: el constructor lo informa en `03-construccion.md`
-  y no la ajusta para esconderlo (RO-99).
-- **Riesgo · seguridad:** sin rutas nuevas. La imagen se pide por la ruta que ya existe (`api.fileUrl`, servida `inline`
-  solo si los bytes calzan con su tipo, `capabase_core/src/util/file-type.ts:60`); la CSP de la app ya admite `img-src 'self'`.
-- **Riesgo · funcional:** «acuerdo entre documentos» con el lector local puede dar desacuerdos falsos si otro documento usa
-  el mismo rótulo para otra cosa (más datos en «medio»); un PDF escaneado que solo lee la IA no tiene texto, así que no hay
-  página ni cita literal (queda en «medio» o «bajo», y si queda «bajo» pide confirmación).
-- **Riesgo · duplicación:** RF-64 (bloque 4) compara valores por tipo en `cross-check.ts`; si al construir este bloque esa
-  igualdad ya está exportada, `sameValue` la reutiliza (fila condicional de §4).
-- **S1** · Nivel = cuántas de las tres reglas se cumplen: 3 → alto, 2 → medio, 0–1 → bajo · fuente: RF-65 («calculado con
-  reglas: coincidencia literal con el texto, formato válido y acuerdo entre documentos», sin fórmula) e `issue.md:16`
-  (supuesto más simple).
-- **S2** · «Coincidencia literal» = la cita (`quote`) aparece en el texto de su documento sin contar mayúsculas, tildes ni
-  espacios repetidos (`normalizeText`); sin cita o sin texto (imagen, escaneado), no se cumple · fuente: RF-65 y la
-  verificación anti-invención que ya existe (`capabase.ts:1441`).
-- **S3** · «Formato válido» = las mismas comprobaciones de `validate` (`capabase_core/src/engine/data.ts:97-99`: RUT con
-  dígito verificador, número canónico) más fecha `AAAA-MM-DD`, booleano `true`/`false`, opción del `enum` y texto no vacío
-  · fuente: RF-65 y `data.ts`.
-- **S4** · «Acuerdo entre documentos» = ningún otro documento leído da, con el lector local (`findField` documento por
-  documento), un valor distinto según `sameValue`; si solo un documento trae el dato, hay acuerdo · fuente: RF-65 y
-  ADR-009 (reglas fijas, sin IA).
-- **S5** · Página = la marca `[Página N]` que el lector de PDF ya escribe; una imagen es su página 1; Word, planillas y
-  texto sin marcas no tienen página y el visor solo resalta el fragmento · fuente: `readers/index.ts:63` y RF-65 («o, en
-  una imagen, la página»).
-- **S6** · Solo un «dato leído» (origen `ai` o `heuristic` con valor) tiene nivel; uno corregido a mano pasa a `user` y la
-  pantalla deja de mostrar su nivel aunque el registro lo conserve · fuente: RF-65 «Cada dato leído».
-- **S7** · «Ordena primero los de nivel bajo» = orden estable bajo → medio → alto → sin nivel aplicado antes de agrupar;
-  cada grupo aparece donde está su primer dato · fuente: RF-65 y `revision/page.tsx:112-118`.
-- **S8** · «Abre el documento en esa página» = el visor de texto que ya existe salta al fragmento dentro de esa página y
-  muestra «Página N»; el PDF original se abre con `#page=N` en el visor del navegador · fuente: `source-viewer.tsx` y §3 NO
-  (sin dependencia nueva).
-- **S9** · El nivel bajo se suma como causa de confirmación; la `confidence` numérica, la regla `< 0.7` y el aviso «Lectura
-  dudosa» quedan como están (un dato bajo con `confidence` ≥ 0.7 se ve pendiente y con «Nivel bajo», sin «Lectura dudosa»)
-  · fuente: issue.md §Respuestas RF-65 · P2 (solo agrega la exigencia) y `lib/field-values.ts:53-56`.
-- **S10** · Los textos de C13 no tienen literal en la Spec; siguen la skill `reglas-proyecto` §Mensajes y el responsable
-  los aceptó · fuente: issue.md §Respuestas RF-65 · P1.
-- **S11** · La confirmación por nivel se decide al leer (`extractFields`), igual que la de `confidence < 0.7`;
-  `reviewFields` no la recalcula (hoy solo recalcula `humanReview`, requerido sin valor y campo inactivo,
-  `capabase.ts:1504-1510`), así que confirmar o corregir el dato la resuelve como cualquier otra · fuente: `capabase.ts:1458`
-  y `issue.md:16` (supuesto más simple; datos guardados sin migración).
+- **Riesgo de datos:** escribe en la base solo el registro del trabajo (`jobs`: `archivedAt`, `folderSuffix` y un evento
+  en `audit`); archivar se deshace con recuperar. En el almacenamiento solo agrega archivos con un nombre libre; nunca
+  borra, mueve ni renombra lo que ya está. No hay orquestador ni correo. Las pruebas usan `MemoryStore`, una carpeta
+  temporal y datos inventados.
+- **Riesgo de seguridad:** sin ruta nueva. `PATCH jobs/:id` ya exige cuenta activa, rol editor y responde 404 a lo ajeno
+  (C7, RO-118). La búsqueda corre solo sobre los trabajos de la empresa de la sesión (`this.jobs(s.org.id)`), y
+  `listValues` solo devuelve los campos que el pack nombra en `listFields` (en el nicho jurídico, ningún RUT).
+- **Nivel esperado: alto.** Lo suben `capabase_core/src/engine/capabase.ts` y `capabase_core/src/api/handler.ts`
+  (skill `reglas-proyecto` §Qué mira cada agente: `src/engine/**` y `src/api/**` son riesgo alto). La tanda completa pasa
+  además el límite de líneas.
+- **Carrera al crear:** si dos personas crean a la vez la misma operación, las dos pueden ver la carpeta libre y quedar
+  sin sufijo; la regla del nombre libre (S6) evita igual que se pise un archivo.
+- **Copia con otro nombre:** si un insumo se copia como «ficha (2).txt», `GET jobs/:id/folder` lo marca
+  `alreadyAdded: false` (compara por nombre, `capabase.ts:1223`): la persona lo vería como no agregado. Queda igual.
+- **Choque dentro de la tanda:** los bloques 1, 2, 3, 4 y 7 también cambian `capabase.ts`, `types.ts`, `client.ts`,
+  `CONTRATO-UI.md`, `README.md` o `pack.ts`; los bloques van en serie y este parte de lo que dejen. C14 depende de RF-59
+  solo si su bloque dejó los campos `comprador2.*`. RF-58 y RF-60 cambian `tests/flujo-escritura.test.ts` en sus
+  bloques: C24 lo corre tal como lo dejaron, sin cambiarlo desde este bloque. La creación en lote de RF-66 (bloque 7) usa
+  la misma creación y recibe el sufijo sin cambios (`01-spec-INT-1.md` C13 lo prueba).
+- **S1 · Identificador:** la Spec no dice cuál es. Se usa un código corto que toda operación tiene sin migración: los 8
+  últimos caracteres del `id` en mayúsculas (hexadecimales al azar en los `id` que genera `newId`,
+  `capabase_core/src/util/misc.ts:3-7`). Es también el sufijo de la carpeta (S5), así la carpeta y la lista dicen lo
+  mismo. El «N° de operación» de la ODE (`operacion.numero`) se busca, pero no reemplaza al identificador porque falta
+  antes de leer.
+- **S2 · Mutuaria y proyecto mostrados:** el título del ítem en la versión que usó la operación (`selectionSnapshots`) o,
+  si no hay, el ítem actual; si el ítem ya no existe, «Sin dato» (texto que ya usa la revisión,
+  `components/review/field-row.tsx`). Solo entran los mantenedores de `job.selections`: bancos alzantes y apoderados no
+  se eligen en la operación (Respuesta RF-61 · P1) y la unidad de RF-61 va en `selectionRows`.
+- **S3 · Comprador:** el nombre que la persona escribe al crear («Nombre del comprador», que también nombra la carpeta);
+  con segundo comprador confirmado (`comprador2.tiene` «true» y nombre), «{comprador} y {segundo comprador}». El núcleo
+  no conoce «comprador»: el pack nombra los campos de la lista en `listFields`.
+- **S4 · Búsqueda:** coincide si el texto buscado, sin tildes, en minúsculas y sin puntos, guiones ni espacios, está
+  dentro de alguno de: el nombre, el `code`, el `id`, el título de cada mantenedor elegido o el valor de un campo de
+  `searchFields`, tratados igual. Así «111111111» encuentra «11.111.111-1» y «123456» encuentra el rol «123-456». Un
+  texto que queda vacío al quitar eso no filtra. «Nombre» y «RUT» incluyen al segundo comprador (recibido de RF-59).
+- **S5 · Carpetas distintas:** «carpeta» es la carpeta de entrega interna (recepción, Dudas 4). Si al crear, o al cambiar
+  el nombre o los mantenedores, la carpeta calculada ya existe en el almacenamiento (de otra operación viva o de una
+  borrada), la operación guarda `folderSuffix` = su `code` y su carpeta pasa a «{carpeta} ({code})». La primera conserva
+  el nombre limpio; un sufijo ya puesto no se quita; lo guardado antes no cambia (sin migración). El núcleo agrega el
+  sufijo, así sirve a cualquier nicho y a todas sus plantillas.
+- **S6 · Nunca se pisa:** al copiar un insumo o entregar un documento, si el nombre ya existe en la carpeta se usa
+  «{base} (2).{ext}», «(3)»… hasta uno libre; en la generación, primero la regla actual de `(v{versión})`
+  (`capabase.ts:1674-1675`) y después esta.
+- **S7 · Archivar:** solo la saca de la lista por omisión, de Inicio y de `GET stats`; se sigue abriendo por su dirección
+  y todo funciona igual. No pide confirmación porque se deshace (ADR-010). Lo puede hacer quien edita, como cambiar el
+  nombre. Sigue contando en el cupo del mes (RF-56). Un cuerpo con `archived` igual al estado actual no cambia nada.
+- **S8 · Textos nuevos:** la Spec no trae literales de RF-62. Los de §5 siguen `reglas-proyecto` §Mensajes (tuteo, qué
+  pasó y qué hacer, sin exclamaciones). Se reutilizan los del núcleo: «Tu rol no permite esta acción», «No encontramos
+  este documento», «Reintentar» de `ErrorState` y «No hay resultados con estos filtros» de la lista actual.
 
 ## 7. Preguntas abiertas
-- Ninguna. P1 y P2 de la vuelta anterior quedaron respondidas en `issue.md` §Respuestas y aplicadas en C13 y C16.
+- Ninguna. Lo que la Spec no dice va como supuesto (S1–S8), como pide el issue («no dejes preguntas de producto salvo que
+  cambien el alcance»), y las Respuestas del issue no corrigieron ninguno. `smorales-ia` los corrige en la revisión si
+  hace falta; el más visible es S1 (qué se muestra como identificador).
 
 ## 8. Fuera de la Spec
-- Nada: lo que el issue pide para RF-65 está en RF-65 y en sus respuestas; las notas generales del issue (datos guardados,
-  375 px, núcleo genérico) entran como restricciones citadas en §2.
+- Mostrar el «N° de operación» de la ODE como columna propia: RF-62 no lo pide (S1).
+- Avisar en «Nueva operación» que la carpeta llevará sufijo: RF-62 no lo pide; la carpeta real se ve en la operación.

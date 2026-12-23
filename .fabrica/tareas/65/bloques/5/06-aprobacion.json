@@ -1,0 +1,34 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "bloque": "5/9",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:1672 — ningún test cubre que una lectura de confianza < 0,5 en otro documento no cuente como desacuerdo para el nivel (parte de prueba de la media del umbral, vuelta 1)",
+      "razon": "Se mantiene el descarte de la vuelta 1. La regla ya es una sola constante (`CONFIANZA_MINIMA_DE_LECTURA`, cross-check.ts:69, usada en :79 y en capabase.ts:1672), así que cruce y nivel no pueden divergir. El caso propio del nivel no lo fija §5 de esta spec, origen-confianza.test.ts está bajo candado y un test nuevo queda fuera de §4 (CE1). Deuda para el probador-rojo del bloque 9 (INT-1 · C2), anotada en deuda_baja."
+    }
+  ],
+  "deuda_baja": [
+    "[probador-rojo · INT-1] integracion-escritura.test.ts — agregar «Monto Subsidio Base: 500» frente a un subsidio.total leído y afirmar que el nivel no baja a «medio» (umbral `CONFIANZA_MINIMA_DE_LECTURA` en el nivel; viene del descarte)",
+    "[rev-codigo] capabase_core/src/engine/provenance.ts:4 — el encabezado dice «sirve en el servidor y en el navegador», pero :12 reexporta `sameValue` de cross-check (arrastra node:crypto): decir «solo servidor; lo del navegador va en values.ts» y quitar la línea en blanco doble antes de `quoteInText`",
+    "[rev-codigo] capabase_core/src/engine/provenance.ts:28 — `NUMERO` copia la expresión de `validate` (data.ts); moverla a values.ts en INT-1",
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1630 — el comentario «(o de un escaneado)» es inexacto: un PDF escaneado sí entra en `docs`",
+    "[rev-codigo] capabase_core/docs/CONTRATO-UI.md:106 — precisar «Al leer, …»: un campo que se activa en la revisión no recalcula la confirmación por nivel (S11)",
+    "[rev-codigo · rev-ui · rev-ux] capausuario_nicho_juridico/components/review/source-viewer.tsx:129 — `<img>` sin `onError` (icono roto sin mensaje; «Abrir original» sigue disponible)",
+    "[rev-ui · rev-ux] capausuario_nicho_juridico/components/review/source-viewer.tsx:125 — `aria-label` «Texto de …» también con imagen; usar `textoImagen(active.name)`",
+    "[rev-ux] capausuario_nicho_juridico/components/review/source-viewer.tsx:118 — «· Página N» en `text-muted-foreground` sobre `bg-gold-soft` (~4,4:1 calculado); usar `text-gold-ink`",
+    "[rev-ux] capausuario_nicho_juridico/lib/nivel-lectura.ts:45 — `rangoDeCita` distingue tildes y `quoteInText` no: un dato «Nivel alto» puede mostrar «La cita no aparece literal»"
+  ],
+  "verificado": [
+    "Gate ok, sha a35944b = último commit de código del bloque (a35944b..HEAD solo toca .fabrica/).",
+    "Los 4 revisores en «aprobado», solo hallazgos baja; ningún alta ni media abierta.",
+    "Pendiente 1: revision/page.tsx:109 `const [orden] = useState(() => ordenarPorNivel(fields, job).map((f) => f.key))`; :115 ordena una copia filtrada por la posición fija (sort estable: lo que no está en `orden` va al final, en el orden del pack).",
+    "Pendiente 2: `pageSpans` en values.ts:139, reexportada en client.ts:63, usada en provenance.ts:25 y nivel-lectura.ts:56; Grep `\\[P[áa]gina` en capausuario_nicho_juridico/lib/ → 0.",
+    "Pendiente 3: `isImageName` en values.ts:145, usada en capabase.ts y en nivel-lectura.ts:77 (`esImagen = isImageName`); Grep de la lista de extensiones en capabase.ts y nivel-lectura.ts → 0.",
+    "Pendiente 4: `CONFIANZA_MINIMA_DE_LECTURA` en cross-check.ts:69, usada en :79 y capabase.ts:1672; Grep `confidence (<|>=) 0\\.5` → 0.",
+    "Candado intacto: `git diff 55e9064..a35944b` no toca capabase_core/test/ ni nivel-lectura.test.ts.",
+    "C1–C8, C16 → origen-confianza.test.ts; C9–C13 → nivel-lectura.test.ts; C14 → typecheck y build del gate; C15 y C17 → Grep de la spec (sin cambios en esta vuelta, verdes en la vuelta 1)."
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T17:35:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "verificado_sin_hallazgo", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "105-117", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Pendientes de la vuelta 1 con el símbolo, el archivo destino y el motivo del destino (values.ts y no provenance.ts por node:crypto en el navegador) cerraron los 4 en una vuelta y los 4 revisores aprobaron",
+      "sintoma": "vuelta 2 del bloque 5: aprobado 4 · cambios 0; cada pendiente verificado con su Grep en el disco",
+      "causa_raiz": "El pendiente nombró la firma exacta, el módulo apto para el navegador y el Grep de verificación; el constructor no tuvo que elegir dónde poner la pieza compartida",
+      "solucion": "listo en la vuelta 2",
+      "prevencion": "Cuando un pendiente pide subir una pieza al núcleo para el SDK del navegador, nombrar el módulo destino sin dependencias de Node (values.ts) y el motivo, junto al Grep que lo verifica",
+      "firma": "aprobador/pendiente-con-destino-apto-navegador",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 139 },
+        { "ruta": "capabase_core/src/client.ts", "linea": 63 },
+        { "ruta": ".fabrica/tareas/65/05-rev-codigo.json", "extracto": "por eso `pageSpans` e `isImageName` fueron a values.ts" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
