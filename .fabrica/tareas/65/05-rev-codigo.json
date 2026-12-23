@@ -1,69 +1,48 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capabase_core/src/plantillas/matrices.ts",
-      "linea": 56,
-      "detalle": "etiquetasDeWord repite la validación del Word de setTemplateDocx (engine/capabase.ts:1918-1925): la marca PK, «El archivo debe ser un Word (.docx)», la extracción de explanation y «La plantilla tiene etiquetas mal escritas». Quedan dos fuentes de la misma regla y de los mismos textos (FA-05, FA-55; reglas-proyecto: nunca se reescribe), y el comentario dice «el mismo 400» sin que nada lo garantice.",
-      "sugerencia": "Dejar una sola fuente: en setTemplateDocx reemplazar el chequeo de PK y el try/catch de fillDocxTemplate por `await etiquetasDeWord(data)` (mismos textos; plantillas.test.ts debe seguir verde sin tocarlo). Si fillDocxTemplate detecta algo que etiquetasDeWord no, extraer en su lugar un ayudante que arme el HttpError y usarlo en los dos."
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 958,
+      "detalle": "La conducta nueva de la vuelta 2 (un id de `refs` ya guardado se conserva sin validarlo, RF-61 S4) no tiene prueba en capabase_core/test/. El constructor la probó con una prueba de descarte fuera del repo. C2 y C13 siguen cubriendo el rechazo de ids nuevos o ajenos.",
+      "sugerencia": "Sin cambio del constructor (las pruebas son del candado). Dejar el caso en Pendientes del PR o pedirlo al probador: tras borrar la entidad referida, editar otro campo del ítem responde 200 y conserva el id."
     },
     {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/lib/catalog-fields.ts",
-      "linea": 9,
-      "detalle": "lista() es una copia de listFrom (capabase_core/src/engine/values.ts:53), creada en este mismo cambio, y parseRefs repite el filtro de refsFrom. El formato guardado de refs y rows queda leído en dos sitios (FA-05; reglas-proyecto: lo que el núcleo define se importa en la pantalla).",
-      "sugerencia": "Reexportar listFrom desde capabase_core/src/client.ts (está en §4): `export { listFrom } from \"./engine/values\";`, y en catalog-fields.ts usarlo desde \"@capabase/core/client\" en lugar de lista(). parseRows y parseRefs conservan solo su filtro de tipos."
+      "severidad": "baja",
+      "archivo": "capabase_core/README.md",
+      "linea": 31,
+      "detalle": "El contrato de `refs` no dice que un id ya guardado cuyo ítem se borró se conserva al editar.",
+      "sugerencia": "Agregar al final del punto de `refs`: «Un id nuevo que no es un ítem de ese mantenedor responde 400; uno que el ítem ya tenía guardado se conserva aunque su ítem se haya borrado.»"
     },
     {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 338,
-      "detalle": "RefsField quita de los datos, al cargar, los ids de ítems borrados. La spec RF-61 S4 dice que ese id «queda en la lista y la pantalla no lo muestra», y el desvío no está en 03-construccion.md. El efecto tapa un problema del servidor: cleanCatalogData (engine/capabase.ts:955) valida todos los refs en cada edición, incluidos los ya guardados, así que tras borrar una mutuaria un PATCH de otro campo del proyecto (que mezcla cur.data) responde 400 «Mutuarias asociadas: la opción elegida no existe». También pasa si se guarda antes de que carguen las casillas.",
-      "sugerencia": "En updateCatalogItem pasar a cleanCatalogData los datos guardados (cur.data) y, en la rama refs, omitir sin error un id que ya estaba en el ítem y ya no existe (un id nuevo inexistente o ajeno sigue siendo 400, C2 y C13). Con eso se borra el useEffect de RefsField y su eslint-disable. Anotar en 03-construccion.md que S4 queda como «se descarta al guardar»."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
-      "linea": 152,
-      "detalle": "En la tarjeta con matrixBy la insignia sigue diciendo «Tu plantilla» (o «Plantilla base»). La plantilla propia ya no se usa para generar (S6, C11) y el modelo base solo sirve para la muestra, así que el rótulo dice algo falso a quien había subido la suya. El constructor lo anotó en «Notas fuera de alcance».",
-      "sugerencia": "Envolver las dos insignias en `!matrixBy ? (...) : null`. La descarga «Descargar Word actual/base» se deja como está (C26)."
-    },
-    {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": ".gitleaksignore",
       "linea": 8,
-      "detalle": "Archivo fuera de la tabla «Archivos a tocar»: `node scripts/fabrica/alcance.mjs verificar 65` responde «CE1 FALLA · ... .gitleaksignore». Lo agregó el commit 871792e de la fase specs, no la construcción; la auditoría fallará por CE1 si queda así.",
-      "sugerencia": "No es del constructor y no hay que borrar la línea (vuelve a fallar el chequeo de secretos). El director declara `.gitleaksignore` en la §4 de 01-spec-RF-59.md (la spec que originó la excepción), o el aprobador lo descarta con esa razón y lo deja en Pendientes del PR."
+      "detalle": "Sigue fuera de «Archivos a tocar». El aprobador lo descartó en la vuelta 1 (no es del constructor); queda para el director antes de la auditoría o CE1 fallará.",
+      "sugerencia": "El director lo declara en la §4 de 01-spec-RF-59.md o queda en Pendientes del PR."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/plantillas/matrices.ts",
-      "linea": 230,
-      "detalle": "Retirar la vigente anterior y activar la nueva, igual que calcular la versión (línea 202), no es atómico: dos peticiones simultáneas pueden dejar dos vigentes en la misma combinación o dos matrices con la misma versión, y un fallo entre los dos update deja la combinación sin vigente.",
-      "sugerencia": "Opcional: en elegir, entre varias vigentes de la misma clave tomar la de updatedAt más reciente."
+      "linea": 234,
+      "detalle": "Sigue de la vuelta 1: retirar la vigente anterior, activar la nueva y calcular la versión (línea 212) no es atómico.",
+      "sugerencia": "Opcional: entre varias vigentes de la misma combinación, elegir la de updatedAt más reciente."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1167,
-      "detalle": "updateJob cambia selections sin tocar selectionRows: por API, al cambiar de proyecto queda elegida la unidad del anterior y, si el nuevo tiene una fila con el mismo valor, se usa al procesar. La pantalla jurídica hoy no llama a updateJob.",
-      "sugerencia": "Al aplicar patch.selections, borrar de x.selectionRows las claves `<catálogo>.` cuyo ítem cambió."
+      "linea": 1171,
+      "detalle": "Sigue de la vuelta 1: updateJob cambia `selections` sin tocar `selectionRows`; por API queda la unidad del proyecto anterior. La pantalla no lo llama.",
+      "sugerencia": "Al aplicar patch.selections, borrar de x.selectionRows las claves del catálogo cuyo ítem cambió."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1765,
-      "detalle": "La marca sample dura toda la vida del trabajo: un editor puede agregar sus propios archivos al trabajo de muestra y generar con el modelo de ejemplo sin matriz vigente. S7 lo permite tal como está escrito; RF-58 dice que el modelo sirve solo para la operación de muestra.",
-      "sugerencia": "Sin cambio en esta vuelta; dejarlo en Pendientes del PR para que el responsable decida si el trabajo de muestra admite archivos propios."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 283,
-      "detalle": "CatalogRowsField recibe `id` pero ningún elemento lo lleva: el Label «Unidades» con htmlFor queda sin destino.",
-      "sugerencia": "Poner `id={id} role=\"group\" aria-label=\"Unidades\"` (con el rótulo del campo por prop) en el div raíz, como en RefsField."
+      "linea": 1769,
+      "detalle": "Sigue de la vuelta 1: la marca `sample` dura toda la vida del trabajo de muestra, que puede recibir archivos propios y generar con el modelo de ejemplo. S7 lo permite como está escrito.",
+      "sugerencia": "Dejarlo en Pendientes del PR para que lo decida el responsable."
     }
   ]
 }

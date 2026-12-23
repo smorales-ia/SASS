@@ -3,53 +3,18 @@
   "veredicto": "cambios",
   "hallazgos": [
     {
-      "severidad": "alta",
-      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 60,
-      "detalle": "Con cuatro pestañas y flex-wrap, a 375 px la segunda fila se sale de la barra y queda encima del contenido. La lista sigue midiendo 32 px: 'h-auto' no anula 'group-data-horizontal/tabs:h-8' de components/ui/tabs.tsx, que en el CSS compilado va después con la misma especificidad. Incumple RF-61 (pestañas que se acomodan a 375 px sin desborde). El ancho se estimó desde el código (unos 375 px de pestañas en 343 px útiles); sin foto. El grep de C20 no lo detecta.",
-      "sugerencia": "En TabsList usar 'group-data-horizontal/tabs:h-auto' (mismo prefijo, así tailwind-merge reemplaza el h-8) y dar a cada TabsTrigger alto fijo y sin crecer, p. ej. 'h-11 flex-none sm:h-8'."
-    },
-    {
       "severidad": "media",
       "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 118,
-      "detalle": "Las pestañas nuevas Bancos alzantes y Apoderados nacen vacías y muestran 'Agrega el primero para poder crear operaciones.', que es falso: no se eligen ni se exigen en ninguna operación (RF-61 C22). Choca con el NO de la spec sobre los textos vacíos actuales; gana reglas-proyecto (la interfaz solo dice lo que el código hace).",
-      "sugerencia": "Mostrar esa frase solo si alguna plantilla de pack.templates pide el mantenedor en requires; en los demás, sin descripción."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
-      "linea": 54,
-      "detalle": "Si falla listCatalog, las tarjetas muestran '—' como mutuaria y proyecto, y el error solo aparece en el formulario de administrador: un editor o lector no ve ningún aviso ni puede reintentar. El nombre se deriva de una lista vacía por error (reglas-proyecto §Mensajes).",
-      "sugerencia": "Si items.estado es error, mostrar ListaError con onReintentar={items.recargar} para todos los roles, en vez de las tarjetas con '—'."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
-      "linea": 52,
-      "detalle": "Blancos de toque menores de 44 px a 375 px en controles nuevos: 'Quitar' y 'Agregar unidad' (size sm, 28 px; líneas 52-59 y 67) y 'Dejar vigente' / 'Retirar' del panel de matrices (h-9, 36 px; capa_estructura_sass/src/rutas/matrices.tsx:150).",
-      "sugerencia": "Usar 'h-11 sm:h-7' en Quitar y Agregar, y 'h-11 sm:h-9' en el botón de estado, como el min-h-11 sm:min-h-0 de las pantallas de acceso."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
-      "linea": 152,
-      "detalle": "La tarjeta de la escritura sigue mostrando 'Tu plantilla' o 'Plantilla base' sobre el panel de matrices. Con matrixBy ninguna de las dos se usa para generar (la base, solo en la operación de muestra), así que una empresa con plantilla propia cree que sigue activa. El constructor lo anotó en 'Notas fuera de alcance'.",
-      "sugerencia": "Ocultar la insignia cuando t tiene matrixBy."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
-      "linea": 32,
-      "detalle": "El prop id no se pone en ningún elemento: el Label 'Unidades' del formulario (mantenedores/page.tsx:276) apunta a nada.",
-      "sugerencia": "Poner id, role='group' y aria-label en el contenedor del editor de filas."
+      "linea": 348,
+      "detalle": "Las casillas de «Mutuarias asociadas» (RefsField, nuevo en esta tarea) quedan bajo 44 px de toque a 375 px: la casilla mide 16 px, con el área extendida de la primitiva llega a unos 40 x 32 px, y el rótulo en una línea mide unos 14 px de alto. Ya estaba en la vuelta 1 y no lo informé entonces. Medido en el código, sin foto.",
+      "sugerencia": "Dar al Label 'flex-1 min-h-11 sm:min-h-0' (tocar el rótulo marca la casilla) y alinear la fila con 'items-center'."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
-      "linea": 75,
-      "detalle": "Mientras cargan los mantenedores, con la lista ya lista, las tarjetas muestran '—' por un momento.",
-      "sugerencia": "Mantener ListaCargando hasta que lista e items estén listos."
+      "linea": 61,
+      "detalle": "Con las dos cargas unidas, si la recarga de la lista falla justo después de subir una matriz (o de cambiar su estado), el panel entero pasa a ListaError y el formulario se desmonta: se pierde el aviso «Faltan estas etiquetas» / «Sobran estas etiquetas» de la subida que sí se hizo.",
+      "sugerencia": "Mostrar el error de pantalla completa solo si no hay datos previos, o guardar el aviso de etiquetas en el componente Matrices."
     }
   ]
 }

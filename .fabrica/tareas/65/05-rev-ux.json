@@ -1,55 +1,34 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
-      "linea": 152,
-      "detalle": "La tarjeta de una plantilla con matrixBy (escritura) sigue mostrando «Tu plantilla» o «Plantilla base». Con este cambio ninguna de las dos se usa para generar una operación que no sea la de muestra: quien subió su Word ve «Tu plantilla», cree que está activo, y al aprobar recibe «No hay una matriz vigente…» (RF-58, RN-10). El constructor lo anotó en sus notas fuera de alcance.",
-      "sugerencia": "No mostrar ninguna de las dos insignias cuando hay matrixBy (`{matrixBy ? null : t.custom ? … : …}`); se conservan el botón «Descargar Word …» y la insignia de las demás plantillas."
-    },
-    {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
-      "linea": 54,
-      "detalle": "Los estados cargando y error de los mantenedores no se ven en la lista. Mientras cargan, o si fallan, cada tarjeta muestra «—» como mutuaria y proyecto. Si fallan, quien no es admin no ve ningún mensaje; el admin lo ve dentro del formulario, sin «Reintentar», con los selectores vacíos. El «Reintentar» de la lista solo recarga las matrices (lista.recargar), no los mantenedores: tras un corte de red quedan así hasta recargar la página.",
-      "sugerencia": "Tratar las dos cargas como una sola para la vista: ListaCargando mientras cualquiera cargue y ListaError, con el mensaje tal como viene, si cualquiera falla, con un onReintentar que llame a lista.recargar() e items.recargar()."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 118,
-      "detalle": "El estado vacío de los mantenedores nuevos dice «Agrega el primero para poder crear operaciones.» en «Bancos alzantes» y «Apoderados». Es falso: en esta tanda solo se mantienen y ninguna plantilla los pide (RF-61, C22). El usuario creería que no puede crear operaciones sin ellos. La spec RF-61 §3 NO excluye cambiar los textos actuales, pero este texto pasa a mostrarse en catálogos donde no es cierto; si se descarta por alcance, queda como pendiente para el responsable.",
-      "sugerencia": "Mostrar la descripción solo si el mantenedor está en el `requires` de alguna plantilla (`pack.templates.some((t) => t.requires?.some((r) => r.catalog === def.id))`); en los demás, sin descripción (el título «Aún no hay bancos alzantes» y el botón «Agregar banco alzante» ya dicen qué hacer)."
+      "linea": 61,
+      "detalle": "Si la subida o el cambio de estado se guardan y la recarga de la lista falla, el panel entero pasa a ListaError y se desmonta el formulario: se pierde el aviso de etiquetas que faltan o sobran y la persona puede creer que la subida falló. «Reintentar» muestra la matriz, pero no el aviso.",
+      "sugerencia": "Subir el estado `etiquetas` a Matrices, o mostrar ListaError sin desmontar el formulario cuando las dos cargas ya habían terminado bien."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
-      "linea": 191,
-      "detalle": "Tras subir sin etiquetas que falten ni sobren no hay confirmación: solo se limpia el archivo y aparece arriba una tarjeta «Borrador». Nada indica que hay que pulsar «Dejar vigente» para que se use.",
-      "sugerencia": "Mostrar en una región role=\"status\": «La matriz quedó en borrador. Pulsa «Dejar vigente» para usarla.» (texto fuera de S8: requiere que el responsable lo acepte)."
+      "linea": 207,
+      "detalle": "Sigue de la vuelta 1: tras subir sin etiquetas que falten ni sobren no hay confirmación y nada indica que hay que pulsar «Dejar vigente».",
+      "sugerencia": "En una región role=\"status\": «La matriz quedó en borrador. Pulsa «Dejar vigente» para usarla.» (texto fuera de S8: requiere que el responsable lo acepte)."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
-      "linea": 146,
-      "detalle": "Los botones «Dejar vigente» y «Retirar» se repiten en cada tarjeta con el mismo nombre accesible; con lector de pantalla no se sabe a qué matriz pertenecen.",
-      "sugerencia": "Asociar con aria-describedby el botón al bloque de mutuaria, proyecto y versión de su tarjeta (no cambia el nombre que prueban C22 y C23)."
+      "linea": 164,
+      "detalle": "Sigue de la vuelta 1: «Dejar vigente» y «Retirar» se repiten en cada tarjeta con el mismo nombre accesible; con lector de pantalla no se sabe a qué matriz pertenecen.",
+      "sugerencia": "Asociar con aria-describedby el botón al bloque de mutuaria, proyecto y versión de su tarjeta."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
-      "linea": 36,
-      "detalle": "Cada fila repite «Unidad», «Dirección» y «Rol de avalúo» sin agrupar, y la etiqueta «Unidades» del formulario apunta a un id que no existe. Con lector de pantalla no se distingue la fila que se edita.",
-      "sugerencia": "Dar al contenedor id={id} con role=\"group\" y aria-label del campo, y a cada <li> role=\"group\" con aria-label «Unidad {n}» (rótulo de la primera columna y número de fila)."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
-      "linea": 195,
-      "detalle": "El selector de unidad es opcional, pero su marcador «Elige unidad» es igual al de los selectores obligatorios y nada lo dice.",
-      "sugerencia": "Rótulo «Unidad (opcional)»."
+      "linea": 39,
+      "detalle": "El campo «Unidades» ya tiene grupo y rótulo, pero cada fila repite «Unidad», «Dirección» y «Rol de avalúo» sin agrupar: con lector de pantalla no se distingue la fila que se edita.",
+      "sugerencia": "Dar a cada fila un contenedor con role=\"group\" y aria-label «Unidad {n}»."
     }
   ]
 }
