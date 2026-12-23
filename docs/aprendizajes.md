@@ -171,3 +171,54 @@ otra vuelta del aprobador 2 (bloque 3) · retomas 0 · esperas 2 · 0 relanzados
 **Destino:** 7 lecciones al buzón (107 en total); RO-110, la skill `plataforma-datos` y ADR-034, al PR de reglas;
 issues pedidos para las pruebas de `scripts/` fuera del gate, el riesgo del generador de nichos, las rutas JSON sin tope,
 los casos del cobro y la fecha «hoy» de los documentos.
+
+### 2026-12-23 — Tarea #64 · Tanda cierre 2: seguridad, acceso y venta
+**Contexto:** tanda de 7 bloques (RF-45 a RF-57 e INT-1), riesgo alto, auditoría FALLA por CE1 (PR #72, en dev):
+archivos y cabeceras, límite por IP, cierre por inactividad, ingreso con Google, segundo factor, respaldo diario,
+Sentry, página de venta, contacto, términos y cupo del mes.
+**Números:** 699,5 min (gate 308,6, construcción 157,5) · gate 13 verdes / 4 rojos · revisión 31 aprobado, 15 cambios,
+4 omitidas · otra vuelta del aprobador 10 · retomas 0 · esperas 2 · 0 relanzados · capturas 123 válidas, 1 inválida
+(`03-constructor-bloque6-vuelta3`: firma con forma inválida) · 31 «no encontrado» · 15 fugas declaradas.
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 4 fugas): rutas nuevas de la consola y eventos de aviso
+  nuevos rompieron pruebas viejas que cuentan a mano y que la §4 no listó; costó vueltas de los bloques 3, 5 y 6
+  (`06-aprobador-bloque5-vuelta1:aprobador-01`, `06-aprobador-bloque6-vuelta1:aprobador-02`,
+  `05-revisor-codigo-bloque3-vuelta1:revisor-codigo-03`, `02-probador-rojo-bloque4:probador-rojo-02`).
+- `tests/reloj-simulado-vence-la-sesion` (2.ª tarea, 1 fuga): un plazo por omisión nuevo (cierre por inactividad de 480
+  min), un tope por IP nuevo y la semilla de planes rompieron 17 pruebas viejas que adelantan el reloj o repiten pedidos
+  (`06-aprobador-bloque2-vuelta1:aprobador-01`, `06-aprobador-bloque6-vuelta1:aprobador-01`). RO-99 no nombra este caso.
+- `factory/probador-rojo-fuera-de-tabla-4` y `factory/ce1-pendiente-tras-descarte`: los 8 archivos de pruebas viejas que
+  el probador-rojo ajustó no quedaron en ninguna §4 y la auditoría falló por CE1 (`08-auditor-ciego:auditor-ciego-01`).
+- `datos/constante-con-dos-fuentes-asuntos` y `reutilizacion/fila-aviso-duplicada` (5 fugas en total): plazos, textos y
+  literales del servidor escritos otra vez en la pantalla, un subcomponente copiado de una pantalla hermana y un comando
+  que rehízo la disposición de datos del motor (`05-revisor-codigo-bloque2-vuelta2:revisor-codigo-01`,
+  `05-revisor-codigo-bloque5-vuelta2:revisor-codigo-01`, `06-aprobador-bloque5-vuelta2:aprobador-02`,
+  `06-aprobador-bloque6-vuelta2:aprobador-03`).
+- `texto-legal/promesa-que-el-nucleo-no-cumple` (2 fugas): la portada y la política de privacidad prometían un borrado y
+  un plazo que el código no garantiza (`06-aprobador-bloque5-vuelta2:aprobador-01`, `06-aprobador-bloque6-vuelta2:aprobador-04`).
+- `ui/paso-con-token-sin-salida` y `ui/pantalla-con-sesion-fuera-del-proveedor`: pasos de acceso que vencen sin salida
+  en pantalla y una pantalla fuera del proveedor de sesión (`06-aprobador-bloque3-vuelta1:aprobador-01`,
+  `05-revisor-ux-bloque2-vuelta2:revisor-ux-01`). `api/redireccion-con-error-en-json`: la vuelta de Google mostraba
+  JSON crudo (`05-revisor-codigo-bloque3-vuelta1:revisor-codigo-01`).
+- `ui/select-toque-menor-44` y `ui/contraste-aviso-warning`: la lista desplegable y el botón común miden menos de 44 px y
+  un aviso armado a mano no da el contraste (`06-aprobador-bloque2-vuelta2:aprobador-02`,
+  `05-revisor-ui-bloque2-vuelta2:revisor-ui-02`). `ui/correo-partido-en-tabla`: tablas anchas que parten textos.
+- `spec/campo-agregado-de-otra-fuente-sin-falla-aislada` (fuga): una lectura nueva del almacenamiento tumbaba todo el
+  resumen de la consola (`06-aprobador-bloque6-vuelta2:aprobador-01`). `next/global-error-sin-viewport` (fuga).
+- `tests/diaria-candado-tomado-por-el-arranque`: la prueba de una tarea diaria armó el motor el mismo día y el arranque
+  ya había tomado el candado (`06-aprobador-bloque4-vuelta1:aprobador-01`). `tests/radix-jsdom-stubs`: Switch de radix sin
+  `ResizeObserver` en jsdom (`06-aprobador-bloque4-vuelta1:aprobador-02`).
+- `spec/evento-de-aviso-sin-rotulo-en-preferencias`: un evento nuevo sin su rótulo (`06-aprobador-bloque3-vuelta1:aprobador-03`).
+  `api/nombre-de-coleccion-desde-archivo-sin-validar` y `api/extra-pisa-content-type`: bajas de seguridad abiertas.
+- `factory/gate-pnpm-r-corta-en-el-primer-paquete`: el gate solo mostró el primer paquete rojo
+  (`06-aprobador-bloque4-vuelta1:aprobador-03`). `factory/riesgo-patrones-anclados-raiz`: `riesgo.mjs` no marca
+  `next.config.ts` ni `middleware.ts` de los nichos (`07-revisor-riesgo:revisor-riesgo-01`).
+- `factory/escribir-solo-con-write-edit` (fuga de FA-135): copias temporales de pruebas con awk
+  (`03-constructor-bloque4-vuelta1:constructor-05`).
+- `secretos/variable-nueva-con-nombre-documentado`: `GOOGLE_CLIENT_SECRET` y `SENTRY_DSN` no figuran en
+  `factory.config.json` (`07-revisor-riesgo:revisor-riesgo-02`).
+- Dieciséis huecos de la Especificación y una contradicción RF-07 / RF-47 quedaron como supuestos o en las Respuestas
+  del issue (`spec/casos-abiertos-tanda-64`).
+**Destino:** 12 lecciones al buzón (119 en total); ampliar RO-99, dos líneas de la skill `reglas-proyecto`, una de
+`stack-app` y la corrección del diseño de la capa estructural, al PR de reglas; issues pedidos para el alto de toque de
+las piezas comunes y los casos abiertos de la tanda.
