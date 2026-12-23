@@ -1,0 +1,113 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T16:30:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-64 §3 · §4 · §5 C1–C27", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/3/06-aprobacion.json", "seccion": "patrón de diálogo y 44 px ya exigido", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "paso test", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "save · queue · approve", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField · penalización -0,25", "util": "si" },
+      { "ruta": "capabase_core/src/index.ts", "seccion": "qué es apto para navegador", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 4 vuelve porque la sección nueva de la revisión guarda por fuera de la cola de guardados de la página (approve no la espera, la barra dice «Cambios guardados», respuestas en desorden)",
+      "sintoma": "rev-codigo, rev-ux y rev-ui: la misma media en cross-checks.tsx:75; un componente hijo llama api.reviewFields directo y hace onChange(job)",
+      "causa_raiz": "El constructor montó un componente nuevo con su propio guardado sin leer cómo la página ordena sus mutaciones (useRef queue + saving + await queue.current en approve)",
+      "solucion": "La página expone `encolar(fn)` que pasa por queue y saving; el componente le pasa su llamada al SDK",
+      "prevencion": "Al montar una pieza que muta el mismo registro dentro de una pantalla que ya tiene cola de guardados, la pieza recibe la función de la página (FA-125: leer lo que se toca y reutilizar lo que existe)",
+      "firma": "ui/mutacion-fuera-de-la-cola",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 75 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 122 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 191 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg `api\\.(reviewFields|confirmFileIdentity)` en components/review/*.tsx fuera de una función recibida por props",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Las reglas fijas del cruce aceptaban lecturas que el propio lector local marca como dudosas (confianza 0,35) y podían dar una diferencia falsa que bloquea aprobar",
+      "sintoma": "rev-codigo media: «Monto Subsidio Base: 500» se lee como subsidio.total con el alias «Monto Subsidio»",
+      "causa_raiz": "readOne reusa findField línea por línea pero no aplica el umbral de lectura fuerte (0,5) que findField usa para decidir duda",
+      "solucion": "Filtrar en readOne las lecturas con confianza < 0,5",
+      "prevencion": "Cuando se reutiliza una heurística por partes, se reutiliza también su umbral de confianza",
+      "firma": "api/heuristica-sin-umbral",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "linea": 73 },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 84 },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 96 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "caso en cruces.test.ts: «Monto Subsidio Base: 500» frente a «Total Subsidio: 700» no da entrada subsidio.total",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Tercer bloque seguido de la tanda con la pantalla nueva sin 44 px de toque ni patrón de diálogo móvil, aunque el mismo PR ya los usa",
+      "sintoma": "rev-ui medias: size=sm sin h-11, fila que aplasta el nombre a 375 px, aviso y diálogo sin min-w-0; rev-ux: diálogo sin DialogTrigger",
+      "causa_raiz": "Las primitivas Button y DialogContent no traen el alto móvil ni max-h; el patrón vive solo en las aprobaciones de los bloques 1 y 3, no en la skill",
+      "solucion": "Pendientes con las clases exactas (h-11 sm:h-7/8, flex-col sm:flex-row, wrap-anywhere, max-h-[90svh], DialogTrigger asChild)",
+      "prevencion": "Que la skill stack-app §Móvil diga: todo control nuevo mide 44 px a 375 px (`h-11 sm:h-…`), todo DialogContent nuevo lleva `max-h-[90svh] overflow-y-auto` y se abre con DialogTrigger",
+      "firma": "ui/dialogo-y-toque-movil",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 97 },
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 151 },
+        { "ruta": ".fabrica/tareas/65/bloques/3/06-aprobacion.json" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg de `size=\"sm\"` sin `h-11` y de `<DialogContent>` sin className en las líneas agregadas de las pantallas del nicho",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "leccion",
+      "resumen": "El resumen del paso test del gate no nombró capabase_core (81 archivos, 382 pruebas); el aprobador corrió la suite del núcleo: 1048/1048",
+      "sintoma": "04-gate.json · test: «capa_estructura_sass 289, nicho_generico 14, nicho_juridico 79», sin el núcleo donde vive casi todo el bloque",
+      "causa_raiz": "El probador-gate resumió solo parte de la salida de `pnpm -r test` (FA-141: una salida resumida no está completa)",
+      "solucion": "Correr `pnpm exec vitest run` en capabase_core antes de decidir",
+      "prevencion": "El resumen del paso test nombra cada paquete del workspace con su cuenta; si falta uno, el paso no está completo",
+      "firma": "factory/gate-resumen-sin-paquete",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/04-gate.json", "comando": "pnpm exec vitest run (capabase_core)", "extracto": "Test Files 87 passed (87) · Tests 1048 passed (1048)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-gate.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el resumen del paso test de 04-gate.json contiene el nombre de cada paquete de pnpm-workspace.yaml",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
