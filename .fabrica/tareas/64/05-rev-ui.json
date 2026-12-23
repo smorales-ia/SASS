@@ -1,25 +1,18 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/global-error.tsx",
-      "linea": 14,
-      "detalle": "La pantalla de error global pone su propio <html> sin meta viewport. En producción, ante un error del navegador, el límite raíz de Next 15.5.29 (app-router.js) reemplaza el contenido junto con el nodo head, donde viaja el viewport que Next agrega; React retira ese meta al desmontarlo. En un teléfono de 375 px la pantalla se dibujaría con el ancho de escritorio (unos 980 px), con el mensaje y «Reintentar» a menos de la mitad de su tamaño. Inferido del código de Next; no se corrió en navegador y no hay fotos.",
-      "sugerencia": "Agregar dentro de <html> un <head> con <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> (y, de paso, un <title> en español). No cambia lo que mide RF-48 · C18."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/error-global.tsx",
       "linea": 42,
-      "detalle": "A 375 px «Reintentar» mide 32 px de alto (tamaño por omisión, h-8), bajo los 44 px. Es el mismo alto del «Reintentar» de ListaError (comun/estados-lista.tsx). Medido sobre las clases.",
-      "sugerencia": "Por ser la única acción de la pantalla, subirlo con className=\"h-11\"."
+      "detalle": "A 375 px «Reintentar» mide 32 px de alto (tamaño por omisión, h-8), bajo los 44 px. Es el mismo alto del «Reintentar» de ListaError (comun/estados-lista.tsx). Medido sobre las clases; no hay fotos.",
+      "sugerencia": "Opcional: por ser la única acción de la pantalla, subirlo con className=\"h-11\"."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/global-error.tsx",
-      "linea": 14,
+      "linea": 13,
       "detalle": "Al reemplazar el layout raíz no está el proveedor de tema (components/providers.tsx, next-themes), así que quien usa el tema oscuro ve esta pantalla en claro. El contraste es correcto.",
       "sugerencia": "Opcional: aceptarlo así, o aplicar la clase dark según la preferencia guardada."
     }

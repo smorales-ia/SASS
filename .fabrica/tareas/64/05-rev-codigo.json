@@ -1,83 +1,62 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/plataforma/consola.ts",
-      "linea": 73,
-      "detalle": "Error sin manejar que la tarea introduce: `resumen` ahora llama a `storage.list(\"respaldos\")`. Si el almacenamiento falla (bucket caído o credenciales vencidas), `GET plataforma/summary` responde 500 y la pantalla Resumen pierde todos sus indicadores, que antes no dependían del almacenamiento.",
-      "sugerencia": "Envolver solo esa línea: `try { resumen.respaldo = await this.o.respaldo(ahora); } catch (e) { console.error(`[capabase] resumen: no se pudo leer el estado del respaldo: ${e instanceof Error ? e.message : String(e)}`); }`. El campo ya es opcional y la pantalla no dibuja la fila si falta; no hace falta inventar texto."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/tareas/respaldo.ts",
-      "linea": 127,
-      "detalle": "Si el almacenamiento está caído entero (no solo el `put`), `estadoRespaldo` lanza en `list`, cae al `catch` de `avisarSiAtrasado` y nunca sale el correo de 48 horas (RF-49). Es la falla en que más hace falta: queda solo en el log (y en Sentry si hay DSN). C6 solo simula el `put`.",
-      "sugerencia": "Recordar en el proceso la fecha del último respaldo leído o creado por almacenamiento (p. ej. `const ultimaFecha = new WeakMap<FileStorage, string>()`, que se escribe en `respaldar` y en `estadoRespaldo`). En `avisarSiAtrasado`, si `estadoRespaldo` lanza: con fecha conocida, calcular el atraso con ella; sin fecha conocida y con `respaldar` fallido (pasar la bandera desde `tareaRespaldo`), emitir con `fecha: undefined`. Así un corte breve no afirma un atraso que no hay."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/docs/PRIVACIDAD.md",
-      "linea": 164,
-      "detalle": "La frase «un dato borrado deja de estar en ellos a más tardar en 8 semanas» no es cierta: la retención corre solo después de un respaldo exitoso y cuenta archivos y semanas con respaldo, no días. Si la tarea deja de correr o hay semanas sin respaldo, los viejos se conservan más. Es un texto que alimenta el anexo de privacidad, y la spec no pedía esa garantía.",
-      "sugerencia": "Reemplazar la frase por: «mientras la tarea corra a diario, un dato borrado deja de estar en ellos en unas 8 semanas; si la tarea deja de correr, los últimos respaldos se conservan hasta que vuelva». Ajustar igual la fila del §4 («los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes»)."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/tareas/restaurar-respaldo.ts",
-      "linea": 34,
-      "detalle": "La disposición del directorio de datos (`db` y `archivos`) queda con dos fuentes: aquí (líneas 34 y 35) y en `engine/capabase.ts` (líneas 235 y 236) (FA-05, FA-55). Si el motor cambia una carpeta, la restauración escribe en otra y termina con código 0.",
-      "sugerencia": "Exportar en `tareas/respaldo.ts` `carpetaBase = (dataDir: string) => path.join(dataDir, \"db\")` y `carpetaArchivos = (dataDir: string) => path.join(dataDir, \"archivos\")`, y usarlas en `engine/capabase.ts` y en el comando. Los dos archivos ya están en §4."
+      "linea": 74,
+      "detalle": "El camino nuevo de la vuelta 3 (almacenamiento caído: el resumen sale sin `respaldo` y queda el log) no tiene prueba en `capabase_core/test/`. Quitar el try/catch no pondría ningún test en rojo.",
+      "sugerencia": "En una pasada del probador-rojo (p. ej. INT-1): caso en `consola.test.ts` con un almacenamiento cuyo `list` rechaza; `GET plataforma/summary` responde 200 sin `respaldo`. No pide cambiar código."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/util/errores.ts",
-      "linea": 39,
-      "detalle": "`filename` sale tal cual. En el navegador, un marco de un script en línea trae la URL de la página, con el id o token real y la consulta; la spec pide la ruta como patrón. Caso poco probable, pero un evento enviado no se retira.",
-      "sugerencia": "En `filtrarMarco`, si `filename` es una URL `http(s)` cuya ruta no empieza con `/_next/`, dejar el origen más `rutaComoPatron(pathname)`; y quitarle consulta y fragmento en todos los casos."
+      "linea": 44,
+      "detalle": "Sigue de la vuelta 2: `filename` sale tal cual; en un marco de un script en línea del navegador puede traer la URL de la página con su id o consulta.",
+      "sugerencia": "En `filtrarMarco`, quitar consulta y fragmento de `filename` y, si es una URL http(s) fuera de `/_next/`, pasar su ruta por `rutaComoPatron`."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/lib/errores-cliente.ts",
       "linea": 11,
-      "detalle": "La regla «encendido» (DSN válido y producción) está escrita aquí a mano; el servidor la toma de `opcionesSentry`. Son dos fuentes de la misma regla.",
+      "detalle": "Sigue de la vuelta 2: la regla «encendido» (DSN válido y producción) está escrita a mano; el servidor la toma de `opcionesSentry`.",
       "sugerencia": "Usar `if (!opcionesSentry({ dsn: process.env.NEXT_PUBLIC_SENTRY_DSN, nodeEnv: process.env.NODE_ENV, origen: \"pantalla\" })) return;`."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/rutas/error-global.tsx",
       "linea": 18,
-      "detalle": "Otra copia del mensaje canónico, que ya está como literal en `capabase_core/src/client.ts:88`, `api/handler.ts:77` y `acceso/paginas.tsx:75`.",
-      "sugerencia": "Dejarlo así en esta tarea (`client.ts` no está en §4) y, en una tarea aparte, exportar la constante desde el SDK y usarla en los cuatro sitios."
+      "detalle": "Sigue de la vuelta 2: otra copia literal del mensaje canónico (también en el SDK y el handler).",
+      "sugerencia": "En una tarea aparte, exportar la constante desde el SDK y usarla en todos los sitios."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/tareas/respaldo.ts",
-      "linea": 72,
-      "detalle": "El comentario de `conservar` dice «Los nombres que la retención conserva», pero recibe y devuelve días `AAAA-MM-DD`.",
+      "linea": 77,
+      "detalle": "Sigue de la vuelta 2: el comentario de `conservar` dice «Los nombres», pero recibe y devuelve días `AAAA-MM-DD`.",
       "sugerencia": "Cambiar a «Los días que la retención conserva»."
     },
     {
       "severidad": "baja",
-      "archivo": "capabase_core/src/tareas/restaurar-respaldo.ts",
-      "linea": 72,
-      "detalle": "La carga no es transaccional: si una inserción falla a mitad, la base queda parcial y el siguiente intento dice «La base tiene datos». Ni el log ni el README lo advierten.",
-      "sugerencia": "Sumar a la sección del README: «Si la restauración falla a mitad, vacía la base antes de repetirla»."
+      "archivo": "capabase_core/README.md",
+      "linea": 121,
+      "detalle": "Sigue de la vuelta 2: la carga de la restauración no es transaccional y el README no dice qué hacer si falla a mitad (el siguiente intento responde «La base tiene datos»).",
+      "sugerencia": "Sumar: «Si la restauración falla a mitad, vacía la base antes de repetirla»."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/lib/formato.ts",
       "linea": 125,
-      "detalle": "La primera línea de `formatoTamano` repite `Number.isFinite` en dos ternarios anidados y cuesta leerla.",
-      "sugerencia": "`const n = Number.isFinite(bytes) ? Math.max(0, bytes) : 0; if (n < 1024) return `${formatoNumero(Math.round(n))} B`;`."
+      "detalle": "Sigue de la vuelta 2: la primera línea de `formatoTamano` repite `Number.isFinite` en ternarios anidados.",
+      "sugerencia": "`const n = Number.isFinite(bytes) ? Math.max(0, bytes) : 0;` y usar `n` en adelante."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/api/rutas.ts",
       "linea": 65,
-      "detalle": "Archivo fuera de §4 de la spec del bloque (solo cambia un comentario, para RF-49 · C5). Lo mismo `test/integracion-cuentas.test.ts` y `test/integracion-bienvenida.test.ts`, cambiados por commits `test(...)`. Están declarados en 02 y 03.",
-      "sugerencia": "Para el director: sumar los tres a §4 de `01-spec-RF-49.md` o anotarlos en el PR."
+      "detalle": "Sigue de la vuelta 2: archivo fuera de §4 de la spec del bloque (solo un comentario, para RF-49 · C5), igual que `test/integracion-cuentas.test.ts` y `test/integracion-bienvenida.test.ts` (commits `test(...)`). Están declarados en 02 y 03.",
+      "sugerencia": "Para el director: sumarlos a §4 de `01-spec-RF-49.md` o anotarlos en el PR."
     }
   ]
 }

@@ -1,0 +1,99 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T03:05:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "§4 Archivos a tocar de RF-48 y RF-49 · RF-49 §6 (riesgo de datos y de seguridad, S4–S6)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Vuelta 3: seis archivos y los cuatro pendientes atendidos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "seccion": "sha 85ee321 · 8 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "pendientes de la vuelta 2: tres de rev-codigo y uno de rev-ui, ninguno de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "seccion": "informe de la vuelta 2 (una baja en todas-las-colecciones.ts)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "seccion": "ADR y RO que aplican", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "seccion": "bloque 6 en revisión, 3 vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "cabecera (sin adjuntos ni llave de tanda)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118 (plataforma/summary sigue con sesión de operador)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Sentry · §Doppler · Lo propio del proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque6-vuelta2.json", "seccion": "hallazgo 04 (baja que se arrastra) y método", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta de arreglos, el diff se acota al commit de la vuelta solo después de confirmar que el sha del gate es el código actual y que la vuelta anterior sí tuvo revisión del bloque",
+      "prevencion": "Antes de leer el diff de la vuelta: (1) `git diff <sha de 04-gate.json> HEAD --stat -- . ':(exclude).fabrica'` vacío = el gate probó este código; (2) existe `05-revisor-seguridad-bloque<k>-vuelta<K-1>.json` = la vuelta anterior revisó el bloque entero, así que ahora basta `git diff <commit de aprobación anterior>..HEAD -- . ':(exclude).fabrica'` más la lectura entera de cada archivo tocado y la vigencia de los hallazgos anteriores.",
+      "firma": "metodo/diff-de-vuelta-tras-confirmar-gate-y-revision-previa",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 85ee321 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(sin salida: HEAD fb4e841 solo agrega el gate en .fabrica)" },
+        { "comando": "git diff 34d0b2f..HEAD --stat -- . ':(exclude).fabrica'", "extracto": "6 files changed, 27 insertions(+), 10 deletions(-): PRIVACIDAD.md, engine/capabase.ts, plataforma/consola.ts, tareas/respaldo.ts, tareas/restaurar-respaldo.ts, app/global-error.tsx" },
+        { "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque6-vuelta2.json", "linea": 9, "extracto": "\"vuelta\": 2 — revisión del bloque entero (49 archivos)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`git diff $(jq -r .sha .fabrica/tareas/<id>/04-gate.json) HEAD --stat -- . ':(exclude).fabrica'` sin salida antes de acotar el diff.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un try/catch que protege una ruta con sesión de operador no debe convertir el error en un dato falso: el resumen sale sin `respaldo` (campo opcional) y el log lleva solo el mensaje del error, nunca el payload ni variables",
+      "prevencion": "Cuando una ruta de lectura suma un dato que depende del almacenamiento externo, comprobar que el catch (a) no responda un valor con significado («sin respaldos» = `ultimo: null`), (b) registre con `console.error` y prefijo `[capabase]` solo `e.message`, igual que el resto del núcleo, y (c) no cambie la sesión ni el rol que la ruta exige (`opr(\"GET\", \"plataforma/summary\", true)` en `rutas.ts`, RO-118).",
+      "firma": "api/catch-sin-dato-falso-ni-detalle-en-la-respuesta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-49"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/consola.ts", "linea": 78, "extracto": "console.error(`[capabase] resumen: no se pudo leer el estado del respaldo: ${e instanceof Error ? e.message : String(e)}`);" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 137, "extracto": "opr(\"GET\", \"plataforma/summary\", true)," },
+        { "comando": "grep -n 'respaldo' capabase_core/src/index.ts", "extracto": "(sin salida: tareas/respaldo.ts, con node:path y node:zlib, no entra en la entrada del navegador; solo lo importa engine/capabase.ts)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'ultimo: null' capabase_core/src/plataforma/consola.ts` sin salida y `grep -c '\\[capabase\\] resumen' capabase_core/src/plataforma/consola.ts` = 1.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Se arrastra la baja de la vuelta 2: `cargarColecciones` abre `store.collection(nombre)` con nombres del archivo de respaldo sin validar; con `FileStore` eso arma una ruta de archivo",
+      "sintoma": "La vuelta 3 no tocó `todas-las-colecciones.ts` (el aprobador no lo pidió). `carpetaBase`/`carpetaArchivos` solo centralizan rutas fijas; el nombre de colección sigue llegando del archivo sin patrón cerrado.",
+      "solucion": "Validar `/^[a-z0-9_]+$/` antes de abrir la colección y rechazar con «El archivo no es un respaldo válido» (texto ya existente en `respaldo.ts:158`).",
+      "prevencion": "Un hallazgo baja que el aprobador no convierte en pendiente se vuelve a informar en cada vuelta mientras el código no cambie, con la línea verificada de nuevo, para que llegue al PR como deuda conocida.",
+      "firma": "api/nombre-de-coleccion-desde-archivo-sin-validar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49", "ADR-010"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/datos/todas-las-colecciones.ts", "linea": 25, "extracto": "const col = store.collection<Entity>(nombre);" },
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 121, "extracto": "c = new FileCollection<Entity>(path.join(this.dir, `${name}.json`));" },
+        { "comando": "grep -nE 'test\\(nombre\\)' capabase_core/src/datos/todas-las-colecciones.ts", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/respaldo.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un caso que llame `restaurar` con un respaldo cuyo `colecciones` tenga la clave `../fuera` y espere que lance y que `db/` no cambie.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
