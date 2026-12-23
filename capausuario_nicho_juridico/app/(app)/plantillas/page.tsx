@@ -35,6 +35,7 @@ const DERIVED: Array<{ tag: string; text: string }> = [
   { tag: "{comprador.domiciliado}", text: "“domiciliado” o “domiciliada”." },
   { tag: "{comprador.elComprador}", text: "“el comprador” o “la compradora”." },
   { tag: "{comprador.estadoCivilTexto}", text: "Estado civil con su régimen, en la forma de la escritura (por ejemplo, “casada y separada totalmente de bienes”)." },
+  { tag: "{comprador.cedulaTexto}", text: "“cédula nacional de identidad” o “cédula de identidad para extranjeros”, según el tipo de cédula elegido (igual para {comprador.conyugeCedulaTexto}, {fiador.cedulaTexto} y {mandatario.cedulaTexto})." },
 ];
 
 const CONDITIONALS: Array<{ tag: string; text: string }> = [
@@ -295,10 +296,13 @@ function TagReference() {
             </AccordionItem>
           ))}
           <AccordionItem value="derivadas">
-            <AccordionTrigger>Montos, superficies y fechas</AccordionTrigger>
+            <AccordionTrigger>Montos, superficies, fechas y RUT</AccordionTrigger>
             <AccordionContent className="space-y-2 text-sm">
               <p>
                 <TagCode tag="{clave_palabras}" /> escribe en palabras los montos, las superficies y las fechas, según la convención notarial. Por ejemplo <TagCode tag="{credito.monto_palabras}" />.
+              </p>
+              <p>
+                En un RUT escribe el número, “guion” y el dígito verificador: <TagCode tag="{comprador.rut_palabras}" /> da “once millones ciento once mil ciento once guion uno”. Si el RUT falta o no es válido, queda en blanco.
               </p>
               <p>
                 <TagCode tag="{clave_raw}" /> entrega el valor sin formato (con punto decimal), para montos, números y fechas.

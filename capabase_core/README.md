@@ -45,7 +45,8 @@ export const { GET, POST, PATCH, PUT, DELETE } = handlers;
 - `compare`: cotejos (campos a verificar y texto de aprobación).
 
 En las plantillas Word cada campo está disponible como `{clave}` (formateado es-CL), `{clave_raw}`,
-`{clave_palabras}` (montos y fechas en palabras); los datos ausentes salen como `______`.
+`{clave_palabras}` (montos, fechas y RUT en palabras: «once millones ciento once mil ciento once guion uno»); los
+datos ausentes salen como `______`.
 
 ## API REST (prefijo `/api`)
 `auth/login|register|logout|me|profile` · `auth/login/totp` y `auth/totp/setup|enable|disable|backup-codes` (segundo

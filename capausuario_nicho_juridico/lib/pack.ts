@@ -17,38 +17,93 @@ const UF = { type: "money" as const, unit: "UF", decimals: 2 };
 
 export const ESTADOS_CIVILES = ["Soltero(a)", "Casado(a)", "Divorciado(a)", "Viudo(a)", "Conviviente civil"];
 export const REGIMENES = ["Sociedad conyugal", "Separación total de bienes", "Participación en los gananciales", "Patrimonio reservado (art. 150)"];
+/** RF-60: tipo de cédula de cada persona; sin valor por omisión (suponer «Nacional» sería inventar, ADR-010) */
+export const TIPOS_CEDULA = ["Nacional", "De extranjería"];
 
-const fields: FieldDef[] = [
-  // ── Operación ──
-  { key: "operacion.numero", label: "N° de operación", type: "text", group: "Operación", aliases: ["N° Operación", "Número de operación", "Nro.", "N° Orden"] },
-  { key: "notario.nombre", label: "Notario", type: "text", group: "Operación", aliases: ["Notario", "Nombre Notario"] },
-
-  // ── Comprador ──
+// ── Comprador ──
+const comprador: FieldDef[] = [
   { key: "comprador.nombre", label: "Nombre del comprador", type: "text", group: "Comprador", required: true, aliases: ["Nombre", "Nombre Cliente", "Nombre Deudor", "Deudor"], hint: "Nombre completo del deudor/comprador" },
   { key: "comprador.rut", label: "RUT del comprador", type: "rut", group: "Comprador", required: true, aliases: ["RUT", "Rut Cliente", "RUT Deudor"] },
+  { key: "comprador.tipoCedula", label: "Tipo de cédula del comprador", type: "enum", options: TIPOS_CEDULA, group: "Comprador", required: true },
   { key: "comprador.genero", label: "Tratamiento", type: "enum", options: ["Femenino", "Masculino"], group: "Comprador", required: true, hint: "Femenino si es 'doña', Masculino si es 'don'. Dedúcelo solo si el documento lo dice expresamente o por el estado civil escrito (casada/casado)." },
   { key: "comprador.nacionalidad", label: "Nacionalidad", type: "text", group: "Comprador", required: true, aliases: ["Nacionalidad"], hint: "Gentilicio en minúsculas: chilena, chileno, venezolana…" },
   { key: "comprador.estadoCivil", label: "Estado civil", type: "enum", options: ESTADOS_CIVILES, group: "Comprador", required: true, humanReview: true, aliases: ["Estado Civil"] },
   { key: "comprador.regimen", label: "Régimen matrimonial", type: "enum", options: REGIMENES, group: "Comprador", required: true, humanReview: true, aliases: ["Régimen Matrimonial", "Régimen Conyugal", "Régimen"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
   { key: "comprador.conyuge", label: "Nombre del cónyuge", type: "text", group: "Comprador", aliases: ["Cónyuge", "Nombre Cónyuge"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
   { key: "comprador.conyugeRut", label: "RUT del cónyuge", type: "rut", group: "Comprador", aliases: ["RUT Cónyuge"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
+  { key: "comprador.conyugeTipoCedula", label: "Tipo de cédula del cónyuge", type: "enum", options: TIPOS_CEDULA, group: "Comprador", showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
   { key: "comprador.profesion", label: "Profesión u oficio", type: "text", group: "Comprador", required: true, aliases: ["Profesión o Actividad", "Profesión", "Actividad"] },
   { key: "comprador.domicilio", label: "Domicilio del comprador", type: "text", group: "Comprador", required: true, aliases: ["Domicilio", "Dirección Cliente"] },
   { key: "comprador.comuna", label: "Comuna del comprador", type: "text", group: "Comprador", aliases: ["Comuna", "Comuna Cliente"] },
+];
+
+// ── Segundo comprador (RF-59): los mismos datos y reglas que el primero, sin alias de lectura (con los del primero, el
+// lector local le copiaría sus datos) y activos solo con el interruptor encendido ──
+const SEGUNDO = "comprador2";
+const ETIQUETAS_SEGUNDO: Record<string, string> = {
+  nombre: "Nombre del segundo comprador",
+  rut: "RUT del segundo comprador",
+  tipoCedula: "Tipo de cédula del segundo comprador",
+  genero: "Tratamiento del segundo comprador",
+  nacionalidad: "Nacionalidad del segundo comprador",
+  estadoCivil: "Estado civil del segundo comprador",
+  regimen: "Régimen matrimonial del segundo comprador",
+  conyuge: "Nombre del cónyuge del segundo comprador",
+  conyugeRut: "RUT del cónyuge del segundo comprador",
+  conyugeTipoCedula: "Tipo de cédula del cónyuge del segundo comprador",
+  profesion: "Profesión u oficio del segundo comprador",
+  domicilio: "Domicilio del segundo comprador",
+  comuna: "Comuna del segundo comprador",
+};
+const aSegundo = (key: string) => key.replace(/^comprador\./, `${SEGUNDO}.`);
+
+const segundoComprador: FieldDef[] = [
+  { key: `${SEGUNDO}.tiene`, label: "¿Hay segundo comprador?", type: "boolean", group: "Segundo comprador", humanReview: true, defaultValue: "false", hint: "true solo si el documento indica un segundo comprador con nombre" },
+  ...comprador.map((f): FieldDef => {
+    const sufijo = f.key.slice("comprador.".length);
+    return {
+      key: aSegundo(f.key),
+      label: ETIQUETAS_SEGUNDO[sufijo] ?? `${f.label} (segundo comprador)`,
+      type: f.type,
+      options: f.options,
+      unit: f.unit,
+      decimals: f.decimals,
+      group: "Segundo comprador",
+      required: f.required,
+      humanReview: f.humanReview,
+      showIf: f.showIf ? { key: aSegundo(f.showIf.key), equals: f.showIf.equals } : { key: `${SEGUNDO}.tiene`, equals: "true" },
+      hint: sufijo === "nombre" ? "Nombre completo del segundo comprador, si la operación tiene dos" : f.hint,
+    };
+  }),
+];
+
+const fields: FieldDef[] = [
+  // ── Operación ──
+  { key: "operacion.numero", label: "N° de operación", type: "text", group: "Operación", aliases: ["N° Operación", "Número de operación", "Nro.", "N° Orden"] },
+  { key: "notario.nombre", label: "Notario", type: "text", group: "Operación", aliases: ["Notario", "Nombre Notario"] },
+
+  ...comprador,
+  ...segundoComprador,
 
   // ── Fiador solidario ──
   { key: "fiador.tiene", label: "¿Hay fiador solidario?", type: "boolean", group: "Fiador solidario", humanReview: true, defaultValue: "false", aliases: ["Fiador Solidario"], hint: "true solo si el documento indica un fiador o codeudor solidario con nombre" },
   { key: "fiador.nombre", label: "Nombre del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nombre Fiador", "Nombre Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.rut", label: "RUT del fiador", type: "rut", group: "Fiador solidario", required: true, aliases: ["RUT Fiador", "RUT Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.tipoCedula", label: "Tipo de cédula del fiador", type: "enum", options: TIPOS_CEDULA, group: "Fiador solidario", required: true, showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.genero", label: "Tratamiento del fiador", type: "enum", options: ["Femenino", "Masculino"], group: "Fiador solidario", required: true, showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.nacionalidad", label: "Nacionalidad del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nacionalidad Fiador"], showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.estadoCivil", label: "Estado civil del fiador", type: "enum", options: ESTADOS_CIVILES, group: "Fiador solidario", required: true, humanReview: true, aliases: ["Estado Civil Fiador", "Estado Civil Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
+  // RF-60: régimen y cónyuge del fiador casado, de confirmación obligatoria como su estado civil
+  { key: "fiador.regimen", label: "Régimen matrimonial del fiador", type: "enum", options: REGIMENES, group: "Fiador solidario", required: true, humanReview: true, showIf: { key: "fiador.estadoCivil", equals: "Casado(a)" } },
+  { key: "fiador.conyuge", label: "Nombre del cónyuge del fiador", type: "text", group: "Fiador solidario", humanReview: true, showIf: { key: "fiador.estadoCivil", equals: "Casado(a)" } },
+  { key: "fiador.conyugeRut", label: "RUT del cónyuge del fiador", type: "rut", group: "Fiador solidario", humanReview: true, showIf: { key: "fiador.estadoCivil", equals: "Casado(a)" } },
   { key: "fiador.profesion", label: "Profesión del fiador", type: "text", group: "Fiador solidario", aliases: ["Profesión Fiador"], showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.domicilio", label: "Domicilio del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Domicilio Fiador", "Domicilio Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
 
   // ── Mandatario ──
   { key: "mandatario.nombre", label: "Nombre del mandatario", type: "text", group: "Mandatario", aliases: ["Mandatario", "Nombre Mandatario"] },
   { key: "mandatario.rut", label: "RUT del mandatario", type: "rut", group: "Mandatario", aliases: ["RUT Mandatario"] },
+  { key: "mandatario.tipoCedula", label: "Tipo de cédula del mandatario", type: "enum", options: TIPOS_CEDULA, group: "Mandatario" },
   { key: "mandatario.domicilio", label: "Domicilio del mandatario", type: "text", group: "Mandatario", aliases: ["Domicilio Mandatario"] },
 
   // ── Vendedor e inmueble ──
@@ -151,6 +206,9 @@ const INFORME_CIERRE_FIELDS = [
   "operacion.numero",
   "comprador.nombre",
   "comprador.rut",
+  "comprador2.tiene",
+  "comprador2.nombre",
+  "comprador2.rut",
   "credito.monto",
   "credito.tasa",
   "credito.plazo",
@@ -203,15 +261,24 @@ type Persona = Record<string, unknown>;
  * matriz, usar la etiqueta derivada da por presente su campo y no aparece como faltante. La numeración `n.*` no se
  * declara (sale del orden de cláusulas). Si `prepareEscritura` suma una etiqueta, va también aquí.
  */
+const derivadasDeComprador = (p: string): Record<string, string[]> => ({
+  [`${p}.don`]: [`${p}.genero`],
+  [`${p}.domiciliado`]: [`${p}.genero`],
+  [`${p}.elComprador`]: [`${p}.genero`],
+  [`${p}.estadoCivilTexto`]: [`${p}.estadoCivil`, `${p}.regimen`, `${p}.genero`],
+  [`${p}.compareceConyuge`]: [`${p}.estadoCivil`, `${p}.regimen`, `${p}.conyuge`],
+  [`${p}.cedulaTexto`]: [`${p}.tipoCedula`],
+  [`${p}.conyugeCedulaTexto`]: [`${p}.conyugeTipoCedula`],
+});
+
 const ESCRITURA_DERIVED_TAGS: Record<string, string[]> = {
-  "comprador.don": ["comprador.genero"],
-  "comprador.domiciliado": ["comprador.genero"],
-  "comprador.elComprador": ["comprador.genero"],
-  "comprador.estadoCivilTexto": ["comprador.estadoCivil", "comprador.regimen", "comprador.genero"],
-  "comprador.compareceConyuge": ["comprador.estadoCivil", "comprador.regimen", "comprador.conyuge"],
+  ...derivadasDeComprador("comprador"),
+  ...derivadasDeComprador(SEGUNDO),
   "fiador.don": ["fiador.genero"],
   "fiador.domiciliado": ["fiador.genero"],
-  "fiador.estadoCivilTexto": ["fiador.estadoCivil", "fiador.genero"],
+  "fiador.estadoCivilTexto": ["fiador.estadoCivil", "fiador.regimen", "fiador.genero"],
+  "fiador.cedulaTexto": ["fiador.tipoCedula"],
+  "mandatario.cedulaTexto": ["mandatario.tipoCedula"],
   "inmueble.esDepartamento": ["inmueble.tipo"],
   "inmueble.esCasa": ["inmueble.tipo"],
   "inmueble.tieneEstacionamiento": ["inmueble.estacionamiento"],
@@ -222,9 +289,15 @@ const ESCRITURA_DERIVED_TAGS: Record<string, string[]> = {
   "subsidio.tieneDesglose": ["subsidio.base", "subsidio.integracion", "subsidio.captacion"],
 };
 
-function prepareEscritura(data: TemplateData): TemplateData {
-  const c = (data.comprador ?? {}) as Persona;
-  const f = (data.fiador ?? {}) as Persona;
+/** RF-60 · S1: el texto de la cédula según su tipo; sin dato, `______` (ADR-010) */
+function cedulaTexto(tipo: unknown): string {
+  if (tipo === "Nacional") return "cédula nacional de identidad";
+  if (tipo === "De extranjería") return "cédula de identidad para extranjeros";
+  return "______";
+}
+
+/** Lo que la escritura deriva de un comprador: el primero y el segundo siguen la misma regla (RF-59) */
+function prepararComprador(c: Persona) {
   const fem = c.genero === "Femenino";
   c.don = fem ? "doña" : "don";
   c.domiciliado = fem ? "domiciliada" : "domiciliado";
@@ -232,12 +305,26 @@ function prepareEscritura(data: TemplateData): TemplateData {
   c.estadoCivilTexto = estadoCivilTexto(c.estadoCivil as string, c.regimen as string, fem);
   // Regla a confirmar con el abogado: con sociedad conyugal el cónyuge comparece para autorizar
   c.compareceConyuge = c.estadoCivil === "Casado(a)" && c.regimen === "Sociedad conyugal" && !!c.conyuge;
+  c.cedulaTexto = cedulaTexto(c.tipoCedula);
+  c.conyugeCedulaTexto = cedulaTexto(c.conyugeTipoCedula);
+}
+
+function prepareEscritura(data: TemplateData): TemplateData {
+  const c = (data.comprador ?? {}) as Persona;
+  const f = (data.fiador ?? {}) as Persona;
+  prepararComprador(c);
+  // Sin segundo comprador (o en una operación guardada antes de RF-59) sus datos quedan como llegaron
+  const c2 = data[SEGUNDO] as Persona | undefined;
+  if (c2?.tiene) prepararComprador(c2);
   if (f.tiene) {
     const ff = f.genero === "Femenino";
     f.don = ff ? "doña" : "don";
     f.domiciliado = ff ? "domiciliada" : "domiciliado";
-    f.estadoCivilTexto = estadoCivilTexto(f.estadoCivil as string, null, ff);
+    f.estadoCivilTexto = estadoCivilTexto(f.estadoCivil as string, f.regimen as string, ff);
+    f.cedulaTexto = cedulaTexto(f.tipoCedula);
   }
+  const m = (data.mandatario ?? {}) as Persona;
+  m.cedulaTexto = cedulaTexto(m.tipoCedula);
   const inm = (data.inmueble ?? {}) as Persona;
   inm.esDepartamento = inm.tipo === "Departamento";
   inm.esCasa = inm.tipo !== "Departamento";
@@ -271,8 +358,17 @@ function prepareEscritura(data: TemplateData): TemplateData {
   return data;
 }
 
+/** El segundo comprador, solo si el interruptor está encendido (RF-59); si no, `null` */
+function segundoDe(d: TemplateData): Persona | null {
+  const c2 = d[SEGUNDO] as Persona | undefined;
+  return c2?.tiene ? c2 : null;
+}
+
+/** «{nombre 1}» o, con segundo comprador y su nombre, «{nombre 1} y {nombre 2}» (RF-59 · S4) */
 function fileNameComprador(d: TemplateData) {
-  return ((d.comprador as Persona | undefined)?.nombre as string) || "comprador";
+  const primero = ((d.comprador as Persona | undefined)?.nombre as string) || "comprador";
+  const segundo = segundoDe(d)?.nombre as string | undefined;
+  return segundo ? `${primero} y ${segundo}` : primero;
 }
 
 const blank = (x: unknown) => (x === null || x === undefined || x === "" ? "______" : String(x));
@@ -284,6 +380,7 @@ const blank = (x: unknown) => (x === null || x === undefined || x === "" ? "____
 function informeFinalBlocks(d: TemplateData, borrador: boolean): DocBlock[] {
   const v = blank;
   const c = (d.comprador ?? {}) as Persona;
+  const c2 = segundoDe(d);
   const cr = (d.credito ?? {}) as Persona;
   const inm = (d.inmueble ?? {}) as Persona;
   const inf = (d.informe ?? {}) as Persona;
@@ -295,8 +392,21 @@ function informeFinalBlocks(d: TemplateData, borrador: boolean): DocBlock[] {
     { type: "heading", level: 1, text: "INFORME FINAL DE OPERACIÓN" },
     ...(borrador ? [{ type: "notice" as const, text: "Borrador: los datos de inscripción del Conservador de Bienes Raíces están pendientes." }] : []),
     ...(acreedor || numero ? [{ type: "paragraph" as const, runs: [{ text: `Acreedor: ${v(acreedor)}. Operación N° ${v(numero)}.` }] }] : []),
-    { type: "heading", level: 2, text: "I. Deudor" },
-    { type: "table", rows: [["Nombre", v(c.nombre)], ["RUT", v(c.rut)]] },
+    // RF-59 · S5: con segundo comprador, «I. Deudores» y sus dos filas; sin él, igual que antes
+    { type: "heading", level: 2, text: c2 ? "I. Deudores" : "I. Deudor" },
+    {
+      type: "table",
+      rows: [
+        ["Nombre", v(c.nombre)],
+        ["RUT", v(c.rut)],
+        ...(c2
+          ? [
+              ["Nombre del segundo deudor", v(c2.nombre)],
+              ["RUT del segundo deudor", v(c2.rut)],
+            ]
+          : []),
+      ],
+    },
     { type: "heading", level: 2, text: "II. Título de la operación" },
     {
       type: "table",
@@ -656,7 +766,7 @@ export const pack: Pack = {
       id: "visto-bueno",
       name: "Visto bueno del borrador de notaría",
       description: "Coteja el borrador que devuelve la notaría contra los datos aprobados de la operación.",
-      fields: ["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
+      fields: ["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "comprador2.nombre", "comprador2.rut", "comprador2.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
       approvalText: "Estimados:\n\nRevisado el borrador de escritura, se da visto bueno.\n\nSaludos cordiales.",
       observationsPrompt: "Redacta la respuesta del abogado a la mutuaria, en la misma cadena de correo, indicando que no se puede dar visto bueno todavía y enumerando las observaciones para que la notaría las corrija.",
     },
@@ -664,7 +774,7 @@ export const pack: Pack = {
       id: "inscripciones-cbr",
       name: "Cotejo del certificado del Conservador",
       description: "Coteja el certificado o copia de inscripción del Conservador contra los datos aprobados de la escritura: comprador, RUT, rol del inmueble y monto de la hipoteca.",
-      fields: ["comprador.nombre", "comprador.rut", "inmueble.rol", "credito.monto"],
+      fields: ["comprador.nombre", "comprador.rut", "comprador2.nombre", "comprador2.rut", "inmueble.rol", "credito.monto"],
       approvalText: "Revisado el certificado del Conservador de Bienes Raíces, el deudor, su RUT, el rol del inmueble y el monto de la hipoteca coinciden con la escritura.",
       observationsPrompt: "Redacta una nota breve del abogado que enumere las diferencias entre el certificado del Conservador y los datos de la escritura, para pedir su corrección antes de cerrar el informe final.",
     },

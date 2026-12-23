@@ -1,5 +1,5 @@
 import type { FieldDef, FieldValue, Issue, Job, OutputTemplate, Pack, RenderContext, TemplateData, ValidationRule } from "../types";
-import { cleanRut, formatDateLong, formatDateWords, formatNumber, isValidRut, numberToWords, numberToWordsFixed } from "../util/chile";
+import { cleanRut, formatDateLong, formatDateWords, formatNumber, isValidRut, numberToWords, numberToWordsFixed, rutToWords } from "../util/chile";
 import { nest } from "../util/misc";
 import { displayValue, isFieldActive } from "./values";
 
@@ -26,7 +26,7 @@ function isFeminineUnit(f: FieldDef) {
  * Datos para rellenar una plantilla: cada campo en tres variantes
  *   x          valor formateado es-CL ("1.650,00")  · booleanos como true/false reales
  *   x_raw      valor canónico ("1650")
- *   x_palabras monto en palabras ("mil seiscientas cincuenta")  (number/money/percent)
+ *   x_palabras monto en palabras ("mil seiscientas cincuenta")  (number/money/percent) · RUT en palabras (rut)
  *   x_larga    fecha larga ("23 de enero de 2026") · x_palabras fecha en palabras
  */
 export function buildTemplateData(job: Job, fields: FieldDef[], ctx: RenderContext): TemplateData {
@@ -51,6 +51,10 @@ export function buildTemplateData(job: Job, fields: FieldDef[], ctx: RenderConte
         flat[f.key] = val === null ? null : /^\d{4}-\d{2}-\d{2}$/.test(val) ? formatDateLong(val) : val;
         flat[`${f.key}_raw`] = val;
         flat[`${f.key}_palabras`] = val && /^\d{4}-\d{2}-\d{2}$/.test(val) ? formatDateWords(val) : val;
+        break;
+      case "rut":
+        flat[f.key] = val === null ? null : displayValue(f, val);
+        flat[`${f.key}_palabras`] = rutToWords(val);
         break;
       default:
         flat[f.key] = val === null ? null : displayValue(f, val);

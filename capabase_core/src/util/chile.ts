@@ -200,6 +200,17 @@ export function integerToWords(input: number | bigint | string, o: WordsOptions 
 }
 
 /**
+ * RUT en palabras: el cuerpo, «guion» y el dígito verificador ("k" si es K).
+ * "11.111.111-1" → "once millones ciento once mil ciento once guion uno". Vacío o con dígito inválido → null.
+ */
+export function rutToWords(rut: string | null | undefined): string | null {
+  if (!rut || !isValidRut(rut)) return null;
+  const c = cleanRut(rut);
+  const dv = c.slice(-1);
+  return `${integerToWords(c.slice(0, -1))} guion ${dv === "K" ? "k" : integerToWords(dv)}`;
+}
+
+/**
  * Número decimal en palabras, convención notarial chilena:
  * "321.37" → "trescientos veintiuno coma treinta y siete"; "91.03" → "noventa y uno coma cero tres".
  * Los ceros a la izquierda de la parte decimal se leen uno a uno.
