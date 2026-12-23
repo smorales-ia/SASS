@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "sha": "191a5327c8e6555d53dc517cc33002c605178d7c",
+  "sha": "8a924065c36a2cfebebdca66055bf11adb34effb",
   "pasos": [
     { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
     { "nombre": "lint", "ok": true, "resumen": "eslint en los dos nichos sin errores (solo avisos de deuda conocida, no cuentan)" },
@@ -10,5 +10,5 @@
     { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados · 0 errores · 0 avisos" },
     { "nombre": "build", "ok": true, "resumen": "pnpm run build sin error en los dos nichos (Next 15, salida estática y dinámica generada)" }
   ],
-  "fecha": "2026-12-23T13:53:00Z"
+  "fecha": "2026-12-23T14:08:40Z"
 }
