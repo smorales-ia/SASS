@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T16:30:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes · descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField (confianzas 0,75 · 0,7 · 0,6 · 0,5 · -0,25)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "seccion": "DialogTrigger asChild · max-h-[90svh] · h-11 sm:h-8", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una acción de una sección montada dentro de una pantalla que ya serializa sus guardados entra por esa misma cola (función que encola y devuelve la promesa), no llama al SDK por su cuenta: así «Aprobar» la espera y la barra de estado dice la verdad",
+      "firma": "ui/acciones-por-la-cola-de-la-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "comando": "rg -n 'api.reviewFields|api.confirmFileIdentity' capausuario_nicho_juridico/components/review/cross-checks.tsx", "extracto": "79: await encolar(() => api.reviewFields(…)) · 129: await encolar(() => api.confirmFileIdentity(…))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'encolar' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx'",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Comprobar una corrección cuyo test está bajo candado con una prueba de borrador fuera del repo (vitest --dir al scratchpad) y dejar el caso escrito para el probador del bloque siguiente, sin tocar el test del candado",
+      "firma": "pruebas/borrador-fuera-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "comando": "pnpm exec vitest run --dir <scratchpad> (en capabase_core)", "extracto": "Tests 2 passed (2): lectura débil no cruza; lectura fuerte sí cruza" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

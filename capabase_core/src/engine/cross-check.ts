@@ -68,9 +68,12 @@ function readings(field: FieldDef, doc: SourceDoc): Found[] {
 const AMBIGUA = Symbol("ambigua");
 type Lectura = { value: string; quote: string } | null | typeof AMBIGUA;
 
-/** El valor de un dato en un documento: el de mayor confianza; si las de mayor confianza difieren, ambigua */
+/**
+ * El valor de un dato en un documento: el de mayor confianza; si las de mayor confianza difieren, ambigua. Las lecturas
+ * débiles (confianza < 0,5, p. ej. «Monto Subsidio Base: 500» al buscar «Monto Subsidio») no cuentan: no se adivina.
+ */
 function readOne(field: FieldDef, doc: SourceDoc): Lectura {
-  const rs = readings(field, doc).filter((r): r is Found & { value: string } => !!r.value);
+  const rs = readings(field, doc).filter((r): r is Found & { value: string } => !!r.value && r.confidence >= 0.5);
   if (!rs.length) return null;
   const top = Math.max(...rs.map((r) => r.confidence));
   const best = rs.filter((r) => r.confidence === top);
