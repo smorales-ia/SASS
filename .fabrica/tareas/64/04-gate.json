@@ -1,15 +1,15 @@
 {
-  "ok": false,
-  "sha": "60e75eeacb60f5be3f56f145ee860556a2a32bb9",
+  "ok": true,
+  "sha": "b8c4ec4b5e65f94ffdd2e3e7c4e06f83eda40bb3",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile OK (cambió pnpm-lock.yaml); lockfile al día, 2.6 s" },
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass y los dos nichos" },
-    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en los dos nichos (solo avisos de deuda conocida, no cuentan)" },
-    { "nombre": "test", "ok": false, "resumen": "974/976 pruebas, 2 fallan. test/respaldo.test.ts:220 C5: expected 401 to be 400. test/integracion-cuentas.test.ts:428 INT-1 C7: catálogo 23, esperado 22. pnpm -r cortó tras el primer fallo: otros paquetes no corrieron." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1049 pruebas: 1022 pasan, 0 fallan, 27 omitidas" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Avisos de ADR-salto y tamaño van al resumen, no cuentan" },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "build de capausuario_nicho_generico y capausuario_nicho_juridico terminó con código 0" }
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (cambió frente a origin/dev, por eso corrió); Done en 2.4s" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico (exit 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en los 2 nichos (exit 0)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: capabase_core 976/976 (81 archivos); capa_estructura_sass 276/276 (51); generico 14/14 (6); juridico 29/29 (13)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail (exit 0; corrió en segundo plano, ~21 min)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; los avisos (tamaño de agentes, excepciones del núcleo de la llave) van al resumen y no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); refs: 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build: genérico y jurídico Compiled successfully (exit 0)" }
   ],
-  "fecha": "2026-12-23T00:27:48Z"
+  "fecha": "2026-12-23T12:00:00Z"
 }
