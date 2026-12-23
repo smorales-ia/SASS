@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T18:15:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-62 §3 · §5 C1–C24 · S5 · S7", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createJob :1178-1186 · updateJob :1222-1253", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "seccion": "filtros :135-262 · tabla :312-360 · RowActions :431-455", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/inicio/page.tsx", "seccion": ":130-150", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 6 vuelve porque agregar columnas a la tabla de la lista sin quitar ni mover otras empuja «Acciones» fuera de la vista a 1280 px",
+      "sintoma": "rev-ui alta en operaciones/page.tsx:310: 8 columnas visibles a 1280 px (antes 7) con celdas sin corte y un botón de texto nuevo en Acciones",
+      "causa_raiz": "La spec fijó las cinco columnas nuevas y C22 solo mide 375 px; nada pidió revisar el ancho de escritorio con la barra lateral",
+      "solucion": "Subir los breakpoints de las columnas secundarias (Actualizada a 2xl, Por confirmar a xl) y dejar cortar Mutuaria y Proyecto",
+      "prevencion": "Una spec que agrega columnas a una tabla existente dice qué columnas se ocultan en qué ancho, para que la cuenta de columnas visibles a 1280 px no suba",
+      "firma": "ui/tabla-columnas-escritorio",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 320 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El constructor movió la creación de la carpeta al «primer uso» y dejó sin cubrir el renombre: deliveryFolderTaken mira el almacenamiento y una carpeta no creada no cuenta como ocupada",
+      "sintoma": "rev-codigo media en capabase.ts:1241: renombrar dos operaciones al mismo comprador y proyecto, o renombrar y luego crear, las deja en la misma carpeta sin sufijo",
+      "causa_raiz": "La detección de choque se apoya en que la carpeta exista, pero solo createJob sin sufijo la crea; updateJob cambia la carpeta sin crearla. El propio constructor lo anotó como «fuera de alcance» cuando era parte de S5",
+      "solucion": "updateJob crea la carpeta de destino cuando cambia y no toma sufijo",
+      "prevencion": "Si un invariante se detecta por la existencia de un recurso, cada camino que asigna ese recurso lo crea en el acto; una nota del constructor que deja abierto un caso del propio supuesto de la spec no es «fuera de alcance»",
+      "firma": "api/choque-por-existencia",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1185 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1241 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba: renombrar J1 a «X», crear J2 «X» y comprobar que J2 trae folderSuffix",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una acción nueva por fila (archivar) que saca la fila de la vista repite el caso de la última página vacía que el borrado ya tenía",
+      "sintoma": "rev-ux media y rev-codigo baja en operaciones/page.tsx:101: tras archivar la única fila de la página 2 se ve «Tu historial está vacío» sin paginación",
+      "causa_raiz": "list.reload() recarga la misma página sin revisar que siga existiendo",
+      "solucion": "Un efecto que lleva a la última página válida cuando la lista llega vacía con total > 0",
+      "prevencion": "Toda acción que saca una fila de una lista paginada se revisa con la última fila de la última página",
+      "firma": "ui/pagina-vacia-tras-quitar",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 97 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Controles nuevos con size=sm (28-32 px) a 375 px, cuando los bloques 1, 3 y 4 ya dejaron lo nuevo en 44 px; y un truncate que esconde el dato que el bloque agrega",
+      "sintoma": "rev-ui medias en operaciones/page.tsx:450, :207, :225, :243, :257 e inicio/page.tsx:140; placeholder cortado como única explicación de la búsqueda (:147)",
+      "causa_raiz": "El objetivo táctil de 44 px no está escrito en la skill stack-app §Móvil; cada bloque lo redescubre por la revisión",
+      "solucion": "h-11 sm:h-7 en botones y data-[size=default]:h-11 en selectores; break-words en el comprador de Inicio; ayuda visible con aria-describedby",
+      "prevencion": "Agregar a stack-app §Móvil: «a 375 px todo control táctil nuevo mide al menos 44 px» y «un dato que el cambio agrega no se trunca a 375 px»",
+      "firma": "ui/objetivo-tactil-44",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 450 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/inicio/page.tsx", "linea": 140 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg 'size=\"sm\"' en las líneas agregadas de una pantalla sin 'h-11' en la misma línea",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
