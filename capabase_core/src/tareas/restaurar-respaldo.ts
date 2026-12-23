@@ -15,7 +15,7 @@ import { FileStore } from "../store/file-store";
 import { postgresStoreFromEnv } from "../store/postgres-env";
 import { type FileStorage, LocalStorage } from "../storage/storage";
 import { s3StorageFromEnv } from "../storage/storage-env";
-import { CARPETA_RESPALDOS, esNombreRespaldo, restaurar } from "./respaldo";
+import { CARPETA_RESPALDOS, carpetaArchivos, carpetaBase, esNombreRespaldo, restaurar } from "./respaldo";
 
 type Env = Record<string, string | undefined>;
 
@@ -31,8 +31,8 @@ export const TEXTOS_RESTAURAR = {
 function armar(env: Env): { store: Store; storage: FileStorage; cerrar: () => Promise<void> } {
   const dataDir = env.CAPABASE_DATA_DIR ?? path.join(process.cwd(), ".data");
   const pg = postgresStoreFromEnv(env);
-  const store: Store = pg ?? new FileStore(path.join(dataDir, "db"));
-  const storage = s3StorageFromEnv(env) ?? new LocalStorage(path.join(dataDir, "archivos"));
+  const store: Store = pg ?? new FileStore(carpetaBase(dataDir));
+  const storage = s3StorageFromEnv(env) ?? new LocalStorage(carpetaArchivos(dataDir));
   const cerrar = async () => {
     const pool = pg?.client as { end?: () => Promise<void> } | undefined;
     await pool?.end?.().catch(() => undefined);

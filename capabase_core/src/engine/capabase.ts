@@ -94,7 +94,7 @@ import { avisarCuota } from "../tareas/cuota";
 import { NOMBRE_POR_OMISION } from "../bienvenida/estado";
 import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/secuencia";
 import { limpiar } from "../tareas/limpieza";
-import { estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
+import { carpetaArchivos, carpetaBase, estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
 import type { ReportarError } from "../util/errores";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
@@ -232,8 +232,8 @@ export class Capabase {
   constructor(private cfg: CapabaseConfig) {
     this.pack = cfg.pack;
     this.dataDir = path.resolve(cfg.dataDir ?? path.join(process.cwd(), ".data"));
-    this.store = cfg.store ?? new FileStore(path.join(this.dataDir, "db"));
-    this.storage = cfg.storage ?? new LocalStorage(path.join(this.dataDir, "archivos"));
+    this.store = cfg.store ?? new FileStore(carpetaBase(this.dataDir));
+    this.storage = cfg.storage ?? new LocalStorage(carpetaArchivos(this.dataDir));
     this.gateway = cfg.gateway ?? gatewayFromEnv();
     this.maxFileBytes = cfg.maxFileBytes ?? 25 * 1024 * 1024;
     this.sessionMs = (cfg.sessionDays ?? 14) * 86_400_000;

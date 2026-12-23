@@ -2,7 +2,7 @@
   "id": "64",
   "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
   "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
@@ -481,6 +481,12 @@
       "resultado": "otra_vuelta 3",
       "fecha": "2026-12-23T01:01:36.219Z",
       "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-23T01:07:41.155Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
     }
   ],
   "tanda": {
@@ -825,7 +831,7 @@
           "RF-49"
         ],
         "base": false,
-        "etapa": "construccion",
+        "etapa": "gate",
         "resultado": null,
         "vueltas": 3,
         "causa": null,

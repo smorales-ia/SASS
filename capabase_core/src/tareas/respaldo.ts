@@ -13,6 +13,7 @@
  * - `restaurar` carga un respaldo en una base vacía; lo usa el comando `tareas/restaurar-respaldo.ts`, que corre una
  *   persona (ADR-010). Ninguna ruta entrega ni restaura un respaldo.
  */
+import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Store } from "../store/store";
 import type { FileStorage } from "../storage/storage";
@@ -23,6 +24,10 @@ import { enlaceApp } from "../plataforma/acciones";
 import { formatDateLong, santiagoDay } from "../util/chile";
 
 export const CARPETA_RESPALDOS = "respaldos";
+/** Dónde guardan el motor y el comando de restauración la base de archivos dentro del directorio de datos */
+export const carpetaBase = (dataDir: string) => path.join(dataDir, "db");
+/** Dónde guardan el motor y el comando de restauración los archivos dentro del directorio de datos */
+export const carpetaArchivos = (dataDir: string) => path.join(dataDir, "archivos");
 /** Un archivo de respaldo: `respaldo-AAAA-MM-DD.json.gz` */
 const PATRON = /^respaldo-(\d{4}-\d{2}-\d{2})\.json\.gz$/;
 const DIARIOS = 14;

@@ -89,7 +89,7 @@ para todos los servidores que usan la misma base.
 | Intentos fallidos de ingreso | 15 minutos desde el primer fallo de la ventana, o hasta que termine el bloqueo si lo hay; después los borra la tarea diaria `limpieza` |
 | Contactos | 12 meses de calendario desde su llegada; después los borra la tarea diaria `limpieza` |
 | Bitácora de plataforma | por ahora no se borra: su plazo lo fijará la tarea de limpieza |
-| Respaldos de la base | la tarea diaria `respaldo` guarda todas las colecciones en `respaldos/` del almacenamiento privado; quedan hasta 14 días los diarios y hasta 8 semanas los semanales (el más reciente de cada semana); después los borra la misma tarea |
+| Respaldos de la base | la tarea diaria `respaldo` guarda todas las colecciones en `respaldos/` del almacenamiento privado; quedan los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes con respaldo; los demás los borra la misma tarea después de cada respaldo exitoso |
 | Todo lo demás de la organización | se borra completo con la baja (§7) |
 
 Borrar un trabajo elimina su registro y sus archivos (`fuentes`, `textos`, `salidas`), pero no las copias que ya se
@@ -160,8 +160,9 @@ constancia de que la baja se ejecutó. Se recomienda exportar antes de dar de ba
 ## 8. Límites que el anexo debe mencionar
 
 - **Respaldos:** la baja y la purga borran los datos del servicio en línea, no los respaldos ya hechos. Los respaldos
-  del servicio vencen en los plazos del §4 (hasta 14 días los diarios y 8 semanas los semanales), así que un dato
-  borrado deja de estar en ellos a más tardar en 8 semanas. El anexo debe fijar el plazo solo de las copias que haga el
+  del servicio vencen en los plazos del §4 (los 14 más recientes y el más reciente de cada una de las 8 semanas más
+  recientes con respaldo), así que, mientras la tarea diaria corra con normalidad, un dato borrado deja de estar en
+  ellos en unas 8 semanas; si la tarea deja de correr, los últimos respaldos se conservan hasta que vuelva. El anexo debe fijar el plazo solo de las copias que haga el
   hosting por su cuenta.
 - **Proveedor de IA:** si está activada, el anexo debe nombrar al proveedor y sus condiciones de retención.
 - **Exportación en memoria:** el `.zip` se arma completo en el servidor; una organización con muchos gigabytes de

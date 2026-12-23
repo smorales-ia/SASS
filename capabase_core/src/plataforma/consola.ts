@@ -70,7 +70,14 @@ export class Consola {
     const mes = santiagoMonth(ahora);
     const cobrados = (await cobrosDeTodas(this.o.store)).filter((c) => c.estado === "pagado" && mesDeCobro(c.fecha) === mes).map((c) => c.monto);
     const resumen: ResumenPlataforma = { porEstado, altas30, ingresoMensual: sumDecimals(precios), cobrosMes: sumDecimals(cobrados) };
-    if (this.o.respaldo) resumen.respaldo = await this.o.respaldo(ahora);
+    if (this.o.respaldo) {
+      // un almacenamiento caído no tumba el resumen: sin `respaldo`, la pantalla no dibuja la fila (nunca «Sin respaldos» falso)
+      try {
+        resumen.respaldo = await this.o.respaldo(ahora);
+      } catch (e) {
+        console.error(`[capabase] resumen: no se pudo leer el estado del respaldo: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     return resumen;
   }
 

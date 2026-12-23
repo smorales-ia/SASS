@@ -11,6 +11,10 @@ import { reportarErrorPantalla } from "@/lib/errores-cliente";
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="es">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Algo no salió bien</title>
+      </head>
       <body className="min-h-svh antialiased">
         <ErrorGlobal error={error} reset={reset} avisar={(e) => reportarErrorPantalla(e, window.location.pathname)} />
       </body>

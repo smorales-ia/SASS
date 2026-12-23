@@ -1,5 +1,35 @@
-# Construcción · tarea 64 · bloque 6/7 «errores y respaldo» (RF-48, RF-49) · vuelta 2
+# Construcción · tarea 64 · bloque 6/7 «errores y respaldo» (RF-48, RF-49) · vuelta 3
 Estado: LISTA
+
+## Vuelta 3 · archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| capabase_core/src/plataforma/consola.ts | M | `resumen`: la lectura del estado del respaldo va en try/catch; si lanza, `console.error("[capabase] resumen: no se pudo leer el estado del respaldo: <mensaje>")` y el resumen sale sin `respaldo` (nunca `ultimo: null`). El resto de los indicadores no depende del almacenamiento |
+| capabase_core/src/tareas/respaldo.ts | M | exporta `carpetaBase(dataDir)` = `<dataDir>/db` y `carpetaArchivos(dataDir)` = `<dataDir>/archivos` (única definición de la disposición del directorio de datos) |
+| capabase_core/src/tareas/restaurar-respaldo.ts | M | `armar` usa `carpetaBase`/`carpetaArchivos` |
+| capabase_core/src/engine/capabase.ts | M | el constructor usa `carpetaBase`/`carpetaArchivos` (mismo resultado que antes) |
+| capabase_core/docs/PRIVACIDAD.md | M | §4 fila «Respaldos de la base»: «los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes con respaldo; los demás los borra la misma tarea después de cada respaldo exitoso». §8: «mientras la tarea diaria corra con normalidad, un dato borrado deja de estar en ellos en unas 8 semanas; si la tarea deja de correr, los últimos respaldos se conservan hasta que vuelva» (y el paréntesis del plazo, igual que el §4) |
+| capausuario_nicho_juridico/app/global-error.tsx | M | `<head>` antes de `<body>` con `<meta name="viewport" content="width=device-width, initial-scale=1" />` y `<title>Algo no salió bien</title>`. Sigue con `"use client"`, `./globals.css` y `ErrorGlobal` |
+
+## Vuelta 3 · pendientes del aprobador (06-aprobacion.json, vuelta 2)
+- [rev-codigo] consola.ts:73 resumen dependiente del almacenamiento → try/catch con el log pedido; sin `respaldo` si falla. `grep -n 'no se pudo leer el estado del respaldo' capabase_core/src/plataforma/consola.ts` → una línea (78). `pnpm --filter @capabase/core test` → 81 archivos · 976/976 (RF-49 · C10 verde). Atiende también la baja de rev-ux en consola.ts:73.
+- [rev-codigo] restaurar-respaldo.ts:34-35 disposición duplicada → `carpetaBase`/`carpetaArchivos` en `respaldo.ts`, usadas en los dos sitios. `grep -nE 'join\([^)]*"(db|archivos)"' capabase_core/src/engine/capabase.ts capabase_core/src/tareas/restaurar-respaldo.ts` → sin salida; `restaurar-respaldo.test.ts` verde (dentro de la suite del núcleo).
+- [rev-codigo] PRIVACIDAD.md:164 plazo falso → texto reemplazado tal como lo pide el pendiente, y la fila del §4 precisada. `grep -n 'a más tardar en 8 semanas' capabase_core/docs/PRIVACIDAD.md` → sin salida. Atiende también la baja de rev-ux en PRIVACIDAD.md:162.
+- [rev-ui] global-error.tsx:13 sin viewport → `<head>` con viewport y título. `grep -n 'name="viewport"' capausuario_nicho_juridico/app/global-error.tsx` → una línea (15). `pnpm --filter capausuario_nicho_juridico test` → 13 archivos · 29/29 (C18 verde). `pnpm --filter capausuario_nicho_juridico build` → salida 0. Atiende también la baja de rev-ux en global-error.tsx (título).
+
+## Vuelta 3 · verificación
+- `pnpm --filter @capabase/core test` → 81 archivos · 976/976.
+- `pnpm --filter capausuario_nicho_juridico test` → 13 · 29/29; `build` del jurídico → salida 0.
+- `pnpm typecheck` → salida 0 en los 4 paquetes.
+- `node scripts/fabrica/base-vigente.mjs revisar --spec …/01-spec.md` → «SIN PLANTILLAS», salida 0.
+
+## Vuelta 3 · desvíos
+- Ninguno. Los seis archivos están en §4 de `01-spec.md`. No atendí las bajas no pedidas (alto de «Reintentar», tema oscuro en la pantalla de error, texto «no hay ninguno» del correo): no están en los pendientes.
+
+## Vuelta 3 · tests que creo mal
+- Ninguno.
+
+---
 
 ## Vuelta 2 · archivos
 | Ruta | A/M/D | Qué y por qué |
