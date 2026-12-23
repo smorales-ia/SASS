@@ -2,8 +2,8 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -319,6 +319,12 @@
       "resultado": "bloque 5/9 «origen y confianza por dato»: empieza",
       "fecha": "2026-12-23T16:42:01.083Z",
       "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-23T16:44:11.110Z",
+      "sesion": "cse_012gisQLcMm8XjCwoB6UGXzD"
     }
   ],
   "tanda": {
@@ -453,7 +459,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "0926649e19133b1ae986fd9c4672bf27e37c0cc4",
         "archivos": [
           "capabase_core/docs/CONTRATO-UI.md",
           "capabase_core/src/api/handler.ts",
@@ -482,9 +488,9 @@
           "RF-65"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
