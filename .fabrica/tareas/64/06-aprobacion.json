@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/respaldo.test.ts:210 — RF-49 · C5: la sesión de admin@prueba.test se registra con el reloj en 2026-12-01T12:00Z (crear()) y se usa tras correr(m, \"2026-12-11T15:00Z\"); 10 días sin uso superan el cierre por inactividad de RF-52 (bloque 2) y las dos llamadas responden 401 sesion_inactiva, no 400. La spec pide la sesión viva («Dado … la sesión de admin@prueba.test»): registrar (y crear el trabajo) después de correr, o volver a entrar tras correr, sin cambiar lo que mide (400 {\"error\":\"Ruta no permitida\"}, files vacío, rutas.ts sin «respald») — verifica: pnpm --filter @capabase/core exec vitest run test/respaldo.test.ts → C5 verde",
+    "[probador-rojo] capabase_core/test/integracion-cuentas.test.ts:428 y :436 — INT-1 · C7 fija a mano toHaveLength(22) del catálogo y toHaveLength(16) de los no apagables; con operador_respaldo_atrasado (RF-49 · C9) son 23 y 17 (RO-99: un cambio que solo agrega no rompe pruebas viejas). Derivar los dos conteos (p. ej. Object.keys(TEXTOS_AVISOS).length y clavesCat.length - apagables.length) sin cambiar lo demás que mide; el director suma el archivo a §4 de 01-spec-RF-49.md — verifica: pnpm --filter @capabase/core test → 0 fallos (RF-48 · C23) y rg -n 'toHaveLength\\((22|16)\\)' capabase_core/test/integracion-cuentas.test.ts sin salida"
+  ],
+  "descartes": []
+}
