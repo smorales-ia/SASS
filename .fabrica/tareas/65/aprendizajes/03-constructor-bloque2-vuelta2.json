@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:45:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Vuelta 2 · pendiente del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: el pendiente pedía cambiar una prueba de la etapa 2; no la toqué y comprobé con `git show HEAD` que el probador-rojo ya lo había aplicado antes de verificar lint y build sobre ese sha",
+      "firma": "candado/pendiente-en-test-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111", "FA-172"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts", "comando": "pnpm --filter capausuario_nicho_juridico lint", "extracto": "✖ 2 problems (0 errors, 2 warnings)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "lint del paquete con código 0 tras el commit 5e4b9c6",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: comprobar node_modules antes de vitest, typecheck y build en la nube",
+      "firma": "nube/dependencias-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [
+        { "ruta": "node_modules", "comando": "test -d node_modules", "extracto": "ok-nm" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
