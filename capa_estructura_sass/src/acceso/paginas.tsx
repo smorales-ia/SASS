@@ -82,6 +82,21 @@ const errorDeGoogle = (error: string | undefined) => (error && Object.hasOwn(ERR
 /** Un paso del segundo factor en la respuesta de `api.login` (RF-51) */
 const esPaso = (r: unknown): r is PasoSegundoFactor => typeof r === "object" && r !== null && "segundoFactor" in r && typeof r.segundoFactor === "string";
 
+/**
+ * El paso del segundo factor que deja la vuelta de Google en el fragmento (`#segundoFactor=…&challenge=…`, y al
+ * inscribir también `secret` y `otpauth`), o `null` si falta algo o el modo no es uno conocido
+ */
+function pasoDelFragmento(hash: string): PasoSegundoFactor | null {
+  const f = new URLSearchParams(hash.replace(/^#/, ""));
+  const challenge = f.get("challenge");
+  if (!challenge) return null;
+  if (f.get("segundoFactor") === "codigo") return { segundoFactor: "codigo", challenge };
+  const secret = f.get("secret");
+  const otpauth = f.get("otpauth");
+  if (f.get("segundoFactor") === "inscribir" && secret && otpauth) return { segundoFactor: "inscribir", challenge, secret, otpauth };
+  return null;
+}
+
 /** La respuesta de `api.login` cuando la versión de los términos cambió (RF-55) */
 const terminosPendientes = (r: unknown) => typeof r === "object" && r !== null && "terminosPendientes" in r && r.terminosPendientes === true;
 
@@ -91,7 +106,8 @@ const terminosPendientes = (r: unknown) => typeof r === "object" && r !== null &
  * Con el segundo factor (RF-51), tras la contraseña sigue el paso del código o, si la empresa lo exige y la persona no lo
  * tiene, la inscripción y los códigos de respaldo antes de seguir. Si la versión de los términos cambió (RF-55), antes va
  * el paso «Aceptar y continuar»: con contraseña repite el ingreso con la aceptación; tras la vuelta de Google
- * (`hrefGoogleTerminos`, que trae `terminos=1`) es un enlace que repite el ingreso con Google.
+ * (`hrefGoogleTerminos`, que trae `terminos=1`) es un enlace que repite el ingreso con Google. La vuelta de Google con
+ * el segundo factor deja su paso en el fragmento de la URL: Entrar lo toma, lo borra y muestra el código o la inscripción.
  */
 export function PaginaEntrar({
   volver,
@@ -108,6 +124,18 @@ export function PaginaEntrar({
   const [pendientes, setPendientes] = useState<{ email: string; password: string } | null>(null);
   const destino = destinoTrasEntrar(volver, valores.hrefInicio);
   const enlaces = { hrefTerminos: valores.hrefTerminos, hrefPrivacidad: valores.hrefPrivacidad };
+
+  // la vuelta de Google con el segundo factor (RF-51) deja el paso en el fragmento: se toma y se borra de la barra de
+  // direcciones al momento, sin tocar la ruta ni la consulta
+  useUnaVez(() => {
+    const { hash, pathname, search } = window.location;
+    if (!hash) return;
+    const f = new URLSearchParams(hash.slice(1));
+    if (!f.has("segundoFactor") && !f.has("challenge") && !f.has("secret")) return;
+    window.history.replaceState(window.history.state, "", `${pathname}${search}`);
+    const delFragmento = pasoDelFragmento(hash);
+    if (delFragmento) setPaso(delFragmento);
+  });
 
   /** La respuesta de `api.login`: el paso del segundo factor, el de los términos o, con la sesión, el destino */
   function trasEntrar(r: unknown, credenciales: { email: string; password: string }) {

@@ -323,6 +323,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       // la versión de los términos cambió (RF-55): Entrar muestra el paso y repite el ingreso con `terminos=1`
       case "terminos_pendientes":
         return volverALaApp(`/entrar?terminos=pendiente&volver=${encodeURIComponent(ini.volver)}`);
+      // segundo factor activo o exigido (RF-51): sin sesión; el paso va en el fragmento, que no llega al servidor ni sale
+      // en `Referer`, y Entrar lo borra al leerlo. En la consulta solo va `volver`
+      case "segundo_factor":
+        return volverALaApp(`/entrar?volver=${encodeURIComponent(ini.volver)}#${new URLSearchParams(r.paso).toString()}`);
       default:
         return volverALaApp("/entrar?error=google");
     }
@@ -369,6 +373,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       exigirGoogle();
       exigirMismoOrigen(req, url);
       if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
+      // los mismos 5 por hora por IP de `auth/register` (RF-47), antes de crear nada; cuenta también el 400 y el 409
+      await intentos.pedidoPorIp("crear-cuenta", ip);
       const alta = app.cookiesGoogle.leerAlta(readCookie(req, COOKIE_GOOGLE_ALTA));
       if (!alta) throw new HttpError(400, ALGO_NO_SALIO);
       const b = await bodyAcotado<{ orgName?: unknown; aceptaTerminos?: unknown }>(req);

@@ -169,6 +169,8 @@ export type ResultadoGoogle =
   | { tipo: "alta" }
   /** La persona tiene cuenta y le falta aceptar la versión vigente de los términos (RF-55): no se abrió la sesión */
   | { tipo: "terminos_pendientes" }
+  /** Con el segundo factor activo o exigido por la empresa (RF-51): el mismo paso de `entrar`, sin abrir la sesión */
+  | { tipo: "segundo_factor"; paso: PasoSegundoFactor }
   | { tipo: "rechazado" }
   | { tipo: "invitacion_vencida" }
   | { tipo: "invitacion_otro_correo" };
@@ -630,7 +632,9 @@ export class Capabase {
    * anteriores, anula la contraseña, los enlaces vigentes de verificación y de recuperación y el segundo factor (respuesta
    * RF-50 · P6). Un correo sin cuenta acepta la invitación del mismo correo o pide el alta. Otra cuenta de Google con el
    * correo de una persona ya enlazada no entra (S5). `aceptaTerminos`: el inicio llevó `terminos=1` (RF-55); a quien le
-   * falta aceptar la versión vigente, sin él no entra ni cambia nada (`terminos_pendientes`) y con él la guarda.
+   * falta aceptar la versión vigente, sin él no entra ni cambia nada (`terminos_pendientes`) y con él la guarda. Después
+   * de la limpieza y de los términos decide el paso del segundo factor igual que `entrar` (`pasoAlEntrar`): con el factor
+   * activo o exigido por la empresa no abre la sesión y devuelve el paso. Orden: términos → segundo factor → sesión (RF-55 · S4)
    */
   async entrarConGoogle(g: DatosGoogle, invitacion: string | undefined, origen: { ip?: string; agente?: string } = {}, aceptaTerminos = false): Promise<ResultadoGoogle> {
     await this.ready;
@@ -658,6 +662,8 @@ export class Capabase {
         x.googleSub = g.sub;
         if (terminos) x.terminos = terminos;
       });
+      const paso = await this.segundoFactor.pasoAlEntrar(enlazado, org);
+      if (paso) return { tipo: "segundo_factor", paso };
       return { tipo: "sesion", token: (await this.abrirSesion(enlazado, org, origen)).token };
     }
     if (invitacion) {

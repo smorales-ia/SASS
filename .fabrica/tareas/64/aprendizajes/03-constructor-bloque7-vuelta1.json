@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T02:55:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Notas para el constructor", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "util": "si" },
+      { "ruta": "capabase_core/src/auth/segundo-factor.ts", "seccion": "pasoAlEntrar", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "entrar, entrarConGoogle", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "vueltaDeGoogle, auth/register", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "seccion": "PaginaEntrar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la decisión del paso del segundo factor ya existía exportada (SegundoFactor.pasoAlEntrar, la que usa entrar); la vuelta de Google la reutiliza tras la limpieza y los términos en vez de duplicarla, y auth/google.ts y segundo-factor.ts no se tocaron",
+      "firma": "api/google-y-contrasena-comparten-paso-al-entrar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -n \"pasoAlEntrar\" capabase_core/src/engine/capabase.ts", "extracto": "dos llamadas: entrar y entrarConGoogle" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/integracion-acceso-venta.test.ts", "extracto": "Tests  14 passed (14)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Next.js App Router: al borrar el fragmento de la barra con history.replaceState hay que conservar history.state (Next guarda ahí su árbol); se pasa window.history.state y solo pathname + search, y la lectura va en un efecto de una sola vez porque el fragmento no existe en el render del servidor",
+      "firma": "ui/replacestate-conserva-history-state",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run src/integracion/cierre2.test.tsx", "extracto": "Tests  6 passed (6)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
