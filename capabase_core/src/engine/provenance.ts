@@ -6,12 +6,11 @@
 import type { FieldDef, FieldValue, ReadingLevel } from "../types";
 import { cleanRut, isValidRut } from "../util/chile";
 import { normalizeText } from "../util/text";
+import { pageSpans } from "./values";
 
 /** Igualdad por tipo de dos valores canónicos: la misma de las validaciones cruzadas (RF-64), no una copia */
 export { sameValue } from "./cross-check";
 
-/** Marca de página que escribe el lector de PDF (`readers/index.ts`) */
-const MARCA_PAGINA = /\[P[áa]gina (\d+)\]/g;
 
 /** ¿La cita aparece en el texto, sin contar mayúsculas, tildes ni espacios repetidos? Sin cita o sin texto, no */
 export function quoteInText(text: string, quote: string | null | undefined): boolean {
@@ -23,13 +22,7 @@ export function quoteInText(text: string, quote: string | null | undefined): boo
 export function pageOf(text: string, quote: string | undefined): number | undefined {
   const q = quote ? normalizeText(quote) : "";
   if (!q) return undefined;
-  const marcas = [...text.matchAll(MARCA_PAGINA)];
-  for (let i = 0; i < marcas.length; i++) {
-    const desde = marcas[i].index! + marcas[i][0].length;
-    const hasta = i + 1 < marcas.length ? marcas[i + 1].index! : text.length;
-    if (normalizeText(text.slice(desde, hasta)).includes(q)) return Number(marcas[i][1]);
-  }
-  return undefined;
+  return pageSpans(text).find((s) => normalizeText(text.slice(s.from, s.to)).includes(q))?.page;
 }
 
 const NUMERO = /^-?\d+(\.\d+)?$/;

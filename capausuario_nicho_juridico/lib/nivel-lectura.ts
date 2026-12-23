@@ -2,6 +2,7 @@
  * Nivel, página y fragmento de cada dato en la revisión (RF-65). El nivel lo calcula el núcleo al leer; aquí solo se
  * muestra, se ordena y se ubica la cita en el texto. Funciones puras (sin DOM) para poder probarlas.
  */
+import { isImageName, pageSpans } from "@capabase/core/client";
 import type { FieldState, Job, ReadingLevel } from "@capabase/core/client";
 import type { StatusTone } from "./status";
 
@@ -50,12 +51,10 @@ function buscarCita(text: string, quote: string): [number, number] | null {
   return null;
 }
 
-/** Tramo `[desde, hasta)` de la página N según las marcas `[Página N]` del lector de PDF; sin esa marca, `null` */
+/** Tramo `[desde, hasta)` de la página N según las marcas del lector de PDF (`pageSpans` del núcleo); sin esa marca, `null` */
 function tramoDePagina(text: string, page: number): [number, number] | null {
-  const marcas = [...text.matchAll(/\[P[áa]gina (\d+)\]/g)];
-  const i = marcas.findIndex((m) => Number(m[1]) === page);
-  if (i < 0) return null;
-  return [marcas[i].index!, i + 1 < marcas.length ? marcas[i + 1].index! : text.length];
+  const s = pageSpans(text).find((x) => x.page === page);
+  return s ? [s.from, s.to] : null;
 }
 
 /** Rango de la cita en el texto: primero dentro de su página; si no está ahí (o no hay página), en todo el texto */
@@ -74,7 +73,5 @@ export function enlaceOriginal(url: string, nombre: string, page: number | undef
   return page && /\.pdf$/i.test(nombre) ? `${url}#page=${page}` : url;
 }
 
-/** ¿El archivo es una imagen? (los formatos de imagen que la app acepta) */
-export function esImagen(nombre: string): boolean {
-  return /\.(png|jpe?g|webp)$/i.test(nombre);
-}
+/** ¿El archivo es una imagen? (los formatos de imagen que la app acepta: la misma regla del núcleo) */
+export const esImagen = isImageName;

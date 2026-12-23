@@ -104,12 +104,15 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const [approveError, setApproveError] = useState<string | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
+  // Primero los datos de nivel más bajo (RF-65): así salen los grupos, sus datos y «Siguiente pendiente». El orden se fija
+  // al abrir la revisión: un dato corregido pierde su nivel, pero su fila no salta bajo el cursor
+  const [orden] = useState(() => ordenarPorNivel(fields, job).map((f) => f.key));
   const values = currentValues(job);
-  // Primero los datos de nivel más bajo (RF-65): así salen los grupos, sus datos y «Siguiente pendiente»
-  const activeFields = ordenarPorNivel(
-    fields.filter((f) => isFieldActive(f, values)),
-    job,
-  );
+  const posicion = (key: string) => {
+    const i = orden.indexOf(key);
+    return i < 0 ? orden.length : i;
+  };
+  const activeFields = fields.filter((f) => isFieldActive(f, values)).sort((a, b) => posicion(a.key) - posicion(b.key));
   const pendingKeys = activeFields.filter((f) => job.fields[f.key]?.requiresConfirmation && !job.fields[f.key]?.confirmed).map((f) => f.key);
   const errorIssues = job.issues.filter((i) => i.level === "error");
   const warningIssues = job.issues.filter((i) => i.level !== "error");

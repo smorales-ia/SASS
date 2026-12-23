@@ -131,3 +131,17 @@ export function isFieldActive(field: FieldDef, values: Record<string, FieldValue
   const eq = Array.isArray(field.showIf.equals) ? field.showIf.equals : [field.showIf.equals];
   return eq.includes(v ?? "");
 }
+
+/**
+ * Tramos de página del texto de un PDF según las marcas `[Página N]` que escribe el lector (`readers/index.ts`): cada
+ * tramo va desde su marca hasta la siguiente (o el final). Sin marcas, lista vacía. Puro: sirve en el navegador (RF-65).
+ */
+export function pageSpans(text: string): Array<{ page: number; from: number; to: number }> {
+  const marcas = [...text.matchAll(/\[P[áa]gina (\d+)\]/g)];
+  return marcas.map((m, i) => ({ page: Number(m[1]), from: m.index!, to: i + 1 < marcas.length ? marcas[i + 1].index! : text.length }));
+}
+
+/** ¿El nombre es de una imagen? (los formatos de imagen que la app acepta: png, jpg, jpeg y webp) */
+export function isImageName(name: string): boolean {
+  return /\.(png|jpe?g|webp)$/i.test(name);
+}

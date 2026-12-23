@@ -59,6 +59,8 @@ export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, 
 export { ACEPTAR_TERMINOS } from "./types";
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
 export { listFrom } from "./engine/values";
+/** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
+export { isImageName, pageSpans } from "./engine/values";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {

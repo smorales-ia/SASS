@@ -54,7 +54,7 @@ import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
 import { type LlmGateway, gatewayFromEnv, parseJsonLoose } from "../ai/gateway";
 import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
 import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
-import { extensionOf, isSupported, readDocument, revisarApertura } from "../readers";
+import { isSupported, readDocument, revisarApertura } from "../readers";
 import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
@@ -101,9 +101,9 @@ import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, s
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
-import { crossCheck, sameReadings } from "./cross-check";
+import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
-import { displayValue, isFieldActive, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
+import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 
 export interface CapabaseConfig {
@@ -1663,13 +1663,13 @@ export class Capabase {
   private provenance(f: FieldDef, st: FieldState, docs: SourceDoc[], files: StoredFile[]) {
     const doc = st.sourceFileId ? docs.find((d) => d.fileId === st.sourceFileId) : undefined;
     const file = st.sourceFileId ? files.find((x) => x.id === st.sourceFileId) : undefined;
-    const imagen = !doc && !!file && ["png", "jpg", "jpeg", "webp"].includes(extensionOf(file.name));
+    const imagen = !doc && !!file && isImageName(file.name);
     const page = doc ? pageOf(doc.text, st.quote) : imagen ? 1 : undefined;
     if (page !== undefined) st.page = page;
     const agreement = docs.every((d) => {
       if (d.fileId === st.sourceFileId) return true;
       const r = findField(f, [d]);
-      return !r?.value || r.confidence < 0.5 || sameReadValue(f, r.value, st.value!);
+      return !r?.value || r.confidence < CONFIANZA_MINIMA_DE_LECTURA || sameReadValue(f, r.value, st.value!);
     });
     st.level = readingLevel({ literal: !!doc && quoteInText(doc.text, st.quote), validFormat: validFormat(f, st.value), agreement });
   }
