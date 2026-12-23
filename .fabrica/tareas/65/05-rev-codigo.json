@@ -1,62 +1,41 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/lib/nivel-lectura.ts",
-      "linea": 55,
-      "detalle": "La pantalla reescribe la marca de página del núcleo (misma expresión que `MARCA_PAGINA` en capabase_core/src/engine/provenance.ts:14) y el recorte por tramos que ya hace `pageOf`. Si cambia la marca del lector, el núcleo y el visor divergen. Contra reglas-proyecto §Estructura (lo que el núcleo define se importa del SDK) y FA-05.",
-      "sugerencia": "En provenance.ts exportar `pageSpans(text): Array<{ page: number; from: number; to: number }>` y usarla en `pageOf`. Reexportarla en capabase_core/src/client.ts (`export { pageSpans } from \"./engine/provenance\";`) y en `tramoDePagina` usar `pageSpans(text).find((s) => s.page === page)`. client.ts no está en §4 de la spec: anotarlo en 03-construccion.md como archivo agregado por la skill (FA-128)."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1666,
-      "detalle": "La lista de extensiones de imagen queda escrita dos veces más en este cambio: `[\"png\",\"jpg\",\"jpeg\",\"webp\"]` aquí y `/\\.(png|jpe?g|webp)$/i` en capausuario_nicho_juridico/lib/nivel-lectura.ts:79 (además del `switch` de readers/index.ts). Si se acepta otro formato, el núcleo y el visor pueden no coincidir (FA-05, FA-55).",
-      "sugerencia": "Exportar `isImageName(name: string)` desde provenance.ts, usarla en `provenance()` de capabase.ts, reexportarla en client.ts y dejar en la lib `export const esImagen = isImageName;` (C12 sigue igual). No tocar readers/index.ts (la spec lo excluye)."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1672,
-      "detalle": "El umbral de lectura débil `0.5` es una segunda copia del de `readOne` (capabase_core/src/engine/cross-check.ts:76); el comentario dice «igual que en los cruces de RF-64» pero nada los ata. Además ningún test cubre este descarte, que se aparta de S4: quitar `r.confidence < 0.5` deja la suite igual según los casos de origen-confianza.test.ts.",
-      "sugerencia": "En cross-check.ts exportar una constante (p. ej. `CONFIANZA_MINIMA_DE_LECTURA = 0.5`), usarla en `readOne` e importarla en capabase.ts. El caso de prueba (otro documento con «Monto Subsidio Base: 500» no baja a medio `subsidio.total`) va en un commit `test(...)` de la etapa 2, no del constructor; si no se agrega, queda como pendiente."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 109,
-      "detalle": "El orden por nivel se recalcula en cada render con el `job` recién guardado. Al corregir un dato de nivel bajo pasa a `user`, `nivelDe` da undefined y la fila (y a veces su grupo entero) salta al final mientras la persona sigue editando la siguiente; la respuesta del guardado es asíncrona, así que el salto ocurre bajo el cursor.",
-      "sugerencia": "Fijar el orden con los niveles de la lectura con que se abrió la pantalla: en `Review`, `const [jobInicial] = useState(job);` y `ordenarPorNivel(fields.filter((f) => isFieldActive(f, values)), jobInicial)`. La insignia sigue saliendo del `state` actual; C10 y los Grep de C14 no cambian."
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/provenance.ts",
+      "linea": 4,
+      "detalle": "El encabezado dice «Puro: sirve en el servidor y en el navegador», pero la línea 12 reexporta `sameValue` desde cross-check, que trae ai/heuristic → util/misc → `node:crypto`. El módulo no se puede empaquetar en el navegador (por eso `pageSpans` e `isImageName` fueron a values.ts) y §4 de la spec lo pedía sin dependencias de Node. Hoy solo lo importa el servidor.",
+      "sugerencia": "Cambiar la línea 4 por «Sin IA ni E/S. Solo para el servidor: reexporta la igualdad de cross-check, que arrastra node:crypto; lo que use el navegador va en values.ts». De paso, quitar la línea en blanco doble antes de `quoteInText`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/provenance.ts",
-      "linea": 36,
-      "detalle": "`NUMERO` es copia de la expresión de `validate` (capabase_core/src/engine/data.ts:99), que S3 pide que sean la misma comprobación.",
-      "sugerencia": "Mover la expresión a engine/values.ts o util y usarla en ambos; data.ts no está en §4, así que puede quedar anotada para INT-1 junto a la deuda de `sameValue`."
+      "linea": 28,
+      "detalle": "Sigue de la vuelta 1: `NUMERO` copia la expresión de `validate` (data.ts).",
+      "sugerencia": "Para INT-1: mover la expresión a values.ts y usarla en ambos."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
       "linea": 1630,
-      "detalle": "El comentario dice que un escaneado no está entre los documentos con texto. Un PDF escaneado sí entra en `docs`: su texto son solo las marcas `[Página N]` (readers/index.ts:101), que no quedan vacías al recortar. La búsqueda por nombre solo hace falta para imágenes.",
-      "sugerencia": "Cambiar a «Un dato leído de una imagen no está entre los documentos con texto: su archivo se busca por nombre (RF-65)»."
+      "detalle": "Sigue de la vuelta 1: el comentario dice que un escaneado no está entre los documentos con texto, pero un PDF escaneado sí entra en `docs` con sus marcas de página.",
+      "sugerencia": "Quitar «(o de un escaneado)»."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/docs/CONTRATO-UI.md",
       "linea": 106,
-      "detalle": "«Un level bajo deja el dato activo con requiresConfirmation: true» no vale para un campo condicional que estaba inactivo al leer y se activa en la revisión: `reviewFields` (capabase.ts:1717-1725) no recalcula por nivel (S11), así que se ve «Nivel bajo» sin quedar pendiente.",
-      "sugerencia": "Precisar «al leer, un dato activo con level bajo queda con requiresConfirmation: true» y anotar el caso del campo que se activa después como pendiente para el responsable (RF-65 · P2)."
+      "detalle": "Sigue de la vuelta 1: la confirmación por nivel se decide al leer; un campo condicional que se activa en la revisión no la recalcula (S11).",
+      "sugerencia": "Escribir «Al leer, un dato activo con level «bajo» queda con requiresConfirmation: true»."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
       "linea": 129,
-      "detalle": "La imagen no tiene estado de error: si la ruta falla o los bytes no calzan con la extensión (se sirve como descarga), queda el icono roto sin explicación. Queda «Abrir original» como salida.",
-      "sugerencia": "Con `onError` marcar el archivo como fallido y mostrar el mensaje que ya usa el visor: «No pudimos mostrar el texto de este archivo» no aplica a una imagen, así que usar «No hay texto legible en este archivo. Ábrelo en el original.»."
+      "detalle": "Sigue de la vuelta 1: la imagen no tiene estado de error; si la ruta falla queda el icono roto sin explicación («Abrir original» sigue disponible).",
+      "sugerencia": "Con `onError`, marcar el archivo como fallido y mostrar «No hay texto legible en este archivo. Ábrelo en el original.»."
     }
   ]
 }
