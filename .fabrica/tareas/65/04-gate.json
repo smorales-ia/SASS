@@ -1,15 +1,14 @@
 {
   "ok": true,
-  "sha": "1e5d56a622bbeef01760a49db79b1988c41b5f98",
+  "sha": "b98832679ab7d4c06dd2cae05a90bb7654f36ef5",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "No hizo falta: node_modules presente y sin cambios en package.json ni pnpm-lock.yaml desde 8c612459 (ya instalado en la vuelta 2)." },
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: 4 proyectos, tsc --noEmit sin errores." },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores. 2 avisos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (_d, _d2 sin uso): deuda conocida, no cuentan." },
-    { "nombre": "test", "ok": true, "resumen": "1479/1479 ok: capabase_core 1079/1079 (90 archivos), capa_estructura_sass 289/289 (53), capausuario_nicho_generico 14/14 (6), capausuario_nicho_juridico 97/97 (26). TZ=UTC." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped (de 1049)." },
-    { "nombre": "brain:check", "ok": true, "resumen": "exit 0, 0 errores. Avisos de tamaño en .claude/agents/*.md y .claude/hooks/CLAUDE.md (61-62 líneas, máx 60): no cuentan." },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados · 0 errores · 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "next build de generico y juridico, Done, sin errores (sin variables de gate.entorno para este paso)." }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0; tsc --noEmit sin errores en los nichos generico y juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; 0 errores, 2 avisos (deuda conocida, no cuentan): juridico _d y _d2 sin usar, lint:292-293" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · exit 0: capabase_core 90 archivos/1079 pruebas, capa_estructura_sass 53/289, generico 6/14, juridico 26/97; todo en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "exit 0: node --test 1049 pruebas, 1022 pasan, 0 fallan, 27 omitidas (skipped)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0: 126 archivos, 0 errores (ERRORES 0); avisos de tamaño en .claude/agents (redactor-spec 62 líneas; revisor-seguridad, -ui, -ux 61; máximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0: spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0: pnpm -r build termina en Done en los nichos (juridico: Middleware, rutas estáticas y dinámicas)" }
   ],
-  "fecha": "2026-12-23T22:11:44Z"
+  "fecha": "2026-12-23T22:37:00Z"
 }
