@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T23:40:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 ([rev-codigo] y [probador-rojo])", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Pendientes y Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Vuelta 2 · C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha y pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "hallazgos baja y nota de plataforma-datos", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "diff 756181b..HEAD, :189-218", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente partido en dos (código para el constructor y caso nuevo para el probador-rojo con aserciones literales) cerró el bloque 8 en una vuelta, con los cuatro revisores en aprobado",
+      "sintoma": "Vuelta 2 del bloque 8: el diff de código fue un solo archivo (suscripciones.ts +21/-5) y el test C16 (+31); gate verde con sha = commit de código 890bc98 y sin cambios de código posteriores; solo hallazgos baja",
+      "causa_raiz": "El hueco de la vuelta 1 era un camino que la spec no nombraba (pago manual tras la cancelación de la pasarela); el pendiente pidió el caso rojo primero, con el escenario Dado/Cuando/Entonces completo, y el cambio acotado a la rama sin `pagado`",
+      "solucion": "Decisión listo: C16 visible en el diff de cobro-cancelada-en-proveedor.test.ts:382-410, cambio en suscripciones.ts:192-203, C12 grep = 1, sin medias abiertas; la media de UX de la vuelta 1 sigue descartada por alcance",
+      "prevencion": "Cuando el aprobador detecta un camino que la spec no cubre, el pendiente lleva un [probador-rojo] con el escenario literal y el [origen] del código con la línea exacta y las pruebas que no deben cambiar",
+      "firma": "factory/pendiente-par-codigo-y-rojo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 193 },
+        { "ruta": "capabase_core/test/cobro-cancelada-en-proveedor.test.ts", "linea": 383 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El pago manual limpia dos marcas de la suscripción (S6 extendido en la vuelta 2), pero eso quedó solo en 03-construccion.md §Desvíos y no en la spec RF-23",
+      "sintoma": "rev-seguridad lo anota en `revisado`: la skill plataforma-datos pide que la spec diga qué transición limpia cada marca (`suscripcionExterna`, `suscripcionExternaCancelada`)",
+      "causa_raiz": "El pendiente del aprobador extendió S6 durante la construcción; la spec del bloque no se reescribe entre vueltas",
+      "solucion": "Queda para INT-1 o el auditor: que la spec de integración cite S6 extendido al pago manual",
+      "prevencion": "Un pendiente que amplía una regla de la spec (S-n) pide que el constructor lo anote en Desvíos y que INT-1 lo recoja",
+      "firma": "spec/marca-limpiada-fuera-de-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "linea": 40 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

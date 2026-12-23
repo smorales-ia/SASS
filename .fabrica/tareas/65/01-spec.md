@@ -1,637 +1,549 @@
-# Spec · bloque 8/9 · cobro: detalles de la tanda 1 (tarea 65)
+# Spec · bloque 9/9 · integración (tarea 65)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-21 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «INT-1 · C1». -->
 
-- **Bloque:** 8/9 · **RF:** RF-21, RF-23 · **Base:** no
+- **Bloque:** 9/9 · **RF:** INT-1 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-21.md -->
-# Spec · tarea 65 · RF-21 · Mercado Pago: contratar un plan manual también anula lo que quedó vivo en Mercado Pago (bloque 8)
+<!-- 01-spec-INT-1.md -->
+# Spec · tarea 65 · INT-1 · Integración de la tanda «cierre 3 · escritura con matrices por mutuaria» (bloque 9)
 
 Estado: LISTA
 
-- **Interfaz:** APP (núcleo `capabase_core`, solo backend) · **Tipo:** fix · **Scope:** fabrica-saas-documental · **Issue:** #65
-- **Tanda:** bloque 8 «cobro: detalles de la tanda 1» (RF-21, RF-23), no base. Esta spec cubre la parte de RF-21: los
-  puntos (a) y (c) del pedido (`issue.md:17`). Los puntos (b) y (d), y la Respuesta RF-23 · P1 (`issue.md:30`), son de
-  RF-23 (§3 NO). Se compone con `01-spec-RF-23.md` en el `01-spec.md` del bloque.
-- **Reescrita con las Respuestas del issue** (`issue.md` §Respuestas, DF-047): RF-21 · P1 (`issue.md:29`) confirma S1 de
-  la versión anterior (C4); RF-23 · P1 (`issue.md:30`) pide coordinar el cambio en `contratar.ts` (C7, §6).
+- **Interfaz:** APP (núcleo `capabase_core`, paquete `@capabase/estructura` y nicho jurídico) · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #65 (tanda, `· solo INT-1`, bloque 9 de 9)
+- **Rehecha con las Respuestas del issue** (`issue.md` §Respuestas, DF-047) y con las specs de los bloques 1–8 ya rehechas
+  con ellas. Reemplaza entera a la versión de la fase «solo specs». Los criterios conservan su número (las hermanas los
+  citan: RF-58 cita C11 y C18; RF-61, C19; RF-62, C4, C7, C8, C10 y C13; RF-63, C1); se agrega C20.
 
 ## 1. Objetivo
-Hoy, si un admin tiene un enlace de pago de Mercado Pago sin pagar y después contrata un plan de cobro manual (plan sin
-precio), ese enlace queda vivo: si alguien lo paga, se activa el plan del enlace. Con este cambio, contratar un plan
-manual también anula en Mercado Pago lo que hoy se anula al contratar un plan con precio, incluida la suscripción pagada
-desde `suspendida (impago)`. Si la anulación falla, se responde el mismo 502 de hoy y no se contrata nada.
+Probar juntos, sobre un mismo motor y con el pack jurídico real, los caminos que los bloques 1 a 8 construyen por
+separado: una operación creada desde la ODE con proyecto y unidad del mantenedor, leída con origen y nivel por dato,
+cruzada entre documentos (también los del segundo comprador), revisada con segundo comprador y tipo de cédula, generada
+desde la matriz vigente de su mutuaria en una carpeta propia, encontrada en la lista y archivada; la matriz que se sube
+con las etiquetas nuevas sin faltantes falsos; y el cobro que, con la suscripción cancelada en la pasarela, responde lo
+mismo al reanudar y al contratar. Une además lo que ningún bloque une (§3 SÍ). Lo notan los abogados (editor y admin) del
+nicho jurídico y el admin que paga.
 
 ## 2. Contexto (fuentes)
-- Spec §1.6 (leída por el mapa, líneas 77-82; sin ⚠ en RF-18, RF-20, RF-21 ni RF-23):
-  - **RF-21** (línea 80): adaptador `mercadopago`, `POST account/subscribe`, «una sola tabla del adaptador».
-  - **RF-20** (línea 79): con proveedor manual, `subscribe` responde `{ tipo: "instrucciones", texto }` y avisa a los
-    operadores.
-  - **RF-18** (línea 77) y RN-07: un plan sin precio usa siempre `manual`; `CAPABASE_COBRO` elige el proveedor.
-  - Ninguna dice que contratar anule algo: eso viene del pedido y de las respuestas (§8).
-- Pedido (issue #65, cuerpo literal, `issue.md:17`, «Cobro (pendientes del PR #69, solo esto de RF-21 y RF-23)»):
-  - (a) «al contratar un plan de cobro manual se anula también el intento de Mercado Pago sin pagar, para que su enlace
-    no quede vivo»;
-  - (c) «si falla anular un intento sin pagar, queda el 502 actual».
-  - Notas (`issue.md:16`): «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec».
-- Respuestas (`issue.md` §Respuestas):
-  - **RF-21 · P1** (`issue.md:29`): «sí, se anula también la suscripción pagada de Mercado Pago, como en S1» → C4.
-  - **RF-23 · P1** (`issue.md:30`): en `pago_pendiente` con la suscripción ya cancelada en la pasarela se permite
-    contratar de inmediato; en `activa` sigue la espera hasta `periodoFin` con un 409 que dice desde qué fecha. «RF-21 y
-    RF-23 coordinan el cambio en contratar.ts.» → el cambio de la guarda (`contratar.ts:45`) es de RF-23 (§3 NO); aquí,
-    qué se anula cuando esa guarda deja pasar `pago_pendiente` (C7).
-- Lo que dejó la tanda 1 (#63, ya en `dev`):
-  - `.fabrica/tareas/63/01-spec-RF-21.md` §7 P1 (¿se anula el intento si el plan va por `manual`?): el punto (a) contesta
-    «sí». §7 P2 (¿el fallo al anular da el mismo 502?): el punto (c) contesta «sí».
-  - Respuesta RF-21 · P1 de #63 (`.fabrica/tareas/63/issue.md:44`): al volver a contratar desde `suspendida (impago)` se
-    anula también la suscripción pagada antes de crear la nueva; si falla, 502 con el mensaje de proveedor que ya existe.
-- Otras fuentes: RO-99 (`docs/brain/reglas/tests.md`: la prueba vieja que cambia se lista); RO-86 (datos inventados);
-  ADR-002 (el cambio va al núcleo); `factory.config.json` → `riesgo.reglas_proyecto` (`cobro/**` y `engine/**` alto).
-- Skills de proyecto:
-  - `reglas-proyecto`: las pruebas del núcleo van en `capabase_core/test/`. Eso **gana** sobre las pruebas co-ubicadas
-    de `spec-factory` (se reporta). Los mensajes son literales del núcleo: el 502 usa `PROVEEDOR_CAIDO`.
-  - `stack-app` §Sentry: un error de Mercado Pago dice solo el status, nunca el token.
-- Código medido el 23-12-2026 (FA-48). La premisa de (a) es cierta; (c) ya está construido:
-  - `capabase_core/src/cobro/contratar.ts:50-52`: `proveedor = deps.proveedorPara(plan)` y `anular =
-    proveedor.anular?.bind(proveedor)`. Con un plan sin precio el proveedor es `manual` (`cobro/proveedor.ts:88-90`), que
-    no tiene `anular` (`cobro/manual.ts`): no se anula nada.
-  - `contratar.ts:78-98` `anularAnteriores`: anula los intentos sin pagar del proveedor y, solo en `suspendida (impago)`,
-    la pagada; marca cada uno con `marcarAnulado`; si uno falla, `console.error` y `HttpError(502, PROVEEDOR_CAIDO)`
-    (`:93-94`). Va antes de `iniciar` (`:53`), `fijarPlanProximo` (`:59`) y el aviso `operador_pago_manual` (`:63`).
-    La pagada nunca entra como intento (`:87`, `i.suscripcionExterna !== pagada`).
-  - `contratar.ts:45`: 409 «Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar plan.» con `activa` o
-    `pago_pendiente`: es la guarda que cambia RF-23 (Respuesta RF-23 · P1).
-  - `DepsContratar` (`contratar.ts:28-33`) solo recibe `proveedorPara`; único llamador: `engine/capabase.ts:762`. El
-    proveedor elegido está en `this.cobro.proveedor` (`capabase.ts:269`).
-  - `PROVEEDOR_CAIDO` = «No pudimos consultar al proveedor de cobro. Vuelve a intentar en unos minutos.»
-    (`cobro/morosidad.ts:50`; la prueba lo fija como `CAIDO`, `cobro-mercadopago.test.ts:273`).
-  - Pruebas que fijan lo de hoy:
-    - `capabase_core/test/cobro-mercadopago.test.ts:969` «#63 RF-21 · C14 · sin anular ni anotar si una comprobación
-      falla o el plan va a mano», caso (c): plan `empresa` con el intento `pre-A` vivo, espera que `fetch` no se llame.
-      **Cambia** (C8, RO-99).
-    - `:367` «C5 · un plan sin precio no va a Mercado Pago» (sin intentos) e `integracion-cobro.test.ts:687` «C9» (sin
-      intentos): siguen iguales, porque sin nada que anular no hay llamadas.
-    - `:895` «#63 RF-21 · C10» y `:922` «#63 RF-21 · C11» (el 502 de hoy con plan con precio): siguen iguales.
-  - Ayudantes de prueba que ya existen en `cobro-mercadopago.test.ts`: `mundo`, `fijarSub`, `intento`, `simular`, `preEn`,
-    `putOk`, `urlPre`, `hechas`, `POST_PRE`, `subscribe`, `subDe`, `silenciar`, `CAIDO`, `IMPAGO`, `TOKEN` (líneas
-    211-276), `esperaReal`, `IP` y `entrarComoOperador` (usados en «C6 · una cuenta con plan contratado no contrata otra
-    vez», `:376-397`).
-- Specs hermanas:
-  - `01-spec-RF-23.md` (mismo bloque 8), versión leída antes de las Respuestas: toma (b) y (d) en su SÍ y deja (a) y (c)
-    a esta («→ #65 RF-21», línea 74). Su P1 es la que contesta `issue.md:30`; al rehacerse con esa respuesta, el cambio de
-    `contratar.ts:45` pasa a su alcance (§3 NO, §6).
-  - Grep `→ #65` en `.fabrica/tareas/`: solo el reparto (a)/(c) ↔ (b)/(d) entre RF-21 y RF-23; nada más deja algo a esta.
+- **Specs de la tanda** (todas `Estado: LISTA`, rehechas con las Respuestas y leídas completas el 23-dic-2026):
+  `01-spec-RF-58.md` y `01-spec-RF-61.md` (bloque 1), `01-spec-RF-59.md` y `01-spec-RF-60.md` (bloque 2),
+  `01-spec-RF-63.md` (3), `01-spec-RF-64.md` (4), `01-spec-RF-65.md` (5), `01-spec-RF-62.md` (6), `01-spec-RF-66.md` (7),
+  `01-spec-RF-21.md` y `01-spec-RF-23.md` (8). Cada criterio de abajo cita los que une («RF-xx · Cn»).
+- **Spec §1.13** (por el mapa: línea 178, 20 líneas; el ⚠ de RF-58 «retirada» es un falso positivo, ver
+  `01-spec-RF-58.md` §2): RN-10, RN-11, RN-12 y RF-58 a RF-66. **Spec §1.6** (línea 73): RF-21 y RF-23. **Spec §1.4**
+  RF-13 (línea 62): «toda mutación de trabajos, mantenedores, plantillas y equipo … responde 402» (C5).
+- **Pedido:** `issue.md:16` (Notas: supuesto más simple escrito en la spec; solo `muestras/` y datos ficticios; lo
+  genérico en el núcleo; el nicho genérico sigue igual; los datos guardados abren sin migración; 375 px) y `issue.md:17`
+  (cobro (a)–(d)). Sin adjuntos.
+- **Respuestas** (`issue.md:19-31`), cada una con dónde manda aquí:
+  - **INT-1 · P1** (`issue.md:31`): «Una etiqueta derivada da por presente el campo del que sale y no aparece como
+    faltante» → S4, C11 y C20 (reemplaza la S4 anterior, que dejaba `comprador.tipoCedula` como faltante).
+  - **RF-64 · P2** (`issue.md:24`): se comparan RUT, nombre y estado civil del segundo comprador; lo que las reglas fijas no
+    distinguen no se avisa → C9 (antes estaba en el NO).
+  - **RF-23 · P1** (`issue.md:30`): en `pago_pendiente` con la suscripción cancelada en la pasarela se contrata de
+    inmediato; en `activa` se espera hasta `periodoFin` con un 409 que dice la fecha → C6 (b) y (c) (antes estaba en el NO).
+  - **RF-21 · P1** (`issue.md:29`): al contratar un plan manual desde `suspendida (impago)` se anula también la pagada →
+    C6 (a).
+  - **RF-65 · P2** (`issue.md:26`): un dato de nivel bajo exige confirmación aunque su `confidence` sea 0.7 o más → C7 (4).
+  - **RF-66 · P1** (`issue.md:27`): solo el lector local antes de crear la operación → C7 (1), C12 y C13 usan
+    `proposeFromFile`, que no llama al `gateway`.
+  - **RF-61 · P1** (`issue.md:22`): bancos alzantes y apoderados solo se mantienen → §3 NO.
+  - RF-58 · P1/P2, RF-64 · P1, RF-65 · P1 y RF-66 · P2 fijan textos que esta spec usa tal cual (C4, C9, C13); no cambian
+    nada más aquí.
+- **Lo que las hermanas dejan a esta** (Grep `INT-1` y `→ #65` en `01-spec-RF-*.md`, 23-dic-2026):
+  - `01-spec-RF-60.md` §3 NO (líneas 74-76): «la regla de "faltan" que da por presente el campo de origen de una etiqueta
+    derivada (→ #65 RF-58, bloque 1, e INT-1, bloque 9 …)»; §6 deja la tabla de etiquetas y su campo de origen.
+  - `01-spec-RF-58.md` §3 NO (líneas 75-77): no declara en `derivedTags` las `*.cedulaTexto` ni las `comprador2.*`; §6
+    «Para el bloque 2 y la integración (INT-1)» pide sumarlas a `derivedTags` de `escritura`.
+  - `01-spec-RF-59.md` §6 (líneas 256-259): «una etiqueta derivada que arma este bloque … da por presente el campo del que
+    sale; cómo calza lo prueba INT-1».
+  - Ninguna de las tres tiene en su SÍ el registro de esas etiquetas en `derivedTags`: entra al SÍ de esta (C20, fila de
+    `lib/pack.ts` en §4). No es «alcance sin dueño»: RF-60 lo deja con nombre a INT-1 y la Respuesta INT-1 · P1 lo pide.
+  - `01-spec-RF-21.md` y `01-spec-RF-23.md` se reparten (a)/(c) y (b)/(d) de `issue.md:17` y la guarda de `contratar.ts`
+    (RF-23 · P1); nada queda sin dueño.
+  - `01-spec-RF-64.md` ya trae la fila de `solo-lectura.test.ts` y el 402 de su ruta (C27, S9) y `01-spec-RF-59.md` la
+    cédula del segundo comprador en la plantilla (§3 SÍ, C15): las filas condicionales que la versión anterior ponía aquí
+    para eso salen de §4.
+- **Código medido (FA-48), 23-dic-2026.** Ningún bloque construido (fase de specs):
+  - `capabase_core/test/solo-lectura.test.ts:217` fija `toHaveLength(24)` y arma la lista desde `RUTAS`
+    (mutaciones con sesión de `jobs`, `catalogs`, `templates` y `team`). Suman RF-58 · C8 (2), RF-63 · C11 (1), RF-64 · C27
+    (1) y RF-66 · C7 (1): la cuenta final es 29. `PATCH jobs/:id` (archivar, RF-62) ya existe (`rutas.ts:109`).
+  - `capabase_core/src/engine/capabase.ts`: acciones de la bitácora del trabajo «creado», «archivos agregados», «proceso
+    iniciado», «datos leídos», «revisión», «aprobado» y «generado».
+  - `capausuario_nicho_juridico/tests/flujo-escritura.test.ts:58-67`: las correcciones de la revisión de muestra; `:69-72`
+    confirma todo lo pendiente.
+  - `capausuario_nicho_juridico/lib/pack.ts:28,31`: `comprador.rut` (alias «RUT») y `comprador.estadoCivil` (alias
+    «Estado Civil»); `:378`: tipo `certificado` con keywords «certificado», «matrimonio», «nacimiento».
+  - `capausuario_nicho_juridico/scripts/generar-muestras.mjs:26-28`: todas las muestras salen de un solo `MUESTRA`
+    (comprador «CAMILA ANDREA ROJAS MUÑOZ», RUT 15.678.234-3): son coherentes entre sí.
+  - `capabase_core/test/cobro-mercadopago.test.ts`: reloj fijo `T` = `2026-12-05T15:00:00.000Z` (`:68`, `:278-281`), base
+    simulada «MP» = `https://mp.ejemplo.test` (`:70`) y los ayudantes `mundo`, `fijarSub`, `intento`, `preEn`, `putOk`,
+    `subDe`, `subscribe` (`:211-276`).
+  - `capausuario_nicho_juridico/middleware.ts`: todo lo que no es público pide sesión.
+  - El nicho no tiene entorno DOM (`package.json` sin `jsdom`); sí `docx`, `exceljs` y `pdfkit`. Arneses de referencia:
+    `capausuario_nicho_juridico/tests/flujo-escritura.test.ts` y `capausuario_nicho_juridico/cierre2-integracion.test.ts`.
+- **Skills:** `reglas-proyecto` (pruebas del núcleo en `capabase_core/test/`; mensajes canónicos; `src/engine/**` y
+  `src/api/**` riesgo alto) · `stack-app` (375 px, primitivas y tema) · `plataforma-datos` y `plataforma-automatizacion`
+  vacías: el rastro de cada paso es `job.audit` (S2).
+- ADR-002 · ADR-009 · ADR-010 · ADR-045 · RO-86 · RO-99 · RO-118.
 
 ## 3. Alcance
 **SÍ**
-- **Anular con la pasarela elegida, no con el proveedor del plan.** En `POST account/subscribe`, el paso que hoy anula
-  (`anularAnteriores`) usa el proveedor de cobro elegido (`app.cobro.proveedor`) si este tiene `anular`, aunque el plan
-  pedido se cobre con `manual`. Con Mercado Pago elegido y un plan sin precio se anulan:
-  - cada intento sin pagar de Mercado Pago, con la regla de hoy (`proveedor` igual al de la pasarela, sin `anulado`, sin
-    `pagado`, y que no es `Suscripcion.suscripcionExterna`) · **Pedido:** `issue.md:17` (a);
-  - con la cuenta `suspendida (impago)`, la suscripción pagada de Mercado Pago, con la regla de hoy · **Respuesta:**
-    `issue.md` §Respuestas RF-21 · P1.
-- El orden de hoy no cambia: después de todas las comprobaciones (rol, correo, plan, datos de facturación, 409 «plan ya
-  contratado», miembros) y antes de `iniciar`, `fijarPlanProximo` y el aviso `operador_pago_manual`.
-- Cada anulación cumplida queda con `anulado: true`, como hoy. Con plan manual no se anota un intento nuevo (`manual` no
-  da `idExterno`, como hoy).
-- **Si una anulación falla** (con plan manual o con precio): 502 `{"error": PROVEEDOR_CAIDO}`, `console.error` sin el
-  token, y no se contrata: sin `iniciar`, sin cambio de `planProximo`, sin aviso a los operadores. Es el 502 de hoy.
-  · **Pedido:** `issue.md:17` (c)
-- **Coordinación con RF-23** (Respuesta RF-23 · P1): cuando la guarda de RF-23 deja contratar en `pago_pendiente` con la
-  suscripción pagada ya cancelada en la pasarela, con un plan manual se anulan los intentos sin pagar de Mercado Pago y la
-  pagada no se vuelve a consultar ni cancelar (ya está cancelada; la regla de la pagada sigue siendo solo
-  `suspendida (impago)`, S3).
-- Con un proveedor elegido sin `anular` (`manual`), no se anula nada, como hoy (S1).
-- La prueba vieja «#63 RF-21 · C14» deja su caso (c) y su título deja de decir «o el plan va a mano» (RO-99).
+- Tres archivos de prueba de integración: uno nuevo del núcleo (pack de prueba sin términos de un rubro), un `describe`
+  nuevo en la prueba de Mercado Pago que ya usa el bloque 8, y uno nuevo del nicho jurídico con su pack real.
+- **Estados:** C1–C3, C6, C7, C9, C10, C12, C13. **Permisos:** C4, C5, C16. **Navegación:** C15. **Documentos:** C8, C11,
+  C14, C20. **Coherencia de la tanda:** C17–C19.
+- **Unir RF-58 con RF-59 y RF-60 (Respuesta INT-1 · P1):** la plantilla `escritura` declara en `derivedTags` las
+  etiquetas derivadas que agregan los bloques 2 (`*.cedulaTexto`, el régimen en `fiador.estadoCivilTexto` y los gemelos
+  `comprador2.*` de las derivadas del primer comprador), así al subir una matriz su campo de origen no sale en «faltan»
+  (C11, C20).
+- **Unir RF-58 con RF-60 en «sobran»:** las etiquetas `<campo rut>_palabras` que arma el núcleo no salen en `extraTags` al
+  subir una matriz (C11; fila condicional de `matrices.ts` en §4).
+- **Unir RF-64 · P2 con el pack real:** los certificados del segundo comprador se cruzan entre sí con la etiqueta de
+  RF-59 y se resuelven al elegir (C9).
+- **Unir RF-21 con RF-23 · P1 en el mismo motor de Mercado Pago:** reanudar y contratar responden lo mismo en cada estado
+  con la suscripción cancelada en la pasarela (C6).
 
 **NO**
-- (b) `POST account/resume` sobre una suscripción que Mercado Pago ya informó cancelada (409 sin llamar al proveedor) y
-  (d) confirmar que el pago de una suscripción ya cancelada deja `cancelarAlFinal` (→ #65 RF-23 · Spec §1.6 RF-23 ·
-  `issue.md:17` (b) y (d); en el SÍ de `01-spec-RF-23.md`).
-- La guarda de `contratar.ts:45`: dejar contratar en `pago_pendiente` con la pagada cancelada en la pasarela y el 409 de
-  `activa` con la fecha desde la que se puede contratar (→ #65 RF-23 · Spec §1.6 RF-23 · `issue.md:30`, Respuesta
-  RF-23 · P1). Esta spec no cambia esa línea ni su texto; solo fija qué se anula después (C7).
-- Cambiar qué se anula con un plan con precio, el adaptador de Mercado Pago (`cobro/mercadopago.ts`), `anular`,
-  `POR_CONFIRMAR_MP`, `PROVEEDOR_CAIDO`, `cobro/morosidad.ts`, `cobro/manual.ts`, `cobro/proveedor.ts`,
-  `cobro/aplicar.ts`, `cobro/cambios.ts`, `plataforma/suscripciones.ts`, `api/handler.ts`, `api/rutas.ts` o el SDK.
-- Anular intentos de un proveedor distinto del elegido (por ejemplo, intentos de Mercado Pago cuando `CAPABASE_COBRO` ya
-  no es `mercadopago`): no hay adaptador con qué anularlos (S1).
-- Cambiar la respuesta de `subscribe` (sigue siendo la de `iniciar`), el texto de las instrucciones, el aviso
-  `operador_pago_manual`, pantallas o textos.
-- Dependencias nuevas, una colección nueva o un candado contra dos `subscribe` simultáneos.
-- Las demás RF de la tanda (RF-58 a RF-66, bloques 1 a 7).
+- Rehacer un bloque o repetir sus criterios uno por uno: cada bloque los prueba en su archivo. Un criterio de aquí que
+  falla por un bloque se informa como de ese bloque (S6), salvo lo del SÍ de arriba.
+- Rutas, textos, colecciones o dependencias nuevas; cambios de `package.json`, lockfile, `middleware.ts` o `next.config.ts`.
+- Cambiar la regla genérica de «faltan» y «sobran» de `matrices.ts` (es de RF-58 · S4); aquí solo se declaran las
+  etiquetas del nicho y, si hiciera falta, se reconocen las `_palabras` de un campo `rut`.
+- Elegir bancos alzantes o apoderados en la operación (Respuesta RF-61 · P1, `issue.md:22`).
+- Leer con IA antes de crear la operación (Respuesta RF-66 · P1, `issue.md:27`).
+- Pruebas de pantalla con DOM en el nicho (sin `jsdom`; agregarlo es una dependencia nueva): las pantallas se miden por
+  su fuente (C15) y su lógica ya está en los `lib/*.test.ts` de cada bloque.
+- Matrices reales del cliente (RN-12; plan `capa_estructura_sass/06-plan-cierre-tandas.md` §5 C).
+- El nicho genérico, editar las specs de los bloques o la Spec (`docs/_md/`).
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/cobro/contratar.ts` | modificar | `DepsContratar` recibe el proveedor elegido; `anularAnteriores` anula con él aunque el plan vaya por `manual`; comentario de cabecera al día (la línea 45 es de RF-23) |
-| `capabase_core/src/engine/capabase.ts` | modificar | solo la llamada de `subscribe` (línea 762): pasa `this.cobro.proveedor` a `contratar` |
-| `capabase_core/test/cobro-mercadopago.test.ts` | modificar | describe nuevo «#65 RF-21 · …» con C1–C7; la prueba vieja «#63 RF-21 · C14» sin su caso (c) (C8) |
+| `capabase_core/test/integracion-escritura.test.ts` | crear | C1–C5 |
+| `capabase_core/test/cobro-mercadopago.test.ts` | modificar | `describe` «#65 INT-1» con C6 (usa los ayudantes de las líneas 211-276) |
+| `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` | crear | C7–C16 y C20 |
+| `capausuario_nicho_juridico/lib/pack.ts` | modificar | `derivedTags` de `escritura` suma las derivadas de RF-59 y RF-60 (C11, C20); si el bloque 2 ya las dejó, no cambia |
+| `capabase_core/src/plantillas/matrices.ts` | modificar | solo si `{<campo rut>_palabras}` sale en `extraTags` al subir una matriz (C11; RF-58 S4 con RF-60 §6) |
 
-Las pruebas del núcleo van en `capabase_core/test/` (skill `reglas-proyecto`), no co-ubicadas: gana la skill y se
-reporta. `engine/capabase.ts` también lo cambian RF-58 y RF-61 (bloque 1): aquí solo la línea de `subscribe`.
-`contratar.ts` también lo cambia RF-23 (mismo bloque 8, Respuesta RF-23 · P1): aquí `DepsContratar`, las líneas 50-52 y
-`anularAnteriores`; allá la línea 45.
-
-## 5. Criterios de aceptación
-**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 65`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
-`brain:check` sin errores · CE4 no aplica (no toca plantillas).
-
-**Del cambio.** Con los ayudantes de `capabase_core/test/cobro-mercadopago.test.ts` (§2) y valores inventados (RO-86):
-- **Motor MP y A:** `mundo()` es el motor con Mercado Pago elegido (`CAPABASE_COBRO=mercadopago`). La empresa A
-  «Empresa Prueba» tiene a Ana como admin con correo confirmado y perfil de facturación, y su suscripción en `prueba` con
-  `planId: "inicial"`. Planes: `inicial` (19900), `profesional` (29900) y `empresa` (sin precio, va por `manual`).
-- **Intento X de P** = `intento(X, P)`: `{ suscripcionExterna: X, planId: P, monto: <precio de P>, proveedor:
-  "mercadopago", creado: "2026-12-01T12:00:00.000Z" }`, escrito con `fijarSub` antes de medir.
-- **Respuestas simuladas** (`simular`, base `https://mp.ejemplo.test` = «MP»; lo que no está en sus rutas responde
-  404): «X pendiente» / «X autorizada» / «X cancelada» = `preEn(X, "pending" | "authorized" | "cancelled", A)`;
-  «PUT X ok» = `putOk(X)`.
-- **Nombres de prueba:** cada uno empieza con «#65 RF-21 · Cn ·», para no chocar con los de #22 ni los de #63.
-
-- **C1** · Dado el Motor MP con A en `prueba`, el intento `pre-A` de `inicial` sin anular, «pre-A pendiente» y «PUT pre-A
-  ok» · Cuando Ana hace `POST /api/account/subscribe { "planId": "empresa" }` · Entonces:
-  - responde 200 con `tipo: "instrucciones"`;
-  - las llamadas a `fetch` son exactamente, en este orden, `GET MP/preapproval/pre-A` y `PUT MP/preapproval/pre-A` con
-    cuerpo `{ "status": "canceled" }`; no hay ningún `POST MP/preapproval`;
-  - `intentos` tiene exactamente un elemento: `pre-A` con `anulado: true`;
-  - la suscripción queda con `planProximo: "empresa"`.
-
-  · **Pedido:** `issue.md:17` (a)
-  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 RF-21 · C1 · contratar un plan manual anula el intento sin pagar»
-- **C2** · Dado C1, pero con «pre-A cancelada» (sin ruta `PUT`) · Cuando Ana hace el mismo `subscribe` · Entonces
-  responde 200 con `tipo: "instrucciones"`, la única llamada a `fetch` es `GET MP/preapproval/pre-A` y `pre-A` queda con
-  `anulado: true`
-  · **Pedido:** `issue.md:17` (a)
-  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 RF-21 · C2 · plan manual con el intento ya cancelado se marca sin PUT»
-- **C3** · Dado el Motor MP con A en `prueba` y estos intentos: `pre-A` de `inicial` (sin pagar), `pre-Z` de `inicial`
-  con `anulado: true`, `pre-O` de `inicial` con `pagado: true`, y `{ suscripcionExterna: "ens-1", planId: "inicial",
-  monto: "19900", proveedor: "ensayo", creado: "2026-12-01T12:00:00.000Z" }`; con «pre-A pendiente» y «PUT pre-A ok» ·
-  Cuando Ana hace `POST /api/account/subscribe { "planId": "empresa" }` · Entonces:
-  - responde 200;
-  - las llamadas a `fetch` son exactamente `GET MP/preapproval/pre-A` y `PUT MP/preapproval/pre-A`;
-  - en `intentos`, solo `pre-A` cambia (queda con `anulado: true`); `pre-Z`, `pre-O` y `ens-1` son iguales (`toEqual`) a
-    los de antes, y no hay un quinto elemento.
-
-  · **Pedido:** `issue.md:17` (a)
-  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 RF-21 · C3 · plan manual anula solo lo sin pagar de la pasarela elegida»
-- **C4** · Dado el Motor MP con A en `suspendida` con `IMPAGO` (`suspendidaPor: "impago"`, `proveedor: "mercadopago"`,
-  `suscripcionExterna: "pre-P"`) y sin `intentos`, con «pre-P autorizada» y «PUT pre-P ok» · Cuando Ana hace
-  `POST /api/account/subscribe { "planId": "empresa" }` · Entonces:
-  - responde 200 con `tipo: "instrucciones"`;
-  - las llamadas a `fetch` son exactamente, en este orden, `GET MP/preapproval/pre-P` y `PUT MP/preapproval/pre-P` con
-    `{ "status": "canceled" }`;
-  - la suscripción sigue `suspendida`, con `suspendidaPor: "impago"`, `suscripcionExterna: "pre-P"` y
-    `planProximo: "empresa"`, y `(intentos ?? [])` es `[]`.
-
-  · **Respuesta:** `issue.md` §Respuestas RF-21 · P1
-  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 RF-21 · C4 · desde impago, un plan manual anula también la pagada»
-- **C5** · Dado el Motor MP con A en `prueba`, el intento `pre-A` de `inicial`, «pre-A pendiente», `silenciar()` activo
-  y una operadora activa (`entrarComoOperador(w.app, w.h, { email: "olga@prueba.test", nombre: "Olga Operadora", ip: IP
-  })`, después `esperaReal(60)` y `w.enviar.mockClear()`, como en «C6 · una cuenta con plan contratado no contrata otra
-  vez»), en dos casos: `PUT MP/preapproval/pre-A` responde 500, y ese `PUT` lanza `new DOMException("corte",
-  "TimeoutError")` (como «#63 RF-21 · C10»). Hay una copia (`structuredClone`) de la suscripción de A tomada antes ·
-  Cuando Ana hace `POST /api/account/subscribe { "planId": "empresa" }` · Entonces, en los dos casos:
-  - responde 502 con cuerpo igual (`toEqual`) a
-    `{ "error": "No pudimos consultar al proveedor de cobro. Vuelve a intentar en unos minutos." }`;
-  - la suscripción de A es igual (`toEqual`) a la copia (sin `planProximo` nuevo, `pre-A` sin `anulado`);
-  - `console.error` se llamó y ninguno de sus argumentos (`inspect(..., { depth: 10 })`) contiene `token-falso-de-prueba`;
-  - tras `esperaReal(60)`, `w.enviar` (correo simulado) no se llamó: no hubo aviso `operador_pago_manual`.
-
-  · **Pedido:** `issue.md:17` (c)
-  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 RF-21 · C5 · si falla anular con plan manual, 502 y no se contrata»
-- **C6** · Dado `mundo({ env: { CAPABASE_COBRO: "" } })` (cobro manual elegido) con A en `prueba` y el intento `pre-A` de
-  `inicial` sin anular, y `simular({})` · Cuando Ana hace `POST /api/account/subscribe`, una vez con
-  `{ "planId": "empresa" }` y otra (en un mundo nuevo igual) con `{ "planId": "profesional" }` · Entonces en los dos:
-  - responde 200 con `tipo: "instrucciones"`;
-  - `fetch` no recibió ninguna llamada;
-  - `intentos` es igual (`toEqual`) a `[intento("pre-A", "inicial")]`.
-
-  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 RF-21 · C6 · sin pasarela elegida no se anula nada»
-- **C7** · Dado el Motor MP con A en `pago_pendiente` (`mundo({ estado: "pago_pendiente" })`) y, con `fijarSub`,
-  `morosaDesde: "2026-12-03T12:00:00.000Z"`, `proveedor: "mercadopago"`, `suscripcionExterna: "pre-P"`,
-  `suscripcionExternaCancelada: "pre-P"` e `intentos: [intento("pre-P", "inicial", { pagado: true }), intento("pre-A",
-  "inicial")]`; con «pre-A pendiente» y «PUT pre-A ok» (sin rutas para `pre-P`) · Cuando Ana hace
-  `POST /api/account/subscribe { "planId": "empresa" }` · Entonces:
-  - responde 200 con `tipo: "instrucciones"` (la guarda de RF-23 deja pasar este caso);
-  - las llamadas a `fetch` son exactamente, en este orden, `GET MP/preapproval/pre-A` y `PUT MP/preapproval/pre-A`;
-    ninguna URL contiene `pre-P`;
-  - en `intentos`, `pre-A` queda con `anulado: true` y el de `pre-P` es igual (`toEqual`) al de antes (sin `anulado`);
-  - la suscripción sigue con `suscripcionExterna: "pre-P"` y `suscripcionExternaCancelada: "pre-P"`, y queda con
-    `planProximo: "empresa"`.
-
-  · **Respuesta:** `issue.md` §Respuestas RF-23 · P1 (coordinación en `contratar.ts`)
-  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 RF-21 · C7 · en pago_pendiente con la pagada cancelada, un plan manual anula solo el intento sin pagar»
-- **C8** · Dado el bloque construido · Cuando se corren desde la raíz:
-  - `grep -c "o el plan va a mano" capabase_core/test/cobro-mercadopago.test.ts`;
-  - `grep -c '#63 RF-21 · C14 · sin anular ni anotar si una comprobación falla' capabase_core/test/cobro-mercadopago.test.ts`;
-  - `grep -c '#63 RF-21 · C1[01] ·' capabase_core/test/cobro-mercadopago.test.ts`;
-  - `grep -c '#65 RF-21 · C[1-7] ·' capabase_core/test/cobro-mercadopago.test.ts`;
-  - `git diff origin/dev...HEAD -- capabase_core/test/cobro-mercadopago.test.ts ':(exclude).fabrica' | grep -cE '^-.*(CAIDO|#63 RF-21 · C1[01] ·|C5 · un plan sin precio)'`.
-
-  Entonces imprimen, en orden, `0` (hoy `1`), `1`, `2`, `7` (hoy `0`) y `0`: la prueba vieja C14 pierde su caso (c) con
-  plan `empresa` y conserva (a) y (b); las de #63 C10 y C11 (el 502 de hoy, punto (c)) y «C5 · un plan sin precio no va a
-  Mercado Pago» no pierden líneas (RO-99).
-  · **Pedido:** `issue.md:17` (c)
-  · **Verifica:** esos cinco comandos y su salida (grep, porque mide qué pruebas viejas cambian, no un comportamiento)
-- **C9** · Dado el bloque construido, en la nube, después de `test -d node_modules || pnpm install --frozen-lockfile`
-  (FA-138) · Cuando se corren desde la raíz:
-  - `pnpm --filter @capabase/core exec vitest run cobro-mercadopago integracion-cobro cobro-manual cobro-contrato`;
-  - `pnpm --filter @capabase/core test`;
-  - `pnpm --filter @capabase/core typecheck`;
-  - `pnpm --filter capausuario_nicho_juridico test`;
-  - `grep -rl "No pudimos consultar al proveedor de cobro" capabase_core/src`.
-
-  Entonces los cuatro `pnpm` salen con código 0, y el `grep` imprime solo `capabase_core/src/cobro/morosidad.ts` (el
-  texto del 502 no se copia).
-  · **Verifica:** esos cinco comandos y su salida (no es vitest porque mide la suite entera y el código)
-
-Camino de error: C5 (502 con el mensaje literal del núcleo, `morosidad.ts:50`). Regla D y textos de pantalla no
-aplican: el cambio es solo del núcleo y la respuesta de `subscribe` no cambia de forma.
-
-## 6. Riesgos y supuestos
-- **Riesgo de datos (irreversible, fuera del repo):** con `fetch` real, contratar un plan manual ahora hace
-  `PUT /preapproval/{id}` `{ status: "canceled" }` en Mercado Pago, que no se deshace. Desde `suspendida (impago)` cancela
-  la suscripción pagada (Respuesta RF-21 · P1): si la empresa no llega a pagar el plan manual, queda sin suscripción viva
-  en Mercado Pago y sigue suspendida hasta que un operador registre el pago (RF-16, RF-20). Las pruebas simulan `fetch`
-  siempre; la prueba real la hace `smorales-ia` con credenciales de prueba.
-- **Riesgo de datos (base):** solo la marca `anulado: true` en `intentos` de `suscripciones`, como hoy. Sin colecciones
-  nuevas ni migración.
-- **Riesgo de cuenta trabada:** si Mercado Pago no deja anular, cada `subscribe` responde 502, ahora también con el plan
-  manual; lo destraba el operador (`POST plataforma/orgs/:id/sync` o un pago manual), como en #63.
-- **Seguridad:** sin rutas nuevas; la anulación sigue después de `requireRole(s, "admin")` (`capabase.ts:761`) y de las
-  comprobaciones; ningún secreto en errores ni logs (C5).
-- **Nivel esperado: alto.** Lo suben `capabase_core/src/cobro/contratar.ts` (`cobro/**`) y
-  `capabase_core/src/engine/capabase.ts` (`engine/**`) (`factory.config.json` → `riesgo.reglas_proyecto`; skill
-  `reglas-proyecto` §revisor-riesgo). Sin auto-merge. Nada de `.claude/`, `.github/` ni `*.check.mjs`.
-- **Coordinación con RF-23 (mismo bloque 8, Respuesta RF-23 · P1):** las dos specs cambian `contratar.ts`. Reparto: RF-23
-  la guarda de la línea 45 (pasa `pago_pendiente` con la pagada cancelada; 409 con fecha en `activa`); RF-21
-  `DepsContratar`, las líneas 50-52 y `anularAnteriores`. C7 depende de que la guarda de RF-23 esté construida: en el mismo
-  bloque se construyen juntas. Si la spec rehecha de RF-23 no toma la guarda en su SÍ, es «alcance sin dueño» y el director
-  lo ve al componer el bloque (DF-063). Las dos specs pueden tocar `cobro-mercadopago.test.ts`: describes distintos. Lo
-  que el 409 de `activa` diga (la fecha) no toca a esta spec: con 409 no se llega a anular nada (orden de §3).
-- **Coordinación con el bloque 1:** RF-58 y RF-61 cambian `engine/capabase.ts`; aquí solo la línea 762.
-- **S1** · Se anula con el proveedor **elegido** (`CAPABASE_COBRO`), y solo sus intentos. Si ya no es Mercado Pago, los
-  intentos viejos de Mercado Pago no se anulan: no hay adaptador con sus credenciales (C6). Fuente:
-  `cobro/proveedor.ts:75-85` y `engine/capabase.ts:269`.
-- **S2** · El 502 del punto (c) es el de hoy y vale igual para el plan manual (C5): mismo paso, mismo mensaje. Fuente:
-  `issue.md:17` (c) y `contratar.ts:93-94`.
-- **S3** · En `pago_pendiente` con la pagada cancelada en la pasarela (C7) la pagada no se anula otra vez: ya está
-  cancelada y la regla de la pagada de #63 es solo `suspendida (impago)` (`contratar.ts:82`, Respuesta RF-21 · P1 de
-  #63). Es el supuesto más simple (`issue.md:16`); con un plan con precio pasa lo mismo y no cambia en esta spec.
-
-## 7. Preguntas abiertas
-- Ninguna. La P1 de la versión anterior la contestó `issue.md:29` (Respuesta RF-21 · P1, aplicada en C4).
-
-## 8. Fuera de la Spec
-- Que `POST account/subscribe` anule en Mercado Pago intentos o la suscripción pagada, también con un plan manual: la
-  Spec (RF-18, RF-20, RF-21) no lo dice. Sale del pedido (`issue.md:17` (a) y (c)), de la Respuesta RF-21 · P1 de #65
-  (`issue.md:29`) y de la Respuesta RF-21 · P1 de #63. Si se quiere en la Spec, va a RF-21 por un PR a la Spec; esta
-  tanda no toca `docs/_md/`.
-
----
-
-<!-- 01-spec-RF-23.md -->
-# Spec · tarea 65 · bloque 8 · RF-23 Morosidad: volver a contratar tras la cancelación de la pasarela
-
-Estado: LISTA
-
-- **Interfaz:** APP (núcleo `capabase_core` y pantalla Plan de `capa_estructura_sass`) · **Tipo:** fix · **Scope:**
-  fabrica-saas-documental · **Issue:** #65 (tanda, `· solo RF-23`, bloque 8 «cobro: detalles de la tanda 1»)
-- **Reescrita con las Respuestas del issue** (`issue.md` §Respuestas, DF-047): la Respuesta RF-23 · P1 (`issue.md:30`)
-  reemplaza la P1 de la versión anterior («se deja así») por: en `pago_pendiente` se contrata de inmediato; en `activa` se
-  espera hasta `periodoFin` y el 409 dice desde qué fecha. Lo demás ((b) y (d) de `issue.md:17`) sigue igual.
-
-## 1. Objetivo
-Cuando la pasarela de cobro (Mercado Pago) ya informó cancelada la suscripción pagada de una empresa, el admin tiene que
-volver a contratar (RF-23). Hoy `POST account/resume` le pide igual a la pasarela que la reanude, y `POST account/subscribe`
-le responde «Tu cuenta ya tiene un plan contratado» mientras la cuenta esté `activa` o `pago_pendiente`. Con este cambio
-`resume` responde 409 sin llamar al proveedor; en `pago_pendiente` el admin contrata de inmediato desde la pantalla Plan; y
-en `activa` contrata desde `periodoFin`, con un 409 que antes le dice la fecha. Se confirma además con pruebas que el pago
-de la suscripción cancelada deja `cancelarAlFinal` puesto.
-
-## 2. Contexto (fuentes)
-- **RF-23** (Spec §1.6, Morosidad; mapa `docs/brain/spec-mapa.md` fila RF-23 → línea 82, sin ⚠): «Si el proveedor cancela
-  la suscripción por cobros rechazados (Mercado Pago lo hace tras 3 cuotas rechazadas), se aplica `suscripcion_cancelada` y
-  el admin debe volver a contratar». «Un pago confirmado reactiva la cuenta y avisa».
-- **RF-24** (Spec §1.6, línea 83): `resume` deshace la cancelación antes de que venza; `cancel` mantiene el acceso hasta
-  `periodoFin` y la tarea deja la cuenta `suspendida (cancelacion)`.
-- **RF-20 / RF-21** (Spec §1.6, líneas 79-80): `POST account/subscribe { planId }`. **RF-11** (§1.4, línea 60): `GET
-  account` entrega el estado de la cuenta. **RF-18** (línea 77): eventos aplicados en un solo lugar.
-- **Pedido** (`issue.md:17`, «Cobro (pendientes del PR #69, solo esto de RF-21 y RF-23)»): (b) «`POST account/resume` sobre
-  una suscripción que Mercado Pago ya informó cancelada responde 409 con un texto que diga que hay que volver a contratar,
-  sin llamar al proveedor»; (d) «se confirma la regla de la tanda 1: un pago de una suscripción ya cancelada en Mercado Pago
-  deja `cancelarAlFinal` puesto». (a) y (c) son de RF-21. `issue.md:16`: «Lo que la Spec no dice se resuelve con el
-  supuesto más simple, escrito en la spec» y «Pantallas con los componentes existentes, a 375 px sin desborde».
-- **Respuesta RF-23 · P1** (`issue.md:30`): «en pago_pendiente, con la suscripción ya cancelada en la pasarela, se permite
-  contratar de inmediato. En activa se mantiene la espera hasta periodoFin para no cobrar dos veces, y el texto del 409 dice
-  desde qué fecha se puede contratar. RF-21 y RF-23 coordinan el cambio en contratar.ts.»
-- **Recepción** (`00-recepcion.md`, Dudas 2): el literal del 409 no está en la Spec; lo redacta esta spec con §Mensajes.
-- **Tanda 1** (#63, `.fabrica/tareas/63/01-spec-RF-23.md`): crea `Suscripcion.suscripcionExternaCancelada` (S5 de esa spec).
-- **Skills de proyecto:** `reglas-proyecto` §Mensajes (tuteo, sin exclamaciones, dice qué pasó y qué hacer, nunca texto
-  técnico), §Regla D, §revisor-codigo (pruebas del núcleo en `capabase_core/test/`) y §revisor-riesgo; `stack-app`
-  (pantallas comunes con primitivas propias y sin términos del rubro; el servidor decide y la UI muestra).
-- **ADR-002** (lo que sirve a todos los nichos va al núcleo) · **ADR-010** (nada sin persona) · **RO-86** (datos
-  inventados) · **RO-99** (`docs/brain/reglas/tests.md`: la prueba vieja que cambia se lista).
-- **Código medido (FA-48), 23-dic-2026:**
-  - `capabase_core/src/cobro/cambios.ts:98-104` (`reanudarPlan`): mira solo `reglaReanudar` (`:69-71`, 409 «Tu plan no
-    tiene una cancelación pendiente») y llama `proveedor.reanudar(sus)`; no mira `suscripcionExternaCancelada`. **(b) no
-    está hecho.** `cambios.ts:114` ya usa la condición «pagada ya cancelada» (`!!sus.suscripcionExterna &&
-    sus.suscripcionExternaCancelada === sus.suscripcionExterna`).
-  - `capabase_core/src/cobro/contratar.ts:45`: 409 «Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar
-    plan.» con `activa` o `pago_pendiente`, sin mirar la cancelación de la pasarela. **La Respuesta P1 no está hecha.**
-  - `capabase_core/src/plataforma/suscripciones.ts:187` (`pagoConfirmado`) pone `cancelarAlFinal` cuando se cobra la
-    pagada cancelada; `:213-219` (`canceladaEnProveedor`) lo pone en una cuenta `activa`. Probado solo desde
-    `pago_pendiente` y `suspendida (impago)` (`capabase_core/test/cobro-morosidad-cierre.test.ts:364`). **(d) está hecho.**
-  - `suscripciones.ts:160-164`: el pago de un intento nuevo cambia `suscripcionExterna` y deja la cuenta `activa`, pero
-    **no borra `cancelarAlFinal`**: si se contrata desde una cuenta con la cancelación de la pasarela puesta, la tarea
-    `cobros` cerraría el plan nuevo al fin de su período y le pediría a la pasarela cancelarlo (`cambios.ts:113-116`,
-    porque la pagada nueva no está en `suscripcionExternaCancelada`). Lo arregla S6.
-  - `capabase_core/src/plataforma/cuenta.ts:28-57` (`GET account`) no dice nada de la cancelación de la pasarela; `Cuenta`
-    en `capabase_core/src/types.ts:768-786`.
-  - `capa_estructura_sass/src/contenedores/configuracion-plan.tsx:134-141`: con `activa` o `pago_pendiente`, «Elegir este
-    plan» abre Cambiar plan (`change-plan`), nunca Contratar: sin cambio de pantalla, el admin en `pago_pendiente` no llega
-    a `subscribe`. La pantalla ya muestra el texto de un 409 de `resumePlan` junto al botón
-    (`configuracion-plan.test.tsx:441`, «C18 · reanudar el plan»).
-  - `capabase_core/src/engine/capabase.ts:756-786`: `account`, `subscribe` (admin) y `resumePlan` (admin) no cambian.
-- **Specs hermanas:** `01-spec-RF-21.md` (mismo bloque 8, ya rehecha con las Respuestas): deja a esta, con `→ #65 RF-23`,
-  (b), (d) y «la guarda de `contratar.ts:45`: dejar contratar en `pago_pendiente` con la pagada cancelada en la pasarela y
-  el 409 de `activa` con la fecha» (su §3 NO, líneas 102-107); ella cambia `DepsContratar`, `contratar.ts:50-52` y
-  `anularAnteriores`, y su C7 cuenta con que esta guarda deje pasar `pago_pendiente`. Grep `→ #65` en `.fabrica/tareas/`:
-  nada más deja algo a RF-23. Las de los bloques 1–7 no tocan cobro.
-- Adjuntos: ninguno.
-
-## 3. Alcance
-**SÍ**
-- **Cancelada en la pasarela** = la suscripción tiene `suscripcionExterna` y `suscripcionExternaCancelada` es igual a ella
-  (S2). Una sola función del núcleo lo decide y la usan `contratar.ts`, `cambios.ts` (también su `:114`) y `cuenta.ts`.
-- **Resume (b):** `POST account/resume` de un admin sobre una suscripción cancelada en la pasarela responde **409** sin
-  llamar a ningún método del proveedor (ni `fetch`), con la suscripción y los avisos iguales. Texto (S1):
-  - con la cuenta `activa` y `periodoFin` aún no alcanzado: `HASTA(fecha)` = «Tu suscripción fue cancelada en el proveedor
-    de cobro y ya no se puede reanudar. Podrás contratar un plan desde el {fecha}.», con {fecha} = día de `periodoFin` en
-    America/Santiago, como «10 de enero de 2027» (S4) · **Respuesta:** `issue.md` §Respuestas RF-23 · P1;
-  - en cualquier otro estado o con el período vencido: `VOLVER` = «Tu suscripción fue cancelada en el proveedor de cobro y
-    ya no se puede reanudar. Vuelve a contratar un plan.» · **Pedido:** `issue.md:17` (b).
-  Orden: rol admin (403, ya en el motor) → cancelada en la pasarela (409 nuevo) → regla de hoy → proveedor (S3).
-- **Contratar (Respuesta P1):** en `POST account/subscribe`, en el lugar de la guarda de hoy (`contratar.ts:45`):
-  - `pago_pendiente` cancelada en la pasarela → sigue y contrata como desde `suspendida` (S5);
-  - `activa` cancelada en la pasarela con `ahora` < `periodoFin` → 409 `HASTA(fecha)` sin llamar a `iniciar`;
-  - `activa` cancelada en la pasarela con `ahora` ≥ `periodoFin` (la tarea aún no la cerró) → sigue y contrata;
-  - `activa` o `pago_pendiente` sin cancelación de la pasarela → 409 «Tu cuenta ya tiene un plan contratado. Para cambiarlo
-    usa Cambiar plan.», como hoy.
-- **El pago del plan nuevo no hereda la cancelación:** cuando un `pago_confirmado` de un intento nuevo reemplaza una pagada
-  cancelada en la pasarela, la suscripción queda sin `cancelarAlFinal` (S6).
-- **`GET account`** agrega `volverAContratar: true` solo cuando `subscribe` deja contratar por la regla de arriba
-  (`pago_pendiente` cancelada, o `activa` cancelada con `ahora` ≥ `periodoFin`); si no, la clave no aparece.
-- **Pantalla Plan** (`capa_estructura_sass`): con `cuenta.volverAContratar`, la cuenta se trata como «no en curso» para
-  elegir plan: «Elegir este plan» abre el diálogo de contratar (no el de cambiar), ningún plan sale como «Tu plan» y el plan
-  sin precio muestra «Contactar». Sin componentes nuevos.
-- **Confirmación de (d)** (`issue.md:17`): un `pago_confirmado` de la pagada cancelada deja `cancelarAlFinal: true` también
-  desde `activa` (renovación) y desde `suspendida (cancelacion)`; tras ese pago, `resume` responde el 409 nuevo y la tarea
-  `cobros` cierra la cuenta al nuevo `periodoFin` sin llamar al proveedor.
-
-**NO**
-- (a) anular el intento de Mercado Pago sin pagar al contratar un plan manual, (c) el 502 si falla anular, y qué se anula
-  cuando esta guarda deja pasar `pago_pendiente` (→ #65 RF-21 · Spec §1.6 RF-20 y RF-21 · `issue.md:17` (a) y (c); en el SÍ
-  de `01-spec-RF-21.md`, C1–C7). Esta spec no toca `DepsContratar`, `contratar.ts:50-98` ni `engine/capabase.ts`.
-- `POST account/change-plan` y `POST account/cancel` sobre una suscripción cancelada en la pasarela, y el botón «Cancelar
-  plan» de `PlanActual`: no cambian (el pedido y la respuesta nombran solo `resume` y `subscribe`).
-- `cerrarCancelacionVencida` (salvo usar la función común de S2), `canceladaEnProveedor`, la rama de renovación de
-  `pagoConfirmado`, `aplicar.ts`, `mercadopago.ts`, la batería de contrato, avisos de mora, gracia y la consola.
-- Rutas del handler (`capabase_core/src/api/**`), el SDK (`capabase_core/src/client.ts`), `CONTRATO-UI.md`, franjas,
-  textos de diálogos y componentes de `capa_estructura_sass/src/componentes/`, y las pantallas de los nichos.
-- Cerrar la cuenta en el momento exacto de `periodoFin` (la tarea `cobros` sigue siendo diaria) o un aviso nuevo.
-- Agregar los literales a la Spec (`docs/_md/`): queda en §8. Dependencias nuevas.
-
-## 4. Archivos a tocar
-| Ruta | Acción | Qué |
-|---|---|---|
-| `capabase_core/src/plataforma/suscripciones.ts` | modificar | función común «cancelada en la pasarela» y «puede volver a contratar» (S2, S5); `pagoConfirmado`: el intento nuevo que reemplaza una pagada cancelada borra `cancelarAlFinal` (S6) |
-| `capabase_core/src/cobro/contratar.ts` | modificar | solo la guarda de la línea 45 (409 `HASTA(fecha)` o seguir) y su línea del comentario de cabecera |
-| `capabase_core/src/cobro/cambios.ts` | modificar | `reanudarPlan`: 409 `HASTA`/`VOLVER` antes de la regla de hoy y del proveedor; `:114` con la función común; comentario de cabecera |
-| `capabase_core/src/plataforma/cuenta.ts` | modificar | `volverAContratar: true` cuando corresponde |
-| `capabase_core/src/types.ts` | modificar | `Cuenta.volverAContratar?: true`, con su comentario |
-| `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` | crear | C1–C11 (MemoryStore, reloj fijo, proveedor simulado `ensayo` con espías, adaptador de Mercado Pago con `fetch` simulado, correo simulado, sin red) |
-| `capa_estructura_sass/src/contenedores/configuracion-plan.tsx` | modificar | `enCurso` falso con `cuenta.volverAContratar` |
-| `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` | modificar | C13 y C14 (pruebas nuevas; las de hoy no cambian) |
-
-Las pruebas del núcleo van en `capabase_core/test/` (skill `reglas-proyecto` §revisor-codigo): gana sobre las pruebas
-co-ubicadas de `spec-factory` y se reporta. `contratar.ts` también lo cambia RF-21 (mismo bloque): aquí solo la guarda.
-Ninguna prueba vieja cambia (RO-99): Grep `suscripcionExternaCancelada` en `capabase_core/test/` no da ningún `subscribe`
-ni `resume` sobre una pagada cancelada; el «control: el pago de `pre-3` por un intento, con `pre-2` cancelada»
-(`cobro-morosidad-cierre.test.ts:389-396`) ya espera la cuenta sin `cancelarAlFinal`.
+C17–C19 se miden con comandos. Si otro archivo hace falta para unir, el constructor lo avisa antes (FA-128).
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 65`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
-`brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
+CE1 el diff solo trae archivos de §4 (los de toda la tanda) y de la carpeta de la tarea · CE2 ninguna línea agregada con
+un secreto · CE3 `brain:check` sin errores · CE4 no aplica (la plantilla del nicho no es copia de producción).
 
-**Del cambio (núcleo).** Datos comunes (inventados, RO-86), en `capabase_core/test/cobro-cancelada-en-proveedor.test.ts`:
-reloj fijo en `2026-12-15T12:00:00.000Z` (`vi.setSystemTime`) salvo donde se dice; motor `Capabase` con `MemoryStore` y,
-salvo en C5, el proveedor elegido es un simulado `id: "ensayo"` con espías en `iniciar` (responde `{ tipo: "redirigir",
-url: "https://pago.prueba.test/p-1" }`), `reanudar`, `cancelar`, `cambiarPlan`, `cerrarCancelacion` y `sincronizar` (como
-`simulado()` de `cobro-morosidad-cierre.test.ts`); correo simulado. Planes `inicial` «Inicial» (`precioMensual: "49000"`)
-y `profesional` «Profesional» (`"99000"`), ambos visibles. Empresa A «Empresa Prueba» con la admin `admin@prueba.test`
-(correo confirmado), un editor `editor@prueba.test`, una lectora `lector@prueba.test` y perfil de facturación completo
-(razón social «Empresa Prueba SpA», RUT `11.111.111-1`, giro «Servicios», dirección «Calle Falsa 123», comuna «Santiago»,
-correo `facturas@prueba.test`). «Cancelada» = la suscripción de A con `planId: "inicial"`, `estado: "activa"`, `proveedor:
-"ensayo"`, `suscripcionExterna: "pre-1"`, `suscripcionExternaCancelada: "pre-1"`, `cancelarAlFinal: true`, `periodoInicio:
-"2026-12-10T12:00:00.000Z"` y `periodoFin: "2027-01-10T12:00:00.000Z"`. «En mora» = `estado: "pago_pendiente"`,
-`morosaDesde: "2026-12-12T12:00:00.000Z"`, `motivoMora` «Tarjeta rechazada de prueba». «Reanudar» = `POST
-/api/account/resume`, «Contratar P» = `POST /api/account/subscribe { "planId": P }` y «Cuenta» = `GET /api/account`, por
-los handlers de `createHandlers(app)` con la cookie de una sesión de quien se dice. Textos:
-- `HASTA(f)` = `{"error":"Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Podrás contratar un plan desde el ` + f + `."}`
-- `VOLVER` = `{"error":"Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Vuelve a contratar un plan."}`
-- `YA` = `{"error":"Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar plan."}`
+**Datos del núcleo (C1–C5)**, todos inventados (RO-86): `Capabase` con `MemoryStore`, `LocalStorage` en una carpeta
+temporal y `LocalGateway`. Pack de prueba sin términos de un rubro = el de `01-spec-RF-64.md` §5 completo (tipos `orden`,
+`resumen`, `certificado` y `otro`, con keywords iguales al id y nombres «Orden de prueba», «Resumen de prueba»,
+«Certificado de prueba» y «Otro de prueba»; sus campos `cliente.nombre`, `cliente.rut`, `fiador.rut`, `precio`, `tasa`,
+`estadoCivil`, `cliente2.tiene`, `cliente2.nombre`, `cliente2.rut` y `cliente2.estadoCivil`; su `crossCheck` con
+`identityField: "cliente.rut"` y `people`) más los mantenedores `emisores` (título `nombre`; campos `nombre` y `rut`) con
+«Emisor Uno» (`rut` 76.543.210-3) y `lugares` (título `nombre`) con «Lugar Uno», y una plantilla fija `doc`
+(`review: "required"`, todos esos campos, `requires` de los dos mantenedores con rótulos «Emisor» y «Lugar»,
+`matrixBy: { catalog: "emisores", optionalCatalog: "lugares" }`, `intake: { titleField: "cliente.nombre", groupField:
+"cliente.rut" }` y `renderBlocks` simple). Empresa A «Empresa Prueba» con `admin@prueba.test`, `editor@prueba.test` y
+`lector@prueba.test`; empresa B «Otra Prueba» con `admin-b@prueba.test` y `editor-b@prueba.test`. Todo trabajo se crea con
+«Emisor Uno» y «Lugar Uno». Las rutas se llaman por `createHandlers(app)` con la cookie de la sesión y `Origin`. «Sin
+cookie» responde 401 `{ "error": "Tu sesión terminó. Vuelve a entrar." }`.
 
-*Reanudar una suscripción cancelada en la pasarela (`issue.md:17` (b))*
-- **C1** · Dado A con «Cancelada» · Cuando la admin hace Reanudar · Entonces la respuesta es 409 con el cuerpo igual (texto
-  exacto) a `HASTA("10 de enero de 2027")`; los espías `reanudar`, `cancelar` y `cambiarPlan` no se llamaron; la
-  suscripción de A es igual (`toEqual`) a la de antes y la colección `avisos` de A es igual a la de antes
-  · **Respuesta:** `issue.md` §Respuestas RF-23 · P1
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C1 · reanudar una suscripción que la pasarela canceló responde 409 con la fecha y sin llamar al proveedor»
-- **C2** · Dado A con «Cancelada» cambiada en tres casos: (a) «En mora» y sin `cancelarAlFinal`; (b) `estado:
-  "suspendida"`, `suspendidaPor: "cancelacion"` y sin `cancelarAlFinal`; (c) la «Cancelada» tal cual con el reloj en
-  `2027-01-11T12:00:00.000Z` (período vencido, la tarea aún no corrió) · Cuando la admin hace Reanudar en cada uno · Entonces
-  en los tres la respuesta es 409 con el cuerpo igual a `VOLVER`, el espía `reanudar` no se llamó y la suscripción de A es
-  igual (`toEqual`) a la de antes
-  · **Pedido:** `issue.md:17` (b)
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C2 · en mora, suspendida o con el período vencido el 409 dice que vuelvas a contratar»
-- **C3** · Dado A con «Cancelada» cambiada en tres casos: (a) `suscripcionExternaCancelada: "pre-0"`; (b) sin
-  `suscripcionExternaCancelada`; (c) sin `cancelarAlFinal` y sin `suscripcionExternaCancelada` · Cuando la admin hace
-  Reanudar en cada uno · Entonces en (a) y (b) la respuesta es 200 con el cuerpo `{"ok":true}`, `reanudar` se llamó
-  exactamente 1 vez y la suscripción de A ya no tiene la clave `cancelarAlFinal`; en (c) la respuesta es 409 con el cuerpo
-  `{"error":"Tu plan no tiene una cancelación pendiente"}`, `reanudar` no se llamó y la suscripción es igual a la de antes
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C3 · sin la pagada cancelada, reanudar sigue como antes»
-- **C4** · Dado A con «Cancelada» · Cuando hacen Reanudar el editor, la lectora y una petición sin cookie · Entonces el editor
-  y la lectora reciben 403 con el cuerpo `{"error":"Tu rol no permite esta acción"}`, la petición sin cookie recibe 401 con
-  el cuerpo `{"error":"Tu sesión terminó. Vuelve a entrar."}`, `reanudar` no se llamó y la suscripción de A es igual a la de
-  antes
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C4 · el rol se mira antes que la suscripción cancelada»
-- **C5** · Dado un motor con el adaptador de Mercado Pago (`CAPABASE_COBRO=mercadopago`, `MP_ACCESS_TOKEN`,
-  `MP_WEBHOOK_SECRET` y `MP_API_URL=https://mp.prueba.test` con valores de prueba por `vi.stubEnv`; `fetch` simulado con
-  `vi.stubGlobal` que anota cada llamada y responde 200 a todo `PUT`) y A con «Cancelada» pero `proveedor: "mercadopago"`,
-  `suscripcionExterna: "pre-123"` y `suscripcionExternaCancelada: "pre-123"`; y otro caso igual sin
-  `suscripcionExternaCancelada` · Cuando la admin hace Reanudar en cada uno · Entonces en el primero la respuesta es 409 con
-  el cuerpo igual a `HASTA("10 de enero de 2027")` y el `fetch` simulado no recibió ninguna llamada; en el segundo la
-  respuesta es 200 y el `fetch` recibió exactamente 1 `PUT`, a `https://mp.prueba.test/preapproval/pre-123`, con `status:
-  "authorized"` en su cuerpo
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C5 · con Mercado Pago, reanudar una suscripción cancelada no llama a la pasarela»
+*Núcleo*
+- **C1** · Dado un trabajo de A con `orden.txt` = «Orden\nPrecio: 2.400,00 UF» y `notas.txt` = «Precio: 2.450,00 UF»,
+  agregados por el editor y procesados hasta `pendiente_revision` · Cuando el editor pide
+  `PATCH jobs/:id/files/<id de notas.txt>` con `{ "documentType": "resumen" }` y vuelve a procesar
+  (`POST jobs/:id/process`) hasta `pendiente_revision` · Entonces:
+  - antes del `PATCH`, `job.crossChecks` es `[]` y ningún aviso tiene `code` «cruce»;
+  - después, `notas.txt` tiene `documentType: "resumen"` y `documentTypeManual: true`; `job.crossChecks` tiene una sola
+    entrada, `field: "precio"`, con los valores «2400» de `orden.txt` y «2450» de `notas.txt`; `job.issues` trae un aviso
+    `level: "error"`, `code: "cruce"`, `field: "precio"`;
+  - `job.audit` trae «tipo de archivo corregido» con `detail` «notas.txt: Resumen de prueba» y, después, «proceso iniciado».
 
-*Volver a contratar (Respuesta RF-23 · P1)*
-- **C6** · Dado A con «Cancelada» cambiada a «En mora» en dos casos: (a) sin `cancelarAlFinal`; (b) con `cancelarAlFinal:
-  true` · Cuando la admin hace Contratar `"profesional"` en cada uno · Entonces en los dos la respuesta es 200 y su cuerpo
-  tiene `tipo: "redirigir"` y `url: "https://pago.prueba.test/p-1"`; `iniciar` se llamó exactamente 1 vez; y la suscripción
-  de A queda con `planProximo: "profesional"`, `estado: "pago_pendiente"` y `suscripcionExternaCancelada: "pre-1"`
-  · **Respuesta:** `issue.md` §Respuestas RF-23 · P1
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C6 · en mora con la pagada cancelada se contrata de inmediato»
-- **C7** · Dado A en tres casos: (a) «Cancelada» (reloj `2026-12-15T12:00:00.000Z`); (b) «Cancelada» sin
-  `suscripcionExternaCancelada`; (c) «Cancelada» con «En mora» y sin `suscripcionExternaCancelada` · Cuando la admin hace
-  Contratar `"profesional"` en cada uno · Entonces en (a) la respuesta es 409 con el cuerpo igual a `HASTA("10 de enero de
-  2027")`; en (b) y (c), 409 con el cuerpo igual a `YA`; en los tres `iniciar` no se llamó y la suscripción de A es igual
-  (`toEqual`) a la de antes
-  · **Respuesta:** `issue.md` §Respuestas RF-23 · P1
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C7 · activa con la pagada cancelada espera hasta el fin del período y el 409 dice la fecha»
-- **C8** · Dado `iniciar` respondiendo `{ tipo: "redirigir", url: "https://pago.prueba.test/p-2", idExterno: "pre-2" }`, en
-  dos casos: (a) A con «Cancelada» y el reloj en `2027-01-11T12:00:00.000Z`; (b) A con «Cancelada» cambiada a «En mora» (con
-  `cancelarAlFinal: true`) y el reloj en `2026-12-15T12:00:00.000Z` · Cuando la admin hace Contratar `"profesional"`,
-  después se aplica `app.cobro.aplicar("ensayo", [{ tipo: "pago_confirmado", orgId: A, idExterno: "cuota-30", monto: <el
-  monto del intento pre-2 que quedó anotado en la suscripción>, moneda: "CLP", fecha: "2027-01-11" en (a) o "2026-12-15" en
-  (b), periodo: "2027-01" en (a) o "2026-12" en (b), suscripcionExterna: "pre-2" }])` y después se corre la tarea `cobros`
-  (`cobros(deps, ahora)` de `capabase_core/src/cobro/morosidad.ts`) con `ahora` = `2027-01-21T12:00:00.000Z` en (a) o
-  `2026-12-25T12:00:00.000Z` en (b) · Entonces Contratar responde 200; `aplicar` devuelve 1; tras el pago la suscripción de
-  A queda `estado: "activa"`, `planId: "profesional"`, `suscripcionExterna: "pre-2"`, `suscripcionExternaCancelada:
-  "pre-1"`, sin la clave `cancelarAlFinal` y con `periodoFin` `"2027-02-11T12:00:00.000Z"` en (a) o
-  `"2027-01-15T12:00:00.000Z"` en (b); tras la tarea sigue `estado: "activa"`, el espía `cerrarCancelacion` no se llamó y
-  los avisos de A no tienen ningún `cuenta_suspendida`
-  · **Respuesta:** `issue.md` §Respuestas RF-23 · P1
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C8 · el plan contratado tras la cancelación de la pasarela no hereda la cancelación»
-- **C9** · Dado A en cinco casos: (a) «Cancelada» con «En mora»; (b) «Cancelada» con el reloj en
-  `2027-01-11T12:00:00.000Z`; (c) «Cancelada» (reloj `2026-12-15T12:00:00.000Z`); (d) «Cancelada» sin
-  `suscripcionExternaCancelada`; (e) «Cancelada» con `estado: "suspendida"`, `suspendidaPor: "cancelacion"` · Cuando la
-  lectora pide Cuenta en cada uno · Entonces la respuesta es 200; en (a) y (b) el cuerpo trae `volverAContratar: true`; en
-  (c), (d) y (e) el cuerpo no tiene la clave `volverAContratar`
-  · **Respuesta:** `issue.md` §Respuestas RF-23 · P1
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C9 · la cuenta dice cuándo se puede volver a contratar»
+  · **Integración:** estados — une RF-63 · C5 y C7 con RF-64 · C1, C4 y S8 (el tipo corregido a mano es el que cruza)
+  · **Verifica:** `capabase_core/test/integracion-escritura.test.ts` › «C1 · el tipo corregido a mano entra al cruce de documentos»
+- **C2** · Dado (a) un trabajo de A con los dos archivos de `01-spec-RF-64.md` C2 (`orden.txt` con «Precio: 2.400 UF»,
+  «Nombre: MARÍA PÉREZ SOTO», «RUT: 12.345.678-5», «Tasa: 4,5%»; `resumen.txt` con «Precio: 2.400,00 UF», «Nombre:
+  María  Pérez Soto», «RUT: 12345678-5», «Tasa: 4,50%») y (b) otro igual con «Precio: 2.450,00 UF» en `resumen.txt` ·
+  Cuando cada uno se procesa hasta `pendiente_revision` y, en (b), el editor pide `PATCH jobs/:id/fields` con
+  `{ "changes": { "precio": { "value": "2450" } } }` · Entonces:
+  - en (a) `job.crossChecks` es `[]` y `precio`, `cliente.nombre`, `cliente.rut` y `tasa` tienen `level: "alto"`;
+  - en (b), antes de elegir, `job.crossChecks` tiene solo la entrada `precio`, `job.fields.precio.level` es «medio»,
+    `job.fields["cliente.rut"].level` es «alto» y hay un aviso `code: "cruce"`;
+  - en (b), después de elegir, `job.fields.precio` tiene `value` «2450» y `origin: "user"`, la entrada `precio` de
+    `crossChecks` tiene `chosen.value` «2450» y `chosen.by` «editor@prueba.test», y ningún aviso tiene `code` «cruce».
 
-*Confirmación de la regla de la tanda 1 (`issue.md:17` (d))*
-- **C10** · Dado A con «Cancelada» · Cuando se aplica `app.cobro.aplicar("ensayo", [{ tipo: "pago_confirmado", orgId: A,
-  idExterno: "cuota-20", monto: "58310", moneda: "CLP", fecha: "2026-12-15", periodo: "2026-12", suscripcionExterna: "pre-1"
-  }])`, después la admin hace Reanudar, y después se corre la tarea `cobros` con `ahora = 2027-01-15T12:00:00.000Z` ·
-  Entonces `aplicar` devuelve 1 y la suscripción de A queda `estado: "activa"`, `cancelarAlFinal: true`, `periodoFin:
-  "2027-01-15T12:00:00.000Z"`, `suscripcionExterna: "pre-1"` y `suscripcionExternaCancelada: "pre-1"`; Reanudar responde
-  409 con el cuerpo igual a `HASTA("15 de enero de 2027")` y `cancelarAlFinal` sigue `true`; tras la tarea A queda `estado:
-  "suspendida"` con `suspendidaPor: "cancelacion"`, los avisos de A tienen exactamente 2 `cuenta_suspendida` cuyo cuerpo
-  contiene «quedó suspendida (plan cancelado)» y los espías `reanudar` y `cerrarCancelacion` no se llamaron
-  · **Pedido:** `issue.md:17` (d)
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C10 · la renovación de una suscripción cancelada sigue con cancelación y no se reanuda»
-- **C11** · Dado A con «Cancelada» cambiada a `estado: "suspendida"`, `suspendidaPor: "cancelacion"` y sin `cancelarAlFinal`
-  · Cuando se aplica el mismo `pago_confirmado` de C10 · Entonces `aplicar` devuelve 1; la suscripción de A queda `estado:
-  "activa"`, sin la clave `suspendidaPor`, con `cancelarAlFinal: true`, `periodoFin: "2027-01-15T12:00:00.000Z"` y
-  `suscripcionExternaCancelada: "pre-1"`; y los avisos de A tienen exactamente 2 `cuenta_reactivada`
-  · **Pedido:** `issue.md:17` (d)
-  · **Verifica:** `capabase_core/test/cobro-cancelada-en-proveedor.test.ts` › «C11 · un pago de la suscripción cancelada reactiva una suspendida y deja la cancelación puesta»
-- **C12** · Dado el bloque construido · Cuando se corre desde la raíz `grep -rl "fue cancelada en el proveedor de cobro"
-  capabase_core/src | wc -l` · Entonces imprime `1` (los dos textos del 409 viven en un solo archivo, S1)
-  · **Verifica:** ese comando y su salida (grep: mide dónde vive el literal, no un comportamiento)
+  · **Integración:** estados — une RF-64 · C2, C4 y C5 con RF-65 · C2, C4, C5 y S4 (lo que el cruce da por igual, el
+  nivel lo da por acuerdo, y al revés)
+  · **Verifica:** `capabase_core/test/integracion-escritura.test.ts` › «C2 · cruce y nivel usan la misma igualdad»
+- **C3** · Dado un trabajo de A sin archivos e `informe.pdf` de 3 páginas hecho con `pdfkit`: la página 1 con «Nombre: Ana
+  Prueba» y la página 3 con «Precio: 2.400,00 UF», cada una seguida tres veces de la línea «Texto de relleno inventado
+  para esta prueba.», y la página 2 sin texto · Cuando el editor lo sube por `POST jobs/:id/files` y se procesa hasta
+  `pendiente_revision` · Entonces la subida responde 200 con `rejected` vacío; el archivo queda con `readStatus: "leido"`
+  y `unreadablePages: [2]`; `job.fields.precio` tiene `value` «2400», `sourceName` «informe.pdf», `page` 3 y `level`
+  «alto»; y `job.fields["cliente.nombre"]` tiene `page` 1
+  · **Integración:** estados — une RF-63 · C1 y C8 con RF-65 · C1, C4 y S5 (los dos cambian la lectura de PDF: RF-63 en
+  `readers/index.ts`, RF-65 con sus marcas `[Página N]`)
+  · **Verifica:** `capabase_core/test/integracion-escritura.test.ts` › «C3 · la página sin leer y la página del dato salen del mismo PDF»
+- **C4** · Dado en A una matriz `borrador` M1 de `doc` para «Emisor Uno» subida por su admin, y un trabajo J en
+  `pendiente_revision` con los dos archivos de `01-spec-RF-64.md` C6 (`orden.txt` con «RUT: 12.345.678-5» y
+  `certificado.txt` con «RUT: 11.111.111-1»: el certificado queda como insumo de otra persona) · Cuando se hacen estas
+  llamadas, primero las que deben rechazarse y después las permitidas · Entonces:
 
-**Del cambio (pantalla Plan).** En `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx`, con sus ayudantes
-(`preparar`, `abrir`, `tarjetaDe`, `dialogo`, `controlada`, `cuenta()` con el plan Profesional como plan de la cuenta):
-- **C13** · Dado `preparar({ cuenta: { estado: "pago_pendiente", volverAContratar: true } })` y `mock.subscribe` con una
-  promesa controlada · Cuando la admin abre la pantalla, hace clic en «Elegir este plan» de la tarjeta «Profesional» y
-  después en «Continuar al pago» · Entonces la tarjeta «Profesional» muestra el botón «Elegir este plan» (no «Tu plan»), la
-  tarjeta «Inicial» muestra «Contactar», el diálogo dice «Contratar Profesional»; en vuelo el botón dice «Preparando el
-  pago…» y está deshabilitado; `mock.subscribe` se llamó 1 vez con `"profesional"` y `mock.changePlan` no se llamó; al
-  resolver con `{ tipo: "redirigir", url: "https://pago.ejemplo.cl/abc" }`, `window.location.assign` recibe esa URL
-  · **Respuesta:** `issue.md` §Respuestas RF-23 · P1
-  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` › «#65 RF-23 · C13 · con la suscripción cancelada en el proveedor, elegir un plan contrata»
-- **C14** · Dado dos casos: (a) `preparar({ cuenta: { estado: "pago_pendiente", volverAContratar: true } })` con
-  `mock.subscribe` que rechaza `new ApiError(502, "No pudimos consultar al proveedor de cobro. Vuelve a intentar en unos
-  minutos.")`; (b) `preparar({ cuenta: { estado: "pago_pendiente" } })` · Cuando la admin hace clic en «Elegir este plan»
-  de la tarjeta «Empresa» y, en (a), en «Continuar al pago» · Entonces en (a) el diálogo muestra ese texto y el botón
-  «Continuar al pago» vuelve a estar habilitado; en (b) el diálogo dice «Cambiar al plan Empresa» y `mock.subscribe` no se
-  llamó
-  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx` › «#65 RF-23 · C14 · error al volver a contratar y, sin la marca, en mora se sigue cambiando de plan»
+  | Llamada | lector A | editor A | admin o editor de B | sin cookie | permitida |
+  |---|---|---|---|---|---|
+  | `GET templates/doc/matrices` | 200 con M1 | 200 con M1 | admin B: 200 sin M1 | 401 | — |
+  | `POST templates/doc/matrices` (Word válido, `emisores` = «Emisor Uno») | 403 | 403 | — | 401 | — |
+  | `PATCH templates/doc/matrices/<M1>` `{ "status": "vigente" }` | 403 | 403 | admin B: 404 | 401 | admin A: 2xx |
+  | `PATCH jobs/<J>/files/<orden.txt>` `{ "documentType": "orden" }` | 403 | — | editor B: 404 | 401 | editor A: 200 |
+  | `POST jobs/<J>/files/<certificado.txt>/confirm-identity` `{ "reason": "Motivo de prueba" }` | 403 | — | editor B: 404 | 401 | editor A: 2xx |
+  | `PATCH jobs/<J>` `{ "archived": true }` | 403 | — | editor B: 404 | 401 | editor A: 200 |
+  | `POST templates/doc/intake` (`file` = `orden.txt`) | 403 | — | — | 401 | editor A: 200 |
 
-*Suite*
-- **C15** · Dado el bloque 8 construido (en la nube, antes `test -d node_modules || pnpm install --frozen-lockfile`,
-  FA-138) · Cuando se corren desde la raíz `pnpm --filter @capabase/core test`, `pnpm --filter @capabase/core typecheck`,
-  `pnpm --filter @capabase/estructura test`, `pnpm --filter @capabase/estructura typecheck` y `pnpm --filter
-  capausuario_nicho_juridico test` · Entonces los cinco terminan con código 0 (entre ellos siguen en verde, sin tocarse,
-  «C13 · un cobro de la suscripción que la pasarela ya informó cancelada deja la cuenta activa hasta el nuevo fin» y «C14 ·
-  el cierre no llama al proveedor si la suscripción pagada ya está cancelada» de `cobro-morosidad-cierre.test.ts`, «C6»–«C9»
-  de `cobro-cambios.test.ts`, y «C11 · error al contratar», «C13 · cambiar de plan» y «C18 · reanudar el plan» de
-  `configuracion-plan.test.tsx`)
-  · **Verifica:** esos comandos y su código de salida
+  - todo 403 trae `{ "error": "Tu rol no permite esta acción" }`;
+  - después de las rechazadas y antes de las permitidas: M1 sigue `borrador`, `GET templates/doc/matrices` de A trae
+    las mismas matrices, J no tiene `archivedAt`, `certificado.txt` no tiene `identityConfirmed`, `orden.txt` no tiene
+    `documentTypeManual` y `J.audit` tiene el mismo largo;
+  - después de las permitidas: M1 está `vigente`, `certificado.txt` tiene `identityConfirmed.by` «editor@prueba.test» y
+    J tiene `archivedAt`.
 
-Comando del bloque (RF-23): `pnpm --filter @capabase/core exec vitest run test/cobro-cancelada-en-proveedor.test.ts
-test/cobro-cambios.test.ts test/cobro-morosidad-cierre.test.ts test/integracion-cobro-seguro.test.ts` y `pnpm --filter
-@capabase/estructura exec vitest run src/contenedores/configuracion-plan.test.tsx`.
+  · **Integración:** permisos — une RF-58 · C4 y C7, RF-63 · C6 y C11, RF-64 · C9 y C13, RF-62 · C7 y RF-66 · C6 y C8
+  · **Respuesta:** issue.md §Respuestas RF-64 · P1 (el 403 de `confirm-identity` es el de C9 de RF-64)
+  · **Verifica:** `capabase_core/test/integracion-escritura.test.ts` › «C4 · roles y empresa en las rutas nuevas de la tanda»
+- **C5** · Dado `RUTAS` de `capabase_core/src/api/rutas.ts` con la tanda construida · Cuando se filtran las que tienen
+  `sesion`, y se corre `pnpm --filter @capabase/core exec vitest run test/aislamiento.test.ts test/solo-lectura.test.ts` ·
+  Entonces:
+  - las de `sesion` contienen, sin `operador`, `GET templates/:id/matrices`, `POST templates/:id/matrices`,
+    `PATCH templates/:id/matrices/:matriz`, `PATCH jobs/:id/files/:archivo`, `POST jobs/:id/files/:archivo/confirm-identity`
+    y `POST templates/:id/intake`;
+  - el comando termina con código 0, con «C1 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y
+    equipo responde 402» en verde;
+  - `grep -c "toHaveLength(29)" capabase_core/test/solo-lectura.test.ts` imprime `1` y
+    `grep -c '"POST jobs/:id/files/:archivo/confirm-identity"' capabase_core/test/solo-lectura.test.ts` imprime `1`
+    (hoy `0` y `0`).
 
-**Regla D y mensajes:** el diálogo de contratar ya pone «Preparando el pago…» deshabilitado en vuelo y rehabilita con error
-(C13, C14); «Reanudar plan» ya queda en «Reanudando…» y muestra el texto del 409 junto al botón («C18 · reanudar el plan»,
-sin cambios). Los textos nuevos son solo los dos 409 de S1; el camino de error del proveedor al reanudar una suscripción no
-cancelada (500 genérico) lo fija «C8 · si el proveedor falla, la suscripción queda igual» de `cobro-cambios.test.ts`.
+  · **Integración:** permisos — une RF-58 · C7 y C8, RF-63 · C11, RF-64 · C13 y C27 y RF-66 · C7 y C8 con RF-13 (Spec
+  §1.4) y RO-118 (las cuatro sumas a la cuenta de solo lectura dan 24 + 2 + 1 + 1 + 1)
+  · **Verifica:** `capabase_core/test/integracion-escritura.test.ts` › «C5 · RUTAS final de la tanda», el comando y los dos `grep`
+
+*Cobro* (en `capabase_core/test/cobro-mercadopago.test.ts`, con sus ayudantes `mundo`, `fijarSub`, `intento`,
+`simular`, `preEn`, `putOk`, `subDe`, `subscribe` y `llamar`; reloj fijo `T`; base simulada «MP»; «Reanudar» = `POST
+/api/account/resume` y «Cuenta» = `GET /api/account`, con la cookie de Ana. Textos de `01-spec-RF-23.md` §5:
+`VOLVER` = `{"error":"Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Vuelve a contratar
+un plan."}` y `HASTA(f)` = `{"error":"Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar.
+Podrás contratar un plan desde el ` + f + `."}`)
+- **C6** · Dado el Motor MP con A en tres casos, todos con `proveedor: "mercadopago"`, `suscripcionExterna: "pre-P"` y
+  `suscripcionExternaCancelada: "pre-P"`:
+  - (a) `mundo({ estado: "suspendida", suspendidaPor: "impago" })` con `intentos: [intento("pre-A", "inicial")]` y
+    `simular` con «pre-P cancelada», «pre-A pendiente» y «PUT pre-A ok»;
+  - (b) `mundo({ estado: "pago_pendiente" })` con `morosaDesde: "2026-12-03T12:00:00.000Z"` e `intentos:
+    [intento("pre-P", "inicial", { pagado: true }), intento("pre-A", "inicial")]`, y `simular` con «pre-A pendiente» y
+    «PUT pre-A ok» (sin rutas para `pre-P`);
+  - (c) `mundo()` con `estado: "activa"`, `cancelarAlFinal: true`, `periodoInicio: "2026-12-01T12:00:00.000Z"`,
+    `periodoFin: "2027-01-10T12:00:00.000Z"` e `intentos: [intento("pre-A", "inicial")]`, y `simular` con «pre-A
+    pendiente» y «PUT pre-A ok».
+
+  · Cuando Ana pide, en ese orden, Cuenta, Reanudar y `POST /api/account/subscribe { "planId": "empresa" }` · Entonces:
+  - en (a), Reanudar responde 409 con el cuerpo igual a `VOLVER` y `fetch` no recibió ninguna llamada hasta ahí;
+    `subscribe` responde 200 con `tipo: "instrucciones"`, entre sus llamadas a `fetch` están `GET MP/preapproval/pre-A` y
+    `PUT MP/preapproval/pre-A` con `{ "status": "canceled" }` y no hay ningún `PUT MP/preapproval/pre-P` ni
+    `POST MP/preapproval`; `subDe(w)` queda `estado: "suspendida"`, `suspendidaPor: "impago"`, `planProximo: "empresa"`, y
+    `pre-A` tiene `anulado: true`;
+  - en (b), Cuenta responde 200 con `volverAContratar: true`; Reanudar responde 409 con el cuerpo igual a `VOLVER` y
+    `fetch` no recibió ninguna llamada hasta ahí; `subscribe` responde 200 con `tipo: "instrucciones"`, las llamadas a
+    `fetch` son exactamente `GET MP/preapproval/pre-A` y `PUT MP/preapproval/pre-A`, ninguna URL contiene `pre-P`, y
+    `subDe(w)` queda con `planProximo: "empresa"`, `suscripcionExternaCancelada: "pre-P"` y `pre-A` con `anulado: true`;
+  - en (c), Cuenta responde 200 sin la clave `volverAContratar`; Reanudar y `subscribe` responden los dos 409 con el
+    cuerpo igual a `HASTA("10 de enero de 2027")`; `fetch` no recibió ninguna llamada; `subDe(w)` sigue `estado:
+    "activa"` sin `planProximo` y `pre-A` sin `anulado`.
+
+  · **Integración:** estados — une RF-23 · C1, C2, C5, C6, C7 y C9 con RF-21 · C1, C4 y C7 (el 409 de reanudar y el de
+  contratar dicen lo mismo en cada estado, y cuando se puede contratar un plan manual se anula lo vivo sin tocar otra vez
+  la suscripción ya cancelada)
+  · **Respuesta:** issue.md §Respuestas RF-23 · P1 ((b) y (c)) y RF-21 · P1 ((a))
+  · **Pedido:** `issue.md:17` (a) y (b)
+  · **Verifica:** `capabase_core/test/cobro-mercadopago.test.ts` › «#65 INT-1 · C6 · con la suscripción cancelada en el proveedor, reanudar y contratar responden lo mismo en impago, en mora y activa»
+
+**Datos del nicho (C7–C16 y C20)**, con `capausuario_nicho_juridico/lib/pack.ts` real: `Capabase` con `MemoryStore`,
+`LocalStorage` temporal y `LocalGateway` (sin IA ni red); «Empresa Prueba» registrada con `app.register` por su admin
+`admin@prueba.test`. **M** = la mutuaria de la semilla («Administradora de Mutuos Ejemplo S.A.»). **P** = el proyecto de
+la semilla («Condominio Los Aromos Etapa 1») editado por el admin (`PATCH catalogs/proyectos/:id` o el método del
+motor) con `vendedor` «Inmobiliaria Prueba SpA», `vendedorRut` «76.111.111-6» y `unidades`
+`[{ "unidad": "Lote 55", "direccion": "Pasaje Prueba 123", "rol": "999-55" }]` (RF-61 · C14). **M1** = la matriz que
+el admin sube con `capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx` (la regenerada por los
+bloques 1 y 2) para M sin proyecto y deja `vigente` (RF-58 · C25; por `POST templates/escritura/matrices` o el método
+del motor). **Muestras** = los 4 archivos de `muestras/Operación de ejemplo` que no empiezan con «Borrador» ni
+«Inscripciones». **Revisión de muestra** = las correcciones de `tests/flujo-escritura.test.ts:58-67` salvo
+`inmueble.unidad`, más `comprador.tipoCedula` «Nacional», y después confirmar todo lo pendiente. **P2** = el segundo
+comprador de `01-spec-RF-59.md` §5 (`comprador2.tiene` «true», `.nombre` «PEDRO PRUEBA DOS», `.rut` «12.345.678-5»,
+`.genero` «Masculino», `.nacionalidad` «chileno», `.estadoCivil` «Soltero(a)», `.profesion` «profesor», `.domicilio`
+«Calle Inventada 123», `.comuna` «Rancagua») más `.tipoCedula` «De extranjería». `MOTIVO_CLAVE` = «El archivo está
+protegido con contraseña. Quítale la clave y vuelve a subirlo.» Las rutas, por `createHandlers(app)` con la cookie del
+admin, o el método del motor que las atiende.
+
+*Nicho jurídico*
+- **C7** · Dado M, P y M1 · Cuando el admin (1) llama `app.proposeFromFile(s, "escritura", <ODE de muestra>)`; (2) crea la
+  operación con `name` = `title` de la propuesta, `selections` `{ mutuarias: M, proyectos: P }` y `selectionRows`
+  `{ "proyectos.unidades": "Lote 55" }`; (3) agrega las muestras con `app.addFiles`; (4) procesa hasta
+  `pendiente_revision`; (5) aplica la revisión de muestra; (6) aprueba y espera `generada`; (7) archiva con
+  `PATCH jobs/:id` `{ "archived": true }` · Entonces:
+  - (1) la propuesta trae `group` «15.678.234-3», `title` «CAMILA ANDREA ROJAS MUÑOZ» y `selections` `{}`;
+  - (3) `rejected` es `[]` y `job.files` tiene 4 archivos;
+  - (4) `vendedor.nombre` «Inmobiliaria Prueba SpA», `inmueble.direccion` «Pasaje Prueba 123» e `inmueble.rol` «999-55»
+    tienen `origin: "catalog"` y no tienen `level` ni `page`; todo campo con `origin: "heuristic"` y valor no nulo tiene
+    `level` «alto», «medio» o «bajo»; todo campo con `level` «bajo» y `requiresConfirmation: false` es un campo con
+    `showIf` en `pack.fields` cuyo `job.fields[showIf.key].value` no es `showIf.equals` (inactivo); `job.crossChecks` es
+    `[]` y ningún aviso tiene `code` «cruce» ni «otra-persona»;
+  - (5) `app.pendingApproval(job)` es `{ unconfirmed: [], errors: [] }`;
+  - (6) `job.outputs[0].matrix` es `{ id: <id de M1>, version: 1, hash: <hash de M1> }`; `job.outputs[0].deliveredTo`
+    termina en «/Operaciones individuales/CAMILA ANDREA ROJAS MUÑOZ/Compraventa CAMILA ANDREA ROJAS MUÑOZ.docx»; y el
+    Markdown de la escritura contiene «Inmobiliaria Prueba SpA», «Pasaje Prueba 123», «999-55» y «empleada, cédula
+    nacional de identidad número 15.678.234-3»;
+  - (7) `GET jobs` no la trae, `GET jobs?archived=1` sí, y las acciones de `job.audit` contienen, en este orden y no
+    necesariamente seguidas, «creado», «archivos agregados», «proceso iniciado», «datos leídos», «revisión», «aprobado»,
+    «generado» y «archivada».
+
+  · **Integración:** estados — une RF-66 · C13 con RF-61 · C6, C7 y C14, RF-65 · C4, C16 y S6, RF-64 · C15 y C16, RF-60 ·
+  C5, RF-58 · C9 y C25 y RF-62 · C5 y C8 (las muestras, coherentes entre sí, no dan cruces falsos: S7)
+  · **Respuesta:** issue.md §Respuestas RF-65 · P2 ((4): el dato bajo activo pide confirmación) y RF-66 · P1 ((1): solo el
+  lector local)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C7 · de la ODE a la escritura archivada»
+- **C8** · Dado el motor de C7 (con la de C7 ya generada y archivada) · Cuando el admin crea otra operación con el mismo
+  `name` «CAMILA ANDREA ROJAS MUÑOZ», M y P, sin `selectionRows`, le agrega las muestras, la procesa, aplica la revisión
+  de muestra con `comprador.tipoCedula` «De extranjería» y P2, confirma lo pendiente y la aprueba hasta `generada` ·
+  Entonces:
+  - la operación tiene `folderSuffix` igual a su `code` y `outputs[0].deliveredTo` termina en «/CAMILA ANDREA ROJAS MUÑOZ
+    (<code>)/Compraventa CAMILA ANDREA ROJAS MUÑOZ y PEDRO PRUEBA DOS.docx»; el archivo que dejó C7 en su carpeta sigue
+    con los mismos bytes;
+  - `outputs[0].matrix.id` es el de M1;
+  - el Markdown de la escritura contiene «empleada, cédula de identidad para extranjeros número 15.678.234-3» y su
+    párrafo que contiene «ante mí» contiene «PEDRO PRUEBA DOS» y «cédula de identidad para extranjeros número
+    12.345.678-5»;
+  - el borrador del informe (`outputs[1]`, formato «md») contiene «I. Deudores» y «PEDRO PRUEBA DOS», y el `fileName` de
+    `app.renderOutput` empieza con «Informe final (borrador) CAMILA ANDREA ROJAS MUÑOZ y PEDRO PRUEBA DOS».
+
+  · **Integración:** documentos — une RF-58 · C9, RF-59 · C5, C10, C11 y C15, RF-60 · C2 y C5 y RF-62 · C8 y S6 (S3)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C8 · la segunda escritura del mismo comprador sale con los dos compradores en su carpeta»
+- **C9** · Dado M, P y una operación de M y P con las muestras y, agregados después de ellas, `Certificado de matrimonio
+  prueba.txt` = «Certificado de matrimonio\nRUT: 12.345.678-5\nEstado Civil: Casado(a)» y `Certificado de nacimiento
+  prueba.txt` = «Certificado de nacimiento\nRUT: 12.345.678-5\nEstado Civil: Soltero(a)», procesada hasta
+  `pendiente_revision` · Cuando el admin (1) revisa `comprador2.tiene` «true», `comprador2.nombre` «PEDRO PRUEBA DOS» y
+  `comprador2.rut` «12.345.678-5» y (2) después revisa `comprador2.estadoCivil` «Soltero(a)» · Entonces:
+  - antes de (1), los dos certificados tienen `documentType` «certificado» e `identityValue` «12.345.678-5»; `job.issues`
+    trae dos avisos `code: "otra-persona"`, uno con el `fileId` de cada certificado; `job.crossChecks` no tiene entrada
+    `comprador.estadoCivil` ni `comprador2.estadoCivil`;
+  - después de (1), ningún aviso tiene `code` «otra-persona» y ningún certificado tiene `identityConfirmed` (no hizo falta
+    confirmarlos); `job.crossChecks` sigue sin `comprador.estadoCivil` y tiene la entrada `comprador2.estadoCivil`, sin
+    `chosen`, con los valores «Casado(a)» y «Soltero(a)»; y `app.pendingApproval(job).errors` contiene «Estado civil del
+    segundo comprador: los documentos no coinciden (Casado(a) en Certificado de matrimonio prueba.txt; Soltero(a) en
+    Certificado de nacimiento prueba.txt). Elige el valor que corresponde.»;
+  - después de (2), la entrada `comprador2.estadoCivil` tiene `chosen.value` «Soltero(a)» y `chosen.by`
+    «admin@prueba.test», y ningún aviso tiene `code` «cruce».
+
+  · **Integración:** estados — une RF-59 · C1 (el RUT del segundo comprador es un campo `rut` y su etiqueta dice «del
+  segundo comprador») con RF-64 · C6, C15, C25, C26 y S5 (los documentos del segundo comprador dejan de ser de otra
+  persona y cruzan sus propios datos)
+  · **Respuesta:** issue.md §Respuestas RF-64 · P2 y RF-64 · P1 (texto del aviso)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C9 · los certificados del segundo comprador se cruzan entre sí y no son de otra persona»
+- **C10** · Dado el motor de C7 y C8 (la de C7 archivada y la de C8 generada con P2) · Cuando el admin pide
+  `GET jobs?q=123456785`, `GET jobs?q=pedro prueba` y `GET jobs?q=<code de la de C8>` (o `app.listJobs` con esos `q`) ·
+  Entonces cada respuesta trae `total` 1 y el único ítem es la de C8, con `listValues`
+  `{ "comprador2.tiene": "true", "comprador2.nombre": "PEDRO PRUEBA DOS" }` y `selectionTitles`
+  `{ "mutuarias": "Administradora de Mutuos Ejemplo S.A.", "proyectos": "Condominio Los Aromos Etapa 1" }`; y
+  `filaOperacion(<ese ítem>)` de `lib/lista-operaciones.ts` da `comprador` «CAMILA ANDREA ROJAS MUÑOZ y PEDRO PRUEBA DOS»,
+  `mutuaria` «Administradora de Mutuos Ejemplo S.A.», `proyecto` «Condominio Los Aromos Etapa 1» e `identificador` igual
+  a su `code`
+  · **Integración:** estados — une RF-59 · C1 con RF-62 · C1, C4, C5, C14 y C15 (el servidor busca y resume; la lista
+  muestra)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C10 · el segundo comprador se busca y se muestra en la lista»
+- **C11** · Dado M · Cuando el admin sube como matriz de M (a) `plantillas/escritura-compraventa-mutuo.docx` y (b) un
+  Word armado en la prueba con `docx` cuyo único párrafo es «{comprador.cedulaTexto} {comprador.rut_palabras}
+  {comprador2.nombre} {comprador2.cedulaTexto} {comprador2.rut_palabras} {fiador.regimen} {fiador.conyugeRut_palabras}
+  {mandatario.cedulaTexto}» · Entonces las dos responden 201 con `extraTags: []`;
+  - en (a) `missingTags` no contiene `comprador.tipoCedula`, `comprador.conyugeTipoCedula`, `fiador.tipoCedula`,
+    `fiador.regimen`, `mandatario.tipoCedula`, `comprador2.tipoCedula`, `comprador2.genero` ni `comprador2.estadoCivil`;
+  - en (b) `missingTags` no contiene `comprador.tipoCedula`, `comprador.rut`, `comprador2.nombre`, `comprador2.rut`,
+    `comprador2.tipoCedula`, `fiador.regimen`, `fiador.conyugeRut` ni `mandatario.tipoCedula`, y sí contiene
+    `comprador.nombre` (que ninguna etiqueta del Word cubre).
+
+  · **Integración:** documentos — une RF-58 · C1, C5, C27 y S4 con RF-59 · C1, C9 y C15 y RF-60 · C2, C4, C6, C9, C10 y §6
+  «Para el bloque 1» (S4)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C11 · las etiquetas nuevas de la escritura no faltan ni sobran al subir una matriz»
+- **C12** · Dado M y P y dos ODE ficticias armadas con `exceljs`: (a) filas `Nombre | Persona Prueba`, `RUT |
+  12.345.678-5`, `RUT Vendedor | 76.111.111-6`; (b) filas `Nombre | Persona Prueba`, `RUT | 12.345.678-5`, `Unidad |
+  Lote 55` · Cuando el admin llama `app.proposeFromFile(s, "escritura", …)` con cada una · Entonces las dos traen `group`
+  «12.345.678-5» y `title` «Persona Prueba»; (a) trae `selections` `{ "proyectos": <id de P> }` (P se reconoce por el
+  campo `rut` que le suma RF-61) y (b) `selections` `{}` (una unidad no identifica al proyecto: solo el título y los
+  campos `rut`)
+  · **Integración:** estados — une RF-61 · C10 y C14 con RF-66 · C2, C14 y S2
+  · **Respuesta:** issue.md §Respuestas RF-66 · P1 (lector local)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C12 · la propuesta reconoce el proyecto por el RUT del vendedor»
+- **C13** · Dado M y P, una operación «Persona Prueba Uno» de M y P con `ficha.txt` ya agregado, y las lecturas que arma
+  la pantalla del lote (`app.proposeFromFile` de cada archivo, como en RF-66 · C15) de `ode-a.xlsx` (con `exceljs`:
+  `Nombre | Persona Prueba Uno`, `RUT | 11.111.111-1`, `Mutuaria | Administradora de Mutuos Ejemplo S.A.`, `Proyecto |
+  Condominio Los Aromos Etapa 1`) y de `cifrado.docx` (los bytes `D0 CF 11 E0 A1 B1 1A E1` seguidos de 100 bytes `00`) ·
+  Cuando se llama `crearLote({ templateId: "escritura", grupos: agruparLote(lecturas).grupos, archivos, api })` de
+  `lib/lote.ts` con un `api` que pasa `createJob` a `app.createJob(s, …)` y `uploadFiles` a `app.addFiles(s, …)`
+  (devuelve su `rejected`), y después el admin agrega `cifrado.docx` a mano a la operación creada · Entonces:
+  - `agruparLote` da un solo grupo (`rut` «11.111.111-1», `nombre` «Persona Prueba Uno», `selections` con M y P) y
+    `sinAsociar` `[{ "archivo": "cifrado.docx", "motivo": "No pudimos leer este archivo." }]`;
+  - `crearLote` devuelve `{ creadas: [{ rut: "11.111.111-1", jobId: <id>, noSubidos: [] }], error: null }`; esa operación
+    tiene un solo archivo, `ode-a.xlsx`, `folderSuffix` igual a su `code` y, en `job.audit`, «creado» y después
+    «archivos agregados»;
+  - agregarla a mano devuelve `rejected` `[{ "name": "cifrado.docx", "reason": MOTIVO_CLAVE }]` y la operación sigue con
+    un archivo.
+
+  · **Integración:** estados — une RF-66 · C4, C15, C18 y S3 con RF-63 · C2 y RF-62 · C8 y §6 («la creación en lote
+  recibe el sufijo»)
+  · **Respuesta:** issue.md §Respuestas RF-66 · P2 (motivo «No pudimos leer este archivo.»)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C13 · el lote crea en una carpeta propia y lo ilegible queda fuera»
+- **C14** · Dado M editada por el admin con `insumosExigidos` «ode,hoja-resumen,resolucion-subsidio» (queda con `version`
+  2) y una operación de M y P con `ODE ejemplo - Rojas Muñoz.xlsx` de las muestras y `documento.txt` = «Texto de prueba
+  sin tipo» · Cuando el admin corrige `documento.txt` con `PATCH jobs/:id/files/:archivo` `{ "documentType":
+  "hoja-resumen" }` y se calculan, con `lib/insumos.ts`, `estadoInsumos(job.files, tipos, insumosExigidos(<campo de M>,
+  tipos))` (`tipos` = los de `pack.documentTypes` de la plantilla `escritura`) y `correoInsumosFaltantes(job.name, <nombres
+  de los faltantes>)` · Entonces `recibidos` son `ode` y `hoja-resumen`, `faltantes` solo `resolucion-subsidio` y
+  `resumen` «Recibidos: 2 de 3»; el `asunto` es «Insumos pendientes: <nombre de la operación>», el `cuerpo` contiene
+  «- Resolución del subsidio» y no contiene «Hoja resumen del crédito», y `mailto` empieza con «mailto:?subject=» (la
+  app no envía nada: RN-11)
+  · **Integración:** documentos — une RF-63 · C5, C13, C14, C15 y C19 con el mantenedor «Mutuarias» que también cambia
+  RF-61 (bloque 1)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C14 · el correo de insumos sale de la mutuaria y del tipo corregido»
+- **C15** · Dado la tanda construida · Cuando la prueba lee las fuentes de `capausuario_nicho_juridico/` (por la fuente:
+  el nicho no tiene entorno DOM) · Entonces:
+  - `app/(app)/operaciones/nueva/page.tsx` contiene `/operaciones/lote` y existe `app/(app)/operaciones/lote/page.tsx`,
+    que contiene `"/operaciones"` (destino tras crear el lote);
+  - `components/review/cross-checks.tsx` contiene `/insumos` (destino de «Ir a los insumos») y existe
+    `app/(app)/operaciones/[id]/insumos/page.tsx`, que contiene `/revision` (destino de «Ir a la revisión») y existe
+    `app/(app)/operaciones/[id]/revision/page.tsx`;
+  - `app/(app)/plantillas/page.tsx` (adonde manda «Súbela en Plantillas.», RN-10) contiene
+    `@capabase/estructura/rutas/matrices` y `{comprador.cedulaTexto}`;
+  - las pantallas que cambian dos bloques conservan los dos: `revision/page.tsx` contiene `CrossChecks`,
+    `ordenarPorNivel(` y `page={`; `nueva/page.tsx` contiene `rowChoices(`, `selectionRows`, `proposeFromFile(` y
+    `aplicarPropuesta(`; `app/(app)/mantenedores/page.tsx` contiene `CatalogRowsField`, `tableColumns` y
+    `CAMPO_INSUMOS_EXIGIDOS`.
+
+  · **Integración:** navegación — une RF-66 · C21 y C22, RF-64 · C19, RF-63 · C21 y C24, RF-58 · C26 y RF-60 · C11 con
+  RF-61 · C19 y C20 y RF-65 · C14
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C15 · los enlaces de la tanda llevan a pantallas que existen»
+- **C16** · Dado `config` y `middleware` de `capausuario_nicho_juridico/middleware.ts` · Cuando se prueban con
+  `unstable_doesMiddlewareMatch` `/operaciones/lote`, `/operaciones/nueva`, `/operaciones`, `/operaciones/abc/insumos`,
+  `/operaciones/abc/revision`, `/mantenedores`, `/plantillas` e `/inicio`, y sin cookie
+  `middleware(new NextRequest("http://localhost/operaciones/lote"))` · Entonces todas se interceptan y la última responde
+  con una `location` de ruta `/entrar` y consulta `volver=/operaciones/lote`
+  · **Integración:** permisos — une RF-66 · C22 (pantalla nueva) con las que cambian RF-58, RF-61, RF-62, RF-63, RF-64 y
+  RF-65 (los roles dentro de cada pantalla los fija C4 en el servidor)
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C16 · las pantallas de la tanda piden sesión»
+
+*Coherencia de la tanda (comandos)*
+- **C17** · Dado la tanda construida (en la nube, antes `test -d node_modules || pnpm install --frozen-lockfile`, FA-138) ·
+  Cuando se corren desde la raíz `pnpm --filter @capabase/core test`, `pnpm --filter @capabase/core typecheck`,
+  `pnpm --filter @capabase/estructura test`, `pnpm --filter @capabase/estructura typecheck`,
+  `pnpm --filter capausuario_nicho_juridico test`, `pnpm --filter capausuario_nicho_juridico typecheck`,
+  `pnpm --filter capausuario_nicho_generico test` y `pnpm build` · Entonces los ocho terminan con código 0
+  · **Integración:** coherencia — une las suites de los bloques 1–8 con los tres archivos de esta spec
+  · **Verifica:** los ocho comandos y su código de salida. Diff de la integración para el auditor:
+  `git diff origin/dev...HEAD -- capabase_core/test/integracion-escritura.test.ts capausuario_nicho_juridico/tests/cierre3-integracion.test.ts ':(exclude).fabrica'`
+- **C18** · Dado la tanda construida · Cuando se corren
+  `rg -n -i -g '!.fabrica' 'mutuari|proyecto|comprador|escritura|notar[ií]a|vendedor|fiador|inmueble|\bode\b' capabase_core/src/plantillas/matrices.ts capabase_core/src/engine/cross-check.ts capabase_core/src/engine/provenance.ts capabase_core/src/ingreso/propuesta.ts capa_estructura_sass/src/rutas/matrices.tsx`
+  y `git diff origin/dev...HEAD --stat -- capausuario_nicho_generico ':(exclude).fabrica'` · Entonces los dos no imprimen
+  nada
+  · **Integración:** coherencia — une RF-58 · C29 y C30, RF-66 · C10 y C24 con los módulos nuevos de RF-64 y RF-65 (ADR-045)
+  · **Verifica:** los dos comandos y su salida vacía
+- **C19** · Dado la tanda construida · Cuando se corren
+  `git diff origin/dev...HEAD -- capausuario_nicho_juridico/tests/flujo-escritura.test.ts ':(exclude).fabrica' | grep -cE '^-[^-].*expect\('`
+  y `git diff origin/dev...HEAD --stat -- capausuario_nicho_juridico/tests/informe-final.test.ts ':(exclude).fabrica'` ·
+  Entonces el primero imprime `0` (RF-58 · C25 y RF-60 §4 agregan pasos a esa prueba, pero ninguna comprobación vieja se
+  quita) y el segundo no imprime nada
+  · **Integración:** coherencia — une RF-58 · C25, RF-60 §4 (`flujo-escritura.test.ts`), RF-59 · C14 y RF-61 · C15 (RO-99),
+  medido sobre la tanda entera y no solo al cerrar el bloque 1
+  · **Verifica:** los dos comandos y su salida
+
+*Nicho jurídico: etiquetas derivadas (Respuesta INT-1 · P1)*
+- **C20** · Dado `pack` de `capausuario_nicho_juridico/lib/pack.ts` y D'' de `01-spec-RF-59.md` §5 C11 más
+  `comprador2.tipoCedula` «De extranjería», `comprador2.estadoCivil` «Casado(a)», `comprador2.regimen` «Sociedad
+  conyugal» y `comprador2.conyugeTipoCedula` «Nacional» · Cuando se lee `derivedTags` de la plantilla `escritura` y se
+  llama su `prepare` con ese dato · Entonces:
+  - `derivedTags["comprador.cedulaTexto"]` contiene `comprador.tipoCedula`; `["comprador.conyugeCedulaTexto"]`,
+    `comprador.conyugeTipoCedula`; `["fiador.cedulaTexto"]`, `fiador.tipoCedula`; `["mandatario.cedulaTexto"]`,
+    `mandatario.tipoCedula`; y `["fiador.estadoCivilTexto"]`, `fiador.estadoCivil` y `fiador.regimen` (la tabla de
+    `01-spec-RF-60.md` §6);
+  - por cada clave `comprador.X` de `derivedTags` para la que el resultado de `prepare` trae un valor en la ruta
+    `comprador2.X`, `derivedTags["comprador2.X"]` existe y es la lista de `derivedTags["comprador.X"]` con cada
+    `comprador.` inicial cambiado por `comprador2.`; entre ellas está `comprador2.cedulaTexto` con `comprador2.tipoCedula`;
+  - toda clave de campo nombrada en `derivedTags` está en `fields` de `escritura`.
+
+  · **Integración:** documentos — une RF-58 · C5, C24 y S11 con RF-60 §3 SÍ y §6 «Para el bloque 1 (RF-58) y la
+  integración (INT-1)» y RF-59 §3 SÍ (`prepareEscritura` del segundo comprador) y C15
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1
+  · **Verifica:** `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` › «C20 · la escritura declara las etiquetas derivadas de los dos compradores, el fiador y el mandatario»
+
+Comando de la integración: `pnpm --filter @capabase/core exec vitest run test/integracion-escritura.test.ts test/cobro-mercadopago.test.ts`
+y `pnpm --filter capausuario_nicho_juridico exec vitest run tests/cierre3-integracion.test.ts`.
+
+Camino de error: C4 (403, 404 y 401 con los textos del núcleo), C6 (los 409 `VOLVER` y `HASTA` de RF-23), C9 (aviso de
+cruce de RF-64), C13 (`MOTIVO_CLAVE` y «No pudimos leer este archivo.»). Regla D: este bloque no agrega botones; la de cada
+pantalla la fija su RF.
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos:** solo escrituras a la base que ya existían (`planProximo`, intentos y el pago al contratar; la
-  suscripción en `pagoConfirmado`). La única regla nueva de escritura es S6 (borrar `cancelarAlFinal` al pagarse el plan
-  nuevo); si se escribe mal, una cuenta seguiría con la cancelación de la pasarela y la tarea cancelaría en la pasarela un
-  plan que se paga (C8 lo fija), o se perdería la cancelación de la renovación de la pagada (C10 y el C13 viejo lo fijan).
-  Contratar desde `pago_pendiente` crea una suscripción nueva en la pasarela (`iniciar`, irreversible fuera del repo): es lo
-  que pide la respuesta. El 409 nuevo de `resume` evita un `PUT status authorized` sobre una suscripción cancelada. Pruebas
-  con reloj fijo, datos inventados, correo y `fetch` simulados; nunca la base, el correo ni Mercado Pago reales. Nada se
-  borra (RN-02).
-- **Riesgo de cobro doble:** en `activa` con la pagada cancelada se sigue esperando hasta `periodoFin` (respuesta: «para no
-  cobrar dos veces»); C7 (a) lo fija. Desde `periodoFin` hasta que la tarea diaria cierra la cuenta se deja contratar (S5).
-- **Seguridad:** sin rutas nuevas; el rol se mira antes (C4); `volverAContratar` lo ve cualquier rol de la empresa como el
-  resto de `GET account` (RF-11). Los textos del 409 son literales fijos, nunca un texto del proveedor.
-- **Nivel esperado: alto.** Lo suben `capabase_core/src/cobro/**` y `capabase_core/src/plataforma/**`
-  (`factory.config.json` → `riesgo.reglas_proyecto`, líneas 182 y 188; skill `reglas-proyecto` §revisor-riesgo). Nada de
-  `capabase_core/src/api/**`, `engine/**`, `.claude/`, `.github/` ni `*.check.mjs`. Sin auto-merge.
-- **Coordinación con RF-21 (mismo bloque 8):** las dos cambian `contratar.ts`: aquí solo la guarda de la línea 45; RF-21
-  `DepsContratar`, las líneas 50-52 y `anularAnteriores` (su §4). Su C7 (`pago_pendiente` con la pagada cancelada contrata
-  un plan manual) pasa por esta guarda: se construyen juntas en el bloque 8. Las pruebas van en archivos distintos.
-- **Coordinación con INT-1:** `01-spec-INT-1.md` (versión anterior) cita la P1 de esta spec en su NO; al rehacerse, lo que
-  esta spec ahora cubre (contratar desde `pago_pendiente`, `volverAContratar`) está en el SÍ de aquí.
-- **S1** · Literales de los dos 409: `VOLVER` y `HASTA(fecha)` de §3. Fuente: `issue.md:17` («un texto que diga que hay
-  que volver a contratar»), Respuesta RF-23 · P1 («el texto del 409 dice desde qué fecha se puede contratar»),
-  `00-recepcion.md` Dudas 2 y skill `reglas-proyecto` §Mensajes. Reutilizan «proveedor de cobro» de `PROVEEDOR_CAIDO`
-  (`cobro/morosidad.ts:50`) y «Vuelve a contratar un plan.» de `cobro/mercadopago.ts`; no nombran a Mercado Pago porque el
-  núcleo sirve a cualquier pasarela (RF-18). Los dos viven en un archivo (C12).
-- **S2** · «Cancelada en la pasarela» = `suscripcionExterna` presente e igual a `suscripcionExternaCancelada`, la condición
-  de `cambios.ts:114` que dejó la tanda 1. Se mira en los datos, no en el proveedor elegido (así no hace falta llamarlo).
-  Sin `suscripcionExterna` (pagada antes de la tanda 1) se sigue como hoy.
-- **S3** · El 409 de `resume` vale en cualquier estado (C1, C2): el pedido no pone condición de estado. Lleva la fecha solo
-  donde la respuesta dice que se espera (`activa` antes de `periodoFin`); en lo demás se puede contratar ya y dice
-  `VOLVER`. «El texto del 409» de la respuesta se aplica a los dos 409 que el admin ve en `activa` (el de `resume` y el de
-  `subscribe`), para que ninguno le diga «vuelve a contratar» mientras `subscribe` se lo niega: es la contradicción que
-  planteaba la P1 anterior.
-- **S4** · {fecha} = el día de `periodoFin` en America/Santiago con el formato largo del núcleo («10 de enero de 2027»,
-  `formatDateLong(santiagoDay(...))` de `capabase_core/src/util/chile.ts`, el mismo de los avisos de mora).
-- **S5** · «Espera hasta periodoFin» (respuesta) = se deja contratar en `activa` desde `ahora` ≥ `periodoFin`, aunque la
-  tarea diaria aún no haya cerrado la cuenta (si no, el 409 diría una fecha ya pasada). En `pago_pendiente` se contrata de
-  inmediato, con o sin `cancelarAlFinal`. `volverAContratar` en `GET account` sigue la misma regla (C9), así la pantalla
-  ofrece contratar justo cuando el servidor lo deja.
-- **S6** · Un `pago_confirmado` de un intento que reemplaza una pagada cancelada en la pasarela borra `cancelarAlFinal`: esa
-  cancelación era de la suscripción vieja (RF-23: «Un pago confirmado reactiva la cuenta»). La rama de renovación de la
-  pagada cancelada (`suscripciones.ts:187`, punto (d)) no cambia. Es técnico, no de producto: sin esto, contratar como pide
-  la respuesta terminaría con el plan nuevo cancelado en la pasarela por la tarea `cobros`.
-- **S7** · La pantalla Plan solo lee `volverAContratar`: no calcula fechas ni mira el proveedor (el servidor decide). En
-  `activa` antes de `periodoFin` la pantalla queda como hoy (Cambiar plan responde «Tu plan tiene una cancelación
-  pendiente…» y Reanudar el 409 `HASTA`).
+- **Riesgo de datos:** las pruebas usan `MemoryStore`, carpeta temporal, `LocalGateway`, `fetch` simulado (solo la base
+  «MP» de `cobro-mercadopago.test.ts`) y datos inventados o de `muestras/`; nunca la base, el correo ni Mercado Pago
+  reales. Con código real, la tanda escribe en `jobs` (`crossChecks`, `archivedAt`, `folderSuffix`, tipos, páginas y
+  niveles), `catalog_items` (bancos, apoderados, proyectos, insumos exigidos), `matrices` y el almacén (un `.docx` por
+  matriz; nunca pisa un archivo de la carpeta). **Irreversible, fuera del repo:** contratar un plan manual con Mercado Pago
+  elegido hace `PUT /preapproval/{id}` `{ status: "canceled" }` en la pasarela, también sobre la pagada desde
+  `suspendida (impago)` (RF-21 §6, Respuesta RF-21 · P1); contratar desde `pago_pendiente` con la pagada cancelada crea
+  una suscripción nueva en la pasarela (RF-23 §6, Respuesta RF-23 · P1); un lote crea hasta 30 operaciones (se borran una
+  a una). Este bloque no agrega escrituras: solo declara etiquetas en el pack (C20) y, si hiciera falta, reconoce las
+  `_palabras` de un RUT al validar una matriz (C11). Sin orquestador.
+- **Riesgo de seguridad:** C4 y C5 fijan rol, empresa, sesión y cuenta suspendida en las seis rutas nuevas; C16, que las
+  pantallas nuevas piden sesión; C6, que con 409 no se llama a la pasarela. Los 409 de cobro son literales fijos.
+- **Nivel esperado: alto.** Lo suben, en la tanda, `capabase_core/src/{api,engine}/**` (skill `reglas-proyecto`),
+  `capabase_core/src/cobro/**`, `capabase_core/src/plataforma/**` y `capausuario_nicho_juridico/plantillas/**`
+  (`riesgo.reglas_proyecto`). Este bloque toca pruebas, `lib/pack.ts` (bajo) y, si hace falta,
+  `capabase_core/src/plantillas/matrices.ts` (núcleo común). Nada de `.claude/`, `.github/` ni `*.check.mjs`. Sin
+  auto-merge.
+- **Reparto entre hermanas (para el director; no es de producto):** `01-spec-RF-58.md` §3 NO y `01-spec-RF-60.md` §3 NO se
+  dejan una a la otra el registro de las etiquetas derivadas de los bloques 2 en `derivedTags`; RF-60 lo deja con nombre
+  a INT-1 y la Respuesta INT-1 · P1 lo pide, así que entra aquí (C20). Si al construir el bloque 2 ya quedó hecho, la fila
+  de `lib/pack.ts` no cambia nada y C20 solo lo comprueba.
+- **S1** · Las pruebas del núcleo van en `capabase_core/test/` (gana la skill `reglas-proyecto` sobre la prueba
+  co-ubicada de `spec-factory`; se reporta); las del nicho en `tests/`, como `flujo-escritura.test.ts`, porque usan el
+  motor con el pack real.
+- **S2** · El rastro de cada paso es `job.audit` (acciones de `capabase.ts` y las nuevas «tipo de archivo corregido»,
+  «insumo de otra persona confirmado» y «archivada» de RF-63 · C5, RF-64 · C8 y RF-62 · C5). La skill `plataforma-datos`
+  no define otro para este proyecto (se reporta).
+- **S3** · La comparecencia del segundo comprador escribe su texto de cédula como la del primero:
+  `{comprador2.cedulaTexto} número {comprador2.rut}` (`01-spec-RF-59.md` §3 SÍ y C15; RF-60 §6 «el segundo comprador lleva
+  su propio `tipoCedula`»). Lo construye el bloque 2; C8 lo prueba con la matriz subida.
+- **S4** · Al subir una matriz rige RF-58 · S4 con la Respuesta INT-1 · P1: una etiqueta declarada en `derivedTags` nunca
+  sobra y da por presente su campo de origen en «faltan»; las `<campo rut>_palabras` cubren su campo por la regla de
+  prefijo `<clave>_` y no sobran porque el núcleo las arma (RF-60 · C9). Para que valga con las etiquetas de los bloques 2,
+  la plantilla `escritura` las declara (C20): las `*.cedulaTexto` con su `tipoCedula`, el régimen del fiador en
+  `fiador.estadoCivilTexto`, y cada derivada del primer comprador con su gemela `comprador2.*` (RF-59: «lo mismo que para
+  el primero»). Una `comprador2.*` que la matriz no usa sigue saliendo en «faltan» (solo informa, no impide subir).
+- **S5** · `POST jobs/:id/files/:archivo/confirm-identity` es una mutación de trabajos: con la cuenta suspendida responde
+  402 como las demás (Spec RF-13; lo construye RF-64 · C27). La cuenta final de `solo-lectura.test.ts` es 29.
+- **S6** · Si un bloque quedó parcial o bloqueado, sus criterios de aquí quedan en rojo y se informan como de ese bloque;
+  este bloque solo construye las filas de `lib/pack.ts` y `matrices.ts` de §4.
+- **S7** · Las muestras salen de un solo `MUESTRA` (`generar-muestras.mjs:26-28`): un aviso `cruce` u `otra-persona` en
+  C7 es un falso aviso del bloque 4 (`cross-check.ts` o `pack.crossCheck`) y se arregla ahí.
+- **S8** · En C9 se supone, como `01-spec-RF-64.md` C6, que el lector local toma el RUT del comprador del primer
+  documento que lo trae (la ODE, agregada antes que los certificados), y que el valor de un `enum` se muestra tal cual en
+  el aviso (como «Casado(a)» en `01-spec-RF-64.md` C25).
+- **S9** · En C6 (c) el día de `periodoFin` (`2027-01-10T12:00:00.000Z`) en America/Santiago es «10 de enero de 2027»
+  (`01-spec-RF-23.md` S4) y queda después del reloj fijo `T` de la prueba (`2026-12-05`), así que vale `HASTA`.
+- **Comandos sin correr:** este redactor no tiene consola en esta pasada; los `grep`, `rg` y `git diff` de C5, C17–C19
+  siguen la forma de los que ya corren en las specs hermanas (`01-spec-RF-21.md` C8, `01-spec-RF-58.md` C29) y el
+  probador los corre antes de construir.
 
 ## 7. Preguntas abiertas
-- Ninguna. La P1 de la versión anterior la contestó `issue.md:30` (Respuesta RF-23 · P1, aplicada en C1, C5–C9 y C13).
+- Ninguna. La P1 de la versión anterior la contestó `issue.md:31` (Respuesta INT-1 · P1) y está aplicada en S4, C11 y C20.
+  Las respuestas a las preguntas de los bloques que tocan la integración están aplicadas en C4, C6, C7, C9, C12 y C13.
 
 ## 8. Fuera de la Spec
-- Los literales `VOLVER` y `HASTA(fecha)` (S1): la Spec no trae texto para estos casos; si se aceptan, una sesión aparte los
-  agrega a la Spec (`docs/_md/`, RF-23 o RF-24).
-- La regla de no reanudar una suscripción cancelada en la pasarela y la de volver a contratar desde `pago_pendiente` o
-  desde `periodoFin` en `activa`: RF-23 dice solo «el admin debe volver a contratar»; salen del pedido (`issue.md:17` (b))
-  y de la Respuesta RF-23 · P1 (`issue.md:30`). El campo `volverAContratar` de `GET account` tampoco está en RF-11.
+- Lo de cobro (a)–(d) sale del pedido (`issue.md:17`) y de las Respuestas RF-21 · P1 y RF-23 · P1; ya está anotado en
+  `01-spec-RF-21.md` §8 y `01-spec-RF-23.md` §8. La regla de etiquetas derivadas en «faltan» sale de la Respuesta
+  INT-1 · P1 (RF-58 no la define); anotada en `01-spec-RF-58.md` §2 y S4. Esta spec no agrega nada más fuera de la Spec.

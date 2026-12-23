@@ -2,8 +2,8 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -631,6 +631,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-23T23:29:33.944Z",
       "sesion": "cse_012gisQL4rBx2nzduKC8SrES"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-23T23:31:12.245Z",
+      "sesion": "cse_012gisQL4rBx2nzduKC8SrES"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 9/9 «integración»: empieza",
+      "fecha": "2026-12-23T23:31:12.259Z",
+      "sesion": "cse_012gisQL4rBx2nzduKC8SrES"
     }
   ],
   "tanda": {
@@ -649,7 +661,7 @@
       "RF-23",
       "INT-1"
     ],
-    "bloque_actual": 8,
+    "bloque_actual": 9,
     "bloques": [
       {
         "k": 1,
@@ -890,14 +902,16 @@
           "RF-23"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
         "archivos": [
+          ".gitleaksignore",
           "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
           "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+          "capa_estructura_sass/src/publico/contacto.test.tsx",
           "capabase_core/src/cobro/cambios.ts",
           "capabase_core/src/cobro/contratar.ts",
           "capabase_core/src/engine/capabase.ts",
@@ -915,12 +929,18 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/src/plantillas/matrices.ts",
+          "capabase_core/test/cobro-mercadopago.test.ts",
+          "capabase_core/test/integracion-escritura.test.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts"
+        ]
       }
     ]
   },
