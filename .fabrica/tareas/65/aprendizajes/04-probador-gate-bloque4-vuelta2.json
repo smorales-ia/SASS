@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T16:35:00Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · 04-gate.json · Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "Verificaciones del proyecto (pasos de gate.<alcance>)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 Gate local", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-133)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§5 criterios y §6 riesgos", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

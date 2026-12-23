@@ -1,15 +1,14 @@
 {
   "ok": true,
-  "sha": "d8b9291d4d071bcbc17d629438561a43fa696fe8",
+  "sha": "f82cc7e3caf05495cbcca7b0039c955dddace159",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile OK. node_modules estaba desactualizado (faltaba @sentry/nextjs, que sí está en pnpm-lock.yaml); se reinstaló, sin cambios en el repo" },
-    { "nombre": "typecheck", "ok": true, "resumen": "1.ª corrida: 4 errores TS2307 «Cannot find module '@sentry/nextjs'» (node_modules desactualizado). Tras install: 0 errores" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores, 2 avisos de deuda conocida (_d, _d2 sin usar, capausuario_nicho_juridico)" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: 81/81 archivos, 382/382 pruebas (capa_estructura_sass 289, nicho_generico 14, nicho_juridico 79); 0 fallos" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pass, 0 fail, 27 skipped" },
-    { "nombre": "brain:check", "ok": true, "resumen": "exit 0, 0 errores; solo avisos de tamaño (p. ej. .claude/agents/revisor-seguridad.md 61/60 líneas)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "exit 0" },
-    { "nombre": "build", "ok": true, "resumen": "1.ª corrida: fallo «Module not found: @sentry/nextjs» (node_modules desactualizado). Tras install: nicho_generico y nicho_juridico compilan (Next 15.5.29)" }
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0 · capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico: tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0 · 0 errores; 2 avisos de deuda conocida (_d, _d2 sin usar, capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · exit 0 · 168/168 archivos, 1430/1430 pruebas (capabase_core 1048, capa_estructura_sass 289, nicho_generico 14, nicho_juridico 79); 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "exit 0 · 1049 pruebas: 1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0 · 0 errores; 195 avisos de tamaño (agentes de .claude a 61-62 líneas de 60), van al resumen" },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0 · docs/brain/spec-mapa.md al día; 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0 · next build de nicho_generico y nicho_juridico (Next 15.5) compila; rutas estáticas y dinámicas generadas" }
   ],
-  "fecha": "2026-12-23T00:00:00Z"
+  "fecha": "2026-12-23T16:35:00Z"
 }
