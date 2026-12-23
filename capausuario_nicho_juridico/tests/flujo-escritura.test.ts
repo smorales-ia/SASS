@@ -59,6 +59,8 @@ describe("escritura de compraventa — flujo completo", () => {
       "comprador.profesion": { value: "empleada" },
       "comprador.nacionalidad": { value: "chilena" },
       "comprador.genero": { value: "Femenino" },
+      // RF-60: el tipo de cédula del comprador es obligatorio (RO-99)
+      "comprador.tipoCedula": { value: "Nacional" },
       "resolucion.fecha": { value: "27-06-2025" },
       "resolucion.region": { value: "O'Higgins" },
       "resolucion.numero": { value: "3155" },
