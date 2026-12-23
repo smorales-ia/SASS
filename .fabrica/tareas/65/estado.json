@@ -2,8 +2,8 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -571,6 +571,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-23T22:41:00.159Z",
       "sesion": "cse_012gisQL4rBx2nzduKC8SrES"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-23T22:42:01.564Z",
+      "sesion": "cse_012gisQL4rBx2nzduKC8SrES"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/9 «cobro: detalles de la tanda 1»: empieza",
+      "fecha": "2026-12-23T22:42:01.584Z",
+      "sesion": "cse_012gisQL4rBx2nzduKC8SrES"
     }
   ],
   "tanda": {
@@ -589,7 +601,7 @@
       "RF-23",
       "INT-1"
     ],
-    "bloque_actual": 7,
+    "bloque_actual": 8,
     "bloques": [
       {
         "k": 1,
@@ -790,18 +802,21 @@
           "RF-66"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
         "archivos": [
+          "Idea_Negocio.txt",
           "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/src/ai/heuristic.ts",
           "capabase_core/src/api/handler.ts",
           "capabase_core/src/api/rutas.ts",
           "capabase_core/src/client.ts",
           "capabase_core/src/engine/capabase.ts",
           "capabase_core/src/ingreso/propuesta.ts",
+          "capabase_core/src/readers/index.ts",
           "capabase_core/src/types.ts",
           "capabase_core/test/aislamiento/casos-ingreso.ts",
           "capabase_core/test/ingreso.test.ts",
@@ -811,7 +826,12 @@
           "capausuario_nicho_juridico/lib/lote.test.ts",
           "capausuario_nicho_juridico/lib/lote.ts",
           "capausuario_nicho_juridico/lib/pack.ts",
-          "capausuario_nicho_juridico/tests/crear-desde-insumos.test.ts"
+          "capausuario_nicho_juridico/tests/crear-desde-insumos.test.ts",
+          "docs/brain/INDICE.md",
+          "docs/investigacion/2026-12-11-competencia-planes-brechas-juridico.xlsx",
+          "docs/investigacion/2026-12-11-estrategia-venta-plan-accion-juridico.xlsx",
+          "docs/investigacion/fuentes_chilenas_contactos_empresas_conversacion.md",
+          "docs/investigacion/investigacion_nichos_saas_documental.md"
         ]
       },
       {
@@ -822,12 +842,23 @@
           "RF-23"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+          "capabase_core/src/cobro/cambios.ts",
+          "capabase_core/src/cobro/contratar.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/plataforma/suscripciones.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/cobro-cancelada-en-proveedor.test.ts",
+          "capabase_core/test/cobro-mercadopago.test.ts"
+        ]
       },
       {
         "k": 9,
