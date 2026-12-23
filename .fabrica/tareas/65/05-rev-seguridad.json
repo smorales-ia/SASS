@@ -1,0 +1,33 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": 4,
+  "vuelta": 1,
+  "sha_revisado": "d8b9291d4d071bcbc17d629438561a43fa696fe8",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/solo-lectura.test.ts",
+      "linea": 220,
+      "detalle": "El comentario del inventario de rutas que deben responder 402 sigue diciendo «las 27 rutas (24 de RF-13, 2 de RF-58 · C8 y 1 de RF-63 · C11)» pero la aserción de la línea 221 ya exige 28 (la fila nueva `POST jobs/:id/files/:archivo/confirm-identity`). La prueba está bien; solo el texto quedó atrás.",
+      "sugerencia": "Actualizar el comentario a 28 y sumar «1 de RF-64 · C27»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 601,
+      "detalle": "La ruta nueva lee su cuerpo JSON con `body()` (handler.ts:206-208, `req.json()` sin tope); el motivo se recorta a 500 caracteres recién en `confirmFileIdentity` (capabase.ts:1281), después de parsear. Es el «resto conocido» de RO-110 (rutas JSON con sesión sin tope, issue pedido `api/json-publico-sin-tope`), el mismo patrón que `PATCH jobs/:id/files/:archivo` y `PATCH jobs/:id/fields`: no es de este bloque y no cambia el veredicto. La sesión, el 403 de soporte y la comprobación de origen van antes de leer el cuerpo (handler.ts:757-765).",
+      "sugerencia": "Nada en este bloque. Cuando se cierre el issue de RO-110, esta ruta entra con las demás al lector con tope."
+    }
+  ],
+  "verificado_sin_hallazgo": [
+    "Secretos: ninguna línea agregada del bloque con clave, token, Bearer, x-api-key, URL de webhook ni process.env (git diff 0de5255...HEAD | grep '^+' | grep -Ei …): solo `secret: \"s\"` y `secreta123/456` en cruces.test.ts, fixtures de MemoryStore + carpeta temporal, el mismo patrón de 63 y 56 pruebas hermanas. Ningún `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, hook ni `*.check.mjs` en el diff contra origin/dev (git diff --name-only: vacío). `.data/` queda ignorado por git.",
+    "Cliente: cross-checks.tsx importa solo `@capabase/core/client`, `@/lib/*`, react, next, lucide (líneas 3-13); lib/cruces.ts importa `cleanRut`/`normalizeText` de `@capabase/core` raíz (src/index.ts: «entrada universal, segura para navegador»), igual que field-values.ts. Llamadas del SDK: `api.reviewFields` (:75) y `api.confirmFileIdentity` (:125); sin fetch directo, sin variables de servidor, sin dangerouslySetInnerHTML. Con `canEdit` falso no hay botones (:50, :96, :142).",
+    "Capa de servidor (RO-118): `confirmFileIdentity` (capabase.ts:1273-1286) hace `exigirCuentaActiva` → `requireRole(editor)` → `getJob` (filtra por `s.org.id`, 404 si es ajeno, :1071-1074) → 404 archivo → 400 motivo; el cuerpo entra como `unknown` y solo se usa si es string. Mismo orden que `removeFile` (:1254-1257). Fila en RUTAS (rutas.ts:120), caso `ajeno` en test/aislamiento/casos-cruces.ts, fila 402 en solo-lectura.test.ts:182. CSRF: la comprobación de origen del handler cubre toda mutación con cookie (handler.ts:765). El servidor revalida: `approve` sigue pasando por `validate` (que ahora incluye `crossCheckIssues`, data.ts:115) y responde 409 `revision_incompleta` (:1724).",
+    "Inyección: el texto del usuario (`reason`) solo va recortado a `identityConfirmed.reason` y a `job.audit.detail`; los nombres de archivo y el RUT leído entran en mensajes de `Issue` que React renderiza como texto. `readCached` arma la ruta del texto con `jobDir(j)` + `f.id` (capabase.ts:1372-1380), sin dato del cuerpo. Sin consultas con texto del usuario, sin HTML, sin comandos.",
+    "Datos: escrituras solo dentro del registro de la operación (`crossChecks`, `files[].identityValue/identityConfirmed`, `issues`, un evento de `audit`), con `update` del almacén de la propia empresa; nada irreversible nuevo (quitar archivo ya existía y conserva su evento). Pruebas con MemoryStore, LocalStorage en carpeta temporal y LocalGateway (cruces.test.ts:1-3, 136-140); sin IDs de base fijos ni ambiente. Sin webhooks ni Sentry tocados.",
+    "Datos personales (RN-12, RO-86, FA-147): RUT de las pruebas 11.111.111-1, 12.345.678-5, 22.222.222-2, 33.333.333-3; nombres «Ana Prueba Uno», «Berta Prueba Dos»; correos `@example.com` y `@prueba.test`. Nada de `idea_base/`; sin adjuntos en el pedido (contexto.md).",
+    "Factory: el gate probó el último commit de código (git diff --stat d8b9291..HEAD ':(exclude).fabrica' vacío). El único archivo sensible del PR, `.gitleaksignore`, viene del bloque 1 (una huella commit:archivo:regla:línea sobre `01-spec-RF-59.md:126`, que es una clave de campo `showIf`, no un secreto; ya revisada en bloques 1-3) y este bloque no lo toca.",
+    "Textos (reglas-proyecto §Mensajes): los literales de C4, C6, C9 y C18 están en cross-check.ts:192 y :202 y en lib/cruces.ts:9-23; el error de red llega por `errorMessage` (cross-checks.tsx:77, :130); ningún texto técnico ni nombre de proveedor de IA en la pantalla."
+  ]
+}

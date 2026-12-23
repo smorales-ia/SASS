@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T18:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carpeta de una tarea · §Escala de severidad · diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-64 §3 SÍ/NO, §4, C4-C9, C13, C27, §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "archivos, desvíos y nota FA-128 (relectura de textos por guardado)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha d8b9291 · 8 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 (resto conocido: JSON con sesión sin tope) · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "seccion": "entero (207 líneas)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "diff del bloque + requireRole (732), getJob (1071), patchJob (1077), removeFile (1254), confirmFileIdentity (1273), readCached (1375), approve (1721-1724)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "ruta nueva (601), body() (206), CSRF y soporte (757-765)", "util": "si" },
+      { "ruta": "capabase_core/src/index.ts", "seccion": "qué exporta la raíz que llega al navegador", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "seccion": "entero (189 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/cruces.ts", "seccion": "entero (84 líneas)", "util": "si" },
+      { "ruta": "capabase_core/test/cruces.test.ts", "seccion": "cabecera y mundo (1-160): almacén, carpeta temporal, fixtures", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento/casos-cruces.ts", "seccion": "entero", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque3-vuelta2.json", "seccion": "forma de la captura y la excepción de gitleaks ya revisada", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una tanda, el revisor mide su bloque con el diff desde el commit de relevo del bloque anterior (0de5255...HEAD) y comprueba que el sha del gate sea el último commit de código; el acumulado contra origin/dev solo se mira para archivos sensibles.",
+      "firma": "metodo/bloque-de-tanda-diff-desde-relevo",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 0de5255...HEAD --stat ':(exclude).fabrica'", "extracto": "18 files changed, 1269 insertions(+), 3 deletions(-) (solo los archivos de §4 de RF-64)" },
+        { "comando": "git diff --stat d8b9291..HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío: el gate probó el último código)" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -Ei '\\.env|idea_base|\\.data/|^\\.claude/|^\\.github/|hooks/|check\\.mjs|railway\\.json|sentry'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git log --oneline para ubicar el commit «relevo tras bloque k-1»; git diff <relevo>...HEAD --stat ':(exclude).fabrica'; git diff --stat <sha gate>..HEAD ':(exclude).fabrica' vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una ruta nueva del handler que escribe se da por buena con cinco evidencias: orden cuenta activa → rol → getJob (404 ajeno) → validación del cuerpo como unknown; fila en RUTAS; caso ajeno en la matriz; fila 402 en solo-lectura; CSRF del handler antes del cuerpo.",
+      "firma": "api/ruta-nueva-cinco-evidencias",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-13", "RF-64"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1274, "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); const j = await this.getJob(s, id); … if (!f) throw new HttpError(404, …); const motivo = typeof reason === \"string\" ? reason.trim().slice(0, 500) : \"\"; if (!motivo) throw new HttpError(400, …)" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 120, "extracto": "emp(\"POST\", \"jobs/:id/files/:archivo/confirm-identity\")" },
+        { "ruta": "capabase_core/test/aislamiento/casos-cruces.ts", "linea": 24, "extracto": "clave: \"POST jobs/:id/files/:archivo/confirm-identity\", tipo: \"ajeno\"" },
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 182, "extracto": "\"POST jobs/:id/files/:archivo/confirm-identity\": { ruta: `jobs/${jobId}/files/${fileId}/confirm-identity`, body: { reason: \"Motivo de prueba\" } }" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 765, "extracto": "if (method !== \"GET\" && !bearer) exigirMismoOrigen(req, url);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'confirm-identity' capabase_core/src/api/rutas.ts capabase_core/test/aislamiento/*.ts capabase_core/test/solo-lectura.test.ts → una línea en cada uno; sed -n 1273,1286p capabase_core/src/engine/capabase.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un módulo del nicho que llega al navegador puede importar de `@capabase/core` raíz: src/index.ts es la entrada universal (tipos y utilidades puras); lo que se revisa es que no importe `@capabase/core/server` ni lea process.env.",
+      "firma": "ui/import-raiz-del-nucleo-es-segura",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/index.ts", "linea": 2, "extracto": "@capabase/core — entrada universal (segura para navegador): tipos y utilidades puras. El motor está en \"@capabase/core/server\"" },
+        { "ruta": "capausuario_nicho_juridico/lib/cruces.ts", "linea": 5, "extracto": "import { cleanRut, normalizeText } from \"@capabase/core\";" },
+        { "comando": "grep -n '^import' capausuario_nicho_juridico/components/review/cross-checks.tsx", "extracto": "react · next/link · @capabase/core/client · lucide-react · @/components/ui/* · @/lib/cruces · @/lib/field-values · @/lib/format (ninguno de server)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'core/server' capausuario_nicho_juridico/components capausuario_nicho_juridico/lib --include=*.ts --include=*.tsx → vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El comentario del inventario de rutas 402 en solo-lectura.test.ts queda atrás cada vez que un bloque suma una fila (dice 27, la aserción exige 28); el número correcto vive en la aserción, no en el comentario.",
+      "firma": "tests/comentario-inventario-desactualizado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 220, "extracto": "// la lista llamada incluye las 27 rutas (24 de RF-13, 2 de RF-58 · C8 y 1 de RF-63 · C11); …" },
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 221, "extracto": "expect(claves).toHaveLength(28);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'las [0-9]* rutas' capabase_core/test/solo-lectura.test.ts frente a grep -n 'toHaveLength(' en la misma prueba",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

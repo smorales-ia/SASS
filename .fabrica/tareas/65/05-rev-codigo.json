@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
+      "linea": 75,
+      "detalle": "«Usar este valor» llama api.reviewFields por su cuenta y se salta la cola de guardados de la revisión (revision/page.tsx:122-137, `queue` y `saving`). Mientras guarda, «Aprobar» sigue habilitado, approve() no lo espera (await queue.current) y la barra dice «Cambios guardados». Con un blur de FieldRow pendiente, o con dos diferencias pulsadas seguidas, las respuestas pueden llegar en desorden y setJob deja en pantalla un estado viejo.",
+      "sugerencia": "En page.tsx, sacar de `save` una función que encole y devuelva la promesa: `const enqueue = (changes) => { setSaving(n => n + 1); setApproveError(null); const p = queue.current.then(async () => setJob(await api.reviewFields(job.id, changes))); queue.current = p.catch(() => undefined).finally(() => setSaving(n => n - 1)); return p; }`; `save` la usa con su toast. Pasar `onGuardar={enqueue}` a <CrossChecks> y en `usar` hacer `await onGuardar({ [diferencia.campo]: { value: valorParaGuardar(campo, valor), confirmed: true } })`, con el error junto a la diferencia como hoy (el Grep de `valorParaGuardar` y `confirmFileIdentity` de C19 se mantiene)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/cross-check.ts",
+      "linea": 73,
+      "detalle": "readOne acepta lecturas de cualquier confianza, incluidas las que el lector local penaliza porque el rótulo es otro más largo (heuristic.ts: -0,25 en montos, plazos y tasas). Un documento que solo dice «Monto Subsidio Base: 500» (campo subsidio.base del pack, lib/pack.ts:129) se lee como subsidio.total = 500 con confianza 0,35 (alias «Monto Subsidio»); frente a otro con «Total Subsidio: 700» produce una diferencia falsa que bloquea aprobar. RF-64 · P2 pide no avisar ni adivinar.",
+      "sugerencia": "En readOne, descartar las lecturas penalizadas: `const rs = readings(field, doc).filter((r): r is Found & { value: string } => !!r.value && r.confidence >= 0.5);` (0,5 es el mismo umbral de lectura fuerte de findField). Los casos de cruces.test.ts usan «Rótulo: valor» (0,7) y no cambian."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/cruces.ts",
+      "linea": 44,
+      "detalle": "claveDeValor reescribe la igualdad de valores que ya define el núcleo en sameValue (engine/cross-check.ts:14): dos fuentes de la misma regla (FA-05; skill reglas-proyecto §Estructura). Si cambia en el núcleo, el aviso `cruce` y las opciones de la pantalla agrupan distinto.",
+      "sugerencia": "Mover `sameValue` a capabase_core/src/engine/values.ts (ya es apto para navegador), importarlo en cross-check.ts, exportarlo en capabase_core/src/index.ts y agrupar en diferenciasPendientes con `opciones.find((x) => sameValue(campo, x.valor, v.value))`, borrando claveDeValor. index.ts y values.ts no están en la tabla §4: anotarlo en 03-construccion (FA-128)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cross-check.ts",
+      "linea": 26,
+      "detalle": "Un `enum` que normalizeValue no reconoce queda como texto crudo (p. ej. «SOLTERA» frente a «Soltera» en «Estado civil») y aquí se compara exacto: diferencia falsa solo por mayúsculas.",
+      "sugerencia": "Agregar `case \"enum\":` junto a `text` y `longtext`, comparando con normalizeText."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1452,
+      "detalle": "crossDocs usa readCached, que se traga cualquier error del almacén: una falla pasajera al leer el texto de un archivo ya leído lo saca del cruce, borra su identityValue y puede quitar el aviso bloqueante hasta el siguiente recálculo.",
+      "sugerencia": "Si `cached` es null y `f.readStatus` es `leido` o `no_se_lee`, lanzar el error en vez de omitir el archivo, para no escribir un cruce incompleto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1279,
+      "detalle": "confirmFileIdentity acepta cualquier archivo, tenga o no aviso `otra-persona`: deja en la bitácora «insumo de otra persona confirmado» y, si el RUT calza hoy, la confirmación queda guardada y silencia el aviso si luego cambian los RUT de la operación.",
+      "sugerencia": "Si `j.issues` no trae un aviso `otra-persona` con ese `fileId`, devolver `j` sin escribir (después de validar el motivo, para no cambiar C9)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cross-check.ts",
+      "linea": 194,
+      "detalle": "El conjunto de «RUT de la operación» se arma dos veces en el mismo archivo (líneas 122-124 y 194).",
+      "sugerencia": "Extraer `rutsDeLaOperacion(fields, values)` y usarlo en crossCheck y en crossCheckIssues."
+    }
+  ]
+}

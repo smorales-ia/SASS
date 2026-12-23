@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T16:15:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Severidad · Tanda · Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un componente nuevo guarda por fuera de la cola de la página: «Cambios guardados» en vuelo y respuestas fuera de orden",
+      "firma": "ui/guardado-fuera-de-cola",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 75 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "revisor-ux-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Diálogo de Radix abierto sin DialogTrigger: al cerrarlo el foco no vuelve al botón que lo abrió",
+      "firma": "ui/dialogo-sin-trigger-pierde-foco",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 151 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep: un archivo con <Dialog y sin DialogTrigger se revisa a mano",
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}
