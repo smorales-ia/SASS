@@ -3,73 +3,17 @@
   "issue": 65,
   "agente": "probador-gate",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-23T14:35:00Z",
+  "fecha": "2026-12-23T15:12:00Z",
   "paso": "gate",
   "vuelta": 1,
   "lecturas": {
     "archivos": [
       { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-131, Carril de la tarea, Escala de severidad", "util": "si" },
-      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138)", "util": "parcial" },
-      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36, RO-86", "util": "si" },
-      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos desde gate.completo", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
-      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§4 y §5", "util": "parcial" }
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§5 criterios", "util": "parcial" }
     ],
     "no_encontrado": []
   },
-  "items": [
-    {
-      "id": "probador-gate-01",
-      "tipo": "error_gate",
-      "resumen": "Lint rojo: 'abiertas' se declara con let y nunca se reasigna (prefer-const) en segundo-comprador.test.ts:313.",
-      "sintoma": "pnpm run lint termina con 1 error y 2 avisos en capausuario_nicho_juridico.",
-      "causa_raiz": "El test que escribió el constructor deja una variable let sin reasignar.",
-      "solucion": "Cambiar let abiertas por const en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:313 (lo hace el constructor).",
-      "prevencion": "Correr pnpm run lint sobre el paquete antes de cerrar la vuelta del constructor.",
-      "firma": "comandos/lint-prefer-const",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RO-36"],
-      "fuga": false,
-      "evidencia": [
-        {
-          "ruta": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts",
-          "linea": 313,
-          "comando": "pnpm run lint",
-          "extracto": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts 313:9 error 'abiertas' is never reassigned. Use 'const' instead prefer-const; ✖ 3 problems (1 error, 2 warnings)"
-        }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "pnpm run lint en la raíz debe terminar sin errores.",
-      "severidad": "alta",
-      "confianza": "medida"
-    },
-    {
-      "id": "probador-gate-02",
-      "tipo": "error_gate",
-      "resumen": "Build rojo: next build corre el lint y falla por el mismo error de segundo-comprador.test.ts:313.",
-      "sintoma": "pnpm run build termina con 'Failed to compile' en capausuario_nicho_juridico.",
-      "causa_raiz": "El build de Next.js valida el lint del paquete; el mismo error de prefer-const lo tumba.",
-      "solucion": "Se resuelve con el arreglo del ítem probador-gate-01; no hay que tocar la configuración del build.",
-      "prevencion": "Un error de lint en un paquete Next.js también rompe el build: cuenta como rojo de build.",
-      "firma": "comandos/build-next-lint",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RO-36"],
-      "fuga": false,
-      "evidencia": [
-        {
-          "ruta": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts",
-          "linea": 313,
-          "comando": "pnpm run build",
-          "extracto": "capausuario_nicho_juridico build: Failed to compile. 313:9 Error: 'abiertas' is never reassigned. Use 'const' instead. prefer-const; ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL capausuario_nicho_juridico@0.1.0 build: `next build`"
-        }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "pnpm run build en la raíz debe terminar en verde tras corregir el lint.",
-      "severidad": "alta",
-      "confianza": "medida"
-    }
-  ]
+  "items": []
 }
