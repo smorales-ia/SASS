@@ -12,7 +12,8 @@ Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta s
   (`src/types.ts`). Sin interfaz. Pruebas: `pnpm --filter @capabase/core test`.
 - `capausuario_nicho_generico/` (puerto 3001) y `capausuario_nicho_juridico/` (puerto 3002) — Next.js 15; su dominio
   vive en `lib/pack.ts`; la API completa se monta en `app/api/[...path]/route.ts` (no se edita).
-- Un cambio que sirve a más de un nicho va al núcleo, nunca copiado en una app.
+- Un cambio que sirve a más de un nicho va al núcleo, nunca copiado en una app. Un texto, plazo o constante que el
+  núcleo ya define se importa del SDK en la pantalla, y una pieza de una pantalla hermana se exporta: nunca se reescribe.
 
 ## Reglas que todo agente cumple
 - Plantilla fija = la IA solo lee; nunca se agrega redacción con IA a una plantilla `fixed` (ADR-009).
