@@ -2,3 +2,5 @@
 # Solo valores inventados de ejemplo, nunca una clave real. El archivo ya se corrigió; esta línea cubre su commit viejo.
 # Tarea 18 · RF-15: token inventado de un enlace de ejemplo (generic-api-key); reemplazado en 7ebe5c3.
 8c1ec046b4292539894122557e52377e03282fc6:.fabrica/tareas/18/01-spec-RF-15.md:generic-api-key:153
+# Tanda 64 · RF-50: respuesta simulada de Google en una prueba, con tokens inventados (generic-api-key); el valor sigue en el archivo.
+36d32c33ffd602cec0a0640bce5abb211d3070c1:capabase_core/test/google.test.ts:generic-api-key:130
