@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/global-error.tsx",
+      "linea": 14,
+      "detalle": "La pantalla de error global reemplaza el layout raíz y no declara título: la pestaña y el lector de pantalla quedan sin nombre de página (accesibilidad básica).",
+      "sugerencia": "Agregar dentro de <html> un <title>Algo no salió bien</title>."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/consola.ts",
+      "linea": 73,
+      "detalle": "Si falla el listado del almacenamiento al leer el estado del respaldo, falla todo `GET plataforma/summary` y el operador pierde también los indicadores de empresas y cobros, que solo dependen de la base.",
+      "sugerencia": "Capturar el fallo, dejarlo en el log y entregar el resumen sin `respaldo`. No responder `ultimo: null`, porque la pantalla diría «Sin respaldos» sin que sea cierto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/respaldo.ts",
+      "linea": 133,
+      "detalle": "Cuando nunca hubo un respaldo, el correo dice «Último respaldo: ______.». Cumple la convención de dato ausente (ADR-010) y el cuerpo literal de C9, pero el operador puede leerlo como un correo mal armado.",
+      "sugerencia": "Sin cambiar la plantilla, pasar como valor de {fecha} cuando no hay respaldo el texto «no hay ninguno»: «Último respaldo: no hay ninguno.»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/PRIVACIDAD.md",
+      "linea": 162,
+      "detalle": "La frase «un dato borrado deja de estar en ellos a más tardar en 8 semanas» solo se cumple si la tarea diaria corre: la retención cuenta respaldos y se aplica después de un respaldo exitoso, así que con la tarea detenida o fallando los archivos viejos siguen ahí.",
+      "sugerencia": "«... así que, mientras la tarea diaria corra con normalidad, un dato borrado deja de estar en ellos a más tardar en 8 semanas.»"
+    }
+  ]
+}

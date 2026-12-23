@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/datos/todas-las-colecciones.ts",
+      "linea": 25,
+      "detalle": "`cargarColecciones` abre `store.collection(nombre)` con cada clave de `colecciones` tal como viene del archivo de respaldo, sin validar el nombre. Con `FileStore`, `collection(name)` arma `path.join(this.dir, `${name}.json`)` (`capabase_core/src/store/file-store.ts:121`), así que un respaldo alterado con una clave como `../../x` haría que el comando de restauración escribiera un `.json` fuera de `db/`. El riesgo es acotado: el archivo vive en el almacenamiento privado que solo escribe la propia tarea, ninguna ruta lo entrega (C5 verde, `rutas.ts` sin «respald») y el comando lo corre una persona sobre una base vacía (ADR-010). Con `PostgresStore` el nombre va como parámetro SQL y no hay traversal.",
+      "sugerencia": "En `cargarColecciones`, antes de `store.collection(nombre)`, exigir `/^[a-z0-9_]+$/.test(nombre)` (los nombres reales del núcleo son `orgs`, `users`, `tareas_corridas`, `catalog_items`, `org_audit`, …) y, si falla, lanzar «El archivo no es un respaldo válido» (el mismo texto que ya usa `leerRespaldo` en `respaldo.ts:153`). Cubrirlo con un caso en `respaldo.test.ts` que restaure un archivo con una clave `../fuera` y espere el error y `db/` sin cambios."
+    }
+  ]
+}
