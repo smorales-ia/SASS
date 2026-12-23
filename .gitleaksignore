@@ -4,3 +4,7 @@
 8c1ec046b4292539894122557e52377e03282fc6:.fabrica/tareas/18/01-spec-RF-15.md:generic-api-key:153
 # Tanda 64 · RF-50: respuesta simulada de Google en una prueba, con tokens inventados (generic-api-key); el valor sigue en el archivo.
 36d32c33ffd602cec0a0640bce5abb211d3070c1:capabase_core/test/google.test.ts:generic-api-key:130
+# Tanda 65 · RF-59: el mismo nombre de campo «comprador2.tiene» de un showIf en la spec del bloque 2 y en su prueba; no es un secreto.
+4145390b2808a8128e20d13aba78a72dd29e8d9e:.fabrica/tareas/65/bloques/2/01-spec.md:generic-api-key:154
+f5b7d9cd71987d26308620c6b309721e1fc813f6:.fabrica/tareas/65/01-spec.md:generic-api-key:154
+3c496fb4e8dddc13d403067c09dc2dce375b3553:capausuario_nicho_juridico/lib/segundo-comprador.test.ts:generic-api-key:172
