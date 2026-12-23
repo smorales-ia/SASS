@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T16:30:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un arreglo pedido por el aprobador entra sin caso de prueba: el test del bloque esta bajo candado y la vuelta no pasa por la etapa 2",
+      "firma": "factory/arreglo-de-vuelta-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1278 },
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "extracto": "el cambio de readStatus en setFileType no tiene un caso propio en capabase_core/test/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

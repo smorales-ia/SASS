@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T15:33:04Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al pasar un SelectTrigger a h-auto, el py-2 de la primitiva fija el alto en unos 34 px y el min-h menor no actúa",
+      "firma": "ui/select-alto-por-variante",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "linea": 425 },
+        { "comando": "node: cn(clases de la primitiva, clases del disparador)", "extracto": "conserva py-2 junto a data-[size=sm]:h-auto min-h-11 sm:min-h-7" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

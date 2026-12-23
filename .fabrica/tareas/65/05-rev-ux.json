@@ -1,34 +1,34 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
-      "linea": 458,
-      "detalle": "El diálogo «Correo para pedir los insumos que faltan» no limita su alto ni permite desplazarse. DialogContent es fijo y centrado, sin max-h ni overflow, y el cuerpo trae el correo completo más una línea por faltante (hasta 6 en la escritura). En un teléfono bajo o en horizontal el título y los botones «Copiar el texto» y «Abrir en mi correo» quedan fuera de la pantalla y no se pueden alcanzar. Medido en el código, no en un navegador.",
-      "sugerencia": "Usar el mismo patrón del diálogo de Mantenedores: <DialogContent className=\"max-h-[90svh] overflow-y-auto\">."
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1282,
+      "detalle": "Al corregir un archivo de «Se adjunta, no se lee» a un tipo que sí se lee, la pantalla lo muestra como leído de inmediato, pero sus datos no entran hasta usar «Volver a leer los datos» (S8) y nada lo dice.",
+      "sugerencia": "Tras guardar ese cambio, con datos ya leídos en la operación: toast(\"Tipo guardado. Usa «Volver a leer los datos» para incluir este archivo.\")."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
       "linea": 52,
-      "detalle": "Si la lectura termina con páginas sin leer, la pantalla deja de mostrar el avance y no confirma que la lectura terminó ni que los datos ya se pueden revisar; solo aparece el aviso de las páginas.",
-      "sugerencia": "En la rama sin paso automático, toast.warning(\"Datos leídos. Hay páginas que no pudimos leer.\")."
+      "detalle": "Sigue de la vuelta 1: si la lectura termina con páginas sin leer, la pantalla no confirma que terminó; solo aparece el aviso de las páginas.",
+      "sugerencia": "En la rama sin paso automático: toast.warning(\"Datos leídos. Hay páginas que no pudimos leer.\")."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
       "linea": 193,
-      "detalle": "El texto del aviso es el literal de C21, pero al subir una copia legible el archivo anterior conserva sus páginas sin leer y el aviso sigue; además el lector (sin subida) ve la misma instrucción.",
-      "sugerencia": "Para quien puede editar: «Revisa esas páginas o sube una copia legible y quita la anterior antes de seguir a la revisión.» (cambia el literal de C21; dejarlo para la spec)."
+      "detalle": "Sigue de la vuelta 1: el literal de C21 no dice que hay que quitar el archivo anterior para que el aviso se vaya, y el lector ve la misma instrucción.",
+      "sugerencia": "Para quien puede editar: «Revisa esas páginas o sube una copia legible y quita la anterior antes de seguir a la revisión.» (cambia el literal de C21)."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
       "linea": 421,
-      "detalle": "El selector se deshabilita mientras guarda, así que quien usa teclado pierde el foco. El «Guardando…» aparece en un role=\"status\" que se monta junto con su texto y puede no anunciarse.",
-      "sugerencia": "Dejar el contenedor role=\"status\" siempre montado, con el texto solo en vuelo, y devolver el foco al selector al terminar."
+      "detalle": "Sigue de la vuelta 1: el selector deshabilitado en vuelo puede perder el foco de teclado y el role=\"status\" se monta junto con su texto.",
+      "sugerencia": "Dejar el contenedor role=\"status\" siempre montado y devolver el foco al selector al terminar."
     }
   ]
 }

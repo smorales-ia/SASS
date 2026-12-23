@@ -1,34 +1,34 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1277,
-      "detalle": "setFileType cambia documentType pero deja el readStatus que dependía del tipo anterior. Un archivo leído y clasificado como `anexo` (extract: false, pack.ts del jurídico) queda en `no_se_lee`; al corregirlo a otro tipo sigue así para siempre: readAll toma el texto cacheado, copia el estado y solo convierte leido -> no_se_lee (línea 1399), nunca al revés. La pantalla muestra «Se adjunta, no se lee» aunque los datos de ese archivo sí se extraen (línea 1402 en adelante). Es justo el caso que RF-63 (b) viene a corregir: una clasificación equivocada.",
-      "sugerencia": "Dentro del patchJob de setFileType, recalcular el estado junto con el tipo: si def.extract === false y readStatus es `leido`, pasar a `no_se_lee`; si def.extract !== false y readStatus es `no_se_lee`, pasar a `leido`; en los demás casos, dejarlo. C5 no cambia (el archivo está `pendiente`). La prueba del caso la agrega la etapa 2 si el aprobador la pide."
+      "linea": 1278,
+      "detalle": "La correccion de la vuelta 2 (readStatus sigue al tipo nuevo, leido <-> no_se_lee) es correcta, pero ningun caso de capabase_core/test/ la cubre: quitarla no pone nada en rojo. El constructor la probo con una prueba temporal que borro.",
+      "sugerencia": "Si hay otra vuelta de pruebas (o en la integracion INT-1), que la etapa 2 agregue a capabase_core/test/insumos.test.ts: tipo con extract:false sobre un archivo leido da no_se_lee, y volver a un tipo que se lee da leido; ilegible no cambia. El constructor no la agrega (candado)."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1453,
-      "detalle": "Si la persona detiene la lectura mientras readAll sigue corriendo y corrige un tipo (el estado ya no es `extrayendo`), este update reemplaza el archivo completo por la copia tomada antes y se pierden documentType y documentTypeManual. El update está antes del siguiente `step`, así que CancelError no lo frena. Ventana angosta.",
-      "sugerencia": "En ese update, conservar el tipo del registro actual cuando es manual: `const nf = files.find(...); return !nf ? f : f.documentTypeManual ? { ...nf, documentType: f.documentType, documentTypeManual: true } : nf;`."
+      "linea": 1460,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): si se detiene la lectura, se corrige un tipo y readAll aun corre, este update reemplaza el archivo por la copia anterior y pierde documentType y documentTypeManual (ahora tambien el readStatus recalculado). Ventana angosta.",
+      "sugerencia": "Conservar el tipo manual del registro actual: const nf = files.find(...); return !nf ? f : f.documentTypeManual ? { ...nf, documentType: f.documentType, documentTypeManual: true, readStatus: f.readStatus } : nf;"
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/readers/index.ts",
-      "linea": 40,
-      "detalle": "revisarApertura repite la carga de unpdf, mammoth y exceljs que ya hacen readPdf, readDocx y readXlsx en el mismo archivo; su comentario dice «con el mismo lector que la lectura», pero un cambio en un lector no llega a la revisión al subir.",
-      "sugerencia": "Para docx y xlsx llamar `await readDocx(buf)` y `await readXlsx(buf)` y descartar el resultado; para pdf dejar getDocumentProxy."
+      "linea": 33,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): revisarApertura repite la carga de mammoth y exceljs que ya hacen readDocx y readXlsx en el mismo archivo.",
+      "sugerencia": "Para docx y xlsx llamar await readDocx(buf) y await readXlsx(buf) y descartar el resultado."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
-      "linea": 447,
-      "detalle": "El mensaje canónico «Algo no salió bien. Inténtalo de nuevo.» queda escrito otra vez en la pantalla; ya es el fallback de errorMessage de lib/format.ts (FA-55).",
-      "sugerencia": "`toast.error(errorMessage(null));` (sin pasar el error del portapapeles, que trae texto técnico)."
+      "linea": 451,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): el mensaje canonico «Algo no salió bien. Inténtalo de nuevo.» queda escrito otra vez; ya es el fallback de errorMessage de lib/format.ts (FA-55).",
+      "sugerencia": "toast.error(errorMessage(null));"
     }
   ]
 }
