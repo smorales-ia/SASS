@@ -1,19 +1,19 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
       "linea": 101,
-      "detalle": "Con `cuenta.volverAContratar` la tarjeta del plan no sabe que la suscripción fue cancelada. Si además hay `cancelarAlFinal` (`activa` desde `periodoFin`, o `pago_pendiente` con la marca) sigue mostrando «Tu plan termina el …», «Reanúdalo para seguir con el mismo plan.» y el botón «Reanudar plan», que en ese estado responde siempre 409 «… ya no se puede reanudar. Vuelve a contratar un plan.». En `pago_pendiente` sin la marca no hay ningún texto que diga que la suscripción fue cancelada ni que hay que volver a contratar: el usuario solo ve «Pago pendiente» y la lista de planes. La spec RF-23 §3 NO deja fuera los textos de los componentes y `plan-actual.tsx` no está en §4; reglas-proyecto §Mensajes pide decir qué pasó y qué hacer.",
-      "sugerencia": "En `PlanActual`, con `cuenta.volverAContratar`, no mostrar el aviso de «Reanudar plan» y mostrar en su lugar el literal que ya da el núcleo: «Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Vuelve a contratar un plan.» Si se mantiene fuera de alcance, el aprobador lo descarta con esa razón y queda como pendiente; dentro de §4 solo se puede quitar el botón (no pasar `onReanudar` desde `configuracion-plan.tsx` con la marca)."
+      "detalle": "Sigue de la vuelta 1, donde iba como media; queda baja porque el aprobador la descartó (spec RF-23 §3 NO y §4 dejan fuera este componente) y el 409 del núcleo se muestra junto al botón y dice qué hacer. Con `volverAContratar` y `cancelarAlFinal` la tarjeta sigue ofreciendo «Reanudar plan», que responde 409; en `pago_pendiente` sin la marca nada dice que la suscripción fue cancelada. La vuelta 2 no toca pantallas ni textos; el pago manual ahora suelta la marca, así que ese caso ya no muestra el aviso.",
+      "sugerencia": "En una tarea aparte, con `cuenta.volverAContratar` ocultar «Reanudar plan» y mostrar: «Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Vuelve a contratar un plan.»"
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
       "linea": 118,
-      "detalle": "En `activa` cancelada en la pasarela antes de `periodoFin`, la pantalla sigue invitando a reanudar («Reanúdalo para seguir con el mismo plan.», y Cambiar plan responde «Reanúdalo para cambiar de plan.»), y recién al pulsar se sabe que no se puede. El 409 sí dice desde qué día contratar. Es lo que la spec declara en S7.",
+      "detalle": "Sigue de la vuelta 1: en `activa` cancelada en la pasarela antes de `periodoFin`, la pantalla invita a reanudar («Reanúdalo para seguir con el mismo plan.») y recién al pulsar se sabe que no se puede. Es lo que la spec declara en S7.",
       "sugerencia": "En una tarea aparte, que `GET account` indique la cancelación de la pasarela y la tarjeta muestre de entrada: «Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Podrás contratar un plan desde el {fecha}.»"
     }
   ]
