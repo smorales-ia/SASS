@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { CampoConEtiqueta } from "./comunes";
 import { DialogoAccion } from "./dialogo-accion";
 import { etiquetaCanal, etiquetaMotivoSuspension, InsigniaEstadoCobro, InsigniaEstadoCuenta, InsigniaEstadoEnvio } from "./insignias";
+import { precioNeto } from "./lista-planes";
 import { accionesDisponibles, type AccionEmpresa } from "./secciones";
 import { type Columna, TablaResponsiva } from "./tabla-responsiva";
 
@@ -46,6 +47,8 @@ export interface DetalleEmpresaProps {
   onRegistrarPago: (d: DatosPagoManual) => Promise<void>;
   onSincronizar: (d: ConMotivo) => Promise<void>;
   onEntrarSoporte: (d: ConMotivo) => Promise<void>;
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
 }
 
 const iconoAccion: Record<AccionEmpresa, LucideIcon> = {
@@ -63,11 +66,14 @@ const mediosPago: Record<MedioPago, string> = { transferencia: "Transferencia", 
 /** Hoy en Chile, «AAAA-MM-DD». */
 const hoy = () => claveDia(new Date());
 
+/**
+ * El pago manual parte con el total con IVA del plan vigente, tal como lo entrega el servidor (RF-57 · respuesta P2); sin
+ * ese total, vacío: la pantalla nunca lo calcula ni propone el neto. El operador lo puede cambiar.
+ */
 function pagoInicial(plan: Plan | null): Omit<DatosPagoManual, "motivo"> {
   const fecha = hoy();
-  return { monto: plan?.precioMensual ?? "", fecha, medio: "transferencia", periodo: fecha.slice(0, 7) };
+  return { monto: plan?.precioTotal ?? "", fecha, medio: "transferencia", periodo: fecha.slice(0, 7) };
 }
-
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
@@ -138,7 +144,9 @@ export function DetalleEmpresa({
   onRegistrarPago,
   onSincronizar,
   onEntrarSoporte,
+  jobNounPlural = "trabajos",
 }: DetalleEmpresaProps) {
+  const unidad = jobNounPlural.trim() || "trabajos";
   const { empresa, suscripcion, plan, perfilFacturacion: facturacion, uso, limites, miembros, cobros, avisos, bitacora } = datos;
   const [abierta, setAbierta] = React.useState<AccionEmpresa | null>(null);
   const [planId, setPlanId] = React.useState(suscripcion.planId);
@@ -226,7 +234,7 @@ export function DetalleEmpresa({
           <Panel titulo="Suscripción">
             <dl className="flex flex-col gap-3">
               <Dato etiqueta="Plan">
-                {plan ? `${plan.nombre} · ${formatoCLP(plan.precioMensual)}${plan.precioMensual ? " al mes" : ""}` : "Sin plan"}
+                {plan ? `${plan.nombre} · ${precioNeto(plan.precioMensual)}${plan.precioMensual ? " al mes" : ""}` : "Sin plan"}
               </Dato>
               <Dato etiqueta="Estado">
                 <InsigniaEstadoCuenta estado={estado} />
@@ -247,7 +255,7 @@ export function DetalleEmpresa({
               </p>
             ) : null}
             <div className="flex flex-col gap-3 border-t pt-4">
-              <BarraUso etiqueta="Trabajos este mes" usado={uso.trabajosMes} limite={limites?.trabajosMes ?? null} />
+              <BarraUso etiqueta={`${unidad.charAt(0).toUpperCase()}${unidad.slice(1)} este mes`} usado={uso.trabajosMes} limite={limites?.trabajosMes ?? null} />
               <BarraUso etiqueta="Miembros" usado={uso.miembros} limite={limites?.miembros ?? null} />
             </div>
           </Panel>
@@ -340,7 +348,7 @@ export function DetalleEmpresa({
             <SelectContent>
               {planesDisponibles.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
-                  {p.nombre} · {formatoCLP(p.precioMensual)}
+                  {p.nombre} · {precioNeto(p.precioMensual)}
                   {p.id === suscripcion.planId ? " (actual)" : ""}
                 </SelectItem>
               ))}

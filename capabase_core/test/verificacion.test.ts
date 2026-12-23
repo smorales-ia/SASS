@@ -182,10 +182,13 @@ describe("RF-06 · verificación de correo", () => {
   });
 
   it("C6 · el enlace vence a las 24 horas", async () => {
-    const { h, estado } = await armar();
+    const { app, h, estado } = await armar();
     const carla = await registrar(h);
     const beto = await registrar(h, "Beto", "beto@example.com", "Empresa Prueba B", "secreta456");
     await esperarMensajes(estado, 2);
+    // sin cierre por inactividad (RF-52): las cookies del registro se usan 24 horas después
+    const orgs = app.store.collection<any>("orgs");
+    for (const o of await orgs.find()) await orgs.update(o.id, (x) => void (x.settings = { ...x.settings, inactividadMinutos: 0 }));
     const tokenDeQuien = (email: string) => tokenDe(estado.llamadas.find((m) => m.para === email)!.texto);
     const tc = tokenDeQuien("carla@example.com");
     const tb = tokenDeQuien("beto@example.com");

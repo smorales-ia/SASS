@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T02:40:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Fotos del robot capturas (375 y 1280 px) de las pantallas del bloque", "donde_busco": [".fabrica/tareas/64/"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "leccion",
+      "resumen": "Un global-error de Next que trae su propio <html> necesita su meta viewport y su título; sin ellos el teléfono puede dibujarlo a ancho de escritorio.",
+      "firma": "ui/global-error-sin-viewport",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/global-error.tsx", "linea": 15 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'name=\"viewport\"' en cada app/global-error.tsx",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

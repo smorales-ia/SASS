@@ -1,0 +1,102 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T20:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-50 §3 NO, §4, §6 · RF-51 §3, §4, §6 S3 y S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador (vuelta 2) · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "pendientes · descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "seccion": "vuelta 1: hallazgos heredados", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad · §Mensajes", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry («el log del hosting sigue siendo la primera pista»)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué puede ir en un `console.error` del servidor cuando el error no es un `HttpError` (¿solo la clase?, ¿el `message`?, ¿el objeto entero como hace el catch general del handler?) sin arriesgar un correo o un token en el log",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/capa-servidor.md", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "No hay regla. La skill `stack-app` §Sentry dice qué no mandar a Sentry (payload, secreto, id real) y que el log es la primera pista, pero no fija el contenido mínimo de un `console.error`. Lo resolví como baja: solo el nombre de la clase del error, nunca `message`."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta de solo pendientes: se revisa el diff aprobación→HEAD y el código que sostiene los hallazgos heredados; si ese código no cambió, el hallazgo se repite con su descarte",
+      "prevencion": "Vuelta K ≥ 2: `git diff <commit de 06-aprobacion vuelta K-1>..HEAD --stat -- ':(exclude).fabrica'` debe listar exactamente los archivos de `03-construccion.md`; se leen enteros esos archivos y, para cada hallazgo de la vuelta anterior, se comprueba con `git diff … --stat -- <ruta>` si su archivo cambió: si no cambió, el hallazgo se repite con «sin cambio desde la vuelta K-1» y su descarte citado, para que la condición del PR no se pierda entre bloques de una tanda.",
+      "firma": "metodo/revision-por-vuelta-acotada-al-diff",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff c04b876..HEAD --stat -- ':(exclude).fabrica'", "extracto": "8 files changed, 68 insertions(+), 26 deletions(-) · los mismos 8 de 03-construccion.md §Archivos" },
+        { "comando": "git diff c04b876..HEAD --stat -- capabase_core/src/engine/ capabase_core/src/auth/google.ts capabase_core/src/api/rutas.ts", "extracto": "(vacío): los 3 hallazgos heredados siguen en pie" },
+        { "comando": "git diff 1539a6e HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío): el sha de 04-gate.json es el código revisado" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En `05-rev-seguridad.json` de una vuelta K ≥ 2, cada hallazgo heredado trae en `detalle` la frase «Sin cambio desde la vuelta» y cada hallazgo nuevo cita una línea de un archivo que está en el `--stat` de la vuelta.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un catch que registra solo «error inesperado» para no filtrar datos deja el log sin pista ante un fallo del almacén; el término medio es anotar la clase del error, nunca su mensaje",
+      "sintoma": "`handler.ts:292` escribe `${e instanceof HttpError ? e.status : \"error inesperado\"}`; el catch general del mismo archivo (`:701`) registra el objeto entero. Dos fallos distintos del ingreso con Google (409 del motor y caída del almacén) se distinguen, pero dentro de los no-HttpError nada se distingue.",
+      "prevencion": "Cuando un pendiente del aprobador dicta el texto exacto de un `console.error`, el constructor lo cumple y el revisor de seguridad propone el mínimo diagnóstico seguro como baja: `(e as Error)?.name` (clase) sí, `message` no (puede traer un correo o un enlace), objeto entero no en rutas de acceso. Candidato a una RO corta en `capa-servidor.md`: «qué va en un console.error del servidor».",
+      "firma": "api/log-de-error-minimo-sin-datos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-50", "RF-48"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 292, "extracto": "console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof HttpError ? e.status : \"error inesperado\"}`);" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 701, "extracto": "console.error(\"[capabase] error inesperado:\", e);" },
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 89, "extracto": "function motivoSinEnlace(e: unknown, enlace: string, token: string): string { … .split(token).join(\"[token]\") }  // el mismo archivo ya resuelve «mensaje sin secreto» de otra forma" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'console.error' capabase_core/src/api/handler.ts capabase_core/src/auth/*.ts` no muestra ninguna línea que interpole `e.message` ni `(e as Error).message` en una ruta pública de acceso (`auth/*`).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "En un constructor común de identidad con `...extra` al final, lo que impide pisar `orgId`, `role` o `correoVerificado` es el tipo cerrado del parámetro: se revisa el tipo, no solo los llamadores",
+      "prevencion": "Cuando un refactor junta dos caminos que crean una identidad (persona, sesión, operador) en una función con un objeto `extra` esparcido, el revisor de seguridad comprueba que el tipo del parámetro sea un literal cerrado (`{ passwordHash: string; googleSub?: string }`) y no `Partial<User>` ni `Record<string, unknown>`; y que el spread vaya después de los campos de identidad solo si el tipo no los admite. Con `Partial<User>` sería alta.",
+      "firma": "api/spread-tipado-en-creacion-de-identidad",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-50", "RF-08", "RN-08"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "linea": 117, "extracto": "extra: { passwordHash: string; googleSub?: string }," },
+        { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "linea": 120, "extracto": "const user: User = { id: newId(\"usr_\"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, createdAt: nowIso(), correoVerificado: true, ...extra };" },
+        { "comando": "grep -c 'this.users.insert' capabase_core/src/cuentas/invitaciones.ts", "extracto": "1" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'extra: Partial<User>\\|extra: Record<string' capabase_core/src/cuentas/*.ts capabase_core/src/engine/*.ts` no imprime nada.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

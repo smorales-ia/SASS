@@ -1,0 +1,44 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "vuelta": 2,
+  "bloque": 3,
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 292,
+      "detalle": "El catch nuevo de `vueltaDeGoogle` (pendiente 1 del aprobador) cumple lo pedido y no filtra nada: el log lleva el texto fijo más `e.status` si es `HttpError` y «error inesperado» en cualquier otro caso, y la respuesta es la 303 a `/entrar?error=google` que borra la cookie del inicio. El resto queda sin pista: un fallo del almacén en el ingreso con Google escribe solo «error inesperado», sin la clase del error, mientras el catch general del handler (`:701`) sí registra el error. Para quien lea el log del hosting como primera pista (skill `stack-app` §Sentry), las dos causas quedan indistinguibles. No es un riesgo de seguridad; es diagnóstico.",
+      "sugerencia": "En la rama que no es `HttpError`, anotar también `(e as Error)?.name ?? \"error inesperado\"` (solo el nombre de la clase, nunca `message`, que podría traer un correo). Opcional; puede esperar a RF-48 (bloque 6), que suma el aviso a Sentry en este mismo punto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 584,
+      "detalle": "Sin cambio desde la vuelta 1 (el motor no se tocó en esta vuelta: `git diff c04b876..HEAD --stat -- capabase_core/src/engine/` vacío). `entrarConGoogle` sigue abriendo la sesión con `abrirSesion` sin `segundoFactor.pasoAlEntrar` (`:489` lo llama solo en `entrar`): con factor activo o exigido y correo confirmado, Google entra sin el código hasta INT-1 (RF-50 §3 NO, 1.ª línea; §6; Respuesta RF-50 · P1). Ya descartado por el aprobador en la vuelta 1 con la condición del PR; se repite para que no se pierda entre bloques.",
+      "sugerencia": "Condición para el revisor de riesgo y el director: si INT-1 queda PARCIAL o bloqueado, el PR no llega a `dev`. INT-1 llama `pasoAlEntrar(enlazado, org)` antes de `abrirSesion` en `entrarConGoogle`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 342,
+      "detalle": "Sin cambio desde la vuelta 1: `POST auth/google/cuenta` crea empresa, suscripción y persona sin `intentos.pedidoPorIp(\"crear-cuenta\", ip)`, que `POST auth/register` sí aplica en `:355`. Lo frena la cookie de alta firmada de 10 minutos y la spec lo deja a INT-1 · C6 (RF-50 §3 NO, 3.ª línea). Ya en los descartes de la vuelta 1.",
+      "sugerencia": "En INT-1: `await intentos.pedidoPorIp(\"crear-cuenta\", ip)` tras `exigirGoogle()` y antes de leer la cookie del alta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "factory.config.json",
+      "linea": 279,
+      "detalle": "Sin cambio desde la vuelta 1: `GOOGLE_CLIENT_SECRET` sigue sin fila en `herramientas[]` de la config del proyecto (`grep -n GOOGLE_CLIENT factory.config.json` vacío); la skill `stack-app` §Doppler pide el nombre también ahí. Es del responsable, fuera del PR (`factory.config.json` es riesgo alto y la Respuesta RF-48 · P1 dice que no se toca en esta tanda). Ya en los descartes de la vuelta 1.",
+      "sugerencia": "Para el responsable: entrada `google` en `herramientas` con `secretos: [\"GOOGLE_CLIENT_SECRET\"]` y la variable creada en Doppler `sass-juridico` (`dev` y `prd`)."
+    }
+  ],
+  "notas": [
+    "Alcance revisado: bloque 3/7, vuelta 2. `git diff c04b876..HEAD --stat -- ':(exclude).fabrica'`: 8 archivos (68+/26-), exactamente los 8 que lista `03-construccion.md`; sin archivos nuevos y sin tests tocados. Leí enteros los 8: `api/handler.ts`, `auth/segundo-factor.ts`, `cuentas/invitaciones.ts`, `plataforma/operadores.ts`, `plataforma/totp.ts`, `acceso/form-empresa-google.tsx`, `acceso/form-segundo-factor.tsx`, `acceso/paginas.tsx`; además releí `auth/google.ts` y los puntos del motor (`publicUser` :416-427, `entrarConGoogle` :562-584, `crearCuentaConGoogle` :598) que sostienen los hallazgos heredados. `git diff 1539a6e HEAD -- ':(exclude).fabrica'` (sha de `04-gate.json`) está vacío: el gate probó este código.",
+    "Los 7 pendientes de `06-aprobacion.json` (vuelta 1), mirados desde seguridad: (1) try/catch en `vueltaDeGoogle` (`handler.ts:288-294`): el log no lleva correo, token, código ni cuerpo; solo el status. Un `HttpError` 409 de `aceptarConGoogle` o un fallo del almacén ya no sale como JSON crudo al navegador. (6) `REGISTRO_CERRADO` (`:76`) y `CODIGO_NO_VALIDO` (`totp.ts:9`) son constantes de texto, sin cambio de comportamiento; `operadores.ts:59` mantiene el literal de RF-14. (7) `crearInvitado` (`invitaciones.ts:113-123`): `extra` está tipado `{ passwordHash: string; googleSub?: string }`, así que el spread final no puede pisar `id`, `orgId`, `role`, `email` ni `correoVerificado`; los dos llamadores pasan literales; `aceptar` sigue exigiendo contraseña ≥ 8 y 409 por correo existente antes de gastar el token, y `aceptarConGoogle` sigue rechazando otro correo antes de tocar nada. (2)(3)(4)(5) son solo de pantalla: `hrefEntrar` lo fija `PaginaGoogle` con la constante `HREF_ENTRAR` (`paginas.tsx:35, :171`), no viene de la URL (sin redirección abierta); `onVolver={() => setPaso(null)}` en la inscripción (`:112`) deja el secreto pendiente cifrado en el registro, que el siguiente `pasoAlEntrar` reemplaza (`segundo-factor.ts:170`, S3) y con ello cambia la huella y anula el `challenge` viejo; sin `dangerouslySetInnerHTML` ni `process.env` en ningún `\"use client\"`.",
+    "Secretos (DF-005): barrido de las líneas agregadas del diff completo fuera de `.fabrica/` con `api[_-]?key|secret|token|bearer|password|x-api-key|webhook|AKIA|sk_live|ghp_|BEGIN`: solo nombres de variables, identificadores de código, el vector base32 canónico de las pruebas (`JBSWY3DP…`) y textos de documentación. En la vuelta 2, las líneas con `secret|token|password|key` son la firma de `InscribirFactor`, los imports de `CODIGO_NO_VALIDO` y los tipos de `crearInvitado`. Correos del diff: todos `@example.com`, `@prueba.cl`, `@prueba.test` o `@ejemplo.cl`; sin RUT ni teléfonos chilenos. `git diff origin/dev...HEAD --name-only` no trae `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, hooks, `*.check.mjs`, `railway.json`, `middleware.ts`, `package.json` ni lockfile. Sin adjuntos (`<T>/adjuntos/` y `00-adjuntos.md` no existen) y sin «Llave de tanda» en la cabecera de `issue.md`.",
+    "Capa de servidor (RO-118, RO-110): sin rutas nuevas en esta vuelta; `RUTAS` y el enrutador siguen calzando al arrancar (`handler.ts:644-651`). Las dos públicas que escriben (`auth/login/totp`, `auth/google/cuenta`) mantienen `exigirMismoOrigen` y `bodyAcotado` de 16 KB; `DELETE team/:id/totp` sigue con `requireRole(s, \"admin\")` antes de buscar (`capabase.ts:789`). Al usuario llegan solo literales fijos (`ALGO_NO_SALIO`, `REGISTRO_CERRADO`, `CODIGO_NO_VALIDO`, los de `ERRORES_GOOGLE` en `paginas.tsx:67-70` elegidos por `Object.hasOwn`, sin texto reflejado de la URL).",
+    "Datos (DF-004): ningún test cambió en esta vuelta; los de la vuelta 1 siguen con `FileStore`/`MemoryStore` temporales, `fetch` y `env` simulados y restaurados. Ninguna escritura a una base de `dev` ni de producción, sin IDs fijos de ambiente. Permisos de la factory: nada de `.claude/`, `.github/`, hooks ni guardia en el diff.",
+    "Veredicto `aprobado` con 4 bajas: la primera es nueva (diagnóstico del catch) y las otras 3 son las de la vuelta 1, que el aprobador ya descartó con razón y que siguen vigentes porque el código que las sostiene no cambió; se repiten solo para que el revisor de riesgo y el director lleven la condición «INT-1 parcial → el PR no llega a dev» hasta el cierre de la tanda."
+  ]
+}

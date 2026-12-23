@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T20:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Desvíos, Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Observación, Lo que las pruebas dan por fijado", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/bloques/2/06-aprobacion.json", "seccion": "descartes por CE1", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "255-350", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/form-segundo-factor.tsx", "seccion": "85-240", "util": "si" },
+      { "ruta": ".claude/agents/revisor-ui.md", "seccion": "toque < 44 px = media", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Las pantallas nuevas de acceso (inscripción al entrar, alta con Google) quedaron sin salida y la vuelta de Google sin manejo de error del motor",
+      "sintoma": "Tres revisores marcan como media la misma falta: InscribirFactor al entrar sin «Volver al correo y contraseña», form-empresa-google sin enlace a Entrar, y app.entrarConGoogle fuera de try en una navegación de página completa (JSON crudo en el navegador).",
+      "causa_raiz": "La spec de RF-50 y RF-51 fija los caminos felices y los errores de la API, pero no qué ve la persona cuando un plazo corto (challenge de 5 min, cookie de alta de 10 min) vence en una pantalla sin enlace, ni que una ruta que responde a una navegación (redirect) no puede dejar escapar un error como JSON.",
+      "solucion": "Envolver la llamada del motor en la vuelta y redirigir a /entrar?error=google; sumar el enlace de salida con literales existentes en las dos pantallas.",
+      "prevencion": "En una spec con un paso de pantalla atado a un token de vida corta, un criterio de la salida cuando vence; en una ruta GET que el navegador abre por redirección, un criterio de que todo error termina en redirección a una pantalla.",
+      "firma": "spec/paso-con-plazo-corto-sin-salida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-50", "RF-51"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 286 },
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 108 },
+        { "ruta": "capa_estructura_sass/src/acceso/form-empresa-google.tsx", "linea": 53 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep en la spec de una RF con token de vida corta: criterio que nombre la pantalla tras el vencimiento",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Literales y armado duplicados al sumar un camino paralelo (Google) junto al existente (contraseña, invitación, operadores)",
+      "sintoma": "CODIGO_NO_VALIDO repite M_CODIGO de operadores.ts, el 403 de registro cerrado escrito dos veces en handler.ts y aceptarConGoogle copia la creación del invitado de aceptar.",
+      "causa_raiz": "El constructor agregó la variante copiando la original en vez de extraer la pieza común, aunque el archivo de origen estaba en §4.",
+      "solucion": "Una constante por texto y un ayudante privado crearInvitado usado por los dos caminos.",
+      "prevencion": "Al agregar una variante de un flujo existente en un archivo de §4, extraer primero la pieza común (FA-125: reutilizar lo que existe).",
+      "firma": "codigo/variante-copiada-del-flujo-existente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/segundo-factor.ts", "linea": 25 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 337 },
+        { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "linea": 117 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn de cada literal nuevo en capabase_core/src: una sola aparición",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un evento de aviso nuevo exige su rótulo en etiquetas-avisos.ts, que la spec no lista en §4",
+      "sintoma": "Los 3 avisos de RF-51 salen en Preferencias con el rótulo derivado («Codigos respaldo nuevos», sin tilde); el archivo está fuera de la unión de §4 y no se puede arreglar sin romper CE1.",
+      "causa_raiz": "La spec que agrega un evento al catálogo de avisos no buscó quién muestra la lista de eventos en la interfaz (FA-51).",
+      "solucion": "Descartado para el constructor; a «Pendientes» del PR o el redactor-spec suma la ruta a §4.",
+      "prevencion": "Una spec que suma eventos a capabase_core/src/avisos/catalogo.ts lista en §4 capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts.",
+      "firma": "spec/evento-de-aviso-sin-rotulo-en-preferencias",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-51", "RF-51"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts", "linea": 28 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "si el diff de una spec toca avisos/catalogo.ts, §4 nombra etiquetas-avisos.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

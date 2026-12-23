@@ -58,10 +58,13 @@ function BarraUso({
 export interface UsoDelPlanProps {
   uso: Cuenta["uso"];
   limites: Plan["limites"];
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
 }
 
 /** Uso del período contra los límites del plan. */
-export function UsoDelPlan({ uso, limites }: UsoDelPlanProps) {
+export function UsoDelPlan({ uso, limites, jobNounPlural = "trabajos" }: UsoDelPlanProps) {
+  const unidad = jobNounPlural.trim() || "trabajos";
   return (
     <section
       aria-labelledby="uso-plan-titulo"
@@ -72,10 +75,10 @@ export function UsoDelPlan({ uso, limites }: UsoDelPlanProps) {
       </h2>
       <BarraUso
         id="uso-trabajos"
-        etiqueta="Trabajos este mes"
+        etiqueta={`${unidad.charAt(0).toUpperCase()}${unidad.slice(1)} este mes`}
         usados={uso.trabajosMes}
         limite={limites.trabajosMes}
-        avisoLimite="Llegaste al límite de trabajos del mes. Cambia de plan o espera al próximo período."
+        avisoLimite={`Llegaste al límite de ${unidad} del mes. Cambia de plan o espera al próximo período.`}
       />
       <BarraUso
         id="uso-personas"

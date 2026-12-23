@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:10:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y Respuestas (RF-56 · P1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-57.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "§2 lo que las hermanas dejan", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 fila RF-56 (175)", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "línea 14 (#66)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/planes.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Job, JobSummary, JobStatus", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "summary, deleteJob", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/components/app/job-actions.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/package.json", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/informe-final.test.ts", "seccion": "cabecera", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo sabe la lista de operaciones si una ya se procesó, para mostrar el aviso del cupo",
+        "donde_busco": ["capabase_core/src/types.ts JobSummary", "capabase_core/src/engine/capabase.ts summary()"],
+        "respuesta_hallada_en": "no está: JobSummary no trae startedAt; la spec lo agrega (C18)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-56 no define «ya se procesó» ni qué textos de RF-30 y de qué pantallas cambian; la spec toma startedAt, solo los textos del cupo y todas las pantallas que muestran trabajosMes (S2, S3)",
+      "firma": "spec/rf56-procesada-y-alcance-de-textos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-56", "RF-30", "RF-12"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 175, "extracto": "Borrar una operación que ya se procesó no devuelve el cupo. Los textos de RF-12, RF-30 y de las pantallas dicen pack.branding.jobNoun" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso «Borrarla no devuelve el cupo del mes.» viene de una respuesta del issue, no de la Spec: RF-56 debería traerlo; y en femenino no calza con el genérico («documento»), que queda sin cambio (S7)",
+      "firma": "spec/rf56-aviso-cupo-al-borrar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-56", "RN-06", "ADR-045"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 33, "extracto": "RF-56 · P1: sí, solo si la operación ya se procesó. El diálogo agrega «Borrarla no devuelve el cupo del mes.»." },
+        { "ruta": "capausuario_nicho_generico/lib/pack.ts", "linea": 14, "extracto": "jobNoun: { singular: \"documento\", plural: \"documentos\" }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/lib/borrar-operacion.test.ts › C19",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La franja de cuota dice «trabajos nuevos»: con el sustantivo del pack el adjetivo choca en género; la spec la cambia a «más {plural}» siguiendo RF-37 · P2",
+      "firma": "spec/rf56-genero-franja-cuota",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-56", "RF-40", "RF-37"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/cuenta.ts", "linea": 69, "extracto": "Podrás iniciar trabajos nuevos el 1 de ${mes} o al cambiar de plan." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/operaciones.test.ts › C11",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El nicho jurídico no tiene entorno de pruebas de pantallas (sin jsdom ni Testing Library): un texto de su interfaz se prueba sacándolo a una función pura de lib/ y un grep sobre la página",
+      "firma": "tests/juridico-sin-pruebas-de-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/package.json", "extracto": "devDependencies sin jsdom ni @testing-library; ningún *.test.tsx en el nicho (Glob)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Glob capausuario_nicho_juridico/**/*.test.tsx sin resultados",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Cambiar la semilla del catálogo rompe unas 25 pruebas del núcleo que usan el plan sembrado «inicial» o sus límites; RO-99 obliga a listarlas en §4",
+      "firma": "tests/semilla-de-planes-y-pruebas-viejas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-10"],
+      "evidencia": [
+        { "comando": "Grep \"inicial\" en capabase_core/test", "extracto": "187 apariciones en 29 archivos (25 del núcleo)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test en verde tras el bloque 4",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

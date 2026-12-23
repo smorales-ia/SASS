@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/form-empresa-google.tsx",
+      "linea": 57,
+      "detalle": "El enlace «Volver a entrar» nuevo mide unos 20 px de alto a 375 px, bajo los 44 px. Queda como baja porque es el mismo patrón de enlace de texto de Entrar, Crear cuenta y Olvidé mi contraseña. Medido sobre las clases; no hay fotos.",
+      "sugerencia": "Tratarlo aparte en EnlaceTexto para todas las pantallas de acceso."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/boton-google.tsx",
+      "linea": 25,
+      "detalle": "Sigue de la vuelta 1: «Continuar con Google», «Cancelar», «Ya los guardé» y los botones de Seguridad miden 40 px (h-10), bajo los 44 px. Es el alto de los botones de las pantallas vecinas.",
+      "sugerencia": "Tratarlo aparte para todo el paquete."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+      "linea": 32,
+      "detalle": "Los 3 avisos nuevos salen en Preferencias con el rótulo derivado («Codigos respaldo nuevos», sin tilde). En la vuelta 1 se informó como media y el aprobador la descartó porque el archivo está fuera de §4 (06-aprobacion.json): no pide otra vuelta.",
+      "sugerencia": "Llevarlo a «Pendientes» del PR con los tres asuntos de avisos/textos.ts."
+    }
+  ]
+}

@@ -136,3 +136,38 @@ Encargo original de tres ambientes; el responsable lo bajó a dos (dev y prd), u
 - `mercadopago/crear-aplicacion-403`: el formulario «Crear aplicación» respondía 403; la creó el asistente de soporte
   (`sesion-06`). Escrito en `docs/brain/puesta-en-marcha.md`.
 **Destino:** las seis al buzón de salida (alcance plataforma).
+
+### 2026-12-22 — Tarea #63 · Tanda cierre 1: cobro seguro y robustez del núcleo
+**Contexto:** tanda de 6 bloques, riesgo alto, auditoría PASA (PR #69, en dev). Cierra lo que pedían los issues #46 a
+#50: topes de cuerpo, chequeo de salud y revisión de tareas cada hora, día de Santiago en un solo lugar, nicho nuevo sin
+`.env*` e intento de cobro con Mercado Pago.
+**Números:** 308 min (gate 107, pruebas 75) · gate 8 verdes / 0 rojos · revisión 13 aprobado, 3 cambios, 0 omitidas ·
+otra vuelta del aprobador 2 (bloque 3) · retomas 0 · esperas 2 · 0 relanzados · capturas 60 válidas, 1 inválida
+(`03-constructor-bloque3-vuelta1`: firma con forma inválida) · 14 «no encontrado» · 3 fugas declaradas y 1 del barrido.
+**Inconvenientes:**
+- `api/irreversible-externo-sin-traza` (2.ª tarea) y `api/orden-de-eventos-en-lote`: el bloque 3 costó dos vueltas.
+  Una marca de «cancelada en la pasarela» no decía qué transición la lee ni qué la limpia, y la regla de la mora falsa
+  dependía del orden del lote de sincronizar (`06-aprobador-bloque3-vuelta1:aprobador-01`, `:aprobador-02`,
+  `05-revisor-seguridad-bloque3-vuelta1:revisor-seguridad-03`). Cumplen la escalera de RO, pero no hay número RO libre.
+- `tanda/specs-paralelas-se-contradicen` (2.ª tarea): RF-18 y RF-21 se rehicieron a la vez y cada una le dejó a la otra
+  el mismo alcance, con nombres de campo distintos (`01-redactor-spec-INT-1:redactor-spec-01`, `-02`).
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, fuga): la spec del bloque 2 sumó un evento y pidió «sin
+  cambios» en una prueba que cuenta eventos (`05-revisor-codigo-bloque2-vuelta1:revisor-codigo-02`).
+- `factory/pendiente-seguridad-sin-test`: un pendiente del aprobador cambió comportamiento sin pedir su prueba y costó la
+  vuelta 3 (`06-aprobador-bloque3-vuelta2:aprobador-01`).
+- `comandos/gate-en-serie`: con `test` y `test:hooks` en paralelo, 5 pruebas de cobro pasaron los 5000 ms; en serie,
+  verde sin cambiar código (`04-probador-gate-bloque3-vuelta3:probador-gate-01`, `-reintento:probador-gate-01`).
+- `factory/escribir-solo-con-write-edit` (2 fugas de FA-135): el probador-rojo editó pruebas por heredoc y sed
+  (`02-probador-rojo-bloque2:probador-rojo-bloque2-02`, `02-probador-rojo-bloque3-vuelta3:probador-rojo-02`).
+- `brain/ro-110-*`: RO-110 quedó atrasada tras el bloque 4 (`05-revisor-codigo-bloque4-vuelta1:revisor-codigo-01`,
+  `08-auditor-ciego:auditor-03`). `brain/plataforma-datos-sin-estados`: el auditor no halló la máquina de estados en la
+  skill (`08-auditor-ciego:auditor-06`). `brain/adr-034-tareas-en-proceso` (`06-aprobador-bloque1-vuelta1:aprobador-02`).
+- `spec/glob-no-ve-dotfiles`: la spec dio por hecho que no había `.env*` porque Glob devolvió 0
+  (`05-revisor-seguridad-bloque5-vuelta1:revisor-seguridad-02`).
+- Deuda que queda: rutas JSON públicas sin tope, corte de la subida que sale como 500, temporizador de la revisión sin
+  cierre, README del genérico que manda copiar `.env.example` y carpeta fija borrada con `rmSync` en una prueba.
+- Once decisiones viven solo en `issue.md` §Respuestas (`spec/respuestas-sin-volver-a-la-spec`) y seis casos del cobro
+  quedaron sin preguntar (`spec/cobro-casos-abiertos-tanda-63`).
+**Destino:** 7 lecciones al buzón (107 en total); RO-110, la skill `plataforma-datos` y ADR-034, al PR de reglas;
+issues pedidos para las pruebas de `scripts/` fuera del gate, el riesgo del generador de nichos, las rutas JSON sin tope,
+los casos del cobro y la fecha «hoy» de los documentos.

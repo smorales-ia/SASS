@@ -29,7 +29,7 @@ organización a una persona de otra.
 | Dato | Contenido | Dónde |
 |---|---|---|
 | Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta | colección `orgs` |
-| Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo y la **huella** de la contraseña (scrypt con sal) | colección `users` |
+| Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo, la **huella** de la contraseña (scrypt con sal), el identificador de su cuenta de Google si entró con ella (nunca un token de Google) y, si activó el segundo factor, su secreto **cifrado** (AES-256-GCM) y las **huellas** (SHA-256) de sus códigos de respaldo; de eso solo sale si el segundo factor está activo | colección `users` |
 | Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
 | Trabajos | nombre, plantilla, archivos cargados (metadatos), datos leídos con su origen, cita y confianza, correcciones de la revisión humana con su historial, avisos de validación, documentos generados, cotejos, valoración y la bitácora del trabajo | colección `jobs` |
 | Bitácora de la organización | eventos que no son de un trabajo (ver §5) | colección `org_audit` |
@@ -38,6 +38,7 @@ organización a una persona de otra.
 | Suscripción | una por organización: plan, estado de la cuenta (en prueba, activa, con pago pendiente o suspendida), fin de la prueba, inicio y fin del período en curso y, si está suspendida, el motivo (fin de la prueba, impago, decisión de un operador o cancelación); **sin** datos de personas | colección `suscripciones` |
 | Cobros | un registro por cobro de la organización: monto en pesos como texto exacto, estado (pagado, pendiente, rechazado o anulado), proveedor, fecha, período, medio de pago, el id del operador que lo registró y el folio de su factura | colección `cobros` |
 | Facturas | el PDF de la factura de un cobro que sube un operador | `plataforma/facturas/<id del cobro>.pdf` |
+| Contactos | un registro por mensaje de la página de contacto: nombre, correo, empresa, teléfono (si lo dejó), mensaje, fecha de llegada y, si un operador lo marcó como respondido, la fecha y el id de ese operador; **sin** la dirección IP (el límite de 5 envíos por hora la guarda solo resumida con SHA-256 en `intentos`). El correo que avisa a los operadores lleva solo el nombre de la empresa y el enlace a la consola | colección `contactos` |
 | Bitácora de plataforma | un registro por acción de un operador de la consola: id del operador, acción, id de la organización (si la hay), motivo escrito por el operador, detalle con ids (de la organización, el cobro, el aviso, el plan o el operador) y fecha; **sin** correos ni nombres de personas de la organización ni enlaces | colección `bitacora_plataforma` |
 | Archivos originales | cada archivo cargado en un trabajo | `orgs/<orgId>/trabajos/<id>/fuentes/` |
 | Texto leído | copia del texto extraído de cada archivo, para no volver a leerlo | `orgs/<orgId>/trabajos/<id>/textos/` |
@@ -53,8 +54,12 @@ Datos que guarda el servidor y no son de una organización: el secreto que firma
 salvo que venga en `SESSION_SECRET`) y el conteo de intentos fallidos de ingreso, en la colección `intentos`, para
 frenar ataques de fuerza bruta: cada registro se identifica con la huella SHA-256 del correo y la dirección IP (no
 guarda ni el correo ni la IP en claro) y lleva solo el número de fallos y sus fechas. 8 fallos en 15 minutos bloquean
-esa combinación por 15 minutos; un ingreso correcto borra su registro. El conteo es el mismo para todos los servidores
-que usan la misma base.
+esa combinación por 15 minutos; un ingreso correcto borra su registro. La misma colección guarda tres conteos por
+dirección IP sola, identificados con la huella SHA-256 de la dirección IP y el tipo de conteo (tampoco guardan la IP
+en claro, y no llevan correo): 30 ingresos fallidos en 15 minutos, con cualquier correo, bloquean la IP por 15 minutos
+(un ingreso correcto no borra ese conteo); crear cuenta admite 5 por hora y pedir el enlace para recuperar la
+contraseña, 10 por hora. La tarea de limpieza borra cada conteo cuando su ventana venció. Los conteos son los mismos
+para todos los servidores que usan la misma base.
 
 ## 3. Qué NO se guarda
 
@@ -82,7 +87,9 @@ que usan la misma base.
 | Sesiones | hasta 30 días después de su vencimiento, revocadas o no; después las borra la tarea diaria `limpieza` |
 | Enlaces de un solo uso | hasta su vencimiento (usados, anulados o sin usar); después los borra la tarea diaria `limpieza` |
 | Intentos fallidos de ingreso | 15 minutos desde el primer fallo de la ventana, o hasta que termine el bloqueo si lo hay; después los borra la tarea diaria `limpieza` |
+| Contactos | 12 meses de calendario desde su llegada; después los borra la tarea diaria `limpieza` |
 | Bitácora de plataforma | por ahora no se borra: su plazo lo fijará la tarea de limpieza |
+| Respaldos de la base | la tarea diaria `respaldo` guarda todas las colecciones en `respaldos/` del almacenamiento privado; quedan los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes con respaldo; los demás los borra la misma tarea después de cada respaldo exitoso |
 | Todo lo demás de la organización | se borra completo con la baja (§7) |
 
 Borrar un trabajo elimina su registro y sus archivos (`fuentes`, `textos`, `salidas`), pero no las copias que ya se
@@ -99,7 +106,8 @@ detalle breve sin datos sensibles.
 
 - **De la organización:** organización creada, inicio de sesión, inicio de sesión fallido (cuando el correo existe),
   contraseña cambiada, persona invitada (correo y rol), rol cambiado (de y a), acceso restablecido, persona quitada,
-  ajustes cambiados (valor anterior y nuevo), alta, edición (campos cambiados) y baja de mantenedores, plantilla Word
+  segundo factor quitado (por un admin, con el correo de la persona), segundo factor desactivado y códigos de respaldo
+  nuevos (por la propia persona), ajustes cambiados (valor anterior y nuevo), alta, edición (campos cambiados) y baja de mantenedores, plantilla Word
   subida o restaurada, y datos exportados.
 - **De un trabajo:** creación, archivos agregados o quitados, proceso iniciado, datos leídos, revisión (qué campos),
   aprobación, generación, cancelación, cotejo, valoración y errores. El historial de cada dato corregido (valor
@@ -151,8 +159,11 @@ constancia de que la baja se ejecutó. Se recomienda exportar antes de dar de ba
 
 ## 8. Límites que el anexo debe mencionar
 
-- **Respaldos:** la baja y la purga borran los datos del servicio en línea, no las copias de respaldo que haga el
-  hosting o el operador. El anexo debe fijar el plazo en que esos respaldos vencen.
+- **Respaldos:** la baja y la purga borran los datos del servicio en línea, no los respaldos ya hechos. Los respaldos
+  del servicio vencen en los plazos del §4 (los 14 más recientes y el más reciente de cada una de las 8 semanas más
+  recientes con respaldo), así que, mientras la tarea diaria corra con normalidad, un dato borrado deja de estar en
+  ellos en unas 8 semanas; si la tarea deja de correr, los últimos respaldos se conservan hasta que vuelva. El anexo debe fijar el plazo solo de las copias que haga el
+  hosting por su cuenta.
 - **Proveedor de IA:** si está activada, el anexo debe nombrar al proveedor y sus condiciones de retención.
 - **Exportación en memoria:** el `.zip` se arma completo en el servidor; una organización con muchos gigabytes de
   archivos puede necesitar una exportación asistida.

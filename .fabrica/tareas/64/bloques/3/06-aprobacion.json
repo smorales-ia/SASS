@@ -1,0 +1,32 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts:11 — los 3 avisos nuevos salen en Preferencias con el rótulo derivado («Codigos respaldo nuevos», sin tilde) (media; baja en rev-ui :32 y rev-codigo :28)",
+      "razon": "Fuera del alcance SÍ, igual que en la vuelta 1: etiquetas-avisos.ts no está en la §4 de ninguna spec de la tanda y tocarlo rompe CE1. El propio rev-ux lo anota como ya descartado. Va a «Pendientes» del PR con el arreglo exacto: sumar a ASUNTOS segundo_factor_quitado «Quitaron tu segundo factor», segundo_factor_desactivado «Tu segundo factor se desactivó» y codigos_respaldo_nuevos «Tus códigos de respaldo cambiaron» (asuntos de avisos/textos.ts, RF-51 · C16), o el redactor-spec suma la ruta a §4 de INT-1."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:584 — entrarConGoogle abre la sesión sin segundoFactor.pasoAlEntrar; y handler.ts:342 — POST auth/google/cuenta sin el límite por IP de crear cuenta (bajas, heredadas de la vuelta 1)",
+      "razon": "Fuera del alcance SÍ de este bloque: RF-50 §3 NO y §6 los dejan a INT-1 (C1, C2 y C6) por la Respuesta RF-50 · P1. Condición para el revisor de riesgo y el director: si INT-1 queda PARCIAL o bloqueado, el PR no llega a `dev` y los dos van en «Pendientes» del PR."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/api/handler.ts:289 — el catch nuevo de vueltaDeGoogle (303 a /entrar?error=google) no tiene prueba (baja; también lo declara el constructor en 03-construccion.md §Riesgos)",
+      "razon": "Baja, deuda: el código se lee correcto (c04b876..1539a6e, handler.ts:287-294: la llamada dentro del try, log con texto fijo y solo el status, redirección que borra la cookie del inicio) y el pendiente de la vuelta 1 no pedía la prueba. Los tests son del candado del probador: un caso en google.test.ts en INT-1 (con entrarConGoogle fallando → 303 a /entrar?error=google). Mismo destino para la sugerencia de rev-seguridad :292 de anotar el nombre de la clase del error (nunca el mensaje), que RF-48 (bloque 6) cubre con el aviso a Sentry en este punto."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/test/solo-lectura.test.ts:204 — archivo fuera de §4 (CE1) (baja, heredada)",
+      "razon": "Baja, sin cambio desde la vuelta 1: cambio correcto de una línea (RF-51 S5, RO-99). `alcance.mjs verificar 64` lo marca en CE1 con 4 rutas del bloque 2: lo resuelve el director antes de la auditoría (el redactor-spec suma la ruta a §4 de 01-spec-RF-51.md) o queda en «Pendientes» del PR."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "factory.config.json:279 — GOOGLE_CLIENT_SECRET no está en `herramientas[]` (baja, heredada)",
+      "razon": "No es del constructor: factory.config.json es riesgo alto, no está en ninguna §4 y la Respuesta RF-48 · P1 dice que no se toca en esta tanda. Va a «Pendientes» del PR para el responsable (entrada `google` con el secreto, la variable en Doppler `sass-juridico` dev y prd, y GOOGLE_CLIENT_ID en el panel de Railway)."
+    }
+  ]
+}

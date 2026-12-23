@@ -7,9 +7,23 @@ export { EstadoVerificacion, type EstadoVerificacionProps } from "./estado-verif
 export { FormOlvide, type FormOlvideProps } from "./form-olvide";
 export { FormRestablecer, type FormRestablecerProps } from "./form-restablecer";
 export { TarjetaInvitacion, type TarjetaInvitacionProps } from "./tarjeta-invitacion";
+export { BotonGoogle } from "./boton-google";
+export { FormEmpresaGoogle, type FormEmpresaGoogleProps } from "./form-empresa-google";
+/** Términos y privacidad al crear cuenta, aceptar una invitación y entrar (RF-55) */
+export { ACEPTAR_TERMINOS, CasillaTerminos, type CasillaTerminosProps } from "./casilla-terminos";
+export { PasoTerminos, type PasoTerminosProps } from "./paso-terminos";
+export {
+  CodigosRespaldo,
+  InscribirFactor,
+  PasoCodigo,
+  type CodigosRespaldoProps,
+  type InscribirFactorProps,
+  type PasoCodigoProps,
+} from "./form-segundo-factor";
 export {
   PaginaCrearCuenta,
   PaginaEntrar,
+  PaginaGoogle,
   PaginaInvitacion,
   PaginaOlvide,
   PaginaRestablecer,

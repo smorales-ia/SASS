@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T19:55:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Lo que las pruebas dan por fijado, Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "challenge con huella", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/alta-operador.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/entrar-operador.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el segundo factor de las personas reutiliza el challenge con huella del operador y las piezas de códigos de respaldo de totp.ts, que operadores.ts pasa a usar sin cambiar su comportamiento",
+      "firma": "api/reutilizar-piezas-totp-operador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-51"],
+      "evidencia": [
+        { "comando": "grep -n \"nuevosCodigosRespaldo\\|hashCodigoRespaldo\" capabase_core/src/plataforma/operadores.ts capabase_core/src/auth/segundo-factor.ts", "extracto": "las dos importan de ../plataforma/totp" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: cambiar el tipo de retorno de un método público del motor rompe el typecheck de pruebas viejas fuera de §4; se agrega un método nuevo (entrar) y login conserva su firma",
+      "firma": "tests/no-cambiar-firma-publica-usada-por-pruebas",
+      "alcance": "plataforma:typescript",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec tsc --noEmit", "extracto": "antes: errores TS2339 en test/core, intentos, privacidad y postgres-store; después: sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "RO-99 incompleto en la spec: test/solo-lectura.test.ts arma su lista desde RUTAS por grupo (team, no GET) y la ruta nueva DELETE team/:id/totp lo puso en rojo; §4 no lo listó",
+      "sintoma": "C1 de solo-lectura: expected [ …(25) ] to deeply equal [ …(24) ]",
+      "causa_raiz": "la búsqueda de pruebas que cuentan rutas se hizo por la lista exacta de públicas, no por las que filtran RUTAS por prefijo",
+      "solucion": "DELETE team/:id/totp a EXCEPTUADAS (S5: sigue con la cuenta suspendida), reportado como desvío de CE1",
+      "prevencion": "quien redacta una spec que agrega una ruta busca también `RUTAS.filter(` en capabase_core/test/",
+      "firma": "spec/ro-99-pruebas-que-filtran-rutas-por-grupo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/solo-lectura.test.ts", "extracto": "rojo con + DELETE team/:id/totp antes del ajuste; verde después" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rln \"RUTAS.filter(\" capabase_core/test",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "La guarda RN-06 de capa_estructura_sass busca nombres de proveedores de IA sin distinguir mayúsculas en todo el archivo, comentarios incluidos: la palabra «llama» en un comentario la pone en rojo",
+      "firma": "ui/guarda-rn06-lee-comentarios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-06"],
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/paquete.test.ts", "extracto": "C18: seccion-segundo-factor.tsx: nombre de modelo o proveedor de IA (por «llama al SDK»)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

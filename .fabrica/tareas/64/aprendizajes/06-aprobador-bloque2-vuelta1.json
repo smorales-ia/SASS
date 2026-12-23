@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:45:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/SKILL.md", "seccion": "4 → 5 · gate rojo; 6 · aprobación", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-47 §2, §3, §4, §6 (riesgo de pruebas, S6); RF-52 §3, §4, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "CE1 en tanda (unión de §4)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un plazo por omisión nuevo (inactividad 480 min) y un tope por IP nuevo rompieron 17 pruebas viejas del núcleo que la spec no listó en §4",
+      "sintoma": "Gate rojo en el paso test: 17 fallos en 11 archivos viejos (401 tras saltos de reloj de días; 429 en la 6.ª alta sin x-real-ip).",
+      "causa_raiz": "Las specs de RF-52 y RF-47 midieron solo las pruebas que cuentan registros o altas por caso visibles; no buscaron las que saltan el reloj con una sesión abierta (vi.setSystemTime / enT) ni las que dan de alta en un bucle o helper. RO-99 pide listarlas en §4.",
+      "solucion": "Ajustar las pruebas viejas sin cambiar lo que miden: inactividadMinutos = 0 en el store para la empresa del caso, y una x-real-ip inventada por alta. Por la vía [probador-rojo], no por el constructor.",
+      "prevencion": "Una spec que agrega un vencimiento por tiempo o un tope por IP con valor por omisión busca con grep `setSystemTime`, `enT(` y los bucles de `auth/register` en capabase_core/test/ y lista en §4 las que superan el nuevo plazo o tope.",
+      "firma": "spec/plazo-por-omision-rompe-pruebas-con-reloj",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-52", "RF-47"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/sesiones.test.ts", "linea": 204 },
+        { "ruta": "capabase_core/test/invitaciones.test.ts", "linea": 287 },
+        { "ruta": "capabase_core/test/cuenta-cuota.test.ts", "linea": 137 },
+        { "ruta": ".fabrica/tareas/64/01-spec.md", "linea": 215 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'setSystemTime|enT\\(' capabase_core/test/ cruzado con las rutas de §4 de una spec que agrega un plazo por omisión",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "En una tanda, CE1 usa la unión de §4: 4 pruebas viejas que hay que ajustar no están en ninguna §4 y la auditoría las marcará",
+      "sintoma": "sesiones, bienvenida-secuencia, invitaciones y verificacion.test.ts deben cambiar por RO-99, pero no aparecen en la §4 de ninguna spec de la tanda; las otras 7 sí (RF-56, RF-57, INT-1).",
+      "causa_raiz": "No hay un camino para sumar una fila a §4 a mitad de un bloque: ni el constructor ni el aprobador escriben la spec.",
+      "solucion": "Aviso al director: decidir si redactor-spec suma esas 4 rutas a §4 de 01-spec-RF-52.md antes de la auditoría, o dejar el CE1 como pendiente del PR (riesgo alto: lo revisa el responsable igual).",
+      "prevencion": "Dar al aprobador o al director una vía documentada para que una prueba vieja exigida por RO-99 entre a §4 sin rehacer la spec entera.",
+      "firma": "tanda/ro99-fuera-de-la-union-de-s4",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99", "DF-047"],
+      "evidencia": [
+        { "ruta": "scripts/fabrica/alcance.mjs", "linea": 208 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 64 tras la vuelta 2: CE1 nombra o no esas 4 rutas",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

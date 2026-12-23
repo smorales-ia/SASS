@@ -41,6 +41,7 @@ sincroniza con Railway. Las que no son secretas y las de referencia (`${{…}}`)
 | `CAPABASE_COBRO` · `MP_ACCESS_TOKEN` · `MP_WEBHOOK_SECRET` | para cobrar | Mercado Pago. Sin credenciales el cobro queda manual y cada arranque deja un aviso en el log | `mercadopago` · Doppler: credenciales de prueba en dev, de producción solo en prd |
 | `CAPABASE_CRON_SECRET` | para tareas programadas | Protege las rutas que corre el reloj (avisos de prueba, gracia y suspensión) | Doppler |
 | `CAPABASE_OPERADOR_EMAIL` · `CAPABASE_OPERADOR_IPS` | para la consola `/plataforma` | Alta del operador (al arrancar sin operadores, envía el enlace de alta a ese correo) y las IP desde donde entra (sin lista, todas) | correo en Doppler, el mismo en los dos · IP sin definir |
+| `SENTRY_DSN` | para el registro de errores | Errores 500 de la API, de las tareas programadas y de las pantallas a Sentry (RF-48), filtrados antes de salir. Sin ella solo queda el log. Los dos ambientes envían y se separan por el nombre de `RAILWAY_ENVIRONMENT_NAME`; `RAILWAY_GIT_COMMIT_SHA` es la versión. El navegador la recibe al construir (`NEXT_PUBLIC_SENTRY_DSN`): un cambio pide un despliegue nuevo | Doppler en `dev` y en `prd` |
 | `LLM_BASE_URL` · `LLM_API_KEY` · `LLM_MODEL` (+ `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`) | para usar IA | Gateway compatible con OpenAI. Sin clave funciona el lector local (`/api/health` responde `"ai":"local"`) | sin definir |
 
 Con `DATABASE_URL` y `STORAGE_S3_BUCKET` definidas el servicio no guarda nada en disco y no necesita volumen (fija

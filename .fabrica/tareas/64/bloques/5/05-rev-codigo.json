@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/consola-plataforma.tsx",
+      "linea": 28,
+      "detalle": "Pendiente del director, no del constructor: CE1 sigue en FALLA (medido en esta vuelta) con este archivo, `capabase_core/test/integracion-consola.test.ts` y cinco pruebas del núcleo de los bloques 2 y 3 (`bienvenida-secuencia`, `invitaciones`, `sesiones`, `solo-lectura`, `verificacion`). El aprobador de la vuelta 2 lo descartó como pendiente del constructor con esa razón; debe resolverse antes de la auditoría de la tanda. Va como baja porque el código es correcto y no cambia.",
+      "sugerencia": "Director: sumar las rutas a §4 de la spec de la RF que corresponda, recomponer `01-spec.md` y repetir `node scripts/fabrica/alcance.mjs verificar 64`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/CONTRATO-UI.md",
+      "linea": 45,
+      "detalle": "Las filas de `auth/login` (línea 45) y `auth/register` (línea 46) no dicen lo de RF-55: `aceptaTerminos`, la respuesta `{ terminosPendientes: true }` sin cookie y el 400 al crear cuenta o aceptar una invitación sin aceptar.",
+      "sugerencia": "Completar esas filas y las de invitación y Google si figuran."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/PRIVACIDAD.md",
+      "linea": 32,
+      "detalle": "La fila «Personas» no menciona el dato `terminos` (versión y fecha aceptadas) que RF-55 guarda en `users`.",
+      "sugerencia": "Agregar «la versión de los términos y la privacidad que aceptó y cuándo»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/pagina-venta.tsx",
+      "linea": 158,
+      "detalle": "Al borrar `PlanesCargando`, el archivo quedó sin salto de línea final.",
+      "sugerencia": "Agregar el salto de línea al final."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/contactos.ts",
+      "linea": 51,
+      "detalle": "Otra copia de la expresión de correo (ya en `operadores.ts`, `invitaciones.ts`, `facturacion.ts`) y de `NO_EXISTE`.",
+      "sugerencia": "Opcional: unificar en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/form-contacto.tsx",
+      "linea": 14,
+      "detalle": "`RECIBIDO` repite `MENSAJE_CONTACTO_RECIBIDO` del núcleo como respaldo para una respuesta que la ruta no produce.",
+      "sugerencia": "Opcional: mover el literal a `capabase_core/src/types.ts` y usarlo en los dos lados, como `ACEPTAR_TERMINOS`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paso-terminos.tsx",
+      "linea": 28,
+      "detalle": "`claseEnlace` es la misma cadena que en `casilla-terminos.tsx`.",
+      "sugerencia": "Opcional: exportarla desde `casilla-terminos.tsx` e importarla."
+    }
+  ]
+}

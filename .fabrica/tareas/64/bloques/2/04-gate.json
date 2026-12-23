@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "28ef33c56bd1a9a2c6d7de81319b59257670f3ea",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico ni capausuario_nicho_juridico; capa y core sin salida de error" },
+    { "nombre": "lint", "ok": true, "resumen": "eslint sin errores en los dos nichos (deuda conocida no cuenta)" },
+    { "nombre": "test", "ok": true, "resumen": "core 851/851 (70 archivos) · capa_estructura_sass 213/213 (39) · generico 13/13 (5) · juridico 18/18 (8); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 tests, 1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0) · AVISOS (195); solo cuentan los errores" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build compilado en generico (23/23 páginas) y juridico (25/25); 0 errores en el log" }
+  ],
+  "fecha": "2026-12-22T19:18:16Z"
+}

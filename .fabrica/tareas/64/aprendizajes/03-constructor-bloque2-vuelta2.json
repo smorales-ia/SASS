@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:45:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Vuelta 2 · pruebas viejas ajustadas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/plantillas/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 y FA-111: los pendientes de la vuelta eran del probador-rojo y ya estaban hechos; se midió la suite completa antes de tocar código y no hizo falta ningún cambio",
+      "firma": "vuelta/pendientes-de-otro-agente-ya-atendidos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-111", "RO-99"],
+      "evidencia": [
+        { "comando": "(cd capabase_core && TZ=UTC pnpm exec vitest run)", "extracto": "Test Files  70 passed (70) · Tests  851 passed (851)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Cuando el aprobador manda ajustar pruebas viejas fuera de §4, alguien debe sumar esas rutas a §4 de una spec de la tanda; si no, CE1 falla en la auditoría aunque el gate esté verde",
+      "sintoma": "alcance.mjs verificar 64: CE1 FALLA por sesiones, bienvenida-secuencia, invitaciones y verificacion .test.ts",
+      "causa_raiz": "el pendiente [probador-rojo] del aprobador no pidió al redactor-spec actualizar la tabla «Archivos a tocar»",
+      "prevencion": "un pendiente que toca archivos fuera de §4 lleva también la actualización de §4 de la spec del bloque",
+      "firma": "tanda/pendiente-fuera-de-alcance-sin-spec",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128", "FA-130"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 64", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 15 specs de la tanda): capabase_core/test/bienvenida-secuencia.test.ts, capabase_core/test/invitaciones.test.ts, capabase_core/test/sesiones.test.ts, capabase_core/test/verificacion.test.ts" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

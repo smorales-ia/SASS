@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T00:27:48Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Carril, Dónde se compila", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-48 C1-C24 y RF-49 C1-C18", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "Test C5 de RF-49 falla: la ruta de empresa responde 401 y la spec pide 400",
+      "sintoma": "pnpm run test: test/respaldo.test.ts > #64 RF-49 > C5 falla con expected 401 to be 400",
+      "causa_raiz": "Sin determinar. La prueba llama GET folder y POST jobs/j_prueba/folder/import sin sesión válida o con un trabajo inexistente; la spec pide 400 «Ruta no permitida».",
+      "firma": "tests/respaldo-c5-ruta-400",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/respaldo.test.ts",
+          "linea": 220,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/respaldo.test.ts > #64 RF-49 · la tarea > C5 · ninguna ruta de empresa entrega un respaldo. AssertionError: expected 401 to be 400 // Object.is equality. ❯ test/respaldo.test.ts:220:26"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/respaldo.test.ts -t C5",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "Test INT-1 C7 falla: el catálogo de avisos tiene 23 claves y la prueba espera 22",
+      "sintoma": "pnpm run test: test/integracion-cuentas.test.ts > INT-1 > C7 falla con length 22 vs 23",
+      "causa_raiz": "Sin determinar. El evento nuevo operador_respaldo_atrasado (RF-49) suma una clave al catálogo y el conteo fijo de INT-1 (#63) no se actualizó; RO-99 pide derivar el conteo de la lista.",
+      "firma": "tests/integracion-catalogo-conteo",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-cuentas.test.ts",
+          "linea": 428,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/integracion-cuentas.test.ts > INT-1 · cuentas, invitaciones, correos y baja > C7. AssertionError: expected [ 'bienvenida', …(22) ] to have a length of 22 but got 23. ❯ test/integracion-cuentas.test.ts:428:23"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/integracion-cuentas.test.ts -t C7",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

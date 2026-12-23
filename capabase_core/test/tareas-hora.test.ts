@@ -20,7 +20,7 @@ const X = "2026-11-20T15:10:00.000Z";
 const H = 3_600_000;
 const GENERICO_500 = '{"error":"Algo no salió bien. Inténtalo de nuevo en unos segundos."}';
 
-const NOMBRES: NombreTarea[] = ["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza"];
+const NOMBRES: NombreTarea[] = ["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo" as NombreTarea];
 const DIARIAS = NOMBRES.filter((n) => n !== "avisos");
 const diarios = (dia: string) => DIARIAS.map((n) => `${n}:${dia}`);
 
@@ -118,7 +118,7 @@ describe("RF-28 · revisión cada hora", () => {
     expect(await idsAvisos(store)).toEqual(["avisos:2026-11-20T13", "avisos:2026-11-20T14"]);
 
     const final = await registros(store);
-    expect(final).toHaveLength(9);
+    expect(final).toHaveLength(DIARIAS.length + 2);
     for (const id of diarios("2026-11-20")) expect(final.find((r) => r.id === id)?.inicio, id).toBe(inicios[id]);
   });
 

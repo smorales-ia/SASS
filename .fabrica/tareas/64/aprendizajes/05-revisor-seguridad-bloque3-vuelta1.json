@@ -1,0 +1,130 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T20:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-50 §3 NO, C1-C18, §6 · RF-51 §3, C1-C25, §6 S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Archivos · Desvíos · Riesgos para el resto de la tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/bloques/2/05-rev-seguridad.json", "seccion": "formato y hallazgo heredado", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · herramientas", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Lo propio de este proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde debe quedar registrado el nombre de un secreto nuevo del producto (p. ej. `GOOGLE_CLIENT_SECRET`) cuando `factory.config.json` es riesgo alto y no está en §4 de la spec: quién lo agrega y en qué paso",
+        "donde_busco": ["docs/brain/INDICE.md", ".claude/skills/stack-app/SKILL.md", "docs/brain/despliegue.md", "capa_estructura_sass/01-diseno-construccion.md"],
+        "respuesta_hallada_en": "La skill `stack-app` §Doppler dice «en la ficha de la herramienta y en la config del proyecto» pero no quién ni cuándo; lo resolví como hallazgo baja para el responsable, fuera del PR (la Respuesta RF-48 · P1 dice que `factory.config.json` no se toca en esta tanda)."
+      },
+      {
+        "pregunta": "Regla del brain sobre validar la firma del token del ID de OpenID Connect o aceptar el canje directo por TLS (OIDC Core §3.1.3.7, punto 6)",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/capa-servidor.md", "docs/brain/decisiones/"],
+        "respuesta_hallada_en": "Solo en la spec de la tarea (RF-50 §3 NO, con el fundamento). Sirvió para no marcarlo como hallazgo; una RO corta lo dejaría fijo para el próximo proveedor (Microsoft)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un hueco de seguridad que la spec deja a otro bloque (vuelta de Google sin el paso del segundo factor hasta INT-1) se registra igual como hallazgo baja con la condición del PR, para que no se pierda entre bloques",
+      "sintoma": "`entrarConGoogle` abre la sesión con `abrirSesion` sin `pasoAlEntrar`; la spec RF-50 §3 NO lo asigna a INT-1 y el constructor lo avisa en `03-construccion.md`, pero ningún informe lo lleva como condición de merge.",
+      "prevencion": "Cuando una spec de tanda pone en §3 NO algo que deja una ruta de acceso sin un control vigente (segundo factor, límite por IP, firma), el revisor de seguridad lo anota como hallazgo baja con la ruta y la línea, y en la sugerencia escribe la condición para el PR («si INT-1 queda parcial, no llega a dev»); el aprobador lo lleva a «Pendientes» del PR.",
+      "firma": "api/control-de-acceso-diferido-a-integracion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-50", "RF-51"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 584, "extracto": "return { tipo: \"sesion\", token: (await this.abrirSesion(enlazado, org, origen)).token };" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 489, "extracto": "const paso = await this.segundoFactor.pasoAlEntrar(user, org);" },
+        { "ruta": ".fabrica/tareas/64/01-spec.md", "linea": 82, "extracto": "NO · Que la vuelta de Google con el segundo factor activo, o exigido por la empresa, no abra la sesión y pase al paso de RF-51 (→ #64 INT-1 …)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En INT-1: `grep -n 'pasoAlEntrar' capabase_core/src/engine/capabase.ts` debe mostrar una llamada dentro de `entrarConGoogle` además de la de `entrar`.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El interruptor de un proveedor externo como función pura que solo devuelve un booleano (`ingresoGoogleActivo(env)`) deja que el paquete de pantallas lo importe sin arrastrar servidor ni valores de variables al navegador",
+      "prevencion": "Para un proveedor externo apagado sin sus variables (ADR-050): el interruptor va en la entrada universal del núcleo (`index.ts`) como función pura sobre `env` que devuelve solo `true`/`false`; las rutas de servidor (`rutas/*.tsx`) lo llaman con `process.env` y pasan a la pantalla únicamente un `href` o `undefined`. Verificar que ningún `\"use client\"` toca `process.env`.",
+      "firma": "ui/interruptor-externo-sin-secretos-en-cliente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-50", "ADR-050", "ADR-002"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/index.ts", "linea": 21, "extracto": "export const ingresoGoogleActivo = (env: Record<string, string | undefined>): boolean => Boolean(env.GOOGLE_CLIENT_ID?.trim()) && Boolean(env.GOOGLE_CLIENT_SECRET?.trim());" },
+        { "ruta": "capa_estructura_sass/src/rutas/entrar.tsx", "linea": 28, "extracto": "hrefGoogle={hrefInicioGoogle(process.env, { volver: destinoTrasEntrar(texto(volver), valores.hrefInicio) })}" },
+        { "comando": "git diff a801c32..HEAD --name-only -- capa_estructura_sass | xargs grep -ln 'process\\.env'", "extracto": "capa_estructura_sass/src/rutas/acceso.tsx · crear-cuenta.tsx · entrar.tsx (ninguno con \"use client\")" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -ln '\"use client\"' $(grep -rln 'process\\.env' capa_estructura_sass/src)` no imprime nada.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un secreto nuevo del producto queda nombrado en el README y en el plan, pero nadie lo agrega a `herramientas[]` de `factory.config.json` porque es riesgo alto y está fuera de §4: la skill pide las dos cosas sin decir quién hace la segunda",
+      "sintoma": "`grep -n GOOGLE_CLIENT factory.config.json` vacío tras construir RF-50; el nombre está en `capabase_core/README.md` y en `06-plan-cierre-tandas.md:72`.",
+      "prevencion": "Cuando una spec introduce una variable secreta nueva, el redactor-spec la anota en §6 como pendiente del responsable («agregar a `herramientas` de `factory.config.json` y crear en Doppler») y el revisor de seguridad lo comprueba con `grep -n <NOMBRE> factory.config.json`; si falta, hallazgo baja dirigido al responsable, nunca al constructor.",
+      "firma": "secretos/nombre-de-secreto-nuevo-en-config",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rn GOOGLE_CLIENT factory.config.json .claude/skills/ docs/brain/despliegue.md", "extracto": "(vacío)" },
+        { "ruta": "capabase_core/README.md", "linea": 46, "extracto": "`CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`." },
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Cómo se usan", "extracto": "Un secreto nuevo: su nombre en la ficha de la herramienta que lo usa y en la config del proyecto; su valor, solo en Doppler." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada nombre nuevo en «Variables de entorno» del README del núcleo que termine en `_SECRET`, `_KEY`, `_TOKEN` o `_SECRETO`: `grep -c <NOMBRE> factory.config.json` ≥ 1.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Revisar un ingreso OIDC sin dependencias se hace con una lista fija de nueve comprobaciones; las nueve se encontraron en `auth/google.ts` y `handler.ts` en la primera lectura",
+      "prevencion": "Lista para la próxima integración OIDC (Microsoft u otra): 1) `state` comparado en tiempo constante contra una cookie firmada HttpOnly de vida corta; 2) `nonce` del token del ID igual al de la cookie; 3) PKCE S256 con verificador al azar de ≥ 32 bytes; 4) `iss`, `aud` (acepta arreglo), `exp` y `sub` validados; 5) `email_verified` exigido; 6) canje con tiempo máximo y URL fija `https`; 7) solo `id_token` extraído, nada de `access_token`/`refresh_token` guardado ni logueado; 8) `volver` saneado al escribir y al leer la cookie y URL final = base fija + ruta relativa; 9) cookies con `Path` acotado a la ruta del proveedor y borradas en cada vuelta. La firma del token del ID puede quedar sin validar solo si el canje es directo por TLS y la spec lo dice (OIDC Core §3.1.3.7, punto 6).",
+      "firma": "api/lista-oidc-sin-dependencias",
+      "alcance": "plataforma:next-js",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-50", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/google.ts", "linea": 106, "extracto": "export function mismoTexto(a: string, b: string): boolean { … timingSafeEqual(x, y); }" },
+        { "ruta": "capabase_core/src/auth/google.ts", "linea": 156, "extracto": "const valido = emisores.includes(c.iss) && aud.includes(cfg.clientId) && typeof c.exp === \"number\" && c.exp * 1000 > ahoraMs && … mismoTexto(c.nonce, nonce) …" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 61, "extracto": "`${name}=${encodeURIComponent(valor)}; Path=${RUTA_COOKIES_GOOGLE}; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba del núcleo que, para cada proveedor OIDC en `src/auth/*.ts`, exija `timingSafeEqual`, `code_challenge_method: \"S256\"`, `email_verified` y la ausencia de `access_token`/`refresh_token` en el código (grep sobre el módulo).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 95,
+      "detalle": "Ya existía en la rama de integración y la spec RF-56 lo deja fuera (§3 NO: el comportamiento al confirmar no cambia): borrar una operación cierra el diálogo y no muestra estado en curso; el botón de eliminar de la fila sigue habilitado hasta que la lista se recarga, así que se puede pedir el borrado otra vez (Regla D).",
+      "sugerencia": "Para una tarea aparte: mantener el diálogo abierto con el botón deshabilitado y el texto «Eliminando…» hasta que responda el servidor."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/contenedor.tsx",
+      "linea": 90,
+      "detalle": "En la consola la unidad se lee aparte del resto: mientras llega, el catálogo de planes y el detalle de empresa dicen «trabajos» y después cambian a «operaciones».",
+      "sugerencia": "Opcional: mostrar la carga hasta tener la unidad, o leerla junto con los datos de la pantalla."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 77,
+      "detalle": "Una suscripción contratada antes de este cambio sigue pagando su monto sin IVA agregado (RF-57), pero la tarjeta del plan dice «{precio} + IVA al mes». Lo pide el criterio C15 y dev no tiene clientes reales; queda como aviso para el responsable antes de tener suscriptores.",
+      "sugerencia": "Sin cambio en esta tarea. Si al publicar hubiera suscripciones vigentes, decidir si la tarjeta muestra el monto que realmente se cobra."
+    }
+  ]
+}

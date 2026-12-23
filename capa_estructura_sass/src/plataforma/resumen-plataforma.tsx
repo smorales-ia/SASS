@@ -3,12 +3,13 @@
 /**
  * Resumen de la plataforma (RF-15, desde `v0/plataforma`): los indicadores de `GET plataforma/summary`, con los montos
  * solo como texto (RN-05). Las listas «Pruebas que terminan esta semana» y «Pagos pendientes» del v0 no van: el núcleo
- * no las entrega.
+ * no las entrega. Debajo, el último respaldo de la base y su aviso de atraso (RF-49), si el resumen lo trae.
  */
 import type { ResumenPlataforma as DatosResumen } from "@capabase/core/client";
 
+import { Alerta } from "../comun/alerta";
 import { ListaError } from "../comun/estados-lista";
-import { formatoCLP, formatoNumero } from "../lib/formato";
+import { formatoCLP, formatoFechaHora, formatoNumero, formatoTamano } from "../lib/formato";
 import { Skeleton } from "../ui/skeleton";
 import { EncabezadoSeccion } from "./comunes";
 
@@ -25,6 +26,28 @@ function Indicador({ etiqueta, valor, detalle }: { etiqueta: string; valor: stri
       <dt className="text-xs font-medium text-muted-foreground">{etiqueta}</dt>
       <dd className="text-2xl font-semibold tracking-tight break-all tabular-nums">{valor}</dd>
       {detalle ? <dd className="text-xs text-muted-foreground">{detalle}</dd> : null}
+    </div>
+  );
+}
+
+/** «Último respaldo» de la base (RF-49): fecha y hora y tamaño, o «Sin respaldos»; con más de 48 horas, el aviso */
+function UltimoRespaldo({ respaldo }: { respaldo: NonNullable<DatosResumen["respaldo"]> }) {
+  const { ultimo, atrasado } = respaldo;
+  return (
+    <div className="flex flex-col gap-3">
+      <dl className="overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-3">
+          <dt className="text-sm text-muted-foreground">Último respaldo</dt>
+          <dd className="min-w-0 font-semibold tabular-nums">
+            {ultimo ? `${formatoFechaHora(ultimo.fecha)} · ${formatoTamano(ultimo.bytes)}` : "Sin respaldos"}
+          </dd>
+        </div>
+      </dl>
+      {atrasado ? (
+        <Alerta tono="warning" role="status">
+          Pasaron más de 48 horas sin un respaldo.
+        </Alerta>
+      ) : null}
     </div>
   );
 }
@@ -67,6 +90,7 @@ export function ResumenPlataforma({ resumen, cargando, error, onReintentar }: Re
               <dd className="font-semibold break-all tabular-nums">{formatoCLP(resumen.cobrosMes)}</dd>
             </div>
           </dl>
+          {resumen.respaldo ? <UltimoRespaldo respaldo={resumen.respaldo} /> : null}
         </>
       )}
     </>

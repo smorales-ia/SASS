@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T02:49:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec de integración pide `planId` en GET account, pero el tipo Cuenta entrega `plan`; la prueba mide plan.id",
+      "firma": "spec/campo-de-respuesta-inexistente",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/plataforma/cuenta.ts",
+          "linea": 32,
+          "extracto": "const cuenta: Cuenta = { estado: sus.estado, plan, periodoInicio, periodoFin, uso, limites, ... } (sin planId)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "En la integración, 8 casos quedan rojos (Google sin segundo factor ni límite por IP, Entrar sin leer el fragmento) y 15 pasan ya",
+      "firma": "tests/integracion-rojo-solo-en-la-union",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run test/integracion-acceso-venta.test.ts",
+          "extracto": "Tests 7 failed | 7 passed (14)"
+        },
+        {
+          "comando": "pnpm --filter @capabase/estructura exec vitest run src/integracion/cierre2.test.tsx",
+          "extracto": "Tests 1 failed | 5 passed (6)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

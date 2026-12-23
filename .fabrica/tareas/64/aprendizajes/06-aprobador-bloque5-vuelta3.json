@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T23:55:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Vuelta 3", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 5 listo en la vuelta 3: los cinco pendientes de la vuelta 2 verificados en disco, gate verde en el sha del código y cuatro revisores aprobados solo con bajas",
+      "sintoma": "Gate ok en 59249fe; entre ese sha y HEAD no cambia nada fuera de .fabrica; los grep de verificación de cada pendiente dan lo pedido.",
+      "solucion": "decision listo; CE1 queda como descarte para el director.",
+      "firma": "aprobador/listo-con-pendientes-verificados-en-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 59249fe HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "grep -rn 'Para crear la cuenta debes aceptar' capabase_core/src capa_estructura_sass/src", "extracto": "capabase_core/src/types.ts:556 y la constante de la prueba terminos.test.tsx:34 (candado)" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "CE1 de la tanda sigue en FALLA tres vueltas después de pedirse al director: la acción de editar §4 no tiene dueño visible en el flujo del bloque",
+      "sintoma": "alcance.mjs verificar 64 nombra las mismas 7 rutas (2 de este bloque, 5 de los bloques 2 y 3) en las vueltas 1, 2 y 3; el aprobador lo descarta cada vez para el constructor.",
+      "causa_raiz": "El descarte del aprobador avisa al director, pero estado.mjs no frena el cierre de un bloque por CE1 y el director no tiene un paso que lo obligue a editar §4 antes de la auditoría.",
+      "prevencion": "Que el director corra alcance.mjs verificar al cerrar cada bloque y, si CE1 falla con archivos del bloque, edite §4 de la RF y recomponga 01-spec.md antes de abrir el siguiente.",
+      "firma": "factory/ce1-de-tanda-sin-dueno",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 64", "extracto": "CE1 FALLA · consola-plataforma.tsx, bienvenida-secuencia.test.ts, integracion-consola.test.ts, invitaciones.test.ts, sesiones.test.ts, solo-lectura.test.ts, verificacion.test.ts" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 64 sin CE1 FALLA antes de la auditoría",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

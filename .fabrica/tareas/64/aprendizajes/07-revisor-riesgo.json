@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T03:30:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · frenos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "§6 Riesgos y supuestos (INT-1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "seccion": "tanda.bloques", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/bloques/3/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla de patrones alto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "riesgo.mjs no marca capausuario_nicho_*/next.config.ts ni capausuario_nicho_juridico/middleware.ts: sus patrones 'next.config.*' y 'middleware.ts' solo calzan en la raíz",
+      "sintoma": "el diff de #64 cambia el matcher del middleware de autenticación (abre /contacto, /terminos y /privacidad) y las cabeceras y el env de los dos next.config.ts; la salida del script no los lista",
+      "causa_raiz": "en un monorepo, la configuración de Next y el middleware viven en la carpeta de cada app, no en la raíz",
+      "prevencion": "que los patrones calcen en cualquier carpeta ('**/next.config.*', '**/middleware.ts', '**/proxy.ts', '**/instrumentation*.ts'), o sumarlos a riesgo.reglas_proyecto del proyecto",
+      "firma": "factory/riesgo-patron-raiz-monorepo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 108, "extracto": "['alto', 'next.config.*', 'configuración de Next']" },
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 113, "extracto": "['alto', 'middleware.ts', `middleware de autenticación (...)`]" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "35 motivos; ninguno para capausuario_nicho_juridico/middleware.ts, capausuario_nicho_*/next.config.ts ni instrumentation*.ts" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en la tabla de riesgo.mjs: ['alto', '**/next.config.*', ...], ['alto', '**/middleware.ts', ...], ['alto', '**/proxy.ts', ...]; mientras tanto, en factory.config.json riesgo.reglas_proyecto: { nivel: alto, patron: 'capausuario_nicho_*/{next.config.ts,middleware.ts,instrumentation*.ts}' }; con un caso en el *.check.mjs del script con la ruta en una subcarpeta",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una tanda con secretos nuevos (GOOGLE_CLIENT_SECRET, SENTRY_DSN) que una persona debe cargar en Doppler y en Railway: el gate no lo verifica",
+      "sintoma": "docs/brain/despliegue.md suma SENTRY_DSN; el bloque 3 descarta la entrada google de factory.config.json y la deja en Pendientes del PR",
+      "causa_raiz": "la configuración de ambientes vive fuera del repo; el riesgo del código no dice qué falta cargar a mano",
+      "prevencion": "que el script avise cuando el diff lee una variable de entorno nueva (process.env.X) que factory.config.json herramientas[] no nombra",
+      "firma": "secretos/variable-nueva-sin-ficha",
+      "alcance": "plataforma:doppler",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/instrumentation.ts", "extracto": "dsn: process.env.SENTRY_DSN" },
+        { "ruta": ".fabrica/tareas/64/bloques/3/06-aprobacion.json", "extracto": "GOOGLE_CLIENT_SECRET no está en herramientas[] (baja, heredada) · va a Pendientes del PR" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en riesgo.mjs: grep de '^\\+.*process\\.env\\.([A-Z_]+)' en las líneas agregadas fuera de tests; cada nombre que no esté en factory.config.json herramientas[].secretos ni en una lista de variables conocidas suma un motivo medio «variable de entorno nueva: cargarla en el gestor de secretos»",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los descartes del bloque 3 que dejaban a INT-1 el segundo factor con Google y el límite por IP del alta quedaron cerrados en el bloque 7",
+      "firma": "factory/descarte-diferido-tanda",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 377, "extracto": "await intentos.pedidoPorIp(\"crear-cuenta\", ip);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 665, "extracto": "const paso = await this.segundoFactor.pasoAlEntrar(enlazado, org);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs, al pasar la tanda a integración: listar los descartes de bloques/<k>/06-aprobacion.json que nombran INT-1 o un bloque posterior, para que el revisor de riesgo los compruebe",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

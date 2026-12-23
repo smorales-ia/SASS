@@ -1,0 +1,124 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T21:58:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (montos con precisión decimal, idea_base fuera de git)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-56 §3, §4, §6 (riesgo de datos, S2, S6) · RF-57 §3, §4, §6 (riesgo de datos, S1, S3)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador (vuelta 2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "seccion": "sha · pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "pendientes (todos de probador-rojo y gate; ninguno de seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "seccion": "ADR y RO que aplican", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "seccion": "historial del bloque 4 («revision omitida» en la vuelta 1)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad · Montos", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Lo propio del proyecto (dev sin datos reales)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Si el cuerpo JSON de una ruta con sesión tiene tope de largo (RO-110 solo nombra archivos, avisos de proveedores y el JSON público)",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "capabase_core/src/api/handler.ts:187-195: `body()` llama `req.json()` sin tope; el de 16 KB (`handler.ts:74-82`) es solo de rutas públicas. Lo anoté como baja en el informe."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando un tipo gana campos «solo de respuesta» (precioIva, precioTotal), lo que impide que un PATCH los persista es la lista blanca del camino de escritura: se revisa esa lista, no solo el GET",
+      "prevencion": "Si una spec dice «calculado en cada respuesta, nunca guardado» y el campo se agrega al mismo tipo que se persiste (`Plan`), el revisor de seguridad lee el camino de escritura de esa colección y confirma que arma el registro desde una lista cerrada de campos (`CAMPOS_EDITABLES` + `planPublico` en `planes.ts:77-125`) y no desde un spread del cuerpo. Una prueba que solo lee la colección tras un GET (RF-57 · C5, C22) no cubre el PATCH.",
+      "firma": "api/campos-solo-respuesta-sin-persistir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-57", "RF-16"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/planes.ts", "linea": 77, "extracto": "const CAMPOS_EDITABLES = [\"nombre\", \"descripcion\", \"precioMensual\", \"limites\", \"visible\", \"orden\"] as const;" },
+        { "ruta": "capabase_core/src/plataforma/planes.ts", "linea": 94, "extracto": "return { ...planPublico(p), nombre: p.nombre.trim() };  // validarPlan devuelve solo los 7 campos" },
+        { "ruta": "capabase_core/src/plataforma/planes.ts", "linea": 63, "extracto": "export function conPrecioTotal(p: Plan): Plan { return { ...p, ...precioConIva(p.precioMensual) }; }  // solo en respuestas" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'precioIva\\|precioTotal' capabase_core/src/plataforma/planes.ts` solo aparece en `conPrecioTotal` y su comentario; `grep -n 'insert\\|update' capabase_core/src/plataforma/planes.ts` muestra que cada escritura pasa por `validarPlan`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un monto canónico validado solo con `^[1-9][0-9]*$` no tiene tope de largo; al pasar a aritmética BigInt, un operador con sesión puede mandar megabytes de dígitos en una ruta cuyo JSON no se acota",
+      "sintoma": "`cobros.ts:18` y `iva.ts:16` aceptan cualquier largo; `iva.ts:40-43` hace `BigInt(monto)`; `handler.ts:187-195` lee `req.json()` sin tope en rutas con sesión (el tope de 16 KB es solo público).",
+      "prevencion": "Cuando una RF agrega aritmética (BigInt, división, redondeo) sobre un texto que antes solo se guardaba, el revisor de seguridad comprueba que la regex que lo valida acote el largo (CLP real cabe en 15 dígitos) o que el cuerpo de la ruta tenga tope. Es baja si solo lo alcanza un operador autenticado y no escribe nada antes de validar.",
+      "firma": "api/monto-canonico-sin-tope-de-largo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RN-05", "RF-57"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/cobros.ts", "linea": 18, "extracto": "const MONTO_CLP = /^[1-9][0-9]*$/;" },
+        { "ruta": "capabase_core/src/cobro/iva.ts", "linea": 16, "extracto": "const MONTO = /^[0-9]+$/;" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 190, "extracto": "const b: unknown = await req.json();  // body(): sin tope para rutas con sesión" },
+        { "comando": "grep -nE 'TOPE_JSON_PUBLICO|exigirLargo|bytesConTope' capabase_core/src/api/handler.ts", "extracto": "74: const TOPE_JSON_PUBLICO = 16 * 1024; · 82, 154, 172: solo público, notificación y archivos" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -nE '\\^\\[1-9\\]\\[0-9\\]\\*\\$|\\^\\[0-9\\]\\+\\$' capabase_core/src/cobro/iva.ts capabase_core/src/plataforma/cobros.ts` no imprime nada (las regex de monto llevan `{0,14}`), o `body()` en `handler.ts` pasa por `bytesConTope`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una colección nueva por empresa se abre solo con `store.paraEmpresa(orgId)` y la baja de la empresa la vacía: así `operaciones_borradas` respeta RN-01 sin datos personales",
+      "prevencion": "Para cada colección nueva del núcleo, el revisor de seguridad hace `grep -rn '\"<coleccion>\"' capabase_core/src` y exige que la única apertura sea un `paraEmpresa(orgId)`, que el registro no lleve nombre, correo ni archivos, y que `deleteOrg` la borre junto a las demás. Con eso el riesgo de datos de la spec queda medido, no inferido.",
+      "firma": "api/coleccion-nueva-por-empresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-01", "RF-56", "RO-106"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rn 'operaciones_borradas' capabase_core/src", "extracto": "limites.ts:8 (comentario) · limites.ts:43: const marcas = (store, orgId) => store.paraEmpresa(orgId).collection<OperacionBorrada>(\"operaciones_borradas\");" },
+        { "ruta": "capabase_core/src/plataforma/limites.ts", "linea": 33, "extracto": "export interface OperacionBorrada { id: string; orgId: string; createdAt: string; }" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1851, "extracto": "await borrarMarcasDe(this.store, org.id);  // dentro de deleteOrg, tras confirmar el nombre exacto" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -rn 'collection.*\"operaciones_borradas\"' capabase_core/src` imprime solo líneas que contienen `paraEmpresa(`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Si el gate de la vuelta 1 salió rojo, la revisión se omite y la de la vuelta 2 es la primera del bloque: debe revisar todo el código del bloque, no solo el diff aprobación→HEAD",
+      "sintoma": "El historial de `estado.json` del bloque 4 trae «gate rojo» y «revision omitida» en la vuelta 1; `03-construccion.md` de la vuelta 2 dice «ninguno de código» y el diff aprobación→HEAD solo toca tests. Un revisor que siguiera la regla «vuelta K ≥ 2 = solo pendientes» dejaría el bloque sin revisión de seguridad.",
+      "prevencion": "En una vuelta K ≥ 2, antes de acotar el diff, el revisor mira si existe `<T>/05-rev-seguridad.json` (o `bloques/<k>/`) de la vuelta anterior del mismo bloque; si no existe o el historial dice «revision omitida», revisa el diff completo del bloque (`git diff <commit de 02-pruebas>^...HEAD`) y lo dice en el informe.",
+      "firma": "metodo/primera-revision-en-vuelta-dos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node -e 'historial de .fabrica/tareas/64/estado.json'", "extracto": "2026-12-22T21:18:39 gate rojo · 21:18:49 revision omitida · 21:20:48 aprobacion otra_vuelta 2 · 21:26:42 construccion ok · 21:44:03 gate verde" },
+        { "comando": "git show --stat --format=%h bfa33a9 | grep -E '05-rev|aprendizajes/05'", "extracto": "(vacío): ningún 05-rev-* ni captura de revisor en la vuelta 1 del bloque 4" },
+        { "comando": "git diff --stat 88672e2^...HEAD -- . ':(exclude).fabrica'", "extracto": "67 files changed, 1558 insertions(+), 158 deletions(-) · revisado completo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

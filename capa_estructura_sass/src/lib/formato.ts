@@ -116,3 +116,18 @@ const numero = new Intl.NumberFormat("es-CL");
 export function formatoNumero(valor: number): string {
   return numero.format(valor);
 }
+
+const unDecimal = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });
+const UNIDADES_TAMANO = ["KB", "MB", "GB", "TB"] as const;
+
+/** Tamaño de un archivo en bytes, en base 1024 y con un decimal: «512 B», «2,4 KB», «1,5 MB». */
+export function formatoTamano(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 1024) return `${formatoNumero(Math.max(0, Math.round(Number.isFinite(bytes) ? bytes : 0)))} B`;
+  let valor = bytes;
+  let i = -1;
+  do {
+    valor /= 1024;
+    i += 1;
+  } while (valor >= 1024 && i < UNIDADES_TAMANO.length - 1);
+  return `${unDecimal.format(valor)} ${UNIDADES_TAMANO[i]}`;
+}

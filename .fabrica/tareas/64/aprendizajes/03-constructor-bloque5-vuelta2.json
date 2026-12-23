@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T22:50:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: los dos pendientes eran del probador-rojo (ya hecho en su commit) y del director; se midió la premisa con las suites completas y el typecheck antes de tocar código, y la vuelta cierra sin cambios de código",
+      "firma": "fabrica/vuelta-sin-codigo-si-los-pendientes-son-de-pruebas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-128"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files  77 passed (77) · Tests  946 passed (946)" },
+        { "comando": "pnpm typecheck", "extracto": "los cuatro paquetes: tsc --noEmit Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: el pendiente decía que el director sumaría dos archivos a §4; se contrastó con el disco (alcance.mjs verificar) y CE1 aún los nombra, junto con cinco tests de bloques anteriores: queda anotado para el director en vez de darlo por hecho",
+      "firma": "fabrica/contrastar-pendiente-del-director-con-alcance-verificar",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111", "FA-172"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 64", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar»: capa_estructura_sass/src/plataforma/consola-plataforma.tsx, … capabase_core/test/integracion-consola.test.ts …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

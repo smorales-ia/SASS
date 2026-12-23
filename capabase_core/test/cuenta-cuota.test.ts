@@ -21,10 +21,13 @@ const pack: Pack = {
 };
 
 type Handlers = ReturnType<typeof createHandlers>;
+/** Cada alta llega desde su propia IP inventada: el límite de crear cuenta por IP (RF-47) no es lo que se mide aquí */
+let altas = 0;
+
 async function llamar(h: Handlers, metodo: string, ruta: string, init: { cookie?: string; body?: unknown } = {}) {
   const req = new Request(`http://localhost/api/${ruta}`, {
     method: metodo,
-    headers: { ...(init.cookie ? { cookie: init.cookie } : {}), ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    headers: { ...(ruta === "auth/register" ? { "x-real-ip": `203.0.113.${++altas}` } : {}),...(init.cookie ? { cookie: init.cookie } : {}), ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}) },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   return (h as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>)[metodo](req, { params: Promise.resolve({ path: ruta.split("/") }) });
@@ -45,6 +48,9 @@ async function armar() {
   carpetas.push(tmp);
   const correo = { proveedor: "consola" as const, enviar: async () => undefined };
   const store = new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+    await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const app = new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, "f")), gateway: new LocalGateway(), secret: "s", correo, sessionDays: 60 });
   await app.whenReady();
   const h = createHandlers(app);
@@ -105,7 +111,7 @@ describe("RF-40 · franja de cuota", () => {
     expect(cuerpo.franjas).toEqual([
       {
         tipo: "cuota",
-        texto: "Usaste 24 de 30 trabajos de este mes. Al llegar al límite no podrás iniciar trabajos nuevos hasta el 1 de enero.",
+        texto: "Usaste 24 de 30 documentos de este mes. Al llegar al límite no podrás iniciar más documentos hasta el 1 de enero.",
         accion: ACCION,
       },
     ]);
@@ -113,8 +119,8 @@ describe("RF-40 · franja de cuota", () => {
 
   it("C2 · bordes y textos de la franja de cuota", async () => {
     const m = await armar();
-    const TEXTO_100 = "Llegaste al límite de 30 trabajos de este mes. Podrás iniciar trabajos nuevos el 1 de enero o al cambiar de plan.";
-    const TEXTO_80 = "Usaste 24 de 30 trabajos de este mes. Al llegar al límite no podrás iniciar trabajos nuevos hasta el 1 de enero.";
+    const TEXTO_100 = "Llegaste al límite de 30 documentos de este mes. Podrás iniciar más documentos el 1 de enero o al cambiar de plan.";
+    const TEXTO_80 = "Usaste 24 de 30 documentos de este mes. Al llegar al límite no podrás iniciar más documentos hasta el 1 de enero.";
 
     const a = await m.empresa("Empresa A", "a@example.com", { planId: "inicial", trabajos: 23 });
     expect(cuotaDe((await m.cuenta(a.cookie)).cuerpo.franjas), "(a) 23 de 30").toBeUndefined();
@@ -127,11 +133,11 @@ describe("RF-40 · franja de cuota", () => {
 
     const d = await m.empresa("Empresa D", "d@example.com", { planId: "empresa", trabajos: 800 });
     const franjaD = cuotaDe((await m.cuenta(d.cookie)).cuerpo.franjas);
-    expect(franjaD?.texto.startsWith("Usaste 800 de 1.000 trabajos de este mes."), "(d) 800 de 1.000").toBe(true);
+    expect(franjaD?.texto.startsWith("Usaste 800 de 1.000 documentos de este mes."), "(d) 800 de 1.000").toBe(true);
 
     const e = await m.empresa("Empresa E", "e@example.com", { planId: "empresa", trabajos: 1000 });
     expect(cuotaDe((await m.cuenta(e.cookie)).cuerpo.franjas)?.texto, "(e) 1000 de 1000").toBe(
-      "Llegaste al límite de 1.000 trabajos de este mes. Podrás iniciar trabajos nuevos el 1 de enero o al cambiar de plan.",
+      "Llegaste al límite de 1.000 documentos de este mes. Podrás iniciar más documentos el 1 de enero o al cambiar de plan.",
     );
 
     const f = await m.empresa("Empresa F", "f@example.com", { planId: "plan_que_ya_no_existe", trabajos: 40 });

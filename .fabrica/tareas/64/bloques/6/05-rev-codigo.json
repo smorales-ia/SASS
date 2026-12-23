@@ -1,0 +1,62 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/consola.ts",
+      "linea": 74,
+      "detalle": "El camino nuevo de la vuelta 3 (almacenamiento caído: el resumen sale sin `respaldo` y queda el log) no tiene prueba en `capabase_core/test/`. Quitar el try/catch no pondría ningún test en rojo.",
+      "sugerencia": "En una pasada del probador-rojo (p. ej. INT-1): caso en `consola.test.ts` con un almacenamiento cuyo `list` rechaza; `GET plataforma/summary` responde 200 sin `respaldo`. No pide cambiar código."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/util/errores.ts",
+      "linea": 44,
+      "detalle": "Sigue de la vuelta 2: `filename` sale tal cual; en un marco de un script en línea del navegador puede traer la URL de la página con su id o consulta.",
+      "sugerencia": "En `filtrarMarco`, quitar consulta y fragmento de `filename` y, si es una URL http(s) fuera de `/_next/`, pasar su ruta por `rutaComoPatron`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/errores-cliente.ts",
+      "linea": 11,
+      "detalle": "Sigue de la vuelta 2: la regla «encendido» (DSN válido y producción) está escrita a mano; el servidor la toma de `opcionesSentry`.",
+      "sugerencia": "Usar `if (!opcionesSentry({ dsn: process.env.NEXT_PUBLIC_SENTRY_DSN, nodeEnv: process.env.NODE_ENV, origen: \"pantalla\" })) return;`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/error-global.tsx",
+      "linea": 18,
+      "detalle": "Sigue de la vuelta 2: otra copia literal del mensaje canónico (también en el SDK y el handler).",
+      "sugerencia": "En una tarea aparte, exportar la constante desde el SDK y usarla en todos los sitios."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/respaldo.ts",
+      "linea": 77,
+      "detalle": "Sigue de la vuelta 2: el comentario de `conservar` dice «Los nombres», pero recibe y devuelve días `AAAA-MM-DD`.",
+      "sugerencia": "Cambiar a «Los días que la retención conserva»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/README.md",
+      "linea": 121,
+      "detalle": "Sigue de la vuelta 2: la carga de la restauración no es transaccional y el README no dice qué hacer si falla a mitad (el siguiente intento responde «La base tiene datos»).",
+      "sugerencia": "Sumar: «Si la restauración falla a mitad, vacía la base antes de repetirla»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/lib/formato.ts",
+      "linea": 125,
+      "detalle": "Sigue de la vuelta 2: la primera línea de `formatoTamano` repite `Number.isFinite` en ternarios anidados.",
+      "sugerencia": "`const n = Number.isFinite(bytes) ? Math.max(0, bytes) : 0;` y usar `n` en adelante."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/rutas.ts",
+      "linea": 65,
+      "detalle": "Sigue de la vuelta 2: archivo fuera de §4 de la spec del bloque (solo un comentario, para RF-49 · C5), igual que `test/integracion-cuentas.test.ts` y `test/integracion-bienvenida.test.ts` (commits `test(...)`). Están declarados en 02 y 03.",
+      "sugerencia": "Para el director: sumarlos a §4 de `01-spec-RF-49.md` o anotarlos en el PR."
+    }
+  ]
+}

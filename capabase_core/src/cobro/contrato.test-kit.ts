@@ -10,12 +10,17 @@
 import { describe, it } from "vitest";
 import type { Org, Plan, Suscripcion } from "../types";
 import { equalDecimals } from "../util/chile";
+import { conIva } from "./iva";
 import type { EventoCobro, NotificacionCobro, ProveedorCobro } from "./proveedor";
 
-/** Una petición: método y URL (en lo esperado, `url` es una parte de la URL) */
+/**
+ * Una petición: método y URL (en lo esperado, `url` es una parte de la URL) y, si la petición pide un monto, ese monto en
+ * texto canónico (RF-57: el arnés lo anota desde el cuerpo que manda el adaptador)
+ */
 export interface PeticionCobro {
   metodo: string;
   url: string;
+  monto?: string;
 }
 
 /** Lo que trae quien prueba un adaptador: el adaptador armado sobre el simulador y los datos de ejemplo */
@@ -77,6 +82,11 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
   };
   const caso = (nombre: string, fn: () => Promise<void>): CasoContrato => ({ nombre, correr: conSimulador(fn) });
   const hizo = (esperada: PeticionCobro) => arnes.peticiones.some((p) => p.metodo.toUpperCase() === esperada.metodo.toUpperCase() && p.url.includes(esperada.url));
+  // RF-57: al contratar y al cambiar de plan se pide el total con IVA del precio neto del plan, nunca el neto
+  const pidioTotal = () => {
+    const total = conIva(arnes.plan.precioMensual).total;
+    return arnes.peticiones.some((p) => p.monto !== undefined && equalDecimals(p.monto, total));
+  };
 
   return [
     caso("contratar redirige", async () => {
@@ -84,6 +94,7 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       exigir(r?.tipo === "redirigir", "iniciar con un plan con precio debe redirigir a la pasarela");
       exigir(typeof r.url === "string" && r.url.startsWith("https://"), "la URL de pago debe empezar con https://");
       exigir(typeof r.idExterno === "string" && r.idExterno.trim() !== "", "iniciar debe informar el id de la suscripción creada (idExterno)");
+      exigir(pidioTotal(), "iniciar debe pedir al proveedor el total con IVA del plan");
     }),
     caso("firma inválida se rechaza sin efectos", async () => {
       let error: unknown;
@@ -131,6 +142,7 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
         // todas las peticiones de la acción, no solo la primera
         exigir(!arnes.peticiones.some((p) => p.url.includes(arnes.intentoAbandonado)), `${metodo} no debe actuar sobre un intento abandonado`);
         exigir(hizo(arnes.esperadas[metodo]), `${metodo} debe hacer su petición al proveedor`);
+        if (metodo === "cambiarPlan") exigir(pidioTotal(), "cambiarPlan debe pedir al proveedor el total con IVA del plan");
       }
     }),
     caso("sincronizar recupera un pago perdido", async () => {

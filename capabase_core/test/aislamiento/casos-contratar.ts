@@ -29,7 +29,8 @@ interface Caso {
   peticion(ctx: Ctx): { path: string; body?: unknown };
 }
 
-export const casos: Caso[] = [{ clave: "POST account/subscribe", tipo: "propio", peticion: () => ({ path: "account/subscribe", body: { planId: "inicial" } }) }];
+// RF-56: `estudio` es el plan de la semilla con los límites de antes (30 y 3)
+export const casos: Caso[] = [{ clave: "POST account/subscribe", tipo: "propio", peticion: () => ({ path: "account/subscribe", body: { planId: "estudio" } }) }];
 
 /** B con su perfil de facturación completo */
 export async function sembrar({ store, B }: CtxSiembra): Promise<void> {

@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T18:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-45 §3-§6 · RF-46 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Lo propio de este proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué tipos de archivo pueden pedir lectura con IA (`needsVision`) y cómo viaja el `mime` al proveedor: hacía falta para medir el alcance de seguridad del cambio de la vuelta 2",
+        "donde_busco": ["docs/brain/INDICE.md", "capabase_core/docs/PRIVACIDAD.md", ".fabrica/tareas/64/01-spec.md"],
+        "respuesta_hallada_en": "El código: `capabase_core/src/readers/index.ts:49,65` (solo imagen y PDF) y `capabase_core/src/ai/prompts.ts:27-29` (URL `data:${mime};base64`)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "La guarda de la vuelta 2 en `readAll` hace que el tipo que viaja al proveedor de IA salga siempre de una firma verificada (PDF, PNG, JPG, WEBP): nunca del declarado ni del registrado",
+      "prevencion": "Al revisar lo que sale a un proveedor externo con un `data:` URL, comprobar que el `mime` se decide con los bytes y que un tipo no verificado no se envía (se descarta antes, no se manda como octet-stream).",
+      "firma": "api/mime-verificado-hacia-proveedor-ia",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "ADR-002"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1035, "extracto": "if (tipo.mime === \"application/octet-stream\") { nf.readStatus = \"ilegible\"; ... } else vision.push({ name: f.name, mime: tipo.mime, base64: ... });" },
+        { "ruta": "capabase_core/src/readers/index.ts", "linea": 49, "extracto": "return { kind: \"image\", text: \"\", needsVision: true };" },
+        { "ruta": "capabase_core/src/ai/prompts.ts", "linea": 29, "extracto": "image_url: { url: `data:${v.mime};base64,${v.base64}` }" },
+        { "comando": "grep -rnE '\\b(f|file)\\.mime\\b' capabase_core/src", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`rg -n 'vision.push' capabase_core/src/engine/capabase.ts` muestra `mime: tipo.mime` y la guarda de `application/octet-stream` justo antes",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "En la vuelta 2 de un bloque, tres diffs de git en un solo comando acotan la revisión sin perder cobertura: el delta de la vuelta, los tests desde el rojo (vacío) y lo que cambió tras el sha del gate (vacío)",
+      "prevencion": "Revisor en vuelta K>1: `git diff <commit vuelta K-1> <commit vuelta K> --stat -- ':(exclude).fabrica'`, `git diff <commit rojo> HEAD --stat -- '*.test.*'` y `git diff <sha gate> HEAD --stat -- ':(exclude).fabrica'`. Si los dos últimos están vacíos, los hallazgos de la vuelta anterior siguen valiendo y basta releer entero lo que el delta toca.",
+      "firma": "factory/revision-vuelta-dos-tres-diffs",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff d032f26 4cd9711 --stat -- ':(exclude).fabrica'", "extracto": "capabase_core/src/engine/capabase.ts | 8 +++++++- · 1 file changed" },
+        { "comando": "git diff 299be4a HEAD --stat -- '*.test.ts' '*.test.tsx'", "extracto": "(vacío)" },
+        { "comando": "git diff 4cd9711 HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Baja que sigue abierta de la vuelta 1 (opcional): `extra` de `conArchivo` puede pisar `Content-Type` y `Content-Disposition`; ningún llamador lo hace hoy",
+      "solucion": "Esparcir `extra` primero o tipar `extra` sin esas dos claves.",
+      "firma": "api/extra-pisa-content-type",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 169, "extracto": "headers: { \"Content-Type\": a.mime, \"Content-Disposition\": contentDisposition(a.fileName, a.inline), ...extra, ...FILE_SECURITY_HEADERS }" },
+        { "comando": "grep -n 'conArchivo(' capabase_core/src/api/handler.ts", "extracto": "líneas 292, 333, 348, 395 y 424: `extra` solo trae Cache-Control o X-Template-Custom" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "tsc rechaza `conArchivo(x, a, { \"Content-Type\": \"text/html\" })` si `extra` se tipa sin esa clave",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

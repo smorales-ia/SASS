@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 289,
+      "detalle": "El catch nuevo de `vueltaDeGoogle` (fallo del motor: 303 a /entrar?error=google y cookie del inicio borrada) no tiene prueba; el constructor lo declara en 03-construccion §Riesgos. Leído en el código, se comporta como pide el pendiente.",
+      "sugerencia": "Sin cambio de código. En un bloque posterior (INT-1), que el probador sume un caso: con `entrarConGoogle` fallando, la respuesta es 303 a /entrar?error=google."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/solo-lectura.test.ts",
+      "linea": 204,
+      "detalle": "Sigue: archivo fuera de §4 (CE1 FALLA en `alcance.mjs verificar 64`, junto con 4 pruebas del bloque 2). Ya descartado como baja por el aprobador en la vuelta 1.",
+      "sugerencia": "Sin cambio de código: sumar la ruta a §4 de 01-spec-RF-51.md o dejarlo en «Pendientes» del PR antes de la auditoría."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+      "linea": 28,
+      "detalle": "Sigue (descartado, fuera de §4): los 3 avisos nuevos salen en Preferencias con el rótulo derivado, uno sin tilde.",
+      "sugerencia": "Dejarlo en «Pendientes» del PR con los tres asuntos de `avisos/textos.ts`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/google.ts",
+      "linea": 39,
+      "detalle": "Sigue (descartado con razón): `configGoogle` rearma `CAPABASE_APP_URL` + ruta, igual que `enlaceApp`.",
+      "sugerencia": "Sin cambio en este bloque; deuda anotada por el aprobador."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/google.ts",
+      "linea": 78,
+      "detalle": "Sigue: `volverSeguro` repite la regla de `destinoTrasEntrar` (`capa_estructura_sass/src/comun/volver.ts`).",
+      "sugerencia": "En un cambio posterior (o INT-1), dejar la regla en el núcleo y que `volver.ts` la use."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 499,
+      "detalle": "Sigue: `login` solo lo usan pruebas; el código de producción usa `entrar`.",
+      "sugerencia": "Retirarlo cuando las pruebas pasen a `entrar`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/CONTRATO-UI.md",
+      "linea": 45,
+      "detalle": "Sigue: la fila de `auth/login` dice `Session` + cookie y el contrato no nombra las rutas del segundo factor ni de Google. Fuera de §4.",
+      "sugerencia": "Dejarlo en «Pendientes» del PR o actualizarlo en INT-1 si su §4 lo incluye."
+    }
+  ]
+}

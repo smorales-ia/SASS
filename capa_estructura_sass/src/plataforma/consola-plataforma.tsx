@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Marco de la consola del operador (desde `v0/plataforma`): la marca del producto, las 7 secciones, el nombre y el correo
+ * Marco de la consola del operador (desde `v0/plataforma`): la marca del producto, las 8 secciones, el nombre y el correo
  * del operador de la sesión (respuesta RF-41 · P1) y «Salir»; en móvil, el menú en una hoja lateral.
  */
 import * as React from "react";
 import Link from "next/link";
-import { BellRing, Building2, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, ShieldCheck, Tags, type LucideIcon } from "lucide-react";
+import { BellRing, Building2, LayoutDashboard, LogOut, Mail, Menu, Receipt, ScrollText, ShieldCheck, Tags, type LucideIcon } from "lucide-react";
 import type { OperadorActual } from "@capabase/core/client";
 
 import { BotonAccion } from "../comun/piezas";
@@ -25,6 +25,7 @@ const iconos: Record<SeccionPlataforma, LucideIcon> = {
   avisos: BellRing,
   bitacora: ScrollText,
   operadores: ShieldCheck,
+  contactos: Mail,
 };
 
 export interface ConsolaPlataformaProps {

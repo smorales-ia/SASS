@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:10:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Respuestas RF-46 · P1 e INT-1 · P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "C22, §6 choques, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "seccion": "§3, §4, C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-45.md", "seccion": "§3 NO, §6", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-46 y §1.11", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 151-167", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/next.config.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/next.config.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/montaje.test.ts", "seccion": "C2", "util": "si" },
+      { "ruta": "capabase_core/src/index.ts", "util": "si" },
+      { "ruta": "capabase_core/package.json", "util": "si" },
+      { "ruta": "node_modules/.pnpm/next@15.5.29_@types+node@26.6.10_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/next-config-ts/require-hook.js", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "revisarGit, revisarRecursivo, criteriosCiegos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "Respuesta RF-46 · P1 aplicada: HSTS = max-age=31536000 sin includeSubDomains ni preload (la app vive en un subdominio). Queda fijado en C1.",
+      "firma": "spec/rf46-hsts-valores",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 22, "extracto": "RF-46 · P1: no. HSTS queda sin `includeSubDomains` ni `preload`" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cabeceras-seguridad.test.ts › C1 compara el valor exacto de Strict-Transport-Security",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-46"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio «el archivo no cambia» (diff vacío) choca con otros bloques que sí lo cambian: se mide el nombre del caso protegido con grep -c -F y la suite en verde.",
+      "firma": "spec/tanda-sin-diff-vacio",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 49, "extracto": "se reescriben para medir por nombre los casos que protegen, sin exigir un `git diff` vacío" },
+        { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "linea": 442, "extracto": "`01-spec-RF-46.md` · C9 exige sin cambios `*montaje.test.ts`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RO-99"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Next 15.5 compila con SWC (require-hook) los .ts que importa next.config.ts, así que puede importar @capabase/core (main = ./src/index.ts); el build (C8) lo confirma.",
+      "firma": "entorno/next-config-importa-ts",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "ruta": "node_modules/.pnpm/next@15.5.29_@types+node@26.6.10_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/next-config-ts/require-hook.js", "linea": 36, "extracto": "const extensions = ['.ts', '.cts', '.mts', '.cjs', '.mjs'];" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm build con next.config.ts que importa securityHeaders de @capabase/core termina con código 0",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

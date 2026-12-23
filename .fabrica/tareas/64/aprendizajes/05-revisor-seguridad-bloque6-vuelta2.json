@@ -1,0 +1,301 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T01:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado por agente",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas de oro · idea_base fuera de git",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/01-spec.md",
+        "seccion": "RF-48 §3 SÍ/NO, §6 (lista blanca, S1–S3, S8) · RF-49 §3, §6 (riesgo de datos y de seguridad, S4–S6)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/03-construccion.md",
+        "seccion": "Vuelta 2 (solo rutas.ts, comentario) · Vuelta 1 archivos y desvíos",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/04-gate.json",
+        "seccion": "sha b8c4ec4 (= commit de la vuelta 2) · 8 pasos en verde",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/06-aprobacion.json",
+        "seccion": "pendientes de la vuelta 1: dos tests, ninguno de seguridad",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/contexto.md",
+        "seccion": "ADR y RO que aplican",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/tanda.md",
+        "seccion": "bloque 6 en revisión, vueltas 2",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion = dev",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "seccion": "«el servidor revalida»",
+        "util": "parcial"
+      },
+      {
+        "ruta": "docs/brain/reglas/capa-servidor.md",
+        "seccion": "RO-106 · RO-110 · RO-118",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+        "seccion": "Qué mira cada agente · revisor-seguridad",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/stack-app/SKILL.md",
+        "seccion": "§Sentry (qué se envía, nunca en tests) · §Doppler · Lo propio del proyecto (dev público con demo)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque5-vuelta3.json",
+        "seccion": "formato y método de vueltas",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/aprendizajes.schema.json",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué nombres de colección existen en el núcleo (para saber si un nombre que llega de un archivo externo se puede validar con un patrón cerrado)",
+        "donde_busco": [
+          "capabase_core/README.md",
+          "capa_estructura_sass/01-diseno-construccion.md §3",
+          "docs/brain/INDICE.md"
+        ],
+        "respuesta_hallada_en": "No hay lista. La saqué del código: `grep -rhoE 'collection(<[^>]*>)?\\(\"[a-z_]+\"\\)' capabase_core/src | sort -u` → 17 nombres, todos `[a-z_]+`."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Si la revisión de la vuelta 1 de un bloque se omitió por gate rojo, la vuelta 2 es la primera revisión del bloque: se revisa el diff completo del bloque, no solo el commit de la vuelta",
+      "sintoma": "El commit 83b798b «revision de la vuelta 1» dice «Revisión omitida por gate rojo»: no existía `05-rev-seguridad.json` ni captura del bloque 6. El commit de la vuelta 2 (b8c4ec4) toca solo un comentario de `rutas.ts`; mirarlo solo habría dejado sin revisar 48 archivos (Sentry, respaldo, restauración).",
+      "prevencion": "Antes de acotar el diff a la vuelta, comprobar con `ls <T>/05-rev-*.json <T>/aprendizajes/05-revisor-seguridad-bloque<k>-vuelta*.json` si hubo revisión previa del bloque. Si no la hubo, el diff es el del bloque entero: `git diff <commit de cierre del bloque anterior> HEAD -- ':(exclude).fabrica'` (aquí `d4a3ddc`, «cierra el bloque 5/7»).",
+      "firma": "metodo/primera-revision-del-bloque-tras-gate-rojo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git show --stat 83b798b",
+          "extracto": "chore: revision de la vuelta 1 de #64 · bloque 6/7 — «Revisión omitida por gate rojo.» — solo estado.json y tanda.md"
+        },
+        {
+          "comando": "ls .fabrica/tareas/64/aprendizajes/ | grep 'seguridad-bloque6'",
+          "extracto": "(sin salida antes de esta vuelta)"
+        },
+        {
+          "comando": "git diff --stat d4a3ddc HEAD -- ':(exclude).fabrica'",
+          "extracto": "49 files changed, 2707 insertions(+), 76 deletions(-)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El filtro de Sentry es una lista blanca cerrada por dentro: de la excepción solo `type` y seis campos del marco; `request`, `user`, `extra`, `contexts` y `message` no salen",
+      "prevencion": "Al revisar un envío a un servicio externo, leer el filtro y confirmar que se construye un objeto nuevo desde una lista de claves permitidas (`for (const clave of camposEvento)`) y no que se borran claves del original (`delete evento.request`). Aquí `filtrarEvento` arma `fuera` desde cero, `filtrarMarco` copia solo `CAMPOS_MARCO` y `value` (el mensaje) nunca se copia. La prueba C1 lo mide con `JSON.stringify(r)` sin correo, RUT, token, cookie, IP ni línea de código.",
+      "firma": "secretos/lista-blanca-de-eventos-a-servicio-externo",
+      "alcance": "plataforma:sentry",
+      "reglas_relacionadas": [
+        "RF-48"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/util/errores.ts",
+          "linea": 73,
+          "extracto": "export function filtrarEvento<E extends object>(evento: E, porOmision …) { … const fuera: Registro = {}; for (const clave of POR_CONFIRMAR_SENTRY.camposEvento) {"
+        },
+        {
+          "ruta": "capabase_core/src/util/errores.ts",
+          "linea": 39,
+          "extracto": "const CAMPOS_MARCO = [\"filename\", \"function\", \"module\", \"lineno\", \"colno\", \"in_app\"] as const;"
+        },
+        {
+          "ruta": "capabase_core/src/util/errores.ts",
+          "linea": 53,
+          "extracto": "if (typeof v.type === \"string\") fuera.type = v.type;  // sin `value`"
+        },
+        {
+          "ruta": "capabase_core/test/registro-errores.test.ts",
+          "linea": 156,
+          "extracto": "for (const dato of [\"Cliente Prueba\", \"cliente@ejemplo.cl\", \"11.111.111-1\", \"tok-prueba\", \"cb_session_juridico\", \"10.0.0.1\", \"job_x1\", \"const x = 1\"]) expect(texto, dato).not.toContain(dato);"
+        },
+        {
+          "ruta": "capabase_core/src/util/errores.ts",
+          "linea": 154,
+          "extracto": "sendDefaultPii: false, beforeBreadcrumb: () => null, beforeSend: (evento) => { … filtrarEvento(evento, …) }"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -c 'delete ' capabase_core/src/util/errores.ts` da 0 y `grep -n 'fuera.type = v.type' capabase_core/src/util/errores.ts` imprime una línea; `pnpm --filter @capabase/core exec vitest run test/registro-errores.test.ts -t 'C1'` en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un archivo con toda la base en el almacenamiento obliga a releer cómo arma sus rutas el motor: todas cuelgan de `orgs/<id>` con `joinRel` (400 ante `..`); `respaldos/` queda fuera",
+      "prevencion": "Cuando un cambio guarda algo sensible en el almacenamiento compartido, correr `grep -n 'storage\\.\\(get\\|put\\|list\\|remove\\|exists\\)\\|joinRel' capabase_core/src/engine/capabase.ts` y confirmar que cada ruta sale de `jobDir`, `orgFolderRoot`, `orgTemplatesDir` o `f.path` de un registro propio; que `exportOrg` lista solo `orgs/<org.id>`; y que `joinRel` lanza con `..`. Sin ruta nueva, RO-118 se cumple (`RUTAS` sin fila nueva, C5 lo prueba con `rutas.ts` sin «respald»).",
+      "firma": "api/archivo-sensible-en-almacenamiento-sin-ruta-que-lo-entregue",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-118",
+        "RF-49"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/storage/storage.ts",
+          "linea": 33,
+          "extracto": "if (p === \"..\") throw new HttpError(400, \"Ruta no permitida\");"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1122,
+          "extracto": "return joinRel(\"orgs\", orgId, \"carpeta\");"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1893,
+          "extracto": "const root = joinRel(\"orgs\", org.id);  // exportOrg lista solo bajo root"
+        },
+        {
+          "comando": "grep -c respald capabase_core/src/api/rutas.ts",
+          "extracto": "0"
+        },
+        {
+          "ruta": "capabase_core/test/respaldo.test.ts",
+          "linea": 210,
+          "extracto": "C5: GET folder?path=../../../respaldos y POST jobs/j_prueba/folder/import → 400 {\"error\":\"Ruta no permitida\"}"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'storage\\.\\(get\\|list\\)(' capabase_core/src/engine/capabase.ts` solo con argumentos que vienen de `joinRel(…orgs…)`, `jobDir`, `textPath`, `f.path` u `out.path`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La restauración abre `store.collection(nombre)` con nombres que vienen del archivo de respaldo sin validar; con `FileStore` eso arma una ruta de archivo (`<dir>/<nombre>.json`)",
+      "sintoma": "`cargarColecciones` recorre `Object.entries(volcado)` y llama `store.collection<Entity>(nombre)`; `FileStore.abrir` hace `path.join(this.dir, `${name}.json`)`. Un respaldo alterado con la clave `../../x` escribiría fuera de `db/`. Entrada de confianza media: almacenamiento privado, comando que corre una persona sobre una base vacía.",
+      "solucion": "Validar `/^[a-z0-9_]+$/` sobre cada nombre antes de abrir la colección (los 17 nombres del núcleo cumplen) y rechazar el archivo con el texto que ya existe («El archivo no es un respaldo válido»).",
+      "prevencion": "Todo nombre que llega de un archivo o de la red y termina en `path.join` o en `collection(<variable>)` pasa por un patrón cerrado, aunque el archivo lo haya escrito el propio sistema: la lista blanca de `datos/` (aislamiento) autoriza el lugar, no el valor.",
+      "firma": "api/nombre-de-coleccion-desde-archivo-sin-validar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-49",
+        "ADR-010"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/datos/todas-las-colecciones.ts",
+          "linea": 25,
+          "extracto": "const col = store.collection<Entity>(nombre);"
+        },
+        {
+          "ruta": "capabase_core/src/store/file-store.ts",
+          "linea": 121,
+          "extracto": "c = new FileCollection<Entity>(path.join(this.dir, `${name}.json`));"
+        },
+        {
+          "comando": "grep -rhoE 'collection(<[^>]*>)?\\(\"[a-z_]+\"\\)' capabase_core/src | grep -oE '\"[a-z_]+\"' | sort -u",
+          "extracto": "17 nombres: bitacora_plataforma catalog_items cobros contactos eventos_cobro intentos jobs operaciones_borradas operadores org_audit orgs planes sesiones suscripciones tareas_corridas tokens users"
+        }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/respaldo.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un caso que llame `restaurar` con un respaldo cuyo `colecciones` tenga la clave `../fuera` y espere que lance y que `db/` no cambie.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Las variables públicas del navegador solo llevan lo que la skill declara no secreto (DSN, nombre de ambiente, sha del commit) y los módulos de cliente importan solo la entrada pura de `@capabase/core`",
+      "prevencion": "Al ver `env:` en `next.config.ts` o `process.env.NEXT_PUBLIC_*` en un módulo de cliente, contrastar cada variable con la skill `stack-app` (§Sentry: «El DSN no es secreto»; §Railway: `RAILWAY_GIT_COMMIT_SHA` es la versión) y comprobar que el módulo de cliente importe de `@capabase/core` (index puro) y no de `/server`. Aquí `errores-cliente.ts`, `instrumentation-client.ts` y `global-error.tsx` cumplen; `SENTRY_AUTH_TOKEN` no aparece en el diff.",
+      "firma": "secretos/variables-publicas-contrastadas-con-skill",
+      "alcance": "plataforma:sentry",
+      "reglas_relacionadas": [
+        "RF-48"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/next.config.ts",
+          "linea": 11,
+          "extracto": "env: { NEXT_PUBLIC_SENTRY_DSN: process.env.SENTRY_DSN ?? \"\", NEXT_PUBLIC_SENTRY_AMBIENTE: …, NEXT_PUBLIC_SENTRY_VERSION: process.env.RAILWAY_GIT_COMMIT_SHA ?? \"\" }"
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/lib/errores-cliente.ts",
+          "linea": 2,
+          "extracto": "import { origenSentry, rutaComoPatron } from \"@capabase/core\";"
+        },
+        {
+          "comando": "git diff d4a3ddc HEAD -- ':(exclude)pnpm-lock.yaml' ':(exclude).fabrica' | grep -E '^\\+' | grep -ciE 'SENTRY_AUTH_TOKEN|sk_live|AKIA|hooks\\.slack'",
+          "extracto": "0"
+        },
+        {
+          "comando": "git diff d4a3ddc HEAD -- pnpm-lock.yaml | grep -E '^\\+' | grep -iE 'https?://' | grep -v registry.npmjs.org",
+          "extracto": "(sin salida: todo lo nuevo del lockfile resuelve en registry.npmjs.org)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'NEXT_PUBLIC_' capausuario_nicho_juridico/next.config.ts` lista solo `SENTRY_DSN`, `SENTRY_AMBIENTE` y `SENTRY_VERSION`; `grep -rn 'from \"@capabase/core/server\"' capausuario_nicho_juridico/lib/errores-cliente.ts capausuario_nicho_juridico/instrumentation-client.ts capausuario_nicho_juridico/app/global-error.tsx` sin salida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

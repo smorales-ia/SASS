@@ -33,7 +33,9 @@ const EQUIPO_HREF = "/configuracion/equipo";
 
 async function cargar() {
   const [sesion, pack, cuenta] = await Promise.all([api.me(), api.pack(), api.account()]);
-  return { sesion, productName: pack.branding.productName, cuenta };
+  // la unidad del cupo es la del pack (RF-56); un pack sin ella deja «trabajos»
+  const jobNounPlural = pack.branding.jobNoun?.plural?.trim() || "trabajos";
+  return { sesion, productName: pack.branding.productName, jobNounPlural, cuenta };
 }
 
 /** Los seis datos de facturación con texto: la misma regla con que el núcleo deja contratar (RF-19). */
@@ -73,7 +75,7 @@ export function PaginaPlan() {
   if (estado.tipo === "cargando") return <PlanCargando />;
   if (estado.tipo === "error") return <ListaError mensaje={estado.mensaje} onReintentar={recargar} />;
 
-  const { sesion, productName, cuenta } = estado.datos;
+  const { sesion, productName, jobNounPlural, cuenta } = estado.datos;
   const esAdmin = sesion.user.role === "admin";
 
   /** Vuelve a leer la cuenta tras una acción: lo que se ve es lo que dice el servidor. */
@@ -90,12 +92,12 @@ export function PaginaPlan() {
     <div className="flex flex-col gap-6">
       <AvisoVueltaPago pago={pago} onCerrar={() => setPago(null)} />
       {esAdmin ? (
-        <PlanAdmin productName={productName} cuenta={cuenta} recargarCuenta={recargarCuenta} />
+        <PlanAdmin productName={productName} jobNounPlural={jobNounPlural} cuenta={cuenta} recargarCuenta={recargarCuenta} />
       ) : (
         <>
           <AvisoSoloAdmin />
           <PlanActual productName={productName} cuenta={cuenta} />
-          {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} /> : null}
+          {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} jobNounPlural={jobNounPlural} /> : null}
         </>
       )}
     </div>
@@ -106,10 +108,12 @@ type Eleccion = { open: boolean; plan: Plan | null };
 
 function PlanAdmin({
   productName,
+  jobNounPlural,
   cuenta,
   recargarCuenta,
 }: {
   productName: string;
+  jobNounPlural: string;
   cuenta: Cuenta;
   recargarCuenta: () => Promise<void>;
 }) {
@@ -155,9 +159,10 @@ function PlanAdmin({
         }}
         onAbrirCancelar={() => setCancelarAbierto(true)}
       />
-      {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} /> : null}
+      {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} jobNounPlural={jobNounPlural} /> : null}
 
       <SelectorDePlanes
+        jobNounPlural={jobNounPlural}
         productName={productName}
         planes={planes.estado.tipo === "listo" ? planes.estado.datos : []}
         planActualId={enCurso ? cuenta.plan?.id : undefined}
@@ -186,6 +191,7 @@ function PlanAdmin({
         plan={contratar.plan}
         perfilCompleto={completo}
         empresaHref={EMPRESA_HREF}
+        jobNounPlural={jobNounPlural}
         onContratar={(plan) => api.subscribe(plan.id)}
       />
 
@@ -204,6 +210,7 @@ function PlanAdmin({
         periodoFin={cuenta.periodoFin}
         miembrosActuales={cuenta.uso.miembros}
         miembrosHref={EQUIPO_HREF}
+        jobNounPlural={jobNounPlural}
         onCambiar={async (plan) => {
           await api.changePlan(plan.id);
           toast.success(

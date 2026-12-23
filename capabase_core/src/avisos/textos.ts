@@ -17,12 +17,16 @@ export type VariablesAviso = Record<string, unknown>;
 /** Lo que sale en lugar de una variable sin valor (ausente, `null` o vacía) */
 export const SIN_DATO = "______";
 
+/** `{unidad}` = la unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`, RF-56) */
 const CUOTA: TextoAviso = {
   asunto: "Usaste el {porcentaje} % de tu plan este mes",
-  cuerpo: "{empresa} usó {usados} de {limite} trabajos del plan {plan} este mes. Puedes cambiar de plan en {enlace}.",
+  cuerpo: "{empresa} usó {usados} de {limite} {unidad} del plan {plan} este mes. Puedes cambiar de plan en {enlace}.",
 };
 
-/** Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63) */
+/**
+ * Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63), los tres del
+ * segundo factor (#64, RF-51) y `operador_respaldo_atrasado` (#64, RF-49)
+ */
 export const TEXTOS_AVISOS = {
   bienvenida: {
     asunto: "Tu cuenta en {producto} está lista",
@@ -96,6 +100,24 @@ export const TEXTOS_AVISOS = {
     asunto: "Pago devuelto",
     cuerpo: "El pago de {monto} de {empresa} fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.",
   },
+  // #64 · RF-51 y respuestas RF-51 · P1 y P2: aún no están en la tabla de RF-30
+  segundo_factor_quitado: {
+    asunto: "Quitaron tu segundo factor",
+    cuerpo: "Un administrador de {empresa} quitó el segundo factor de tu cuenta en {producto} el {fecha}. Puedes volver a activarlo en Seguridad.",
+  },
+  segundo_factor_desactivado: {
+    asunto: "Tu segundo factor se desactivó",
+    cuerpo: "El segundo factor de tu cuenta en {producto} se desactivó el {fecha}. Si no fuiste tú, escríbenos respondiendo este correo.",
+  },
+  codigos_respaldo_nuevos: {
+    asunto: "Tus códigos de respaldo cambiaron",
+    cuerpo: "Se generaron 10 códigos de respaldo nuevos para tu cuenta en {producto} el {fecha}. Los anteriores ya no sirven. Si no fuiste tú, escríbenos respondiendo este correo.",
+  },
+  // #64 · RF-49 y respuestas RF-49 · P1 y P3: a los operadores, solo correo; aún no está en la tabla de RF-30
+  operador_respaldo_atrasado: {
+    asunto: "Sin respaldo hace más de 48 horas",
+    cuerpo: "{producto} lleva más de 48 horas sin un respaldo nuevo. Último respaldo: {fecha}. Revisa la consola: {enlace}.",
+  },
 } satisfies Record<string, TextoAviso>;
 
 /**
@@ -105,6 +127,16 @@ export const TEXTOS_AVISOS = {
 export const TEXTO_ALTA_OPERADOR: TextoAviso = {
   asunto: "Tu acceso a la consola de {producto}",
   cuerpo: "Te dieron acceso a la consola de {producto}. Crea tu contraseña y configura tu app de autenticación en {enlace}. Vence en 24 horas.",
+};
+
+/**
+ * Correo a cada operador activo cuando llega un mensaje de la página de contacto (RF-54, respuesta RF-54 · P3). Como
+ * `alta_operador`, no es un aviso de una empresa ni pasa por `avisos`. No lleva el mensaje ni los datos de contacto de
+ * quien escribe: el operador los lee en la consola.
+ */
+export const TEXTO_CONTACTO_OPERADOR: TextoAviso = {
+  asunto: "Nuevo mensaje de contacto",
+  cuerpo: "Llegó un mensaje de contacto de {empresa} en {producto}. Revísalo en la consola: {enlace}.",
 };
 
 /** Un evento de la tabla de RF-30 */

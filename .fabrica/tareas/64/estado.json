@@ -1,0 +1,1020 @@
+{
+  "id": "64",
+  "titulo": "Tanda: cierre 2 · seguridad, acceso y venta",
+  "rama": "fabrica/64-cierre-2-seguridad-acceso-venta",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-22T15:55:52.029Z",
+      "sesion": "cse_012gisQMN1qfd4xKjuf9pJfv"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T15:57:41.451Z",
+      "sesion": "cse_012gisQMN1qfd4xKjuf9pJfv"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-22T16:36:04.447Z",
+      "sesion": "cse_012gisQMN1qfd4xKjuf9pJfv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-22T16:44:34.614Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (7 bloques)",
+      "fecha": "2026-12-22T17:09:14.133Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/7 «archivos y cabeceras»: empieza",
+      "fecha": "2026-12-22T17:09:14.135Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T17:11:43.326Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T17:18:49.149Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T17:28:41.005Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T17:32:13.450Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-22T17:33:52.688Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T17:37:07.205Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T17:45:32.804Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T17:48:23.143Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-22T17:49:36.804Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T17:53:17.648Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T18:02:24.706Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T18:05:55.064Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T18:06:55.903Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/7 «límites por IP e inactividad»: empieza",
+      "fecha": "2026-12-22T18:06:55.926Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T18:10:26.398Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T18:22:32.542Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T18:33:36.058Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-22T18:33:38.085Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-22T18:36:54.525Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T18:43:24.813Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T18:52:22.621Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2026-12-22T18:57:55.634Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-22T19:00:40.125Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T19:05:22.001Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T19:18:32.113Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T19:21:38.513Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T19:22:52.260Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/7 «ingreso con Google y segundo factor»: empieza",
+      "fecha": "2026-12-22T19:22:52.282Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T19:29:38.002Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T19:50:02.580Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T20:00:11.862Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2026-12-22T20:07:02.691Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-22T20:09:43.583Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T20:15:31.959Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T20:27:38.410Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-22T20:32:12.065Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T20:33:26.752Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/7 «operaciones como unidad e IVA»: empieza",
+      "fecha": "2026-12-22T20:33:26.780Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/7 «operaciones como unidad e IVA»",
+      "fecha": "2026-12-22T20:33:33.194Z",
+      "sesion": "cse_012gisQM6Ar5RkGZg9629APR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-22T20:34:39.655Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T20:46:23.704Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T21:02:01.749Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T21:18:39.602Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-22T21:18:49.675Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-22T21:20:48.997Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T21:26:42.125Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T21:44:03.631Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T21:48:45.957Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T21:49:47.630Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/7 «página de venta, contacto y textos legales»: empieza",
+      "fecha": "2026-12-22T21:49:47.671Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T21:56:59.892Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T22:22:16.148Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T22:39:07.425Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-22T22:39:07.705Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-22T22:41:00.280Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T22:49:17.469Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T23:06:27.437Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2026-12-22T23:11:50.182Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-22T23:14:18.738Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-22T23:21:01.791Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-22T23:44:15.950Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-22T23:48:52.001Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-22T23:50:06.549Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/7 «errores y respaldo»: empieza",
+      "fecha": "2026-12-22T23:50:06.587Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-22T23:57:35.310Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-23T00:13:01.885Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-23T00:28:21.214Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-23T00:28:21.489Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-23T00:29:41.816Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-23T00:35:06.346Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-23T00:52:40.395Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 2 · bloqueante 0",
+      "fecha": "2026-12-23T00:59:19.055Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-23T01:01:36.219Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-23T01:07:41.155Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "en espera: falla ajena a la tarea en scripts/fabrica/adjuntos.check.mjs:674 (persiste con dev al día)",
+      "fecha": "2026-12-23T01:28:19.450Z",
+      "sesion": "cse_012gisQLgT5uHTgqQjZUWhjS"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2026-12-23T02:28:45.364Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-23T02:39:14.270Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-23T02:41:52.040Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-23T02:43:11.209Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/7 «integración»: empieza",
+      "fecha": "2026-12-23T02:43:11.229Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-23T02:48:04.190Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-23T02:53:20.948Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-23T03:03:15.793Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-23T03:07:23.463Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-23T03:08:38.809Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-23T03:08:38.827Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-23T03:11:12.623Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "FALLA",
+      "fecha": "2026-12-23T03:33:03.296Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/72",
+      "fecha": "2026-12-23T03:35:24.109Z",
+      "sesion": "cse_012gisQPD1QgbmdAYwd42pRX"
+    }
+  ],
+  "tanda": {
+    "fase": "cerrada",
+    "rfs": [
+      "RF-45",
+      "RF-46",
+      "RF-47",
+      "RF-52",
+      "RF-50",
+      "RF-51",
+      "RF-56",
+      "RF-57",
+      "RF-53",
+      "RF-54",
+      "RF-55",
+      "RF-48",
+      "RF-49",
+      "INT-1"
+    ],
+    "bloque_actual": 7,
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "archivos y cabeceras",
+        "rfs": [
+          "RF-45",
+          "RF-46"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 3,
+        "causa": null,
+        "commit": "3569dcf30f16663a5a63859d768bfc4078416e8e",
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/index.ts",
+          "capabase_core/src/util/file-type.ts",
+          "capabase_core/src/util/security-headers.ts",
+          "capabase_core/test/archivos-servidos.test.ts",
+          "capabase_core/test/cabeceras-seguridad.test.ts",
+          "capabase_core/test/historial-cobros.test.ts",
+          "capausuario_nicho_generico/cabeceras.test.ts",
+          "capausuario_nicho_generico/next.config.ts",
+          "capausuario_nicho_juridico/cabeceras.test.ts",
+          "capausuario_nicho_juridico/next.config.ts"
+        ]
+      },
+      {
+        "k": 2,
+        "nombre": "límites por IP e inactividad",
+        "rfs": [
+          "RF-47",
+          "RF-52"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 3,
+        "causa": null,
+        "commit": "a801c320ef4c40ce7c55915453616ab6031455a2",
+        "archivos": [
+          "capa_estructura_sass/src/acceso/paginas.test.tsx",
+          "capa_estructura_sass/src/acceso/paginas.tsx",
+          "capa_estructura_sass/src/acceso/rutas.test.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+          "capa_estructura_sass/src/comun/volver.test.ts",
+          "capa_estructura_sass/src/comun/volver.ts",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx",
+          "capa_estructura_sass/src/marco/index.ts",
+          "capa_estructura_sass/src/rutas/entrar.tsx",
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/auth/intentos.ts",
+          "capabase_core/src/auth/sesiones.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/bienvenida-secuencia.test.ts",
+          "capabase_core/test/client-inactividad.test.ts",
+          "capabase_core/test/cobro-morosidad-cierre.test.ts",
+          "capabase_core/test/cobro-morosidad.test.ts",
+          "capabase_core/test/cuenta-cuota.test.ts",
+          "capabase_core/test/inactividad.test.ts",
+          "capabase_core/test/integracion-cobro-seguro.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/intentos-ip.test.ts",
+          "capabase_core/test/invitaciones.test.ts",
+          "capabase_core/test/limites.test.ts",
+          "capabase_core/test/sesiones.test.ts",
+          "capabase_core/test/suscripcion.test.ts",
+          "capabase_core/test/verificacion.test.ts",
+          "capausuario_nicho_juridico/components/session-provider.tsx"
+        ]
+      },
+      {
+        "k": 3,
+        "nombre": "ingreso con Google y segundo factor",
+        "rfs": [
+          "RF-50",
+          "RF-51"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "0b6959e2787c82938161300f0b3aabe1d7a06d7e",
+        "archivos": [
+          "capa_estructura_sass/src/acceso/boton-google.tsx",
+          "capa_estructura_sass/src/acceso/form-crear-cuenta.tsx",
+          "capa_estructura_sass/src/acceso/form-empresa-google.tsx",
+          "capa_estructura_sass/src/acceso/form-entrar.tsx",
+          "capa_estructura_sass/src/acceso/form-segundo-factor.tsx",
+          "capa_estructura_sass/src/acceso/google.test.tsx",
+          "capa_estructura_sass/src/acceso/index.ts",
+          "capa_estructura_sass/src/acceso/paginas.test.tsx",
+          "capa_estructura_sass/src/acceso/paginas.tsx",
+          "capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/index.ts",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-equipo.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-segundo-factor.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-equipo.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-equipo.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx",
+          "capa_estructura_sass/src/rutas/acceso.tsx",
+          "capa_estructura_sass/src/rutas/crear-cuenta.tsx",
+          "capa_estructura_sass/src/rutas/entrar.tsx",
+          "capabase_core/README.md",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/google.ts",
+          "capabase_core/src/auth/segundo-factor.ts",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/cuentas/invitaciones.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/index.ts",
+          "capabase_core/src/plataforma/operadores.ts",
+          "capabase_core/src/plataforma/totp.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/client-acceso.test.ts",
+          "capabase_core/test/google.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/segundo-factor.test.ts",
+          "capabase_core/test/solo-lectura.test.ts"
+        ]
+      },
+      {
+        "k": 4,
+        "nombre": "operaciones como unidad e IVA",
+        "rfs": [
+          "RF-56",
+          "RF-57"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "972604b024ddcdc5758d066fe23f4cc1ce7cdbd3",
+        "archivos": [
+          "capa_estructura_sass/01-diseno-construccion.md",
+          "capa_estructura_sass/src/componentes/plan/dialogo-cambiar-plan.tsx",
+          "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+          "capa_estructura_sass/src/componentes/plan/operaciones.test.tsx",
+          "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+          "capa_estructura_sass/src/componentes/plan/precio-iva.test.tsx",
+          "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx",
+          "capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
+          "capa_estructura_sass/src/plataforma/contenedor.tsx",
+          "capa_estructura_sass/src/plataforma/controlador.ts",
+          "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+          "capa_estructura_sass/src/plataforma/empresas.test.tsx",
+          "capa_estructura_sass/src/plataforma/lista-planes.tsx",
+          "capa_estructura_sass/src/plataforma/operaciones.test.tsx",
+          "capa_estructura_sass/src/plataforma/precio-iva.test.tsx",
+          "capa_estructura_sass/src/publico/cargar-precios.ts",
+          "capa_estructura_sass/src/publico/pagina-precios.tsx",
+          "capa_estructura_sass/src/publico/precios-conectada.tsx",
+          "capa_estructura_sass/src/publico/precios-operaciones.test.tsx",
+          "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/contratar.ts",
+          "capabase_core/src/cobro/contrato.test-kit.ts",
+          "capabase_core/src/cobro/iva.ts",
+          "capabase_core/src/cobro/mercadopago.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/cobros.ts",
+          "capabase_core/src/plataforma/consola.ts",
+          "capabase_core/src/plataforma/cuenta.ts",
+          "capabase_core/src/plataforma/limites.ts",
+          "capabase_core/src/plataforma/planes.ts",
+          "capabase_core/src/tareas/cuota.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/src/util/chile.ts",
+          "capabase_core/test/aislamiento/casos-cambios-plan.ts",
+          "capabase_core/test/aislamiento/casos-contratar.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/cobro-cambios.test.ts",
+          "capabase_core/test/cobro-contrato.test.ts",
+          "capabase_core/test/cobro-manual.test.ts",
+          "capabase_core/test/cobro-mercadopago-cierre.test.ts",
+          "capabase_core/test/cobro-mercadopago.test.ts",
+          "capabase_core/test/cobro-morosidad-cierre.test.ts",
+          "capabase_core/test/cobro-morosidad.test.ts",
+          "capabase_core/test/cobro-plan-pagado.test.ts",
+          "capabase_core/test/cobro-proveedor.test.ts",
+          "capabase_core/test/consola-acciones.test.ts",
+          "capabase_core/test/consola-catalogo.test.ts",
+          "capabase_core/test/consola.test.ts",
+          "capabase_core/test/cuenta-cuota.test.ts",
+          "capabase_core/test/facturacion.test.ts",
+          "capabase_core/test/integracion-cobro-seguro.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/iva.test.ts",
+          "capabase_core/test/limites.test.ts",
+          "capabase_core/test/muestra.test.ts",
+          "capabase_core/test/operaciones.test.ts",
+          "capabase_core/test/planes-dias-prueba.test.ts",
+          "capabase_core/test/planes.test.ts",
+          "capabase_core/test/suscripcion.test.ts",
+          "capabase_core/test/tareas.test.ts",
+          "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+          "capausuario_nicho_juridico/lib/borrar-operacion.test.ts",
+          "capausuario_nicho_juridico/lib/borrar-operacion.ts"
+        ]
+      },
+      {
+        "k": 5,
+        "nombre": "página de venta, contacto y textos legales",
+        "rfs": [
+          "RF-53",
+          "RF-54",
+          "RF-55"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 3,
+        "causa": null,
+        "commit": "d4a3ddc6125460e0ec39421cf1724984ab9f4af3",
+        "archivos": [
+          "capa_estructura_sass/src/acceso/boton-google.tsx",
+          "capa_estructura_sass/src/acceso/casilla-terminos.tsx",
+          "capa_estructura_sass/src/acceso/form-crear-cuenta.tsx",
+          "capa_estructura_sass/src/acceso/form-empresa-google.tsx",
+          "capa_estructura_sass/src/acceso/index.ts",
+          "capa_estructura_sass/src/acceso/paginas.tsx",
+          "capa_estructura_sass/src/acceso/paso-terminos.tsx",
+          "capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx",
+          "capa_estructura_sass/src/acceso/terminos.test.tsx",
+          "capa_estructura_sass/src/plataforma/consola-plataforma.tsx",
+          "capa_estructura_sass/src/plataforma/contactos.test.tsx",
+          "capa_estructura_sass/src/plataforma/contenedor.tsx",
+          "capa_estructura_sass/src/plataforma/controlador.ts",
+          "capa_estructura_sass/src/plataforma/index.ts",
+          "capa_estructura_sass/src/plataforma/lista-contactos.tsx",
+          "capa_estructura_sass/src/plataforma/secciones.ts",
+          "capa_estructura_sass/src/publico/condiciones.test.tsx",
+          "capa_estructura_sass/src/publico/contacto-conectada.tsx",
+          "capa_estructura_sass/src/publico/contacto.test.tsx",
+          "capa_estructura_sass/src/publico/form-contacto.tsx",
+          "capa_estructura_sass/src/publico/index.ts",
+          "capa_estructura_sass/src/publico/pagina-condiciones.tsx",
+          "capa_estructura_sass/src/publico/pagina-contacto.tsx",
+          "capa_estructura_sass/src/publico/pagina-precios.tsx",
+          "capa_estructura_sass/src/publico/pagina-venta.tsx",
+          "capa_estructura_sass/src/publico/pie-publico.tsx",
+          "capa_estructura_sass/src/publico/precios-conectada.test.tsx",
+          "capa_estructura_sass/src/publico/precios-conectada.tsx",
+          "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx",
+          "capa_estructura_sass/src/publico/venta-conectada.tsx",
+          "capa_estructura_sass/src/publico/venta.test.tsx",
+          "capa_estructura_sass/src/rutas/acceso.tsx",
+          "capa_estructura_sass/src/rutas/condiciones.tsx",
+          "capa_estructura_sass/src/rutas/contacto.tsx",
+          "capa_estructura_sass/src/rutas/entrar.tsx",
+          "capa_estructura_sass/src/rutas/precios.tsx",
+          "capa_estructura_sass/src/rutas/venta.tsx",
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/auth/google.ts",
+          "capabase_core/src/auth/intentos.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/client-types.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/cuentas/invitaciones.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/plataforma/contactos.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/contacto.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-consola.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/pack-venta.test.ts",
+          "capabase_core/test/terminos.test.ts",
+          "capausuario_nicho_generico/app/contacto/page.tsx",
+          "capausuario_nicho_generico/contacto.test.ts",
+          "capausuario_nicho_juridico/app/acceso/[...ruta]/page.tsx",
+          "capausuario_nicho_juridico/app/contacto/page.tsx",
+          "capausuario_nicho_juridico/app/crear-cuenta/page.tsx",
+          "capausuario_nicho_juridico/app/entrar/page.tsx",
+          "capausuario_nicho_juridico/app/page.tsx",
+          "capausuario_nicho_juridico/app/precios/page.tsx",
+          "capausuario_nicho_juridico/app/privacidad/page.tsx",
+          "capausuario_nicho_juridico/app/terminos/page.tsx",
+          "capausuario_nicho_juridico/contacto.test.ts",
+          "capausuario_nicho_juridico/legal.test.ts",
+          "capausuario_nicho_juridico/lib/legal.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/middleware.ts",
+          "capausuario_nicho_juridico/montaje.test.ts",
+          "capausuario_nicho_juridico/venta.test.ts"
+        ]
+      },
+      {
+        "k": 6,
+        "nombre": "errores y respaldo",
+        "rfs": [
+          "RF-48",
+          "RF-49"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 3,
+        "causa": null,
+        "commit": "398e65ecdb67225eb3841ec3807651f95c6a36c9",
+        "archivos": [
+          "capa_estructura_sass/01-diseno-construccion.md",
+          "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/plataforma/consola.test.tsx",
+          "capa_estructura_sass/src/plataforma/resumen-plataforma.tsx",
+          "capa_estructura_sass/src/rutas/error-global.test.tsx",
+          "capa_estructura_sass/src/rutas/error-global.tsx",
+          "capabase_core/README.md",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/datos/todas-las-colecciones.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/index.ts",
+          "capabase_core/src/plataforma/consola.ts",
+          "capabase_core/src/store/file-store.ts",
+          "capabase_core/src/store/postgres-store.ts",
+          "capabase_core/src/store/store.ts",
+          "capabase_core/src/tareas/respaldo.ts",
+          "capabase_core/src/tareas/restaurar-respaldo.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/src/util/errores.ts",
+          "capabase_core/src/util/security-headers.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/consola.test.ts",
+          "capabase_core/test/integracion-bienvenida.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/planes.test.ts",
+          "capabase_core/test/registro-errores.test.ts",
+          "capabase_core/test/respaldo.test.ts",
+          "capabase_core/test/restaurar-respaldo.test.ts",
+          "capabase_core/test/store-colecciones.test.ts",
+          "capabase_core/test/tareas-hora.test.ts",
+          "capabase_core/test/tareas.test.ts",
+          "capausuario_nicho_juridico/app/global-error.tsx",
+          "capausuario_nicho_juridico/errores.test.ts",
+          "capausuario_nicho_juridico/instrumentation-client.ts",
+          "capausuario_nicho_juridico/instrumentation.ts",
+          "capausuario_nicho_juridico/lib/capabase.ts",
+          "capausuario_nicho_juridico/lib/errores-cliente.ts",
+          "capausuario_nicho_juridico/lib/errores.ts",
+          "capausuario_nicho_juridico/next.config.ts",
+          "capausuario_nicho_juridico/package.json",
+          "docs/brain/despliegue.md",
+          "pnpm-lock.yaml"
+        ]
+      },
+      {
+        "k": 7,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "3501f77f537f9e544c51c6bb18e57467f3f6436a",
+        "archivos": [
+          ".gitleaksignore",
+          "capa_estructura_sass/src/acceso/boton-google.tsx",
+          "capa_estructura_sass/src/acceso/form-empresa-google.tsx",
+          "capa_estructura_sass/src/acceso/paginas.tsx",
+          "capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx",
+          "capa_estructura_sass/src/integracion/cierre2.test.tsx",
+          "capa_estructura_sass/src/publico/contacto-conectada.tsx",
+          "capa_estructura_sass/src/publico/pagina-contacto.tsx",
+          "capa_estructura_sass/src/publico/pagina-venta.tsx",
+          "capa_estructura_sass/src/publico/venta-conectada.tsx",
+          "capa_estructura_sass/src/rutas/contacto.tsx",
+          "capa_estructura_sass/src/rutas/entrar.tsx",
+          "capa_estructura_sass/src/rutas/venta.tsx",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/auth/google.ts",
+          "capabase_core/src/auth/segundo-factor.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/test/integracion-acceso-venta.test.ts",
+          "capausuario_nicho_juridico/app/contacto/page.tsx",
+          "capausuario_nicho_juridico/app/page.tsx",
+          "capausuario_nicho_juridico/cierre2-integracion.test.ts"
+        ]
+      }
+    ]
+  },
+  "issue_huella": "64e5108df6a8ed3a"
+}

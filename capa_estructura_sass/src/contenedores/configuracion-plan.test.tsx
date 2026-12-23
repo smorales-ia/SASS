@@ -75,7 +75,8 @@ const plan = (id: string, nombre: string, precioMensual: string, trabajosMes: nu
 });
 const INICIAL = plan("inicial", "Inicial", "", 30, 3, 1);
 const BASICO = plan("basico", "Básico", "19000", 60, 3, 2);
-const PROFESIONAL = plan("profesional", "Profesional", "49000", 150, 10, 3);
+// RF-57: el IVA y el total llegan calculados por el servidor
+const PROFESIONAL = { ...plan("profesional", "Profesional", "49000", 150, 10, 3), precioIva: "9310", precioTotal: "58310" };
 const EMPRESA = plan("empresa", "Empresa", "190000", 1000, 50, 4);
 const PLANES = [INICIAL, BASICO, PROFESIONAL, EMPRESA];
 
@@ -269,8 +270,13 @@ describe("RF-39 · pantalla de Plan", () => {
     await u.click(within(tarjetaDe("Profesional")).getByRole("button", { name: "Elegir este plan" }));
     const d = dialogo();
     expect(within(d).getByText("Contratar Profesional")).toBeTruthy();
-    expect(within(d).getByText("Monto mensual")).toBeTruthy();
+    expect(within(d).getByText("Neto mensual")).toBeTruthy();
     expect(within(d).getByText("$49.000")).toBeTruthy();
+    expect(within(d).getByText("IVA")).toBeTruthy();
+    expect(within(d).getByText("$9.310")).toBeTruthy();
+    expect(within(d).getByText("Total mensual")).toBeTruthy();
+    expect(within(d).getByText("$58.310")).toBeTruthy();
+    expect(within(d).queryByText("Monto mensual")).toBeNull();
     await u.click(within(d).getByRole("button", { name: "Continuar al pago" }));
     const enVuelo = within(d).getByRole("button", { name: "Preparando el pago…" }) as HTMLButtonElement;
     expect(enVuelo.disabled).toBe(true);

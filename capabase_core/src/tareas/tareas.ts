@@ -6,22 +6,26 @@
  * desde cualquier IP: es la única ruta `plataforma/…` fuera de `CAPABASE_OPERADOR_IPS`).
  *
  * - La lista de RF-28, en su orden: `purga`, `prueba`, `cobros`, `morosidad`, `cuota`, `bienvenida` (diarias), `avisos`
- *   (horaria) y `limpieza` (diaria). Los cuerpos los conecta el motor (`engine/capabase.ts`).
+ *   (horaria) y `limpieza` (diaria); después, `respaldo` (diaria, RF-49). Los cuerpos los conecta el motor
+ *   (`engine/capabase.ts`).
  * - Candado en la colección global `tareas_corridas`: id `<tarea>:<AAAA-MM-DD>` (diaria) o `<tarea>:<AAAA-MM-DD>T<HH>`
  *   (horaria), con el día y la hora de America/Santiago de `ahora`. Tomarlo es insertar ese id: si ya existe (terminado
  *   o en curso aquí o en otro servidor, con o sin `fin`), la tarea se salta hasta el período siguiente.
  * - Una tarea que falla queda `error` en el resumen, su candado se borra (la llamada siguiente la reintenta) y el error
- *   va a `console.error` con su nombre; las demás corren igual. El resumen nunca trae el mensaje del error.
+ *   va a `console.error` con su nombre; las demás corren igual. El resumen nunca trae el mensaje del error. Después del
+ *   log, el error se avisa con `reportarError` (RF-48, `{ origen: "tarea", ruta: "tarea <nombre>" }`): un aviso que
+ *   falla no cambia el resumen.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Collection, Store } from "../store/store";
 import { santiagoDateTime } from "../util/chile";
 import { HttpError } from "../util/misc";
+import { type ReportarError, avisarError } from "../util/errores";
 
 export type Frecuencia = "diaria" | "horaria";
-export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza";
+export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza" | "respaldo";
 
-/** Las 8 tareas de RF-28, en su orden y con su frecuencia */
+/** Las 8 tareas de RF-28, en su orden y con su frecuencia, y el respaldo diario de RF-49 */
 export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia }> = [
   { nombre: "purga", frecuencia: "diaria" },
   { nombre: "prueba", frecuencia: "diaria" },
@@ -31,6 +35,7 @@ export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia
   { nombre: "bienvenida", frecuencia: "diaria" },
   { nombre: "avisos", frecuencia: "horaria" },
   { nombre: "limpieza", frecuencia: "diaria" },
+  { nombre: "respaldo", frecuencia: "diaria" },
 ];
 
 /** El 401 de `POST plataforma/tareas` sin el Bearer del secreto (respuesta RF-28 · P2): el único lugar de este texto */
@@ -85,6 +90,8 @@ const esDuplicado = (e: unknown) => /Duplicado/.test(mensaje(e));
 export interface DepsTareas {
   store: Store;
   cuerpos: Record<NombreTarea, CuerpoTarea>;
+  /** Aviso de una tarea en `error` (RF-48); sin él, solo el log */
+  reportarError?: ReportarError;
 }
 
 export class Tareas {
@@ -116,6 +123,7 @@ export class Tareas {
         tomado = await this.tomar(id, tarea);
       } catch (e) {
         console.error(`[capabase] tarea ${tarea}: no se pudo tomar su candado: ${mensaje(e)}`);
+        avisarError(this.deps.reportarError, e, { origen: "tarea", ruta: `tarea ${tarea}` });
         return { ...base, estado: "error" };
       }
       if (!tomado) return { ...base, estado: "saltada" };
@@ -124,6 +132,7 @@ export class Tareas {
         detalle = await this.deps.cuerpos[tarea](ahora);
       } catch (e) {
         console.error(`[capabase] tarea ${tarea} falló: ${mensaje(e)}`);
+        avisarError(this.deps.reportarError, e, { origen: "tarea", ruta: `tarea ${tarea}` });
         // sin candado, la llamada siguiente la reintenta (los cuerpos son idempotentes)
         await this.col.remove(id).catch((err: unknown) => console.error(`[capabase] tarea ${tarea}: no se pudo soltar su candado: ${mensaje(err)}`));
         return { ...base, estado: "error" };

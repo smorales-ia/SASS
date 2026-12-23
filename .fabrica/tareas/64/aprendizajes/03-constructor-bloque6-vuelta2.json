@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T00:36:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Vuelta 2 · pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-49 §4 y C5", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: los dos pendientes del aprobador eran del probador-rojo; antes de actuar se contrastó con el disco (commit f12ba3b ya los atendía) y solo quedaba el pendiente para el constructor que 02-pruebas.md dejó en §Vuelta 2 (comentario de rutas.ts con «respald», antes tapado por el 401)",
+      "firma": "fabrica/pendiente-del-aprobador-ya-atendido-por-el-probador",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111"],
+      "evidencia": [
+        { "comando": "git show --stat HEAD", "extracto": "capabase_core/test/integracion-cuentas.test.ts | 4 +- · capabase_core/test/respaldo.test.ts | 5 +-" },
+        { "comando": "grep -n -i respald capabase_core/src/api/rutas.ts", "extracto": "65:  // segundo factor propio (RF-51): activar, desactivar y códigos de respaldo nuevos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128: rutas.ts no está en §4 de RF-49 aunque C5 exige su texto; el cambio se limitó a una palabra de un comentario (sin tocar rutas, src/api es riesgo alto) y se avisó al director para sumarlo a §4",
+      "firma": "proyecto/criterio-que-mide-un-archivo-fuera-de-la-tabla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files  81 passed (81) · Tests  976 passed (976)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

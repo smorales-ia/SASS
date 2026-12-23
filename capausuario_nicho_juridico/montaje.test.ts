@@ -105,14 +105,18 @@ describe("RF-35 · montaje en el nicho jurídico", () => {
     expect(inicio).toContain('hrefNuevoTrabajo="/operaciones/nueva"');
   });
 
-  it("C16 · la portada enlaza a entrar y crear cuenta", () => {
+  // #64 · RF-53 · C14: la portada dejó de ser una pantalla de acceso (reemplaza al C16 de RF-35)
+  it("C16 · la portada monta la página de venta", () => {
     const portada = leer("app", "page.tsx");
-    expect(portada).toMatch(/href="\/entrar"[\s\S]{0,300}?>\s*Entrar\s*</);
-    expect(portada).toMatch(/href="\/crear-cuenta"[\s\S]{0,300}?>\s*Crear la cuenta de mi estudio\s*</);
-    for (const prohibido of ["AccessCard", "api.login(", "api.register("]) {
+    expect(/export\s+default\b/.test(portada), "export default").toBe(true);
+    const imports = especificadores(portada);
+    expect(imports).toContain("@capabase/estructura/rutas/venta");
+    expect(imports).toContain("@/lib/pack");
+    for (const exigido of ["pack.branding", 'hrefConSesion="/inicio"', "jobNounPlural=", "jobNoun.plural"]) {
+      expect(portada.includes(exigido), `la portada debe contener ${exigido}`).toBe(true);
+    }
+    for (const prohibido of ['"use client"', "useEffect", "useState", "@capabase/core", "matriz", "Crear la cuenta de mi estudio"]) {
       expect(portada.includes(prohibido), `la portada no debe contener ${prohibido}`).toBe(false);
     }
-    expect(portada).toContain('id="acceso"');
-    expect(portada).toContain('router.replace("/inicio")');
   });
 });

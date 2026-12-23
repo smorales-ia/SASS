@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T02:50:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "seccion": "tanda.bloques[6], historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "vuelta 2: 4 pendientes y 1 descarte", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Vuelta 3", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ui.json", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/consola.ts", "seccion": "resumen, líneas 73-80 (diff de la vuelta 3)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/global-error.tsx", "seccion": "diff de la vuelta 3", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 6 (RF-48, RF-49) listo en la vuelta 3: gate verde sobre el sha del fix, 4 revisores aprobados y los 4 pendientes de la vuelta 2 visibles en el diff",
+      "sintoma": "Gate ok con sha 85ee321 (posterior al fix a597c9c; los commits siguientes solo tocan .fabrica). Verificaciones de los pendientes: grep del log en consola.ts:78, rg de join db/archivos sin salida, grep «a más tardar» sin salida, viewport en global-error.tsx:15.",
+      "solucion": "decision listo; el descarte de la media de la vuelta 2 (aviso con el almacenamiento caído entero) se mantiene para el revisor de riesgo.",
+      "firma": "aprobador/listo-con-verificacion-de-pendientes",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/consola.ts", "linea": 78 },
+        { "ruta": "capausuario_nicho_juridico/app/global-error.tsx", "linea": 15 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Quedan como deuda bajas: restaurar un respaldo con un nombre de colección alterado (FileStore) podría escribir fuera de db/; sin test el camino nuevo del resumen sin respaldo",
+      "sintoma": "rev-seguridad baja en capabase_core/src/datos/todas-las-colecciones.ts:25; rev-codigo baja en consola.ts:74 (sin prueba del catch).",
+      "prevencion": "En INT-1 o una tarea aparte: validar el nombre de colección con /^[a-z0-9_]+$/ en cargarColecciones y un caso en consola.test.ts con list que rechaza.",
+      "firma": "seguridad/nombre-coleccion-sin-validar-al-restaurar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/datos/todas-las-colecciones.ts", "linea": 25 },
+        { "ruta": "capabase_core/src/plataforma/consola.ts", "linea": 74 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'a-z0-9_' capabase_core/src/datos/todas-las-colecciones.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

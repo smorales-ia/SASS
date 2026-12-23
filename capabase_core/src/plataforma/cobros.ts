@@ -5,6 +5,7 @@
  * es la de `datos/cobros-plataforma.ts`. Un cobro nunca se borra por una ruta: se anula. Montos como texto canónico,
  * comparados como texto, nunca convertidos a número.
  */
+import { netoEIva } from "../cobro/iva";
 import type { Store } from "../store/store";
 import { type FileStorage, joinRel } from "../storage/storage";
 import type { Cobro, Org } from "../types";
@@ -72,7 +73,8 @@ export class CobrosPlataforma {
     if (!PERIODO.test(periodo)) throw new HttpError(400, "El período va como AAAA-MM");
     const medio = texto(input.medio).slice(0, 120);
     if (!medio) throw new HttpError(400, "Indica el medio de pago");
-    const cobro: Cobro = { id: newId("cob_"), orgId, monto, moneda: "CLP", estado: "pagado", proveedor: "manual", fecha, periodo, medio, registradoPor: op.id };
+    // neto e IVA desglosados del total pagado con la tasa vigente (RF-57 · respuesta P1)
+    const cobro: Cobro = { id: newId("cob_"), orgId, monto, ...netoEIva(monto), moneda: "CLP", estado: "pagado", proveedor: "manual", fecha, periodo, medio, registradoPor: op.id };
     return this.col(orgId).insert(cobro);
   }
 

@@ -9,6 +9,7 @@ import { BotonAccion, MensajeError } from "../../comun/piezas";
 import { useAccion } from "../../comun/use-accion";
 import { formatoCLP, formatoNumero } from "../../lib/formato";
 import { Button } from "../../ui/button";
+import { tienePrecio } from "./etiquetas";
 import {
   Dialog,
   DialogClose,
@@ -29,6 +30,17 @@ export interface DialogoContratarProps {
   /** Ruta de la sección Empresa de Configuración. */
   empresaHref: string;
   onContratar: (plan: Plan) => Promise<InicioContratacion>;
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
+}
+
+/**
+ * IVA o total del plan como lo entrega el servidor (RF-57): la pantalla nunca lo calcula. Sin precio, «A convenir»;
+ * con precio pero sin el dato, `______` (ADR-010).
+ */
+function montoDelServidor(plan: Plan, monto: string | undefined): string {
+  if (!tienePrecio(plan.precioMensual)) return formatoCLP("");
+  return monto && tienePrecio(monto) ? formatoCLP(monto) : "______";
 }
 
 /** Instrucciones del pago manual (con o sin diálogo propio). */
@@ -83,7 +95,9 @@ export function DialogoContratar({
   perfilCompleto,
   empresaHref,
   onContratar,
+  jobNounPlural = "trabajos",
 }: DialogoContratarProps) {
+  const unidad = jobNounPlural.trim() || "trabajos";
   const [resultado, setResultado] = React.useState<InicioContratacion | null>(null);
   const contratar = useAccion<Plan>(async (elegido) => {
     const inicio = await onContratar(elegido);
@@ -160,12 +174,20 @@ export function DialogoContratar({
               <div className="flex justify-between gap-4 p-3">
                 <dt className="text-muted-foreground">Incluye</dt>
                 <dd className="text-right">
-                  {formatoNumero(plan.limites.trabajosMes)} trabajos al mes, hasta {formatoNumero(plan.limites.miembros)} personas
+                  {formatoNumero(plan.limites.trabajosMes)} {unidad} al mes, hasta {formatoNumero(plan.limites.miembros)} personas
                 </dd>
               </div>
               <div className="flex justify-between gap-4 p-3">
-                <dt className="text-muted-foreground">Monto mensual</dt>
-                <dd className="text-right font-semibold tabular-nums">{formatoCLP(plan.precioMensual)}</dd>
+                <dt className="text-muted-foreground">Neto mensual</dt>
+                <dd className="text-right tabular-nums">{formatoCLP(plan.precioMensual)}</dd>
+              </div>
+              <div className="flex justify-between gap-4 p-3">
+                <dt className="text-muted-foreground">IVA</dt>
+                <dd className="text-right tabular-nums">{montoDelServidor(plan, plan.precioIva)}</dd>
+              </div>
+              <div className="flex justify-between gap-4 p-3">
+                <dt className="text-muted-foreground">Total mensual</dt>
+                <dd className="text-right font-semibold tabular-nums">{montoDelServidor(plan, plan.precioTotal)}</dd>
               </div>
             </dl>
             <p className="flex gap-3 text-sm leading-relaxed text-muted-foreground">

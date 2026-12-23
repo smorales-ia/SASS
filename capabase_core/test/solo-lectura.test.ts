@@ -200,7 +200,8 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
   };
 }
 
-const EXCEPTUADAS = ["DELETE team/:id", "DELETE team/invitations/:id"];
+// #64 RF-51 · S5: quitar el segundo factor de otra persona sigue con la cuenta suspendida, como quitar personas
+const EXCEPTUADAS = ["DELETE team/:id", "DELETE team/invitations/:id", "DELETE team/:id/totp"];
 const GRUPOS = ["jobs", "catalogs", "templates", "team"];
 
 describe("RF-13 · solo lectura en cuenta suspendida", () => {

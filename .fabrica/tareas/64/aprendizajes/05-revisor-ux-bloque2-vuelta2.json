@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T18:55:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-52 §2 a §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "/bienvenida no usa el SessionProvider: un cierre por inactividad deja la pantalla con «Reintentar» sin salida",
+      "sintoma": "La spec de RF-52 cubre el 401 sesion_inactiva solo en el proveedor de sesión; PaginaBienvenida pide api.me() fuera de él.",
+      "causa_raiz": "La spec nombró el proveedor como único punto de redirección sin revisar las pantallas con sesión que viven fuera del grupo (app).",
+      "solucion": "Redirigir con entradaPorInactividad también desde PaginaBienvenida.",
+      "prevencion": "Una spec que cambia qué hacer ante un 401 lista con grep todas las pantallas que llaman api.me() y marca las que quedan fuera del proveedor de sesión.",
+      "firma": "ui/pantalla-con-sesion-fuera-del-proveedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-52"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx", "linea": 41 },
+        { "ruta": "capausuario_nicho_juridico/components/session-provider.tsx" },
+        { "comando": "grep -rn \"SessionProvider\\|api\\.me()\" capausuario_nicho_juridico/app capa_estructura_sass/src" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: PaginaBienvenida con api.me() que rechaza con ApiError 401 sesion_inactiva llama router.replace a /entrar con motivo=inactividad",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

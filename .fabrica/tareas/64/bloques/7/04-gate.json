@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "568d95e8ef66beeb0e27772d1a06b031bab839cc",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile sin cambios; el lockfile cambió frente a origin/dev (814 líneas agregadas, 19 quitadas) y se instaló con él" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck exit 0: 0 errores de tipos en los 5 proyectos del workspace" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint exit 0: eslint sin errores ni avisos en los nichos y el paquete" },
+    { "nombre": "test", "ok": true, "resumen": "1318/1318 casos en 154 archivos (núcleo 990/82, estructura 282/52, genérico 14/6, jurídico 32/14); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 1022, fail 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; AVISOS 195 (ro-salto 110, adr-salto 38, excepcion-nucleo 19, tamano 11, ruta 5; no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build exit 0: nichos genérico y jurídico compilan con Next" }
+  ],
+  "fecha": "2026-12-23T03:02:53Z"
+}

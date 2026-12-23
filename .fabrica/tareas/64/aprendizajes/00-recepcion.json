@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-22T16:00:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "util": "parcial" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Plan de cierre y Capa estructural", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-45 a RF-57, §1.11 y §1.12", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 151-167 y §1.12 líneas 168-177", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§1, §4 y §5", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura y riesgo", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Innegociables y Railway", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "interfaces y commits", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está configurada la cabecera de seguridad (CSP, HSTS, nosniff) de los nichos",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/despliegue.md", "capa_estructura_sass/01-diseno-construccion.md"],
+        "respuesta_hallada_en": "capausuario_nicho_juridico/next.config.ts y middleware.ts (por Glob)"
+      },
+      {
+        "pregunta": "Qué archivo lleva la tarea respaldo (RF-28) hoy",
+        "donde_busco": ["docs/brain/INDICE.md", "capabase_core/src/tareas/"],
+        "respuesta_hallada_en": "no existe: capabase_core/src/tareas/ tiene cuota, limpieza, prueba y tareas.ts; respaldo se crea"
+      }
+    ]
+  },
+  "items": []
+}

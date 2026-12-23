@@ -95,6 +95,10 @@ async function mundo(o: { store?: Store; sim?: Simulado | null; correoApp?: bool
   const enviar = vi.fn(async (_m: unknown) => undefined);
   const correo = { proveedor: "brevo", enviar } as unknown as Correo;
   const store = o.store ?? new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  if (!(await store.collection<any>("planes").find()).length)
+    for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+      await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const sim = o.sim === undefined ? simulado() : o.sim;
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo, ...(sim ? { cobro: sim } : {}) } as never);
   await app.whenReady();
@@ -201,6 +205,9 @@ describe("RF-18 · proveedor de cobro", () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cobro-prov-"));
     dirs.push(dir);
     const store = new MemoryStore();
+    // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+    for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+      await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
     const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo: { proveedor: "consola", enviar: async () => undefined } as Correo });
     await app.whenReady();
     await store.collection<Ent>("planes").update("inicial", (x) => void (x.precioMensual = "49000"));

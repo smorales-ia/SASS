@@ -11,6 +11,7 @@ export { DialogoAccion, type DialogoAccionProps } from "./dialogo-accion";
 export { EntrarOperador, MarcoAcceso, type EntrarOperadorProps } from "./entrar-operador";
 export * from "./insignias";
 export { ListaCobros, type ListaCobrosProps } from "./lista-cobros";
+export { ListaContactos, type ListaContactosProps } from "./lista-contactos";
 export { ListaEmpresas, type ListaEmpresasProps } from "./lista-empresas";
 export { ListaEnviosAvisos, type ListaEnviosAvisosProps } from "./lista-envios-avisos";
 export { ListaOperadores, type ListaOperadoresProps } from "./lista-operadores";

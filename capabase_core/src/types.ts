@@ -252,6 +252,54 @@ export interface PackBranding {
   lineasAcceso?: string[];
   /** Correo del pie «¿Necesitas ayuda?» de las pantallas de acceso; sin él, no hay pie */
   correoSoporte?: string;
+  /** Textos de la portada de venta (RF-53); sin ellos, la portada muestra solo nombre, lema, botones y planes */
+  venta?: PackVenta;
+}
+
+/** Un ítem de una sección de la portada de venta (RF-53) */
+export interface ItemVenta {
+  titulo: string;
+  texto: string;
+}
+
+/** Sección de la portada de venta: título y sus ítems (RF-53) */
+export interface SeccionVenta {
+  titulo: string;
+  items: ItemVenta[];
+}
+
+/** Textos de la portada pública de venta del nicho (RF-53). Sin cifras de ahorro ni testimonios */
+export interface PackVenta {
+  /** Título principal de la portada */
+  titulo: string;
+  /** Párrafo bajo el título */
+  bajada: string;
+  /** Los entregables del producto */
+  entregables: SeccionVenta;
+  /** Cómo funciona, en pasos */
+  pasos: SeccionVenta;
+  /** La regla de la matriz y la aprobación */
+  regla: string;
+  /** Resguardo de datos */
+  resguardo: SeccionVenta;
+  preguntas: { pregunta: string; respuesta: string }[];
+}
+
+/** Una sección de los términos o de la política de privacidad (RF-55) */
+export interface SeccionLegal {
+  titulo: string;
+  parrafos: string[];
+}
+
+/** Términos de servicio y política de privacidad del nicho (RF-55); una sola versión y fecha para los dos */
+export interface PackLegal {
+  version: string;
+  /** AAAA-MM-DD */
+  fecha: string;
+  /** Mientras el responsable no los apruebe, las páginas muestran «Versión preliminar» */
+  preliminar: boolean;
+  terminos: SeccionLegal[];
+  privacidad: SeccionLegal[];
 }
 
 export interface Pack {
@@ -271,6 +319,11 @@ export interface Pack {
    * sus archivos ficticios del repo. Sin este campo, `POST onboarding/sample-job` responde 404. No sale en `PackInfo`
    */
   muestras?: { templateId: string; files: string[] };
+  /**
+   * Términos de servicio y política de privacidad (RF-55). Con este campo, crear cuenta, aceptar una invitación y entrar
+   * exigen aceptar su versión; sin él, nada de eso cambia. No sale en `PackInfo`
+   */
+  legal?: PackLegal;
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -452,6 +505,8 @@ export interface JobSummary {
   pendingConfirmations: number;
   createdAt: string;
   updatedAt: string;
+  /** Solo en una operación ya procesada (`POST jobs/:id/process`): borrarla no devuelve el cupo del mes (RF-56) */
+  startedAt?: string;
 }
 
 // ───────────────────────── Organizaciones y usuarios ─────────────────────────
@@ -480,6 +535,30 @@ export interface OrgSettings {
   notifyByEmail: boolean;
   /** Días de retención de documentos; 0 = indefinido */
   retentionDays: number;
+  /**
+   * Minutos sin uso que cierran una sesión de usuario (RF-52): 30, 60, 480 o 0 (nunca). Una empresa nueva nace con 480;
+   * una que no tiene la clave guardada vale 480
+   */
+  inactividadMinutos?: number;
+  /** Segundo factor obligatorio para toda la empresa (RF-51): quien no lo tiene lo inscribe al entrar. Solo un admin */
+  exigirSegundoFactor?: boolean;
+}
+
+/** Plazos de inactividad que una empresa puede elegir (RF-52), en minutos; `0` = nunca */
+export const PLAZOS_INACTIVIDAD: readonly number[] = [30, 60, 480, 0];
+/** Plazo de una empresa nueva y de una que no tiene la clave guardada (RF-52) */
+export const PLAZO_INACTIVIDAD_OMISION = 480;
+/** El 401 de una sesión cerrada por inactividad (RF-52): texto literal de la Spec y su código */
+export const SESION_INACTIVA = "Tu sesión se cerró por inactividad.";
+export const CODIGO_SESION_INACTIVA = "sesion_inactiva";
+
+/** 400 de crear cuenta o aceptar una invitación sin aceptar los términos del pack y error de la casilla sin marcar (RF-55, respuesta RF-55 · P2) */
+export const ACEPTAR_TERMINOS = "Para crear la cuenta debes aceptar los términos y la política de privacidad.";
+
+/** Minutos de inactividad que cierran una sesión según los ajustes de la empresa; sin un valor válido, 480 (RF-52) */
+export function plazoInactividad(settings: Partial<OrgSettings> | null | undefined): number {
+  const v = settings?.inactividadMinutos;
+  return typeof v === "number" && PLAZOS_INACTIVIDAD.includes(v) ? v : PLAZO_INACTIVIDAD_OMISION;
 }
 
 export interface User {
@@ -498,10 +577,36 @@ export interface User {
    * `true`. Sin el campo (personas que ya existían): verificada (`capabase_core/src/cuentas/verificacion.ts`).
    */
   correoVerificado?: boolean;
+  /** Identificador de la cuenta de Google enlazada (RF-50, `sub` del token del ID). Nunca sale del servidor */
+  googleSub?: string;
+  /** Segundo factor activo (RF-51): el secreto TOTP, solo cifrado (`auth/segundo-factor.ts`) */
+  totpSecretoCifrado?: string;
+  /** Secreto TOTP inscrito y aún sin confirmar con un primer código, solo cifrado */
+  totpPendienteCifrado?: string;
+  /** Último paso TOTP aceptado: un código de ese paso o de uno anterior ya no sirve */
+  totpUltimoPaso?: number | null;
+  /** SHA-256 de cada código de respaldo sin usar */
+  codigosRespaldo?: string[];
+  /** Versión de los términos y la privacidad del pack que la persona aceptó, y cuándo (RF-55) */
+  terminos?: { version: string; fecha: string };
 }
 
-/** Sin la huella de la contraseña ni las preferencias de avisos (cada persona ve las suyas en su propio endpoint) */
-export type PublicUser = Omit<User, "passwordHash" | "preferenciasAvisos">;
+/** Lo que nunca sale del servidor en una persona: la contraseña, sus preferencias, el enlace con Google y su segundo factor */
+type CamposPrivados = "passwordHash" | "preferenciasAvisos" | "googleSub" | "totpSecretoCifrado" | "totpPendienteCifrado" | "totpUltimoPaso" | "codigosRespaldo";
+
+/**
+ * Sin la huella de la contraseña ni las preferencias de avisos (cada persona ve las suyas en su propio endpoint). Del
+ * segundo factor sale solo si está activo (RF-51)
+ */
+export type PublicUser = Omit<User, CamposPrivados> & { segundoFactor?: boolean };
+
+/**
+ * Respuesta de `POST auth/login` cuando falta el segundo factor (RF-51): sin sesión todavía. `codigo`: pide el código de
+ * la app o uno de respaldo; `inscribir`: la empresa lo exige y la persona no lo tiene, así que lo inscribe al entrar
+ */
+export type PasoSegundoFactor =
+  | { segundoFactor: "codigo"; challenge: string }
+  | { segundoFactor: "inscribir"; challenge: string; secret: string; otpauth: string };
 
 /** Una invitación pendiente (RF-08): `enviada` y `vence` en ISO 8601 (UTC) */
 export interface Invitacion {
@@ -561,6 +666,8 @@ export interface RegistroSesion {
   agente: string;
   /** cuándo se cerró la sesión; `null` mientras siga abierta */
   revocada: string | null;
+  /** Solo si el núcleo la cerró por inactividad (RF-52): su 401 lo dice. Otro cierre no la lleva */
+  cierre?: "inactividad";
   /** Solo en una sesión de soporte (RF-17): sin persona de `users` como dueña, 30 minutos que no se renuevan */
   soporte?: SoporteSesion;
 }
@@ -587,6 +694,12 @@ export interface Plan {
   limites: { trabajosMes: number; miembros: number };
   visible: boolean;
   orden: number;
+  /**
+   * Solo en las respuestas de `GET plans` y `GET plataforma/orgs/:id` (RF-57), nunca guardados: el IVA y el total del
+   * precio neto como texto canónico; `""` si el plan no tiene precio
+   */
+  precioIva?: string;
+  precioTotal?: string;
 }
 
 export type EstadoCuenta = "prueba" | "activa" | "pago_pendiente" | "suspendida";
@@ -693,6 +806,9 @@ export interface Cobro {
   factura?: { folio: string; archivo: string };
   /** Id del pago en el proveedor de cobro (RF-18) */
   idExterno?: string;
+  /** Neto e IVA del cobro, desglosados de `monto` (el total pagado) con la tasa vigente (RF-57 · respuesta P1) */
+  neto?: string;
+  iva?: string;
 }
 
 /** Un ítem de `GET account/payments` (RF-22): `folio` solo si el cobro tiene factura */
@@ -722,6 +838,17 @@ export interface ResumenPlataforma {
   altas30: number;
   ingresoMensual: string;
   cobrosMes: string;
+  /** El último respaldo de la base y si está atrasado (RF-49) */
+  respaldo?: EstadoRespaldo;
+}
+
+/**
+ * Estado del respaldo diario (RF-49): el último archivo de `respaldos/` (por la fecha de su nombre) con su fecha de
+ * modificación (ISO) y su tamaño en bytes, o `null` si no hay ninguno; `atrasado` = sin respaldo o más de 48 horas.
+ */
+export interface EstadoRespaldo {
+  ultimo: { archivo: string; fecha: string; bytes: number } | null;
+  atrasado: boolean;
 }
 
 /** Un ítem de `GET plataforma/orgs` */

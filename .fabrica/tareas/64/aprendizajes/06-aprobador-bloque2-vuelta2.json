@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T19:10:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-52 §3, §4, §6 (S6, A 375 px)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Desvíos (CE1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/alerta.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx", "seccion": "cargar / cargarSinLanzar", "util": "si" },
+      { "ruta": ".claude/agents/revisor-ui.md", "seccion": "toque < 44 px = media", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La pantalla de RF-52 copió del núcleo los plazos, el 480 por omisión, el código sesion_inactiva y el texto literal, en vez de importarlos del SDK",
+      "sintoma": "revisor-codigo marca fuente duplicada: [30, 60, 480, 0] y plazoDeEmpresa en seccion-seguridad.tsx repiten sesiones.ts; sesion_inactiva escrito 3 veces y el texto 2.",
+      "causa_raiz": "La spec §4 no dijo dónde vive la fuente única de valores que comparten servidor y pantalla; el núcleo los declaró en auth/sesiones.ts (servidor, no importable desde el navegador) y el constructor los repitió en la UI.",
+      "solucion": "Declararlos en capabase_core/src/types.ts, re-exportarlos desde sesiones.ts y client.ts, y que la UI los importe de @capabase/core/client.",
+      "prevencion": "Una spec que agrega un valor fijo usado por servidor y pantalla (lista de opciones, valor por omisión, code de error, texto literal) nombra en §4 el archivo del núcleo importable desde el cliente donde vive.",
+      "firma": "spec/constante-compartida-servidor-pantalla-sin-casa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-05", "FA-55", "ADR-002", "RF-52"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx", "linea": 43 },
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 33 },
+        { "ruta": "capa_estructura_sass/src/comun/volver.ts", "linea": 15 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de los literales del núcleo (códigos de error, textos de la Spec) en capa_estructura_sass/src fuera de los tests",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un aviso nuevo se armó a mano con text-warning sobre bg-warning/10 (4,38:1) habiendo Alerta en el paquete, y un Select nuevo quedó con 32 px de toque a 375 px",
+      "sintoma": "revisor-ui: dos medias en paginas.tsx:72 y seccion-seguridad.tsx:112.",
+      "causa_raiz": "El constructor no buscó la pieza de aviso existente (comun/alerta.tsx) y usó SelectTrigger con su alto por omisión h-8 sin ajustar para teléfono.",
+      "solucion": "Alerta tono warning con role status; SelectTrigger data-[size=default]:h-11 sm:data-[size=default]:h-10 y SelectItem py-3 sm:py-1.5.",
+      "prevencion": "Antes de un aviso o un control nuevo en capa_estructura_sass, buscar la pieza en comun/ y medir el alto de toque a 375 px (44 px).",
+      "firma": "ui/aviso-a-mano-y-select-bajo-44px",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125", "RF-34"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 72 },
+        { "ruta": "capa_estructura_sass/src/ui/select.tsx", "linea": 32 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep 'text-warning' en componentes de texto y SelectTrigger sin data-[size=default]:h-11 en pantallas nuevas",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "CE1 de la tanda sigue en falla por 4 pruebas viejas ajustadas por RO-99 fuera de toda §4; no es del constructor y la auditoría lo marcará",
+      "sintoma": "03-construccion.md Desvíos y revisor-codigo (baja): sesiones, bienvenida-secuencia, invitaciones y verificacion.test.ts no están en §4.",
+      "causa_raiz": "Igual que aprobador-02 de la vuelta 1: no hay vía para sumar una fila a §4 a mitad de bloque.",
+      "solucion": "El director decide: redactor-spec suma las 4 rutas a §4 de 01-spec-RF-52.md antes de la auditoría, o queda en Pendientes del PR.",
+      "prevencion": "Vía documentada para que una prueba vieja exigida por RO-99 entre a §4 sin rehacer la spec.",
+      "firma": "tanda/ro99-fuera-de-la-union-de-s4",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/03-construccion.md", "linea": 59 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 64",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

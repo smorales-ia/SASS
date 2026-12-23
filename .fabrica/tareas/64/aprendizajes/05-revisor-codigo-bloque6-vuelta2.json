@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T00:58:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un resumen que suma un dato del almacenamiento cae entero con 500 si el almacenamiento falla",
+      "causa_raiz": "La lectura nueva se agregó a una ruta existente sin decidir qué pasa cuando la dependencia nueva falla.",
+      "prevencion": "Al sumar una dependencia externa a una lectura que ya existe, la spec dice qué se muestra cuando falla.",
+      "firma": "api/lectura-nueva-tumba-resumen",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49"],
+      "evidencia": [{ "ruta": "capabase_core/src/plataforma/consola.ts", "linea": 73 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba de consola con un almacenamiento cuyo list rechaza: el resumen responde 200.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El aviso de respaldo atrasado depende de leer el mismo almacenamiento cuya caída debe avisar",
+      "causa_raiz": "El criterio C6 simula solo la escritura caída; el almacenamiento caído entero no tiene criterio ni prueba.",
+      "prevencion": "La prueba de un aviso de falla simula la dependencia caída entera, no solo una operación.",
+      "firma": "tests/falla-parcial-oculta-caida-total",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49"],
+      "evidencia": [{ "ruta": "capabase_core/src/tareas/respaldo.ts", "linea": 127 }, { "ruta": "capabase_core/test/respaldo.test.ts", "linea": 45 }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso con list y put rechazando: llega el correo a los operadores.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El documento de privacidad promete un plazo máximo que la retención por conteo no garantiza",
+      "causa_raiz": "Se tradujo una retención por cantidad de archivos a un plazo en días.",
+      "prevencion": "Un plazo escrito en privacidad se contrasta con el código de borrado, incluido el caso en que la tarea deja de correr.",
+      "firma": "spec/plazo-de-retencion-sin-garantia",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49"],
+      "evidencia": [{ "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 164 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
