@@ -1,15 +1,15 @@
 {
-  "ok": false,
-  "sha": "61019cedd87859b6f1fb5a6921795b67b3ce571d",
+  "ok": true,
+  "sha": "8c612459d485813cf8d820a70e8edea50a2c4801",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile ok. node_modules estaba desfasado: faltaba @sentry/nextjs 11.29.0 declarado en capausuario_nicho_juridico/package.json." },
-    { "nombre": "typecheck", "ok": true, "resumen": "0 errores de tipos tras el install. La 1.ª corrida (antes del install) fallo: TS2307 Cannot find module '@sentry/nextjs' en capausuario_nicho_juridico/instrumentation.ts:1." },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores. Avisos de deuda conocida (2 en capausuario_nicho_juridico, no cuentan)." },
-    { "nombre": "test", "ok": false, "resumen": "1077/1079 ok; 2 fallas en capabase_core test/cobro-manual.test.ts: C11 (:299) y C14 (:347), TestTimeoutError 5000 ms, no aserción. No es de red: sin reintento." },
-    { "nombre": "test:hooks", "ok": false, "resumen": "1018/1049 ok, 27 omitidas, 4 fallas: C1 (842), FB-02 C8 (859 y 862) e INT-1 C2 (865); todas en scripts/fabrica/proyecto-minimo.check.mjs, que falla por adjuntos.check.mjs (1 de 35). Aislado, adjuntos.check.mjs pasa 35/35." },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0. 195 avisos (tamaño de .claude/agents/*.md, 61 líneas, máx 60): no cuentan." },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build terminó (Done) sin errores; 0 líneas de error en el log." }
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile ok. node_modules estaba desfasado: faltaba @sentry/nextjs 11.29.0 (declarado en capausuario_nicho_juridico/package.json y en el lockfile)." },
+    { "nombre": "typecheck", "ok": true, "resumen": "0 errores de tipos tras el install. La 1.ª corrida, antes del install, fallo: TS2307 Cannot find module '@sentry/nextjs' en capausuario_nicho_juridico/instrumentation.ts:1." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores. 2 avisos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (_d, _d2 sin uso): no cuentan." },
+    { "nombre": "test", "ok": true, "resumen": "1479/1479 ok: capabase_core 1079/1079 (90 archivos), capa_estructura_sass 289/289 (53), capausuario_nicho_generico 14/14 (6), capausuario_nicho_juridico 97/97 (26). TZ=UTC." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped (de 1049)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0, sin errores. Avisos de tamaño en .claude/agents/*.md (61-62 líneas, máx 60): no cuentan." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "next build de generico y juridico, Done, sin errores. La 1.ª corrida, sin install, fallo: Module not found '@sentry/nextjs' (lib/errores-cliente.ts, instrumentation.ts)." }
   ],
-  "fecha": "2026-12-23T12:00:00Z"
+  "fecha": "2026-12-23T21:43:13Z"
 }
