@@ -193,6 +193,8 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "PUT templates/:id/docx": { ruta: "templates/escritura/docx", form: form("file", "plantilla.docx", new Uint8Array(docx)) },
     "POST templates/:id/docx": { ruta: "templates/escritura/docx", form: form("file", "plantilla.docx", new Uint8Array(docx)) },
     "DELETE templates/:id/docx": { ruta: "templates/escritura/docx" },
+    "POST templates/:id/matrices": { ruta: "templates/escritura/matrices", form: form("file", "matriz.docx", new Uint8Array(docx), { proyectos: itemId }) },
+    "PATCH templates/:id/matrices/:matriz": { ruta: "templates/escritura/matrices/mtz_inventada", body: { status: "vigente" } },
     "POST team": { ruta: "team", body: { email: "nuevo@prueba.test", role: "lector" } },
     "PATCH team/:id": { ruta: `team/${editorId}`, body: { role: "lector" } },
     "POST team/:id/reset-link": { ruta: `team/${editorId}/reset-link`, body: {} },
@@ -205,16 +207,16 @@ const EXCEPTUADAS = ["DELETE team/:id", "DELETE team/invitations/:id", "DELETE t
 const GRUPOS = ["jobs", "catalogs", "templates", "team"];
 
 describe("RF-13 · solo lectura en cuenta suspendida", () => {
-  it("C1 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402", async () => {
+  it("C1 · C8 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402", async () => {
     const m = await armarE();
     await m.suspender();
     const docx = await docxCon("COMPRAVENTA B");
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 24 rutas de la spec; una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 26 rutas (24 de RF-13 y 2 de RF-58 · C8); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(24);
+    expect(claves).toHaveLength(26);
 
     const antes = await m.foto();
     const fallas: string[] = [];

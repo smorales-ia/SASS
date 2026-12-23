@@ -38,7 +38,7 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
 }
 
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos"];
+const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices"];
 
 /** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
 export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
@@ -71,6 +71,8 @@ interface Datos {
   jobId: string;
   fileId: string;
   outputId: string;
+  /** Matriz propia (RF-58); la de B no se siembra */
+  matrizId: string;
 }
 interface Ctx {
   A: Datos;
@@ -127,6 +129,10 @@ const casosBase: Caso[] = [
   { clave: "PUT templates/:id/docx", tipo: "propio", peticion: ({ B, docx }) => ({ path: `templates/${B.plantilla}/docx`, form: formArchivo("file", "plantilla.docx", new Uint8Array(docx)) }) },
   { clave: "POST templates/:id/docx", tipo: "propio", peticion: ({ B, docx }) => ({ path: `templates/${B.plantilla}/docx`, form: formArchivo("file", "plantilla.docx", new Uint8Array(docx)) }) },
   { clave: "DELETE templates/:id/docx", tipo: "propio", peticion: ({ B }) => ({ path: `templates/${B.plantilla}/docx` }) },
+  // RF-58: matrices por ítem de mantenedor, sobre la plantilla `con-matriz`
+  { clave: "GET templates/:id/matrices", tipo: "propio", lectura: true, peticion: () => ({ path: "templates/con-matriz/matrices" }) },
+  { clave: "POST templates/:id/matrices", tipo: "propio", peticion: ({ B, docx }) => ({ path: "templates/con-matriz/matrices", form: formArchivo("file", "matriz.docx", new Uint8Array(docx), { [B.catalogo]: B.itemId }) }) },
+  { clave: "PATCH templates/:id/matrices/:matriz", tipo: "ajeno", peticion: ({ A }) => ({ path: `templates/con-matriz/matrices/${A.matrizId}`, body: { status: "vigente" } }) },
   { clave: "GET folder", tipo: "propio", lectura: true, peticion: () => ({ path: "folder" }) },
   { clave: "GET catalogs/:catalogo", tipo: "propio", lectura: true, peticion: ({ B }) => ({ path: `catalogs/${B.catalogo}` }) },
   { clave: "POST catalogs/:catalogo", tipo: "propio", peticion: ({ B }) => ({ path: `catalogs/${B.catalogo}`, body: { nombre: "Proyecto nuevo de B" } }) },
@@ -202,6 +208,17 @@ function packPrueba(): Pack {
           return tplPath;
         },
         fileName: () => "Escritura de prueba",
+      },
+      {
+        id: "con-matriz",
+        name: "Documento con matriz",
+        description: "Plantilla fija con matrices",
+        category: "Escrituras",
+        mode: "fixed",
+        review: "none",
+        fields: ["cliente.nombre"],
+        requires: [{ catalog: "proyectos", label: "Proyecto" }],
+        matrixBy: { catalog: "proyectos" },
       },
     ],
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
@@ -292,12 +309,18 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
       jobId: job.id,
       fileId: job.files[0].id,
       outputId: job.outputs[0].id,
+      matrizId: "mtz_sin_sembrar",
     };
   };
   const A = await sembrar(a.session, "A", "editor-a@ejemplo.cl");
   const B = await sembrar(b.session, "B", "editor-b@ejemplo.cl");
   // copia Word propia de A para la plantilla fija (B no tiene)
   await app.setTemplateDocx(a.session, "escritura", await docxCon("MARCA-WORD-DE-A"));
+
+  // matriz de A (RF-58); si la ruta no la crea, «C7 · la matriz de A está sembrada» lo dice sin romper el resto
+  const matriz = formArchivo("file", "matriz.docx", new Uint8Array(await docxCon("MARCA-MATRIZ-DE-A")), { proyectos: A.itemId })();
+  const alta = await llamar(h, "POST", "templates/con-matriz/matrices", { cookie: a.cookie, form: matriz });
+  if (alta.status === 201) A.matrizId = ((await alta.json()) as { id: string }).id;
 
   const ctx: Ctx = { A, B, docx: await docxCon("COMPRAVENTA B") };
   const siembra: CtxSiembra = { ...ctx, app, store, sA: a.session, sB: b.session };
@@ -308,7 +331,7 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
 }
 
 function marcadoresDeA(A: Datos): string[] {
-  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, "MARCA-WORD-DE-A", "Persona Inventada A"];
+  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
 }
 
 /** Texto completo de una respuesta; un zip se lee entrada por entrada (y los .docx de adentro) con pizzip */
@@ -340,6 +363,7 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
     jobs: await col<{ id: string; orgId: string }>("jobs").find((j) => j.orgId === A.orgId),
     items: await col<{ id: string; orgId: string }>("catalog_items").find((i) => i.orgId === A.orgId),
     bitacora: await col<{ id: string; orgId: string }>("org_audit").find((e) => e.orgId === A.orgId),
+    matrices: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("matrices").find(),
     word: { custom: word.custom, base64: word.data.toString("base64") },
     extras,
   };
@@ -366,6 +390,7 @@ const CON_SESION = [
   "POST jobs/:id/folder/import", "POST jobs/:id/process", "PATCH jobs/:id/fields", "POST jobs/:id/approve", "POST jobs/:id/regenerate",
   "POST jobs/:id/cancel", "POST jobs/:id/feedback", "POST jobs/:id/compare", "GET jobs/:id/outputs/:salida",
   "POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp",
+  "GET templates/:id/matrices", "POST templates/:id/matrices", "PATCH templates/:id/matrices/:matriz",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
@@ -425,6 +450,13 @@ describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
     const res = await llamar(m.h, "DELETE", `team/${m.ctx.A.editorId}/totp`, { cookie: m.cookieB });
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "La persona no existe" });
+  });
+
+  it("C7 · la matriz de A está sembrada y solo A la lista", async () => {
+    expect(m.ctx.A.matrizId).not.toBe("mtz_sin_sembrar");
+    const deA = await llamar(m.h, "GET", "templates/con-matriz/matrices", { cookie: m.cookieA });
+    expect(deA.status).toBe(200);
+    expect(await deA.text()).toContain(m.ctx.A.matrizId);
   });
 
   it("C3 · una ruta fuera de RUTAS responde 404 Ruta no encontrada", async () => {

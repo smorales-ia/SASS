@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
-import { Capabase, LocalGateway, MemoryStore, LocalStorage } from "@capabase/core/server";
+import { Capabase, LocalGateway, MemoryStore, LocalStorage, createHandlers, sessionCookieName } from "@capabase/core/server";
 import type { Job, Session } from "@capabase/core";
 import { pack } from "../lib/pack";
 
@@ -23,10 +23,10 @@ async function waitFor(app: Capabase, s: Session, id: string, statuses: string[]
 }
 
 describe("escritura de compraventa — flujo completo", () => {
-  it("lee las muestras, exige revisión, genera la escritura fija y coteja el borrador", async () => {
+  it("C25 · sin matriz vigente no genera y con la matriz de la mutuaria sí", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "juridico-"));
     const app = new Capabase({ pack, dataDir: tmp, store: new MemoryStore(), storage: new LocalStorage(path.join(tmp, "files")), gateway: new LocalGateway(), secret: "x" });
-    const { session: s } = await app.register({ orgName: "Estudio", name: "Abogada", email: "a@example.com", password: "clave-segura" });
+    const { session: s, token } = await app.register({ orgName: "Estudio", name: "Abogada", email: "a@example.com", password: "clave-segura" });
     const [mutuaria] = await app.listCatalog(s, "mutuarias");
     const [proyecto] = await app.listCatalog(s, "proyectos");
 
@@ -71,9 +71,32 @@ describe("escritura de compraventa — flujo completo", () => {
     const left = app.pendingApproval(job);
     expect(left).toEqual({ unconfirmed: [], errors: [] });
 
+    // RF-58 · sin matriz vigente no se genera nada
+    await app.approve(s, job.id);
+    job = await waitFor(app, s, job.id, ["generada", "error_generacion"]);
+    expect(job.status).toBe("error_generacion");
+    expect(job.error).toBe("No hay una matriz vigente para Administradora de Mutuos Ejemplo S.A. y Condominio Los Aromos Etapa 1. Súbela en Plantillas.");
+    expect(job.outputs).toEqual([]);
+
+    // el admin sube la matriz de la mutuaria (sin proyecto), la deja vigente y vuelve a aprobar
+    const h = createHandlers(app);
+    const headers = { origin: "http://localhost", cookie: `${sessionCookieName(pack.id)}=${encodeURIComponent(token)}` };
+    const matriz = new FormData();
+    matriz.append("file", new File([new Uint8Array(await fs.readFile(path.join(__dirname, "..", "plantillas", "escritura-compraventa-mutuo.docx")))], "matriz.docx"));
+    matriz.append("mutuarias", mutuaria.id);
+    const alta = await h.POST(new Request("http://localhost/api/templates/escritura/matrices", { method: "POST", headers, body: matriz }), { params: Promise.resolve({ path: ["templates", "escritura", "matrices"] }) });
+    expect(alta.status, await alta.clone().text()).toBe(201);
+    const { id: matrizId } = (await alta.json()) as { id: string };
+    const vigente = await h.PATCH(
+      new Request(`http://localhost/api/templates/escritura/matrices/${matrizId}`, { method: "PATCH", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ status: "vigente" }) }),
+      { params: Promise.resolve({ path: ["templates", "escritura", "matrices", matrizId] }) },
+    );
+    expect(vigente.status).toBe(200);
+
     await app.approve(s, job.id);
     job = await waitFor(app, s, job.id, ["generada", "error_generacion"]);
     expect(job.error).toBeUndefined();
+    expect(job.outputs[0].matrix?.version).toBe(1);
     expect(job.outputs.map((o) => o.templateId)).toEqual(["escritura", "informe-final"]);
     expect(job.outputs[0].deliveredTo).toBe("Administradora de Mutuos Ejemplo S.A/Condominio Los Aromos Etapa 1/Operaciones individuales/Camila Rojas Muñoz/Compraventa CAMILA ANDREA ROJAS MUÑOZ.docx".replace("S.A/", "S.A./").replace("S.A./", "S.A./"));
 
