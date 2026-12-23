@@ -419,12 +419,16 @@ function FileTypeSelect({ job, fileId, name, value, types, onChange }: { job: Jo
   return (
     <span className="flex min-w-0 max-w-full items-center gap-1.5">
       <Select value={pendiente ?? value ?? ""} onValueChange={(v) => void elegir(v)} disabled={pendiente !== null}>
-        <SelectTrigger size="sm" aria-label={`Tipo de documento de ${name}`} className="h-7 max-w-full min-w-0 text-xs">
+        <SelectTrigger
+          size="sm"
+          aria-label={`Tipo de documento de ${name}`}
+          className="data-[size=sm]:h-auto min-h-11 sm:min-h-7 max-w-full min-w-0 whitespace-normal text-left text-xs *:data-[slot=select-value]:line-clamp-none"
+        >
           <SelectValue placeholder="Tipo sin identificar" />
         </SelectTrigger>
         <SelectContent position="popper">
           {types.map((t) => (
-            <SelectItem key={t.id} value={t.id}>
+            <SelectItem key={t.id} value={t.id} className="min-h-11 sm:min-h-0">
               {t.name}
             </SelectItem>
           ))}
@@ -451,11 +455,11 @@ function PedirFaltantes({ operacion, faltantes }: { operacion: string; faltantes
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="mt-4 w-full">
+        <Button variant="outline" size="sm" className="mt-4 h-11 w-full sm:h-7">
           <Mail data-icon="inline-start" aria-hidden /> Pedir los que faltan
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Correo para pedir los insumos que faltan</DialogTitle>
           <DialogDescription>La app no envía este correo: cópialo o ábrelo en tu programa de correo y envíalo tú.</DialogDescription>
@@ -471,10 +475,10 @@ function PedirFaltantes({ operacion, faltantes }: { operacion: string; faltantes
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => void copiar()}>
+          <Button variant="outline" className="h-11 sm:h-8" onClick={() => void copiar()}>
             <Copy data-icon="inline-start" aria-hidden /> Copiar el texto
           </Button>
-          <Button asChild variant="brand">
+          <Button asChild variant="brand" className="h-11 sm:h-8">
             <a href={correo.mailto}>
               <Mail data-icon="inline-start" aria-hidden /> Abrir en mi correo
             </a>

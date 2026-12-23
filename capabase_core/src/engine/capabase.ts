@@ -1274,7 +1274,14 @@ export class Capabase {
     const def = this.pack.documentTypes.find((t) => t.id === documentType);
     if (!def) throw new HttpError(400, "Ese tipo de documento no existe.");
     return this.patchJob(j, (x) => {
-      x.files = x.files.map((y) => (y.id === fileId ? { ...y, documentType: def.id, documentTypeManual: true } : y));
+      x.files = x.files.map((y) => {
+        if (y.id !== fileId) return y;
+        // El estado de lectura sigue al tipo nuevo: un archivo que se adjunta sin leer pasa a leído y al revés (los demás estados quedan).
+        let readStatus = y.readStatus;
+        if (def.extract === false && readStatus === "leido") readStatus = "no_se_lee";
+        else if (def.extract !== false && readStatus === "no_se_lee") readStatus = "leido";
+        return { ...y, documentType: def.id, documentTypeManual: true, readStatus };
+      });
     }, { by: s.user.email, action: "tipo de archivo corregido", detail: `${f.name}: ${def.name}` });
   }
 

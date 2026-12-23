@@ -1,42 +1,29 @@
-# Construcción · tarea 65 · bloque 3/9 (RF-63) · vuelta 1
+# Construcción · tarea 65 · bloque 3/9 (RF-63) · vuelta 2
 Estado: LISTA
 
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
-| capabase_core/src/readers/index.ts | M | `MOTIVO_CLAVE` y `MOTIVO_DANADO` exportados; `revisarApertura(data, nombre)` abre `.pdf` (unpdf: `PasswordException` → clave, otro error → dañado), `.docx`/`.xlsx` (firma `D0 CF 11 E0…` → clave; mammoth/exceljs que fallan → dañado); los demás formatos no se revisan (S2). `readPdf` devuelve `unreadablePages` (páginas con < 40 caracteres sin espacios), vacío si el PDF entero va a la lectura con visión (S4) |
-| capabase_core/src/types.ts | M | `StoredFile.documentTypeManual?` y `StoredFile.unreadablePages?` (opcionales: lo guardado abre igual, C9) |
-| capabase_core/src/engine/capabase.ts | M | `addFiles` rechaza con `revisarApertura` después del formato y el tope, sin guardar en fuentes ni en la carpeta de entrega; `setFileType` nuevo (cuenta activa → editor → trabajo (404 ajeno) → archivo 404 → 409 en proceso → 400 tipo inexistente → `patchJob` con «tipo de archivo corregido»); `readAll` guarda `unreadablePages` en la primera lectura; la clasificación de la IA no pisa un `documentTypeManual` (el clasificador local ya no pisaba un tipo puesto) |
-| capabase_core/src/api/handler.ts | M | `PATCH jobs/:id/files/:archivo` con `body()` (JSON chico, como `PATCH jobs/:id/fields`) |
-| capabase_core/src/api/rutas.ts | M | `emp("PATCH", "jobs/:id/files/:archivo")` (RO-118) |
-| capabase_core/src/client.ts | M | `api.setFileType(id, fileId, documentType)` |
-| capabase_core/docs/CONTRATO-UI.md | M | fila `PATCH jobs/:id/files/:fileId {documentType}` · `setFileType` · editor · `Job` |
-| capausuario_nicho_juridico/lib/insumos.ts | A | `CAMPO_INSUMOS_EXIGIDOS`, `leerInsumosExigidos`, `escribirInsumosExigidos`, `insumosExigidos`, `estadoInsumos` (reusa `docTypeOf` de `lib/documents.ts`), `correoInsumosFaltantes`, `textoPaginasSinLeer`, `pasarSolaALaRevision` |
-| capausuario_nicho_juridico/lib/pack.ts | M | último campo de `mutuarias`: `insumosExigidos` («Insumos exigidos», text, hint «Si no marcas ninguno, se exige la ODE.») |
-| capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx | M | no pasa sola a la revisión si `pasarSolaALaRevision` es falso; aviso «Hay páginas que no pudimos leer» con una línea por archivo; páginas sin leer bajo cada archivo; `FileTypeSelect` (Select con `aria-label` «Tipo de documento de {nombre}», deshabilitado y «Guardando…» en vuelo, vuelve al tipo anterior con error y `toast.error(errorMessage(e))`; el lector ve el texto); tarjeta «Insumos exigidos» con `api.listCatalog("mutuarias")`, `insumosExigidos`, `estadoInsumos`, resumen y grupos «Recibidos»/«Faltan», `ErrorState` «No pudimos cargar los insumos exigidos» con reintento; `PedirFaltantes` (diálogo, «Copiar el texto», «Abrir en mi correo» con `mailto`; sin llamadas a la API) |
-| capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx | M | `InsumosExigidosField`: una `Checkbox` por tipo de `pack.documentTypes`, el hint debajo, guarda `escribirInsumosExigidos`; deshabilitadas en solo lectura |
+| capabase_core/src/engine/capabase.ts | M | `setFileType`, dentro del mismo `patchJob`: con `def.extract === false` un archivo `leido` pasa a `no_se_lee`; con `def.extract !== false` uno `no_se_lee` pasa a `leido`; los demás estados (`pendiente`, `ilegible`, `no_soportado`) quedan igual (pendiente de rev-codigo) |
+| capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx | M | diálogo del correo con `max-h-[90svh] overflow-y-auto`; toques de 44 px a 375 px en el disparador del selector, en cada `SelectItem`, en «Pedir los que faltan» y en los dos botones del pie; el valor del selector baja de línea (`whitespace-normal text-left … line-clamp-none`) sin tocar la primitiva (pendientes de rev-ui) |
+
+Los demás archivos del bloque quedan como en la vuelta 1 (c569cb7).
 
 ## Criterios → test que lo cubre
-- C1–C10 → `capabase_core/test/insumos.test.ts` (10/10 en verde con `pnpm exec vitest run test/insumos.test.ts …` en `capabase_core`).
-- C11 → `aislamiento.test.ts` y `solo-lectura.test.ts` en verde (27 rutas; `rg` de la spec da una línea por patrón: 181 y 220).
-- C12 → `archivos-servidos.test.ts` e `integracion-acceso-venta.test.ts` en verde (64/64 junto con los anteriores).
-- C13–C19 → `capausuario_nicho_juridico/lib/insumos.test.ts` (7/7 en verde).
-- C20–C24 → los `rg` de la spec: al menos una línea por patrón en cada pantalla; «Insumos esperados» con 0 coincidencias; `api.*` de la pantalla de insumos = exactamente las 9 (las 7 de hoy + `api.listCatalog` + `api.setFileType`).
-- C25 → el diff de las dos pantallas no trae `w-[Npx]`, `min-w-[Npx]` ni colores fuera del tema (solo `warning`, `success`, `muted`, del tema).
-- C26 → `rg` da 1 línea (CONTRATO-UI.md:64).
-- C27 → `pnpm test` completo en verde: núcleo 1029, estructura 289, genérico 14, jurídico 74 (incluye `flujo-escritura` e `informe-final`).
-- `pnpm typecheck` sin errores; `pnpm --filter capausuario_nicho_juridico lint` 0 errores (2 avisos ya existentes en `segundo-comprador.test.ts`).
-- `base-vigente.mjs revisar` → «SIN PLANTILLAS», salida 0.
+- C1–C10 → `capabase_core/test/insumos.test.ts`; con los de C11 y C12: `pnpm exec vitest run test/insumos.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts test/archivos-servidos.test.ts test/integracion-acceso-venta.test.ts` → 64/64 en verde. C5 sigue igual: el archivo que se corrige está `pendiente` y su estado no cambia.
+- C13–C19 y C27 → `pnpm exec vitest run lib/insumos.test.ts tests/flujo-escritura.test.ts tests/informe-final.test.ts` en el jurídico → 10/10.
+- C20–C26 → los `rg` de la spec siguen como en la vuelta 1; C25: las líneas nuevas no traen anchos fijos ni colores fuera del tema.
+- `pnpm typecheck` sin errores · `pnpm lint` del jurídico 0 errores (2 avisos que ya existían) · `base-vigente.mjs revisar` → «SIN PLANTILLAS», salida 0.
 
-## Pendientes del aprobador (vuelta 2 o 3)
-- No aplica (vuelta 1).
+## Pendientes del aprobador
+1. **[rev-ui] diálogo sin alto máximo (page.tsx:458)** → `<DialogContent className="max-h-[90svh] overflow-y-auto">`, el patrón de mantenedores/page.tsx:208. `rg -n 'max-h-\[90svh\] overflow-y-auto'` → 1 línea (462), dentro de `PedirFaltantes`. Atiende también el media de rev-ux.
+2. **[rev-codigo] readStatus tras corregir el tipo (capabase.ts:1277)** → hecho como pide el pendiente. Se verificó con una prueba temporal (anexo `extract: false` + archivo `leido` → `no_se_lee`; `no_se_lee` → tipo que se lee → `leido`; `ilegible` queda) que pasó y se borró: un test nuevo en otro archivo saldría de §4 (CE1) y `insumos.test.ts` está bajo candado. `pnpm --filter @capabase/core test insumos` → 10/10.
+3. **[rev-ui] toques bajo 44 px (page.tsx:422)** → `rg -n 'h-11'` da el disparador (425, `min-h-11 sm:min-h-7`), el `SelectItem` (431, `min-h-11 sm:min-h-0`), «Pedir los que faltan» (458, `h-11 sm:h-7`) y los dos del pie (478 y 481, `h-11 sm:h-8`). El `h-7` suelto se quitó.
+4. **[rev-ui] valor del selector cortado (page.tsx:422)** → en el `SelectTrigger`: `whitespace-normal text-left *:data-[slot=select-value]:line-clamp-none` (línea 425); la primitiva no se tocó.
 
 ## Desvíos
-- Ninguno de alcance. Decisiones dentro de lo que la spec deja abierto:
-  - «Copiar el texto» copia `Asunto: …` más el cuerpo, para que el asunto no se pierda al pegar.
-  - El aviso de páginas sin leer se muestra mientras algún archivo tenga `unreadablePages` (no solo justo al terminar la lectura), así sigue visible si la persona vuelve a la pantalla.
-  - Sin mutuarias cargadas aún, la tarjeta muestra `LoadingState` «Cargando los insumos exigidos…».
-- Aviso del director: `node scripts/fabrica/alcance.mjs verificar 65` marca CE1 por `.gitleaksignore`, que viene del commit 871792e (excepción de gitleaks de la spec RF-59), no de este bloque.
+- Pendientes 3 y 4 en el disparador: en vez del literal `data-[size=sm]:h-11 sm:data-[size=sm]:h-7` + `h-auto`, va `data-[size=sm]:h-auto min-h-11 sm:min-h-7`. Causa: el `data-[size=sm]:h-11` le gana a `h-auto` y deja el alto fijo, y entonces el valor en dos líneas no cabe (justo lo que pide el pendiente 4). Con `min-h` el alto mínimo es el mismo (44 px en el teléfono, 28 px desde `sm`) y crece cuando el valor baja de línea. `tailwind-merge` cambia el `data-[size=sm]:h-7` de la primitiva por `h-auto`. La verificación del aprobador (`rg 'h-11'` en el disparador) se cumple.
+- Aviso que viene de la vuelta 1: `alcance.mjs verificar 65` marca CE1 por `.gitleaksignore` (commit 871792e, de la fase specs), no por este bloque.
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
-- Ninguno.
+- Ninguno. Nota para el aprobador (FA-128): el cambio de `readStatus` en `setFileType` no tiene un caso propio en `capabase_core/test/` porque §4 no trae otro archivo de test y `insumos.test.ts` está bajo candado. Si hace falta, que el probador agregue un caso a `insumos.test.ts` en una vuelta siguiente.
