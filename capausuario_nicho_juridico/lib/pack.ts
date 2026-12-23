@@ -657,6 +657,8 @@ export const pack: Pack = {
       // queda solo para la operación de muestra
       matrixBy: { catalog: "mutuarias", optionalCatalog: "proyectos" },
       derivedTags: ESCRITURA_DERIVED_TAGS,
+      // RF-66: se crea soltando la ODE; el nombre de la operación es el del comprador y el lote agrupa por su RUT
+      intake: { titleField: "comprador.nombre", groupField: "comprador.rut" },
       docxPath: path.join(process.cwd(), "plantillas", "escritura-compraventa-mutuo.docx"),
       prepare: prepareEscritura,
       fileName: (d) => `Compraventa ${fileNameComprador(d)}`,

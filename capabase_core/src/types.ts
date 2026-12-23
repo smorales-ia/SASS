@@ -193,6 +193,12 @@ export interface OutputTemplate {
    * derivada da por presente su campo de origen y nunca sobra
    */
   derivedTags?: Record<string, string[]>;
+  /**
+   * Crear el trabajo desde un documento (RF-66): `titleField` es la clave del campo que da el nombre del trabajo y
+   * `groupField`, la del campo de tipo `rut` que agrupa varios documentos en un mismo trabajo. Sin esto,
+   * `POST templates/:id/intake` responde 400
+   */
+  intake?: { titleField: string; groupField: string };
 
   // — Plantilla fija —
   /** Ruta absoluta a un .docx con etiquetas {campo} (docxtemplater) */
@@ -420,10 +426,27 @@ export interface PackInfo {
       | "companions"
       | "hidden"
       | "matrixBy"
+      | "intake"
     >
   >;
   compare: CompareConfig[];
   ai: { provider: string; configured: boolean };
+}
+
+/** Motivo por el que un documento no se pudo asociar a un grupo (RF-66) */
+export type IntakeUnmatched = "unreadable" | "missing" | "ambiguous";
+
+/**
+ * Propuesta para crear un trabajo desde un documento (RF-66, `POST templates/:id/intake`). Se arma solo con el lector
+ * local y no escribe nada: `group` es el RUT del campo `groupField` (`null` con su motivo en `unmatched`), `title` el
+ * valor de `titleField` y `selections` el único ítem de cada mantenedor de `requires` que el texto nombra
+ */
+export interface IntakeProposal {
+  fileName: string;
+  group: string | null;
+  title: string | null;
+  selections: Record<string, string>;
+  unmatched?: IntakeUnmatched;
 }
 
 // ───────────────────────── Trabajos ─────────────────────────

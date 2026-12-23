@@ -101,6 +101,8 @@ export const RUTAS: Ruta[] = [
   emp("GET", "templates/:id/matrices"),
   emp("POST", "templates/:id/matrices"),
   emp("PATCH", "templates/:id/matrices/:matriz"),
+  // proponer un trabajo desde un documento (RF-66): editor con la cuenta activa; lee con el lector local y no escribe nada
+  emp("POST", "templates/:id/intake"),
   emp("GET", "folder"),
   emp("GET", "catalogs/:catalogo"),
   emp("POST", "catalogs/:catalogo"),

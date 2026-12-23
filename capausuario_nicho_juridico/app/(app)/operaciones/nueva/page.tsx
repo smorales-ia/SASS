@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, type CatalogItem, type PackInfo } from "@capabase/core/client";
-import { ArrowLeft, ArrowRight, BookOpenCheck, Check, FileCheck2, FolderTree, Loader2, Scale, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpenCheck, Check, FileCheck2, FileUp, FolderTree, Layers, Loader2, Scale, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { useSession } from "@/components/session-provider";
 import { errorMessage } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
 import { rowChoices } from "@/lib/catalog-fields";
+import { aplicarPropuesta, pendientesPropuesta, textoPendientesPropuesta } from "@/lib/lote";
 import { cn } from "@/lib/utils";
 
 type Template = PackInfo["templates"][number];
@@ -65,6 +66,34 @@ export default function NuevaOperacionPage() {
   };
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // RF-66: la ODE leída con el lector local propone el comprador, la mutuaria y el proyecto; se sube al crear
+  const [ode, setOde] = useState<File | null>(null);
+  const [readingOde, setReadingOde] = useState(false);
+  const [odeError, setOdeError] = useState<string | null>(null);
+  const [odePending, setOdePending] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  async function readOde(file: File) {
+    if (!template?.intake || readingOde) return;
+    setReadingOde(true);
+    setOdeError(null);
+    setOdePending(null);
+    try {
+      const propuesta = await api.proposeFromFile(template.id, file);
+      const loaded = catalogs.data ?? {};
+      const applied = aplicarPropuesta(propuesta, requires, loaded);
+      if (applied.name) setName(applied.name);
+      setSelections((s) => ({ ...s, ...applied.selections }));
+      // un ítem propuesto limpia la fila elegida del anterior (RF-61)
+      setRows((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !Object.keys(applied.selections).some((c) => k.startsWith(`${c}.`)))));
+      setOdePending(textoPendientesPropuesta(pendientesPropuesta(propuesta, requires, loaded)));
+      setOde(file);
+    } catch (err) {
+      setOdeError(errorMessage(err));
+    } finally {
+      setReadingOde(false);
+    }
+  }
 
   const missing = requires.filter((r) => catalogs.data && !catalogs.data[r.catalog]?.length);
   const titleOf = (catalogId: string, item: CatalogItem) => {
@@ -90,7 +119,17 @@ export default function NuevaOperacionPage() {
         if (choices && rows[choices.key] && choices.options.includes(rows[choices.key])) selectionRows[choices.key] = rows[choices.key];
       }
       const job = await api.createJob({ templateId: template.id, name: name.trim(), selections: picked, ...(Object.keys(selectionRows).length ? { selectionRows } : {}) });
-      toast.success("Operación creada. Ahora entrega los insumos.");
+      // la ODE leída se sube a la operación nueva; si no se sube, la operación queda creada y se avisa (S9)
+      let odeUploaded = true;
+      if (ode && template.intake) {
+        try {
+          odeUploaded = !(await api.uploadFiles(job.id, [ode])).rejected.length;
+        } catch {
+          odeUploaded = false;
+        }
+      }
+      if (odeUploaded) toast.success("Operación creada. Ahora entrega los insumos.");
+      else toast.error("La operación se creó, pero la ODE no se subió. Súbela en Insumos.");
       router.push(`/operaciones/${job.id}/insumos`);
     } catch (err) {
       setError(errorMessage(err, "No se pudo crear la operación. Inténtalo de nuevo."));
@@ -148,6 +187,66 @@ export default function NuevaOperacionPage() {
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">Todo esto se puede corregir más adelante en la revisión de datos.</p>
                   </div>
+                  {template?.intake ? (
+                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-primary">Crear desde la ODE</h3>
+                        <Button asChild variant="link" className="h-auto p-0">
+                          <Link href="/operaciones/lote">
+                            <Layers data-icon="inline-start" aria-hidden /> Crear varias en lote
+                          </Link>
+                        </Button>
+                      </div>
+                      <label
+                        htmlFor="ode-file"
+                        aria-disabled={readingOde}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (!readingOde) setDragging(true);
+                        }}
+                        onDragLeave={() => setDragging(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setDragging(false);
+                          const f = e.dataTransfer.files[0];
+                          if (f) void readOde(f);
+                        }}
+                        className={cn(
+                          "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                          dragging ? "border-brand bg-muted" : "border-primary/25 bg-card hover:border-primary/40",
+                          readingOde && "cursor-wait opacity-70",
+                        )}
+                      >
+                        {readingOde ? <Loader2 className="size-6 animate-spin text-brand" aria-hidden /> : <FileUp className="size-6 text-primary" aria-hidden />}
+                        <span className="text-sm font-semibold text-primary" role={readingOde ? "status" : undefined}>
+                          {readingOde ? "Leyendo la ODE…" : "Suelta aquí la ODE o elígela"}
+                        </span>
+                        {ode && !readingOde ? <span className="max-w-full truncate text-xs text-muted-foreground">{ode.name}</span> : null}
+                        <input
+                          id="ode-file"
+                          type="file"
+                          aria-label="Suelta aquí la ODE o elígela"
+                          className="sr-only"
+                          disabled={readingOde}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void readOde(f);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {odePending ? (
+                        <Alert>
+                          <AlertDescription>{odePending}</AlertDescription>
+                        </Alert>
+                      ) : null}
+                      {odeError ? (
+                        <Alert variant="destructive">
+                          <AlertDescription>{odeError}</AlertDescription>
+                        </Alert>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="flex flex-col gap-2">
                     <Label htmlFor="op-name">Nombre del comprador</Label>
                     <Input id="op-name" required autoFocus placeholder="Nombre y apellidos, como se usa en la carpeta" value={name} onChange={(e) => setName(e.target.value)} aria-describedby="op-name-hint" className="h-10" />
@@ -260,7 +359,7 @@ export default function NuevaOperacionPage() {
               <ArrowLeft data-icon="inline-start" aria-hidden /> Salir
             </Link>
           </Button>
-          <Button type="submit" form="nueva-operacion" variant="brand" className="h-11 min-w-40" disabled={!ready || creating || !!missing.length}>
+          <Button type="submit" form="nueva-operacion" variant="brand" className="h-11 min-w-40" disabled={!ready || creating || readingOde || !!missing.length}>
             {creating ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden /> Creando la operación…

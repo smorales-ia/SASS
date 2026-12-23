@@ -551,6 +551,15 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       await app.exigirAdminDeMatrices(s);
       return json(await app.setMatrixStatus(s, p.id, p.matriz, (await body<{ status?: unknown }>(req)).status));
     },
+    // Proponer un trabajo desde un documento (RF-66): cuenta activa, rol editor y plantilla con `intake` antes de leer el
+    // archivo (RO-110 · RO-118); un archivo por petición, sin escribir nada
+    "POST templates/:id/intake": async ({ req, s, p }) => {
+      await app.intakeTemplate(s, p.id);
+      const form = await formularioConTope(req, app.maxFileBytes);
+      const f = form.get("file");
+      if (!f || typeof f === "string") throw new HttpError(400, "No llegó ningún archivo");
+      return json(await app.proposeFromFile(s, p.id, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }));
+    },
     "GET folder": async ({ url, s }) => json(await app.browseFolder(s, url.searchParams.get("path") ?? "")),
     "GET catalogs/:catalogo": async ({ s, p }) => json(await app.listCatalog(s, p.catalogo)),
     "POST catalogs/:catalogo": async ({ req, s, p }) => json(await app.createCatalogItem(s, p.catalogo, await body(req)), 201),

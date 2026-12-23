@@ -24,6 +24,7 @@ import type {
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
+  IntakeProposal,
   Invitacion,
   InvitacionOperador,
   PasoSegundoFactor,
@@ -285,6 +286,12 @@ export const api = {
   },
   setMatrixStatus: (templateId: string, matrixId: string, status: "vigente" | "retirada") =>
     request<Matrix>(`/templates/${templateId}/matrices/${matrixId}`, { method: "PATCH", body: jsonBody({ status }) }),
+  /** Propone un trabajo desde un documento (RF-66), en plantillas con `intake`: lee el archivo sin guardarlo ni crear nada */
+  proposeFromFile: (templateId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<IntakeProposal>(`/templates/${templateId}/intake`, { method: "POST", body: fd });
+  },
 
   // mantenedores
   listCatalog: (catalogId: string) => request<CatalogItem[]>(`/catalogs/${catalogId}`),

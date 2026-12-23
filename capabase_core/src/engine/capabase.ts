@@ -22,6 +22,7 @@ import type {
   FieldState,
   FieldValue,
   GeneratedOutput,
+  IntakeProposal,
   Invitacion,
   Job,
   JobParams,
@@ -105,6 +106,7 @@ import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-c
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
 import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
+import { buildIntakeProposal } from "../ingreso/propuesta";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -438,6 +440,7 @@ export class Capabase {
         companions: t.companions,
         hidden: t.hidden,
         ...(t.matrixBy ? { matrixBy: t.matrixBy } : {}),
+        ...(t.intake ? { intake: t.intake } : {}),
       })),
       compare: p.compare ?? [],
       ai: { provider: this.gateway.provider, configured: this.gateway.configured },
@@ -1124,6 +1127,45 @@ export class Capabase {
       mutate(j);
       if (audit) j.audit.push({ at: nowIso(), ...audit });
       j.updatedAt = nowIso();
+    });
+  }
+
+  // ───────────────────────── trabajos: proponer desde un documento (RF-66) ─────────────────────────
+  /**
+   * Cuenta activa, rol editor y plantilla que admite crear desde un documento (`intake`), antes de leer el archivo
+   * (RO-110 · RO-118). Devuelve la plantilla
+   */
+  async intakeTemplate(s: Session, templateId: string): Promise<OutputTemplate & { intake: NonNullable<OutputTemplate["intake"]> }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const t = this.template(templateId);
+    if (!t.intake) throw new HttpError(400, "Esta plantilla no admite crear desde un documento.");
+    return t as OutputTemplate & { intake: NonNullable<OutputTemplate["intake"]> };
+  }
+
+  /**
+   * `POST templates/:id/intake`: propone el nombre, el grupo (RUT) y los ítems de los mantenedores de un trabajo nuevo
+   * desde un documento. Lee solo con el lector local, nunca con la IA aunque esté configurada (Respuesta RF-66 · P1), y
+   * no escribe nada: ni base, ni almacenamiento, ni bitácora. Solo usa los ítems de la empresa de la sesión
+   */
+  async proposeFromFile(s: Session, templateId: string, file: { name: string; data: Buffer }): Promise<IntakeProposal> {
+    const t = await this.intakeTemplate(s, templateId);
+    const fileName = safeFileName(file.name);
+    if (!isSupported(fileName)) throw new HttpError(400, "Este formato no está soportado. Usa PDF, Word, Excel, imágenes o texto.");
+    if (file.data.length > this.maxFileBytes) throw new HttpError(413, textoTope(this.maxFileBytes));
+    const r = await readDocument(file.data, fileName);
+    const fieldDef = (key: string) => this.pack.fields.find((f) => f.key === key);
+    const catalogs = [];
+    for (const req of t.requires ?? []) {
+      const def = this.pack.catalogs?.find((c) => c.id === req.catalog);
+      if (def) catalogs.push({ def, items: await this.catalogItems(s.org.id).find({ catalogId: def.id }) });
+    }
+    return buildIntakeProposal({
+      fileName,
+      read: { text: r.text, tables: r.tables, error: r.error },
+      titleField: fieldDef(t.intake.titleField),
+      groupField: fieldDef(t.intake.groupField),
+      catalogs,
     });
   }
 
