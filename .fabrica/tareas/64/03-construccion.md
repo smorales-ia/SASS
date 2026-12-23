@@ -1,5 +1,28 @@
-# Construcción · tarea 64 · bloque 6/7 «errores y respaldo» (RF-48, RF-49) · vuelta 1
+# Construcción · tarea 64 · bloque 6/7 «errores y respaldo» (RF-48, RF-49) · vuelta 2
 Estado: LISTA
+
+## Vuelta 2 · archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| capabase_core/src/api/rutas.ts | M | solo el comentario de la línea 65 (RF-51, bloque 3): «códigos de respaldo nuevos» → «códigos de recuperación nuevos», para que el texto no contenga «respald» (RF-49 · C5). Ninguna ruta cambia |
+
+## Vuelta 2 · pendientes del aprobador (06-aprobacion.json, vuelta 1)
+- [probador-rojo] `respaldo.test.ts` C5 con sesión inactiva → lo atendió el probador-rojo (commit f12ba3b: sesión y trabajo después de `correr`). Quedaba rojo por `rutas.ts` con «respald» (pendiente para el constructor en `02-pruebas.md` §Vuelta 2) → comentario reescrito. C5 verde.
+- [probador-rojo] `integracion-cuentas.test.ts:428/:436` conteos fijos → lo atendió el probador-rojo (pisos con `toBeGreaterThanOrEqual`). `grep -nE 'toHaveLength\((22|16)\)' capabase_core/test/integracion-cuentas.test.ts` sin salida; INT-1 · C7 verde.
+
+## Vuelta 2 · verificación
+- `capabase_core`: los 13 archivos de la etapa 2 (incluye `integracion-cuentas.test.ts`) → 145/145.
+- `pnpm --filter @capabase/core test` → 81 archivos · 976/976 (RF-48 · C23 en el núcleo).
+- `pnpm typecheck` → salida 0 en los 4 paquetes.
+- `node scripts/fabrica/base-vigente.mjs revisar --spec …/01-spec.md` → «SIN PLANTILLAS», salida 0.
+
+## Vuelta 2 · desvíos
+- `capabase_core/src/api/rutas.ts` no está en §4 de `01-spec-RF-49.md`, pero C5 exige su texto sin «respald» y la rama ya lo cambia desde el bloque 3 (está en el diff de la tanda). Cambio de una palabra en un comentario. Para el director: sumarlo a §4 de RF-49 junto con `integracion-cuentas.test.ts`. `src/api/**` es riesgo alto (skill `reglas-proyecto`); aquí no cambia comportamiento.
+
+## Vuelta 2 · tests que creo mal
+- Ninguno.
+
+---
 
 ## Vuelta 1 · archivos
 | Ruta | A/M/D | Qué y por qué |

@@ -62,7 +62,7 @@ export const RUTAS: Ruta[] = [
   emp("GET", "auth/sessions"),
   emp("DELETE", "auth/sessions/:id"),
   emp("POST", "auth/sessions/close-others"),
-  // segundo factor propio (RF-51): activar, desactivar y códigos de respaldo nuevos
+  // segundo factor propio (RF-51): activar, desactivar y códigos de recuperación nuevos
   emp("POST", "auth/totp/setup"),
   emp("POST", "auth/totp/enable"),
   emp("POST", "auth/totp/disable"),
