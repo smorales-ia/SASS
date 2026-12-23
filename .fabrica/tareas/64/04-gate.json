@@ -1,15 +1,15 @@
 {
-  "ok": false,
-  "sha": "a597c9c48b0d17c0802ad9415cffc967b963a6f6",
+  "ok": true,
+  "sha": "85ee321fad0e579a92286e570ebf1499ef811322",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, 5 proyectos del workspace (package.json del nicho jurídico y lockfile cambiaron)." },
-    { "nombre": "typecheck", "ok": true, "resumen": "exit 0: tsc --noEmit en los paquetes del workspace sin errores." },
-    { "nombre": "lint", "ok": true, "resumen": "exit 0: eslint sin errores." },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: corrió porque cambiaron capausuario_nicho_juridico/package.json y pnpm-lock.yaml frente a dev; +43 paquetes, sin error." },
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0: tsc --noEmit en 4 de 5 proyectos del workspace sin errores." },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0: eslint sin errores en capausuario_nicho_generico y capausuario_nicho_juridico." },
     { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 976/976 (81 archivos); capa_estructura_sass 276/276 (51); nicho genérico 14/14 (6); nicho jurídico 29/29 (13)." },
-    { "nombre": "test:hooks", "ok": false, "resumen": "1018/1049, 4 fallan (proyecto-minimo.check.mjs: C1, FB-02 C8 x2, INT-1 C2) porque probar reporta «falla: scripts/fabrica/adjuntos.check.mjs». Ese check pasa solo: 35/35." },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores (ERRORES 0). Solo avisos de tamaño en .claude/agents/*.md (no cuentan)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1049 pruebas: 1022 ok, 0 fallas, 27 omitidas (node --test, 425 s). La falla de la corrida previa (adjuntos.check.mjs) no se repitió." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0 · AVISOS 195 (tamaño de .claude/agents y .claude/hooks/CLAUDE.md; no cuentan)." },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos; docs/brain/spec-mapa.md al día." },
-    { "nombre": "build", "ok": true, "resumen": "exit 0: build de los nichos con Next 15.5, sin errores." }
+    { "nombre": "build", "ok": true, "resumen": "exit 0: pnpm -r build de los nichos con Next 15.5, sin errores; rutas de ambos nichos generadas." }
   ],
-  "fecha": "2026-12-23T01:28:00Z"
+  "fecha": "2026-12-23T02:40:00Z"
 }
