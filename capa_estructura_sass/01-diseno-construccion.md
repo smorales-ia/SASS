@@ -187,8 +187,8 @@ Base común: **tokens de un solo uso** (`auth/tokens.ts`).
 | **Aceptar invitación** | Muestra empresa, quién invita y rol; pide nombre y contraseña; crea el usuario ya verificado y abre su sesión | — |
 | **Restablecer el acceso de un miembro** (admin) | Reemplaza la «contraseña temporal» actual: envía al miembro un enlace de restablecimiento | — |
 
-Fuera de la v1: segundo factor para usuarios de las empresas, inicio de sesión con Microsoft o Google, una persona en
-varias empresas (§17).
+Fuera de la v1: inicio de sesión con Microsoft, una persona en varias empresas (§17). El segundo factor para usuarios
+de las empresas y el ingreso con Google entraron con la Spec v0.3.0 (RF-50, RF-51, ADR-050).
 
 ---
 
@@ -634,8 +634,7 @@ aislamiento, sesiones y consola (lo coordina el responsable; está en el plan, d
 
 | Tema | Cuándo |
 |---|---|
-| Segundo factor para usuarios de las empresas | Cuando un cliente lo pida o en la primera revisión de seguridad |
-| Inicio de sesión con Microsoft o Google de la empresa | Si un cliente grande lo exige (entonces se evalúa Better Auth solo para esto) |
+| Inicio de sesión con Microsoft de la empresa | Si un cliente grande lo exige (entonces se evalúa Better Auth solo para esto; Google ya entró: RF-50) |
 | Una persona en varias empresas (contador, consultor) | Cuando aparezca el caso: cambia el modelo `users.orgId` por membresías |
 | Emisor de factura electrónica automático | Cuando el responsable contrate un emisor (tarea aparte con `EmisorDte`) |
 | Mercado Pago u otro proveedor | Nueva implementación de `ProveedorCobro`, sin tocar el resto |

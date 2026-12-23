@@ -30,3 +30,8 @@ sigue con su propia base: un correo pertenece a una sola empresa por SaaS y la c
 una persona en varias empresas, el segundo factor para usuarios, el inicio de sesión con Microsoft o Google y la factura
 electrónica automática quedan fuera de la v1 (diseño §17). Antes del primer cliente con datos reales, revisión externa
 de seguridad.
+
+**Actualización (22-dic-2026, tarea #63 · RF-28).** Las tareas programadas siguen con su endpoint idempotente
+(`POST plataforma/tareas`) y además cada proceso las revisa solo cada hora, con el mismo candado `tareas_corridas` (dos
+réplicas no repiten) y sin depender de un servicio externo como n8n (`capabase_core/src/engine/capabase.ts:251`). Las
+diarias corren al arrancar y se saltan hasta que cambie el día de Santiago; `GET health` no espera esas tareas.

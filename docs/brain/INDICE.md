@@ -11,6 +11,7 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Reglas de comandos (RO) | [reglas/comandos.md](reglas/comandos.md) |
 | Reglas de la capa de servidor: sesión y rol por ruta, tope de cuerpo, contrato de los almacenes (RO) | [reglas/capa-servidor.md](reglas/capa-servidor.md) |
 | Reglas de pruebas: un agregado no rompe pruebas viejas (RO) | [reglas/tests.md](reglas/tests.md) |
+| Reglas de interfaz de este proyecto (Regla D de feedback al guardar, mensajes, stack y versiones prohibidas, móvil): viven en las skills de proyecto y se leen como cualquier tema | [reglas-proyecto](../../.claude/skills/reglas-proyecto/SKILL.md) · [stack-app](../../.claude/skills/stack-app/SKILL.md) |
 | Reglas de la fábrica (FA: comandos, grep, guardia, carriles; no se editan aquí) | [.fabrica/brain/reglas.md](../../.fabrica/brain/reglas.md) |
 | Bitácora de aprendizajes (historia, no fuente de datos actuales) | [aprendizajes.md](../aprendizajes.md) |
 | Especificación (capítulos por interfaz) | [Especificación](../_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md) · mapa: [spec-mapa.md](spec-mapa.md) |

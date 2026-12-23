@@ -12,7 +12,8 @@ Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta s
   (`src/types.ts`). Sin interfaz. Pruebas: `pnpm --filter @capabase/core test`.
 - `capausuario_nicho_generico/` (puerto 3001) y `capausuario_nicho_juridico/` (puerto 3002) — Next.js 15; su dominio
   vive en `lib/pack.ts`; la API completa se monta en `app/api/[...path]/route.ts` (no se edita).
-- Un cambio que sirve a más de un nicho va al núcleo, nunca copiado en una app.
+- Un cambio que sirve a más de un nicho va al núcleo, nunca copiado en una app. Un texto, plazo o constante que el
+  núcleo ya define se importa del SDK en la pantalla, y una pieza de una pantalla hermana se exporta: nunca se reescribe.
 
 ## Reglas que todo agente cumple
 - Plantilla fija = la IA solo lee; nunca se agrega redacción con IA a una plantilla `fixed` (ADR-009).
@@ -30,6 +31,8 @@ Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta s
   (`SyntaxError`, código interno, mensaje crudo de un proveedor) llega a la pantalla: se usa `mensajeDeError` de
   `capa_estructura_sass/src/comun/use-accion.ts`.
 - El resumen de una lista no se deriva de una lista vacía por error («Estás al día.» junto a un error de carga).
+- Un texto público o legal (portada, privacidad, términos) solo promete lo que el código hace hoy: cada borrado,
+  plazo o tercero que nombra se contrasta con el código que lo cumple antes de dejarlo.
 
 ## Regla D · feedback de progreso en mutaciones
 - Mientras la acción está en vuelo, el botón queda deshabilitado con su texto en gerundio y «…» (U+2026), p. ej.
