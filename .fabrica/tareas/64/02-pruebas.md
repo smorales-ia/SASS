@@ -92,3 +92,21 @@ Vuelta 0. Ninguna spec pide `*.check.mjs`. Las pruebas del núcleo van en `capab
 - `capa_estructura_sass/src/rutas/error-global.test.tsx` (nuevo)
 - `capa_estructura_sass/src/plataforma/consola.test.tsx`
 - `capausuario_nicho_juridico/errores.test.ts` (nuevo)
+- `capabase_core/test/integracion-cuentas.test.ts` (vuelta 2)
+
+## Vuelta 2 · pendientes [probador-rojo] de la aprobación de la vuelta 1
+
+### Pendiente para el constructor (no es un test)
+`capabase_core/src/api/rutas.ts:65` — RF-49 · C5 pide que el texto de `rutas.ts` no contenga «respald», y el comentario
+de RF-51 (bloque 3) dice «códigos de respaldo nuevos». Reescribir solo ese comentario (p. ej. «códigos de recuperación
+nuevos»). Antes lo tapaba el 401: la prueba se detenía antes de llegar a esa aserción.
+
+| Cn | Archivo · caso | Cambio | Estado |
+|---|---|---|---|
+| RF-49 · C5 | `capabase_core/test/respaldo.test.ts` · C5 | la sesión y el trabajo se crean después de correr | rojo: `expected '…' not to contain 'respald'` (línea 226); las aserciones anteriores (400, `files` vacío) pasan |
+| INT-1 · C7 | `capabase_core/test/integracion-cuentas.test.ts` | `toHaveLength(22)` y `(16)` pasan a piso (`toBeGreaterThanOrEqual`): un evento nuevo no rompe (RO-99) y quitar uno sí | verde |
+
+- En `capabase_core`: `pnpm exec vitest run test/respaldo.test.ts test/integracion-cuentas.test.ts` → **1 fallido, 23 pasados** (24).
+- `pnpm typecheck` (raíz): sin errores en los 4 paquetes.
+- `grep -nE 'toHaveLength\((22|16)\)' capabase_core/test/integracion-cuentas.test.ts` → sin salida.
+- Para el director: sumar `capabase_core/test/integracion-cuentas.test.ts` a §4 de `01-spec-RF-49.md`.

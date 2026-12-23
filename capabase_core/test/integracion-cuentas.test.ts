@@ -425,7 +425,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     const m = await mundo();
     const o = await base(m);
     const clavesCat = Object.keys(catalogoAvisos).sort();
-    expect(clavesCat).toHaveLength(22); // #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor
+    expect(clavesCat.length).toBeGreaterThanOrEqual(22); // piso, no total: un evento nuevo no rompe esta prueba (RO-99)
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(clavesCat);
     for (const e of clavesCat) {
       expect(catalogoAvisos[e as keyof typeof catalogoAvisos].asunto).toBe(TEXTOS_AVISOS[e as keyof typeof TEXTOS_AVISOS].asunto);
@@ -433,7 +433,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     }
     const apagables = clavesCat.filter((e) => catalogoAvisos[e as keyof typeof catalogoAvisos].apagable).sort();
     expect(apagables).toEqual(["bienvenida", "bienvenida_recordatorio", "cuota_100", "cuota_80", "prueba_por_terminar", "trabajo_listo"]);
-    expect(clavesCat.filter((e) => !catalogoAvisos[e as keyof typeof catalogoAvisos].apagable)).toHaveLength(16);
+    expect(clavesCat.filter((e) => !catalogoAvisos[e as keyof typeof catalogoAvisos].apagable).length).toBeGreaterThanOrEqual(16);
     expect(catalogoAvisos.operador_pago_manual.apagable).toBe(false);
 
     const res = await llamar(m.h, "GET", "notifications/preferences", { cookie: o.A1 });

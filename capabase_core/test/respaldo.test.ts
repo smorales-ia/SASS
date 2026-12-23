@@ -209,10 +209,11 @@ describe("#64 RF-49 · la tarea", () => {
 
   it("C5 · ninguna ruta de empresa entrega un respaldo", async () => {
     const m = await crear();
-    const A = await registrar(m);
-    await crearTrabajo(m, A.oid);
     await correr(m, "2026-12-11T15:00:00.000Z");
     expect(await m.storage.exists(`respaldos/${ARCHIVO}`)).toBe(true);
+    // La sesión se abre después de correr: 10 días sin uso la cerrarían por inactividad (RF-52)
+    const A = await registrar(m);
+    await crearTrabajo(m, A.oid);
 
     const a = await llamar(m, "GET", "folder?path=../../../respaldos", { cookie: A.cookie });
     const b = await llamar(m, "POST", "jobs/j_prueba/folder/import", { cookie: A.cookie, body: { paths: [`../../../respaldos/${ARCHIVO}`] } });
