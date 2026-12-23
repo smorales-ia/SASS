@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T23:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-23 §3, §4, S6, S7 · RF-21 §3 y C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-codigo.json", "seccion": "hallazgo media suscripciones.ts:190", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado :160-210", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "cobros :184-198", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "seccion": "C13 control pago manual :381-387", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La regla «el plan nuevo no hereda la cancelación de la pasarela» se escribió solo para el pago por intento; el plan manual contratado por el mismo camino nuevo la hereda y la tarea cobros lo suspende",
+      "sintoma": "rev-codigo media en suscripciones.ts:190: tras contratar el plan sin precio desde pago_pendiente con la pagada cancelada y registrar el pago manual, la cuenta queda activa con cancelarAlFinal y canceladaEnPasarela; cobros la cierra suspendida (cancelacion) al nuevo periodoFin",
+      "causa_raiz": "Dos specs del mismo bloque abren el mismo camino (RF-23 deja contratar en pago_pendiente, RF-21 fija qué se anula con plan manual) y S6 de RF-23 enumera solo la rama del intento de pagoConfirmado; ninguna spec recorre el pago del plan manual hasta la tarea cobros",
+      "solucion": "otra_vuelta: el constructor extiende S6 a la rama sin `pagado` (suelta la suscripción vieja de la pasarela) y el probador-rojo agrega el caso que recorre contratar → pago manual → cobros",
+      "prevencion": "Cuando una spec agrega una transición de estado que limpia una marca (cancelarAlFinal, suscripcionExternaCancelada), enumera cada rama del evento que la lee (pago por intento, renovación, pago manual) y dice qué hace en cada una, con un criterio que llegue hasta la tarea diaria",
+      "firma": "spec/marca-limpia-en-cada-rama-del-evento",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 190 },
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 196 },
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 621 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Una media de UX sobre un componente que la spec excluye en su NO se descarta con razón, aunque el revisor ofrezca un arreglo parcial dentro de §4 que necesitaría un test bajo candado",
+      "sintoma": "rev-ux media en plan-actual.tsx:101 (Reanudar visible con volverAContratar); sugiere quitar onReanudar desde configuracion-plan.tsx",
+      "causa_raiz": "RF-23 §3 NO deja fuera componentes y textos de capa_estructura_sass/src/componentes/; el arreglo parcial cambia una conducta sin criterio y su prueba iría en configuracion-plan.test.tsx, bajo candado",
+      "solucion": "Descartada con razón (fuera de alcance; el 409 VOLVER ya dice qué hacer junto al botón) y anotada como deuda",
+      "firma": "factory/descarte-media-fuera-de-alcance",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 407 },
+        { "ruta": ".fabrica/tareas/65/05-rev-ux.json", "linea": 6 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill reglas-proyecto gana sobre spec-factory: las pruebas del núcleo del bloque están en capabase_core/test/, no co-ubicadas (ya reportado por la spec)",
+      "firma": "tests/pruebas-nucleo-en-test",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 423 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --name-only origin/dev...HEAD -- capabase_core/src | grep -c '\\.test\\.' → 0",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
