@@ -1,0 +1,142 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T15:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas (captura nueva aunque el informe no cambie) · §Escala de severidad · el diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base/, muestras/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-59 §3, §4, §6 («Cotejo con datos inactivos», nivel alto por plantillas/**) · RF-60 §4 y §6 (riesgo de seguridad: ninguno nuevo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "vuelta 2 sin código: solo el `const` del probador-rojo en 5e4b9c6", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha 142a583 · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendiente único de la vuelta 1 ([probador-rojo] let→const)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "lista «Candado» (4 archivos de test)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/1/05-rev-seguridad.json", "seccion": "hallazgos del bloque 1 que siguen en el acumulado (.gitleaksignore)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "cabecera (sin llave) y Respuestas", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto (plantillas/** alto)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "entero (rutToWords)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/data.ts", "seccion": "entero (caso rut, isFieldActive)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx", "seccion": "entero (use client, imports)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts", "seccion": "entero (datos de prueba, MemoryStore, tmpdir)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/datos-personas.test.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/test/rut-palabras.test.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "generación (safeFileName, joinRel, deliveredTo: 1688-1752) y compare (1837-1845)", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "safeFileName (38-45)", "util": "si" },
+      { "ruta": "capabase_core/src/storage/storage.ts", "seccion": "joinRel (28-37)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El cotejo del núcleo manda al proveedor de IA y muestra en `items` los valores guardados de campos con `showIf` apagado: al sumar `comprador2.*` al cotejo, un segundo comprador desactivado sigue viajando.",
+      "sintoma": "`compare` arma `expected` filtrando solo por valor (`j.fields[k]?.value`), no por `isFieldActive`; la generación sí filtra (data.ts:37). Con `comprador2.tiene` en «false» y datos cargados antes, el cotejo del visto bueno igual los compara y los envía en `compareMessages`.",
+      "causa_raiz": "La condición `showIf` se aplica en `buildTemplateData` y `validate`, pero `compare` lee `job.fields` directo. Antes solo pasaba con `fiador.*` (que no está en ningún cotejo); el bloque agrega al cotejo los primeros campos condicionales con datos personales.",
+      "solucion": "Reportado como baja: la spec RF-59 §6 ya lo reconoce y lo deja fuera por ser del núcleo (riesgo alto); no hay fuga a la escritura ni al informe (C7).",
+      "prevencion": "Una spec que suma al `compare` un campo con `showIf` dice si el núcleo respeta la condición en el cotejo; si no, abre una tarea del núcleo en vez de dejarlo en §6.",
+      "firma": "api/cotejo-sin-showif",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-59", "ADR-010"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1837, "extracto": "const expected = cfg.fields.map((k) => ({ def: defs.get(k)!, value: j.fields[k]?.value ?? null })).filter((x) => x.def && x.value)" },
+        { "ruta": "capabase_core/src/engine/data.ts", "linea": 37, "extracto": "const active = isFieldActive(f, values); const val = active ? v : null;" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 769, "extracto": "fields: [\"comprador.nombre\", \"comprador.rut\", \"comprador.estadoCivil\", \"comprador2.nombre\", \"comprador2.rut\", \"comprador2.estadoCivil\", …]" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test en capabase_core/test/: un pack con un campo `showIf` apagado y valor guardado; `app.compare` no lo trae en `items`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un dato del usuario que entra al nombre de un archivo (segundo comprador en `fileName`) se revisa contra el saneo del núcleo (`safeFileName` + `joinRel`) antes de darlo por traversal; aquí está cubierto.",
+      "firma": "api/nombre-de-archivo-saneado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-59"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 371, "extracto": "return segundo ? `${primero} y ${segundo}` : primero;" },
+        { "ruta": "capabase_core/src/util/misc.ts", "linea": 41, "extracto": ".replace(/[<>:\"/\\\\|?*\\u0000-\\u001f]/g, \"_\") … .slice(0, 150)" },
+        { "ruta": "capabase_core/src/storage/storage.ts", "linea": 33, "extracto": "if (p === \"..\") throw new HttpError(400, \"Ruta no permitida\");" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'safeFileName(t.fileName' capabase_core/src/engine/capabase.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un .docx regenerado se revisa sin abrirlo: `unzip -p` de word/document.xml y docProps/core.xml con grep de etiquetas, RUT, correos y metadatos; coincide con el script que lo genera.",
+      "sintoma": "El diff muestra el .docx como binario; sin inspección no se sabe si trae datos personales en el texto o un autor real en los metadatos.",
+      "causa_raiz": "La plantilla es riesgo alto (texto legal a notaría) y la única fuente visible es el script; el binario puede divergir.",
+      "solucion": "Se extrajo el XML con `unzip -p` (solo lectura): 12 parejas `{#comprador2.tiene}…{/…}`, cero RUT/correos/teléfonos, creator «Escritura en un clic» y lastModifiedBy «Un-named».",
+      "prevencion": "Para todo `.docx`/`.xlsx` del diff: `unzip -p <archivo> word/document.xml | grep -oE '\\{[^{}]+\\}' | sort | uniq -c` y `unzip -p <archivo> docProps/core.xml | grep -oE 'dc:creator.{0,60}'`. Evitar `>` y `sed 's/></…'` en el comando: el candado del revisor lo lee como escritura y lo bloquea.",
+      "firma": "metodo/revision-de-docx-sin-abrir",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "unzip -p capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx word/document.xml | grep -oE '\\{[#/]?comprador2\\.[^{}]+\\}' | sort | uniq -c", "extracto": "12 {#comprador2.tiene} · 12 {/comprador2.tiene} · 5 {comprador2.nombre} · 3 {comprador2.don} · 1 {comprador2.rut} …" },
+        { "comando": "unzip -p … docProps/core.xml | grep -oE 'dc:creator.{0,60}|cp:lastModifiedBy.{0,60}'", "extracto": "dc:creator>E… · cp:lastModifiedBy>Un-named" },
+        { "comando": "(bloqueado por el candado) unzip -p … | sed 's/></>\\n</g' | grep …", "extracto": "Bloqueado por el candado de revisor-seguridad: «]*» está fuera de lo que revisor-seguridad puede escribir" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta sin código del constructor, se confirma con `git log -- <test>` que los tests del candado solo tienen commits del probador-rojo y con `git show --stat` que los commits del constructor no tocan tests.",
+      "firma": "metodo/candado-de-tests-por-commit",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git log --format='%h %s' f5b7d9c..HEAD -- capausuario_nicho_juridico/lib/segundo-comprador.test.ts", "extracto": "5e4b9c6 test(...): corrige prueba de #65 en la vuelta 2 · 3c496fb test(...): pruebas en rojo de #65 · bloque 2/9" },
+        { "comando": "git show --stat 5b16b55 142a583 | grep -v .fabrica", "extracto": "pack.ts, construir-plantilla.mjs, .docx, chile.ts, data.ts, README.md, plantillas/page.tsx; ningún *.test.ts" },
+        { "comando": "git diff 142a583..HEAD --stat ':(exclude).fabrica'", "extracto": "(vacío: el gate probó el último código)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git log --format=%h <base>..HEAD -- <tests del candado> y git show --stat <commits del constructor>",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "La excepción de gitleaks que trae la rama desde la fase specs se vuelve a verificar con git show de la huella en cada vuelta; sigue siendo una clave de campo, no un secreto.",
+      "firma": "secretos/excepcion-gitleaks-en-diff-de-tanda",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 8, "extracto": "74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126" },
+        { "comando": "git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p", "extracto": "… el gemelo tiene `showIf: { key: \"comprador2.tiene\", equals: \"true\" }` …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD -- .gitleaksignore; por cada línea nueva, git show <sha>:<archivo> | sed -n <línea>p",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
