@@ -966,11 +966,10 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
     }
   });
 
-  it("#63 RF-21 · C14 · sin anular ni anotar si una comprobación falla o el plan va a mano", async () => {
+  it("#63 RF-21 · C14 · sin anular ni anotar si una comprobación falla", async () => {
     const casos: Array<[string, string, number, Reg, Suscripcion["estado"]]> = [
       ["a", "no-existe", 400, { error: "El plan no existe" }, "prueba"],
       ["b", "profesional", 409, { error: YA_CONTRATADO }, "activa"],
-      ["c", "empresa", 200, { tipo: "instrucciones" }, "prueba"],
     ];
     for (const [nombre, planId, status, cuerpo, estado] of casos) {
       const w = await mundo({ estado });
@@ -982,6 +981,121 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
       expect(sim.fn, nombre).not.toHaveBeenCalled();
       expect((await subDe(w)).intentos, nombre).toEqual([intento("pre-A", "inicial")]);
     }
+  });
+});
+
+describe("#65 RF-21 · contratar un plan manual anula lo que quedó vivo en la pasarela", () => {
+  const PUT_A = `PUT ${urlPre("pre-A")}`;
+  const GET_A = `GET ${urlPre("pre-A")}`;
+  /** «Motor MP» con A en prueba y el intento `pre-A` de `inicial` */
+  async function conIntento() {
+    const w = await mundo();
+    await fijarSub(w, { intentos: [intento("pre-A", "inicial")] });
+    return w;
+  }
+  async function instrucciones(res: Response) {
+    expect(res.status).toBe(200);
+    expect((await res.json()).tipo).toBe("instrucciones");
+  }
+
+  it("#65 RF-21 · C1 · contratar un plan manual anula el intento sin pagar", async () => {
+    const w = await conIntento();
+    const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A") });
+    await instrucciones(await subscribe(w, "empresa"));
+    expect(hechas(sim.llamadas)).toEqual([GET_A, PUT_A]);
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    const sub = await subDe(w);
+    expect(sub.intentos).toEqual([intento("pre-A", "inicial", { anulado: true })]);
+    expect(sub.planProximo).toBe("empresa");
+  });
+
+  it("#65 RF-21 · C2 · plan manual con el intento ya cancelado se marca sin PUT", async () => {
+    const w = await conIntento();
+    const sim = simular(preEn("pre-A", "cancelled", w.A.oid));
+    await instrucciones(await subscribe(w, "empresa"));
+    expect(hechas(sim.llamadas)).toEqual([GET_A]);
+    expect((await subDe(w)).intentos).toEqual([intento("pre-A", "inicial", { anulado: true })]);
+  });
+
+  it("#65 RF-21 · C3 · plan manual anula solo lo sin pagar de la pasarela elegida", async () => {
+    const w = await mundo();
+    const otros = [intento("pre-Z", "inicial", { anulado: true }), intento("pre-O", "inicial", { pagado: true }), intento("ens-1", "inicial", { proveedor: "ensayo" })];
+    await fijarSub(w, { intentos: [intento("pre-A", "inicial"), ...otros] });
+    const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A") });
+    expect((await subscribe(w, "empresa")).status).toBe(200);
+    expect(hechas(sim.llamadas)).toEqual([GET_A, PUT_A]);
+    expect((await subDe(w)).intentos).toEqual([intento("pre-A", "inicial", { anulado: true }), ...otros]);
+  });
+
+  it("#65 RF-21 · C4 · desde impago, un plan manual anula también la pagada", async () => {
+    const w = await mundo({ estado: "suspendida", suspendidaPor: "impago" });
+    await fijarSub(w, IMPAGO);
+    const sim = simular({ ...preEn("pre-P", "authorized", w.A.oid), ...putOk("pre-P") });
+    await instrucciones(await subscribe(w, "empresa"));
+    expect(hechas(sim.llamadas)).toEqual([`GET ${urlPre("pre-P")}`, `PUT ${urlPre("pre-P")}`]);
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    const sub = await subDe(w);
+    expect(sub).toMatchObject({ estado: "suspendida", suspendidaPor: "impago", suscripcionExterna: "pre-P", planProximo: "empresa" });
+    expect(sub.intentos ?? []).toEqual([]);
+  });
+
+  it("#65 RF-21 · C5 · si falla anular con plan manual, 502 y no se contrata", async () => {
+    const fallas: Array<[string, Ruta]> = [
+      ["500", ok({}, 500)],
+      [
+        "corte",
+        () => {
+          throw new DOMException("corte", "TimeoutError");
+        },
+      ],
+    ];
+    for (const [nombre, falla] of fallas) {
+      const w = await conIntento();
+      const consola = silenciar();
+      await entrarComoOperador(w.app, w.h, { email: "olga@prueba.test", nombre: "Olga Operadora", ip: IP });
+      await esperaReal(60);
+      w.enviar.mockClear();
+      consola.error.mockClear();
+      simular({ ...preEn("pre-A", "pending", w.A.oid), [PUT_A]: falla });
+      const antes = structuredClone(await subDe(w));
+      const res = await subscribe(w, "empresa");
+      expect(res.status, nombre).toBe(502);
+      expect(await res.json(), nombre).toEqual({ error: CAIDO });
+      expect(await subDe(w), nombre).toEqual(antes);
+      expect(consola.error, nombre).toHaveBeenCalled();
+      expect(inspect(consola.error.mock.calls, { depth: 10 }), nombre).not.toContain(TOKEN);
+      await esperaReal(60);
+      expect(w.enviar, nombre).not.toHaveBeenCalled();
+    }
+  });
+
+  it("#65 RF-21 · C6 · sin pasarela elegida no se anula nada", async () => {
+    for (const planId of ["empresa", "profesional"]) {
+      const w = await mundo({ env: { CAPABASE_COBRO: "" } });
+      await fijarSub(w, { intentos: [intento("pre-A", "inicial")] });
+      const sim = simular({});
+      await instrucciones(await subscribe(w, planId));
+      expect(sim.fn, planId).not.toHaveBeenCalled();
+      expect((await subDe(w)).intentos, planId).toEqual([intento("pre-A", "inicial")]);
+    }
+  });
+
+  it("#65 RF-21 · C7 · en pago_pendiente con la pagada cancelada, un plan manual anula solo el intento sin pagar", async () => {
+    const w = await mundo({ estado: "pago_pendiente" });
+    const pagado = intento("pre-P", "inicial", { pagado: true });
+    await fijarSub(w, {
+      morosaDesde: "2026-12-03T12:00:00.000Z",
+      proveedor: "mercadopago",
+      suscripcionExterna: "pre-P",
+      suscripcionExternaCancelada: "pre-P",
+      intentos: [pagado, intento("pre-A", "inicial")],
+    });
+    const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A") });
+    await instrucciones(await subscribe(w, "empresa"));
+    expect(hechas(sim.llamadas)).toEqual([GET_A, PUT_A]);
+    const sub = await subDe(w);
+    expect(sub.intentos).toEqual([pagado, intento("pre-A", "inicial", { anulado: true })]);
+    expect(sub).toMatchObject({ suscripcionExterna: "pre-P", suscripcionExternaCancelada: "pre-P", planProximo: "empresa" });
   });
 });
 
