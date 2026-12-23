@@ -112,3 +112,5 @@ Prevalece sobre las secciones de plataforma de arriba donde choquen.
 - **Variables:** las secretas vienen de Doppler (`sass-juridico`, configs `dev` y `prd`); las de referencia
   (`${{Postgres.DATABASE_URL}}`, bucket) y las no secretas viven en el panel de Railway.
 - **Dev es público y trae el usuario de demostración** con la clave por defecto del repo: dev nunca lleva datos reales.
+- **Sentry:** `dev` y `production` envían sus errores, separados por `RAILWAY_ENVIRONMENT_NAME`
+  (`docs/brain/despliegue.md`); `plataformas.errores.ambientes` de la config dice solo qué ambientes lee el recolector.
