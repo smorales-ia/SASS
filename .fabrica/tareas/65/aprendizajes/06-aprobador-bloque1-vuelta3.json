@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:20:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente con la corrección exacta y un grep de verificación se cerró en una vuelta con un diff de 2 líneas y sin regresiones",
+      "sintoma": "Vuelta 3 del bloque 1: el constructor aplicó el pendiente de rev-ui tal cual; gate verde en el sha del último commit de código; los 4 revisores en aprobado",
+      "causa_raiz": "El pendiente de la vuelta 2 fijó archivo, línea, clases exactas, qué no tocar y el comando que lo verifica",
+      "solucion": "listo con pendientes vacíos; las bajas quedan en deuda_baja para Pendientes del PR",
+      "prevencion": "Mantener los pendientes del aprobador con el cambio literal y su grep de verificación",
+      "firma": "aprobador/pendiente-literal-cierra-en-una-vuelta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 356, "comando": "grep -c \"min-h-11 sm:min-h-0\" 'capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx'", "extracto": "1" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El descarte de .gitleaksignore (CE1) se arrastró por las 3 vueltas del bloque 1: es del director, no del constructor, y sigue abierto para la auditoría",
+      "sintoma": "rev-codigo y rev-seguridad lo repiten como baja en cada vuelta; el aprobador lo descarta igual cada vez",
+      "causa_raiz": "El director agregó .gitleaksignore en la fase specs (commit 871792e) sin declararlo en la §4 de ninguna spec de la tanda",
+      "solucion": "Descartado de nuevo con razón; queda para el director antes de la auditoría o en Pendientes del PR",
+      "prevencion": "Cuando el director toca un archivo fuera de las specs en la fase specs de una tanda, lo declara en la §4 de la spec que lo motiva en el mismo commit",
+      "firma": "tanda/archivo-del-director-fuera-de-la-s4",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "extracto": "commit 871792e, fase specs" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
