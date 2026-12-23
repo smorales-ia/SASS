@@ -1,41 +1,48 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
-      "linea": 194,
-      "detalle": "El enlace «Crear varias en lote» es un Button variant=\"link\" con className=\"h-auto p-0\": a 375 px su blanco de toque queda en unos 20 px de alto (una línea de text-sm), menos de 44 px. Es el único acceso a la pantalla del lote desde «Nueva operación». Medido en el código, sin foto.",
-      "sugerencia": "Usar el patrón que ya está en capa_estructura_sass/src/acceso/form-segundo-factor.tsx: className=\"h-auto min-h-11 px-0 sm:min-h-0\"."
-    },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
-      "linea": 321,
-      "detalle": "«Salir» y «Empezar de nuevo» usan el tamaño por defecto del botón (32 px de alto) a 375 px. Es la altura de «Salir» en «Nueva operación» y de los controles vecinos; por eso queda como baja.",
+      "linea": 342,
+      "detalle": "«Salir» y «Empezar de nuevo» usan el tamaño por defecto del botón (32 px de alto) a 375 px. Es la altura de «Salir» en «Nueva operación»; por eso queda como baja. Medido en el código, sin foto.",
       "sugerencia": "Dar min-h-11 sm:min-h-0 a los botones de la barra inferior en una tarea para todas las pantallas; en «Empezar de nuevo» se puede hacer ya."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
-      "linea": 224,
-      "detalle": "El nombre de la ODE elegida va con «truncate» y sin otra forma de verlo completo: a 375 px un nombre largo se corta con «…» y puede esconder el nombre del comprador, que suele ir al final. Calculado desde el código, sin foto.",
-      "sugerencia": "Reemplazar «truncate» por «break-all», como hace la lista de archivos del lote con break-words."
+      "linea": 239,
+      "detalle": "El nombre de la ODE elegida va con «truncate» y sin otra forma de verlo completo: a 375 px un nombre largo se corta con «…». Calculado desde el código, sin foto.",
+      "sugerencia": "Reemplazar «truncate» por «break-all»."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
-      "linea": 254,
+      "linea": 280,
       "detalle": "La lista de no subidos usa break-words dentro de la grilla de Alert: un nombre de archivo largo sin espacios no reduce el ancho mínimo de la columna y la Card (overflow-hidden) puede cortarlo a 375 px. Calculado desde el código, sin foto.",
       "sugerencia": "Usar [overflow-wrap:anywhere] o break-all en ese li."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
-      "linea": 331,
-      "detalle": "Antes de soltar archivos, o sin grupos pendientes, el botón principal deshabilitado dice «Crear 0 operaciones».",
+      "linea": 357,
+      "detalle": "Antes de soltar archivos, sin grupos pendientes o con el estado vacío de mantenedores, el botón principal deshabilitado dice «Crear 0 operaciones».",
       "sugerencia": "Mostrar el botón solo cuando hay grupos pendientes."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 207,
+      "detalle": "Tras crear parte del lote la zona queda deshabilitada (opacidad y cursor), pero sigue diciendo «Suelta aquí los archivos o elígelos» y conserva el hover; en el teléfono solo la opacidad avisa que no responde.",
+      "sugerencia": "Quitar el hover cuando zonaCerrada; si la Spec fija un texto para este caso, mostrarlo en la zona."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 137,
+      "detalle": "El aviso de no subidos va entero en la descripción del toast, sin tope de alto: con muchos archivos a 375 px puede pasar el alto de la pantalla y el final de la lista no se alcanza. Se puede cerrar (closeButton, arriba). Calculado desde el código, sin foto.",
+      "sugerencia": "Limitar el alto de la descripción con desplazamiento, o resumir cuando son muchos."
     }
   ]
 }

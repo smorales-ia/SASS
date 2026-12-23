@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T22:14:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Vueltas, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§3, §4, §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Archivos (vuelta 2), Pendientes 1-10, Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes y descartes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "hallazgos de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "Llave y adjuntos", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes, Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Qué mira cada agente", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En la vuelta 2 de un bloque, el diff de seguridad se acota desde el commit de la aprobación anterior hasta HEAD; lo que no cambió hereda la revisión de la vuelta 1 y se dice cuál fue.",
+      "sintoma": "`git diff c155abc HEAD --stat ':(exclude).fabrica'` dio 7 archivos y 176 líneas; el bloque completo (db3616a → HEAD) son 18 archivos y 1587 líneas, 11 de ellos sin cambio desde la vuelta 1.",
+      "causa_raiz": "La referencia §Vueltas dice que los informes se sobrescriben, pero no cuál es el diff de una vuelta de corrección; releer todo el bloque repite trabajo y esconde lo que de verdad cambió.",
+      "solucion": "Usar el commit `chore: aprobacion de la vuelta K-1` como base del diff de la vuelta K, listar en `diff_revisado` los archivos que no cambiaron y confirmar que `capabase_core/src/api/` no entró en el diff cuando el riesgo de servidor es el de la vuelta 1.",
+      "prevencion": "Que la referencia §Vueltas nombre la base del diff de una vuelta (la aprobación anterior) para los revisores.",
+      "firma": "metodo/diff-por-vuelta-en-bloque",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff c155abc HEAD --stat -- . ':(exclude).fabrica' | tail -1", "extracto": "7 files changed, 176 insertions(+), 53 deletions(-)" },
+        { "comando": "git diff c155abc HEAD --stat -- capabase_core/src/api/", "extracto": "(vacío)" },
+        { "comando": "git diff 1e5d56a HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío: el gate corrió sobre el código revisado)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El `diff_revisado` de un `05-rev-*.json` de vuelta K cita el sha del commit `aprobacion de la vuelta K-1`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un regex nuevo en el núcleo (`otherLabel`) se revisa por de dónde sale el patrón: aquí solo de alias del pack escapados por `aliasRegex`; el texto del documento es solo el sujeto. Sin inyección.",
+      "firma": "api/regex-patron-del-pack-no-del-usuario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 94, "extracto": "const longer = others.flatMap((o) => o.aliases ?? []).map(normalizeText).filter((oa) => own.some((a) => oa.length > a.length && aliasRegex(a).test(oa)));" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 30, "extracto": "const esc = normalizeText(alias).replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\").replace(/\\s+/g, \"\\\\s+\");" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1159, "extracto": "const otherRutFields = templateFields(this.pack, t).filter((f) => f.type === \"rut\" && f.key !== t.intake.groupField);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'new RegExp' capabase_core/src/ingreso/propuesta.ts no imprime nada (todo pasa por aliasRegex).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una corrida ad hoc anotada en 03-construccion.md se comprueba en disco: el test temporal no quedó en `tests/` ni en `git status`, y sus RUT son los de la spec o de la muestra generada.",
+      "firma": "secretos/corrida-ad-hoc-sin-rastro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "ls capausuario_nicho_juridico/tests/", "extracto": "crear-desde-insumos.test.ts datos-personas.test.ts flujo-escritura.test.ts informe-final.test.ts mantenedores-completos.test.ts matrices.test.ts muestra.test.ts" },
+        { "comando": "git status --porcelain | grep -v '^.. .fabrica/'", "extracto": "(vacío)" },
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "linea": 30, "extracto": "Corrida ad hoc no commiteada (un test temporal en `capausuario_nicho_juridico/tests/`, borrado tras correr)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Tras una vuelta con «corrida ad hoc no commiteada», `git status --porcelain` fuera de `.fabrica/` está vacío.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
