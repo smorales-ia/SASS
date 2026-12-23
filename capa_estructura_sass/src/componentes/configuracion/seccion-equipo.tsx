@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { KeyRound, Loader2, MoreHorizontal, UserMinus, UserPlus } from "lucide-react";
+import { KeyRound, Loader2, MoreHorizontal, ShieldOff, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 import type { Invitacion, Role } from "@capabase/core/client";
@@ -29,6 +29,8 @@ export interface Miembro {
   ultimoIngreso?: string;
   /** La fila de la persona de la sesión: lleva «Tú» y no se edita. */
   esTuCuenta: boolean;
+  /** Si tiene el segundo factor activo (RF-51): un admin se lo puede quitar. */
+  segundoFactor?: boolean;
 }
 
 export interface SeccionEquipoProps {
@@ -48,6 +50,8 @@ export interface SeccionEquipoProps {
   onCambiarRol: (miembroId: string, rol: Role) => Promise<void>;
   onEnviarRestablecer: (miembroId: string) => Promise<void>;
   onQuitar: (miembroId: string) => Promise<void>;
+  /** Quita el segundo factor de otro miembro (RF-51); sin ella, el menú no lo ofrece. */
+  onQuitarSegundoFactor?: (miembroId: string) => Promise<void>;
   onReenviarInvitacion: (invitacionId: string) => Promise<void>;
   onAnularInvitacion: (invitacionId: string) => Promise<void>;
 }
@@ -277,8 +281,10 @@ function ControlRol({ miembro, puedeEditar, onCambiarRol, onError }: PropsFilas 
   );
 }
 
-function AccionesMiembro({ miembro, puedeEditar, empresa, onEnviarRestablecer, onQuitar, onError }: PropsFilas & { miembro: Miembro }) {
+function AccionesMiembro({ miembro, puedeEditar, empresa, onEnviarRestablecer, onQuitar, onQuitarSegundoFactor, onError }: PropsFilas & { miembro: Miembro }) {
   const [confirmarQuitar, setConfirmarQuitar] = React.useState(false);
+  const [confirmarFactor, setConfirmarFactor] = React.useState(false);
+  const puedeQuitarFactor = Boolean(miembro.segundoFactor && onQuitarSegundoFactor);
   const [enviando, setEnviando] = React.useState(false);
 
   if (!puedeEditar || miembro.esTuCuenta) return null;
@@ -314,6 +320,12 @@ function AccionesMiembro({ miembro, puedeEditar, empresa, onEnviarRestablecer, o
             <KeyRound aria-hidden="true" />
             Enviar enlace para restablecer contraseña
           </DropdownMenuItem>
+          {puedeQuitarFactor ? (
+            <DropdownMenuItem onSelect={() => setConfirmarFactor(true)}>
+              <ShieldOff aria-hidden="true" />
+              Quitar segundo factor
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => setConfirmarQuitar(true)}>
             <UserMinus aria-hidden="true" />
@@ -334,6 +346,21 @@ function AccionesMiembro({ miembro, puedeEditar, empresa, onEnviarRestablecer, o
           toast.success(`${miembro.nombre} ya no es parte de la empresa`);
         }}
       />
+
+      {onQuitarSegundoFactor ? (
+        <ConfirmarAccion
+          abierto={confirmarFactor}
+          onAbiertoChange={setConfirmarFactor}
+          titulo={`Quitar el segundo factor de ${miembro.nombre}`}
+          descripcion="Se borrarán su app de autenticación vinculada y sus códigos de respaldo. Le avisaremos por correo."
+          textoConfirmar="Quitar segundo factor"
+          textoPendiente="Quitando…"
+          onConfirmar={async () => {
+            await onQuitarSegundoFactor(miembro.id);
+            toast.success(`Quitamos el segundo factor de ${miembro.nombre}`);
+          }}
+        />
+      ) : null}
     </>
   );
 }

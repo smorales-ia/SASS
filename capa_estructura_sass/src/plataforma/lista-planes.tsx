@@ -27,7 +27,12 @@ export interface ListaPlanesProps {
   cargando?: boolean;
   error?: string | null;
   onReintentar?: () => Promise<void>;
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
 }
+
+/** El precio neto con «+ IVA» (RF-57); sin precio, «A convenir» sin «+ IVA». También lo usa el detalle de empresa. */
+export const precioNeto =(precioMensual: string) => (precioMensual ? `${formatoCLP(precioMensual)} + IVA` : formatoCLP(precioMensual));
 
 function aBorrador(plan: Plan | undefined, siguienteOrden: number): Omit<BorradorPlan, "id"> {
   return {
@@ -44,7 +49,8 @@ function aBorrador(plan: Plan | undefined, siguienteOrden: number): Omit<Borrado
 /** Un entero mayor que 0 escrito con dígitos. */
 const enteroPositivo = (v: string) => /^0*[1-9]\d*$/.test(v);
 
-const columnas: Columna<Plan>[] = [
+/** Columnas de la tabla; «{Unidad} por mes» con la unidad del pack. */
+const columnasDe = (porMes: string): Columna<Plan>[] => [
   {
     id: "nombre",
     encabezado: "Plan",
@@ -56,14 +62,17 @@ const columnas: Columna<Plan>[] = [
       </span>
     ),
   },
-  { id: "precio", encabezado: "Precio mensual", alinear: "derecha", celda: (p) => formatoCLP(p.precioMensual) },
-  { id: "trabajos", encabezado: "Trabajos por mes", alinear: "derecha", celda: (p) => formatoNumero(p.limites.trabajosMes) },
+  { id: "precio", encabezado: "Precio mensual", alinear: "derecha", celda: (p) => precioNeto(p.precioMensual) },
+  { id: "trabajos", encabezado: porMes, alinear: "derecha", celda: (p) => formatoNumero(p.limites.trabajosMes) },
   { id: "miembros", encabezado: "Personas", alinear: "derecha", celda: (p) => formatoNumero(p.limites.miembros) },
   { id: "visible", encabezado: "Visible", celda: (p) => (p.visible ? <Insignia tono="exito">Visible</Insignia> : <Insignia>Oculto</Insignia>) },
   { id: "orden", encabezado: "Orden", alinear: "derecha", celda: (p) => p.orden },
 ];
 
-export function ListaPlanes({ planes, onGuardar, cargando, error, onReintentar }: ListaPlanesProps) {
+export function ListaPlanes({ planes, onGuardar, cargando, error, onReintentar, jobNounPlural = "trabajos" }: ListaPlanesProps) {
+  const unidad = jobNounPlural.trim() || "trabajos";
+  const porMes = `${unidad.charAt(0).toUpperCase()}${unidad.slice(1)} por mes`;
+  const columnas = React.useMemo(() => columnasDe(porMes), [porMes]);
   const ordenados = React.useMemo(() => [...planes].sort((a, b) => a.orden - b.orden), [planes]);
   const siguienteOrden = (ordenados.at(-1)?.orden ?? 0) + 1;
 
@@ -140,7 +149,7 @@ export function ListaPlanes({ planes, onGuardar, cargando, error, onReintentar }
         <CampoConEtiqueta
           id="plan-precio"
           etiqueta="Precio mensual en CLP"
-          ayuda={b.precioMensual ? `Se mostrará como ${formatoCLP(b.precioMensual)}.` : "Sin decimales ni puntos. Déjalo vacío para mostrar «A convenir»."}
+          ayuda={b.precioMensual ? `Se mostrará como ${precioNeto(b.precioMensual)}.` : "Sin decimales ni puntos. Déjalo vacío para mostrar «A convenir»."}
         >
           <Input
             id="plan-precio"
@@ -151,7 +160,7 @@ export function ListaPlanes({ planes, onGuardar, cargando, error, onReintentar }
           />
         </CampoConEtiqueta>
         <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
-          <CampoConEtiqueta id="plan-trabajos" etiqueta="Trabajos por mes">
+          <CampoConEtiqueta id="plan-trabajos" etiqueta={porMes}>
             <Input id="plan-trabajos" inputMode="numeric" value={b.trabajosMes} onChange={(e) => set("trabajosMes", e.target.value.replace(/\D/g, ""))} />
           </CampoConEtiqueta>
           <CampoConEtiqueta id="plan-miembros" etiqueta="Personas">

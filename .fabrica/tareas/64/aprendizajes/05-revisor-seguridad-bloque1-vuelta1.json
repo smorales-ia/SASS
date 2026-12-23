@@ -1,0 +1,117 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T18:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-45 §3-§6 · RF-46 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Lo propio de este proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo combina Next 15 una cabecera `Content-Security-Policy` puesta por `headers()` de `next.config.ts` con la misma cabecera puesta por un Route Handler en la misma respuesta (¿dos cabeceras, o una pisa a la otra?)",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/capa-servidor.md", ".fabrica/tareas/64/01-spec.md"],
+        "respuesta_hallada_en": "No se resolvió aquí: la spec lo deja a INT-1 · C17 y a la prueba del responsable en dev (issue.md:21)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 sirvió para comprobar en minutos que el arreglo del XSS no cambió sesión ni rol: sin rutas nuevas y `fileContent` resuelve el trabajo con la sesión antes de leer el almacén",
+      "firma": "api/sesion-y-rol-en-rutas-de-archivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-45"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -c rutas.ts", "extracto": "0" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 911, "extracto": "const j = await this.getJob(s, id); const f = j.files.find(...); if (!f) throw new HttpError(404, \"El archivo no existe\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 290, "extracto": "app.requireRole(s, \"admin\"); const f = await facturaDe(...)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/aislamiento.test.ts sigue en verde (gate 825/825) y `rutas.ts` fuera del diff",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "RO-110 en capa-servidor.md dice que `POST jobs/:id/files` lee `formData()` sin `exigirLargo` (handler.ts:308); hoy esa ruta ya pasa por `formularioConTope` (handler.ts:379), que acota el cuerpo antes de leerlo",
+      "sintoma": "La regla manda a revisar un resto que el código ya cerró (#63 · RO-110); el revisor pierde tiempo buscando un hueco inexistente y el número de línea citado ya no corresponde.",
+      "causa_raiz": "La regla se escribió el 2026-12-08 con el estado de entonces y #63 (RF-22) cambió la ruta sin actualizar la frase «Hoy …».",
+      "solucion": "Quitar de RO-110 la frase «Hoy `POST jobs/:id/files` lee `formData()` sin `exigirLargo` antes (`handler.ts:308`)» y dejar la regla sin número de línea, o apuntar a `formularioConTope`.",
+      "firma": "brain/ro-110-dato-vencido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 17, "extracto": "Hoy `POST jobs/:id/files` lee `formData()` sin `exigirLargo` antes (`handler.ts:308`)." },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 379, "extracto": "const form = await formularioConTope(req, app.maxFileBytes);" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 133, "extracto": "async function cuerpoDeArchivo(req, maxBytes) { exigirLargo(req, maxBytes); return bytesConTope(...) }" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'formularioConTope(req, app.maxFileBytes)' capabase_core/src/api/handler.ts imprime la línea de `POST jobs/:id/files`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un único armado de la respuesta con archivo, con las cabeceras de seguridad esparcidas al final, es lo que permite revisar con un grep que ninguna ruta las salte (C12) y que ningún `extra` las pise",
+      "prevencion": "Al revisar una respuesta con archivo, mirar el orden del spread: las cabeceras fijas de seguridad van después de las variables del llamador. Conviene además que `extra` no pueda traer `Content-Type` ni `Content-Disposition` (hallazgo baja de esta vuelta).",
+      "firma": "api/cabeceras-de-archivo-en-un-solo-lugar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "ADR-002"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 169, "extracto": "headers: { \"Content-Type\": a.mime, \"Content-Disposition\": contentDisposition(a.fileName, a.inline), ...extra, ...FILE_SECURITY_HEADERS }" },
+        { "comando": "grep -rn '\"Content-Disposition\"' capabase_core/src", "extracto": "capabase_core/src/api/handler.ts:169 (una sola línea)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '\"Content-Disposition\"' capabase_core/src imprime exactamente una línea",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Baja: en `conArchivo` el parámetro `extra` puede pisar `Content-Type` y `Content-Disposition` (va después de ellas); hoy ningún llamador lo hace",
+      "solucion": "Esparcir `extra` primero o tipar `extra` sin esas dos claves.",
+      "firma": "api/extra-pisa-content-type",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 169 },
+        { "comando": "grep -n 'conArchivo(' capabase_core/src/api/handler.ts", "extracto": "líneas 292, 333, 348, 395 y 424: `extra` solo trae Cache-Control o X-Template-Custom" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "tsc rechaza `conArchivo(x, a, { \"Content-Type\": \"text/html\" })` si `extra` se tipa sin esa clave",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

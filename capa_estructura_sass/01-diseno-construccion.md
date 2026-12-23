@@ -477,6 +477,7 @@ rechazadas, se aplica `suscripcion_cancelada` y el admin debe volver a contratar
 | `bienvenida` | diaria | Recordatorio del día 3 |
 | `avisos` | horaria | Reintentos de correos fallidos |
 | `limpieza` | diaria | Borra tokens vencidos, intentos viejos y sesiones vencidas hace más de 30 días |
+| `respaldo` | diaria | Guarda todas las colecciones, comprimidas, en `respaldos/respaldo-<AAAA-MM-DD>.json.gz` del almacenamiento; deja los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes; con más de 48 horas sin respaldo avisa por correo a los operadores (RF-49) |
 
 - **Quién la llama:** un workflow de n8n en el n8n del responsable (el de iapro, el mismo de `supabase-despierto`),
   cada hora, con una petición por SaaS. Alternativa: un servicio cron de Railway con `curl`. Al arrancar el servidor
@@ -595,6 +596,7 @@ estas rutas y estados.
 | `CAPABASE_CRON_SECRET` | para las tareas | Secreto del endpoint de tareas |
 | `CAPABASE_DIAS_PRUEBA` · `CAPABASE_DIAS_GRACIA` · `CAPABASE_PLAN_PRUEBA` | no (14 · 10 · `profesional`) | Valores del ciclo de cuenta |
 | `CAPABASE_COBRO` | no (`manual`) | `manual` · `mercadopago` · `flow` · `lemonsqueezy` |
+| `CAPABASE_IVA` | no (19) | Tasa de IVA en porcentaje con punto decimal («19», «10.5», «0»); vacía o inválida vale 19. Al proveedor de cobro se le pide el neto del plan más este IVA, redondeado al peso (RF-57) |
 | `CAPABASE_COBRO_INSTRUCCIONES` | no | Texto de pago manual (datos de transferencia) |
 | `MP_ACCESS_TOKEN` · `MP_WEBHOOK_SECRET` · `MP_API_URL` (por omisión `https://api.mercadopago.com`) | para Mercado Pago | Credenciales de prueba o de producción |
 | `FLOW_API_URL` · `FLOW_API_KEY` · `FLOW_SECRET_KEY` | cuando se construya Flow | Sandbox o producción |

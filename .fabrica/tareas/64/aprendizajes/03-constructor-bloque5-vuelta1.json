@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T22:40:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente, CE1", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Pendientes para el constructor, Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§1-§7", "util": "si" },
+      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "CE1 (solo base...HEAD)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110: el cuerpo de POST contacto se acota a 16 KB antes de leerlo, con content-length y por trozos, y responde 413 con un texto que dice qué hacer",
+      "firma": "api/cuerpo-acotado-413",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/contacto.test.ts", "extracto": "C8 · origen y tope del cuerpo verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: los cambios de SDK y pantallas solo agregan la clave aceptaTerminos cuando hay casilla; sin los dos href las llamadas viejas (googleSignup con un argumento, login con dos) no cambian",
+      "firma": "ui/agregar-sin-cambiar-llamadas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run", "extracto": "50 archivos · 273/273" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "vi.waitFor con el reloj falso de vitest adelanta el reloj en cada revisión (50 ms): una prueba que espera una fecha exacta después de un waitFor la ve corrida",
+      "sintoma": "terminos.test.ts C10 y C11: fecha 2026-12-22T12:00:00.100Z en vez de .000Z",
+      "causa_raiz": "vi.waitFor llama vi.advanceTimersByTime(interval) en cada revisión cuando hay timers falsos, también con toFake: ['Date']",
+      "solucion": "fecha de aceptación guardada al segundo; reportado al aprobador",
+      "prevencion": "tras un vi.waitFor, la prueba fija de nuevo la hora con vi.setSystemTime antes de medir una fecha exacta",
+      "firma": "tests/waitfor-adelanta-reloj-falso",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/terminos.test.ts", "extracto": "- fecha: 2026-12-22T12:00:00.000Z + fecha: 2026-12-22T12:00:00.100Z" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Una spec que agrega rutas plataforma/ debe buscar también los conteos de rutas de consola (integracion-consola.test.ts C12 fija 29) y el mapa de iconos tipado de consola-plataforma.tsx, que exige una entrada por sección",
+      "sintoma": "core: expected length 29; estructura: Element type is invalid en 8 pruebas de consola",
+      "causa_raiz": "§4 de RF-54 listó las tres listas de rutas públicas pero no la de rutas de consola ni el mapa de iconos",
+      "solucion": "icono agregado (desvío reportado); la prueba de conteo queda para el aprobador",
+      "prevencion": "grep de 'toHaveLength' sobre RUTAS filtradas y de Record<SeccionPlataforma al redactar la spec",
+      "firma": "spec/rutas-consola-y-menu-tipado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run", "extracto": "1 failed | 945 passed: integracion-consola.test.ts C12" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep cuyo patrón trae el nombre del proveedor de la sesión; los grep de criterios con esa palabra se corren con la herramienta Grep",
+      "sintoma": "Bloqueado por el guardia de comandos: una sesión no lanza otra sesión",
+      "causa_raiz": "el guardia lee la palabra del proveedor en el texto del comando",
+      "solucion": "C15 (segundo grep) corrido con Grep sobre los mismos cuatro archivos, comprobando antes que el glob los toma",
+      "prevencion": "criterios con nombres de proveedores se miden con Grep, no con Bash",
+      "firma": "factory/grep-proveedor-con-grep-tool",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "evidencia": [
+        { "comando": "Grep ¡|OpenAI|…|setInterval sobre los cuatro archivos de RF-53", "extracto": "No matches found" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

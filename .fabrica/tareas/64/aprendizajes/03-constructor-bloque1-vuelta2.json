@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:40:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "§4 Archivos a tocar", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Candado", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Mirar §4 de la spec antes de agregar un test extra evitó romper CE1: el caso nuevo se midió con una prueba de humo fuera del repo y quedó anotado para el aprobador",
+      "firma": "spec/test-extra-fuera-de-cuatro",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec.md", "extracto": "CE1 el diff solo trae archivos de §4 y de .fabrica/tareas/64/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Decidir el tipo por los bytes también cambia lo que se manda a la lectura con IA: un tipo application/octet-stream no se envía al proveedor, el archivo queda ilegible",
+      "firma": "engine/vision-sin-octet-stream",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45"],
+      "evidencia": [
+        { "comando": "rg -n 'application/octet-stream' capabase_core/src/engine/capabase.ts", "extracto": "1035: if (tipo.mime === \"application/octet-stream\") {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'application/octet-stream' capabase_core/src/engine/capabase.ts muestra la guarda en readAll",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Para probar un caso fuera del repo sin tocar tests del candado: vitest run --root <scratch> --globals con imports por ruta absoluta a src",
+      "firma": "vitest/prueba-de-humo-fuera-del-repo",
+      "alcance": "plataforma:vitest",
+      "sintoma": "un archivo de test nuevo saldría de §4 y el test existente está bajo candado",
+      "solucion": "pnpm exec vitest run --root <carpeta temporal> --globals desde el paquete; el test importa src por ruta absoluta y no importa 'vitest'",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run --root <scratchpad>/vision --globals", "extracto": "Test Files  1 passed (1)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

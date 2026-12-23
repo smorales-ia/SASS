@@ -1,0 +1,257 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T03:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado por agente",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas de oro · Arquitectura",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/01-spec.md",
+        "seccion": "INT-1 §3 SÍ (unir Google con el paso de RF-51, pedidoPorIp), §4, §6 (riesgo de seguridad, S1–S4)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/03-construccion.md",
+        "seccion": "tres archivos tocados, orden términos → segundo factor → sesión, notas FA-128",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/04-gate.json",
+        "seccion": "sha 568d95e · 8 pasos en verde",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/02-pruebas.md",
+        "seccion": "Candado (tres archivos de prueba) y notas al constructor",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/contexto.md",
+        "seccion": "ADR y RO que aplican (RO-118, RO-110, RO-86)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/tanda.md",
+        "seccion": "bloques 1–6 listos; 7 en revisión",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/estado.json",
+        "seccion": "tanda.bloques[].commit y archivos",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "seccion": "«el servidor revalida»",
+        "util": "parcial"
+      },
+      {
+        "ruta": "docs/brain/reglas/capa-servidor.md",
+        "seccion": "RO-118 (rutas públicas con fila en RUTAS; CSRF en las que escriben) · RO-110 (cuerpo acotado)",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+        "seccion": "Qué mira cada agente · revisor-seguridad",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/stack-app/SKILL.md",
+        "seccion": "§Doppler · §Sentry · Lo propio del proyecto",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque6-vuelta3.json",
+        "seccion": "método del diff acotado tras confirmar el sha del gate",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/64/bloques/6/05-rev-seguridad.json",
+        "seccion": "formato del informe",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/aprendizajes.schema.json",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En el bloque de integración de una tanda, el diff del bloque parte del commit «mezcla dev» previo, tras confirmar que el sha del gate es el código de HEAD; el barrido de secretos cubre toda la tanda",
+      "prevencion": "Primero `git diff <sha de 04-gate.json> HEAD --stat -- . ':(exclude).fabrica'` vacío; después `git diff <commit de mezcla dev>..HEAD -- <rutas>` para leer el bloque (el pathspec va tras `--`, si no git lo toma como revisión y falla). El grep de secretos y la búsqueda de `.env*`, `.claude/`, `.github/` y `*.check.mjs` se corren sobre `origin/dev...HEAD` entero, excluyendo el lockfile.",
+      "firma": "metodo/diff-del-bloque-de-integracion-desde-la-mezcla",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git diff 568d95e HEAD --stat -- . ':(exclude).fabrica'",
+          "extracto": "(sin salida: HEAD 19743e4 solo agrega el gate en .fabrica)"
+        },
+        {
+          "comando": "git diff 46bbc58..HEAD --stat ':(exclude).fabrica'",
+          "extracto": "6 files changed, 1115 insertions(+), 2 deletions(-): paginas.tsx, cierre2.test.tsx, handler.ts, capabase.ts, integracion-acceso-venta.test.ts, cierre2-integracion.test.ts"
+        },
+        {
+          "comando": "git diff origin/dev...HEAD --name-status ':(exclude).fabrica' | grep -Ei '\\.env|\\.claude/|\\.github/|hooks/|\\.check\\.mjs|idea_base|\\.data/|railway\\.json|doppler\\.yaml'",
+          "extracto": "(sin salida)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`git diff $(jq -r .sha .fabrica/tareas/<id>/04-gate.json) HEAD --stat -- . ':(exclude).fabrica'` sin salida antes de acotar el diff del bloque.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un dato que la pantalla toma del fragmento de la URL (challenge, secret, otpauth) se revisa en tres puntos: cómo se dibuja, si el servidor lo vuelve a validar y si la página lo borra de la barra",
+      "prevencion": "Para un valor leído de `window.location.hash`: (a) que se dibuje solo como texto o como QR en el navegador (`QRCodeSVG value=`), nunca como `href`, `src` ni `dangerouslySetInnerHTML` (un `otpauth=javascript:` forjado no debe ejecutar nada); (b) que el servidor no confíe en él: el `challenge` va firmado con llave propia y la inscripción activa el secreto pendiente guardado en la base, no el del fragmento; (c) que la página lo borre con `history.replaceState` conservando ruta y consulta, y que el servidor lo ponga solo en el fragmento (no viaja en la petición ni en `Referer`).",
+      "firma": "ui/dato-del-fragmento-dibujo-validacion-y-borrado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-50",
+        "RF-51"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capa_estructura_sass/src/acceso/paginas.tsx",
+          "linea": 135,
+          "extracto": "window.history.replaceState(window.history.state, \"\", `${pathname}${search}`);"
+        },
+        {
+          "ruta": "capa_estructura_sass/src/acceso/form-segundo-factor.tsx",
+          "linea": 162,
+          "extracto": "<CodigoQr valor={otpauth} />"
+        },
+        {
+          "ruta": "capa_estructura_sass/src/plataforma/codigo-qr.tsx",
+          "linea": 14,
+          "extracto": "<QRCodeSVG value={valor} …"
+        },
+        {
+          "ruta": "capabase_core/src/auth/segundo-factor.ts",
+          "linea": 185,
+          "extracto": "const p = verifyToken(typeof challenge === \"string\" ? challenge : null, this.llave(\"challenge\"))"
+        },
+        {
+          "ruta": "capabase_core/src/api/handler.ts",
+          "linea": 329,
+          "extracto": "return volverALaApp(`/entrar?volver=${encodeURIComponent(ini.volver)}#${new URLSearchParams(r.paso).toString()}`);"
+        },
+        {
+          "comando": "grep -n 'dangerouslySetInnerHTML\\|href=\\|innerHTML' capa_estructura_sass/src/acceso/form-segundo-factor.tsx capa_estructura_sass/src/plataforma/codigo-qr.tsx",
+          "extracto": "(sin salida)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'href={otpauth}\\|href={paso' capa_estructura_sass/src/acceso/*.tsx` sin salida; el caso C15 de `cierre2.test.tsx` sigue midiendo `window.location.hash === \"\"` y `search` intacto.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una segunda forma de crear cuenta comparte el tope por IP de la primera: el mismo `pedidoPorIp(\"crear-cuenta\", ip)`, tras los chequeos que no escriben y antes de leer cookie o cuerpo",
+      "prevencion": "Al revisar una ruta nueva que crea algo que otra ruta ya crea con tope por IP: el mismo `tipo` de `pedidoPorIp`, puesto antes de leer la cookie y el cuerpo (así cuenta el 400 y el 409 como dice la spec), y después de `exigirMismoOrigen` y del cierre de registro; la prueba de integración mide el 429 cruzado (3 registros + 2 altas con Google → la 6.ª de cualquiera da 429) y que `intentos` no guarde la IP en claro.",
+      "firma": "api/tope-por-ip-compartido-entre-rutas-hermanas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-47",
+        "RF-50",
+        "RO-118"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/api/handler.ts",
+          "linea": 377,
+          "extracto": "await intentos.pedidoPorIp(\"crear-cuenta\", ip);  (POST auth/google/cuenta)"
+        },
+        {
+          "ruta": "capabase_core/src/api/handler.ts",
+          "linea": 388,
+          "extracto": "await intentos.pedidoPorIp(\"crear-cuenta\", ip);  (POST auth/register)"
+        },
+        {
+          "ruta": "capabase_core/test/integracion-acceso-venta.test.ts",
+          "linea": 441,
+          "extracto": "expect(JSON.stringify(intentos)).not.toContain(IP);"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -c 'pedidoPorIp(\"crear-cuenta\"' capabase_core/src/api/handler.ts` = 2 y `pnpm --filter @capabase/core exec vitest run test/integracion-acceso-venta.test.ts -t C6` en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Las pruebas de integración usan solo datos inventados reconocibles: IP de documentación, dominios .test o prueba.cl, RUT de unos y secretos con la palabra «prueba»",
+      "prevencion": "Al revisar fixtures nuevos: IPs solo de 192.0.2.0/24, 198.51.100.0/24 o 203.0.113.0/24; correos en `.test` o `prueba.cl`; RUT o teléfonos con dígitos repetidos; cada variable secreta con `vi.stubEnv` y valor que diga «prueba» o «falso». El grep de secretos sobre el diff debe devolver solo nombres de variables y esas constantes.",
+      "firma": "tests/fixtures-con-datos-inventados-reconocibles",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-86"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-acceso-venta.test.ts",
+          "linea": 26,
+          "extracto": "const IP = \"203.0.113.7\"; const OTRA_IP = \"198.51.100.9\";"
+        },
+        {
+          "ruta": "capabase_core/test/integracion-acceso-venta.test.ts",
+          "linea": 39,
+          "extracto": "rut: \"11.111.111-1\" … direccion: \"Calle Falsa 123\""
+        },
+        {
+          "ruta": "capabase_core/test/integracion-acceso-venta.test.ts",
+          "linea": 247,
+          "extracto": "vi.stubEnv(\"GOOGLE_CLIENT_ID\", \"cliente-prueba\"); vi.stubEnv(\"GOOGLE_CLIENT_SECRET\", \"secreto-prueba\");"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -nE '\\b(10|172\\.(1[6-9]|2[0-9]|3[01])|192\\.168)\\.' capabase_core/test/integracion-acceso-venta.test.ts` sin salida (ninguna IP privada real).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

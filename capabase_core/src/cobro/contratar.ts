@@ -21,6 +21,7 @@ import type { Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Org, Plan, Session, Suscripcion } from "../types";
 import { HttpError, newId } from "../util/misc";
+import { precioConIva } from "./iva";
 import { PROVEEDOR_CAIDO } from "./morosidad";
 import type { InicioCobro, ProveedorCobro } from "./proveedor";
 
@@ -51,7 +52,9 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   if (anular) await anularAnteriores(deps, sus, proveedor.id, anular);
   const inicio = await proveedor.iniciar(org, plan);
   if (inicio.tipo === "redirigir" && inicio.idExterno) {
-    await deps.suscripciones.anotarIntento(orgId, { suscripcionExterna: inicio.idExterno, planId: plan.id, monto: plan.precioMensual, proveedor: proveedor.id, creado: new Date().toISOString() });
+    // el monto del intento es el total con IVA, el mismo que el adaptador pidió a la pasarela (RF-57)
+    const monto = precioConIva(plan.precioMensual).precioTotal;
+    await deps.suscripciones.anotarIntento(orgId, { suscripcionExterna: inicio.idExterno, planId: plan.id, monto, proveedor: proveedor.id, creado: new Date().toISOString() });
   }
   await deps.suscripciones.fijarPlanProximo(orgId, plan.id);
   if (proveedor.id === "manual") {

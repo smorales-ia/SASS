@@ -11,6 +11,7 @@
 import path from "node:path";
 import type { DocBlock, FieldDef, Issue, Pack, TemplateData } from "@capabase/core";
 import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
+import { TEXTOS_LEGALES } from "./legal";
 
 const UF = { type: "money" as const, unit: "UF", decimals: 2 };
 
@@ -304,7 +305,65 @@ export const pack: Pack = {
     tagline: "Tus escrituras de compraventa, leídas, revisadas por ti y listas en minutos",
     jobNoun: { singular: "operación", plural: "operaciones" },
     locale: "es-CL",
+    // Portada pública de venta (RF-53): sin cifras, porcentajes ni testimonios; el resguardo solo afirma lo que describe
+    // capabase_core/docs/PRIVACIDAD.md. Borrador: lo corrige el responsable en la revisión
+    venta: {
+      titulo: "Tus escrituras de compraventa, leídas, revisadas por ti y listas para firmar",
+      bajada:
+        "Sube la orden de escrituración y sus anexos. El sistema lee los datos, tú revisas cada uno y la escritura sale de la matriz de tu estudio, con el cotejo del visto bueno y el informe final de la operación.",
+      entregables: {
+        titulo: "Lo que entrega cada operación",
+        items: [
+          {
+            titulo: "Escritura de compraventa",
+            texto: "Se genera sobre la matriz de tu estudio con los datos que confirmaste. Lo que no está en los documentos queda en blanco para que lo completes.",
+          },
+          {
+            titulo: "Cotejo del visto bueno",
+            texto: "Compara el borrador que te devuelven con los datos aprobados y te muestra cada diferencia antes de responder.",
+          },
+          {
+            titulo: "Informe final",
+            texto: "Reúne las inscripciones del Conservador y los datos de la operación en un informe listo para revisar y entregar.",
+          },
+        ],
+      },
+      pasos: {
+        titulo: "Cómo funciona",
+        items: [
+          {
+            titulo: "Crea la operación y sube los documentos",
+            texto: "La orden de escrituración, la hoja resumen del crédito, la resolución del subsidio y los certificados.",
+          },
+          { titulo: "Revisa los datos leídos", texto: "Cada dato muestra de dónde salió. Corriges lo que haga falta y lo confirmas." },
+          { titulo: "Aprueba y descarga", texto: "Con tu aprobación se genera la escritura sobre tu matriz, lista para descargar en Word." },
+        ],
+      },
+      regla: "La escritura sale de tu matriz; nada se envía sin tu aprobación.",
+      resguardo: {
+        titulo: "Tus datos, resguardados",
+        items: [
+          { titulo: "Cada estudio en su espacio", texto: "Los documentos y los datos de tu estudio nunca se muestran a otro estudio." },
+          { titulo: "Tú decides cuánto se guardan", texto: "El administrador elige por cuántos días se conservan las operaciones; al vencer el plazo se borran. Las copias de la carpeta de entrega se mantienen mientras exista la cuenta." },
+          { titulo: "Exporta o da de baja cuando quieras", texto: "Descargas todos los datos de tu estudio en un archivo y, si te vas, la baja los borra." },
+        ],
+      },
+      preguntas: [
+        {
+          pregunta: "¿El sistema redacta la escritura?",
+          respuesta: "No. La escritura sale de la matriz de tu estudio: el sistema solo lee los documentos y completa los datos que tú confirmas.",
+        },
+        { pregunta: "¿Puedo usar la matriz de mi estudio?", respuesta: "Sí. Un administrador sube la matriz en Word y desde ahí salen las escrituras de tu estudio." },
+        { pregunta: "¿Qué pasa con un dato que no está en los documentos?", respuesta: "Queda en blanco y a la vista para que lo completes. Nunca se inventa." },
+        {
+          pregunta: "¿Cómo contrato?",
+          respuesta: "Crea la cuenta de tu estudio y elige un plan cuando quieras. Si necesitas otras condiciones, escríbenos desde Contactar.",
+        },
+      ],
+    },
   },
+  // Términos de servicio y política de privacidad (RF-55): borrador sin aprobar, con los datos de la empresa en blanco
+  legal: TEXTOS_LEGALES,
   extractionInstructions: [
     "Documentos de operaciones de compraventa de vivienda con mutuo hipotecario endosable y subsidio habitacional en Chile.",
     "La Orden de Escrituración (ODE) es el documento principal y prevalece ante diferencias; la hoja resumen confirma condiciones financieras.",

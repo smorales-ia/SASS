@@ -28,6 +28,8 @@ export interface SelectorDePlanesProps {
    * `onElegir`.
    */
   onContactar?: (plan: Plan) => Promise<void>;
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
 }
 
 /** Tarjetas de los planes visibles, en su orden, con el botón que corresponde a cada uno. */
@@ -40,6 +42,7 @@ export function SelectorDePlanes({
   onReintentar,
   onElegir,
   onContactar,
+  jobNounPlural = "trabajos",
 }: SelectorDePlanesProps) {
   const visibles = planes.filter((p) => p.visible || p.id === planActualId).sort((a, b) => a.orden - b.orden);
 
@@ -82,6 +85,7 @@ export function SelectorDePlanes({
               esActual={plan.id === planActualId}
               onElegir={onElegir}
               onContactar={onContactar}
+              unidad={jobNounPlural.trim() || "trabajos"}
             />
           ))}
         </ul>
@@ -95,11 +99,13 @@ function TarjetaPlan({
   esActual,
   onElegir,
   onContactar,
+  unidad,
 }: {
   plan: Plan;
   esActual: boolean;
   onElegir: (plan: Plan) => void;
   onContactar?: (plan: Plan) => Promise<void>;
+  unidad: string;
 }) {
   const contactar = useAccion<Plan>(onContactar ?? (async () => {}));
   const conPrecio = tienePrecio(plan.precioMensual);
@@ -125,13 +131,15 @@ function TarjetaPlan({
 
       <p className="flex items-baseline gap-1.5">
         <span className="text-2xl font-semibold tabular-nums">{formatoCLP(plan.precioMensual)}</span>
+        {/* precio neto (RF-57) */}
+        {conPrecio ? <span className="text-sm text-muted-foreground">+ IVA</span> : null}
         {conPrecio ? <span className="text-sm text-muted-foreground">al mes</span> : null}
       </p>
 
       <ul className="flex flex-col gap-2 text-sm" aria-label={`Límites del plan ${plan.nombre}`}>
         <li className="flex items-center gap-2">
           <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          {formatoNumero(plan.limites.trabajosMes)} trabajos al mes
+          {formatoNumero(plan.limites.trabajosMes)} {unidad} al mes
         </li>
         <li className="flex items-center gap-2">
           <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />

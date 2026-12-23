@@ -72,18 +72,19 @@ async function llamar(h: Handlers, metodo: string, ruta: string, init: { cookie?
 
 const planesDe = (store: Store) => store.collection<PlanT>("planes").find();
 const SEMILLA = [
-  { id: "inicial", nombre: "Inicial", descripcion: "", precioMensual: "", limites: { trabajosMes: 30, miembros: 3 }, visible: true },
-  { id: "profesional", nombre: "Profesional", descripcion: "", precioMensual: "", limites: { trabajosMes: 150, miembros: 10 }, visible: true },
-  { id: "empresa", nombre: "Empresa", descripcion: "", precioMensual: "", limites: { trabajosMes: 1000, miembros: 50 }, visible: true },
+  { id: "independiente", nombre: "Independiente", descripcion: "", precioMensual: "", limites: { trabajosMes: 10, miembros: 1 }, visible: true },
+  { id: "estudio", nombre: "Estudio", descripcion: "", precioMensual: "", limites: { trabajosMes: 30, miembros: 3 }, visible: true },
+  { id: "profesional", nombre: "Profesional", descripcion: "", precioMensual: "", limites: { trabajosMes: 100, miembros: 10 }, visible: true },
+  { id: "empresa", nombre: "Empresa", descripcion: "", precioMensual: "", limites: { trabajosMes: 400, miembros: 50 }, visible: true },
 ];
 
 describe("RF-10 · catálogo de planes", () => {
-  it("C1 · al arrancar con planes vacía se siembran los tres", async () => {
+  it("C1 · al arrancar con planes vacía se siembran los cuatro", async () => {
     const store = new MemoryStore();
     const app = await crear(store);
     await app.whenReady();
     const planes = await planesDe(store);
-    expect(planes).toHaveLength(3);
+    expect(planes).toHaveLength(4);
     for (const esperado of SEMILLA) {
       const p = planes.find((x) => x.id === esperado.id);
       expect(p, esperado.id).toBeDefined();
@@ -91,7 +92,8 @@ describe("RF-10 · catálogo de planes", () => {
       expect(typeof p!.orden).toBe("number");
     }
     const orden = (id: string) => planes.find((x) => x.id === id)!.orden;
-    expect(orden("inicial")).toBeLessThan(orden("profesional"));
+    expect(orden("independiente")).toBeLessThan(orden("estudio"));
+    expect(orden("estudio")).toBeLessThan(orden("profesional"));
     expect(orden("profesional")).toBeLessThan(orden("empresa"));
   });
 
@@ -112,22 +114,22 @@ describe("RF-10 · catálogo de planes", () => {
     const store1 = new FileStore(db);
     const app1 = await crear(store1, dir);
     await app1.whenReady();
-    expect(await planesDe(store1)).toHaveLength(3); // gemelo de presencia: la primera vez sí se sembró
+    expect(await planesDe(store1)).toHaveLength(4); // gemelo de presencia: la primera vez sí se sembró
     await store1.collection<PlanT>("planes").update("profesional", (p) => {
       p.nombre = "Profesional Plus";
       p.visible = false;
     });
-    await store1.collection<PlanT>("planes").remove("inicial");
+    await store1.collection<PlanT>("planes").remove("independiente");
 
     const store2 = new FileStore(db);
     const app2 = await crear(store2, dir);
     await app2.whenReady();
     const planes = await planesDe(store2);
-    expect(planes.map((p) => p.id).sort()).toEqual(["empresa", "profesional"]);
+    expect(planes.map((p) => p.id).sort()).toEqual(["empresa", "estudio", "profesional"]);
     const pro = planes.find((p) => p.id === "profesional")!;
     expect(pro.nombre).toBe("Profesional Plus");
     expect(pro.visible).toBe(false);
-    expect(planes.some((p) => p.id === "inicial")).toBe(false);
+    expect(planes.some((p) => p.id === "independiente")).toBe(false);
   });
 
   async function dosArranques(store: Store) {
@@ -135,8 +137,8 @@ describe("RF-10 · catálogo de planes", () => {
     const b = await crear(store);
     await expect(Promise.all([a.whenReady(), b.whenReady()])).resolves.toBeDefined();
     const planes = await planesDe(store);
-    expect(planes).toHaveLength(3);
-    expect(planes.map((p) => p.id).sort()).toEqual(["empresa", "inicial", "profesional"]);
+    expect(planes).toHaveLength(4);
+    expect(planes.map((p) => p.id).sort()).toEqual(["empresa", "estudio", "independiente", "profesional"]);
   }
 
   it("C4 · dos arranques a la vez siembran una sola vez (MemoryStore)", async () => {
@@ -159,8 +161,9 @@ describe("RF-10 · catálogo de planes", () => {
     const res = await llamar(createHandlers(app), "GET", "plans");
     expect(res.status).toBe(200);
     const { items } = await res.json();
-    expect(items.map((p: PlanT) => p.id)).toEqual(["inicial", "profesional", "empresa"]);
-    for (const item of items) expect(Object.keys(item).sort()).toEqual(["descripcion", "id", "limites", "nombre", "orden", "precioMensual", "visible"]);
+    expect(items.map((p: PlanT) => p.id)).toEqual(["independiente", "estudio", "profesional", "empresa"]);
+    // RF-57: `GET plans` suma `precioIva` y `precioTotal` a la respuesta
+    for (const item of items) expect(Object.keys(item).sort()).toEqual(["descripcion", "id", "limites", "nombre", "orden", "precioIva", "precioMensual", "precioTotal", "visible"]);
   });
 
   it("C6 · solo los visibles, por orden, con el precio como texto", async () => {
@@ -193,7 +196,7 @@ describe("RF-10 · catálogo de planes", () => {
     const con = await llamar(h, "GET", "plans", { cookie });
     expect(con.status).toBe(200);
     const cuerpoSin = await sin.json();
-    expect(cuerpoSin.items).toHaveLength(3); // gemelo de presencia: la comparación no es de dos listas vacías
+    expect(cuerpoSin.items).toHaveLength(4); // gemelo de presencia: la comparación no es de dos listas vacías
     expect(await con.json()).toEqual(cuerpoSin);
   });
 
@@ -210,7 +213,10 @@ describe("RF-10 · catálogo de planes", () => {
   it("C9 · si falla la lectura responde el error genérico", async () => {
     const base = new MemoryStore();
     let romper = false;
+    // #64 RF-49: `Store` suma `colecciones()`
+    const listado: { colecciones: () => Promise<string[]> } = { colecciones: () => (base as unknown as { colecciones: () => Promise<string[]> }).colecciones() };
     const rompible: Store = {
+      ...listado,
       collection: <T extends Entity>(name: string): Collection<T> => {
         const c = base.collection<T>(name);
         if (name !== "planes") return c;
@@ -227,7 +233,7 @@ describe("RF-10 · catálogo de planes", () => {
     };
     const app = await crear(rompible);
     await app.whenReady();
-    expect(await planesDe(base)).toHaveLength(3); // gemelo de presencia: sin el fallo la lectura funciona
+    expect(await planesDe(base)).toHaveLength(4); // gemelo de presencia: sin el fallo la lectura funciona
     romper = true;
     const res = await llamar(createHandlers(app), "GET", "plans");
     expect(res.status).toBe(500);

@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/cobros.ts",
+      "linea": 18,
+      "detalle": "El monto del pago manual (`MONTO_CLP = /^[1-9][0-9]*$/`) y el canónico de `cobro/iva.ts:16` (`MONTO = /^[0-9]+$/`) aceptan un dígito tras otro sin tope de largo, y desde esta RF ese texto pasa por `BigInt` en `iva.ts:40-43` (`pesos`) para `netoEIva` (`cobros.ts:77`). El cuerpo JSON de una ruta con sesión se lee sin tope (`capabase_core/src/api/handler.ts:187-195`, `body()` llama `req.json()` directo; el tope de 16 KB de `handler.ts:74-82` es solo para rutas públicas). Un operador con sesión puede mandar `monto` de varios MB y hacer trabajar al servidor en una conversión cuadrática. Solo lo alcanza un operador autenticado (ruta `POST plataforma/orgs/:id/payments`, con rol y CSRF) y no escribe nada hasta validar, así que no hay riesgo de datos; la regex sin tope es anterior a esta RF, lo nuevo es la aritmética sobre ella.",
+      "sugerencia": "Acotar el largo del monto en las dos regex (p. ej. `/^[1-9][0-9]{0,14}$/`: 15 dígitos cubren cualquier CLP real) o rechazar en `pesos()` un texto de más de 15 dígitos antes de `BigInt`. Es una mejora opcional de esta RF; el tope general del cuerpo JSON con sesión es un resto conocido de RO-110, no de este bloque."
+    }
+  ]
+}

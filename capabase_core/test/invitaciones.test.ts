@@ -82,6 +82,8 @@ async function armar() {
   };
   const A = await registrar("Empresa Prueba", "Admin Prueba", "admin@prueba.test");
   const B = await registrar("Empresa Otra", "Admin Otra", "otra@prueba.test");
+  // sin cierre por inactividad (RF-52): la cookie del admin de A se usa con el reloj días después
+  await store.collection<any>("orgs").update(A.oid, (o) => void (o.settings = { ...o.settings, inactividadMinutos: 0 }));
   const miembro = async (id: string, email: string, role: string) => {
     await store.collection<any>("users").insert({ id, orgId: A.oid, email, name: email.split("@")[0], role, passwordHash: await hashPassword("secreta456"), createdAt: new Date(T).toISOString() } as never);
   };

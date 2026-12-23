@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T23:59:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una tarea programada nueva rompe conteos fijos en pruebas que la spec no lista (integracion-bienvenida contaba 8 tareas)",
+      "firma": "tests/conteo-fijo-de-lista",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-bienvenida.test.ts",
+          "linea": 247,
+          "comando": "grep -nE \"toHaveLength\\([789]\\)\" integracion-*.test.ts",
+          "extracto": "integracion-bienvenida.test.ts:247:    expect(segunda).toHaveLength(8);"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "reglas_relacionadas": ["RO-99"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de toHaveLength con número fijo sobre listas derivadas de TAREAS o del catálogo de avisos",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T21:27:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: con todos los pendientes dirigidos al probador-rojo y al gate, la premisa de la vuelta se midió antes de tocar código: las suites completas de los cuatro paquetes quedaron en verde con las pruebas corregidas, así que la vuelta cierra sin cambios de código",
+      "firma": "fabrica/vuelta-sin-codigo-si-los-pendientes-son-de-pruebas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-128"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run", "extracto": "Test Files  74 passed (74) · Tests  920 passed (920)" },
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run", "extracto": "Test Files  45 passed (45) · Tests  244 passed (244)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Las suites de cada paquete se corren por separado con --filter: pnpm -r se detiene en el primer paquete rojo y oculta las cuentas de los demás (pendiente [gate] de la vuelta 1)",
+      "firma": "pruebas/suite-por-paquete-no-recursiva",
+      "alcance": "plataforma:pnpm",
+      "reglas_relacionadas": ["FA-141"],
+      "evidencia": [
+        { "comando": "pnpm --filter ./capausuario_nicho_juridico exec vitest run", "extracto": "Test Files  9 passed (9) · Tests  19 passed (19)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

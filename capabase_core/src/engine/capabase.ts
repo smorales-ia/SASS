@@ -35,6 +35,7 @@ import type {
   OutputTemplate,
   Pack,
   PackInfo,
+  PasoSegundoFactor,
   PerfilFacturacion,
   Plan,
   PublicUser,
@@ -45,6 +46,7 @@ import type {
   StoredFile,
   User,
 } from "../types";
+import { ACEPTAR_TERMINOS } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
@@ -56,9 +58,11 @@ import { blocksToDocx, docxToBlocks, fillDocxTemplate } from "../render/docx";
 import { blocksToPdf } from "../render/pdf";
 import { blocksToHtml, blocksToMarkdown, blocksToText, markdownToBlocks } from "../render/blocks";
 import { hashPassword, verifyPassword } from "../auth/auth";
-import { Sesiones } from "../auth/sesiones";
+import { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, Sesiones, plazoInactividad } from "../auth/sesiones";
 import { Intentos } from "../auth/intentos";
-import { deleteOrgTokens } from "../auth/tokens";
+import { deleteOrgTokens, revokeTokens } from "../auth/tokens";
+import { SegundoFactor, avisarSegundoFactor, borrarSegundoFactor, tieneSegundoFactor } from "../auth/segundo-factor";
+import { CookiesGoogle, type DatosGoogle } from "../auth/google";
 import { Verificacion, conCorreoVerificado, exigirCorreoVerificado } from "../cuentas/verificacion";
 import { Recuperacion } from "../cuentas/recuperacion";
 import { Invitaciones } from "../cuentas/invitaciones";
@@ -69,13 +73,14 @@ import { avisarContrasenaCambiada } from "../avisos/contrasena";
 import { sembrarPlanes } from "../plataforma/planes";
 import { Suscripciones } from "../plataforma/suscripciones";
 import { cuentaDe } from "../plataforma/cuenta";
-import { exigirCupoMiembros, exigirCupoTrabajos } from "../plataforma/limites";
+import { borrarMarcasDe, exigirCupoMiembros, exigirCupoTrabajos, marcarSiProcesada, unidadCupo } from "../plataforma/limites";
 import { exigirCuentaActiva } from "../plataforma/solo-lectura";
 import { type OperadorPublico, Operadores } from "../plataforma/operadores";
 import { BitacoraPlataforma } from "../plataforma/bitacora";
 import { CobrosPlataforma } from "../plataforma/cobros";
 import { AccionesConsola } from "../plataforma/acciones";
 import { Consola } from "../plataforma/consola";
+import { Contactos } from "../plataforma/contactos";
 import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
 import { guardarPerfil, leerPerfil, sinPerfil } from "../cuentas/facturacion";
 import { type EventoCobro, type InicioCobro, type ProveedorCobro, cobroFromEnv, proveedorPara } from "../cobro/proveedor";
@@ -89,8 +94,11 @@ import { avisarCuota } from "../tareas/cuota";
 import { NOMBRE_POR_OMISION } from "../bienvenida/estado";
 import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/secuencia";
 import { limpiar } from "../tareas/limpieza";
+import { carpetaArchivos, carpetaBase, estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
+import type { ReportarError } from "../util/errores";
 import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, safeFileName, sha256, textoTope } from "../util/misc";
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
+import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { displayValue, isFieldActive, normalizeValue } from "./values";
 
@@ -111,6 +119,8 @@ export interface CapabaseConfig {
   correo?: Correo;
   /** Proveedor de cobro; si viene, manda sobre `CAPABASE_COBRO` (sin ninguno de los dos, `manual`) */
   cobro?: ProveedorCobro;
+  /** Aviso de errores (RF-48): los 500 de la API y las tareas en `error`; lo pone el nicho (Sentry). Sin él, solo el log */
+  reportarError?: ReportarError;
 }
 
 /** `app.cobro` (RF-18): el proveedor elegido, el de cada plan y el punto único que aplica los eventos de pago */
@@ -121,7 +131,14 @@ export interface CobroMotor {
   aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number>;
 }
 
-const DEFAULT_SETTINGS: OrgSettings = { language: "es", defaultFormat: "docx", defaultLevel: "equilibrado", notifyByEmail: false, retentionDays: 90 };
+const DEFAULT_SETTINGS: OrgSettings = {
+  language: "es",
+  defaultFormat: "docx",
+  defaultLevel: "equilibrado",
+  notifyByEmail: false,
+  retentionDays: 90,
+  inactividadMinutos: PLAZO_INACTIVIDAD_OMISION,
+};
 const BORRADOR_NOTICE = "Este es un borrador generado automáticamente. Revísalo antes de usarlo o compartirlo.";
 const STEPS: Array<Pick<JobStep, "id" | "label">> = [
   { id: "leer", label: "Leyendo tus archivos" },
@@ -142,7 +159,21 @@ const SETTING_LABELS: Record<string, string> = {
   defaultLevel: "nivel por defecto",
   notifyByEmail: "avisos por correo",
   retentionDays: "días de retención",
+  inactividadMinutos: "cierre por inactividad",
+  exigirSegundoFactor: "segundo factor obligatorio",
 };
+
+/** Resultado de la vuelta de Google en el motor (RF-50): a dónde lleva la pantalla y, si entró, el token de su sesión */
+export type ResultadoGoogle =
+  | { tipo: "sesion"; token: string }
+  | { tipo: "alta" }
+  /** La persona tiene cuenta y le falta aceptar la versión vigente de los términos (RF-55): no se abrió la sesión */
+  | { tipo: "terminos_pendientes" }
+  /** Con el segundo factor activo o exigido por la empresa (RF-51): el mismo paso de `entrar`, sin abrir la sesión */
+  | { tipo: "segundo_factor"; paso: PasoSegundoFactor }
+  | { tipo: "rechazado" }
+  | { tipo: "invitacion_vencida" }
+  | { tipo: "invitacion_otro_correo" };
 
 export class Capabase {
   readonly pack: Pack;
@@ -161,6 +192,10 @@ export class Capabase {
   readonly sesiones: Sesiones;
   /** Límite de intentos de ingreso (`auth/intentos.ts`) */
   private intentos: Intentos;
+  /** Segundo factor de las personas (`auth/segundo-factor.ts`, RF-51) */
+  private segundoFactor: SegundoFactor;
+  /** Cookies firmadas del ingreso con Google (`auth/google.ts`, RF-50) */
+  readonly cookiesGoogle: CookiesGoogle;
   /** Correo saliente (`avisos/correo.ts`) */
   readonly correo: Correo;
   /** Avisos de la app y por correo (`avisos/avisos.ts`) */
@@ -183,10 +218,14 @@ export class Capabase {
   readonly consola: Consola;
   /** Acciones de la consola (`plataforma/acciones.ts`) */
   readonly accionesConsola: AccionesConsola;
+  /** Mensajes de la página de contacto (`plataforma/contactos.ts`, RF-54) */
+  readonly contactos: Contactos;
   /** Cobro (`cobro/`): proveedor elegido, el de cada plan y el punto único de los eventos de pago */
   readonly cobro: CobroMotor;
-  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las 8 de la lista con su candado; las revisa el propio proceso cada hora y también `POST plataforma/tareas` */
+  /** Tareas programadas (`tareas/tareas.ts`, RF-28): las de la lista (con `respaldo`, RF-49) con su candado; las revisa el propio proceso cada hora y también `POST plataforma/tareas` */
   readonly tareas: Tareas;
+  /** Aviso de errores del nicho (RF-48): lo usan la API (500) y `Tareas` */
+  readonly reportarError?: ReportarError;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -195,13 +234,16 @@ export class Capabase {
   constructor(private cfg: CapabaseConfig) {
     this.pack = cfg.pack;
     this.dataDir = path.resolve(cfg.dataDir ?? path.join(process.cwd(), ".data"));
-    this.store = cfg.store ?? new FileStore(path.join(this.dataDir, "db"));
-    this.storage = cfg.storage ?? new LocalStorage(path.join(this.dataDir, "archivos"));
+    this.store = cfg.store ?? new FileStore(carpetaBase(this.dataDir));
+    this.storage = cfg.storage ?? new LocalStorage(carpetaArchivos(this.dataDir));
     this.gateway = cfg.gateway ?? gatewayFromEnv();
     this.maxFileBytes = cfg.maxFileBytes ?? 25 * 1024 * 1024;
     this.sessionMs = (cfg.sessionDays ?? 14) * 86_400_000;
-    this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs);
+    // el plazo de inactividad (RF-52) se lee de la empresa en cada validación: un cambio vale desde la petición siguiente
+    this.sesiones = new Sesiones(this.store, () => this.secret, this.sessionMs, async (oid) => plazoInactividad((await this.orgs.get(oid))?.settings));
     this.intentos = new Intentos(this.store);
+    this.segundoFactor = new SegundoFactor({ store: this.store, secreto: () => this.secret, producto: this.pack.branding.productName });
+    this.cookiesGoogle = new CookiesGoogle(() => this.secret);
     this.correo = cfg.correo ?? correoFromEnv(process.env);
     this.avisos = new Avisos({ store: this.store, correo: this.correo, catalogo: catalogoAvisos, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
     this.verificacion = new Verificacion(this.store, this.avisos);
@@ -210,8 +252,17 @@ export class Capabase {
     this.suscripciones = new Suscripciones(this.store);
     this.bitacoraPlataforma = new BitacoraPlataforma({ store: this.store, operadores: () => this.operadores.listar() });
     this.operadores = new Operadores({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, secreto: () => this.secret, bitacora: this.bitacoraPlataforma });
+    this.contactos = new Contactos({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
-    this.consola = new Consola({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos, cobros: this.cobrosPlataforma, bitacora: this.bitacoraPlataforma });
+    this.reportarError = cfg.reportarError;
+    this.consola = new Consola({
+      store: this.store,
+      suscripciones: this.suscripciones,
+      avisos: this.avisos,
+      cobros: this.cobrosPlataforma,
+      bitacora: this.bitacoraPlataforma,
+      respaldo: (ahora) => estadoRespaldo(this.storage, ahora),
+    });
     const proveedor = cfg.cobro ?? cobroFromEnv(process.env, { producto: this.pack.branding.productName });
     const manual = proveedor.id === "manual" ? proveedor : cobroManual();
     const aplicador = new AplicadorCobro({ store: this.store, suscripciones: this.suscripciones, avisos: this.avisos });
@@ -234,11 +285,19 @@ export class Capabase {
         prueba: (ahora) => tareaPrueba(deps, ahora),
         cobros: (ahora) => cobros({ ...deps, cobro: this.cobro }, ahora),
         morosidad: (ahora) => morosidad(deps, ahora),
-        cuota: (ahora) => avisarCuota(deps, ahora),
+        cuota: (ahora) => avisarCuota({ ...deps, unidad: unidadCupo(this.pack) }, ahora),
         bienvenida: (ahora) => tareaBienvenida(deps, ahora),
         avisos: (ahora) => this.avisos.reintentar(ahora),
-        limpieza: (ahora) => limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora),
+        // los contactos de más de 12 meses (RF-54) también se borran aquí, sin sumar una clave al detalle (S8)
+        limpieza: async (ahora) => {
+          const detalle = await limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora);
+          await this.contactos.borrarViejos(ahora);
+          return detalle;
+        },
+        // todas las colecciones a `respaldos/` del almacenamiento y el aviso de 48 horas a los operadores (RF-49)
+        respaldo: (ahora) => tareaRespaldo({ store: this.store, storage: this.storage, avisos: this.avisos }, ahora),
       },
+      reportarError: cfg.reportarError,
     });
     // El arranque en dos partes: `GET health` espera solo `started` (sin base sigue en 500); las demás rutas esperan
     // `ready`, con las diarias. Las dos quedan manejadas aunque nadie las pida aún; quien las espera recibe igual su error.
@@ -246,7 +305,7 @@ export class Capabase {
     this.ready = this.started.then(() => this.runDailyOnStart());
     void this.started.catch((e: unknown) => console.error("[capabase] el arranque falló:", e instanceof Error ? e.message : e));
     void this.ready.catch(() => undefined);
-    // Revisión cada hora dentro del proceso (RF-28, tarea 63): las 8 tareas con su candado (las diarias se saltan hasta
+    // Revisión cada hora dentro del proceso (RF-28, tarea 63): las tareas de la lista con su candado (las diarias se saltan hasta
     // que cambie el día de Santiago). La primera llega a la hora de crear el motor; no mantiene vivo el proceso.
     setInterval(() => void this.reviewTasks(), TASK_REVIEW_MS).unref();
   }
@@ -323,7 +382,7 @@ export class Capabase {
     await this.tareas.correr(new Date(), { solo: "diarias" }).catch((e: unknown) => console.error("[capabase] tareas del arranque:", e instanceof Error ? e.message : e));
   }
 
-  /** Una revisión de la hora: espera el arranque y corre las 8 tareas; si falla, queda en el log y la siguiente llega igual */
+  /** Una revisión de la hora: espera el arranque y corre las tareas de la lista; si falla, queda en el log y la siguiente llega igual */
   private async reviewTasks() {
     try {
       await this.ready;
@@ -384,41 +443,106 @@ export class Capabase {
   }
 
   // ───────────────────────── auth ─────────────────────────
+  /** Sin contraseña, preferencias, enlace con Google ni datos del segundo factor: de él sale solo si está activo (RF-51) */
   private publicUser(u: User): PublicUser {
-    const { passwordHash: _p, preferenciasAvisos: _a, ...rest } = u;
-    return conCorreoVerificado(rest);
+    const {
+      passwordHash: _p,
+      preferenciasAvisos: _a,
+      googleSub: _g,
+      totpSecretoCifrado: _s,
+      totpPendienteCifrado: _q,
+      totpUltimoPaso: _u,
+      codigosRespaldo: _c,
+      ...rest
+    } = u;
+    return conCorreoVerificado({ ...rest, segundoFactor: tieneSegundoFactor(u) });
+  }
+
+  // ───────────────────────── términos y privacidad (RF-55) ─────────────────────────
+  /**
+   * Con `pack.legal`, crear cuenta (también con Google) y aceptar una invitación exigen `aceptaTerminos: true`: si no,
+   * 400. Lo llaman las rutas antes de crear o gastar nada; sin `pack.legal` no exige nada
+   */
+  exigirTerminos(acepta: unknown): void {
+    if (this.pack.legal && acepta !== true) throw new HttpError(400, ACEPTAR_TERMINOS);
+  }
+
+  /**
+   * Lo que se guarda en la persona al aceptar la versión vigente: la versión y el momento, al segundo (ISO 8601, UTC);
+   * sin `pack.legal` o sin aceptar, `undefined`
+   */
+  private terminosAceptados(acepta: unknown): User["terminos"] {
+    const version = this.pack.legal?.version;
+    if (!version || acepta !== true) return undefined;
+    const ahora = new Date();
+    ahora.setUTCMilliseconds(0);
+    return { version, fecha: ahora.toISOString() };
+  }
+
+  /** Con `pack.legal`, si la persona no aceptó su versión vigente (o ninguna): debe aceptarla al entrar */
+  private terminosPendientes(u: User): boolean {
+    const version = this.pack.legal?.version;
+    return Boolean(version) && u.terminos?.version !== version;
   }
 
   /**
    * Crea la cuenta y su primera sesión, y envía el enlace para confirmar el correo (RF-06). `origen`: IP y `User-Agent`
-   * de quien se registra (registro de sesión)
+   * de quien se registra (registro de sesión). Con `aceptaTerminos: true` y `pack.legal`, guarda la versión aceptada
+   * (RF-55); la exigencia la pone la ruta (`exigirTerminos`)
    */
-  async register(input: { orgName: string; name: string; email: string; password: string }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  async register(input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    const { user, org } = await this.createAccount(input);
+    const { user, org } = await this.createAccount(input, undefined, this.terminosAceptados(input.aceptaTerminos));
     await this.verificacion.enviar(user);
     // el aviso `bienvenida` (RF-33), después del enlace de verificación; no lanza
     await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
     return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
 
-  private async createAccount(input: { orgName: string; name: string; email: string; password: string }): Promise<{ user: User; org: Org }> {
+  /**
+   * Crea la empresa, su prueba y su persona admin. Con `googleSub` (RF-50) la persona queda sin contraseña (la huella
+   * vacía no coincide con ninguna, S4), con el correo ya confirmado y enlazada a su cuenta de Google
+   */
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }, terminos?: User["terminos"]): Promise<{ user: User; org: Org }> {
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
-    if ((input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
+    if (!google && (input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
     const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
-    const user: User = { id: newId("usr_"), orgId: org.id, email, name: input.name.trim() || email.split("@")[0], role: "admin", passwordHash: await hashPassword(input.password), createdAt: nowIso(), correoVerificado: false };
+    const user: User = {
+      id: newId("usr_"),
+      orgId: org.id,
+      email,
+      name: input.name.trim() || email.split("@")[0],
+      role: "admin",
+      passwordHash: google ? "" : await hashPassword(input.password),
+      createdAt: nowIso(),
+      correoVerificado: Boolean(google),
+      ...(google ? { googleSub: google.sub } : {}),
+      ...(terminos ? { terminos } : {}),
+    };
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
     await this.logOrg(org.id, email, "organización creada", org.name);
     return { user, org };
   }
 
-  /** `agente`: el `User-Agent` de quien entra (el registro de sesión guarda solo su resumen) */
-  async login(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session }> {
+  /**
+   * `agente`: el `User-Agent` de quien entra (el registro de sesión guarda solo su resumen). Con el segundo factor activo,
+   * o exigido por la empresa, la contraseña correcta no abre la sesión: devuelve el paso (RF-51) y la clave de intentos
+   * sigue con sus fallos hasta el ingreso completo. Con `pack.legal` y la versión aceptada distinta de la vigente (o sin
+   * ninguna), tampoco: sin `aceptaTerminos: true` devuelve `{ terminosPendientes: true }` sin escribir nada; con él, guarda
+   * la versión y sigue. Orden: credenciales → términos → segundo factor → sesión (RF-55 · S4)
+   */
+  async entrar(
+    emailIn: string,
+    password: string,
+    ip = "",
+    agente = "",
+    opciones: { aceptaTerminos?: unknown } = {},
+  ): Promise<{ token: string; session: Session } | { paso: PasoSegundoFactor } | { terminosPendientes: true }> {
     await this.ready;
     const email = (emailIn ?? "").trim().toLowerCase();
     await this.intentos.comprobar(email, ip);
@@ -429,20 +553,153 @@ export class Capabase {
       if (user) await this.logOrg(user.orgId, email, "inicio de sesión fallido").catch(() => undefined);
       throw new HttpError(401, "El correo o la contraseña no coinciden");
     }
+    const org = (await this.orgs.get(user.orgId))!;
+    let actual = user;
+    if (this.terminosPendientes(user)) {
+      const terminos = this.terminosAceptados(opciones.aceptaTerminos);
+      if (!terminos) return { terminosPendientes: true };
+      actual = await this.users.update(user.id, (u) => void (u.terminos = terminos));
+    }
+    const paso = await this.segundoFactor.pasoAlEntrar(actual, org);
+    if (paso) return { paso };
     await this.intentos.limpiar(email, ip);
-    await this.users.update(user.id, (u) => {
+    return this.abrirSesion(actual, org, { ip, agente });
+  }
+
+  /**
+   * `entrar` para quien necesita la sesión de una vez (pruebas y usos del motor sin pantalla): si falta el segundo
+   * factor o los términos pendientes (RF-55), 401 sin abrir nada. `POST auth/login` usa `entrar`, que devuelve el paso
+   */
+  async login(emailIn: string, password: string, ip = "", agente = ""): Promise<{ token: string; session: Session }> {
+    const r = await this.entrar(emailIn, password, ip, agente);
+    if ("paso" in r || "terminosPendientes" in r) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+    return r;
+  }
+
+  /** Ingreso completo: último ingreso, «inicio de sesión» en la bitácora de la empresa y la sesión nueva */
+  private async abrirSesion(user: User, org: Org, origen: { ip?: string; agente?: string }): Promise<{ token: string; session: Session }> {
+    const actual = await this.users.update(user.id, (u) => {
       u.lastLoginAt = nowIso();
     });
-    const org = (await this.orgs.get(user.orgId))!;
-    await this.logOrg(org.id, email, "inicio de sesión");
-    return { token: await this.sesiones.crear(user, { ip, agente }), session: { user: this.publicUser(user), org: sinPerfil(org) } };
+    await this.logOrg(org.id, actual.email, "inicio de sesión");
+    return { token: await this.sesiones.crear(actual, origen), session: { user: this.publicUser(actual), org: sinPerfil(org) } };
   }
 
+  /**
+   * `POST auth/login/totp` (RF-51): el `challenge` de `login` y un código abren la sesión; si la persona inscribió el
+   * factor al entrar, la respuesta trae además sus 10 códigos de respaldo
+   */
+  async loginTotp(challenge: unknown, code: unknown, ip = "", agente = ""): Promise<{ token: string; session: Session; backupCodes?: string[] }> {
+    await this.ready;
+    const { user, backupCodes } = await this.segundoFactor.segundoPaso(challenge, code, ip);
+    const org = await this.orgs.get(user.orgId);
+    if (!org) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
+    return { ...(await this.abrirSesion(user, org, { ip, agente })), ...(backupCodes ? { backupCodes } : {}) };
+  }
+
+  // ───────────────────────── segundo factor propio (RF-51) ─────────────────────────
+  /** `POST auth/totp/setup`: un secreto nuevo pendiente; con el factor activo, 409 */
+  async totpSetup(s: Session): Promise<{ secret: string; otpauth: string }> {
+    return this.segundoFactor.inscribir(s.user.id);
+  }
+
+  /** `POST auth/totp/enable`: el primer código activa el factor y da los 10 códigos de respaldo */
+  async totpEnable(s: Session, code: unknown): Promise<{ backupCodes: string[] }> {
+    return { backupCodes: await this.segundoFactor.confirmar(s.user.id, code) };
+  }
+
+  /** `POST auth/totp/disable` (respuesta RF-51 · P2): con un código vigente y sin la exigencia de la empresa */
+  async totpDisable(s: Session, code: unknown, ip = ""): Promise<{ ok: true }> {
+    const org = await this.orgs.get(s.org.id);
+    const u = await this.segundoFactor.desactivar(s.user.id, code, ip, Boolean(org?.settings?.exigirSegundoFactor));
+    await this.logOrg(s.org.id, u.email, "segundo factor desactivado", u.email);
+    await avisarSegundoFactor(this.avisos, "segundo_factor_desactivado", u, s.org.name);
+    return { ok: true };
+  }
+
+  /** `POST auth/totp/backup-codes` (respuesta RF-51 · P2): 10 códigos nuevos que anulan a los anteriores */
+  async totpBackupCodes(s: Session, code: unknown, ip = ""): Promise<{ backupCodes: string[] }> {
+    const { user, backupCodes } = await this.segundoFactor.nuevosCodigos(s.user.id, code, ip);
+    await this.logOrg(s.org.id, user.email, "códigos de respaldo nuevos", user.email);
+    await avisarSegundoFactor(this.avisos, "codigos_respaldo_nuevos", user, s.org.name);
+    return { backupCodes };
+  }
+
+  // ───────────────────────── ingreso con Google (RF-50) ─────────────────────────
+  /**
+   * Vuelta de Google con el token del ID ya validado (`auth/google.ts`). Un correo con cuenta entra a ella (la invitación,
+   * si la hay, queda pendiente, S6); si su correo no estaba confirmado, antes de abrir la sesión nueva cierra todas las
+   * anteriores, anula la contraseña, los enlaces vigentes de verificación y de recuperación y el segundo factor (respuesta
+   * RF-50 · P6). Un correo sin cuenta acepta la invitación del mismo correo o pide el alta. Otra cuenta de Google con el
+   * correo de una persona ya enlazada no entra (S5). `aceptaTerminos`: el inicio llevó `terminos=1` (RF-55); a quien le
+   * falta aceptar la versión vigente, sin él no entra ni cambia nada (`terminos_pendientes`) y con él la guarda. Después
+   * de la limpieza y de los términos decide el paso del segundo factor igual que `entrar` (`pasoAlEntrar`): con el factor
+   * activo o exigido por la empresa no abre la sesión y devuelve el paso. Orden: términos → segundo factor → sesión (RF-55 · S4)
+   */
+  async entrarConGoogle(g: DatosGoogle, invitacion: string | undefined, origen: { ip?: string; agente?: string } = {}, aceptaTerminos = false): Promise<ResultadoGoogle> {
+    await this.ready;
+    const email = g.email.trim().toLowerCase();
+    const user = await this.users.findOne({ email });
+    if (user) {
+      if (user.googleSub && user.googleSub !== g.sub) return { tipo: "rechazado" };
+      const org = await this.orgs.get(user.orgId);
+      if (!org) return { tipo: "rechazado" };
+      const pendientes = this.terminosPendientes(user);
+      const terminos = pendientes ? this.terminosAceptados(aceptaTerminos) : undefined;
+      if (pendientes && !terminos) return { tipo: "terminos_pendientes" };
+      const limpiar = user.correoVerificado === false;
+      if (limpiar) {
+        await this.sesiones.revocarTodas(user.id);
+        await revokeTokens(this.store, { tipo: "verificacion", email });
+        await revokeTokens(this.store, { tipo: "recuperacion", email });
+      }
+      const enlazado = await this.users.update(user.id, (x) => {
+        if (limpiar) {
+          x.passwordHash = "";
+          borrarSegundoFactor(x);
+          x.correoVerificado = true;
+        }
+        x.googleSub = g.sub;
+        if (terminos) x.terminos = terminos;
+      });
+      const paso = await this.segundoFactor.pasoAlEntrar(enlazado, org);
+      if (paso) return { tipo: "segundo_factor", paso };
+      return { tipo: "sesion", token: (await this.abrirSesion(enlazado, org, origen)).token };
+    }
+    if (invitacion) {
+      const r = await this.invitaciones.aceptarConGoogle(invitacion, { ...g, email }, origen, this.terminosAceptados(aceptaTerminos));
+      if (r.tipo === "sesion") return { tipo: "sesion", token: r.token };
+      return { tipo: r.tipo === "vencida" ? "invitacion_vencida" : "invitacion_otro_correo" };
+    }
+    return { tipo: "alta" };
+  }
+
+  /**
+   * `POST auth/google/cuenta`: crea la cuenta del alta pendiente (empresa, prueba y persona admin con el correo confirmado
+   * y sin contraseña) y abre la sesión; no envía enlace de verificación. Con `aceptaTerminos: true`, guarda la versión
+   * aceptada (RF-55)
+   */
+  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}, aceptaTerminos?: unknown): Promise<{ token: string; session: Session }> {
+    await this.ready;
+    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub }, this.terminosAceptados(aceptaTerminos));
+    await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
+    return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
+  }
+
+  /** La sesión de un token, o `null` si no vale (también si se cerró por inactividad) */
   async session(token: string | null | undefined): Promise<Session | null> {
-    return (await this.sessionWithId(token))?.session ?? null;
+    try {
+      return (await this.sessionWithId(token))?.session ?? null;
+    } catch (e) {
+      if (e instanceof HttpError && e.code === CODIGO_SESION_INACTIVA) return null;
+      throw e;
+    }
   }
 
-  /** La sesión de un token y el id de su registro (`sid`); la validación del token vive en `auth/sesiones.ts` */
+  /**
+   * La sesión de un token y el id de su registro (`sid`); la validación del token vive en `auth/sesiones.ts`. Una sesión
+   * cerrada por inactividad (RF-52) lanza 401 con el código `sesion_inactiva`, que la API responde tal cual
+   */
   async sessionWithId(token: string | null | undefined): Promise<{ session: Session; sid: string } | null> {
     await this.ready;
     const p = await this.sesiones.validar(token);
@@ -496,7 +753,7 @@ export class Capabase {
   // ───────────────────────── cuenta y plan ─────────────────────────
   /** `GET account` (`plataforma/cuenta.ts`): estado, plan, uso, límites y franjas de la cuenta de la empresa */
   async account(s: Session): Promise<Cuenta> {
-    return cuentaDe({ store: this.store, suscripciones: this.suscripciones }, s);
+    return cuentaDe({ store: this.store, suscripciones: this.suscripciones, unidad: unidadCupo(this.pack) }, s);
   }
 
   /** `POST account/subscribe` (`cobro/contratar.ts`): solo un admin contrata */
@@ -573,10 +830,13 @@ export class Capabase {
     return this.invitaciones.datos(token);
   }
 
-  /** `POST auth/invitation/:token/accept` (sin sesión): crea a la persona y abre su sesión */
-  async acceptInvitation(token: string, input: { name?: unknown; password?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  /**
+   * `POST auth/invitation/:token/accept` (sin sesión): crea a la persona y abre su sesión. Con `aceptaTerminos: true`,
+   * guarda la versión aceptada (RF-55); la exigencia la pone la ruta, antes de gastar el enlace
+   */
+  async acceptInvitation(token: string, input: { name?: unknown; password?: unknown; aceptaTerminos?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    return this.invitaciones.aceptar(token, input, origen);
+    return this.invitaciones.aceptar(token, input, origen, this.terminosAceptados(input?.aceptaTerminos));
   }
 
   async setRole(s: Session, userId: string, role: Role) {
@@ -608,8 +868,31 @@ export class Capabase {
     await this.logOrg(s.org.id, s.user.email, "persona quitada", u.email);
   }
 
+  /**
+   * `DELETE team/:id/totp` (RF-51): un admin quita el segundo factor de otra persona de su empresa, nunca el propio (para
+   * eso está desactivar). Solo si estaba activo queda en la bitácora y se avisa por correo a la persona
+   */
+  async removeMemberTotp(s: Session, userId: string): Promise<{ ok: true }> {
+    this.requireRole(s, "admin");
+    if (userId === s.user.id) throw new HttpError(400, "No puedes quitar tu propio segundo factor");
+    const u = await this.users.get(userId);
+    if (!u || u.orgId !== s.org.id) throw new HttpError(404, "La persona no existe");
+    if (await this.segundoFactor.quitar(u.id)) {
+      await this.logOrg(s.org.id, s.user.email, "segundo factor quitado", u.email);
+      await avisarSegundoFactor(this.avisos, "segundo_factor_quitado", u, s.org.name);
+    }
+    return { ok: true };
+  }
+
   async updateSettings(s: Session, patch: Partial<OrgSettings> & { orgName?: string }) {
     this.requireRole(s, "admin");
+    // RF-52: solo los plazos de la lista; otro valor no cambia nada
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "inactividadMinutos")) {
+      const v = patch.inactividadMinutos;
+      if (typeof v !== "number" || !PLAZOS_INACTIVIDAD.includes(v)) throw new HttpError(400, "Plazo de inactividad no válido");
+    }
+    // RF-51: la exigencia del segundo factor es un sí o un no
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "exigirSegundoFactor")) patch.exigirSegundoFactor = patch.exigirSegundoFactor === true;
     const before = await this.orgs.get(s.org.id);
     const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();
@@ -619,7 +902,8 @@ export class Capabase {
     const changes: string[] = [];
     if (before && before.name !== org.name) changes.push(`nombre: ${before.name} → ${org.name}`);
     for (const k of Object.keys(org.settings) as Array<keyof OrgSettings>) {
-      const a = before?.settings[k];
+      // una empresa sin el plazo guardado vale 480 (RF-52)
+      const a = k === "inactividadMinutos" ? plazoInactividad(before?.settings) : before?.settings[k];
       const b = org.settings[k];
       if (a !== b) changes.push(`${SETTING_LABELS[k] ?? k}: ${a ?? "—"} → ${b}`);
     }
@@ -716,6 +1000,8 @@ export class Capabase {
       pendingConfirmations: Object.values(j.fields).filter((f) => f.requiresConfirmation && !f.confirmed).length,
       createdAt: j.createdAt,
       updatedAt: j.updatedAt,
+      // solo si ya se procesó: el diálogo de borrar avisa que no devuelve el cupo (RF-56)
+      ...(j.startedAt ? { startedAt: j.startedAt } : {}),
     };
   }
 
@@ -768,7 +1054,7 @@ export class Capabase {
   async createJob(s: Session, input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }): Promise<Job> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
-    await exigirCupoTrabajos({ store: this.store, suscripciones: this.suscripciones }, s.org.id);
+    await exigirCupoTrabajos({ store: this.store, suscripciones: this.suscripciones, unidad: unidadCupo(this.pack) }, s.org.id);
     const t = this.template(input.templateId);
     const selections: Record<string, string> = {};
     for (const req of t.requires ?? []) {
@@ -830,6 +1116,8 @@ export class Capabase {
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
     await this.storage.remove(this.jobDir(j));
+    // una operación ya procesada sigue contando en el cupo de su mes (RF-56): la marca va antes de borrar el registro
+    await marcarSiProcesada(this.store, j);
     await this.jobs(j.orgId).remove(j.id);
   }
 
@@ -862,7 +1150,7 @@ export class Capabase {
     return joinRel(this.orgFolderRoot(job.orgId), rel);
   }
 
-  async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer; mime?: string }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
+  async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
@@ -884,7 +1172,7 @@ export class Capabase {
       const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(rel, f.data);
       if (folder) await this.storage.put(joinRel(folder, name), f.data).catch(() => undefined);
-      added.push({ id: fileId, name, size: f.data.length, mime: f.mime || mimeFromName(name), path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
+      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
     }
     const job = await this.patchJob(j, (x) => {
       x.files.push(...added);
@@ -958,7 +1246,7 @@ export class Capabase {
       const fileId = newId("fil_");
       const dest = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(dest, data);
-      added.push({ id: fileId, name, size: data.length, mime: mimeFromName(name), path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() });
+      added.push({ id: fileId, name, size: data.length, mime: detectFileType(name, data).mime, path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() });
     }
     return this.patchJob(j, (x) => {
       x.files.push(...added);
@@ -1028,7 +1316,13 @@ export class Capabase {
       if (cached.text.trim()) docs.push({ fileId: f.id, name: f.name, documentType: nf.documentType, text: cached.text, tables: cached.tables });
       if (cached.needsVision && this.gateway.configured && f.size < 15 * 1024 * 1024) {
         const data = await this.storage.get(f.path);
-        vision.push({ name: f.name, mime: f.mime, base64: data.toString("base64") });
+        const tipo = detectFileType(f.name, data);
+        // Bytes que no calzan con la extensión (p. ej. un PNG guardado como .jpg): el proveedor rechazaría
+        // `application/octet-stream` y se perdería la lectura con IA de toda la operación (RF-45).
+        if (tipo.mime === "application/octet-stream") {
+          nf.readStatus = "ilegible";
+          nf.readError = "No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.";
+        } else vision.push({ name: f.name, mime: tipo.mime, base64: data.toString("base64") });
       }
     }
     return { docs, vision, files };
@@ -1621,7 +1915,7 @@ export class Capabase {
   }
 
   /**
-   * Baja completa de la organización: borra trabajos, mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
+   * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
    * solo uso e invitaciones, su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
    * como confirmación.
    */
@@ -1641,6 +1935,7 @@ export class Capabase {
     await this.sesiones.borrarDeEmpresa(org.id);
     await this.orgs.remove(org.id);
     for (const j of jobs) await this.jobs(org.id).remove(j.id);
+    await borrarMarcasDe(this.store, org.id);
     for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
     await this.avisos.borrarDeEmpresa(org.id);

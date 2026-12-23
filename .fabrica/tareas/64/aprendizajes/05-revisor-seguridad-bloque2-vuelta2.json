@@ -1,0 +1,128 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T19:12:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-47 §3-§6 (S1-S10) · RF-52 §3-§6 (S1-S9, C19)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador · Desvíos (CE1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 del bloque 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Vuelta 2 · pruebas viejas ajustadas · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "seccion": "historial · tanda.bloques[1]", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/bloques/1/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque1-vuelta3.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Railway · Lo propio de este proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué exige el brain del proyecto para una huella de dato personal (IP, correo) guardada en la base: SHA-256 pelado, con sal o HMAC con el secreto del motor",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/capa-servidor.md", "capabase_core/docs/PRIVACIDAD.md"],
+        "respuesta_hallada_en": "No hay regla: la Spec (RF-05, RF-47) dice solo «SHA-256» y el código usa `sha256()` de `util/misc.ts` sin clave. Quedó como hallazgo baja."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una huella SHA-256 sin clave de una IPv4 sola es reversible por fuerza bruta (2^32 valores): es seudónimo, no anonimización; la de correo+IP no lo es en la misma medida",
+      "sintoma": "RF-47 guarda `sha256(\"IP|<TIPO>|<ip>\")` en `intentos` y PRIVACIDAD.md dice «no guardan la IP en claro»; es cierto, pero cualquiera con la base recupera la IP en minutos.",
+      "causa_raiz": "La Spec pide «IP resumida (SHA-256)» y el proyecto no tiene una regla sobre cómo resumir un dato personal de espacio pequeño.",
+      "solucion": "Hallazgo baja y opcional: HMAC-SHA256 con el secreto del motor en `claveIp`, o anotar en PRIVACIDAD.md que la huella vive menos de una hora.",
+      "prevencion": "Al revisar una huella de un dato con espacio enumerable (IP, RUT, teléfono, fecha): mirar si lleva clave o sal. Sin ella, la huella se revierte por fuerza bruta y hay que decidirlo a propósito (TTL corto o HMAC).",
+      "firma": "secretos/huella-sin-clave-de-ip",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-47", "RF-05"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/intentos.ts", "linea": 54, "extracto": "return sha256(`IP|${tipo.toUpperCase()}|${ip ?? \"\"}`);" },
+        { "ruta": "capabase_core/src/util/misc.ts", "linea": 13, "extracto": "export function sha256(data: string | Uint8Array): string { return createHash(\"sha256\").update(data).digest(\"hex\"); }" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 54, "extracto": "identificados con la huella SHA-256 de la dirección IP y el tipo de conteo (tampoco guardan la IP en claro, y no llevan correo)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'createHmac\\|sha256(' capabase_core/src/auth/intentos.ts`: si la huella de IP sola usa `sha256(` sin clave, el revisor lo anota.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Si en la vuelta 1 de un bloque la revisión quedó «omitida» (gate rojo), la vuelta 2 es la primera revisión del bloque: el alcance es todo el bloque desde el commit que cerró el anterior, no solo el delta de la vuelta",
+      "prevencion": "Revisor en vuelta K>1 de una tanda: leer `estado.json` › historial; si `revision: omitida` en la vuelta anterior, diffear desde `tanda.bloques[k-1].commit` (`git diff <commit> HEAD -- ':(exclude).fabrica'`) y no desde el último commit del constructor. Los pendientes de `06-aprobacion.json` de esa vuelta son del gate y del probador-rojo, no de revisores: no hay hallazgos previos que heredar.",
+      "firma": "factory/revision-tras-omitida",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/estado.json", "linea": 150, "extracto": "{ \"etapa\": \"revision\", \"resultado\": \"omitida\", \"fecha\": \"2026-12-22T18:33:38.085Z\" }" },
+        { "comando": "git diff 3569dcf..HEAD --stat -- ':(exclude).fabrica'", "extracto": "33 files changed, 1151 insertions(+), 70 deletions(-)" },
+        { "comando": "git diff 1426d197e9faa177bf3baae7d8cd8e861a233910 HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 aplicada sin rutas nuevas: `PATCH settings` exige admin antes de validar y escribir; el 401 tipado `sesion_inactiva` nace en `validar` y llega al cliente solo como `{ error, code }`",
+      "prevencion": "Cuando un cambio agrega un 401 con `code`, revisar en orden: quién lo lanza (antes de devolver la sesión), quién lo traga (`app.session()` → null) y cómo lo serializa el handler (sin stack). Un cierre por otra causa no debe heredar el código: mirar que `marcar` no pise un cierre previo.",
+      "firma": "api/401-tipado-sin-fuga",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-52"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 631, "extracto": "this.requireRole(s, \"admin\"); // RF-52: solo los plazos de la lista; otro valor no cambia nada" },
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 135, "extracto": "if (r.revocada) { if (r.cierre === \"inactividad\") throw inactiva(); return null; }" },
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 211, "extracto": "if (x.revocada) return; x.revocada = ahora; if (cierre) x.cierre = cierre;" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 575, "extracto": "if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`capabase_core/test/inactividad.test.ts` › C4, C8 y C19 en verde (gate de la vuelta 2: 851/851 en core)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Redirección tras un 401 por inactividad sin redirección abierta: una sola `destinoTrasEntrar` (reexportada), aplicada al armar el enlace y otra vez al entrar",
+      "prevencion": "Al revisar una vuelta a una ruta guardada en la URL (`volver`, `next`, `redirect`): comprobar que el filtro vive en una sola función, que se aplica donde se consume (no solo donde se arma) y que rechaza `//`, `\\\\` y caracteres de control, no solo lo que no empieza con `/`.",
+      "firma": "ui/volver-sin-redireccion-abierta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-52", "RF-35"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/volver.ts", "linea": 23, "extracto": "const volver = destinoTrasEntrar(rutaActual, \"\"); return volver ? `/entrar?volver=${encodeURIComponent(volver)}&motivo=inactividad` : \"/entrar?motivo=inactividad\";" },
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 83, "extracto": "router.replace(destinoTrasEntrar(volver, valores.hrefInicio));" },
+        { "ruta": "capa_estructura_sass/src/acceso/destino.ts", "linea": 6, "extracto": "export { destinoTrasEntrar } from \"../comun/volver\";" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -rn 'function destinoTrasEntrar' capa_estructura_sass/src` imprime una sola línea; `volver.test.ts` › C11 y C14 en verde",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T03:30:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "seccion": "tanda.bloques (1-6 listo, 7 en aprobacion)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "INT-1 · C1-C25, §3, §4, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ui.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "entrarConGoogle, líneas 639-668", "util": "si" },
+      { "ruta": "capabase_core/src/auth/segundo-factor.ts", "seccion": "pasoAlEntrar, línea 167", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "interface Cuenta, línea 768", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 7 (INT-1) listo en la vuelta 1: gate verde sobre el sha del código, 4 revisores aprobados solo con bajas, C22 y C23 medidos a mano",
+      "sintoma": "Gate ok con sha 568d95e; los commits siguientes solo tocan .fabrica (diff vacío fuera de .fabrica). C23: git diff --stat de los seis archivos sin salida. C22: los siete grep -c -F imprimen 1. Los tres archivos del candado no cambiaron desde la etapa 2.",
+      "solucion": "decision listo sin pendientes ni descartes. La decisión de paso de Google reutiliza SegundoFactor.pasoAlEntrar después de la limpieza y de los términos (orden S2).",
+      "firma": "aprobador/listo-con-comandos-medidos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 665 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 329 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Deuda baja: el contrato UI no documenta el paso del segundo factor en el fragmento tras Google; Entrar parpadea el formulario antes del paso y el enlace dice «Volver al correo y contraseña»",
+      "sintoma": "rev-codigo baja en capabase_core/docs/CONTRATO-UI.md:46; rev-ui y rev-ux bajas en capa_estructura_sass/src/acceso/paginas.tsx:130 y :171-185.",
+      "prevencion": "Tarea aparte: una línea en CONTRATO-UI.md y leer el fragmento con useLayoutEffect; el literal del enlace pide uno de la Spec.",
+      "firma": "ui/paso-del-fragmento-tras-google",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 130 },
+        { "ruta": "capabase_core/docs/CONTRATO-UI.md", "linea": 46 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'segundoFactor' capabase_core/docs/CONTRATO-UI.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "INT-1 · C19: la spec pide GET account con planId; Cuenta entrega plan (types.ts:773) y el test mide plan.id; se acepta, la integración no agrega comportamiento",
+      "sintoma": "02-pruebas.md «C19 · diferencia con la spec».",
+      "solucion": "No es un test que contradiga la Spec: mide el mismo dato con la forma vigente de Cuenta.",
+      "firma": "spec/campo-que-el-tipo-no-tiene",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/types.ts", "linea": 773 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

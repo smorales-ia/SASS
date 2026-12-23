@@ -10,13 +10,16 @@ export interface TarjetaPlanProps {
   plan: Plan;
   hrefCrearCuenta: string;
   hrefContacto: string;
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
 }
 
 /**
  * Un plan del catálogo público: nombre, descripción, precio mensual desde su texto canónico (RN-05; sin precio,
- * «A convenir», RN-07), límites y el botón «Crear cuenta» o, sin precio, «Contactar».
+ * «A convenir», RN-07), límites con la unidad del pack y el botón «Crear cuenta» o, sin precio, «Contactar».
  */
-export function TarjetaPlan({ plan, hrefCrearCuenta, hrefContacto }: TarjetaPlanProps) {
+export function TarjetaPlan({ plan, hrefCrearCuenta, hrefContacto, jobNounPlural }: TarjetaPlanProps) {
+  const unidad = jobNounPlural?.trim() || "trabajos";
   const tienePrecio = plan.precioMensual.trim() !== "";
   const idTitulo = `plan-${plan.id}-titulo`;
 
@@ -41,7 +44,7 @@ export function TarjetaPlan({ plan, hrefCrearCuenta, hrefContacto }: TarjetaPlan
         <li className="flex items-start gap-3">
           <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
           <span>
-            <span className="font-medium tabular-nums">{formatoNumero(plan.limites.trabajosMes)}</span> trabajos al mes
+            <span className="font-medium tabular-nums">{formatoNumero(plan.limites.trabajosMes)}</span> {unidad} al mes
           </span>
         </li>
         <li className="flex items-start gap-3">

@@ -405,6 +405,8 @@ describe("RF-33 · tarea prueba", () => {
   it("C18 · al vencer la prueba la cuenta queda en solo lectura y avisa", async () => {
     const m = await mundo();
     const A = await pruebaA(m);
+    // sin cierre por inactividad (RF-52): la cookie de Ana se usa días después de registrarse
+    await m.store.collection<Ent>("orgs").update(A.oid, (o) => void (o.settings = { ...o.settings, inactividadMinutos: 0 }));
     await m.trabajo(A.oid, "job_a", "borrador", []);
     await m.prueba("2026-12-12T12:00:00.000Z");
     for (const t of ["2026-12-13T12:00:00.000Z", "2026-12-15T11:59:59.000Z"]) await m.prueba(t);

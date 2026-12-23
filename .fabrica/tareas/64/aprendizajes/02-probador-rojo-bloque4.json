@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T20:50:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec listó como pruebas a adaptar dos casos de aislamiento que no son .test.ts: el candado del probador no los deja tocar",
+      "solucion": "Dejarlos al constructor y anotarlo como pendiente; una spec no debe asignar al probador archivos de prueba sin sufijo .test",
+      "firma": "tests/candado-ayudantes-de-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "Edit capabase_core/test/aislamiento/casos-contratar.ts",
+          "extracto": "Bloqueado por el candado de probador-rojo: «capabase_core/test/aislamiento/casos-contratar.ts» está fuera de lo que probador-rojo puede escribir (solo ... tests (*.test.ts, *.test.tsx))."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Cambiar la semilla de planes rompe más de 20 pruebas; insertar los planes viejos en cada montaje las deja midiendo lo mismo",
+      "solucion": "Una prueba que no mide la semilla inserta sus planes antes de crear el motor",
+      "firma": "tests/dependencia-de-la-semilla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run",
+          "extracto": "Test Files 16 failed | 58 passed (74) · Tests 60 failed | 860 passed (920)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

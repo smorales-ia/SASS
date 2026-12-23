@@ -28,6 +28,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { StatusBadge } from "@/components/app/status-badge";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
+import { descripcionBorrarOperacion } from "@/lib/borrar-operacion";
 import { errorMessage, formatDate, formatDateTime } from "@/lib/format";
 import { primaryAction, STATUS_FILTERS } from "@/lib/status";
 import { useResource } from "@/lib/use-resource";
@@ -348,9 +349,7 @@ function RowActions({ job, canEdit, onDelete }: { job: JobSummary; canEdit: bool
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>¿Eliminar la operación de {job.name}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Se borran de la app sus insumos, datos revisados, versiones y cotejos. Esta acción no se puede deshacer. Los archivos que ya están en tu carpeta se mantienen.
-              </AlertDialogDescription>
+              <AlertDialogDescription>{descripcionBorrarOperacion(job)}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>

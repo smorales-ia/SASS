@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1037,
+      "detalle": "Ya descartado por el aprobador en la vuelta 2 y sin cambios en la 3: el literal «No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.» está escrito aquí y en capabase_core/src/readers/index.ts:54. Se lista porque sigue en el código y la escala lo pone en media; la razón del descarte sigue valiendo (readers/index.ts está fuera de §4, CE1).",
+      "sugerencia": "El constructor no cambia nada. El aprobador puede repetir el descarte en 06-aprobacion.json y dejarlo como pendiente de una tarea aparte: exportar ARCHIVO_ILEGIBLE desde readers/index.ts y usarlo en los dos lugares."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/archivos-servidos.test.ts",
+      "linea": 5,
+      "detalle": "La cabecera dice que C12 y C13 se miden con comandos, pero desde la vuelta 3 este archivo trae el caso «C13 · una imagen cuyos bytes no calzan…».",
+      "sugerencia": "Solo probador-rojo (candado): «C12 y C13 se miden además con comandos; el caso C13 de aquí cubre la guarda de readAll». Opcional, no justifica otra vuelta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/util/file-type.ts",
+      "linea": 68,
+      "detalle": "Sigue de la vuelta 1: la lista de tipos en línea de isInlineMime repite a mano los mime de SIGNATURES y de la rama txt del mismo archivo.",
+      "sugerencia": "Declarar const INLINE_MIMES = new Set([...Object.values(SIGNATURES).map((s) => s.mime), \"text/plain\"]) y usarlo en isInlineMime."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/util/file-type.ts",
+      "linea": 50,
+      "detalle": "Sigue de la vuelta 1: extension() es casi igual a extensionOf de capabase_core/src/readers/index.ts:19; solo difiere en un nombre sin punto.",
+      "sugerencia": "Reutilizar extensionOf con la guarda name.includes(\".\"), o dejar un comentario que diga por qué difiere."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/util/file-type.ts",
+      "linea": 9,
+      "detalle": "Sigue de la vuelta 1: el comentario de inline dice que solo van en línea los tipos con su firma correcta, pero txt va en línea sin mirar el contenido (S2).",
+      "sugerencia": "Cambiarlo por «PDF, PNG, JPG y WEBP con su firma correcta, y texto plano por su extensión»."
+    }
+  ]
+}

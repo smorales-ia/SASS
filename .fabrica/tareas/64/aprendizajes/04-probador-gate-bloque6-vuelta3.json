@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T01:28:00Z",
+  "issue": 64,
+  "paso": "gate",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Dónde se compila", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "§Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-48 §5 C22-C23; RF-49 §5", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué paso de gate.entorno corre con TZ=UTC? El prompt del probador dice que es el de build.",
+        "donde_busco": ["factory.config.json gate.entorno", ".github/workflows/gate.yml"],
+        "respuesta_hallada_en": "factory.config.json: paso «test» (TZ=UTC); el build no tiene variables. Se siguió la config, que es la que lee gate.yml."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "test:hooks falla: proyecto-minimo.check.mjs ve «falla: adjuntos.check.mjs» en la corrida completa; el mismo check pasa solo.",
+      "sintoma": "4 pruebas de proyecto-minimo.check.mjs (C1, FB-02 C8 x2, INT-1 C2) fallan con doesNotMatch /^falla:/ sobre la salida de probar.",
+      "causa_raiz": "No determinada. Corrida aislada de adjuntos.check.mjs: 35/35 ok. Sospecha: fallo intermitente de un test con tiempo o carga dentro de la corrida completa (la salida anidada no muestra la prueba que falló).",
+      "solucion": "Ver por qué adjuntos.check.mjs falla bajo carga; lo corrige el constructor o la factory, no el probador.",
+      "prevencion": "En el gate, leer la línea «falla:» de la salida de probar antes de buscar el test rojo en el log anidado.",
+      "firma": "tests/hooks-proyecto-minimo-adjuntos",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "scripts/fabrica/proyecto-minimo.check.mjs",
+          "linea": 83,
+          "comando": "pnpm run test:hooks",
+          "extracto": "AssertionError doesNotMatch: salida de probar con «falla: scripts/fabrica/adjuntos.check.mjs»; not ok 842 - C1 · probar en este repo sale 0 (y 859, 862, 865)"
+        },
+        {
+          "ruta": "scripts/fabrica/adjuntos.check.mjs",
+          "comando": "node --test scripts/fabrica/adjuntos.check.mjs",
+          "extracto": "# tests 35 · # pass 35 · # fail 0 (aislado)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

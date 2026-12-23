@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+      "linea": 42,
+      "detalle": "`PLAZOS` sigue enumerando los minutos 30, 60, 480 y 0 junto a su rótulo. El comentario dice que «los plazos válidos los decide el núcleo», pero la lista que se ofrece es esta: un plazo nuevo en `PLAZOS_INACTIVIDAD` no aparecería y ni el typecheck ni las pruebas lo avisan. Valores, omisión, código y texto ya tienen fuente única.",
+      "sugerencia": "Opcional: `const ROTULOS: Record<number, string> = { 30: \"30 minutos\", 60: \"1 hora\", 480: \"8 horas\", 0: \"Nunca\" }` y renderizar `PLAZOS_INACTIVIDAD.map((m) => ...)` importado de `@capabase/core/client` (ya viene en ese orden)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/sesiones.test.ts",
+      "linea": 201,
+      "detalle": "CE1 (ya anotado en la vuelta 2, sigue abierto): `sesiones.test.ts`, `bienvenida-secuencia.test.ts`, `invitaciones.test.ts` y `verificacion.test.ts` cambiaron y ninguna spec de la tanda los trae en §4. El ajuste es solo de preparación (RO-99), en el commit `test(...)` 5ae94ee; el constructor no puede resolverlo.",
+      "sugerencia": "Para el director, antes de la auditoría: sumar las cuatro rutas a §4 de `01-spec-RF-52.md` por la vía del redactor-spec, o dejarlo escrito en los pendientes del PR."
+    }
+  ]
+}

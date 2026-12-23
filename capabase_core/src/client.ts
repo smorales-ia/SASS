@@ -12,18 +12,21 @@ import type {
   CobroConsola,
   CobroHistorial,
   CompareResult,
+  Contacto,
   Cuenta,
   DatosAltaOperador,
   DatosInvitacion,
   DetalleEmpresa,
   DocBlock,
   EmpresaResumen,
+  EntradaContacto,
   EnvioAvisoPlataforma,
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
   Invitacion,
   InvitacionOperador,
+  PasoSegundoFactor,
   Job,
   JobParams,
   JobSummary,
@@ -42,11 +45,17 @@ import type {
   SesionActiva,
   Session,
   Stats,
+  TerminosPendientes,
 } from "./client-types";
 import type { EstadoBienvenida, IdPaso } from "./bienvenida/estado";
+import { CODIGO_SESION_INACTIVA } from "./types";
 
 export type * from "./client-types";
 export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } from "./bienvenida/estado";
+/** Plazos, texto y código del cierre por inactividad (RF-52), la misma fuente que usa el servidor */
+export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, SESION_INACTIVA, plazoInactividad } from "./types";
+/** Texto del 400 sin aceptar los términos y del error de la casilla sin marcar (RF-55), la misma fuente que usa el servidor */
+export { ACEPTAR_TERMINOS } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -85,8 +94,9 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
     } catch {
       /* respuesta sin JSON */
     }
-    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
-      window.dispatchEvent(new CustomEvent("capabase:unauthorized"));
+    // `detail.code` dice el motivo; un cierre por inactividad (RF-52) se avisa en cualquier ruta, también `/auth/me`
+    if (res.status === 401 && typeof window !== "undefined" && (!path.startsWith("/auth/") || code === CODIGO_SESION_INACTIVA)) {
+      window.dispatchEvent(new CustomEvent("capabase:unauthorized", { detail: { code } }));
     }
     throw new ApiError(res.status, msg, code);
   }
@@ -109,8 +119,36 @@ export const api = {
   // sesión
   health: () => request<{ ok: boolean; pack: string; ai: string }>("/health"),
   pack: () => request<PackInfo>("/pack"),
-  login: (email: string, password: string) => request<Session>("/auth/login", { method: "POST", body: jsonBody({ email, password }) }),
-  register: (input: { orgName: string; name: string; email: string; password: string }) => request<Session>("/auth/register", { method: "POST", body: jsonBody(input) }),
+  /**
+   * Entra con correo y contraseña: la sesión, el paso del segundo factor si la persona lo tiene o su empresa lo exige
+   * (RF-51), o `{ terminosPendientes: true }` si la versión de los términos cambió (RF-55): se repite con
+   * `{ aceptaTerminos: true }`
+   */
+  login: (email: string, password: string, opciones: { aceptaTerminos?: boolean } = {}) =>
+    request<Session | PasoSegundoFactor | TerminosPendientes>("/auth/login", {
+      method: "POST",
+      body: jsonBody({ email, password, ...(opciones.aceptaTerminos ? { aceptaTerminos: true } : {}) }),
+    }),
+  /** Segundo paso de entrar (RF-51): el `challenge` y el código de la app o uno de respaldo; al inscribir, trae los códigos */
+  loginTotp: (challenge: string, code: string) =>
+    request<Session & { backupCodes?: string[] }>("/auth/login/totp", { method: "POST", body: jsonBody({ challenge, code }) }),
+  /**
+   * Crea la cuenta del alta pendiente con Google (RF-50) con el nombre de la empresa y abre la sesión. `aceptaTerminos`:
+   * la casilla de los términos (RF-55); sin él, el cuerpo no lleva la clave
+   */
+  googleSignup: (orgName: string, aceptaTerminos?: boolean) =>
+    request<Session>("/auth/google/cuenta", { method: "POST", body: jsonBody({ orgName, ...(aceptaTerminos ? { aceptaTerminos: true } : {}) }) }),
+  // segundo factor propio (RF-51)
+  /** Un secreto nuevo para la app de autenticación; queda pendiente hasta confirmarlo con `totpEnable` */
+  totpSetup: () => request<{ secret: string; otpauth: string }>("/auth/totp/setup", { method: "POST" }),
+  /** Activa el segundo factor con el primer código; entrega los 10 códigos de respaldo */
+  totpEnable: (code: string) => request<{ backupCodes: string[] }>("/auth/totp/enable", { method: "POST", body: jsonBody({ code }) }),
+  /** Desactiva el segundo factor propio con un código vigente; 409 si la empresa lo exige */
+  totpDisable: (code: string) => request<{ ok: true }>("/auth/totp/disable", { method: "POST", body: jsonBody({ code }) }),
+  /** 10 códigos de respaldo nuevos con un código vigente; los anteriores dejan de servir */
+  totpBackupCodes: (code: string) => request<{ backupCodes: string[] }>("/auth/totp/backup-codes", { method: "POST", body: jsonBody({ code }) }),
+  /** Crea la cuenta; `aceptaTerminos`: la casilla de los términos, si el producto los tiene (RF-55) */
+  register: (input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: boolean }) => request<Session>("/auth/register", { method: "POST", body: jsonBody(input) }),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   me: () => request<Session>("/auth/me"),
   updateProfile: (input: { name?: string; password?: string; currentPassword?: string }) => request<PublicUser>("/auth/profile", { method: "PATCH", body: jsonBody(input) }),
@@ -134,8 +172,8 @@ export const api = {
   resetPassword: (token: string, password: string) => request<{ ok: true }>("/auth/reset", { method: "POST", body: jsonBody({ token, password }) }),
   /** Lo que ve la persona invitada antes de aceptar */
   invitation: (token: string) => request<DatosInvitacion>(`/auth/invitation/${encodeURIComponent(token)}`),
-  /** Acepta la invitación y abre la sesión */
-  acceptInvitation: (token: string, input: { name: string; password: string }) =>
+  /** Acepta la invitación y abre la sesión; `aceptaTerminos`: la casilla de los términos, si el producto los tiene (RF-55) */
+  acceptInvitation: (token: string, input: { name: string; password: string; aceptaTerminos?: boolean }) =>
     request<Session>(`/auth/invitation/${encodeURIComponent(token)}/accept`, { method: "POST", body: jsonBody(input) }),
   /** Días de prueba que entrega `GET plans`; si no llega un entero mayor que 0, 0 */
   trialDays: async () => {
@@ -231,6 +269,8 @@ export const api = {
   invite: (input: { email: string; name?: string; role: Role }) => request<Invitacion>("/team", { method: "POST", body: jsonBody(input) }),
   setRole: (userId: string, role: Role) => request<PublicUser>(`/team/${userId}`, { method: "PATCH", body: jsonBody({ role }) }),
   removeMember: (userId: string) => request<{ ok: true }>(`/team/${userId}`, { method: "DELETE" }),
+  /** Quita el segundo factor de otra persona de la empresa (RF-51, solo admin) */
+  removeMemberTotp: (userId: string) => request<{ ok: true }>(`/team/${encodeURIComponent(userId)}/totp`, { method: "DELETE" }),
   /** Envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo hasta que la cambie */
   sendResetLink: (userId: string) => request<{ ok: true }>(`/team/${userId}/reset-link`, { method: "POST" }),
   /** Vuelve a enviar una invitación pendiente (RF-08, solo admin) */
@@ -249,6 +289,8 @@ export const api = {
   // plan y cobros (RF-10, RF-20…RF-24)
   /** Los planes del catálogo (RF-10) */
   plans: async () => (await request<{ items: Plan[] }>("/plans")).items,
+  /** Envía un mensaje desde la página de contacto (RF-54), sin sesión; responde con el texto que se muestra */
+  contact: (input: EntradaContacto) => request<{ mensaje: string }>("/contacto", { method: "POST", body: jsonBody(input) }),
   /** Contrata un plan (RF-20, RF-21, solo admin): la URL de pago del proveedor o las instrucciones del pago manual */
   subscribe: (planId: string) => request<InicioContratacion>("/account/subscribe", { method: "POST", body: jsonBody({ planId }) }),
   /** Programa el cambio de plan desde el próximo período (RF-24, solo admin) */
@@ -317,6 +359,10 @@ export const api = {
       (await request<{ items: EnvioAvisoPlataforma[] }>(`/plataforma/notifications${consulta(filtro)}`)).items,
     audit: async () => (await request<{ items: FilaBitacoraPlataforma[] }>("/plataforma/audit")).items,
     operators: async () => (await request<{ items: OperadorPlataforma[] }>("/plataforma/operators")).items,
+    /** Mensajes de la página de contacto (RF-54), del más nuevo al más viejo */
+    contacts: async () => (await request<{ items: Contacto[] }>("/plataforma/contacts")).items,
+    /** Marca un mensaje de contacto como respondido; repetirlo no cambia la primera fecha */
+    markContactAnswered: (id: string) => request<{ ok: true }>(`/plataforma/contacts/${encodeURIComponent(id)}/answered`, { method: "POST" }),
 
     // alta y entrada en dos pasos (sin sesión)
     /** Datos para inscribir la app de autenticación; 410 si el enlace venció o ya se usó */

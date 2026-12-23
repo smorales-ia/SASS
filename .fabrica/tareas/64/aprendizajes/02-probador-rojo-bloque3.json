@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T19:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Sumar un evento de aviso cambia conteos en cuatro pruebas, también en integracion-cuentas C7, que la spec solo nombraba por las rutas",
+      "solucion": "Antes de escribir las pruebas, buscar en test/ los conteos y listas de eventos del catálogo",
+      "firma": "tests/conteo-eventos-aviso",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-cuentas.test.ts",
+          "comando": "pnpm exec vitest run test/integracion-cuentas.test.ts",
+          "extracto": "C7 · catálogo, textos y preferencias dicen lo mismo: expected [ 'bienvenida', …(18) ] to have a length of 22 but got 19"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos rechaza ejecutar un script cuya ruta usa una variable de shell; hay que escribir la ruta literal",
+      "solucion": "Crear el script con Write y ejecutarlo con su ruta completa",
+      "firma": "comandos/guardia-ruta-con-variable",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "python3 -I $S/ed.py",
+          "extracto": "Bloqueado por el guardia de comandos: no puedo revisar un script cuya ruta usa variables («$S/ed.py»): escribe la ruta completa, literal."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

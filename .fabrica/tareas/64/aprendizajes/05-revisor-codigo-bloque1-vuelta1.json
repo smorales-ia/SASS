@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T17:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-45, RF-46", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cambiar de dónde sale un tipo MIME afecta a otros consumidores: la lectura con IA puede recibir octet-stream",
+      "sintoma": "Una imagen cuya extensión no calza con sus bytes viaja a la IA como data:application/octet-stream.",
+      "causa_raiz": "La spec pidió usar la función de servir archivos también para la lectura con IA sin decir qué hacer con el tipo binario.",
+      "prevencion": "Si una función con un caso de rechazo se reutiliza en otro flujo, la spec da un criterio para ese caso en cada flujo.",
+      "firma": "spec/consumidor-sin-caso-de-rechazo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-45"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1032 },
+        { "ruta": "capabase_core/src/ai/prompts.ts", "linea": 29 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba con un gateway doble: un .jpg con bytes PNG no llega a vision como application/octet-stream.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

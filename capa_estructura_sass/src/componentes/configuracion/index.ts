@@ -5,6 +5,7 @@ export { SeccionEmpresa, type SeccionEmpresaProps } from "./seccion-empresa";
 export { SeccionEquipo, type Miembro, type SeccionEquipoProps } from "./seccion-equipo";
 export { DialogoInvitar, type DatosNuevaInvitacion } from "./dialogo-invitar";
 export { SeccionSeguridad, type SeccionSeguridadProps } from "./seccion-seguridad";
+export { SeccionSegundoFactor, type SeccionSegundoFactorProps } from "./seccion-segundo-factor";
 export { SeccionAvisos, type FilaAviso, type SeccionAvisosProps } from "./seccion-avisos";
 export { rotuloAviso, type ValoresRotulo } from "./etiquetas-avisos";
 export { SeccionPrivacidad, type SeccionPrivacidadProps } from "./seccion-privacidad";

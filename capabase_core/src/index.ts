@@ -5,12 +5,33 @@
 export type * from "./types";
 export * from "./util/chile";
 export { normalizeText } from "./util/text";
+export { securityHeaders, type SecurityHeader } from "./util/security-headers";
+export {
+  POR_CONFIRMAR_SENTRY,
+  avisarError,
+  filtrarEvento,
+  opcionesSentry,
+  origenSentry,
+  rutaComoPatron,
+  type ContextoError,
+  type EntradaOpcionesSentry,
+  type OpcionesSentry,
+  type ReportarError,
+} from "./util/errores";
 export { displayValue, isFieldActive, normalizeValue, shiftDecimal } from "./engine/values";
 /**
  * Nombre de la cookie de sesión de un SaaS. Es distinto por pack para que dos SaaS en el mismo dominio
  * (localhost en desarrollo no distingue puertos) no se cierren la sesión entre sí.
  */
 export const sessionCookieName = (packId: string) => `cb_session_${packId.replace(/[^a-z0-9_]/gi, "_")}`;
+
+/**
+ * Interruptor único del ingreso con Google (RF-50): activo solo si `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` tienen
+ * texto. Lo usan las rutas del núcleo (apagado, responden 404) y las pantallas (apagado, no hay botón). Lee solo si las
+ * variables tienen texto; nunca devuelve su valor.
+ */
+export const ingresoGoogleActivo = (env: Record<string, string | undefined>): boolean =>
+  Boolean(env.GOOGLE_CLIENT_ID?.trim()) && Boolean(env.GOOGLE_CLIENT_SECRET?.trim());
 
 export const STATUS_LABELS: Record<import("./types").JobStatus, string> = {
   borrador: "Borrador",

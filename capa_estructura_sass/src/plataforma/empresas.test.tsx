@@ -189,7 +189,7 @@ describe("RF-41 · lista de empresas", () => {
 describe("RF-41 · detalle de empresa", () => {
   it("C29 · detalle de empresa, resumen", () => {
     render(<DetalleEmpresa {...propsDetalle(detalle({ perfil: true }))} />);
-    for (const t of ["Empresa Prueba", "Activa", "Plan Profesional", "Acciones", "Resumen", "Miembros (2)", "Cobros", "Avisos enviados", "Bitácora", "Suscripción", "Profesional · $49.000 al mes", "Renovación", "Automática", "Trabajos este mes", "12/150", "4/10", "Datos de facturación", "Empresa Prueba SpA"]) {
+    for (const t of ["Empresa Prueba", "Activa", "Plan Profesional", "Acciones", "Resumen", "Miembros (2)", "Cobros", "Avisos enviados", "Bitácora", "Suscripción", "Profesional · $49.000 + IVA al mes","Renovación", "Automática", "Trabajos este mes", "12/150", "4/10", "Datos de facturación", "Empresa Prueba SpA"]) {
       expect(texto(), t).toContain(t);
     }
     expect(screen.getByRole("link", { name: "Empresas" }).getAttribute("href")).toBe("/plataforma/empresas");

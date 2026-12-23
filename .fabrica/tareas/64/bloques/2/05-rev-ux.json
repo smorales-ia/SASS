@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx",
+      "linea": 41,
+      "detalle": "Sigue igual desde la vuelta 2: con la sesión cerrada por inactividad, /bienvenida muestra el error con un «Reintentar» que vuelve a fallar y no lleva a Entrar. Era media; el aprobador la descartó con razón escrita (fuera del §4, el callejón ante un 401 ya existía en la rama de integración), así que no se reabre.",
+      "sugerencia": "Anotarlo en «Pendientes» del PR (o resolverlo en INT-1): redirigir con entradaPorInactividad, sin texto nuevo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+      "linea": 102,
+      "detalle": "Un editor o un lector ve el plazo deshabilitado sin saber por qué.",
+      "sugerencia": "Cuando !puedeEditar, mostrar en la tarjeta: «Solo un administrador puede cambiar esto.» (ya existe AvisoSoloAdmin en componentes/configuracion/configuracion-marco)."
+    }
+  ]
+}

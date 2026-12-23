@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T17:15:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Con un módulo que aún no existe, importarlo dentro de su caso deja que los demás fallen por comportamiento y no todos por el import",
+      "firma": "tests/import-dinamico-modulo-nuevo",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run test/archivos-servidos.test.ts test/historial-cobros.test.ts test/cabeceras-seguridad.test.ts",
+          "extracto": "C1: Cannot find module '/src/util/file-type' | C2: expected 'text/html' to be 'text/plain; charset=utf-8' | Tests 14 failed | 10 passed (24)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T03:40:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "seccion": "cuatro clases de integración, gate una sola vez", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion, gate.completo, gate.entorno, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "§3 SÍ, §5 C1–C25 con **Integración:**", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-47.md", "seccion": "§6 «si aun así cae una, el constructor lo avisa como pendiente»", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3, alcance obligatorio", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué hace el auditor cuando un hook (ceguera o guardia) bloquea un comando de medición legítimo, como un grep acotado o un patrón que nombra un proveedor de IA?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/skills/fabrica/auditor-tanda.md"],
+        "respuesta_hallada_en": "La definición del agente dice «si te bloquea, no lo rodees con Bash»; usé la herramienta Grep, que es la vía de lectura permitida, y lo anoté en el informe."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "CE1 FALLA: 8 archivos del diff de la tanda no están en ninguna tabla §4 (adaptaciones RO-99 a RF-49, RF-51, RF-52 y RF-54).",
+      "sintoma": "node scripts/fabrica/alcance.mjs verificar 64 → «CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 15 specs de la tanda)» con 8 rutas; todo lo demás (Cn, gate, integración) en verde.",
+      "causa_raiz": "RF-52 fija un cierre por inactividad por omisión (480 min + 5) que alcanza a toda prueba vieja que avanza el reloj con una cookie viva (bienvenida-secuencia, invitaciones, sesiones, verificacion); RF-49 suma una tarea a una lista contada a mano (integracion-bienvenida); RF-51 agrega una ruta a EXCEPTUADAS de solo-lectura; RF-54 agrega una sección a un Record exhaustivo (consola-plataforma.tsx) y rutas a conteos fijos (integracion-consola). Las specs no listaron esos archivos y el constructor los adaptó en vez de dejarlos pendientes (01-spec-RF-47.md §6).",
+      "solucion": "El responsable decide: sumar las 8 filas a los §4 de RF-52 (4), RF-49 (1), RF-51 (1) y RF-54 (2) y re-medir CE1, o revertirlas (con lo que tsc y 7 pruebas viejas caen).",
+      "prevencion": "Cuando una RF cambia un valor por omisión que afecta al tiempo (plazo de sesión, ventanas) o suma elementos a una lista exhaustiva (tareas, secciones, rutas), el redactor-spec busca con Grep las pruebas que fijan conteos o avanzan el reloj y las lista en §4 (RO-99) antes de construir.",
+      "firma": "spec/pruebas-viejas-fuera-de-seccion-4",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-99", "RF-52", "RF-49", "RF-51", "RF-54"],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 64", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 15 specs de la tanda): capa_estructura_sass/src/plataforma/consola-plataforma.tsx, capabase_core/test/bienvenida-secuencia.test.ts, capabase_core/test/integracion-bienvenida.test.ts, capabase_core/test/integracion-consola.test.ts, capabase_core/test/invitaciones.test.ts, capabase_core/test/sesiones.test.ts, capabase_core/test/solo-lectura.test.ts, capabase_core/test/verificacion.test.ts" },
+        { "ruta": "capabase_core/test/sesiones.test.ts", "linea": 201, "extracto": "+    // sin cierre por inactividad (RF-52): el caso mide el vencimiento de 14 días con la sesión sin uso\n+    await m.store.collection<any>(\"orgs\").update(m.ana.orgId, (o) => void (o.settings = { ...o.settings, inactividadMinutos: 0 }));" },
+        { "ruta": "capa_estructura_sass/src/plataforma/consola-plataforma.tsx", "linea": 28, "extracto": "+  contactos: Mail," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En la fase specs de una tanda, correr `node scripts/fabrica/alcance.mjs ver <id>` tras construir cada bloque y frenar el bloque (no la tanda) si CE1 cae, antes de llegar al auditor.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep cuyo patrón nombra un proveedor de IA (criterio RF-53 · C15), leyéndolo como «lanzar otra sesión».",
+      "sintoma": "PreToolUse:Bash hook error: [command hook 1]: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): una sesión no lanza otra sesión de Claude…",
+      "causa_raiz": "El guardia busca la palabra del proveedor en todo el texto del comando, también dentro de un patrón de grep entre comillas.",
+      "solucion": "Medí el criterio con la herramienta Grep (mismo patrón, misma ruta) y lo anoté en 08-auditoria.md.",
+      "prevencion": "Las specs que midan «sin nombres de proveedores de IA» pueden pedir la herramienta Grep en vez de un grep de Bash, o el guardia puede ignorar lo que va entre comillas tras `grep -E`.",
+      "firma": "factory/guardia-bloquea-patron-de-grep",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-53"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nE \"¡|OpenAI|…|Copilot|lib/mock|setTimeout|setInterval\" capa_estructura_sass/src/publico/pagina-venta.tsx …", "extracto": "Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): una sesión no lanza otra sesión… (ADR-060)" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/guardia-comandos.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un *.check.mjs del guardia con el comando `grep -nE \"OpenAI|<proveedor>\" archivo.tsx` que debe pasar.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "La ceguera bloquea `rg -n <patrón> capabase_core/src` aunque la búsqueda esté acotada a una carpeta fuera de .fabrica.",
+      "sintoma": "PreToolUse:Bash hook error: [command hook 2]: Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): esa búsqueda recursiva abarca .fabrica/… Acótala a una carpeta…",
+      "causa_raiz": "El hook trata `rg` como búsqueda recursiva del repo aunque reciba una ruta; `grep -rn … capabase_core/src` sí pasó en la misma sesión.",
+      "solucion": "Repetí los tres criterios (RF-45 · C12 y C13) con la herramienta Grep, con la misma salida.",
+      "prevencion": "Que la ceguera acepte `rg` con una ruta explícita que no sea la raíz ni .fabrica, igual que acepta `grep -r` con ruta.",
+      "firma": "factory/ceguera-bloquea-rg-acotado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "rg -n '\"Content-Disposition\"' capabase_core/src", "extracto": "Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): esa búsqueda recursiva abarca .fabrica/" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/ceguera.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un caso en ceguera.check.mjs con `rg -n patron capabase_core/src` que debe pasar y `rg -n patron .` que debe bloquearse.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138 aplicada: `test -d node_modules || pnpm install --frozen-lockfile` antes del primer vitest evitó un falso rojo por «vitest: not found».",
+      "firma": "nube/instalar-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "test -d node_modules && echo \"node_modules ya existe\" || pnpm install --frozen-lockfile", "extracto": "exit code 0; luego pnpm --filter @capabase/core test → 82 passed (82), 990 passed (990)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda de 14 specs, listar los nombres `it(\"…\")` de cada archivo de prueba nuevo y cotejarlos con los «Verifica» permitió cubrir ~300 Cn sin leer los tests enteros.",
+      "firma": "metodo/cotejo-por-nombre-de-caso",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "for f in <39 archivos de prueba nuevos>; do grep -oE '\\b(it|test)\\(\\s*\"[^\"]+\"' \"$f\"; done", "extracto": "Todos los casos que nombran los «Verifica» de las 14 specs existen; las 4 suites en verde (990 + 282 + 32 + 14 pruebas)." }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/fabrica/auditor-tanda.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

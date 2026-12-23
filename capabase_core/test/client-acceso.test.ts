@@ -105,3 +105,25 @@ describe("RF-36 · SDK de acceso", () => {
     expect((err as ApiError).status).toBe(500);
   });
 });
+
+describe("RF-51 · SDK del segundo factor", () => {
+  it("C25 · SDK del segundo factor", async () => {
+    const fn = simular(...Array.from({ length: 6 }, () => respuesta({ ok: true })));
+    const sdk = api as unknown as Record<string, (...a: string[]) => Promise<unknown>>;
+    await sdk.loginTotp("ch_1", "123456");
+    await sdk.totpSetup();
+    await sdk.totpEnable("123456");
+    await sdk.totpDisable("654321");
+    await sdk.totpBackupCodes("111111");
+    await sdk.removeMemberTotp("usr_1");
+    const pedidos = fn.mock.calls.map(([url, init]) => [init.method, url, init.body ? JSON.parse(init.body) : undefined]);
+    expect(pedidos).toEqual([
+      ["POST", "/api/auth/login/totp", { challenge: "ch_1", code: "123456" }],
+      ["POST", "/api/auth/totp/setup", undefined],
+      ["POST", "/api/auth/totp/enable", { code: "123456" }],
+      ["POST", "/api/auth/totp/disable", { code: "654321" }],
+      ["POST", "/api/auth/totp/backup-codes", { code: "111111" }],
+      ["DELETE", "/api/team/usr_1/totp", undefined],
+    ]);
+  });
+});

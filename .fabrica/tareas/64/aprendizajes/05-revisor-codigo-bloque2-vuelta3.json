@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T19:19:12Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-47 y RF-52", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Pruebas viejas ajustadas por el probador-rojo quedan fuera de la lista de archivos de toda spec de la tanda",
+      "sintoma": "Cuatro archivos de capabase_core/test cambiaron en el commit test() de la vuelta 2 y ningún §4 los nombra.",
+      "causa_raiz": "La spec no previó las pruebas viejas que un valor por omisión nuevo (cierre a las 8 horas) iba a romper.",
+      "solucion": "Sumar las rutas a §4 antes de la auditoría o anotarlo en los pendientes del PR.",
+      "prevencion": "Una spec que cambia un valor por omisión corre la suite con ese valor y lista en §4 las pruebas que deban ajustarse.",
+      "firma": "spec/pruebas-viejas-fuera-de-lista",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/sesiones.test.ts", "linea": 201 },
+        { "comando": "grep -ln sesiones.test .fabrica/tareas/64/01-spec*.md", "extracto": "sin salida" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 64 (CE1)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

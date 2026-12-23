@@ -198,6 +198,8 @@ describe("RF-04 · sesiones en servidor", () => {
   });
 
   it("C6 · la sesión vence a los 14 días", async () => {
+    // sin cierre por inactividad (RF-52): el caso mide el vencimiento de 14 días con la sesión sin uso
+    await m.store.collection<any>("orgs").update(m.ana.orgId, (o) => void (o.settings = { ...o.settings, inactividadMinutos: 0 }));
     const e = await entrar(m.h, "ana@example.com", "secreta123");
     expect(await registros(m)).toHaveLength(1);
     vi.setSystemTime(T + 13 * DIA);

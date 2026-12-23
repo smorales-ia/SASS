@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T20:20:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/form-olvide.tsx", "seccion": "«Volver a entrar»", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/comunes.tsx", "seccion": "BotonCopiar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: antes de crear textos o piezas se reutilizó lo que existía: el literal «Volver a entrar» y EnlaceTexto de form-olvide, el botón de PasoCodigo extraído para la inscripción y la constante del código errado movida a totp.ts, que ya importaban los dos módulos",
+      "firma": "ui/reutilizar-literal-y-pieza-existente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -rn \"El código no es válido. Revisa tu app\" capabase_core/src", "extracto": "capabase_core/src/plataforma/totp.ts:9: export const CODIGO_NO_VALIDO = …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Prettier no rige este repo (avisa en archivos que la rama no tocó): no se formateó con --write para no inflar el diff; la sangría se cuidó a mano y se evitó un fragmento que obligaba a reindentar todo el formulario",
+      "firma": "estilo/no-formatear-lo-que-no-rige",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "pnpm exec prettier --check capabase_core/src/plataforma/totp.ts", "extracto": "[warn] Code style issues found" },
+        { "comando": "pnpm lint", "extracto": "capausuario_nicho_juridico lint: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

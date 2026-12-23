@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T03:02:53Z",
+  "issue": 64,
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Dónde se compila, §Frenos", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "§Comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local, RO-86", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-135, FA-138)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos desde gate.completo, entorno", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "INT-1 §3, §4 (bloque 7/7)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué paso de gate.entorno corre con TZ=UTC? El prompt del probador dice que es el de build.",
+        "donde_busco": ["factory.config.json gate.entorno", ".github/workflows/gate.yml"],
+        "respuesta_hallada_en": "factory.config.json: paso «test» (TZ=UTC); el build no tiene variables. Se siguió la config, que es la que lee gate.yml."
+      }
+    ]
+  },
+  "items": []
+}

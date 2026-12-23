@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T17:51:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Un pendiente que pide probar una guarda invirtiendo la condición a mano no lo puede cumplir el probador-rojo: no edita la app y el candado rechaza copiar su carpeta a un temporal",
+      "firma": "fabrica/probador-sin-prueba-de-mutacion",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "mkdir -p <temporal> && cp -r capabase_core/src capabase_core/test ... <temporal>",
+          "extracto": "Bloqueado por el candado de probador-rojo: «/home/user/SASS/capabase_core/src» es una carpeta con archivos que probador-rojo no puede escribir: nombra los archivos exactos."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -13,14 +13,14 @@
  */
 import type { Store } from "../store/store";
 import type { Avisos } from "../avisos/avisos";
-import type { DetalleEmpresa, EmpresaResumen, EstadoCuenta, Org, PerfilFacturacion, ResumenPlataforma, User } from "../types";
+import type { DetalleEmpresa, EmpresaResumen, EstadoCuenta, EstadoRespaldo, Org, PerfilFacturacion, ResumenPlataforma, User } from "../types";
 import { cobrosDeTodas } from "../datos/cobros-plataforma";
 import { santiagoMonth, sumDecimals } from "../util/chile";
 import { HttpError, normalizeText } from "../util/misc";
 import type { BitacoraPlataforma } from "./bitacora";
 import type { CobrosPlataforma } from "./cobros";
 import { miembrosDe, trabajosDelMes } from "./limites";
-import { planPorId } from "./planes";
+import { conPrecioTotal, planPorId } from "./planes";
 import type { Suscripciones } from "./suscripciones";
 
 const DIA_MS = 86_400_000;
@@ -37,6 +37,8 @@ export interface OpcionesConsola {
   avisos: Pick<Avisos, "paraConsola">;
   cobros: Pick<CobrosPlataforma, "deEmpresa">;
   bitacora: Pick<BitacoraPlataforma, "deEmpresa">;
+  /** El estado del respaldo diario (RF-49, `tareas/respaldo.ts`); sin él, el resumen no trae `respaldo` */
+  respaldo?: (ahora: Date) => Promise<EstadoRespaldo>;
 }
 
 export class Consola {
@@ -67,7 +69,16 @@ export class Consola {
     }
     const mes = santiagoMonth(ahora);
     const cobrados = (await cobrosDeTodas(this.o.store)).filter((c) => c.estado === "pagado" && mesDeCobro(c.fecha) === mes).map((c) => c.monto);
-    return { porEstado, altas30, ingresoMensual: sumDecimals(precios), cobrosMes: sumDecimals(cobrados) };
+    const resumen: ResumenPlataforma = { porEstado, altas30, ingresoMensual: sumDecimals(precios), cobrosMes: sumDecimals(cobrados) };
+    if (this.o.respaldo) {
+      // un almacenamiento caído no tumba el resumen: sin `respaldo`, la pantalla no dibuja la fila (nunca «Sin respaldos» falso)
+      try {
+        resumen.respaldo = await this.o.respaldo(ahora);
+      } catch (e) {
+        console.error(`[capabase] resumen: no se pudo leer el estado del respaldo: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    return resumen;
   }
 
   /** `GET plataforma/orgs`: búsqueda en el nombre (sin mayúsculas ni tildes) y filtros por estado y plan, de la más nueva a la más vieja */
@@ -101,7 +112,9 @@ export class Consola {
     const org = await this.o.store.collection<Org>("orgs").get(orgId);
     if (!org) throw new HttpError(404, "La organización no existe");
     const sus = await this.o.suscripciones.deEmpresa(org.id);
-    const plan = (await planPorId(this.o.store, sus.planId)) ?? null;
+    const vigente = await planPorId(this.o.store, sus.planId);
+    // con el IVA y el total de su precio (RF-57 · respuesta P2): la consola propone el total al registrar un pago manual
+    const plan = vigente ? conPrecioTotal(vigente) : null;
     const personas = (await this.personas(org.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     const perfil = (org as Org & { perfilFacturacion?: PerfilFacturacion }).perfilFacturacion;
     return {

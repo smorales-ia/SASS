@@ -36,13 +36,19 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
 `{clave_palabras}` (montos y fechas en palabras); los datos ausentes salen como `______`.
 
 ## API REST (prefijo `/api`)
-`auth/login|register|logout|me|profile` · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `folder` · `team` · `settings` · `health`.
+`auth/login|register|logout|me|profile` · `auth/login/totp` y `auth/totp/setup|enable|disable|backup-codes` (segundo
+factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (ingreso con Google, RF-50) · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `folder` · `team` · `settings` · `health`.
 
 ## Variables de entorno
 `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
 `STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
-`CORREO_WEBHOOK_SECRETO`.
+`CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+
+Ingreso con Google (`src/auth/google.ts`, RF-50): activo solo si `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` tienen texto
+(`ingresoGoogleActivo`); sin ellas, las rutas `auth/google*` responden 404 y las pantallas no muestran el botón. La URI de
+vuelta que se registra en Google Cloud es `CAPABASE_APP_URL` + `/api/auth/google/vuelta`. `GOOGLE_CLIENT_SECRET` es secreto:
+solo en el servidor (Doppler). Lo que se confirma con la cuenta real está en `POR_CONFIRMAR_GOOGLE`.
 
 Correo (`src/avisos/correo.ts`): `CORREO_PROVEEDOR` elige `consola` (por omisión: no envía y deja una línea en el log),
 `brevo` (con `BREVO_API_KEY` y `CORREO_REMITENTE`) o `webhook` (con `CORREO_WEBHOOK_URL` y `CORREO_WEBHOOK_SECRETO`, que
@@ -101,6 +107,26 @@ queda en el log y en la respuesta.
 - Con S3 (y Postgres) ya no hace falta un volumen para los archivos; solo para el secreto de sesión si no fijas
   `SESSION_SECRET` (fíjalo y la app queda sin estado en disco).
 - Uso directo: `new S3Storage({ endpoint, region, bucket, accessKeyId, secretAccessKey, prefix?, forcePathStyle? })`.
+
+## Respaldo y restauración (RF-49)
+- La tarea diaria `respaldo` (RF-28, después de `limpieza`) guarda todas las colecciones con registros en un solo archivo
+  `respaldos/respaldo-AAAA-MM-DD.json.gz` del almacenamiento de archivos (disco o bucket; día de America/Santiago). Es
+  JSON `{ "version": 1, "creado", "colecciones": { "<nombre>": [registros…] } }` comprimido con gzip. Un segundo
+  respaldo del mismo día reemplaza el archivo. No respalda los archivos del almacenamiento ni va cifrado aparte: trae
+  hashes de contraseñas y secretos cifrados, así que el bucket es privado y ninguna ruta lo entrega.
+- Retención: quedan los 14 más recientes y el más reciente de cada una de las 8 semanas (lunes a domingo) más recientes
+  con respaldo; los demás `respaldo-*.json.gz` se borran. Otro archivo de `respaldos/` no se toca.
+- La consola (`GET plataforma/summary`, campo `respaldo`) muestra el último respaldo; si pasan más de 48 horas sin uno,
+  avisa ahí y por correo a los operadores activos, una vez por día.
+- Restaurar lo corre una persona, **antes de arrancar el servicio** y sobre una base vacía (el arranque siembra planes y
+  operadores). Con las mismas variables del servicio (`DATABASE_URL`, `STORAGE_S3_*`, `CAPABASE_DATA_DIR`), desde la raíz:
+
+  ```
+  pnpm --filter capausuario_nicho_juridico exec tsx ../capabase_core/src/tareas/restaurar-respaldo.ts respaldo-AAAA-MM-DD.json.gz
+  ```
+
+  Si la base tiene algún registro, se niega y no cambia nada. Los secretos cifrados del respaldo se leen solo con el
+  mismo `SESSION_SECRET`.
 
 ## Pruebas
 `pnpm test` (vitest).

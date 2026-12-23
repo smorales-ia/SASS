@@ -9,6 +9,7 @@ import {
   type AccionEmpresaPlataforma,
   type api as sdk,
   type CobroConsola,
+  type Contacto,
   type DetalleEmpresa,
   type EnvioAvisoPlataforma,
   type FiltroCobros,
@@ -133,6 +134,8 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
     // ── lecturas con sesión ──
     cargarOperador: () => leer(() => p.me()),
     cargarProducto: () => leer(async () => (await api.pack()).branding.productName),
+    /** La unidad del cupo en plural, la del pack (RF-56); un pack sin ella deja «trabajos». */
+    cargarUnidad: () => leer(async () => (await api.pack()).branding.jobNoun?.plural?.trim() || "trabajos"),
     cargarResumen: () => leer(() => p.summary()),
     cargarEmpresas: (filtro: FiltroEmpresas = {}) => leer(() => p.orgs(filtro)),
     cargarEmpresa: (id: string) => leer(() => p.org(id)),
@@ -141,6 +144,8 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
     cargarAvisos: (filtro: { estado?: string } = {}) => leer(() => p.notifications(filtro)),
     cargarBitacora: () => leer(() => p.audit()),
     cargarOperadores: () => leer(() => p.operators()),
+    /** Mensajes de la página de contacto (RF-54), del más nuevo al más viejo */
+    cargarContactos: () => leer<Contacto[]>(() => p.contacts()),
 
     // ── acciones ──
     /** Una acción de RF-16 sobre una empresa; si sale bien, vuelve a leer el detalle. */
@@ -240,6 +245,16 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
       }
       const operadores = await leer(() => p.operators());
       return { ok: true, aviso: "Operador desactivado.", ...(operadores.ok ? { datos: operadores.datos } : {}) };
+    },
+    /** Marca un mensaje de contacto como respondido (RF-54) y vuelve a leer la lista */
+    async marcarContactoRespondido(id: string): Promise<Resultado<Contacto[]>> {
+      try {
+        await p.markContactAnswered(id);
+      } catch (e) {
+        return fallo(e);
+      }
+      const contactos = await leer(() => p.contacts());
+      return { ok: true, aviso: "Mensaje marcado como respondido.", ...(contactos.ok ? { datos: contactos.datos } : {}) };
     },
   };
 }

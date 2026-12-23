@@ -1,0 +1,126 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T23:30:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base fuera de git, muestras/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-53 §3, §6 · RF-54 §3, §4, §5 (C1–C13), §6 (riesgo de seguridad, S2–S8) · RF-55 §3, §4, §6 (riesgo de seguridad, S4–S6)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Vuelta 2 · Vuelta 1 archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "seccion": "sha 8c9cb45 · pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "pendientes (probador-rojo y gate; ninguno de seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "seccion": "ADR y RO que aplican (RO-106, RO-110, RO-118, RO-86)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "seccion": "historial del bloque 5 («gate rojo» y «revision omitida» en la vuelta 1)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Lo propio del proyecto (dev público con usuario de demostración)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Si una ruta pública que escribe debe acotar el largo de cada campo de texto además del tope del cuerpo (RO-110 habla del cuerpo entero)",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "No está escrito. `contactos.ts:78-87` valida presencia y forma; el único tope es `TOPE_JSON_PUBLICO` (`handler.ts:75,96-99`). Lo anoté como baja en el informe."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Se repite en el bloque 5 lo del bloque 4: gate rojo en la vuelta 1 → «revision omitida» → la vuelta 2 es la primera revisión del bloque y hay que revisar el diff completo del bloque",
+      "sintoma": "El historial de `estado.json` del bloque 5 trae «gate rojo» (22:39:07) y «revision omitida» (22:39:07) en la vuelta 1; `03-construccion.md` de la vuelta 2 dice «(ninguno de código)». No existe `05-rev-seguridad.json` ni captura `05-revisor-seguridad-bloque5-vuelta1.json`.",
+      "prevencion": "En una vuelta K ≥ 2, antes de acotar el diff, el revisor mira si existe `<T>/05-rev-seguridad.json` de la vuelta anterior del mismo bloque o si el historial dice «revision omitida»; si es así, revisa el diff completo del bloque (`git diff <commit anterior al 02-pruebas del bloque>...HEAD`) y lo dice en el informe. Ya pasó en dos bloques de la misma tanda: conviene que el prompt del director lo anuncie («primera revisión del bloque») o que el agente lo traiga como regla.",
+      "firma": "metodo/primera-revision-en-vuelta-dos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node -e 'historial de .fabrica/tareas/64/estado.json desde 21:49'", "extracto": "22:22:16 construccion ok · 22:39:07 gate rojo · 22:39:07 revision omitida · 22:41:00 aprobacion otra_vuelta 2 · 22:49:17 construccion ok · 23:06:27 gate verde" },
+        { "comando": "ls .fabrica/tareas/64/aprendizajes | grep 05-revisor-seguridad-bloque5", "extracto": "(vacío antes de esta captura): ninguna revisión de seguridad del bloque 5 en la vuelta 1" },
+        { "comando": "git diff --stat 972604b...HEAD -- ':(exclude).fabrica'", "extracto": "73 files changed, 3498 insertions(+), 259 deletions(-) · revisado completo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una ruta pública que escribe y acota el cuerpo entero (16 KB) puede dejar cada campo sin tope: el `maxLength` del formulario no se revalida en el servidor y un texto del visitante llega a un correo de operadores",
+      "sintoma": "`contactos.ts:78-87` valida presencia y forma, sin largo; `form-contacto.tsx:105` tiene `maxLength={4000}` solo en el cliente; `contactos.ts:95-99` pone `empresa` (texto del visitante) en el cuerpo del correo a cada operador activo. El HTML se escapa (`correo.ts:122`) y el asunto es fijo, así que es solo texto libre largo en un correo con remitente del producto.",
+      "prevencion": "Cuando una RF abre una ruta pública que guarda texto o lo manda por correo, el revisor de seguridad comprueba tres cosas: que cada campo tenga tope de largo en el servidor (igual o menor al `maxLength` del formulario), que el texto del visitante que va a un correo se escape (`htmlCorreo`) y no entre al asunto, y que el correo lleve lo mínimo (minimización). Si solo falta el tope por campo y existe el del cuerpo más el límite por IP, es baja.",
+      "firma": "api/ruta-publica-sin-tope-por-campo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-54"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/contactos.ts", "linea": 83, "extracto": "if (!nombre) throw new HttpError(400, \"Escribe tu nombre.\"); … if (!mensaje) throw new HttpError(400, \"Escribe tu mensaje.\");  // sin tope de largo por campo" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 98, "extracto": "if (Number.isFinite(largo) && largo > TOPE_JSON_PUBLICO) throw new HttpError(413, MENSAJE_CONTACTO_LARGO);  // único tope: el cuerpo entero" },
+        { "ruta": "capa_estructura_sass/src/publico/form-contacto.tsx", "linea": 105, "extracto": "maxLength={MAXIMO_MENSAJE}  // 4000, solo en el cliente" },
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 122, "extracto": "const escapar = (t: string) => String(t ?? \"\").replace(/&/g, \"&amp;\")…  // el HTML del correo sí se escapa" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -nE 'length *>|slice\\(0, *[0-9]+\\)|MAXIMO|TOPE' capabase_core/src/plataforma/contactos.ts` imprime al menos una línea dentro de `recibir`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El consentimiento (aceptar términos) se ata a la credencial: viaja en el cuerpo del POST con contraseña o token de invitación, y en Google solo dentro de la cookie firmada del inicio, nunca en la vuelta",
+      "prevencion": "Cuando una RF agrega un estado de consentimiento o aceptación a un flujo de acceso, el revisor de seguridad confirma que la escritura ocurre solo tras validar la credencial (contraseña correcta, token vigente, vuelta de Google válida), que en un flujo con redirección el flag viaja en la cookie firmada y no en la query de la vuelta, y que la exigencia se mide antes de gastar un token de un solo uso. Esta RF lo cumple y las pruebas C6, C9, C10 y C11 lo fijan.",
+      "firma": "api/consentimiento-ligado-a-credencial",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55", "RF-50", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 541, "extracto": "if (this.terminosPendientes(user)) { const terminos = this.terminosAceptados(opciones.aceptaTerminos); if (!terminos) return { terminosPendientes: true }; …  // después de verificar la contraseña (l. 535-538)" },
+        { "ruta": "capabase_core/src/auth/google.ts", "linea": 200, "extracto": "const { terminos, ...resto } = g; return { …, ...(terminos === true ? { terminos: true as const } : {}) };  // solo desde la cookie firmada" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 361, "extracto": "if (url.searchParams.get(\"invitacion\")) app.exigirTerminos(terminos);  // antes de ir a Google y de gastar la invitación" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 409, "extracto": "app.exigirTerminos(b.aceptaTerminos); const { token, session } = await app.acceptInvitation(…)  // 400 antes de consumir el token" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'terminos' capabase_core/src/auth/google.ts` solo aparece en `InicioGoogle`, `nuevoInicio` y `leerInicio` (nunca en `searchParams` de la vuelta); `grep -n 'exigirTerminos' capabase_core/src/api/handler.ts` precede en cada ruta a la llamada que crea o gasta.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Una colección global nueva con datos personales (`contactos`) se revisa por cuatro puntos: quién la abre, qué no guarda (IP), quién la lee (solo operador) y cuándo se borra (12 meses en `limpieza`)",
+      "prevencion": "Para cada colección global nueva con datos de personas, el revisor de seguridad hace `grep -rn '\"<coleccion>\"' capabase_core/src` y exige una sola apertura, confirma que el registro no lleva la IP ni otro dato que la spec excluye, que las rutas que la leen son de operador (`opr(…, true)` en `RUTAS` y el dispatcher `segs[0] === \"plataforma\"`), y que la retención está en `PRIVACIDAD.md` y en la tarea que la borra. Aquí los cuatro se cumplen.",
+      "firma": "api/coleccion-global-con-datos-personales",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-54", "RF-28"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rn '\"contactos\"' capabase_core/src", "extracto": "plataforma/contactos.ts:69: return this.o.store.collection<Contacto>(\"contactos\");  // única apertura" },
+        { "ruta": "capabase_core/src/plataforma/contactos.ts", "linea": 88, "extracto": "const registro: Contacto = { id: newId(\"ct_\"), nombre, correo, empresa, ...(telefono ? { telefono } : {}), mensaje, creado: nowIso() };  // sin IP" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 157, "extracto": "opr(\"GET\", \"plataforma/contacts\", true), opr(\"POST\", \"plataforma/contacts/:id/answered\", true)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 712, "extracto": "if (segs[0] === \"plataforma\") { … app.operadores.exigirIp(ip); … const op = await app.operadores.sesion(readCookie(req, COOKIE_OP)); if (method !== \"GET\") exigirMismoOrigen(req, url);" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 90, "extracto": "| Contactos | 12 meses de calendario desde su llegada; después los borra la tarea diaria `limpieza` |" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -rn 'collection.*\"contactos\"' capabase_core/src | wc -l` da 1; `grep -c 'Contactos' capabase_core/docs/PRIVACIDAD.md` ≥ 2.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

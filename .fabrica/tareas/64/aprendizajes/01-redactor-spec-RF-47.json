@@ -1,0 +1,114 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:10:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "§3, C6, C22, C23, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-50.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-51.md", "seccion": "§3 NO", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-54.md", "seccion": "§3 SÍ", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-55.md", "seccion": "§3 SÍ", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-05, RF-07, RF-47, RF-50", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "líneas 49-51 y 161", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/src/auth/intentos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "ipCliente y rutas públicas auth", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "register y login", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/recuperacion.ts", "seccion": "pedir", "util": "si" },
+      { "ruta": "capabase_core/test/intentos.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "C23 y conteo de altas por caso", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "líneas 52-57", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "La spec anterior pedía sumar el conteo por IP dentro de app.login y a la vez que intentos.test.ts siguiera en verde sin cambios; su caso C6 exige un solo registro en intentos tras 3 app.login, así que eran incompatibles",
+      "firma": "spec/conteo-nuevo-en-coleccion-que-una-prueba-cuenta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "FA-48", "RF-47", "RF-05"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/intentos.test.ts", "linea": 113, "extracto": "expect(regs).toHaveLength(1);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 428, "extracto": "await this.intentos.fallo(email, ip);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/intentos.test.ts tras el bloque 2",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "RF-07 dice que POST auth/forgot responde siempre lo mismo y RF-47 pide 429 por IP en recuperar; la spec toma RF-47 como excepción",
+      "firma": "spec/rf07-respuesta-fija-vs-rf47-429",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-07", "RF-47"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 51, "extracto": "POST auth/forgot { email } responde siempre «Si el correo está registrado, …»" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 161, "extracto": "recuperar contraseña 10 por hora por IP. Responde 429 con el mensaje de RF-05" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice que crear cuenta con Google (RF-50) sume al límite de 5 por hora por IP de RF-47; el responsable respondió que sí (issue §Respuestas RF-47 · P1) y la Spec podría decirlo en la fila de RF-47",
+      "firma": "spec/rf50-google-y-limite-por-ip",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-47", "RF-50"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 161, "extracto": "crear cuenta admite 5 por hora por IP" },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 23, "extracto": "RF-47 · P1: sí, crear cuenta con Google suma al mismo límite de 5 por hora por IP." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-47 no dice si un ingreso exitoso reinicia el conteo por IP ni si cuentan los pedidos de crear cuenta que fallan; siguen los supuestos S2 y S3 (supuesto más simple, issue Notas)",
+      "firma": "spec/rf47-que-cuenta-el-limite-por-ip",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-47", "RF-05"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 161, "extracto": "30 ingresos fallidos en 15 minutos desde una IP, con cualquier correo, la bloquean 15 minutos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda, las pruebas de un bloque temprano deben mandar los campos que un bloque posterior volverá obligatorios (aceptaTerminos de RF-55) para no quedar rojas al construir ese bloque",
+      "firma": "tanda/pruebas-tempranas-y-campos-futuros",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99", "DF-041"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-55.md", "linea": 39, "extracto": "`POST auth/google/cuenta`) exigen aceptar: casilla en la pantalla y `aceptaTerminos: true` en el cuerpo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -35,6 +35,7 @@ import type { Store } from "../store/store";
 import type { Cobro, Org } from "../types";
 import { formatMonthLong, formatNumber } from "../util/chile";
 import { newId, nowIso } from "../util/misc";
+import { netoEIva, precioConIva } from "./iva";
 import { MOTIVO_DEVUELTO, moraPorRechazo } from "./morosidad";
 import type { EventoCobro } from "./proveedor";
 
@@ -106,14 +107,15 @@ export class AplicadorCobro {
   private async confirmado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_confirmado" }>): Promise<void> {
     const cobros = this.o.store.paraEmpresa(org.id).collection<Cobro>("cobros");
     if (!(await cobros.get(ev.idExterno))) {
-      await cobros.insert({ id: newId("cob_"), orgId: org.id, monto: ev.monto, moneda: "CLP", estado: "pagado", proveedor: proveedorId, fecha: ev.fecha, periodo: ev.periodo, idExterno: ev.idExterno });
+      // neto e IVA desglosados del total pagado con la tasa vigente (RF-57 · respuesta P1)
+      await cobros.insert({ id: newId("cob_"), orgId: org.id, monto: ev.monto, ...netoEIva(ev.monto), moneda: "CLP", estado: "pagado", proveedor: proveedorId, fecha: ev.fecha, periodo: ev.periodo, idExterno: ev.idExterno });
     }
     const importe = ev.monto; // texto canónico: `formatNumber` solo le pone el separador de miles («49000» → «49.000»)
     const conMiles = formatNumber(importe);
     let pagado: Parameters<DepsAplicar["suscripciones"]["pagoConfirmado"]>[3];
     if (ev.suscripcionExterna) {
-      // el precio vigente de cada plan: una renovación pasa al plan próximo solo si se cobró su precio (RF-24)
-      const precios = new Map((await todosLosPlanes(this.o.store)).map((p) => [p.id, p.precioMensual]));
+      // el total con IVA vigente de cada plan: una renovación pasa al plan próximo solo si se cobró ese total (RF-24 · RF-57)
+      const precios = new Map((await todosLosPlanes(this.o.store)).map((p) => [p.id, precioConIva(p.precioMensual).precioTotal]));
       pagado = { suscripcionExterna: ev.suscripcionExterna, monto: ev.monto, precioDe: (id) => precios.get(id) };
     }
     const { sus, salioDe, calzo } = await this.o.suscripciones.pagoConfirmado(org.id, proveedorId, new Date(), pagado);

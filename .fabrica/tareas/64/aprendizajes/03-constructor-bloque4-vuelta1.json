@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T21:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Pendientes para el constructor, Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "parcial" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "sumDecimals, equalDecimals", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/catalogo.test.tsx", "seccion": "simulado de ResizeObserver", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RN-05 / montos exactos: el IVA y el desglose se calculan con bigint y una fracción exacta de la tasa, sin Number ni Math, y el redondeo al peso es (2a+b)/(2b)",
+      "firma": "api/iva-con-bigint",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-05"],
+      "evidencia": [
+        { "comando": "grep -nE 'Number\\(|parseFloat|parseInt|toFixed|Math\\.' capabase_core/src/cobro/iva.ts", "extracto": "sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: un campo nuevo en lo que devuelve cargarPrecios rompía una prueba con toEqual; se entrega undefined cuando el pack no trae el dato, que toEqual ignora",
+      "firma": "tests/campo-nuevo-undefined-con-toequal",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run src/publico/precios.test.tsx", "extracto": "C2 · cargar precios verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Una prueba que arma el motor con el reloj falso en el día D y corre una tarea diaria el mismo día D la encuentra saltada: whenReady() ya corrió las diarias de D y tomó su candado",
+      "sintoma": "RF-56 · C10: expected [] to deeply equal [ 'app', 'correo' ]; app.tareas.correr devuelve cuota: saltada",
+      "causa_raiz": "runDailyOnStart corre las diarias al arrancar y el candado es por día de Santiago",
+      "solucion": "reportado al aprobador: arrancar el motor el día anterior, como tareas.test.ts",
+      "prevencion": "una prueba de una tarea diaria arranca el motor en un día distinto del que la corre",
+      "firma": "tests/tarea-diaria-mismo-dia-del-arranque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run (prueba temporal de diagnóstico, borrada)", "extracto": "[{\"tarea\":\"cuota\",\"frecuencia\":\"diaria\",\"estado\":\"saltada\"}]" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Una prueba de pantalla que abre un diálogo con un Switch de radix necesita simular ResizeObserver en jsdom; las pruebas nuevas de consola no lo hacían y quedan en rojo sin importar el código",
+      "sintoma": "ReferenceError: ResizeObserver is not defined (radix use-size)",
+      "causa_raiz": "jsdom no trae ResizeObserver y el proyecto no tiene un archivo de setup común",
+      "solucion": "reportado al aprobador: el simulado de catalogo.test.tsx en beforeAll",
+      "prevencion": "el probador copia el beforeAll de catalogo.test.tsx al abrir diálogos de la consola",
+      "firma": "tests/jsdom-resizeobserver-radix",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run", "extracto": "C16 y C19: ReferenceError: ResizeObserver is not defined; con el simulado, 6/6 verdes" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "leccion",
+      "resumen": "FA-135: armé dos copias temporales de pruebas con awk en la terminal; aunque se borraron enseguida, toda escritura de archivo va con Write o Edit, también los temporales",
+      "sintoma": "dos archivos creados por redirección de shell",
+      "causa_raiz": "atajo para insertar una línea en copias de diagnóstico",
+      "solucion": "borradas en el mismo comando; reportado en 03-construccion.md",
+      "prevencion": "los temporales de diagnóstico también se crean con Write",
+      "firma": "factory/temporales-con-write",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "sin archivos zz-tmp" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

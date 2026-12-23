@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/error-global.tsx",
+      "linea": 42,
+      "detalle": "A 375 px «Reintentar» mide 32 px de alto (tamaño por omisión, h-8), bajo los 44 px. Es el mismo alto del «Reintentar» de ListaError (comun/estados-lista.tsx). Medido sobre las clases; no hay fotos.",
+      "sugerencia": "Opcional: por ser la única acción de la pantalla, subirlo con className=\"h-11\"."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/global-error.tsx",
+      "linea": 13,
+      "detalle": "Al reemplazar el layout raíz no está el proveedor de tema (components/providers.tsx, next-themes), así que quien usa el tema oscuro ve esta pantalla en claro. El contraste es correcto.",
+      "sugerencia": "Opcional: aceptarlo así, o aplicar la clase dark según la preferencia guardada."
+    }
+  ]
+}

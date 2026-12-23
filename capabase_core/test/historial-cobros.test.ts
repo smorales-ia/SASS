@@ -229,3 +229,15 @@ describe("RF-22 · historial de cobros y factura", () => {
     expect(await w.app.storage.exists("plataforma/facturas/cob_a1.pdf")).toBe(true);
   });
 });
+
+describe("RF-45 · cabeceras de la factura", () => {
+  it("C11 · RF-45 · la factura lleva nosniff y CSP", async () => {
+    const w = await mundo();
+    const res = await llamar(w.h, "GET", "account/payments/cob_a1/invoice", { cookie: w.A.ana });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-security-policy")).toBe("script-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
+    expect(res.headers.get("content-type")).toBe("application/pdf");
+    expect(res.headers.get("content-disposition") ?? "").toMatch(/^attachment;/);
+  });
+});

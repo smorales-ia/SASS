@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T00:40:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Candado; test fuera de §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-49 §4 y C5", "util": "si" },
+      { "ruta": "capabase_core/test/respaldo.test.ts", "seccion": "crear(), registrar(), correr(), C5", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C7, líneas 424-436", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/aprendizajes/06-aprobador-bloque5-vuelta1.json", "seccion": "precedente RO-99 por la vía probador-rojo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Prueba de C5 avanza el reloj 10 días con una sesión abierta y choca con el cierre por inactividad de RF-52 (otro bloque de la misma tanda): 401 en vez de 400",
+      "sintoma": "Gate rojo: test/respaldo.test.ts:220 expected 401 to be 400.",
+      "causa_raiz": "El probador escribió la prueba del bloque 6 sin considerar la regla de sesión que el bloque 2 de la misma tanda ya había agregado; la sesión se crea en crear() (12-01) y se usa tras correr() (12-11).",
+      "solucion": "Relanzar la etapa 2 solo para C5: registrar después de mover el reloj, o volver a entrar.",
+      "prevencion": "En una tanda, una prueba que mueve el reloj con una sesión abierta entre medio vuelve a entrar después del salto; el probador revisa las RF de los bloques cerrados que cambian sesión o reloj (RF-52) antes de fijar estados HTTP.",
+      "firma": "tests/reloj-salta-sesion-inactiva",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-52", "RF-49"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/respaldo.test.ts", "linea": 210 },
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 115 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'correr\\(m, ' capabase_core/test/ y revisar que tras el salto de reloj no se use una cookie creada antes",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Evento de aviso nuevo rompe un conteo fijo del catálogo en integracion-cuentas.test.ts que la §4 de RF-49 no listó (segunda vez en la tanda, tras bloque 5)",
+      "sintoma": "Gate rojo: integracion-cuentas.test.ts:428 catálogo 23, esperado 22; además :436 fija 16 no apagables.",
+      "causa_raiz": "INT-1 · C7 fija números a mano (viola RO-99); el redactor y el probador buscaron conteos en avisos-*.test.ts pero no en las pruebas de integración.",
+      "solucion": "Derivar los conteos por la vía [probador-rojo] y sumar el archivo a §4 de RF-49.",
+      "prevencion": "Una spec que agrega una entrada a un catálogo del núcleo corre `rg -n 'toHaveLength\\([0-9]+\\)' capabase_core/test/` cruzado con el nombre del catálogo y lista en §4 cada prueba que lo cuenta.",
+      "firma": "spec/entrada-nueva-rompe-cuenta-fija-de-catalogo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-49"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 428 },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 436 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'toHaveLength\\([0-9]+\\)' capabase_core/test/ | rg -i 'catalogo|clavesCat|avisos'",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

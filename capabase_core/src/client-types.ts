@@ -11,6 +11,23 @@ export type { OperadorPublico as OperadorPlataforma } from "./plataforma/operado
 export type { CobroConsola } from "./plataforma/cobros";
 /** Una fila de `GET plataforma/audit` (RF-16), con el nombre del operador */
 export type { FilaBitacoraPlataforma } from "./plataforma/bitacora";
+/** Un mensaje de la página de contacto en `GET plataforma/contacts` (RF-54) y lo que se envía en `POST contacto` */
+export type { Contacto } from "./plataforma/contactos";
+
+/** `POST contacto` (RF-54): `sitio` es el campo trampa, que una persona deja vacío */
+export interface EntradaContacto {
+  nombre: string;
+  correo: string;
+  empresa: string;
+  telefono?: string;
+  mensaje: string;
+  sitio?: string;
+}
+
+/** `POST auth/login` cuando la versión de los términos cambió (RF-55): sin sesión; se repite con `aceptaTerminos` */
+export interface TerminosPendientes {
+  terminosPendientes: true;
+}
 
 /** `GET plataforma/me` (respuesta RF-41 · P1): el operador de la sesión, solo nombre y correo */
 export interface OperadorActual {

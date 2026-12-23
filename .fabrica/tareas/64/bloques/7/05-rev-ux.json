@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 130,
+      "detalle": "El paso que deja la vuelta de Google se lee en un efecto, después del primer dibujo. Antes del código o de la inscripción se alcanza a ver el formulario de correo y contraseña, y la persona puede creer que el ingreso con Google no funcionó.",
+      "sugerencia": "Leer el fragmento antes del primer dibujo en el cliente (useLayoutEffect) o mostrar un estado de carga con el texto «Cargando…» mientras hay un fragmento por leer."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 174,
+      "detalle": "Quien llega al código o a la inscripción desde Google ve «Volver al correo y contraseña», aunque no usó ninguno de los dos y puede no tener contraseña. El botón funciona: vuelve al formulario, que trae «Continuar con Google».",
+      "sugerencia": "Cuando el paso viene del fragmento, usar el texto «Volver a Entrar», si la Spec o la spec de RF-51 admite el literal nuevo."
+    }
+  ]
+}

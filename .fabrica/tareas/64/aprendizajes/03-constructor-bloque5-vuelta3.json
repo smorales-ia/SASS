@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T23:25:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/tabla-responsiva.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: al mover una constante compartida al SDK (`ACEPTAR_TERMINOS` a types.ts y client.ts) se revisó antes que todas las pruebas que simulan `@capabase/core/client` pasen el módulo real (`...real`); si una no lo hiciera, la constante llegaría `undefined` y el error de la casilla saldría vacío",
+      "firma": "proyecto/constante-del-sdk-y-mocks-con-real",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -rln 'vi.mock(\"@capabase/core/client\"' capa_estructura_sass/src", "extracto": "31 archivos, todos con `...real`/importOriginal" },
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run", "extracto": "Test Files  50 passed (50) · Tests  273 passed (273)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: antes de darle un ancho a la columna «Correo» se leyó cómo `TablaResponsiva` aplica `className` de la columna (en la celda, junto a clases lg:), para que `lg:min-w-48` solo cambie el computador y no la tarjeta a 375 px",
+      "firma": "proyecto/clase-de-columna-solo-en-computador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -n className capa_estructura_sass/src/plataforma/tabla-responsiva.tsx", "extracto": "\"flex min-w-0 flex-col gap-0.5 break-words lg:table-cell …\", c.className" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: el grep de verificación del pendiente 2 también encuentra el literal en `terminos.test.tsx` (test del candado); no se toca y se informa en vez de forzar la cuenta a una línea",
+      "firma": "fabrica/grep-de-verificacion-incluye-tests-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111"],
+      "evidencia": [
+        { "comando": "grep -rn 'Para crear la cuenta debes aceptar' capabase_core/src capa_estructura_sass/src", "extracto": "capabase_core/src/types.ts:556 · capa_estructura_sass/src/acceso/terminos.test.tsx:34" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

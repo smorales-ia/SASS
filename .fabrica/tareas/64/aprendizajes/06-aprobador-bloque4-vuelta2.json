@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T21:55:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "capabase_core/test/operaciones.test.ts", "seccion": "C10", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "El resumen del paso typecheck del gate nombra tres paquetes y omite @capabase/core, que sí tiene script typecheck; el aprobador tuvo que correrlo aparte para dar el paso por completo",
+      "sintoma": "04-gate.json · typecheck: «tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico»; capabase_core/package.json:17 define typecheck.",
+      "causa_raiz": "El probador-gate resume la salida de pnpm -r typecheck sin listar cada paquete que la recorrió.",
+      "solucion": "pnpm --filter @capabase/core typecheck corrido por el aprobador: salida 0.",
+      "prevencion": "El resumen de cada paso del gate que corre con pnpm -r nombra los cuatro paquetes con su resultado, como ya hace el paso test.",
+      "firma": "gate/resumen-typecheck-sin-paquete",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/04-gate.json", "linea": 5 },
+        { "ruta": "capabase_core/package.json", "linea": 17 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "jq -r '.pasos[] | select(.nombre==\"typecheck\") | .resumen' .fabrica/tareas/<id>/04-gate.json contiene los nombres de los cuatro paquetes",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

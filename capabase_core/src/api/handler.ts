@@ -9,6 +9,8 @@
 import type { Capabase } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
 import { HttpError, textoTope } from "../util/misc";
+import { avisarError } from "../util/errores";
+import { FILE_SECURITY_HEADERS, detectFileType, isInlineMime } from "../util/file-type";
 import { sessionCookieName } from "../index";
 import { RUTAS, type Ruta, claveRuta, resolverRuta } from "./rutas";
 import { planesVisibles, todosLosPlanes } from "../plataforma/planes";
@@ -20,6 +22,9 @@ import { facturaDe, historialDe } from "../cobro/historial";
 import { exigirSecretoCron } from "../tareas/tareas";
 import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
 import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
+import { Intentos } from "../auth/intentos";
+import { MENSAJE_CONTACTO_LARGO } from "../plataforma/contactos";
+import { ErrorGoogle, GOOGLE_COOKIE_S, type ConfigGoogle, canjearCodigo, configGoogle, leerTokenId, mismoTexto, nuevoInicio, urlAutorizacion } from "../auth/google";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
 const RUTA_TAREAS = "POST plataforma/tareas";
@@ -47,6 +52,58 @@ function readCookie(req: Request, name: string): string | null {
 function sessionCookie(name: string, token: string, maxAgeSec: number, sameSite: "Lax" | "Strict" = "Lax") {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAgeSec}${secure}`;
+}
+
+/** Ruta de las cookies del ingreso con Google (RF-50): solo viajan a `auth/google*` */
+const RUTA_COOKIES_GOOGLE = "/api/auth/google";
+
+/** Cookie del inicio o del alta pendiente con Google: firmada, `HttpOnly`, `Lax` (la vuelta llega desde Google) */
+function cookieGoogle(name: string, valor: string, maxAgeSec: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${name}=${encodeURIComponent(valor)}; Path=${RUTA_COOKIES_GOOGLE}; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+}
+
+/** Respuesta con varias cookies (`Set-Cookie` repetida): una redirección (`body` nulo) o un JSON */
+function conCookies(status: number, cookies: string[], data?: unknown, location?: string) {
+  const h = new Headers({ "Cache-Control": "no-store" });
+  if (location) h.set("Location", location);
+  if (data !== undefined) h.set("Content-Type", "application/json; charset=utf-8");
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(data !== undefined ? JSON.stringify(data) : null, { status, headers: h });
+}
+
+/** Tope del cuerpo JSON de las rutas públicas nuevas que escriben (RO-110): un pedido de este tamaño no lo necesita */
+const TOPE_JSON_PUBLICO = 16 * 1024;
+const ALGO_NO_SALIO = "Algo no salió bien. Inténtalo de nuevo.";
+const REGISTRO_CERRADO = "El registro está cerrado. Pide una invitación a tu administrador.";
+
+/** Cuerpo JSON acotado (RO-110): más grande que el tope, 400 sin leer el resto; ilegible o que no es un objeto, vacío */
+async function bodyAcotado<T = Record<string, unknown>>(req: Request): Promise<T> {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > TOPE_JSON_PUBLICO) throw new HttpError(400, ALGO_NO_SALIO);
+  const bytes = await bytesConTope(req, TOPE_JSON_PUBLICO, () => new HttpError(400, ALGO_NO_SALIO));
+  try {
+    const b: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return (b !== null && typeof b === "object" ? b : {}) as T;
+  } catch {
+    return {} as T;
+  }
+}
+
+/**
+ * Cuerpo JSON de `POST contacto` (RF-54 · RO-110): el mismo tope de 16 KB que `bodyAcotado`, pero lo que lo pasa
+ * responde 413 con un texto que le dice a la persona qué hacer. Ilegible o que no es un objeto: vacío
+ */
+async function cuerpoContacto(req: Request): Promise<Record<string, unknown>> {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > TOPE_JSON_PUBLICO) throw new HttpError(413, MENSAJE_CONTACTO_LARGO);
+  const bytes = await bytesConTope(req, TOPE_JSON_PUBLICO, () => new HttpError(413, MENSAJE_CONTACTO_LARGO));
+  try {
+    const b: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return (b !== null && typeof b === "object" ? b : {}) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
 }
 
 /** Protección CSRF básica para cookies: una mutación con cabecera `origin` debe venir del mismo origen */
@@ -160,6 +217,14 @@ function contentDisposition(fileName: string, inline: boolean) {
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
+/**
+ * Toda respuesta con un archivo se arma aquí (RF-45): tipo, disposición, `nosniff` y la CSP que no ejecuta código.
+ * Una ruta nueva que entregue un archivo pasa por esta función y no puede saltarse esas cabeceras.
+ */
+function conArchivo(cuerpo: Uint8Array<ArrayBuffer> | string, a: { mime: string; fileName: string; inline: boolean }, extra: Record<string, string> = {}) {
+  return new Response(cuerpo, { headers: { "Content-Type": a.mime, "Content-Disposition": contentDisposition(a.fileName, a.inline), ...extra, ...FILE_SECURITY_HEADERS } });
+}
+
 /** Lo que recibe la acción de una ruta: la petición, su URL, los segmentos variables del patrón (`:id` → `p.id`) y la IP */
 interface Peticion {
   req: Request;
@@ -180,6 +245,8 @@ function tokenDe(req: Request, cookie: string): string | null {
 
 export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PATCH: Handler; PUT: Handler; DELETE: Handler } {
   const COOKIE = sessionCookieName(app.pack.id);
+  /** Conteos por IP de las rutas públicas (RF-47): viven en el `Store`, igual que los de RF-05 */
+  const intentos = new Intentos(app.store);
 
   /** Las rutas `cobro/:proveedor/*` existen solo para el proveedor elegido, y nunca para `manual`: si no, 404 */
   const proveedorDeRuta = (id: string) => {
@@ -204,18 +271,124 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     return new Response(null, { status: 303, headers: { Location: enlaceApp(`${PANTALLA_PLAN}?pago=confirmando`), "Cache-Control": "no-store" } });
   };
 
+  // ── ingreso con Google (RF-50) ──
+  const COOKIE_GOOGLE = `${COOKIE}_google`;
+  const COOKIE_GOOGLE_ALTA = `${COOKIE}_google_alta`;
+  const agenteDe = (req: Request) => req.headers.get("user-agent") ?? "";
+  /** La configuración de Google leída en esta petición; sin las dos variables la ruta no existe (404) */
+  const exigirGoogle = (): ConfigGoogle => {
+    const cfg = configGoogle(process.env);
+    if (!cfg) throw new HttpError(404, "Ruta no encontrada");
+    return cfg;
+  };
+  /** Redirección 303 a una pantalla de la app; siempre borra la cookie del inicio, que sirve una sola vez */
+  const volverALaApp = (ruta: string, cookies: string[] = []) =>
+    conCookies(303, [cookieGoogle(COOKIE_GOOGLE, "", 0), ...cookies], undefined, enlaceApp(ruta));
+  /**
+   * La vuelta: `state` igual al de la cookie, canje del código con PKCE y validación del token del ID (`auth/google.ts`);
+   * después decide el motor. Un error no deja nada escrito ni el código, el secreto o la respuesta de Google en el log
+   */
+  const vueltaDeGoogle = async ({ req, url, ip }: Peticion) => {
+    const cfg = exigirGoogle();
+    const ini = app.cookiesGoogle.leerInicio(readCookie(req, COOKIE_GOOGLE));
+    const state = url.searchParams.get("state") ?? "";
+    const code = url.searchParams.get("code") ?? "";
+    if (!ini || !state || !code || !mismoTexto(state, ini.state)) return volverALaApp("/entrar?error=google");
+    let datos;
+    try {
+      datos = leerTokenId(await canjearCodigo(cfg, code, ini.verificador), cfg, ini.nonce);
+    } catch (e) {
+      if (e instanceof ErrorGoogle && e.motivo === "correo") return volverALaApp("/entrar?error=google_correo");
+      console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof ErrorGoogle ? e.message : "error inesperado"}`);
+      return volverALaApp("/entrar?error=google");
+    }
+    let r;
+    try {
+      r = await app.entrarConGoogle(datos, ini.invitacion, { ip, agente: agenteDe(req) }, ini.terminos === true);
+    } catch (e) {
+      // un fallo del almacén o un 409 no deja al navegador con el JSON crudo: vuelve a Entrar con el aviso genérico
+      console.error(`[capabase] el ingreso con Google no se completó: ${e instanceof HttpError ? e.status : "error inesperado"}`);
+      return volverALaApp("/entrar?error=google");
+    }
+    const invitacion = ini.invitacion ? `/acceso/invitacion?t=${encodeURIComponent(ini.invitacion)}` : "";
+    switch (r.tipo) {
+      case "sesion":
+        return volverALaApp(ini.volver, [sessionCookie(COOKIE, r.token, 14 * 86400)]);
+      case "alta":
+        return volverALaApp(`/acceso/google?volver=${encodeURIComponent(ini.volver)}`, [cookieGoogle(COOKIE_GOOGLE_ALTA, app.cookiesGoogle.firmarAlta(datos), GOOGLE_COOKIE_S)]);
+      case "invitacion_vencida":
+        return volverALaApp(invitacion);
+      case "invitacion_otro_correo":
+        return volverALaApp(`${invitacion}&error=google_otro_correo`);
+      // la versión de los términos cambió (RF-55): Entrar muestra el paso y repite el ingreso con `terminos=1`
+      case "terminos_pendientes":
+        return volverALaApp(`/entrar?terminos=pendiente&volver=${encodeURIComponent(ini.volver)}`);
+      // segundo factor activo o exigido (RF-51): sin sesión; el paso va en el fragmento, que no llega al servidor ni sale
+      // en `Referer`, y Entrar lo borra al leerlo. En la consulta solo va `volver`
+      case "segundo_factor":
+        return volverALaApp(`/entrar?volver=${encodeURIComponent(ini.volver)}#${new URLSearchParams(r.paso).toString()}`);
+      default:
+        return volverALaApp("/entrar?error=google");
+    }
+  };
+
   // ── públicas (las de `RUTAS` con `sesion: false`) ──
   const publicas: Record<string, Accion<Peticion>> = {
     "GET health": () => json({ ok: true, pack: app.pack.id, ai: app.gateway.provider }),
     "GET pack": () => json(app.packInfo()),
+    // Límite por IP (RF-47): el bloqueo de la IP va antes que el de correo + IP (RF-05) y que la contraseña; solo un 401
+    // suma a su conteo, y entrar bien no lo reinicia
     "POST auth/login": async ({ req, ip }) => {
-      const b = await body<{ email: string; password: string }>(req);
-      const { token, session } = await app.login(b.email, b.password, ip, req.headers.get("user-agent") ?? "");
-      return json(session, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+      await intentos.comprobarIp(ip);
+      const b = await body<{ email: string; password: string; aceptaTerminos?: unknown }>(req);
+      const r = await app.entrar(b.email, b.password, ip, req.headers.get("user-agent") ?? "", { aceptaTerminos: b.aceptaTerminos }).catch(async (e: unknown) => {
+        if (e instanceof HttpError && e.status === 401) await intentos.falloIp(ip);
+        throw e;
+      });
+      // con la versión de los términos cambiada (RF-55) la contraseña sola no abre sesión: se repite con `aceptaTerminos`
+      if ("terminosPendientes" in r) return json({ terminosPendientes: true });
+      // con el segundo factor (RF-51) la contraseña sola no abre sesión: sale el paso, sin cookie
+      if ("paso" in r) return json(r.paso);
+      return json(r.session, 200, { "Set-Cookie": sessionCookie(COOKIE, r.token, 14 * 86400) });
+    },
+    // Segundo paso (RF-51): la misma cookie de sesión de `auth/login`; al inscribir, además los códigos de respaldo
+    "POST auth/login/totp": async ({ req, url, ip }) => {
+      exigirMismoOrigen(req, url);
+      const b = await bodyAcotado<{ challenge?: unknown; code?: unknown }>(req);
+      const { token, session, backupCodes } = await app.loginTotp(b.challenge, b.code, ip, agenteDe(req));
+      return json({ ...session, ...(backupCodes ? { backupCodes } : {}) }, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
+    // Ingreso con Google (RF-50): el inicio guarda `state`, `nonce`, el verificador PKCE, `volver` y la invitación en su
+    // cookie; también `terminos=1` (RF-55), obligatorio con una invitación cuando el pack trae sus términos
+    "GET auth/google": async ({ url }) => {
+      const cfg = exigirGoogle();
+      const terminos = url.searchParams.get("terminos") === "1";
+      if (url.searchParams.get("invitacion")) app.exigirTerminos(terminos);
+      const ini = nuevoInicio(url.searchParams.get("volver"), url.searchParams.get("invitacion"), terminos);
+      return conCookies(302, [cookieGoogle(COOKIE_GOOGLE, app.cookiesGoogle.firmarInicio(ini), GOOGLE_COOKIE_S)], undefined, urlAutorizacion(cfg, ini));
+    },
+    "GET auth/google/vuelta": vueltaDeGoogle,
+    // Alta con Google: solo con la cookie del alta pendiente (10 minutos, firmada) y con el registro abierto
+    "POST auth/google/cuenta": async ({ req, url, ip }) => {
+      exigirGoogle();
+      exigirMismoOrigen(req, url);
+      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
+      // los mismos 5 por hora por IP de `auth/register` (RF-47), antes de crear nada; cuenta también el 400 y el 409
+      await intentos.pedidoPorIp("crear-cuenta", ip);
+      const alta = app.cookiesGoogle.leerAlta(readCookie(req, COOKIE_GOOGLE_ALTA));
+      if (!alta) throw new HttpError(400, ALGO_NO_SALIO);
+      const b = await bodyAcotado<{ orgName?: unknown; aceptaTerminos?: unknown }>(req);
+      app.exigirTerminos(b.aceptaTerminos);
+      const { token, session } = await app.crearCuentaConGoogle(alta, typeof b.orgName === "string" ? b.orgName : "", { ip, agente: agenteDe(req) }, b.aceptaTerminos);
+      return conCookies(201, [sessionCookie(COOKIE, token, 14 * 86400), cookieGoogle(COOKIE_GOOGLE_ALTA, "", 0)], session);
     },
     "POST auth/register": async ({ req, ip }) => {
-      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, "El registro está cerrado. Pide una invitación a tu administrador.");
-      const b = await body<{ orgName: string; name: string; email: string; password: string }>(req);
+      if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
+      // 5 por hora por IP (RF-47), antes de crear nada; cuenta todo pedido, también el que termina en 400 o 409
+      await intentos.pedidoPorIp("crear-cuenta", ip);
+      const b = await body<{ orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown }>(req);
+      // con los términos del pack (RF-55), sin aceptarlos no se crea nada
+      app.exigirTerminos(b.aceptaTerminos);
       const { token, session } = await app.register(b, { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
@@ -226,7 +399,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     // Enlaces de un solo uso del correo (RF-06…RF-09): sin sesión, el enlace puede abrirse en otro navegador
     "POST auth/verify": async ({ req }) => (await app.verificacion.verificar((await body<{ token?: unknown }>(req)).token), json({ ok: true })),
-    "POST auth/forgot": async ({ req }) => json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req)).email)),
+    // 10 por hora por IP (RF-47): la única excepción a la respuesta siempre igual de RF-07
+    "POST auth/forgot": async ({ req, ip }) => {
+      await intentos.pedidoPorIp("recuperar", ip);
+      return json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req)).email));
+    },
     "POST auth/reset": async ({ req }) => {
       const b = await body<{ token?: unknown; password?: unknown }>(req);
       await app.recuperacion.restablecer(b.token, b.password);
@@ -234,8 +411,19 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "GET auth/invitation/:token": async ({ p }) => json(await app.invitation(p.token)),
     "POST auth/invitation/:token/accept": async ({ req, p, ip }) => {
-      const { token, session } = await app.acceptInvitation(p.token, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
+      const b = await body<{ name?: unknown; password?: unknown; aceptaTerminos?: unknown }>(req);
+      // con los términos del pack (RF-55), sin aceptarlos la invitación no se gasta (respuesta RF-55 · P2)
+      app.exigirTerminos(b.aceptaTerminos);
+      const { token, session } = await app.acceptInvitation(p.token, b, { ip, agente: req.headers.get("user-agent") ?? "" });
       return json(session, 201, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
+    },
+    // Página de contacto (RF-54): mismo origen (403) y tope de 16 KB (413); después 5 por hora por IP, que cuenta todo
+    // envío que pasa esos dos (también el que termina en 400 o cae en la trampa); al final la trampa y la validación
+    "POST contacto": async ({ req, url, ip }) => {
+      exigirMismoOrigen(req, url);
+      const b = await cuerpoContacto(req);
+      await intentos.pedidoPorIp("contacto", ip);
+      return json(await app.contactos.recibir(b));
     },
     // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11)
     "GET plans": async () => json({ items: await planesVisibles(app.store), diasPrueba: diasPrueba() }),
@@ -280,7 +468,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET account/payments/:id/invoice": async ({ s, p }) => {
       app.requireRole(s, "admin");
       const f = await facturaDe(app.store, app.storage, s.org.id, p.id);
-      return new Response(new Uint8Array(f.data), { headers: { "Content-Type": "application/pdf", "Content-Disposition": contentDisposition(f.fileName, false), "Cache-Control": "private, no-store" } });
+      return conArchivo(new Uint8Array(f.data), { mime: "application/pdf", fileName: f.fileName, inline: false }, { "Cache-Control": "private, no-store" });
     },
     "GET account/billing-profile": async ({ s }) => json(await app.billingProfile(s)),
     "PUT account/billing-profile": async ({ req, s }) => json(await app.saveBillingProfile(s, await body(req))),
@@ -294,6 +482,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET auth/sessions": async ({ s, sid }) => json(await app.sesiones.listar(s, sid)),
     "DELETE auth/sessions/:id": async ({ s, p }) => (await app.sesiones.revocar(s, p.id), json({ ok: true })),
     "POST auth/sessions/close-others": async ({ s, sid }) => (await app.sesiones.revocarOtras(s.user.id, sid), json({ ok: true })),
+    // Segundo factor propio (RF-51): cualquier rol, también con la cuenta suspendida (S5); nunca la sesión de soporte
+    "POST auth/totp/setup": async ({ s }) => json(await app.totpSetup(s)),
+    "POST auth/totp/enable": async ({ req, s }) => json(await app.totpEnable(s, (await body<{ code?: unknown }>(req)).code)),
+    "POST auth/totp/disable": async ({ req, s, ip }) => json(await app.totpDisable(s, (await body<{ code?: unknown }>(req)).code, ip)),
+    "POST auth/totp/backup-codes": async ({ req, s, ip }) => json(await app.totpBackupCodes(s, (await body<{ code?: unknown }>(req)).code, ip)),
     "GET notifications": async ({ s }) => json(await app.avisos.listar(s.org.id, s.user.id)),
     "POST notifications/:id/read": async ({ s, p }) => (await app.avisos.marcarLeido(s.org.id, s.user.id, p.id), json({ ok: true })),
     "POST notifications/read-all": async ({ s }) => (await app.avisos.marcarTodosLeidos(s.org.id, s.user.id), json({ ok: true })),
@@ -319,9 +512,11 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "DELETE team/invitations/:id": async ({ s, p }) => json(await app.cancelInvitation(s, p.id)),
     "PATCH team/:id": async ({ req, s, p }) => json(await app.setRole(s, p.id, (await body<{ role: Role }>(req)).role)),
     "DELETE team/:id": async ({ s, p }) => (await app.removeMember(s, p.id), json({ ok: true })),
+    // Un admin quita el segundo factor de otra persona (RF-51): el rol antes de buscarla; lo ajeno, 404
+    "DELETE team/:id/totp": async ({ s, p }) => json(await app.removeMemberTotp(s, p.id)),
     "GET org/export": async ({ s }) => {
       const ex = await app.exportOrg(s);
-      return new Response(new Uint8Array(ex.data), { headers: { "Content-Type": "application/zip", "Content-Disposition": contentDisposition(ex.fileName, false), "Cache-Control": "private, no-store" } });
+      return conArchivo(new Uint8Array(ex.data), { mime: "application/zip", fileName: ex.fileName, inline: false }, { "Cache-Control": "private, no-store" });
     },
     "DELETE org": async ({ req, s }) => {
       await app.deleteOrg(s, String((await body<{ confirmacion?: string }>(req)).confirmacion ?? ""));
@@ -336,7 +531,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET templates": async ({ s }) => json(await app.listTemplates(s)),
     "GET templates/:id/docx": async ({ s, p }) => {
       const t = await app.templateDocx(s, p.id);
-      return new Response(new Uint8Array(t.data), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Content-Disposition": contentDisposition(t.fileName, false), "X-Template-Custom": String(t.custom) } });
+      return conArchivo(new Uint8Array(t.data), { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fileName: t.fileName, inline: false }, { "X-Template-Custom": String(t.custom) });
     },
     "PUT templates/:id/docx": subirPlantilla,
     "POST templates/:id/docx": subirPlantilla,
@@ -372,15 +567,18 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
         form
           .getAll("files")
           .filter((f): f is File => typeof f !== "string")
-          .map(async (f) => ({ name: f.name, mime: f.type, data: Buffer.from(await f.arrayBuffer()) })),
+          .map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })),
       );
       if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
       return json(await app.addFiles(s, p.id, files));
     },
     "GET jobs/:id/files/:archivo/text": async ({ s, p }) => json(await app.fileText(s, p.id, p.archivo)),
     "GET jobs/:id/files/:archivo": async ({ url, s, p }) => {
+      // el tipo se decide al servir con los bytes guardados, nunca con el registrado (vale para lo ya subido, RF-45)
       const { file, data } = await app.fileContent(s, p.id, p.archivo);
-      return new Response(new Uint8Array(data), { headers: { "Content-Type": file.mime, "Content-Disposition": contentDisposition(file.name, url.searchParams.get("download") !== "1"), "Cache-Control": "private, no-store" } });
+      const tipo = detectFileType(file.name, data);
+      const inline = tipo.inline && url.searchParams.get("download") !== "1";
+      return conArchivo(new Uint8Array(data), { mime: tipo.mime, fileName: file.name, inline }, { "Cache-Control": "private, no-store" });
     },
     "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
     "GET jobs/:id/folder": async ({ s, p }) => json(await app.folderListing(s, p.id)),
@@ -406,9 +604,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");
       const out = await app.renderOutput(s, p.id, p.salida, fmt);
       if (fmt === "blocks") return json(out.data);
-      const inline = url.searchParams.get("download") !== "1";
+      // solo los tipos que RF-45 deja en línea (hoy, el PDF); md, html y docx se descargan
+      const inline = isInlineMime(out.mime) && url.searchParams.get("download") !== "1";
       const payload = typeof out.data === "string" ? out.data : new Uint8Array(out.data as Buffer);
-      return new Response(payload, { headers: { "Content-Type": out.mime, "Content-Disposition": contentDisposition(out.fileName, inline), "Cache-Control": "private, no-store" } });
+      return conArchivo(payload, { mime: out.mime, fileName: out.fileName, inline }, { "Cache-Control": "private, no-store" });
     },
   };
 
@@ -479,6 +678,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET plataforma/notifications": async ({ url }) => json({ items: await app.avisos.deTodas({ estado: url.searchParams.get("estado") ?? undefined }) }),
     "POST plataforma/notifications/:id/retry": async ({ op, p }) => json(await app.accionesConsola.reintentarAviso(op, p.id)),
     "GET plataforma/audit": async () => json({ items: await app.bitacoraPlataforma.listar() }),
+    // mensajes de la página de contacto (RF-54): del más nuevo al más viejo; marcar respondido no pide confirmación (S7)
+    "GET plataforma/contacts": async () => json({ items: await app.contactos.listar() }),
+    "POST plataforma/contacts/:id/answered": async ({ op, p }) => (await app.contactos.marcarRespondido(op, p.id), json({ ok: true })),
     // entrar como soporte (RF-17): la sesión llega como la cookie de usuario de la app, 30 minutos
     "POST plataforma/orgs/:id/impersonate": async ({ req, op, p, ip }) => {
       const { token } = await app.entrarComoSoporte(op, p.id, await body(req), { ip, agente: req.headers.get("user-agent") ?? "" });
@@ -498,6 +700,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   if (descuadre.length) throw new Error(`[capabase] la tabla de rutas y el enrutador no calzan: ${descuadre.join(", ")}`);
 
   const handle: Handler = async (req, ctx) => {
+    // la ruta del aviso del 500 (RF-48): el patrón de la ruta resuelta, nunca el id real
+    let rutaAviso = "desconocida";
     try {
       const url = new URL(req.url);
       let segs: string[] | undefined;
@@ -507,6 +711,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const method = req.method.toUpperCase();
       const ip = ipCliente(req);
       const ruta = resolverRuta(method, segs);
+      if (ruta) rutaAviso = ruta.ruta.patron;
       // `GET health` espera solo el arranque previo a las diarias (sin base sigue en 500); las demás rutas, también las
       // diarias del arranque (respuestas RF-28 · P1 y P2 de la tarea 63)
       if (ruta && claveRuta(ruta.ruta) === RUTA_SALUD) await app.whenStarted();
@@ -546,6 +751,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
       console.error("[capabase] error inesperado:", e);
+      avisarError(app.reportarError, e, { origen: "api", metodo: req.method.toUpperCase(), ruta: rutaAviso });
       return json({ error: "Algo no salió bien. Inténtalo de nuevo en unos segundos." }, 500);
     }
   };

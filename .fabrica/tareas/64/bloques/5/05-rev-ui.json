@@ -1,0 +1,41 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-contactos.tsx",
+      "linea": 34,
+      "detalle": "El pendiente del correo quedó atendido (sin break-all, con lg:min-w-48). Como contrapartida, con 8 columnas los anchos mínimos estimados a 1280 px (contenido útil cercano a 976 px) pueden pasar el ancho, y la columna de «Marcar respondido» quedaría tras el desplazamiento horizontal de la propia tabla (lg:overflow-x-auto; la página no se mueve). Estimado desde las clases; no hay fotos.",
+      "sugerencia": "Confirmarlo en las capturas; si ocurre, juntar correo y teléfono bajo el nombre para quitar columnas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-contactos.tsx",
+      "linea": 77,
+      "detalle": "A 375 px «Marcar respondido» mide 32 px (h-8), bajo los 44 px. Es el mismo alto de las acciones por fila de la consola (lista-envios-avisos.tsx).",
+      "sugerencia": "Tratarlo aparte para todas las acciones de fila de la consola."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/pie-publico.tsx",
+      "linea": 23,
+      "detalle": "A 375 px los enlaces «Términos de servicio» y «Política de privacidad» del pie miden unos 20 px de alto, bajo los 44 px. Siguen el pie de v0 y el patrón de enlace de texto del paquete.",
+      "sugerencia": "Opcional: sumar py-3 a los dos enlaces (y bajar gap-y)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/cabecera-publica.tsx",
+      "linea": 30,
+      "detalle": "La portada nueva usa esta cabecera: «Entrar» y «Crear cuenta» miden 28 px (size sm) y los botones «Crear cuenta» y «Contactar» del cuerpo 40 px (h-10), bajo los 44 px. La portada anterior usaba 44 px. La cabecera no cambia en este bloque.",
+      "sugerencia": "Tratarlo aparte en CabeceraPublica para todas las páginas públicas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx",
+      "linea": 44,
+      "detalle": "En la portada los demás títulos de sección crecen a sm:text-2xl y «Preguntas frecuentes» se queda en text-xl.",
+      "sugerencia": "Sumar sm:text-2xl cuando recibe preguntas por prop, sin cambiar /precios."
+    }
+  ]
+}

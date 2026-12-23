@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T21:30:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-56 · C10", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "runDailyOnStart", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/catalogo.test.tsx", "seccion": "beforeAll, línea 84", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una prueba de una tarea diaria armó el motor el mismo día que corre la tarea: el arranque ya tomó el candado del día y la corrida del caso salió saltada",
+      "sintoma": "RF-56 · C10 rojo con el código ya construido: expected [] to deeply equal ['app', 'correo'].",
+      "causa_raiz": "Capabase.whenReady() corre las diarias pendientes (runDailyOnStart) con la fecha simulada; el caso sembró los trabajos después, así que la corrida del arranque no avisó nada y la del caso encontró el candado cuota:<día> tomado.",
+      "solucion": "Arrancar el motor el día anterior y correr la tarea el día del caso, como hace tareas.test.ts. Por la vía [probador-rojo].",
+      "prevencion": "Una prueba que llama app.tareas.correr(fecha) con una tarea diaria arma el motor con el reloj en un día distinto de esa fecha (o siembra los datos antes de whenReady).",
+      "firma": "tests/diaria-candado-tomado-por-el-arranque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "RF-56"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/operaciones.test.ts", "linea": 226 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 350 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'tareas.correr\\(' capabase_core/test/ y revisar que el enHora previo a armar() sea de otro día",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Pruebas de pantalla nuevas de la consola abren un Switch de radix sin el ResizeObserver simulado que jsdom no trae",
+      "sintoma": "RF-56 · C16 y RF-57 · C19: ReferenceError: ResizeObserver is not defined.",
+      "causa_raiz": "El simulado vive en el beforeAll de cada archivo (catalogo.test.tsx:84), no en un setup común; el probador-rojo no lo copió porque en rojo el diálogo fallaba antes por otra cosa.",
+      "solucion": "Copiar el simulado al beforeAll de los dos archivos nuevos. Por la vía [probador-rojo].",
+      "prevencion": "Una prueba nueva de capa_estructura_sass que abre un diálogo con Switch, Select o Popover de radix copia el simulado de ResizeObserver y de pointer capture de src/plataforma/catalogo.test.tsx.",
+      "firma": "tests/jsdom-sin-resizeobserver-radix",
+      "alcance": "plataforma:radix-ui",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/plataforma/operaciones.test.tsx", "linea": 46 },
+        { "ruta": "capa_estructura_sass/src/plataforma/precio-iva.test.tsx", "linea": 69 },
+        { "ruta": "capa_estructura_sass/src/plataforma/catalogo.test.tsx", "linea": 84 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -l 'Switch|dialogo' capa_estructura_sass/src/**/*.test.tsx cruzado con rg -L 'ResizeObserver'",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El resumen del paso test del gate solo nombra el primer paquete rojo: pnpm -r test se detiene ahí y los fallos de los demás paquetes no aparecen",
+      "sintoma": "04-gate.json informó 2 fallos de @capabase/core; @capabase/estructura tenía 2 más (medidos por el constructor y por el aprobador) que el gate no listó.",
+      "causa_raiz": "pnpm -r corre los paquetes en orden y corta en el primer fallo salvo --no-bail.",
+      "solucion": "Pedir al gate que corra la suite de cada paquete (o pnpm -r --no-bail test) y anote sus totales.",
+      "prevencion": "El probador-gate usa pnpm -r --no-bail test, así un rojo del núcleo no esconde los de la capa de pantallas.",
+      "firma": "factory/gate-pnpm-r-corta-en-el-primer-paquete",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-014"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/04-gate.json", "linea": 7 }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'pnpm -r( --no-bail)? test' .claude/agents/probador-gate.md",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

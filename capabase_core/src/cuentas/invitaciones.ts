@@ -93,8 +93,14 @@ export class Invitaciones {
   /**
    * `POST auth/invitation/:token/accept`: crea a la persona en la empresa y con el rol de la invitación, con el correo
    * verificado, gasta el enlace y abre su sesión. Una contraseña corta o un correo que ya tiene cuenta no lo gastan.
+   * `terminos`: la versión de los términos que la persona aceptó (RF-55); sin ella, la persona nace sin la clave.
    */
-  async aceptar(token: unknown, input: { name?: unknown; password?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  async aceptar(
+    token: unknown,
+    input: { name?: unknown; password?: unknown },
+    origen: { ip?: string; agente?: string } = {},
+    terminos?: User["terminos"],
+  ): Promise<{ token: string; session: Session }> {
     const inv = await readToken(this.o.store, "invitacion", token);
     const password = typeof input?.password === "string" ? input.password : "";
     if (password.length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
@@ -103,9 +109,49 @@ export class Invitaciones {
     const passwordHash = await hashPassword(password);
     const usada = await consumeToken(this.o.store, "invitacion", token);
     const nombre = (typeof input?.name === "string" ? input.name.trim() : "") || usada.nombre || usada.email.split("@")[0];
-    const user: User = { id: newId("usr_"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, passwordHash, createdAt: nowIso(), correoVerificado: true };
+    return this.crearInvitado(org, usada, nombre, { passwordHash, ...(terminos ? { terminos } : {}) }, origen);
+  }
+
+  /**
+   * Crea a la persona de una invitación ya gastada (empresa y rol de la invitación, correo verificado) y abre su sesión.
+   * La usan `aceptar` (con su contraseña) y `aceptarConGoogle` (sin contraseña y con su `sub`).
+   */
+  private async crearInvitado(
+    org: Org,
+    usada: TokenGuardado,
+    nombre: string,
+    extra: { passwordHash: string; googleSub?: string; terminos?: User["terminos"] },
+    origen: { ip?: string; agente?: string },
+  ): Promise<{ token: string; session: Session }> {
+    const user: User = { id: newId("usr_"), orgId: org.id, email: usada.email, name: nombre, role: usada.rol as Role, createdAt: nowIso(), correoVerificado: true, ...extra };
     await this.users.insert(user);
     return { token: await this.o.sesiones.crear(user, origen), session: { user: this.o.publico(user), org: sinPerfil(org) } };
+  }
+
+  /**
+   * Vuelta de Google con una invitación y un correo sin cuenta (RF-50): solo si el correo de Google es el de la invitación
+   * crea a la persona como `aceptar` (empresa y rol de la invitación, correo verificado, sin contraseña y con su `sub`),
+   * gasta el enlace y abre su sesión. Una invitación vencida, anulada o de una empresa que ya no existe: `vencida`; otro
+   * correo: `otro_correo`. En los dos casos no cambia nada. `terminos`: como en `aceptar` (RF-55).
+   */
+  async aceptarConGoogle(
+    token: unknown,
+    google: { sub: string; email: string; nombre?: string },
+    origen: { ip?: string; agente?: string } = {},
+    terminos?: User["terminos"],
+  ): Promise<{ tipo: "sesion"; token: string; session: Session } | { tipo: "vencida" } | { tipo: "otro_correo" }> {
+    try {
+      const inv = await readToken(this.o.store, "invitacion", token);
+      if (inv.email !== google.email) return { tipo: "otro_correo" };
+      if (await this.users.findOne({ email: inv.email })) throw new HttpError(409, YA_EXISTE);
+      const org = await this.empresa(inv);
+      const usada = await consumeToken(this.o.store, "invitacion", token);
+      const nombre = google.nombre || usada.nombre || usada.email.split("@")[0];
+      return { tipo: "sesion", ...(await this.crearInvitado(org, usada, nombre, { passwordHash: "", googleSub: google.sub, ...(terminos ? { terminos } : {}) }, origen)) };
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 410) return { tipo: "vencida" };
+      throw e;
+    }
   }
 
   /** `POST team/:id/reset-link`: envía al miembro un enlace para crear una contraseña nueva; la actual sigue valiendo */

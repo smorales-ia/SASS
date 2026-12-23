@@ -3,7 +3,10 @@
  * ±1 paso), el base32 del RFC 4648 en que se muestra el secreto y el cifrado del secreto guardado: AES-256-GCM con una
  * llave de 32 bytes derivada por HKDF (SHA-256) del secreto con que firma el motor. Solo `node:crypto`.
  */
-import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
+
+/** El texto del código errado: una sola fuente para los operadores (RF-14) y las personas (RF-51) */
+export const CODIGO_NO_VALIDO = "El código no es válido. Revisa tu app de autenticación y vuelve a intentar.";
 
 /** Segundos de cada paso */
 export const TOTP_PASO_S = 30;
@@ -79,6 +82,22 @@ export function base32Decode(texto: string): Buffer {
   }
   return Buffer.from(out);
 }
+
+// ───────────────────────── códigos de respaldo ─────────────────────────
+
+/**
+ * `cantidad` códigos de respaldo distintos de 16 caracteres base32 en grupos de 4 (80 bits cada uno): los operadores
+ * reciben 8 (RF-14) y las personas de una empresa 10 (RF-51)
+ */
+export function nuevosCodigosRespaldo(cantidad: number): string[] {
+  const codigos = new Set<string>();
+  while (codigos.size < cantidad) codigos.add(base32Encode(randomBytes(10)).match(/.{4}/g)!.join("-"));
+  return [...codigos];
+}
+
+/** Huella SHA-256 (hexadecimal) de un código de respaldo, sin espacios ni guiones y en mayúsculas: lo único que se guarda */
+export const hashCodigoRespaldo = (codigo: string) =>
+  createHash("sha256").update(`respaldo:${codigo.replace(/[\s-]/g, "").toUpperCase()}`).digest("hex");
 
 // ───────────────────────── secreto cifrado ─────────────────────────
 const VERSION = "v1";
