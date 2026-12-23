@@ -346,14 +346,14 @@ function RefsField({ id, field, value, onChange, disabled }: { id: string; field
         const cid = `${id}-${it.id}`;
         const marcado = elegidos.includes(it.id);
         return (
-          <div key={it.id} className="flex min-w-0 items-start gap-2">
+          <div key={it.id} className="flex min-w-0 items-center gap-2">
             <Checkbox
               id={cid}
               checked={marcado}
               disabled={disabled}
               onCheckedChange={(c) => onChange(JSON.stringify(c ? [...elegidos, it.id] : elegidos.filter((x) => x !== it.id)))}
             />
-            <Label htmlFor={cid} className="font-normal break-words">
+            <Label htmlFor={cid} className="flex-1 min-h-11 sm:min-h-0 font-normal break-words">
               {it.data[def?.titleField ?? "nombre"] ?? it.id}
             </Label>
           </div>
