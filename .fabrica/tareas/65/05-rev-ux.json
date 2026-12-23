@@ -1,34 +1,27 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 101,
-      "detalle": "Al archivar (o recuperar) la única operación de la última página (por ejemplo, la 16.ª en la página 2), la pantalla recarga la misma página, que llega vacía con total > 0. Sin filtros muestra «Tu historial está vacío» con «Crear mi primera operación» (o «No hay operaciones archivadas»), aunque quedan operaciones. La paginación desaparece y «Limpiar» está deshabilitado, así que no hay cómo volver sin recargar la página. Eliminar ya tenía este efecto; archivar y recuperar lo hacen frecuente.",
-      "sugerencia": "Cuando llegue la lista, si no trae ítems y page > pages, volver a la última página: useEffect(() => { if (list.data && !list.data.items.length && list.data.total > 0) setPage(Math.max(1, Math.ceil(list.data.total / PAGE_SIZE))); }, [list.data]). Mientras corrige la página no debe mostrarse el estado vacío."
+      "linea": 84,
+      "detalle": "La página vacía tras archivar quedó corregida. Queda un instante, entre el cambio de página y el inicio de la recarga (page <= pages, loading falso y la lista vieja vacía), en que corrigiendo es falso y puede alcanzar a pintarse «Tu historial está vacío». Deducido de la lectura del código, no medido en el navegador.",
+      "sugerencia": "Que el fetcher devuelva junto a la lista la página que pidió y tratar como carga mientras no coincida: corrigiendo = desfasada && (page > pages || list.loading || list.data.pedida !== page)."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 301,
-      "detalle": "Si todas las operaciones están archivadas, la vista «Activas» dice «Tu historial está vacío» y ofrece «Crear mi primera operación», e Inicio dice «Todavía no hay operaciones». Las dos cosas dejan de ser ciertas con el archivo.",
-      "sugerencia": "Texto neutro en la lista: título «No tienes operaciones activas», descripción «Las operaciones que crees aparecen aquí. Las que archivaste están en Mostrar, Archivadas.», botón «Crear operación»."
+      "linea": 309,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): con todas las operaciones archivadas, «Activas» dice «Tu historial está vacío» y ofrece «Crear mi primera operación», e Inicio dice «Todavía no hay operaciones».",
+      "sugerencia": "Título «No tienes operaciones activas», descripción «Las operaciones que crees aparecen aquí. Las que archivaste están en Mostrar, Archivadas.», botón «Crear operación»."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 301,
-      "detalle": "La descripción del vacío de «Archivadas» («Las operaciones que archives quedan aquí y puedes recuperarlas cuando quieras.») también la ve un lector, que no puede archivar ni recuperar.",
+      "linea": 305,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): un lector, que no puede archivar ni recuperar, lee «Las operaciones que archives quedan aquí y puedes recuperarlas cuando quieras.»",
       "sugerencia": "Para quien no puede editar: «Las operaciones archivadas aparecen aquí.»"
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 151,
-      "detalle": "El texto de lo que se busca solo está en el placeholder (la etiqueta es sr-only) y se corta en 375 px y junto a los filtros en escritorio: quien mira no llega a leer «rol o fojas».",
-      "sugerencia": "Placeholder corto «Buscar operaciones» y debajo un texto visible asociado con aria-describedby: «Busca por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas.» Mantener la etiqueta actual."
     }
   ]
 }
