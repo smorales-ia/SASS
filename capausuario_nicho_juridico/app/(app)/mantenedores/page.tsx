@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatNumber, formatRut, isValidRut } from "@capabase/core";
 import { api, type CatalogItem, type PackInfo } from "@capabase/core/client";
 import { BookOpenCheck, Info, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
@@ -30,8 +30,12 @@ import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { errorMessage, formatDateTime } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
+import { parseRefs, parseRows, tableColumns } from "@/lib/catalog-fields";
+import { CatalogRowsField } from "@/components/app/catalog-rows-field";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type CatalogDef = PackInfo["catalogs"][number];
+type CatalogField = CatalogDef["fields"][number];
 
 export default function MantenedoresPage() {
   useTrail([{ label: "Mantenedores" }]);
@@ -53,7 +57,7 @@ export default function MantenedoresPage() {
       </Alert>
       {catalogs.length ? (
         <Tabs defaultValue={catalogs[0].id}>
-          <TabsList className="h-auto">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             {catalogs.map((c) => (
               <TabsTrigger key={c.id} value={c.id}>
                 {c.name}
@@ -77,7 +81,7 @@ function CatalogPanel({ def }: { def: CatalogDef }) {
   const { canEdit } = useSession();
   const items = useResource(() => api.listCatalog(def.id), [def.id]);
   const [editing, setEditing] = useState<CatalogItem | "new" | null>(null);
-  const columns = def.fields.filter((f) => f.key !== def.titleField && f.type !== "longtext").slice(0, 2);
+  const columns = tableColumns(def);
 
   async function remove(item: CatalogItem) {
     try {
@@ -219,10 +223,12 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
+  // `refs` y `rows` (RF-61) se editan como lista y viajan como su texto JSON: vacíos si la lista no tiene nada
+  const vacio = (f: CatalogField, v: string) => (f.type === "refs" ? !parseRefs(v).length : f.type === "rows" ? !parseRows(v).length : !v);
   const problems: Record<string, string> = {};
   for (const f of def.fields) {
     const v = (data[f.key] ?? "").trim();
-    if (f.required && !v) problems[f.key] = "Obligatorio";
+    if (f.required && vacio(f, v)) problems[f.key] = "Obligatorio";
     else if (v && f.type === "rut" && !isValidRut(v)) problems[f.key] = "RUT no válido";
     else if (v && f.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) problems[f.key] = "Correo no válido";
     else if (v && f.type === "number" && !/^[\d.,\s]+$/.test(v)) problems[f.key] = "Debe ser un número";
@@ -263,7 +269,7 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
         {def.fields.map((f) => {
           const id = `cat-${f.key}`;
           const problem = touched ? problems[f.key] : undefined;
-          const wide = f.type === "longtext" || f.key === def.titleField;
+          const wide = f.type === "longtext" || f.type === "refs" || f.type === "rows" || f.key === def.titleField;
           const set = (v: string) => setData((d) => ({ ...d, [f.key]: v }));
           return (
             <div key={f.key} className={wide ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
@@ -271,7 +277,13 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
                 {f.label}
                 {f.required ? <span className="text-danger">*</span> : null}
               </Label>
-              {f.type === "longtext" ? (
+              {f.type === "refs" ? (
+                <RefsField id={id} field={f} value={data[f.key]} onChange={set} disabled={readOnly} />
+              ) : f.type === "rows" ? (
+                <CatalogRowsField id={id} columns={f.columns ?? []} rows={parseRows(data[f.key])} onChange={(rows) => set(JSON.stringify(rows))} disabled={readOnly} />
+              ) : f.type === "date" ? (
+                <Input id={id} type="date" value={data[f.key]} onChange={(e) => set(e.target.value)} disabled={readOnly} aria-invalid={!!problem || undefined} className="h-9" />
+              ) : f.type === "longtext" ? (
                 <Textarea id={id} value={data[f.key]} onChange={(e) => set(e.target.value)} rows={4} disabled={readOnly} aria-invalid={!!problem || undefined} className="font-serif" />
               ) : (
                 <Input
@@ -309,5 +321,49 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
         ) : null}
       </DialogFooter>
     </form>
+  );
+}
+
+/**
+ * Campo `refs` (RF-61): una casilla por ítem del mantenedor referido de la empresa. Un id de un ítem que ya no existe no
+ * se muestra y se quita de la lista al cargar, para que guardar no falle por él (marcar no llama al servidor).
+ */
+function RefsField({ id, field, value, onChange, disabled }: { id: string; field: CatalogField; value: string | undefined; onChange: (v: string) => void; disabled: boolean }) {
+  const { pack } = useSession();
+  const refCatalog = field.ref?.catalog ?? "";
+  const items = useResource(() => api.listCatalog(refCatalog), [refCatalog]);
+  const def = pack.catalogs.find((c) => c.id === refCatalog);
+  const elegidos = parseRefs(value);
+
+  useEffect(() => {
+    if (!items.data || disabled) return;
+    const conocidos = elegidos.filter((x) => items.data!.some((i) => i.id === x));
+    if (conocidos.length !== elegidos.length) onChange(JSON.stringify(conocidos));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.data]);
+
+  if (items.error) return <p className="text-sm text-danger">{errorMessage(items.error)}</p>;
+  if (!items.data) return <LoadingState label={`Cargando ${(def?.name ?? field.label).toLowerCase()}…`} />;
+  if (!items.data.length) return <p className="text-sm text-muted-foreground">Sin dato</p>;
+  return (
+    <div id={id} role="group" aria-label={field.label} className="grid gap-2 sm:grid-cols-2">
+      {items.data.map((it) => {
+        const cid = `${id}-${it.id}`;
+        const marcado = elegidos.includes(it.id);
+        return (
+          <div key={it.id} className="flex min-w-0 items-start gap-2">
+            <Checkbox
+              id={cid}
+              checked={marcado}
+              disabled={disabled}
+              onCheckedChange={(c) => onChange(JSON.stringify(c ? [...elegidos, it.id] : elegidos.filter((x) => x !== it.id)))}
+            />
+            <Label htmlFor={cid} className="font-normal break-words">
+              {it.data[def?.titleField ?? "nombre"] ?? it.id}
+            </Label>
+          </div>
+        );
+      })}
+    </div>
   );
 }

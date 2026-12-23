@@ -30,6 +30,7 @@ import type {
   Job,
   JobParams,
   JobSummary,
+  Matrix,
   Org,
   OperadorActual,
   OperadorPlataforma,
@@ -190,7 +191,8 @@ export const api = {
     Object.entries(q).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
     return request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${p}`);
   },
-  createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
+  /** `selectionRows` (RF-61): la fila elegida de un campo `rows` del ítem elegido, `{ "<catálogo>.<campo>": "<primera columna>" }` */
+  createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; selectionRows?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
   getJob: (id: string) => request<Job>(`/jobs/${id}`),
   updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
   deleteJob: (id: string) => request<{ ok: true }>(`/jobs/${id}`, { method: "DELETE" }),
@@ -255,6 +257,18 @@ export const api = {
     return request<{ ok: true }>(`/templates/${templateId}/docx`, { method: "PUT", body: fd });
   },
   resetTemplateDocx: (templateId: string) => request<{ ok: true }>(`/templates/${templateId}/docx`, { method: "DELETE" }),
+
+  // matrices por ítem de mantenedor (RF-58): plantillas con `matrixBy`
+  listMatrices: (templateId: string) => request<Matrix[]>(`/templates/${templateId}/matrices`),
+  /** Sube una matriz en borrador; `selections` lleva el id del ítem principal y, si se eligió, el del opcional */
+  uploadMatrix: (templateId: string, file: File, selections: Record<string, string>) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    for (const [k, v] of Object.entries(selections)) fd.append(k, v);
+    return request<Matrix>(`/templates/${templateId}/matrices`, { method: "POST", body: fd });
+  },
+  setMatrixStatus: (templateId: string, matrixId: string, status: "vigente" | "retirada") =>
+    request<Matrix>(`/templates/${templateId}/matrices/${matrixId}`, { method: "PATCH", body: jsonBody({ status }) }),
 
   // mantenedores
   listCatalog: (catalogId: string) => request<CatalogItem[]>(`/catalogs/${catalogId}`),

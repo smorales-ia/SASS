@@ -536,6 +536,21 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "PUT templates/:id/docx": subirPlantilla,
     "POST templates/:id/docx": subirPlantilla,
     "DELETE templates/:id/docx": async ({ s, p }) => json(await app.resetTemplateDocx(s, p.id)),
+    // Matrices (RF-58): la cuenta activa y el rol admin antes de leer el archivo (RO-110 · RO-118)
+    "GET templates/:id/matrices": async ({ s, p }) => json(await app.listMatrices(s, p.id)),
+    "POST templates/:id/matrices": async ({ req, s, p }) => {
+      await app.exigirAdminDeMatrices(s);
+      const form = await formularioConTope(req, app.maxFileBytes);
+      const f = form.get("file");
+      if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el archivo Word");
+      const selecciones: Record<string, string> = {};
+      for (const [k, v] of form.entries()) if (k !== "file" && typeof v === "string") selecciones[k] = v;
+      return json(await app.uploadMatrix(s, p.id, Buffer.from(await f.arrayBuffer()), selecciones), 201);
+    },
+    "PATCH templates/:id/matrices/:matriz": async ({ req, s, p }) => {
+      await app.exigirAdminDeMatrices(s);
+      return json(await app.setMatrixStatus(s, p.id, p.matriz, (await body<{ status?: unknown }>(req)).status));
+    },
     "GET folder": async ({ url, s }) => json(await app.browseFolder(s, url.searchParams.get("path") ?? "")),
     "GET catalogs/:catalogo": async ({ s, p }) => json(await app.listCatalog(s, p.catalogo)),
     "POST catalogs/:catalogo": async ({ req, s, p }) => json(await app.createCatalogItem(s, p.catalogo, await body(req)), 201),

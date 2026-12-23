@@ -52,13 +52,14 @@ const fields: FieldDef[] = [
   { key: "mandatario.domicilio", label: "Domicilio del mandatario", type: "text", group: "Mandatario", aliases: ["Domicilio Mandatario"] },
 
   // ── Vendedor e inmueble ──
-  { key: "vendedor.nombre", label: "Vendedor (razón social)", type: "text", group: "Inmueble", required: true, aliases: ["Vendedor"] },
-  { key: "vendedor.rut", label: "RUT del vendedor", type: "rut", group: "Inmueble", required: true, aliases: ["RUT Vendedor", "RUT Vendedor del Inmueble"] },
+  // RF-61: el proyecto elegido (y su unidad) los propone con origen «mantenedor»; sin el dato, se leen de los insumos
+  { key: "vendedor.nombre", label: "Vendedor (razón social)", type: "text", group: "Inmueble", required: true, aliases: ["Vendedor"], fromCatalog: { catalog: "proyectos", field: "vendedor", readIfMissing: true } },
+  { key: "vendedor.rut", label: "RUT del vendedor", type: "rut", group: "Inmueble", required: true, aliases: ["RUT Vendedor", "RUT Vendedor del Inmueble"], fromCatalog: { catalog: "proyectos", field: "vendedorRut", readIfMissing: true } },
   { key: "inmueble.tipo", label: "Tipo de inmueble", type: "enum", options: ["Casa", "Departamento"], group: "Inmueble", required: true, aliases: ["Tipo de Vivienda", "Tipo de Inmueble"] },
-  { key: "inmueble.unidad", label: "Lote, sitio o departamento", type: "text", group: "Inmueble", required: true, aliases: ["Lote", "Sitio", "Número Inmueble", "Unidad"] },
-  { key: "inmueble.direccion", label: "Dirección del inmueble", type: "text", group: "Inmueble", required: true, aliases: ["Dirección", "Dirección Propiedad"] },
+  { key: "inmueble.unidad", label: "Lote, sitio o departamento", type: "text", group: "Inmueble", required: true, aliases: ["Lote", "Sitio", "Número Inmueble", "Unidad"], fromCatalog: { catalog: "proyectos", field: "unidades.unidad", readIfMissing: true } },
+  { key: "inmueble.direccion", label: "Dirección del inmueble", type: "text", group: "Inmueble", required: true, aliases: ["Dirección", "Dirección Propiedad"], fromCatalog: { catalog: "proyectos", field: "unidades.direccion", readIfMissing: true } },
   { key: "inmueble.comuna", label: "Comuna del inmueble", type: "text", group: "Inmueble", required: true, aliases: ["Comuna Propiedad", "Comuna del Inmueble"] },
-  { key: "inmueble.rol", label: "Rol de avalúo", type: "text", group: "Inmueble", required: true, aliases: ["Rol", "Rol de Avalúo", "Rol del CBR"] },
+  { key: "inmueble.rol", label: "Rol de avalúo", type: "text", group: "Inmueble", required: true, aliases: ["Rol", "Rol de Avalúo", "Rol del CBR"], fromCatalog: { catalog: "proyectos", field: "unidades.rol", readIfMissing: true } },
   { key: "inmueble.estacionamiento", label: "Estacionamiento", type: "text", group: "Inmueble", aliases: ["Estacionamiento"] },
   { key: "inmueble.bodega", label: "Bodega", type: "text", group: "Inmueble", aliases: ["Bodega"] },
   { key: "inmueble.superficieTerreno", label: "Superficie del terreno", type: "number", unit: "m²", decimals: 2, group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: "superficieTerreno" }, hint: "Exigida por norma: siempre se cita" },
@@ -196,6 +197,30 @@ function estadoCivilTexto(estado: string | null | undefined, regimen: string | n
 }
 
 type Persona = Record<string, unknown>;
+
+/**
+ * Las etiquetas que arma `prepareEscritura` y los campos de los que salen (RF-58 · respuesta INT-1 · P1): al subir una
+ * matriz, usar la etiqueta derivada da por presente su campo y no aparece como faltante. La numeración `n.*` no se
+ * declara (sale del orden de cláusulas). Si `prepareEscritura` suma una etiqueta, va también aquí.
+ */
+const ESCRITURA_DERIVED_TAGS: Record<string, string[]> = {
+  "comprador.don": ["comprador.genero"],
+  "comprador.domiciliado": ["comprador.genero"],
+  "comprador.elComprador": ["comprador.genero"],
+  "comprador.estadoCivilTexto": ["comprador.estadoCivil", "comprador.regimen", "comprador.genero"],
+  "comprador.compareceConyuge": ["comprador.estadoCivil", "comprador.regimen", "comprador.conyuge"],
+  "fiador.don": ["fiador.genero"],
+  "fiador.domiciliado": ["fiador.genero"],
+  "fiador.estadoCivilTexto": ["fiador.estadoCivil", "fiador.genero"],
+  "inmueble.esDepartamento": ["inmueble.tipo"],
+  "inmueble.esCasa": ["inmueble.tipo"],
+  "inmueble.tieneEstacionamiento": ["inmueble.estacionamiento"],
+  "inmueble.tieneBodega": ["inmueble.bodega"],
+  "inmueble.tieneParticularidades": ["inmueble.particularidades"],
+  tieneAlzamiento: ["bancoAlzante"],
+  tieneMandatario: ["mandatario.nombre"],
+  "subsidio.tieneDesglose": ["subsidio.base", "subsidio.integracion", "subsidio.captacion"],
+};
 
 function prepareEscritura(data: TemplateData): TemplateData {
   const c = (data.comprador ?? {}) as Persona;
@@ -430,6 +455,20 @@ export const pack: Pack = {
         { key: "representanteVendedor", label: "Representante del vendedor", type: "text", required: true },
         { key: "representanteVendedorRut", label: "RUT del representante del vendedor", type: "rut" },
         { key: "personeriaVendedor", label: "Personería del representante del vendedor", type: "longtext" },
+        // RF-61: mutuarias asociadas, vendedor y unidades con su dirección y rol
+        { key: "mutuarias", label: "Mutuarias asociadas", type: "refs", ref: { catalog: "mutuarias" } },
+        { key: "vendedor", label: "Vendedor (razón social)", type: "text" },
+        { key: "vendedorRut", label: "RUT del vendedor", type: "rut" },
+        {
+          key: "unidades",
+          label: "Unidades",
+          type: "rows",
+          columns: [
+            { key: "unidad", label: "Unidad", type: "text", required: true },
+            { key: "direccion", label: "Dirección", type: "text" },
+            { key: "rol", label: "Rol de avalúo", type: "text" },
+          ],
+        },
       ],
       seed: [
         {
@@ -445,6 +484,32 @@ export const pack: Pack = {
           representanteVendedorRut: "22.222.222-2",
           personeriaVendedor: "La personería del representante de la vendedora consta en escritura pública de fecha ______.",
         },
+      ],
+    },
+    // RF-61: en esta tanda solo se mantienen; ninguna plantilla los pide ni toma datos de ellos
+    {
+      id: "bancos-alzantes",
+      name: "Bancos alzantes",
+      singular: "Banco alzante",
+      titleField: "nombre",
+      fields: [
+        { key: "nombre", label: "Razón social", type: "text", required: true },
+        { key: "rut", label: "RUT", type: "rut", required: true },
+        { key: "representante", label: "Representante", type: "text", required: true },
+        { key: "personeria", label: "Personería del representante", type: "longtext" },
+      ],
+    },
+    {
+      id: "apoderados",
+      name: "Apoderados",
+      singular: "Apoderado",
+      titleField: "nombre",
+      fields: [
+        { key: "nombre", label: "Nombre", type: "text", required: true },
+        { key: "rut", label: "RUT", type: "rut", required: true },
+        { key: "representa", label: "Mutuaria o vendedor que representa", type: "text", required: true },
+        { key: "personeria", label: "Personería", type: "longtext" },
+        { key: "vigencia", label: "Vigencia", type: "date" },
       ],
     },
   ],
@@ -465,6 +530,10 @@ export const pack: Pack = {
         { catalog: "mutuarias", label: "Mutuaria" },
         { catalog: "proyectos", label: "Proyecto" },
       ],
+      // RF-58 · RN-10: se genera desde la matriz vigente de la mutuaria (y del proyecto, si la hay); el modelo del repo
+      // queda solo para la operación de muestra
+      matrixBy: { catalog: "mutuarias", optionalCatalog: "proyectos" },
+      derivedTags: ESCRITURA_DERIVED_TAGS,
       docxPath: path.join(process.cwd(), "plantillas", "escritura-compraventa-mutuo.docx"),
       prepare: prepareEscritura,
       fileName: (d) => `Compraventa ${fileNameComprador(d)}`,

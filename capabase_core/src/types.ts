@@ -41,8 +41,12 @@ export interface FieldDef {
   decimals?: number;
   /** Unidad para mostrar ("UF", "meses", "%", "m²") */
   unit?: string;
-  /** Precarga desde un mantenedor: valor del campo `field` del ítem elegido en `catalog` */
-  fromCatalog?: { catalog: string; field: string };
+  /**
+   * Precarga desde un mantenedor: valor del campo `field` del ítem elegido en `catalog` (con una fila elegida,
+   * `field` puede ser `"<campo rows>.<columna>"`). Con `readIfMissing`, si el mantenedor no trae el dato se lee de los
+   * insumos como un campo común; sin él, nunca se lee de los insumos (RF-61)
+   */
+  fromCatalog?: { catalog: string; field: string; readIfMissing?: boolean };
   /** Valor por defecto si nada lo aporta */
   defaultValue?: string;
   /** Mostrar solo si se cumple: otra clave tiene ese valor ("true" para booleanos) */
@@ -94,6 +98,20 @@ export interface DocumentTypeDef {
 
 // ───────────────────────── Mantenedores ─────────────────────────
 
+/**
+ * Campo de un mantenedor: los tipos de `FieldDef` más dos propios de los mantenedores (RF-61). Se guardan en `data`
+ * como texto JSON, completos:
+ *   refs  lista de ids de ítems de otro mantenedor de la misma empresa (`ref.catalog`), sin repetidos
+ *   rows  lista de filas; cada fila con las claves de `columns`
+ */
+export interface CatalogFieldDef extends Omit<FieldDef, "type"> {
+  type: FieldType | "refs" | "rows";
+  /** Para `refs`: el mantenedor al que apuntan los ids */
+  ref?: { catalog: string };
+  /** Para `rows`: las columnas de cada fila; la primera identifica la fila (p. ej. al elegirla en una operación) */
+  columns?: FieldDef[];
+}
+
 export interface CatalogDef {
   id: string;
   name: string; // plural, para el menú
@@ -101,7 +119,7 @@ export interface CatalogDef {
   description?: string;
   /** Campo que se usa como título del ítem */
   titleField: string;
-  fields: FieldDef[];
+  fields: CatalogFieldDef[];
   /** Ítems que se crean al iniciar una organización nueva (datos de ejemplo) */
   seed?: Array<Record<string, string>>;
 }
@@ -157,6 +175,17 @@ export interface OutputTemplate {
   fields?: string[];
   /** Mantenedores que hay que elegir al crear el trabajo */
   requires?: TemplateRequirement[];
+  /**
+   * Plantilla fija generada desde matrices Word que sube cada empresa (RF-58), una por ítem de `catalog` y, si se quiere,
+   * por ítem de `optionalCatalog`. Con esto, se genera solo con la matriz vigente que corresponde al trabajo; `docxPath`
+   * queda solo para el trabajo de muestra
+   */
+  matrixBy?: { catalog: string; optionalCatalog?: string };
+  /**
+   * Etiquetas que arma `prepare` y las claves de campo de las que salen (RF-58): al subir una matriz, una etiqueta
+   * derivada da por presente su campo de origen y nunca sobra
+   */
+  derivedTags?: Record<string, string[]>;
 
   // — Plantilla fija —
   /** Ruta absoluta a un .docx con etiquetas {campo} (docxtemplater) */
@@ -352,6 +381,7 @@ export interface PackInfo {
       | "sections"
       | "companions"
       | "hidden"
+      | "matrixBy"
     >
   >;
   compare: CompareConfig[];
@@ -415,6 +445,34 @@ export interface GeneratedOutput {
   createdAt: string;
   /** Huella del contenido (para verificar que la plantilla fija da siempre lo mismo) */
   hash: string;
+  /** Matriz Word con que se generó (RF-58), solo en plantillas con `matrixBy`; el modelo de ejemplo es `id: "ejemplo"`, `version: 0` */
+  matrix?: { id: string; version: number; hash: string };
+}
+
+// ───────────────────────── Matrices (RF-58) ─────────────────────────
+
+export type MatrixStatus = "borrador" | "vigente" | "retirada";
+
+/** Matriz Word de una plantilla con `matrixBy`, atada a ítems de mantenedor de la empresa */
+export interface Matrix {
+  id: string;
+  orgId: string;
+  templateId: string;
+  /** Ítems elegidos, como `Job.selections`: `{ <catálogo>: <id> }`; sin la clave del opcional si no se eligió */
+  selections: Record<string, string>;
+  /** Correlativa por plantilla y combinación de ítems */
+  version: number;
+  status: MatrixStatus;
+  /** Correo de quien la subió */
+  uploadedBy: string;
+  /** sha256 en hexadecimal de los bytes subidos */
+  hash: string;
+  /** Claves de campo de la plantilla que la matriz no usa */
+  missingTags: string[];
+  /** Etiquetas de la matriz que los datos de la plantilla no producen */
+  extraTags: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface JobStep {
@@ -474,8 +532,15 @@ export interface Job {
   params: JobParams;
   /** Ítems de mantenedor elegidos: { proyectos: "<itemId>" } */
   selections: Record<string, string>;
+  /**
+   * Fila elegida de un campo `rows` del ítem elegido (RF-61): `{ "<catálogo>.<campo rows>": "<valor de la primera
+   * columna>" }`. Al leer, sus columnas entran a la copia del ítem como `"<campo rows>.<columna>"`
+   */
+  selectionRows?: Record<string, string>;
   /** Versión del ítem de mantenedor usada (las escrituras anteriores conservan la suya) */
   selectionSnapshots?: Record<string, Record<string, string>>;
+  /** Trabajo de muestra (RF-32): solo lo marca el servidor (`bienvenida/muestra.ts`), nunca la petición */
+  sample?: true;
   files: StoredFile[];
   fields: Record<string, FieldState>;
   issues: Issue[];

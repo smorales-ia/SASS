@@ -97,6 +97,10 @@ export const RUTAS: Ruta[] = [
   emp("PUT", "templates/:id/docx"),
   emp("POST", "templates/:id/docx"),
   emp("DELETE", "templates/:id/docx"),
+  // matrices por ítem de mantenedor (RF-58): todo rol lista; subir y cambiar el estado, solo admin
+  emp("GET", "templates/:id/matrices"),
+  emp("POST", "templates/:id/matrices"),
+  emp("PATCH", "templates/:id/matrices/:matriz"),
   emp("GET", "folder"),
   emp("GET", "catalogs/:catalogo"),
   emp("POST", "catalogs/:catalogo"),

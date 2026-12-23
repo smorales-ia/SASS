@@ -20,6 +20,7 @@ import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { errorMessage } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
+import { rowChoices } from "@/lib/catalog-fields";
 import { cn } from "@/lib/utils";
 
 type Template = PackInfo["templates"][number];
@@ -31,6 +32,9 @@ const STEPS = [
 ];
 
 const ICONS: Record<string, typeof Scale> = { Scale, FileCheck: FileCheck2 };
+
+/** Valor del selector de fila (RF-61) para no elegir ninguna: la fila es opcional */
+const SIN_FILA = "__sin_fila__";
 
 /** La descripción del pack cierra con una nota técnica; la interfaz ya lo dice con sus propias palabras */
 const plainDescription = (d: string) => d.replace(/\s*Plantilla fija: la IA solo lee los datos\.?$/, "");
@@ -52,6 +56,13 @@ export default function NuevaOperacionPage() {
 
   const [name, setName] = useState("");
   const [selections, setSelections] = useState<Record<string, string>>({});
+  // RF-61: la fila elegida de un ítem (la unidad del proyecto), `{ "<catálogo>.<campo>": "<unidad>" }`; opcional
+  const [rows, setRows] = useState<Record<string, string>>({});
+  const choicesOf = (catalogId: string) => {
+    const def = pack.catalogs.find((c) => c.id === catalogId);
+    const item = catalogs.data?.[catalogId]?.find((i) => i.id === selections[catalogId]);
+    return def ? rowChoices(def, item) : null;
+  };
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,7 +84,12 @@ export default function NuevaOperacionPage() {
     setError(null);
     try {
       const picked = Object.fromEntries(requires.map((r) => [r.catalog, selections[r.catalog]]));
-      const job = await api.createJob({ templateId: template.id, name: name.trim(), selections: picked });
+      const selectionRows: Record<string, string> = {};
+      for (const r of requires) {
+        const choices = choicesOf(r.catalog);
+        if (choices && rows[choices.key] && choices.options.includes(rows[choices.key])) selectionRows[choices.key] = rows[choices.key];
+      }
+      const job = await api.createJob({ templateId: template.id, name: name.trim(), selections: picked, ...(Object.keys(selectionRows).length ? { selectionRows } : {}) });
       toast.success("Operación creada. Ahora entrega los insumos.");
       router.push(`/operaciones/${job.id}/insumos`);
     } catch (err) {
@@ -143,7 +159,14 @@ export default function NuevaOperacionPage() {
                     {requires.map((r) => (
                       <div key={r.catalog} className="flex flex-col gap-2">
                         <Label htmlFor={`sel-${r.catalog}`}>{r.label}</Label>
-                        <Select value={selections[r.catalog] ?? ""} onValueChange={(v) => setSelections((s) => ({ ...s, [r.catalog]: v }))}>
+                        <Select
+                          value={selections[r.catalog] ?? ""}
+                          onValueChange={(v) => {
+                            setSelections((s) => ({ ...s, [r.catalog]: v }));
+                            // cambiar el ítem limpia la fila elegida (RF-61)
+                            setRows((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(`${r.catalog}.`))));
+                          }}
+                        >
                           <SelectTrigger id={`sel-${r.catalog}`} className="h-10 w-full data-[size=default]:h-10">
                             <SelectValue placeholder={`Elige ${r.label.toLowerCase()}`} />
                           </SelectTrigger>
@@ -157,6 +180,32 @@ export default function NuevaOperacionPage() {
                         </Select>
                       </div>
                     ))}
+                    {requires.map((r) => {
+                      const choices = choicesOf(r.catalog);
+                      if (!choices) return null;
+                      const sin = `Sin ${choices.label.toLowerCase()}`;
+                      return (
+                        <div key={choices.key} className="flex flex-col gap-2">
+                          <Label htmlFor={`row-${r.catalog}`}>{choices.label}</Label>
+                          <Select
+                            value={rows[choices.key] ?? ""}
+                            onValueChange={(v) => setRows((x) => ({ ...x, [choices.key]: v === SIN_FILA ? "" : v }))}
+                          >
+                            <SelectTrigger id={`row-${r.catalog}`} className="h-10 w-full data-[size=default]:h-10">
+                              <SelectValue placeholder={`Elige ${choices.label.toLowerCase()}`} />
+                            </SelectTrigger>
+                            <SelectContent position="popper">
+                              <SelectItem value={SIN_FILA}>{sin}</SelectItem>
+                              {choices.options.map((o) => (
+                                <SelectItem key={o} value={o}>
+                                  {o}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      );
+                    })}
                   </div>
                   {error ? (
                     <Alert variant="destructive">

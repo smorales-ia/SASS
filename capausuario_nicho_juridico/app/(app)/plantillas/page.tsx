@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { api } from "@capabase/core/client";
+import { api, type PackInfo } from "@capabase/core/client";
+import Matrices from "@capabase/estructura/rutas/matrices";
 import { Copy, Download, FileStack, Loader2, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -77,6 +78,7 @@ export default function PlantillasPage() {
                 key={t.id}
                 t={t}
                 description={pack.templates.find((p) => p.id === t.id)?.description}
+                pack={pack}
                 isAdmin={isAdmin}
                 onChanged={() => void templates.reload()}
               />
@@ -90,17 +92,30 @@ export default function PlantillasPage() {
   );
 }
 
+/** El mantenedor de una matriz (RF-58) como lo pide el panel: id, rótulo con que se elige y campo del nombre */
+function catalogoMatriz(pack: PackInfo, templateId: string, catalogId: string | undefined) {
+  if (!catalogId) return undefined;
+  const label = pack.templates.find((p) => p.id === templateId)?.requires?.find((r) => r.catalog === catalogId)?.label;
+  const def = pack.catalogs.find((c) => c.id === catalogId);
+  return { id: catalogId, label: label ?? def?.singular ?? catalogId, campoTitulo: def?.titleField ?? "nombre" };
+}
+
 function TemplateCard({
   t,
   description,
+  pack,
   isAdmin,
   onChanged,
 }: {
   t: { id: string; name: string; hidden: boolean; editable: boolean; custom: boolean };
   description?: string;
+  pack: PackInfo;
   isAdmin: boolean;
   onChanged: () => void;
 }) {
+  // Con `matrixBy` la plantilla se genera desde matrices por mutuaria y proyecto (RF-58): el panel reemplaza a la
+  // subida de la plantilla propia; la propia anterior sigue descargable para volver a subirla como matriz
+  const matrixBy = pack.templates.find((p) => p.id === t.id)?.matrixBy;
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +159,15 @@ function TemplateCard({
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-3">
-        {!t.editable ? (
+        {matrixBy ? (
+          <Matrices
+            templateId={t.id}
+            catalogo={catalogoMatriz(pack, t.id, matrixBy.catalog)!}
+            catalogoOpcional={catalogoMatriz(pack, t.id, matrixBy.optionalCatalog)}
+            isAdmin={isAdmin}
+          />
+        ) : null}
+        {!t.editable && !matrixBy ? (
           <p className="text-sm text-muted-foreground">
             Su estructura es fija y la arma el sistema. Puedes reemplazarla subiendo un Word con etiquetas.
           </p>
@@ -164,7 +187,7 @@ function TemplateCard({
             </a>
           </Button>
         ) : null}
-        {isAdmin ? (
+        {isAdmin && !matrixBy ? (
           <>
             <Button size="sm" variant="brand" onClick={() => inputRef.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}

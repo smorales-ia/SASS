@@ -27,7 +27,19 @@ export const { GET, POST, PATCH, PUT, DELETE } = handlers;
 ## El pack (`Pack`, ver `src/types.ts`)
 - `documentTypes`: tipos de documento de entrada (con `keywords` para clasificarlos; `extract: false` = solo se adjunta).
 - `fields`: datos a leer. `aliases` (rótulos en los documentos), `humanReview` (siempre confirmar), `required`, `showIf` (condicional), `fromCatalog` (precarga desde un mantenedor), `unit`, `decimals`.
-- `catalogs`: mantenedores con `seed` para organizaciones nuevas.
+- `catalogs`: mantenedores con `seed` para organizaciones nuevas. Además de los tipos de `fields`, un campo de
+  mantenedor puede ser `refs` (`ref: { catalog }`: ids de ítems de otro mantenedor de la misma empresa, sin repetidos)
+  o `rows` (`columns`: lista de filas; la primera columna identifica la fila). Ambos llegan como lista o como su texto
+  JSON y se guardan en `data` como texto JSON completo (RF-61).
+- `fromCatalog: { catalog, field, readIfMissing? }`: con `readIfMissing: true`, si el ítem elegido no trae el dato, el
+  campo se lee de los insumos como uno común; sin él, nunca se lee. `field` puede apuntar a una columna de la fila
+  elegida, `"<campo rows>.<columna>"`.
+- `POST jobs` acepta `selectionRows: { "<catálogo>.<campo rows>": "<valor de la primera columna>" }`: la fila elegida
+  del ítem elegido (p. ej. la unidad de un proyecto); se guarda en `Job.selectionRows` y al leer sus columnas entran a
+  la copia del ítem. Un valor que el ítem no tiene responde 400.
+- `templates[].matrixBy: { catalog, optionalCatalog? }` (RF-58): la plantilla fija se genera solo desde la matriz
+  Word vigente que la empresa subió para el ítem elegido (rutas `templates/:id/matrices`); `derivedTags` declara las
+  etiquetas que arma `prepare` y los campos de los que salen, para la validación de etiquetas al subir.
 - `templates`: `mode: "fixed"` (`docxPath` con etiquetas docxtemplater o `renderBlocks`) o `"dynamic"` (`prompt`, `sections`); `review`; `requires`; `prepare` (datos derivados); `fileName`; `deliveryPath`; `companions`.
 - `validations`: reglas que devuelven `Issue` (los `error` bloquean la aprobación).
 - `compare`: cotejos (campos a verificar y texto de aprobación).
@@ -37,7 +49,7 @@ En las plantillas Word cada campo está disponible como `{clave}` (formateado es
 
 ## API REST (prefijo `/api`)
 `auth/login|register|logout|me|profile` · `auth/login/totp` y `auth/totp/setup|enable|disable|backup-codes` (segundo
-factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (ingreso con Google, RF-50) · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `folder` · `team` · `settings` · `health`.
+factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (ingreso con Google, RF-50) · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `templates/:id/matrices` · `folder` · `team` · `settings` · `health`.
 
 ## Variables de entorno
 `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,

@@ -26,6 +26,7 @@ import type {
   Job,
   JobParams,
   JobStatus,
+  Matrix,
   JobStep,
   JobSummary,
   Org,
@@ -100,7 +101,8 @@ import { HttpError, createLimiter, mimeFromName, newId, normalizeText, nowIso, s
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
-import { displayValue, isFieldActive, normalizeValue } from "./values";
+import { displayValue, isFieldActive, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
+import { Matrices, sinMatriz } from "../plantillas/matrices";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -226,6 +228,8 @@ export class Capabase {
   readonly tareas: Tareas;
   /** Aviso de errores del nicho (RF-48): lo usan la API (500) y `Tareas` */
   readonly reportarError?: ReportarError;
+  /** Matrices Word por ítem de mantenedor de las plantillas con `matrixBy` (`plantillas/matrices.ts`, RF-58) */
+  private matrices: Matrices;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -255,6 +259,7 @@ export class Capabase {
     this.contactos = new Contactos({ store: this.store, correo: this.correo, producto: this.pack.branding.productName, operadores: () => this.operadores.listar() });
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
     this.reportarError = cfg.reportarError;
+    this.matrices = new Matrices({ store: this.store, storage: this.storage, pack: this.pack });
     this.consola = new Consola({
       store: this.store,
       suscripciones: this.suscripciones,
@@ -430,6 +435,7 @@ export class Capabase {
         sections: t.sections,
         companions: t.companions,
         hidden: t.hidden,
+        ...(t.matrixBy ? { matrixBy: t.matrixBy } : {}),
       })),
       compare: p.compare ?? [],
       ai: { provider: this.gateway.provider, configured: this.gateway.configured },
@@ -932,13 +938,34 @@ export class Capabase {
     return items.sort((a, b) => (a.data[def.titleField] ?? "").localeCompare(b.data[def.titleField] ?? "", "es"));
   }
 
-  private cleanCatalogData(catalogId: string, data: Record<string, unknown>) {
+  /**
+   * Los datos de un ítem, limpios. `refs` y `rows` (RF-61) llegan como lista o como su texto JSON y se guardan como texto
+   * JSON completo: los ids de `refs` deben ser ítems del mantenedor referido en la misma empresa; las filas de `rows`
+   * conservan solo sus columnas y una con datos exige sus columnas obligatorias.
+   */
+  private async cleanCatalogData(orgId: string, catalogId: string, data: Record<string, unknown>) {
     const def = this.catalogDef(catalogId);
     const out: Record<string, string> = {};
     for (const f of def.fields) {
       const v = data[f.key];
       if (v === undefined || v === null || v === "") continue;
-      out[f.key] = String(normalizeValue(f, v) ?? String(v));
+      if (f.type === "refs") {
+        const ids = refsFrom(v);
+        for (const id of ids) {
+          const ref = await this.catalogItems(orgId).get(id);
+          if (!ref || ref.catalogId !== f.ref?.catalog) throw new HttpError(400, `${f.label}: la opción elegida no existe`);
+        }
+        if (ids.length) out[f.key] = JSON.stringify(ids);
+        continue;
+      }
+      if (f.type === "rows") {
+        const { rows, missing } = rowsFrom(f.columns ?? [], v);
+        if (missing) throw new HttpError(400, `Falta completar: ${missing.label}`);
+        if (rows.length) out[f.key] = JSON.stringify(rows);
+        continue;
+      }
+      const campo = f as FieldDef;
+      out[f.key] = String(normalizeValue(campo, v) ?? String(v));
     }
     const missing = def.fields.filter((f) => f.required && !out[f.key]);
     if (missing.length) throw new HttpError(400, `Falta completar: ${missing.map((m) => m.label).join(", ")}`);
@@ -948,7 +975,7 @@ export class Capabase {
   async createCatalogItem(s: Session, catalogId: string, data: Record<string, unknown>) {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
-    const item: CatalogItem = { id: newId("cat_"), orgId: s.org.id, catalogId, data: this.cleanCatalogData(catalogId, data), version: 1, createdAt: nowIso(), updatedAt: nowIso() };
+    const item: CatalogItem = { id: newId("cat_"), orgId: s.org.id, catalogId, data: await this.cleanCatalogData(s.org.id, catalogId, data), version: 1, createdAt: nowIso(), updatedAt: nowIso() };
     const saved = await this.catalogItems(s.org.id).insert(item);
     await this.logOrg(s.org.id, s.user.email, "mantenedor: alta", this.catalogLabel(catalogId, saved));
     return saved;
@@ -959,7 +986,7 @@ export class Capabase {
     this.requireRole(s, "editor");
     const cur = await this.catalogItems(s.org.id).get(itemId);
     if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, "El ítem no existe");
-    const clean = this.cleanCatalogData(catalogId, { ...cur.data, ...data });
+    const clean = await this.cleanCatalogData(s.org.id, catalogId, { ...cur.data, ...data });
     const saved = await this.catalogItems(s.org.id).update(itemId, (i) => {
       i.data = clean;
       i.version += 1;
@@ -1051,7 +1078,15 @@ export class Capabase {
   }
 
   // ───────────────────────── trabajos: creación y archivos ─────────────────────────
-  async createJob(s: Session, input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }): Promise<Job> {
+  /**
+   * Crea un trabajo. `opciones.sample` lo marca como trabajo de muestra (RF-32): solo lo pasa `bienvenida/muestra.ts`,
+   * nunca la petición (la ruta pasa solo el cuerpo), así RN-10 no se salta desde afuera.
+   */
+  async createJob(
+    s: Session,
+    input: { templateId: string; name?: string; selections?: Record<string, string>; selectionRows?: Record<string, string>; params?: JobParams },
+    opciones: { sample?: boolean } = {},
+  ): Promise<Job> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     await exigirCupoTrabajos({ store: this.store, suscripciones: this.suscripciones, unidad: unidadCupo(this.pack) }, s.org.id);
@@ -1067,6 +1102,7 @@ export class Capabase {
       if (!item || item.orgId !== s.org.id || item.catalogId !== req.catalog) throw new HttpError(400, `${req.label}: la opción elegida no existe`);
       selections[req.catalog] = itemId;
     }
+    const selectionRows = await this.selectionRows(s.org.id, selections, input.selectionRows);
     const job: Job = {
       id: newId("job_"),
       orgId: s.org.id,
@@ -1076,6 +1112,8 @@ export class Capabase {
       status: "borrador",
       params: { level: s.org.settings.defaultLevel, length: "estandar", language: "español", ...(input.params ?? {}) },
       selections,
+      ...(Object.keys(selectionRows).length ? { selectionRows } : {}),
+      ...(opciones.sample ? { sample: true as const } : {}),
       files: [],
       fields: {},
       issues: [],
@@ -1092,6 +1130,27 @@ export class Capabase {
     const folder = await this.deliveryFolder(job);
     if (folder) await this.storage.ensureDir(folder);
     return job;
+  }
+
+  /**
+   * La fila elegida de cada campo `rows` (RF-61): `{ "<catálogo>.<campo rows>": "<valor de la primera columna>" }`. Se
+   * descarta una clave cuyo catálogo no está elegido o cuyo campo no es `rows`; un valor que el ítem no tiene es 400.
+   */
+  private async selectionRows(orgId: string, selections: Record<string, string>, pedido: unknown): Promise<Record<string, string>> {
+    const out: Record<string, string> = {};
+    if (!pedido || typeof pedido !== "object") return out;
+    for (const [clave, valor] of Object.entries(pedido as Record<string, unknown>)) {
+      const [catalog, campo] = [clave.slice(0, clave.indexOf(".")), clave.slice(clave.indexOf(".") + 1)];
+      if (!clave.includes(".") || !selections[catalog] || typeof valor !== "string" || !valor.trim()) continue;
+      const f = this.pack.catalogs?.find((c) => c.id === catalog)?.fields.find((x) => x.key === campo);
+      const primera = f?.type === "rows" ? f.columns?.[0] : undefined;
+      if (!primera) continue;
+      const item = await this.catalogItems(orgId).get(selections[catalog]);
+      const filas = listFrom(item?.data[campo]) as Array<Record<string, unknown>>;
+      if (!filas.some((r) => r && r[primera.key] === valor.trim())) throw new HttpError(400, `${primera.label}: la opción elegida no existe`);
+      out[clave] = valor.trim();
+    }
+    return out;
   }
 
   async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) {
@@ -1377,6 +1436,14 @@ export class Capabase {
         const item = await this.catalogItems(ref.orgId).get(itemId);
         if (item) snapshots[cat] = { ...item.data, __version: String(item.version) };
       }
+      // La fila elegida (RF-61) entra a la copia como "<campo rows>.<columna>": la primera que coincide
+      for (const [clave, valor] of Object.entries(job.selectionRows ?? {})) {
+        const [cat, campo] = [clave.slice(0, clave.indexOf(".")), clave.slice(clave.indexOf(".") + 1)];
+        const primera = this.pack.catalogs?.find((c) => c.id === cat)?.fields.find((x) => x.key === campo)?.columns?.[0];
+        if (!snapshots[cat] || !primera) continue;
+        const fila = (listFrom(snapshots[cat][campo]) as Array<Record<string, unknown>>).find((r) => r && r[primera.key] === valor);
+        for (const [col, v] of Object.entries(fila ?? {})) if (typeof v === "string") snapshots[cat][`${campo}.${col}`] = v;
+      }
       job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.selectionSnapshots = snapshots));
       const fields = templateFields(this.pack, t);
       const extracted: { fields: Record<string, FieldState>; classification?: Record<string, string> } = fields.length ? await this.extractFields(job, fields, docs, vision) : { fields: {} };
@@ -1411,7 +1478,8 @@ export class Capabase {
     let classification: Record<string, string> | undefined;
     let aiValues: Record<string, { value: string | null; source?: string | null; quote?: string | null; confidence?: number; note?: string | null }> | null = null;
     let aiNote: string | undefined;
-    const toExtract = fields.filter((f) => !f.fromCatalog);
+    // Con `readIfMissing` (RF-61) el campo también se lee: si el mantenedor no lo trae, vale lo leído
+    const toExtract = fields.filter((f) => !f.fromCatalog || f.fromCatalog.readIfMissing);
     if (this.gateway.configured && toExtract.length && (docs.length || vision.length)) {
       try {
         const raw = await this.gateway.chat(
@@ -1429,9 +1497,9 @@ export class Capabase {
     const prev = job.fields;
     for (const f of fields) {
       let state: FieldState = { value: null, origin: "heuristic", confidence: 0, requiresConfirmation: false, confirmed: false, history: [] };
-      if (f.fromCatalog) {
-        const v = snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field];
-        if (v) state = { ...state, value: normalizeValue(f, v), origin: "catalog", confidence: 1, sourceName: `Mantenedor: ${this.catalogDef(f.fromCatalog.catalog).singular}` };
+      const delMantenedor = f.fromCatalog ? snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field] : undefined;
+      if (f.fromCatalog && (delMantenedor || !f.fromCatalog.readIfMissing)) {
+        if (delMantenedor) state = { ...state, value: normalizeValue(f, delMantenedor), origin: "catalog", confidence: 1, sourceName: `Mantenedor: ${this.catalogDef(f.fromCatalog.catalog).singular}` };
       } else if (aiValues) {
         const a = aiValues[f.key];
         const v = a ? normalizeValue(f, a.value) : null;
@@ -1623,12 +1691,13 @@ export class Capabase {
     let hash: string;
     let docxBuf: Buffer | null = null;
     let pages = 1;
+    let matrix: GeneratedOutput["matrix"];
 
     if (t.mode === "fixed") {
-      const override = joinRel(this.orgTemplatesDir(job.orgId), `${t.id}.docx`);
-      const hasOverride = await this.storage.exists(override);
-      if (hasOverride || t.docxPath) {
-        const tpl = hasOverride ? await this.storage.get(override) : await fs.readFile(t.docxPath!);
+      const word = t.matrixBy ? await this.matrixDocx(job, t, ctx) : await this.templateWord(job, t);
+      matrix = word?.matrix;
+      if (word) {
+        const tpl = word.tpl;
         try {
           docxBuf = await fillDocxTemplate(tpl, data);
         } catch (e) {
@@ -1676,7 +1745,34 @@ export class Capabase {
       await this.storage.put(joinRel(folder, fname), buf);
       deliveredTo = joinRel(folder, fname).slice(this.orgFolderRoot(job.orgId).length + 1);
     }
-    return { id: outId, templateId: t.id, templateName: t.name, name: baseName, format, path: rel, version, mode: t.mode, pages, deliveredTo, createdAt: nowIso(), hash };
+    return { id: outId, templateId: t.id, templateName: t.name, name: baseName, format, path: rel, version, mode: t.mode, pages, deliveredTo, createdAt: nowIso(), hash, ...(matrix ? { matrix } : {}) };
+  }
+
+  /** El Word de una plantilla fija sin `matrixBy`: la plantilla propia de la empresa o, si no hay, el modelo del repo */
+  private async templateWord(job: Job, t: OutputTemplate): Promise<{ tpl: Buffer; matrix?: undefined } | null> {
+    const override = joinRel(this.orgTemplatesDir(job.orgId), `${t.id}.docx`);
+    if (await this.storage.exists(override)) return { tpl: await this.storage.get(override) };
+    return t.docxPath ? { tpl: await fs.readFile(t.docxPath) } : null;
+  }
+
+  /**
+   * El Word de una plantilla con `matrixBy` (RF-58 · RN-10): solo la matriz vigente que corresponde al trabajo. El modelo
+   * del repo sirve solo para el trabajo de muestra; la plantilla propia subida antes no se usa. Sin ninguna, no se genera.
+   */
+  private async matrixDocx(job: Job, t: OutputTemplate, ctx: RenderContext): Promise<{ tpl: Buffer; matrix: NonNullable<GeneratedOutput["matrix"]> }> {
+    const elegida = await this.matrices.elegir(job, t);
+    if (elegida) return { tpl: elegida.data, matrix: elegida.ref };
+    if (job.sample && t.docxPath) {
+      const tpl = await fs.readFile(t.docxPath);
+      return { tpl, matrix: { id: "ejemplo", version: 0, hash: sha256(tpl) } };
+    }
+    const titulo = (catalog: string | undefined) => {
+      if (!catalog || !job.selections[catalog]) return null;
+      const def = this.pack.catalogs?.find((c) => c.id === catalog);
+      return ctx.catalogs[catalog]?.[def?.titleField ?? "nombre"] ?? def?.singular ?? catalog;
+    };
+    const nombres = [titulo(t.matrixBy?.catalog), titulo(t.matrixBy?.optionalCatalog)].filter(Boolean).join(" y ");
+    throw new UserFacingError(sinMatriz(nombres || "______"));
   }
 
   private async failJob(ref: JobRef, status: JobStatus, e: unknown) {
@@ -1841,6 +1937,34 @@ export class Capabase {
     return { ok: true };
   }
 
+  // ───────────────────────── matrices por ítem de mantenedor (RF-58) ─────────────────────────
+  /** Las matrices de una plantilla con `matrixBy`: todo rol de la empresa las ve */
+  async listMatrices(s: Session, templateId: string): Promise<Matrix[]> {
+    return this.matrices.listar(s.org.id, templateId);
+  }
+
+  /** Cuenta activa y rol admin, antes de leer el archivo o buscar una matriz (RO-118) */
+  async exigirAdminDeMatrices(s: Session): Promise<void> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "admin");
+  }
+
+  /** Sube una matriz en `borrador` (solo admin); devuelve también las etiquetas que faltan y las que sobran */
+  async uploadMatrix(s: Session, templateId: string, data: Buffer, selections: Record<string, string | undefined>): Promise<Matrix> {
+    await this.exigirAdminDeMatrices(s);
+    const m = await this.matrices.subir(s.org.id, s.user.email, templateId, data, selections);
+    await this.logOrg(s.org.id, s.user.email, "matriz subida", `${this.template(templateId).name} (v${m.version})`);
+    return m;
+  }
+
+  /** Deja una matriz `vigente` (retira la vigente de la misma combinación) o `retirada` (solo admin) */
+  async setMatrixStatus(s: Session, templateId: string, matrixId: string, status: unknown): Promise<Matrix> {
+    await this.exigirAdminDeMatrices(s);
+    const m = await this.matrices.cambiarEstado(s.org.id, templateId, matrixId, status);
+    await this.logOrg(s.org.id, s.user.email, "matriz: estado", `${this.template(templateId).name} (v${m.version}): ${m.status}`);
+    return m;
+  }
+
   // ───────────────────────── privacidad (Ley 21.719) ─────────────────────────
   /** Bitácora unificada de la organización: sus eventos y los de sus trabajos, del más reciente al más antiguo */
   async audit(s: Session, q: AuditQuery = {}): Promise<AuditPage> {
@@ -1915,7 +2039,7 @@ export class Capabase {
   }
 
   /**
-   * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, bitácora, personas y sus sesiones, sus enlaces de un
+   * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, matrices (RF-58), bitácora, personas y sus sesiones, sus enlaces de un
    * solo uso e invitaciones, su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
    * como confirmación.
    */
@@ -1937,6 +2061,7 @@ export class Capabase {
     for (const j of jobs) await this.jobs(org.id).remove(j.id);
     await borrarMarcasDe(this.store, org.id);
     for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
+    await this.matrices.borrarDeEmpresa(org.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
     await this.avisos.borrarDeEmpresa(org.id);
     await this.suscripciones.borrarDeEmpresa(org.id);
