@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1277,
+      "detalle": "setFileType cambia documentType pero deja el readStatus que dependía del tipo anterior. Un archivo leído y clasificado como `anexo` (extract: false, pack.ts del jurídico) queda en `no_se_lee`; al corregirlo a otro tipo sigue así para siempre: readAll toma el texto cacheado, copia el estado y solo convierte leido -> no_se_lee (línea 1399), nunca al revés. La pantalla muestra «Se adjunta, no se lee» aunque los datos de ese archivo sí se extraen (línea 1402 en adelante). Es justo el caso que RF-63 (b) viene a corregir: una clasificación equivocada.",
+      "sugerencia": "Dentro del patchJob de setFileType, recalcular el estado junto con el tipo: si def.extract === false y readStatus es `leido`, pasar a `no_se_lee`; si def.extract !== false y readStatus es `no_se_lee`, pasar a `leido`; en los demás casos, dejarlo. C5 no cambia (el archivo está `pendiente`). La prueba del caso la agrega la etapa 2 si el aprobador la pide."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1453,
+      "detalle": "Si la persona detiene la lectura mientras readAll sigue corriendo y corrige un tipo (el estado ya no es `extrayendo`), este update reemplaza el archivo completo por la copia tomada antes y se pierden documentType y documentTypeManual. El update está antes del siguiente `step`, así que CancelError no lo frena. Ventana angosta.",
+      "sugerencia": "En ese update, conservar el tipo del registro actual cuando es manual: `const nf = files.find(...); return !nf ? f : f.documentTypeManual ? { ...nf, documentType: f.documentType, documentTypeManual: true } : nf;`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/readers/index.ts",
+      "linea": 40,
+      "detalle": "revisarApertura repite la carga de unpdf, mammoth y exceljs que ya hacen readPdf, readDocx y readXlsx en el mismo archivo; su comentario dice «con el mismo lector que la lectura», pero un cambio en un lector no llega a la revisión al subir.",
+      "sugerencia": "Para docx y xlsx llamar `await readDocx(buf)` y `await readXlsx(buf)` y descartar el resultado; para pdf dejar getDocumentProxy."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 447,
+      "detalle": "El mensaje canónico «Algo no salió bien. Inténtalo de nuevo.» queda escrito otra vez en la pantalla; ya es el fallback de errorMessage de lib/format.ts (FA-55).",
+      "sugerencia": "`toast.error(errorMessage(null));` (sin pasar el error del portapapeles, que trae texto técnico)."
+    }
+  ]
+}

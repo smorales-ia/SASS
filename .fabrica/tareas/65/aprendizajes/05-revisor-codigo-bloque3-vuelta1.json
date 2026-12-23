@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T16:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Corregir el tipo de un archivo deja el readStatus derivado del tipo anterior («Se adjunta, no se lee»)",
+      "causa_raiz": "readStatus se deriva de documentType solo en la lectura y en un sentido (leido -> no_se_lee); la spec no pidió recalcularlo al corregir",
+      "firma": "spec/estado-derivado-tras-correccion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-63"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1399 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1277 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: leer un archivo de tipo extract:false, corregir a un tipo que se extrae y afirmar readStatus `leido`",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

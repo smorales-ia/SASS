@@ -1,0 +1,31 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "3/9",
+  "vuelta": 1,
+  "sha_revisado": "c569cb7",
+  "resumen": "Bloque 3 (RF-63 insumos completos) revisado entero sobre el delta 4145390..HEAD (17 archivos fuera de .fabrica: readers/index.ts, types.ts, engine/capabase.ts, api/handler.ts, api/rutas.ts, client.ts, CONTRATO-UI.md, lib/insumos.ts, lib/pack.ts, las dos pantallas del nicho y los 6 tests) y re-verificado el acumulado origin/dev...HEAD (FA-111). El sha del gate (c569cb7) es el último commit de código: `git diff c569cb7..HEAD --stat ':(exclude).fabrica'` está vacío. Los 6 tests del candado solo tienen el commit del probador-rojo (4ecdb7c); el commit del constructor (c569cb7) no toca ningún test. Sin `.env*`, `idea_base/`, `.data/`, `.claude/`, `.github/`, hooks ni `*.check.mjs` en el diff; sin `process.env`, `NEXT_PUBLIC_`, `dangerouslySetInnerHTML` ni fetch directo en líneas agregadas. Secretos: solo valores de prueba (`secret: \"s\"`, `secreta123`/`secreta456`, `userPassword: \"clave-inventada\"`, correos `@prueba.test`) con MemoryStore, LocalStorage en `os.tmpdir()` y LocalGateway o un doble `vi.fn`; ninguna escritura posible a una base real. Ruta nueva `PATCH jobs/:id/files/:archivo` (RO-118): fila en RUTAS (rutas.ts:119), caso «ajeno» en aislamiento.test.ts:152 y clave en CON_SESION (391), 402 en solo-lectura.test.ts:181 (27 rutas); en el motor el orden es cuenta activa → `requireRole(editor)` → `getJob` (404 ajeno) → archivo 404 → 409 en proceso → 400 tipo inexistente → `patchJob` con evento «tipo de archivo corregido» (capabase.ts:1268-1278): ningún rol sin permiso dispara una escritura antes de su 403, y C6 lo prueba. El cuerpo se valida con igualdad estricta contra `pack.documentTypes` y se guarda `def.id`, nunca el texto recibido (1274-1277). El handler exige sesión, 403 a soporte y mismo origen para toda mutación con cookie antes de despachar (handler.ts:754-766). Errores al usuario: motivos literales (`MOTIVO_CLAVE`, `MOTIVO_DANADO`); la excepción del lector no sale nunca (readers/index.ts:50-52); la pantalla usa `errorMessage(e)` y el canónico «Algo no salió bien. Inténtalo de nuevo.». Cliente: `page.tsx` importa solo `@capabase/core/client` y módulos del nicho; `api.setFileType` y `api.listCatalog` van por `request` con `credentials: same-origin`; el `mailto:` fija el esquema y codifica asunto y cuerpo con `encodeURIComponent` (lib/insumos.ts:62), así que `job.name` no puede inyectar otro esquema ni un parámetro; el correo no se envía ni se guarda (RN-11, ADR-010). Datos: la escritura es reversible (`documentType`, `documentTypeManual`, `unreadablePages` y un evento de `audit`); un archivo rechazado no se escribe en fuentes ni en la carpeta de entrega (capabase.ts:1235-1239, C1-C4 lo miden). `.gitleaksignore` sigue con la excepción de la fase specs (bloque 2, commit 871792e), verificada otra vez. Sin adjuntos en la tarea (contexto.md).",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/readers/index.ts",
+      "linea": 33,
+      "detalle": "`revisarApertura` abre el PDF, el Word o la planilla que llega de internet dentro de la petición `POST jobs/:id/files` (la llama `addFiles`, capabase.ts:1235), después del tope de 25 MB. Son los mismos lectores que ya corrían en `readAll` (unpdf, mammoth, exceljs), pero antes lo hacían en el proceso de fondo (`launch`) y ahora el parseo de un archivo no confiable ocupa CPU y memoria del hilo que responde. Para `.docx`/`.xlsx` se descomprime el contenedor entero en memoria (`mammoth.extractRawText`, `Workbook.xlsx.load`, líneas 43-47): un ZIP de 25 MB puede expandirse mucho más. No es superficie nueva (la spec §6 lo acepta) y la ruta ya exige sesión de editor, por lo que el abuso requiere una cuenta.",
+      "sugerencia": "Nada que cambiar en este bloque. Para una tarea del núcleo: un tope de tamaño descomprimido o un `Promise.race` con tiempo máximo en `revisarApertura`, y una prueba con un `.xlsx` que pase ese tope y salga rechazado con `MOTIVO_DANADO`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 599,
+      "detalle": "La ruta nueva lee su cuerpo con `body()` (handler.ts:206-213), que hace `req.json()` sin tope, igual que `PATCH jobs/:id/fields` y las demás rutas JSON con sesión. Es el resto conocido de RO-110 (issue pedido `api/json-publico-sin-tope`); la ruta no lee archivos y la sesión va antes del cuerpo, así que un cuerpo grande solo lo manda alguien con cuenta.",
+      "sugerencia": "Nada en este bloque: queda cubierto por el issue pendiente de RO-110 (un `bodyAcotado` para todas las rutas JSON con sesión)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".gitleaksignore",
+      "linea": 8,
+      "detalle": "La rama trae desde el bloque 2 (commit 871792e) una excepción al escáner de secretos: huella 74aded01…:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126. Verificada otra vez: la línea cita `showIf: { key: \"comprador2.tiene\", equals: \"true\" }`, una clave de campo, no un secreto; fijada por commit, archivo, regla y línea, no debilita el gate `secretos` para ninguna otra. No es de este bloque (ya descartada por el aprobador en los bloques 1 y 2).",
+      "sugerencia": "Nada que cambiar en el bloque. Queda para el revisor de riesgo y el PR: el diff toca la lista de excepciones de gitleaks."
+    }
+  ]
+}

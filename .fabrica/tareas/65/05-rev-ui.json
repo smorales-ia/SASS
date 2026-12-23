@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 458,
+      "detalle": "El diálogo «Pedir los que faltan» no tiene alto máximo ni desplazamiento, y DialogContent va fijo y centrado. Con los 6 tipos de la plantilla de escritura marcados como exigidos, el alto estimado desde el código a 375 px es de unos 700 px (no hay foto; es un cálculo). En un teléfono de 667 px o menos, «Abrir en mi correo», «Copiar el texto» y el cierre quedan cortados o fuera de pantalla y no se puede desplazar para alcanzarlos.",
+      "sugerencia": "Usar <DialogContent className=\"max-h-[90svh] overflow-y-auto\">, como el diálogo de mantenedores/page.tsx:208."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 422,
+      "detalle": "Toques menores a 44 px a 375 px en los controles nuevos: el selector de tipo mide 28 px (línea 422), «Pedir los que faltan» 28 px (línea 454, size sm), «Copiar el texto» y «Abrir en mi correo» 32 px (líneas 474-481), y las opciones del selector unos 28 px (línea 427). El bloque 1 ya usa h-11 sm:h-7 para esto (catalog-rows-field.tsx:59 y 71).",
+      "sugerencia": "En el selector: data-[size=sm]:h-11 sm:data-[size=sm]:h-7 (un h-11 suelto no le gana al data-[size=sm]:h-7 de la primitiva). En los botones: h-11 sm:h-7 y h-11 sm:h-8. En cada SelectItem: min-h-11 sm:min-h-0."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 422,
+      "detalle": "A 375 px la columna del archivo deja unos 220 px al selector, y nombres como «Certificado (estado civil, matrimonio, no deuda)» no caben. El disparador tiene whitespace-nowrap y el `flex` de la primitiva anula el line-clamp-1, así que el texto se corta a media palabra y sin «…». Antes el tipo se veía entero porque era texto que bajaba de línea.",
+      "sugerencia": "Dejar que el valor baje de línea en este selector (disparador con whitespace-normal, text-left, alto automático y *:data-[slot=select-value]:line-clamp-none) o dar al selector el ancho completo de la fila en celular con un nombre recortado con truncate."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 185,
+      "detalle": "El texto del aviso de páginas sin leer usa muted-foreground (#6b7280) sobre warning-soft (#fdf0e1), con un contraste cercano a 4,3:1 en tema claro, algo bajo 4,5:1. El título y el icono se leen bien.",
+      "sugerencia": "Usar AlertDescription con className=\"text-foreground\"."
+    }
+  ]
+}
