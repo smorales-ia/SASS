@@ -197,6 +197,7 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "DELETE templates/:id/docx": { ruta: "templates/escritura/docx" },
     "POST templates/:id/matrices": { ruta: "templates/escritura/matrices", form: form("file", "matriz.docx", new Uint8Array(docx), { proyectos: itemId }) },
     "PATCH templates/:id/matrices/:matriz": { ruta: "templates/escritura/matrices/mtz_inventada", body: { status: "vigente" } },
+    "POST templates/:id/intake": { ruta: "templates/escritura/intake", form: form("file", "orden.txt", ARCHIVO) },
     "POST team": { ruta: "team", body: { email: "nuevo@prueba.test", role: "lector" } },
     "PATCH team/:id": { ruta: `team/${editorId}`, body: { role: "lector" } },
     "POST team/:id/reset-link": { ruta: `team/${editorId}/reset-link`, body: {} },
@@ -216,9 +217,9 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 27 rutas (24 de RF-13, 2 de RF-58 · C8 y 1 de RF-63 · C11); una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 29 rutas (24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(28);
+    expect(claves).toHaveLength(29);
 
     const antes = await m.foto();
     const fallas: string[] = [];
