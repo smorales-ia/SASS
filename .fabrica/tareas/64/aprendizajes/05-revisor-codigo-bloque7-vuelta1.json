@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T03:10:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un contrato nuevo entre el núcleo y la interfaz (paso del segundo factor en el fragmento de la URL) no quedó en el contrato de interfaz",
+      "causa_raiz": "La tabla de archivos de la spec de integración no incluyó el documento del contrato.",
+      "prevencion": "Si un bloque cambia lo que el servidor entrega a la pantalla, la spec suma el documento del contrato de interfaz a los archivos a tocar.",
+      "firma": "docs/contrato-ui-sin-paso-nuevo",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/api/handler.ts", "linea": 329 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
