@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T16:45:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/aprendizajes/06-aprobador-bloque3-vuelta2.json", "seccion": "aprobador/arreglo-nucleo-sin-probador", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Se repitió en el bloque 4 la lección del bloque 3: el aprobador pidió un cambio de comportamiento del núcleo sin pendiente [probador-rojo] y el arreglo quedó sin prueba",
+      "sintoma": "rev-codigo baja: el filtro `confidence >= 0.5` de readOne (vuelta 2) no tiene caso en cruces.test.ts; quitarlo no pone nada en rojo",
+      "causa_raiz": "El pendiente de la vuelta 1 pidió anotar el caso para INT-1 en vez de un pendiente `[probador-rojo]` que relanzara la etapa 2 junto con la construcción; la captura del bloque 3 ya proponía esa regla y aún no está en el agente",
+      "solucion": "listo con la prueba anotada en deuda_baja para el probador de INT-1 (bloque 9)",
+      "prevencion": "Cuando un pendiente de otra_vuelta cambia comportamiento del núcleo que ningún test cubre, agregar en la misma vuelta un pendiente `[probador-rojo]` con el caso de prueba",
+      "firma": "aprobador/arreglo-nucleo-sin-probador",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "linea": 76 },
+        { "ruta": ".fabrica/tareas/65/05-rev-codigo.json", "extracto": "la suite seguiría en verde sin el filtro. El archivo está bajo candado" },
+        { "ruta": ".fabrica/tareas/65/aprendizajes/06-aprobador-bloque3-vuelta2.json" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

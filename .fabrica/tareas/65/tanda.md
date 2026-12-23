@@ -2,8 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 4/9 «validaciones cruzadas»
-- **Bloques:** 9 · listos 3 · parciales 0 · bloqueados 0 · por hacer 6
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 5/9 «origen y confianza por dato»
+- **Bloques:** 9 · listos 4 · parciales 0 · bloqueados 0 · por hacer 5
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -11,8 +11,8 @@
 | 1 | matrices y mantenedores | RF-58, RF-61 | sí | cerrada | listo | 3 | — |
 | 2 | personas: segundo comprador y datos | RF-59, RF-60 | no | cerrada | listo | 2 | — |
 | 3 | insumos completos | RF-63 | no | cerrada | listo | 2 | — |
-| 4 | validaciones cruzadas | RF-64 | no | aprobacion | — | 2 | — |
-| 5 | origen y confianza por dato | RF-65 | no | spec | — | 0 | — |
+| 4 | validaciones cruzadas | RF-64 | no | cerrada | listo | 2 | — |
+| 5 | origen y confianza por dato | RF-65 | no | pruebas | — | 0 | — |
 | 6 | lista, búsqueda y archivo | RF-62 | no | spec | — | 0 | — |
 | 7 | crear desde insumos y en lote | RF-66 | no | spec | — | 0 | — |
 | 8 | cobro: detalles de la tanda 1 | RF-21, RF-23 | no | spec | — | 0 | — |
