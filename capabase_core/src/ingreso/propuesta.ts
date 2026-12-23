@@ -5,8 +5,8 @@
  * - `group`: el RUT del campo `groupField`, leído por sus rótulos con `findField`, válido y escrito con `formatRut`. Si
  *   el documento trae dos RUT distintos con la lectura más segura, queda `null` con `unmatched: "ambiguous"`; sin un RUT
  *   válido, `"missing"`; si el lector local no sacó texto (archivo dañado, imagen, escaneado), `"unreadable"`. Un rótulo
- *   que es el de otro campo RUT de la plantilla (más largo y que contiene el de `groupField`) no cuenta: ese RUT es de
- *   otro rol.
+ *   que es el de otro campo RUT de la plantilla, por sus rótulos o su etiqueta (más largo y que contiene el de
+ *   `groupField`), no cuenta: ese RUT es de otro rol.
  * - `title`: el valor del campo `titleField`, o `null`.
  * - `selections`: por cada mantenedor, el id del único ítem cuyo título o alguno de sus campos de tipo `rut` aparece en
  *   el texto (sin distinguir mayúsculas, tildes ni espacios repetidos; un RUT por su forma limpia). Con ninguno o con
@@ -85,13 +85,13 @@ function groupValues(field: FieldDef, others: FieldDef[], doc: SourceDoc): strin
 
 /**
  * ¿El rótulo que `findField` leería para `field` en este texto (el alias más largo que aparece, en su primera
- * aparición) es, en ese mismo lugar, parte de un rótulo más largo de otro campo RUT? Así, si otro campo se rotula
- * «RUT Otro», «RUT Otro: …» no se lee como el «RUT» del grupo, y «RUT Propio: …» o «…, RUT x, …» sí. Sin confianza:
- * solo el rótulo decide.
+ * aparición) es, en ese mismo lugar, parte de un rótulo más largo de otro campo RUT (uno de sus rótulos o su etiqueta)?
+ * Así, si otro campo se rotula «RUT Otro» o se llama «RUT del otro», «RUT Otro: …» y «RUT del otro: …» no se leen como
+ * el «RUT» del grupo, y «RUT Propio: …» o «…, RUT x, …» sí. Sin confianza: solo el rótulo decide.
  */
 function otherLabel(field: FieldDef, others: FieldDef[]): (text: string) => boolean {
   const own = [...(field.aliases ?? [])].map(normalizeText).filter(Boolean).sort((a, b) => b.length - a.length);
-  const longer = others.flatMap((o) => o.aliases ?? []).map(normalizeText).filter((oa) => own.some((a) => oa.length > a.length && aliasRegex(a).test(oa)));
+  const longer = others.flatMap((o) => [o.label, ...(o.aliases ?? [])]).map(normalizeText).filter((oa) => own.some((a) => oa.length > a.length && aliasRegex(a).test(oa)));
   if (!longer.length) return () => false;
   return (text) => {
     const nt = normalizeText(text);

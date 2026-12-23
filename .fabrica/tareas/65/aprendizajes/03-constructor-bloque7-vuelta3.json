@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T22:25:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": "otherLabel", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField · sliceAfterAlias", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos de tipo rut", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Para saber si un rótulo leído es el de otro campo hay que mirar todos los nombres con que ese campo aparece en un documento (sus alias y su etiqueta visible), no solo los alias: «RUT del vendedor» es la etiqueta, no un alias, y dejaba pasar el RUT de otro rol",
+      "firma": "lector/alias-generico-dentro-de-otro-rotulo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "comando": "rg -n 'o.label' capabase_core/src/ingreso/propuesta.ts", "extracto": "const longer = others.flatMap((o) => [o.label, ...(o.aliases ?? [])]).map(normalizeText)" },
+        { "comando": "corrida ad hoc de app.proposeFromFile con datos.txt", "extracto": "\"RUT del Vendedor: 76.543.210-3\" → {\"group\":null,\"unmatched\":\"missing\"}" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "una prueba en capabase_core/test/ que espere group null con «RUT del otro: <rut>» cuando otro campo rut de la plantilla tiene esa etiqueta y ningún alias",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "decision_tomada",
+      "resumen": "En vitest, la salida de console.log de un test ad hoc sí llega a la terminal con --silent=false; sin esa bandera la salida filtrada solo trae el resumen. Corrige la inferencia de la vuelta 2 (que la desviaba a un archivo)",
+      "firma": "metodo/salida-de-corrida-ad-hoc",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run tests/zz-adhoc-vuelta3.test.ts --silent=false | grep -F '→'", "extracto": "\"RUT Vendedor: 76.543.210-3\" → {\"group\":null,\"unmatched\":\"missing\"}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

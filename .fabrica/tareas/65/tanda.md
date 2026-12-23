@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 7/9 «crear desde insumos y en lote»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 7/9 «crear desde insumos y en lote»
 - **Bloques:** 9 · listos 6 · parciales 0 · bloqueados 0 · por hacer 3
 
 ## Bloques
@@ -14,7 +14,7 @@
 | 4 | validaciones cruzadas | RF-64 | no | cerrada | listo | 2 | — |
 | 5 | origen y confianza por dato | RF-65 | no | cerrada | listo | 2 | — |
 | 6 | lista, búsqueda y archivo | RF-62 | no | cerrada | listo | 3 | — |
-| 7 | crear desde insumos y en lote | RF-66 | no | construccion | — | 3 | — |
+| 7 | crear desde insumos y en lote | RF-66 | no | gate | — | 3 | — |
 | 8 | cobro: detalles de la tanda 1 | RF-21, RF-23 | no | spec | — | 0 | — |
 | 9 | integración | INT-1 | no | spec | — | 0 | — |
 
