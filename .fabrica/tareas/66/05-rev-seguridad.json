@@ -1,0 +1,27 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2167,
+      "detalle": "`failClosing` guarda en `job.audit[].detail` el mensaje crudo del error (`e.message.slice(0, 300)`) cuando no es un `UserFacingError`. La bitácora de la operación se pinta en pantalla con su `detail` (capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx:468), así que un mensaje técnico (ruta del disco, texto crudo de un proveedor de IA, fallo de red) llega al navegador. Choca con la skill `reglas-proyecto` §Mensajes (ningún texto técnico ni mensaje crudo de un proveedor llega a la pantalla; la interfaz no nombra proveedores de IA). El `closing.error` que ve la persona sí está saneado (línea 2161). Mismo patrón que `failJob` (línea 2377), que ya existe en `dev`: si el aprobador lo descarta por eso, que quede escrito.",
+      "sugerencia": "En el evento de auditoría del cierre usar el `message` ya saneado (o el nombre del `status`) como `detail`, y dejar el error crudo solo en `console.error`, que ya está; lo mismo valdría para `failJob` en otra tarea."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2156,
+      "detalle": "`removeDeliveredCopy` borra la copia del borrador en la carpeta de entrega (escritura irreversible sobre el almacenamiento). Está bien acotada: solo si los bytes son los que dejó la app (línea 2155) y la salida interna en `salidas/` se conserva y sigue descargándose (`replacedBy`). El rastro en `job.audit` es indirecto: el evento «cierre generado» (línea 2139) nombra el definitivo y solo anota algo cuando la copia NO se borró (línea 2131); cuando sí se borró no lo dice.",
+      "sugerencia": "Sumar al `detail` de «cierre generado» una frase fija cuando se quitó la copia del borrador de la carpeta (p. ej. «Reemplazó al borrador en la carpeta»), para que el borrado quede nombrado en la bitácora."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 107,
+      "detalle": "Las pantallas usan `errorMessage` de `lib/format.ts` (línea 4) y no `mensajeDeError` de `capa_estructura_sass/src/comun/use-accion.ts:8`, que es lo que pide la skill `reglas-proyecto` §Mensajes. La spec lo fija así (RF-67 §6 y RF-71 §6) porque `@capabase/estructura` no exporta `comun/*`; el texto canónico es el mismo («Algo no salió bien. Inténtalo de nuevo.»). Se reporta el choque skill/spec; no hay texto técnico en pantalla por esta vía.",
+      "sugerencia": "Tarea aparte: exportar `mensajeDeError` desde `@capabase/estructura` y que los nichos lo importen en vez de duplicar `errorMessage`."
+    }
+  ]
+}

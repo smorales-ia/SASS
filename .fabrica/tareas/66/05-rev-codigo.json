@@ -1,0 +1,76 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2059,
+      "detalle": "La lectura del cierre pide a `extractFields` todos los campos propios, incluidos `conservador.caratula` y `conservador.enlaceSeguimiento`, que según RF-71 S6/S12 escribe solo la persona y la lectura no escribe. Con IA configurada, `extractionMessages` los pide (línea 1831, `toExtract`) y puede llenarlos. Con confianza baja quedan `requiresConfirmation` y `pendientesDelCierre` deja «Generar informe final» deshabilitado, sin ningún control para confirmarlos (la pantalla los filtra de «Datos del informe»). Además, en una operación `informe-final-cierre` aparte, los dos campos nuevos salen vacíos con confianza 0 y por eso piden confirmación (líneas 1879-1880): bloquean la aprobación, contra S6 y el SÍ (j). Las pruebas usan `LocalGateway` y confirman todo, así que no lo ven.",
+      "sugerencia": "Agregar a `FieldDef` una marca genérica `manual?: boolean` («lo escribe la persona; no se lee») en `types.ts` y ponerla en los dos campos de `lib/pack.ts`. En `extractFields`: excluirlos de `toExtract`; al inicio del primer bucle `if (f.manual) { if (prev[f.key]) result[f.key] = prev[f.key]; continue; }`; en el segundo bucle `if (!st) continue;`. Así no se piden a la IA ni se crea un estado que pida confirmación."
+    },
+    {
+      "severidad": "alta",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2066,
+      "detalle": "`runClosingExtraction` pisa `x.fields[k]` con lo extraído a partir de una copia del trabajo anterior a la lectura. `reviewFields` admite guardar campos del cierre mientras el cierre está `extrayendo` (solo mira `job.status`) y la tarjeta de carátula sigue habilitada. Si la persona guarda la carátula o un dato durante la lectura con IA, su valor y su historial se pierden (la etapa ya avanzó a «En el Conservador»). La lectura principal no tiene este caso porque `reviewFields` la rechaza con 409.",
+      "sugerencia": "Dentro del `update`: `for (const f of own) { const st = extracted.fields[f.key]; if (st && x.fields[f.key]?.origin !== \"user\") x.fields[f.key] = st; }`. Lo corregido por una persona prevalece, como en `extractFields`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2160,
+      "detalle": "FA-55/FA-125: el cierre copia literales y reglas que ya están en la lectura y generación principal. Los dos mensajes de falla de `failClosing` (línea 2161) son copia de `failJob` (línea 2371); «El proceso se interrumpió…» está en las líneas 382 y 391; «No pudimos leer ninguno de los archivos…» en 1771 y 2058; y el armado del 409 `revision_incompleta` en 2107 y 2189. Dos fuentes del mismo texto.",
+      "sugerencia": "Extraer en el mismo archivo `mensajeDeFalla(status, e)`, las constantes `INTERRUMPIDO` y `NADA_LEGIBLE` y `revisionIncompleta(pend): HttpError`, y usarlas en los dos caminos sin cambiar ningún texto."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 288,
+      "detalle": "`DatosDelInforme` reescribe la lógica de edición de la pantalla hermana (`draftOf`, `clearDraft`, `commit`, `pick`, idénticos a `revision/page.tsx:155-174`). La skill `reglas-proyecto` pide exportar la pieza de una pantalla hermana, no reescribirla.",
+      "sugerencia": "Mover esas cuatro funciones a un hook compartido (p. ej. `components/review/use-field-drafts.ts`, que recibe `job` y `save`) y usarlo en las dos pantallas. Sumar el archivo y `revision/page.tsx` a la §4 de la spec (se anota como ampliación). Si el aprobador no quiere ampliar §4, descartar con esa razón."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 439,
+      "detalle": "El bloque de descargas Word/PDF del definitivo se escribe de nuevo, igual a `InformeDownloads`, que este mismo diff crea en `operaciones/[id]/page.tsx:138` (FA-125).",
+      "sugerencia": "Mover `InformeDownloads` a un componente compartido de `components/app/` (o exportarlo desde un archivo que no sea `page.tsx`), con una prop `className` para la altura táctil, y usarlo en las dos pantallas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 88,
+      "detalle": "`Caratula` toma el valor guardado solo al montarse. Si el trabajo cambia después (sondeo de la lectura, otra persona), los campos muestran lo viejo y «Guardar carátula» lo vuelve a escribir.",
+      "sugerencia": "Montar con `key={`${job.fields[CARATULA]?.value ?? \"\"}|${job.fields[ENLACE]?.value ?? \"\"}`}` en `<Caratula>`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 44,
+      "detalle": "`OperationHeader` no recibe `onJobChange`: al cambiar la etapa desde la cabecera, «Tiempo en cada etapa» (mismo detalle) queda con la historia anterior hasta recargar.",
+      "sugerencia": "Pasar `onJobChange={setData}`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/operation-header.tsx",
+      "linea": 81,
+      "detalle": "Los cotejos del cierre entran a `job.comparisons`: un calce de inscripciones marca el paso «Cotejo» como hecho aunque no haya cotejo de visto bueno. Además, la tarjeta «Cotejo con la escritura» (informe-final/page.tsx:363) filtra por nombre de archivo y puede tomar un cotejo de otro tipo con el mismo nombre.",
+      "sugerencia": "Filtrar por `configId` contra `template.closing?.compare`: excluirlo en el `done` del paso y usarlo como filtro en la tarjeta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/informe-final.ts",
+      "linea": 53,
+      "detalle": "Constantes con dos fuentes: la lista de estados con papeles leídos está aquí y en `LEIDO` (informe-final/page.tsx:27); «Sin dato» está en `lib/etapas.ts:8` y `lib/lista-operaciones.ts:7`; las claves de carátula y enlace se repiten en la pantalla y en el pack.",
+      "sugerencia": "Exportar `LEIDO`, `CARATULA` y `ENLACE` desde `lib/informe-final.ts` e importarlos; en `lista-operaciones.ts` importar `SIN_DATO` de `./etapas`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 440,
+      "detalle": "Los archivos del cierre (`closing: true`) se listan y cuentan como insumos de la escritura aquí y en la pantalla de insumos (`estadoInsumos` los suma), aunque la lectura principal los ignora.",
+      "sugerencia": "Filtrar con `job.files.filter((f) => !f.closing)` en esta lista y, si el aprobador lo admite, en insumos."
+    }
+  ]
+}
