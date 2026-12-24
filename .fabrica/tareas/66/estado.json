@@ -2,8 +2,8 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -439,6 +439,12 @@
       "resultado": "bloque 5/7 «seguimiento por enlace»: empieza",
       "fecha": "2026-12-24T23:26:15.282Z",
       "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-24T23:29:00.972Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
     }
   ],
   "tanda": {
@@ -583,7 +589,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "93259f27fa668215bbcf9020e84bb05171b08e44",
         "archivos": [
           "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
           "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
@@ -630,9 +636,9 @@
           "RF-73"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [

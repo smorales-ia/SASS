@@ -38,7 +38,7 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
 }
 
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada"];
+const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento"];
 
 /** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
 export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
@@ -76,6 +76,8 @@ interface Datos {
   /** #66 RF-70: cotejo hecho sobre el trabajo; #66 RF-69: correo «Por asociar» de A (B no los tiene) */
   cotejoId: string;
   correoId: string;
+  /** #66 RF-73: enlace de seguimiento del trabajo de A (B no tiene) */
+  enlaceId: string;
 }
 interface Ctx {
   A: Datos;
@@ -171,6 +173,10 @@ const casosBase: Caso[] = [
   { clave: "GET jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos` }) },
   { clave: "PUT jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos`, body: { plazos: [] } }) },
   { clave: "GET plazos/proximos", tipo: "propio", lectura: true, peticion: () => ({ path: "plazos/proximos" }) },
+  // #66 RF-73: enlaces de seguimiento de una operación
+  { clave: "GET jobs/:id/seguimiento", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento` }) },
+  { clave: "POST jobs/:id/seguimiento", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento`, body: {} }) },
+  { clave: "DELETE jobs/:id/seguimiento/:enlace", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento/${A.enlaceId}` }) },
   // #66 RF-70: preparar y enviar la respuesta de un cotejo
   { clave: "GET jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply` }) },
   { clave: "POST jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply`, body: { texto: "Texto intruso.", tipo: "conforme" } }) },
@@ -333,6 +339,7 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
       matrizId: "mtz_sin_sembrar",
       cotejoId: (await app.compare(s, job.id, "vb", { name: "borrador.txt", data: Buffer.from(`Nombre: Persona Inventada ${etiqueta}`) })).id,
       correoId: "cin_sin_sembrar",
+      enlaceId: "enl_sin_sembrar",
     };
   };
   const A = await sembrar(a.session, "A", "editor-a@ejemplo.cl");
@@ -356,6 +363,10 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
     if (items[0]) A.correoId = items[0].id;
   }
 
+  // enlace de seguimiento de A (#66 RF-73); si la ruta no existe aún, «C12 · el enlace de A está sembrado» lo dice
+  const enlace = await llamar(h, "POST", `jobs/${A.jobId}/seguimiento`, { cookie: a.cookie, body: {} });
+  if (enlace.status === 201) A.enlaceId = ((await enlace.json()) as { id: string }).id;
+
   const ctx: Ctx = { A, B, docx: await docxCon("COMPRAVENTA B") };
   const siembra: CtxSiembra = { ...ctx, app, store, sA: a.session, sB: b.session };
   const modulos = await cargarModulos();
@@ -365,7 +376,7 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
 }
 
 function marcadoresDeA(A: Datos): string[] {
-  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
+  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, A.enlaceId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
 }
 
 /** Texto completo de una respuesta; un zip se lee entrada por entrada (y los .docx de adentro) con pizzip */
@@ -399,6 +410,7 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
     bitacora: await col<{ id: string; orgId: string }>("org_audit").find((e) => e.orgId === A.orgId),
     matrices: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("matrices").find(),
     correos: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("correos_entrada").find(),
+    enlaces: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("enlaces_seguimiento").find(),
     word: { custom: word.custom, base64: word.data.toString("base64") },
     extras,
   };
@@ -416,6 +428,8 @@ const PUBLICAS_PERMITIDAS = [
   "POST contacto",
   // #66 RF-69: aviso del proveedor de correo, con su secreto en la ruta
   "POST entrada/correo/:secreto",
+  // #66 RF-73: vista pública de un enlace de seguimiento (solo lee)
+  "GET seguimiento/:token",
 ];
 
 const CON_SESION = [
@@ -431,6 +445,7 @@ const CON_SESION = [
   "POST jobs/:id/closing/files", "POST jobs/:id/closing/process", "POST jobs/:id/closing/approve",
   "GET jobs/:id/compare/:cotejo/reply", "POST jobs/:id/compare/:cotejo/reply", "GET inbox", "POST inbox/:id/associate", "DELETE inbox/:id",
   "GET jobs/:id/plazos", "PUT jobs/:id/plazos", "GET plazos/proximos",
+  "GET jobs/:id/seguimiento", "POST jobs/:id/seguimiento", "DELETE jobs/:id/seguimiento/:enlace",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
@@ -474,6 +489,13 @@ describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
     const deB = await llamar(m.h, "GET", "inbox", { cookie: m.cookieB });
     expect(deB.status).toBe(200);
     expect(await deB.text()).not.toContain(m.ctx.A.correoId);
+  });
+
+  it("C12 · el enlace de A está sembrado y solo A lo lista", async () => {
+    expect(m.ctx.A.enlaceId).not.toBe("enl_sin_sembrar");
+    const deA = await llamar(m.h, "GET", `jobs/${m.ctx.A.jobId}/seguimiento`, { cookie: m.cookieA });
+    expect(deA.status).toBe(200);
+    expect(await deA.text()).toContain(m.ctx.A.enlaceId);
   });
 
   it("C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera de la lista", async () => {
