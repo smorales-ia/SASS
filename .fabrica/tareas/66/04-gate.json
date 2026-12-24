@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "13516dc7853e8e56a99eb4217927cb5dfbac422e",
+  "sha": "e3eada824afe2efb57e60815c987716ce5e499ed",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 paquetes con tsc --noEmit sin errores (capabase_core, capa_estructura_sass, nicho generico y juridico)." },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (no-unused-vars, no cuentan)." },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1149/1149 (95 archivos); capa_estructura_sass 291/291 (53); nicho generico 14/14 (6); nicho juridico 130/130 (31)." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail, 27 skipped." },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Avisos (no cuentan): tamano de agentes y hooks, ruta inexistente en docs/aprendizajes.md, ro-salto en docs/brain/reglas/, excepcion-nucleo." },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa.md al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "next build de los nichos sin errores; rutas del juridico generadas (Static y Dynamic). Sin variables de gate.entorno para este paso." }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0; los paquetes terminan en Done sin errores de tsc." },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; 0 errores, 2 avisos de deuda conocida en capausuario_nicho_juridico (no-unused-vars, '_d2' en linea 293; no cuentan)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC exit 0. capabase_core 1150/1150 (95 archivos); capa_estructura_sass 291/291 (53); nicho generico 14/14 (6); nicho juridico 131/131 (31)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test exit 0: 1049 pruebas, 1022 pass, 0 fail, 27 skipped." },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0. ERRORES (0). AVISOS (195, no cuentan): tamano de agentes y hooks, entre otros." },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0. 126 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0; next build de los nichos sin errores. Sin variables de gate.entorno para este paso." }
   ],
-  "fecha": "2026-12-24T20:22:52Z"
+  "fecha": "2026-12-24T20:41:57Z"
 }
