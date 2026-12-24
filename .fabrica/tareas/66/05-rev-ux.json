@@ -1,0 +1,55 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 189,
+      "detalle": "Si la persona elige una operación y después cambia «Buscar la operación», la lista se reemplaza pero `jobId` se conserva. Radix Select deja el selector en blanco (el valor no está entre las opciones y, por no ser vacío, tampoco muestra «Elige la operación») y «Asociar y cotejar» o «Asociar» siguen habilitados. Se puede asociar el correo a una operación que ya no está a la vista; la asociación no se puede revertir desde la pantalla. Deducido del código y del comportamiento de Radix; no ejecutado.",
+      "sugerencia": "Limpiar la elección al cambiar la búsqueda (`setJobId(\"\")` en el onChange del campo), o conservar la operación elegida entre las opciones aunque no calce con la búsqueda."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 193,
+      "detalle": "Una búsqueda sin resultados, o todavía en curso, abre un selector vacío sin ningún texto: la persona no sabe si no hay operaciones o si aún carga.",
+      "sugerencia": "Mostrar bajo el selector «Buscando…» mientras carga y «No encontramos operaciones con esa búsqueda.» si la lista llega vacía."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 172,
+      "detalle": "Al descartar con éxito, el diálogo se cierra y la tarjeta desaparece sin aviso (asociar sin adjunto sí avisa).",
+      "sugerencia": "`toast.success(\"Correo descartado.\")` antes de `onQuitar()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 428,
+      "detalle": "Los diálogos «Enviar respuesta» y «¿Descartar este correo?» (por-asociar/page.tsx:217) se abren con un Button fuera de `AlertDialogTrigger`: al cancelar o cerrar con Escape, Radix no tiene a quién devolver el foco y quien usa teclado vuelve al inicio del documento. El mismo patrón ya existe en insumos/page.tsx:361.",
+      "sugerencia": "Envolver cada botón en `<AlertDialogTrigger asChild>`, como en mantenedores y plantillas; `onOpenChange` ya limpia el error y el tipo al abrir."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 412,
+      "detalle": "«Enviada el … por …» depende de releer el trabajo. Si `api.getJob` falla después de un envío que salió, la tarjeta no muestra el registro (solo el aviso temporal) y el botón invita a enviar otra vez, algo irreversible.",
+      "sugerencia": "Usar el cotejo que devuelve `api.sendCompareReply` (trae `envios`) para mostrar el último envío sin depender de la relectura."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/entrada/correo-entrada.ts",
+      "linea": 291,
+      "detalle": "Cuando hay una sola coincidencia pero el borrador no se puede leer (p. ej. un PDF escaneado sin lectura disponible), la tarjeta dice «No encontramos la operación a la que corresponde.», que no es lo que pasó. Al asociar a mano aparece el error real junto al botón, sin indicar el paso siguiente. Desvío ya anotado en 03-construccion; la spec solo define tres motivos.",
+      "sugerencia": "Sumar un motivo propio con el texto «No pudimos leer el borrador adjunto. Súbelo en el cotejo de la operación.» (lo decide el responsable)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 109,
+      "detalle": "Un correo sin asunto deja la tarjeta con el título en blanco.",
+      "sugerencia": "`{item.subject || \"Sin asunto\"}`"
+    }
+  ]
+}
