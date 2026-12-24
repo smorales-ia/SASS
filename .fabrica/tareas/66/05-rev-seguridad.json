@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2455,
+      "detalle": "`compareRead` lee el ítem de mantenedor con `catalogItems(j.orgId).get(j.selections[by.catalog])` y usa `chosen.data[by.field]` sin volver a comprobar que `chosen.catalogId === by.catalog`. Hoy no es explotable: `createJob` (líneas 1247-1248) solo guarda en `selections` un id que existe, es de la misma empresa y del mantenedor pedido; `paraEmpresa(...).get` (datos/para-empresa.ts:28) devuelve `undefined` para un registro ajeno; y lo leído pasa por `compareFieldsFor`, que solo deja claves de `cfg.fields`, así que un valor arbitrario no agrega datos al cotejo ni llega a una consulta. Se anota como defensa en profundidad: es la única lectura del núcleo que toma un ítem por su id desde `job.selections` sin repetir la comprobación de mantenedor que sí hacen `updateCatalogItem` (1023) y `deleteCatalogItem` (1040).",
+      "sugerencia": "Opcional: `const chosen = item && item.catalogId === by.catalog ? item : null` al leerlo, para que la regla de `compareFieldsFor` («sin ítem válido se cotejan todos») también cubra un `selections` inconsistente. No cambia ningún criterio C1–C16."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1003,
+      "detalle": "La elección de datos de la mutuaria se guarda cortada. datosCotejo es de tipo \"text\" y cleanCatalogData lo pasa por normalizeValue, que en ese tipo hace slice(0, 300) (engine/values.ts:48). Las 25 claves unidas por coma miden 383 caracteres. Quien marca todas (o casi todas) pierde sin aviso fiador.rut (queda cortada en una clave que se ignora), fiador.estadoCivil, fiador.regimen, resolucion.fecha y resolucion.region: esos datos no se cotejan y el borrador puede salir con visto bueno. No se cumplen RF-68 (a) ni C16.",
+      "sugerencia": "En cleanCatalogData, antes de `const campo = f as FieldDef`, tratar aparte el campo que un cotejo declara en fieldsBy, sin tope de 300 y dejando solo claves de la lista: `const cotejo = (this.pack.compare ?? []).find((c) => c.fieldsBy?.catalog === catalogId && c.fieldsBy.field === f.key); if (cotejo) { const elegidas = new Set(compareFieldList(String(v))); const claves = cotejo.fields.filter((k) => elegidas.has(k)); if (claves.length) out[f.key] = claves.join(\",\"); continue; }` (compareFieldList se importa de ./cotejo). No cambiar el tipo del campo: C10 lo fija como \"text\". Agregar un caso fuera del archivo del candado (commit test de la etapa 2) que guarde las 25 claves con updateCatalogItem y compruebe que el cotejo las usa todas."
+    },
+    {
+      "severidad": "alta",
+      "archivo": "capabase_core/src/engine/cotejo.ts",
+      "linea": 42,
+      "detalle": "El lector por rótulo devuelve \"match\" para coincidencias parciales que completeHit acaba de rechazar. normalizeValue extrae el RUT con una expresión sin límites: con el rótulo \"RUT\" (alias de comprador.rut), \"RUT: 912.345.678-5\" o \"RUT: 12.345.678-51\" se leen como 12.345.678-5 y quedan \"Calza\". Es el caso de C14, que la prueba solo cubre sin rótulo. En las opciones pasa igual: normalizeValue acepta inclusión parcial (opt.includes(n)), así que \"Régimen: Separación\" calza con \"Separación total de bienes\". RF-68 (b) pide el dato completo e igualdad exacta.",
+      "sugerencia": "En la rama de findField, para def.type \"rut\" y \"enum\" no aceptar \"match\": si sameExpected es verdadero, devolver `{ found: null, status: \"unreadable\" }` (completeHit ya cubre sus formas legítimas; el resto queda \"Revísalo tú\", RF-68 (c)). \"mismatch\" se mantiene como está, y las fechas, montos y textos siguen igual. Pedir a la etapa 2 los dos casos con alias (RUT con un dígito de más y opción a medias)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cotejo.ts",
+      "linea": 58,
+      "detalle": "El caso \"enum\" de variantsOf no se ejecuta nunca: completeHit resuelve las opciones con enumPattern y retorna antes del bucle que llama a variantsOf. El comentario \"se busca la raíz\" queda en código muerto.",
+      "sugerencia": "Borrar el `case \"enum\"` de variantsOf y dejar el comentario de la raíz en enumPattern."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cotejo.ts",
+      "linea": 103,
+      "detalle": "R3 solo mira lo que sigue en la misma línea. Un nombre parcial calza si el PDF parte la línea justo ahí (\"Juan Prueba\\nSoto\") o si le falta el primer nombre (\"José Juan Prueba,\" contra \"Juan Prueba\"). El código cumple R1 a R3 tal como los escribió la spec; el límite es de la spec frente al objetivo \"un nombre más corto no pasa por bueno\".",
+      "sugerencia": "Sin cambio de código en este bloque: anotarlo en las notas para el responsable en 03-construccion.md."
+    }
+  ]
+}

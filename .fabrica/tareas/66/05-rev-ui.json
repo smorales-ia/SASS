@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 236,
+      "detalle": "La etiqueta de cada dato sin comprobar pasa a «Revísalo tú», pero el resumen del mismo resultado sigue diciendo «o no se pudieron leer», y con RF-68 un dato puede quedar así aunque el documento se haya leído. La spec deja este texto fuera del alcance (03-construccion.md, notas). Visto en el código, sin fotos.",
+      "sugerencia": "Para otra tarea: alinear el resumen con la etiqueta, con un texto que fije la Spec."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 205,
+      "detalle": "«Cotejos anteriores» cuenta como «diferencias» también los datos «Revísalo tú», y con uno solo dice «1 diferencias». La línea ya existe en la rama de integración.",
+      "sugerencia": "Para otra tarea: singular y un rótulo que incluya lo que queda por revisar."
+    }
+  ]
+}
