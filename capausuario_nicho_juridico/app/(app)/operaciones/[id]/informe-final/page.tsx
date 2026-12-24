@@ -26,8 +26,8 @@ import { useJob } from "@/lib/use-job";
 /** Campos de la carátula: se anotan en su propia tarjeta, no en «Datos del informe» */
 const CARATULA = "conservador.caratula";
 const ENLACE = "conservador.enlaceSeguimiento";
-/** Estados del cierre con los papeles ya leídos */
-const LEIDO = ["pendiente_revision", "generada", "error_generacion"];
+/** Estados del cierre con los papeles ya leídos; «generando» deja los datos a la vista con el botón en «Generando…» */
+const LEIDO = ["pendiente_revision", "generando", "generada", "error_generacion"];
 
 /**
  * #66 RF-71: el informe final dentro de la misma operación de la escritura. La persona anota la carátula del Conservador,
