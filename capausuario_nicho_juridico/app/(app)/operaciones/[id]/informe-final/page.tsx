@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { api, type Job } from "@capabase/core/client";
+import { DOCUMENTO_SIN_GENERAR, api, type Job } from "@capabase/core/client";
 import { AlertCircle, CheckCircle2, ExternalLink, FileCheck2, FileText, History, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -470,7 +470,7 @@ function Generar({ job, onJob, saving }: { job: Job; onJob: (j: Job) => void; sa
         {job.status !== "generada" ? (
           // el documento principal volvió a revisión: el núcleo responde este mismo 409 al generar
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <span>Primero aprueba los datos y genera el documento.</span>
+            <span>{DOCUMENTO_SIN_GENERAR}</span>
             <Link href={`/operaciones/${job.id}/revision`} className="inline-flex min-h-11 items-center font-medium text-link hover:underline sm:min-h-0">
               Ir a la revisión
             </Link>

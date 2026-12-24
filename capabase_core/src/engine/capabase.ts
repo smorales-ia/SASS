@@ -50,7 +50,7 @@ import type {
   StoredFile,
   User,
 } from "../types";
-import { ACEPTAR_TERMINOS } from "../types";
+import { ACEPTAR_TERMINOS, DOCUMENTO_SIN_GENERAR } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
@@ -2021,7 +2021,7 @@ export class Capabase {
   private closingOf(j: Job): ClosingDef {
     const def = this.template(j.templateId).closing;
     if (!def) throw new HttpError(409, "Este trabajo no tiene cierre.");
-    if (j.status !== "generada" || !this.hasMainOutput(j)) throw new HttpError(409, "Primero aprueba los datos y genera el documento.");
+    if (j.status !== "generada" || !this.hasMainOutput(j)) throw new HttpError(409, DOCUMENTO_SIN_GENERAR);
     return def;
   }
 
@@ -2186,7 +2186,7 @@ export class Capabase {
       if (!x.closing) return;
       x.closing.status = status;
       x.closing.error = message;
-    }, { by: STAGE_BY_SYSTEM, action: `cierre ${status}`, detail: message }).catch(() => undefined);
+    }, { by: STAGE_BY_SYSTEM, action: status === "error_extraccion" ? "cierre no leído" : "cierre no generado", detail: message }).catch(() => undefined);
   }
 
   pendingApproval(job: Job): { unconfirmed: string[]; errors: string[] } {

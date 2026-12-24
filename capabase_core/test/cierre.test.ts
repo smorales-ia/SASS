@@ -118,12 +118,34 @@ async function esperar(app: Capabase, s: Session, id: string, listo: (j: JobC) =
   }
 }
 
-async function armar(conEtapas = false) {
+/** IA inventada: guarda lo que se le pide leer y responde con `campos`; `espera` retiene la lectura del cierre */
+class IaFalsa {
+  readonly provider = "prueba";
+  readonly configured = true;
+  pedidos: string[] = [];
+  espera: Promise<void> | null = null;
+  constructor(private campos: Record<string, string>) {}
+  async chat(mensajes: unknown): Promise<string> {
+    this.pedidos.push(JSON.stringify(mensajes));
+    if (this.espera) await this.espera;
+    return JSON.stringify({ fields: Object.fromEntries(Object.entries(this.campos).map(([k, value]) => [k, { value, confidence: 0.3 }])) });
+  }
+}
+
+/** El pack P con un campo del cierre que solo escribe la persona */
+function packConManual(): Pack {
+  const p = packPrueba();
+  p.fields.push({ key: "registro.folio", label: "Folio a mano", type: "text", manual: true } as Pack["fields"][number]);
+  (p.templates.find((x) => x.id === "doc-cierre")!.fields as string[]).push("registro.folio");
+  return p;
+}
+
+async function armar(conEtapas = false, opciones: { ia?: IaFalsa; pack?: Pack } = {}) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "cierre-"));
   carpetas.push(tmp);
   const store = new MemoryStore();
   const storage = new LocalStorage(path.join(tmp, "files"));
-  const app = new Capabase({ pack: packPrueba(conEtapas), dataDir: tmp, store, storage, gateway: new LocalGateway(), secret: "secreto-de-prueba" });
+  const app = new Capabase({ pack: opciones.pack ?? packPrueba(conEtapas), dataDir: tmp, store, storage, gateway: opciones.ia ?? new LocalGateway(), secret: "secreto-de-prueba" });
   await app.whenReady();
   const h = createHandlers(app);
   const cookieDe = (res: Response) => (res.headers.get("set-cookie") ?? "").split(";")[0];
@@ -501,5 +523,62 @@ describe("RF-71 · cierre dentro del mismo trabajo", () => {
     expect(fin.stage).toBeUndefined();
     expect(fin.stageHistory).toBeUndefined();
     expect(deEtapa(fin)).toEqual([]);
+  });
+
+  it("un campo manual no se pide a la lectura ni queda pendiente", async () => {
+    const ia = new IaFalsa({ "cliente.nombre": "Ana Prueba", "registro.numero": "4521", "registro.folio": "inventado" });
+    const m = await armar(false, { ia, pack: packConManual() });
+    const d = await m.trabajoD();
+    ia.pedidos = [];
+    const j = await m.leerCierre(d.id);
+    expect(j.closing?.status).toBe("pendiente_revision");
+    expect(ia.pedidos.some((p) => p.includes("registro.numero"))).toBe(true);
+    expect(ia.pedidos.join("\n")).not.toContain("registro.folio");
+    expect(j.fields["registro.numero"]?.value).toBe("4521");
+    expect(j.fields["registro.folio"]).toBeUndefined();
+    // lo que la persona escribió sigue igual después de otra lectura
+    expect((await m.campos(d.id, { "registro.folio": { value: "F-9" } })).status).toBe(200);
+    expect((await m.leerCierre(d.id)).fields["registro.folio"]).toMatchObject({ value: "F-9", origin: "user" });
+  });
+
+  it("lo que una persona guarda mientras se lee el cierre se conserva", async () => {
+    const ia = new IaFalsa({ "cliente.nombre": "Ana Prueba", "registro.numero": "4521" });
+    const m = await armar(false, { ia });
+    const d = await m.trabajoD();
+    let soltar = () => {};
+    ia.espera = new Promise<void>((r) => (soltar = r));
+    ia.pedidos = [];
+    expect((await m.cierre("files", d.id)).status).toBe(200);
+    expect((await m.cierre("process", d.id)).status).toBe(200);
+    await vi.waitFor(() => expect(ia.pedidos.length).toBeGreaterThan(0));
+    expect((await m.leer(d.id)).closing?.status).toBe("extrayendo");
+    expect((await m.campos(d.id, { "registro.numero": { value: "7777", confirmed: true } })).status).toBe(200);
+    soltar();
+    const j = await esperar(m.app, m.s, d.id, (x) => x.closing?.status === "pendiente_revision");
+    expect(j.fields["registro.numero"]).toMatchObject({ value: "7777", origin: "user" });
+  });
+
+  it("la bitácora de un cierre que falla no trae el error crudo ni códigos internos", async () => {
+    const consola = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const m = await armar();
+      const listo = await m.listoParaCerrar();
+      falla = new Error("detalle técnico /ruta/interna");
+      const j = await m.aprobarCierre(listo.id);
+      expect(j.closing?.status).toBe("error_generacion");
+      expect(j.audit.at(-1)).toMatchObject({ action: "cierre no generado", detail: "No pudimos generar el documento. Tus datos y archivos están a salvo." });
+      expect(JSON.stringify(j.audit)).not.toMatch(/detalle técnico|error_/);
+
+      const vacio = await m.trabajoD();
+      expect((await m.cierre("files", vacio.id)).status).toBe(200);
+      vi.spyOn(m.storage, "get").mockRejectedValue(new Error("detalle técnico del disco"));
+      expect((await m.cierre("process", vacio.id)).status).toBe(200);
+      const k = await esperar(m.app, m.s, vacio.id, (x) => ["pendiente_revision", "error_extraccion"].includes(x.closing?.status ?? ""));
+      expect(k.closing?.status).toBe("error_extraccion");
+      expect(k.audit.at(-1)?.action).toBe("cierre no leído");
+      expect(JSON.stringify(k.audit)).not.toMatch(/detalle técnico|error_/);
+    } finally {
+      consola.mockRestore();
+    }
   });
 });

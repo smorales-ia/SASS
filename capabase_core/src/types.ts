@@ -783,6 +783,9 @@ export const CODIGO_SESION_INACTIVA = "sesion_inactiva";
 /** 400 de crear cuenta o aceptar una invitación sin aceptar los términos del pack y error de la casilla sin marcar (RF-55, respuesta RF-55 · P2) */
 export const ACEPTAR_TERMINOS = "Para crear la cuenta debes aceptar los términos y la política de privacidad.";
 
+/** Texto del 409 al abrir o aprobar el cierre sin el documento generado y del aviso de su pantalla (RF-71): una sola fuente para el servidor y la pantalla */
+export const DOCUMENTO_SIN_GENERAR = "Primero aprueba los datos y genera el documento.";
+
 /** Minutos de inactividad que cierran una sesión según los ajustes de la empresa; sin un valor válido, 480 (RF-52) */
 export function plazoInactividad(settings: Partial<OrgSettings> | null | undefined): number {
   const v = settings?.inactividadMinutos;

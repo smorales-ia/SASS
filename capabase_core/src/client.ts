@@ -58,6 +58,8 @@ export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } fro
 export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, SESION_INACTIVA, plazoInactividad } from "./types";
 /** Texto del 400 sin aceptar los términos y del error de la casilla sin marcar (RF-55), la misma fuente que usa el servidor */
 export { ACEPTAR_TERMINOS } from "./types";
+/** Texto del 409 del cierre sin el documento generado (RF-71), la misma fuente que usa el servidor */
+export { DOCUMENTO_SIN_GENERAR } from "./types";
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
 export { listFrom } from "./engine/values";
 /** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
