@@ -25,10 +25,22 @@
       "resultado": "ok",
       "fecha": "2026-12-24T02:25:20.494Z",
       "sesion": "cse_012gisQMjApgW9qqFWhyMkET"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (7 bloques)",
+      "fecha": "2026-12-24T14:43:36.640Z",
+      "sesion": "cse_012gisQMsQQtEQmTqfsHpwUx"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/7 «etapas e informe final»: empieza",
+      "fecha": "2026-12-24T14:43:36.642Z",
+      "sesion": "cse_012gisQMsQQtEQmTqfsHpwUx"
     }
   ],
   "tanda": {
-    "fase": "specs",
+    "fase": "construccion",
     "rfs": [
       "RF-67",
       "RF-71",
@@ -51,12 +63,38 @@
           "RF-71"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/engine/cierre.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/cierre.test.ts",
+          "capabase_core/test/etapas.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/app/(app)/inicio/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+          "capausuario_nicho_juridico/components/app/operation-header.tsx",
+          "capausuario_nicho_juridico/lib/etapas.test.ts",
+          "capausuario_nicho_juridico/lib/etapas.ts",
+          "capausuario_nicho_juridico/lib/informe-final.test.ts",
+          "capausuario_nicho_juridico/lib/informe-final.ts",
+          "capausuario_nicho_juridico/lib/lista-operaciones.test.ts",
+          "capausuario_nicho_juridico/lib/lista-operaciones.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/lib/use-job.ts",
+          "capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts"
+        ]
       },
       {
         "k": 2,
