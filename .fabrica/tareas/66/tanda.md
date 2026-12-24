@@ -2,13 +2,14 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 1/7 «etapas e informe final»
-- **Bloques:** 7 · listos 0 · parciales 0 · bloqueados 0 · por hacer 7
+- **Fase:** construccion · **Etapa:** bloqueada · **Bloque en curso:** 1/7 «etapas e informe final»
+- **Bloques:** 7 · listos 0 · parciales 0 · bloqueados 1 · por hacer 6
+- **BLOQUEADA** en «aprobacion»: bloque base 1/7 «etapas e informe final»: aprobacion: bloque base 1/7 sin «listo» tras 3 vueltas — 3 medias nuevas: código interno «cierre error_*» en la bitácora (capabase.ts:2189), literal duplicado en informe-final/page.tsx:473 y capabase.ts:2024, sin prueba permanente de manual/guarda origin user/detail saneado (capabase.ts:2087)
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | etapas e informe final | RF-67, RF-71 | sí | aprobacion | — | 3 | — |
+| 1 | etapas e informe final | RF-67, RF-71 | sí | bloqueada | BLOQUEADO | 3 | aprobacion: bloque base 1/7 «etapas e informe final»: aprobacion: bloque base 1/7 sin «listo» tras 3 vueltas — 3 medias nuevas: código interno «cierre error_*» en la bitácora (capabase.ts:2189), literal duplicado en informe-final/page.tsx:473 y capabase.ts:2024, sin prueba permanente de manual/guarda origin user/detail saneado (capabase.ts:2087) |
 | 2 | cotejo por mutuaria | RF-68 | no | spec | — | 0 | — |
 | 3 | correo de visto bueno y respuesta | RF-69, RF-70 | no | spec | — | 0 | — |
 | 4 | plazos y vencimientos | RF-72 | no | spec | — | 0 | — |

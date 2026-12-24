@@ -2,10 +2,14 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "aprobacion",
+  "etapa": "bloqueada",
   "vueltas": 3,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "aprobacion",
+    "motivo": "bloque base 1/7 «etapas e informe final»: aprobacion: bloque base 1/7 sin «listo» tras 3 vueltas — 3 medias nuevas: código interno «cierre error_*» en la bitácora (capabase.ts:2189), literal duplicado en informe-final/page.tsx:473 y capabase.ts:2024, sin prueba permanente de manual/guarda origin user/detail saneado (capabase.ts:2087)",
+    "fecha": "2026-12-24T17:33:37.510Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -115,6 +119,12 @@
       "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
       "fecha": "2026-12-24T17:31:18.713Z",
       "sesion": "cse_012gisQMVu7RYSeptuxui7bm"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "BLOQUEADO: bloque base 1/7 «etapas e informe final»: aprobacion: bloque base 1/7 sin «listo» tras 3 vueltas — 3 medias nuevas: código interno «cierre error_*» en la bitácora (capabase.ts:2189), literal duplicado en informe-final/page.tsx:473 y capabase.ts:2024, sin prueba permanente de manual/guarda origin user/detail saneado (capabase.ts:2087)",
+      "fecha": "2026-12-24T17:33:37.510Z",
+      "sesion": "cse_012gisQMVu7RYSeptuxui7bm"
     }
   ],
   "tanda": {
@@ -141,10 +151,10 @@
           "RF-71"
         ],
         "base": true,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "bloqueada",
+        "resultado": "bloqueado",
         "vueltas": 3,
-        "causa": null,
+        "causa": "aprobacion: bloque base 1/7 «etapas e informe final»: aprobacion: bloque base 1/7 sin «listo» tras 3 vueltas — 3 medias nuevas: código interno «cierre error_*» en la bitácora (capabase.ts:2189), literal duplicado en informe-final/page.tsx:473 y capabase.ts:2024, sin prueba permanente de manual/guarda origin user/detail saneado (capabase.ts:2087)",
         "commit": null,
         "archivos": [
           "capabase_core/docs/CONTRATO-UI.md",
