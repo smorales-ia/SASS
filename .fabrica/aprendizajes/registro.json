@@ -22,55 +22,55 @@
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-23",
-    "ventana_tareas": 5,
-    "vueltas_promedio_aprobador": 1.2,
-    "vueltas_extra_promedio": 0.2,
-    "gates_rojos_por_tarea": 2.8,
-    "auditorias_falla": 2,
-    "fugas_30d": 19,
-    "no_encontrado_por_tarea": 23.8,
+    "fecha": "2026-12-24",
+    "ventana_tareas": 6,
+    "vueltas_promedio_aprobador": 1.17,
+    "vueltas_extra_promedio": 0.17,
+    "gates_rojos_por_tarea": 2.5,
+    "auditorias_falla": 3,
+    "fugas_30d": 22,
+    "no_encontrado_por_tarea": 23.17,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.87,
-      "factory": 0.8,
-      "proyecto": 0.889,
-      "fecha": "2026-12-23"
+      "factory": 0.4,
+      "proyecto": 1,
+      "fecha": "2026-12-24"
     },
-    "fugas": 28,
+    "fugas": 33,
     "fabrica": {
-      "enviadas": 119,
+      "enviadas": 135,
       "respondidas": 0,
       "fugas_fa": 0
     },
     "anterior": {
-      "fecha": "2026-12-22",
-      "ventana_tareas": 4,
-      "vueltas_promedio_aprobador": 1.25,
-      "vueltas_extra_promedio": 0.25,
-      "gates_rojos_por_tarea": 2.5,
-      "auditorias_falla": 1,
-      "fugas_30d": 4,
-      "no_encontrado_por_tarea": 22,
+      "fecha": "2026-12-23",
+      "ventana_tareas": 5,
+      "vueltas_promedio_aprobador": 1.2,
+      "vueltas_extra_promedio": 0.2,
+      "gates_rojos_por_tarea": 2.8,
+      "auditorias_falla": 2,
+      "fugas_30d": 19,
+      "no_encontrado_por_tarea": 23.8,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
         "puntaje": 0.87,
-        "factory": 0.4,
-        "proyecto": 1,
-        "fecha": "2026-12-22"
+        "factory": 0.8,
+        "proyecto": 0.889,
+        "fecha": "2026-12-23"
       },
-      "fugas": 13,
+      "fugas": 28,
       "fabrica": {
-        "enviadas": 107,
+        "enviadas": 119,
         "respondidas": 0,
         "fugas_fa": 0
       }
     },
     "flechas": {
       "vueltas_extra_promedio": "↓ mejor",
-      "gates_rojos_por_tarea": "↑ peor",
+      "gates_rojos_por_tarea": "↓ mejor",
       "fugas_30d": "↑ peor",
-      "no_encontrado_por_tarea": "↑ peor",
+      "no_encontrado_por_tarea": "↓ mejor",
       "bateria_ciega": "="
     },
     "historial": [
@@ -158,6 +158,29 @@
         "fugas": 13,
         "fabrica": {
           "enviadas": 107,
+          "respondidas": 0,
+          "fugas_fa": 0
+        }
+      },
+      {
+        "fecha": "2026-12-23",
+        "ventana_tareas": 5,
+        "vueltas_promedio_aprobador": 1.2,
+        "vueltas_extra_promedio": 0.2,
+        "gates_rojos_por_tarea": 2.8,
+        "auditorias_falla": 2,
+        "fugas_30d": 19,
+        "no_encontrado_por_tarea": 23.8,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.87,
+          "factory": 0.8,
+          "proyecto": 0.889,
+          "fecha": "2026-12-23"
+        },
+        "fugas": 28,
+        "fabrica": {
+          "enviadas": 119,
           "respondidas": 0,
           "fugas_fa": 0
         }
