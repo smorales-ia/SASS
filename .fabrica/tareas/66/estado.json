@@ -2,8 +2,8 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -259,6 +259,12 @@
       "resultado": "bloque 3/7 «correo de visto bueno y respuesta»: empieza",
       "fecha": "2026-12-24T20:45:50.481Z",
       "sesion": "cse_012gisQP2YrkJR6fTUKRRCMd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-24T20:51:38.445Z",
+      "sesion": "cse_012gisQP2YrkJR6fTUKRRCMd"
     }
   ],
   "tanda": {
@@ -333,7 +339,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "ad2a607d3e15a77b7c120be71849e04408aaa526",
         "archivos": [
           "capabase_core/src/client.ts",
           "capabase_core/src/engine/capabase.ts",
@@ -356,9 +362,9 @@
           "RF-70"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [

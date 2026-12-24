@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T21:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec pide casos-*.ts de aislamiento, que el probador no puede escribir: los casos van en aislamiento.test.ts",
+      "firma": "tests/casos-aislamiento-fuera-del-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 3, "extracto": "el candado del probador solo deja escribir `*.test.ts`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Pruebas en rojo del bloque 3: 51 fallidas en el núcleo y 4 en el nicho, todas por rutas, pack o módulos que faltan",
+      "firma": "tests/rojo-por-comportamiento-ausente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/correo-entrada.test.ts test/respuesta.test.ts test/correo.test.ts test/solo-lectura.test.ts test/aislamiento.test.ts", "extracto": "Test Files  5 failed (5) / Tests  51 failed | 40 passed (91)" },
+        { "comando": "pnpm typecheck", "extracto": "lib/por-asociar.test.ts(3,64): error TS2307: Cannot find module './por-asociar'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "En el nicho jurídico, auth/login de un admin recién registrado dio 200 y luego 401: usar el token de register",
+      "firma": "tests/sesion-juridico-con-token-de-registro",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 349, "extracto": "terminosPendientes o paso del segundo factor responden 200 sin cookie" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico exec vitest run tests/correo-entrada.test.ts", "extracto": "expected 401 to be 200 (GET inbox con la cookie de auth/login)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

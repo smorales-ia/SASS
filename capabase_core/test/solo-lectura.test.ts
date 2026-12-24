@@ -2,7 +2,7 @@
  * RF-13 · solo lectura en cuenta suspendida (402 `cuenta_suspendida`). Datos inventados; el correo es un doble de
  * `Correo.enviar`, nunca red ni orquestador (`LocalGateway`). C8, C9 y C10 se miden con comandos (ver 02-pruebas.md).
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -20,6 +20,7 @@ const ARCHIVO = "Nombre: Persona Inventada";
 let tplPath = "";
 
 function packPrueba(): Pack {
+  // #66 RF-69: `inbound` enciende las rutas de `inbox` (con las dos variables, ver `armarE`)
   return {
     id: "solo-lectura",
     name: "Pack de solo lectura",
@@ -52,6 +53,7 @@ function packPrueba(): Pack {
       },
     ],
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
+    ...{ inbound: { compareId: "vb", templates: ["escritura"], senderCatalog: "proyectos", senderField: "nombre", matchFields: ["cliente.nombre"], reviewPath: "/x/{id}" } },
   };
 }
 
@@ -91,11 +93,14 @@ async function esperar(app: Capabase, s: Session, id: string, estados: string[])
 
 const carpetas: string[] = [];
 afterEach(async () => {
+  vi.unstubAllEnvs();
   for (const c of carpetas.splice(0)) await fs.rm(c, { recursive: true, force: true });
 });
 
 /** Partida común «E» de la spec */
 async function armarE() {
+  vi.stubEnv("CORREO_ENTRADA_DOMINIO", "entrada.prueba");
+  vi.stubEnv("CORREO_ENTRADA_SECRETO", "s".repeat(40));
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "solo-lectura-"));
   carpetas.push(tmp);
   tplPath = path.join(tmp, "plantilla.docx");
@@ -205,12 +210,16 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "PATCH team/:id": { ruta: `team/${editorId}`, body: { role: "lector" } },
     "POST team/:id/reset-link": { ruta: `team/${editorId}/reset-link`, body: {} },
     "POST team/invitations/:id/resend": { ruta: `team/invitations/${invId}/resend`, body: {} },
+    // #66 RF-69 · C23 y RF-70 · C22: la cuenta suspendida se mira antes de buscar el correo o el cotejo
+    "POST inbox/:id/associate": { ruta: "inbox/cin_inventado/associate", body: { jobId } },
+    "DELETE inbox/:id": { ruta: "inbox/cin_inventado" },
+    "POST jobs/:id/compare/:cotejo/reply": { ruta: `jobs/${jobId}/compare/cmp_inventado/reply`, body: { texto: "Texto inventado.", tipo: "conforme" } },
   };
 }
 
 // #64 RF-51 · S5: quitar el segundo factor de otra persona sigue con la cuenta suspendida, como quitar personas
 const EXCEPTUADAS = ["DELETE team/:id", "DELETE team/invitations/:id", "DELETE team/:id/totp"];
-const GRUPOS = ["jobs", "catalogs", "templates", "team"];
+const GRUPOS = ["jobs", "catalogs", "templates", "team", "inbox"];
 
 describe("RF-13 · solo lectura en cuenta suspendida", () => {
   it("C1 · C8 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402", async () => {
@@ -220,9 +229,9 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 32 rutas (3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 35 rutas (2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(32);
+    expect(claves).toHaveLength(35);
 
     const antes = await m.foto();
     const fallas: string[] = [];

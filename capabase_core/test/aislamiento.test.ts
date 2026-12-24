@@ -4,7 +4,7 @@
  * candado del probador solo deja escribir `*.test.ts`; los bloques siguientes pueden sumar los suyos en
  * `capabase_core/test/aislamiento/casos-*.ts` (se descubren solos).
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -38,7 +38,7 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
 }
 
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices"];
+const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada"];
 
 /** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
 export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
@@ -73,6 +73,9 @@ interface Datos {
   outputId: string;
   /** Matriz propia (RF-58); la de B no se siembra */
   matrizId: string;
+  /** #66 RF-70: cotejo hecho sobre el trabajo; #66 RF-69: correo «Por asociar» de A (B no los tiene) */
+  cotejoId: string;
+  correoId: string;
 }
 interface Ctx {
   A: Datos;
@@ -164,6 +167,13 @@ const casosBase: Caso[] = [
   { clave: "POST jobs/:id/closing/process", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/process`, body: {} }) },
   { clave: "POST jobs/:id/closing/approve", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/approve`, body: {} }) },
   { clave: "GET jobs/:id/outputs/:salida", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/outputs/${A.outputId}?format=md` }) },
+  // #66 RF-70: preparar y enviar la respuesta de un cotejo
+  { clave: "GET jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply` }) },
+  { clave: "POST jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply`, body: { texto: "Texto intruso.", tipo: "conforme" } }) },
+  // #66 RF-69: correo de entrada («Por asociar»)
+  { clave: "GET inbox", tipo: "propio", lectura: true, peticion: () => ({ path: "inbox" }) },
+  { clave: "POST inbox/:id/associate", tipo: "ajeno", peticion: ({ A, B }) => ({ path: `inbox/${A.correoId}/associate`, body: { jobId: B.jobId } }) },
+  { clave: "DELETE inbox/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `inbox/${A.correoId}` }) },
 ];
 
 /** Casos de los bloques siguientes: `capabase_core/test/aislamiento/casos-*.ts` (cada uno exporta `casos`, y opcional `sembrar` y `fotoA`) */
@@ -228,6 +238,7 @@ function packPrueba(): Pack {
       },
     ],
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
+    ...{ inbound: { compareId: "vb", templates: ["escritura"], senderCatalog: "proyectos", senderField: "nombre", matchFields: ["cliente.nombre"], reviewPath: "/x/{id}" } },
   };
 }
 
@@ -316,6 +327,8 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
       fileId: job.files[0].id,
       outputId: job.outputs[0].id,
       matrizId: "mtz_sin_sembrar",
+      cotejoId: (await app.compare(s, job.id, "vb", { name: "borrador.txt", data: Buffer.from(`Nombre: Persona Inventada ${etiqueta}`) })).id,
+      correoId: "cin_sin_sembrar",
     };
   };
   const A = await sembrar(a.session, "A", "editor-a@ejemplo.cl");
@@ -328,6 +341,17 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
   const alta = await llamar(h, "POST", "templates/con-matriz/matrices", { cookie: a.cookie, form: matriz });
   if (alta.status === 201) A.matrizId = ((await alta.json()) as { id: string }).id;
 
+  // correo «Por asociar» de A: lo reenvía su admin (verificado) sin adjunto, por la ruta pública; si no existe aún,
+  // «C22 · el correo de A está sembrado» lo dice sin romper el resto
+  const deA = await llamar(h, "GET", "inbox", { cookie: a.cookie });
+  if (deA.status === 200) {
+    const { address } = (await deA.json()) as { address: string };
+    const aviso = { items: [{ MessageId: "<intruso-1@ejemplo.cl>", From: { Address: "admin-a@ejemplo.cl" }, Recipients: [address], Subject: "Asunto reservado de A" }] };
+    await llamar(h, "POST", `entrada/correo/${"s".repeat(40)}`, { body: aviso });
+    const items = ((await (await llamar(h, "GET", "inbox", { cookie: a.cookie })).json()) as { items: Array<{ id: string }> }).items;
+    if (items[0]) A.correoId = items[0].id;
+  }
+
   const ctx: Ctx = { A, B, docx: await docxCon("COMPRAVENTA B") };
   const siembra: CtxSiembra = { ...ctx, app, store, sA: a.session, sB: b.session };
   const modulos = await cargarModulos();
@@ -337,7 +361,7 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
 }
 
 function marcadoresDeA(A: Datos): string[] {
-  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
+  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
 }
 
 /** Texto completo de una respuesta; un zip se lee entrada por entrada (y los .docx de adentro) con pizzip */
@@ -370,6 +394,7 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
     items: await col<{ id: string; orgId: string }>("catalog_items").find((i) => i.orgId === A.orgId),
     bitacora: await col<{ id: string; orgId: string }>("org_audit").find((e) => e.orgId === A.orgId),
     matrices: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("matrices").find(),
+    correos: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("correos_entrada").find(),
     word: { custom: word.custom, base64: word.data.toString("base64") },
     extras,
   };
@@ -385,6 +410,8 @@ const PUBLICAS_PERMITIDAS = [
   "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
   // contacto (RF-54)
   "POST contacto",
+  // #66 RF-69: aviso del proveedor de correo, con su secreto en la ruta
+  "POST entrada/correo/:secreto",
 ];
 
 const CON_SESION = [
@@ -398,6 +425,7 @@ const CON_SESION = [
   "POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp",
   "GET templates/:id/matrices", "POST templates/:id/matrices", "PATCH templates/:id/matrices/:matriz",
   "POST jobs/:id/closing/files", "POST jobs/:id/closing/process", "POST jobs/:id/closing/approve",
+  "GET jobs/:id/compare/:cotejo/reply", "POST jobs/:id/compare/:cotejo/reply", "GET inbox", "POST inbox/:id/associate", "DELETE inbox/:id",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
@@ -425,10 +453,22 @@ const stores: Array<{ nombre: string; crear: () => Promise<{ store: Store; cerra
 describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
   let m: Mundo;
   beforeAll(async () => {
+    vi.stubEnv("CORREO_ENTRADA_DOMINIO", "entrada.prueba");
+    vi.stubEnv("CORREO_ENTRADA_SECRETO", "s".repeat(40));
     m = await armarMundo(crear);
   }, 120_000);
   afterAll(async () => {
     await m?.limpiar();
+    vi.unstubAllEnvs();
+  });
+
+  it("C22 · el correo de A está sembrado y solo A lo lista", async () => {
+    expect(m.ctx.A.correoId).not.toBe("cin_sin_sembrar");
+    const deA = await llamar(m.h, "GET", "inbox", { cookie: m.cookieA });
+    expect(await deA.text()).toContain(m.ctx.A.correoId);
+    const deB = await llamar(m.h, "GET", "inbox", { cookie: m.cookieB });
+    expect(deB.status).toBe(200);
+    expect(await deB.text()).not.toContain(m.ctx.A.correoId);
   });
 
   it("C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera de la lista", async () => {
