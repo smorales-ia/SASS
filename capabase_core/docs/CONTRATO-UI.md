@@ -54,13 +54,16 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `GET account` | `api.account` | lector | `Cuenta` (estado, plan, uso, límites, franjas) |
 | `GET account/billing-profile` · `PUT` `{razonSocial,rut,giro,direccion,comuna,correoFacturacion}` | `billingProfile` · `saveBillingProfile` | admin | `PerfilFacturacion` (campo sin dato: `""`) |
 | `GET notifications/preferences` · `PUT` `{correo:{evento:boolean}}` | `notificationPreferences` · `saveNotificationPreferences(correo)` | lector | `{ items: PreferenciaAviso[] }` (`{ evento, correo, bloqueado }`; los bloqueados no se apagan) |
-| `GET stats` | `api.stats` | lector | `Stats` (total, generated, inProgress, pendingReview, thisMonth, errors) |
-| `GET jobs?q&status&template&from&to&page&pageSize` | `api.listJobs` | lector | `{ items: JobSummary[], total, page, pageSize }` |
-| `POST jobs` `{templateId,name?,selections?,params?}` | `api.createJob` | editor | `Job` |
+| `GET stats` | `api.stats` | lector | `Stats` (total, generated, inProgress, pendingReview, thisMonth, errors; sin las archivadas) |
+| `GET jobs?q&status&template&from&to&sel.<catálogo>&archived&page&pageSize` | `api.listJobs` (`selections`, `archived`) | lector | `{ items: JobSummary[], total, page, pageSize }`. `q` busca en el nombre, `code`, `id`, títulos de los mantenedores elegidos y `pack.searchFields`, sin mayúsculas, tildes, puntos, guiones ni espacios; `sel.<catálogo>=<itemId>` filtra por el ítem elegido (se combinan con «y»); sin `archived=1` quedan fuera las archivadas y con él, solo ellas. `JobSummary` trae `code`, `selectionTitles`, `listValues` (`pack.listFields`) y `archivedAt?` (RF-62) |
+| `POST jobs` `{templateId,name?,selections?,params?}` | `api.createJob` | editor | `Job` (si su carpeta de entrega ya existe, `folderSuffix` = su `code` y la carpeta es «{carpeta} ({code})», RF-62) |
 | `GET jobs/:id` · `PATCH` · `DELETE` | `getJob` · `updateJob` · `deleteJob` | lector · editor · editor | `Job` |
+| `PATCH jobs/:id` `{archived: true\|false}` | `updateJob(id, { archived })` | editor | `Job`: archiva (`archivedAt`, evento «archivada») o recupera (evento «recuperada»); igual al estado actual no cambia nada. Sigue contando en el cupo del mes (RF-62) |
 | `POST jobs/:id/files` (multipart `files`, ≤25 MB c/u) | `uploadFiles` · `uploadFileWithProgress` | editor | `{ job, rejected[] }` |
 | `GET jobs/:id/files/:fileId[?download=1]` · `DELETE` | `fileUrl` · `removeFile` | lector · editor | archivo · `Job` |
 | `GET jobs/:id/files/:fileId/text` | `fileText` | lector | `{ text, status }` (para el visor de revisión) |
+| `PATCH jobs/:id/files/:fileId {documentType}` | `setFileType` | editor | `Job` (el tipo queda elegido por la persona: la lectura y la IA no lo cambian) |
+| `POST jobs/:id/files/:fileId/confirm-identity {reason}` | `confirmFileIdentity` | editor | `Job` (RF-64: el insumo de otra persona queda confirmado con su motivo, hasta 500 caracteres, y deja de bloquear; motivo vacío 400) |
 | `GET jobs/:id/folder` · `POST jobs/:id/folder/import {paths}` | `folderListing` · `importFromFolder` | lector · editor | archivos de la carpeta de entrega · `Job` |
 | `POST jobs/:id/process` | `process` | editor | `Job` (estado `extrayendo`) |
 | `PATCH jobs/:id/fields {changes:{clave:{value?,confirmed?}}}` | `reviewFields` | editor | `Job` (recalcula avisos) |
@@ -72,6 +75,8 @@ Cualquier framework que hable HTTP sirve: la API usa `Request`/`Response` están
 | `GET jobs/:id/outputs/:outputId?format=docx\|pdf\|md\|html\|blocks[&download=1]` | `outputUrl` · `outputBlocks` | lector | archivo o `DocBlock[]` (`outputId` puede ser `latest`) |
 | `GET catalogs/:catalogId` · `POST` · `PATCH :itemId` · `DELETE :itemId` | `listCatalog` · `createCatalogItem` · `updateCatalogItem` · `deleteCatalogItem` | lector · editor | `CatalogItem[]` / `CatalogItem` |
 | `GET templates` · `GET/PUT/DELETE templates/:id/docx` | `listTemplates` · `templateDocxUrl` · `uploadTemplateDocx` · `resetTemplateDocx` | lector · admin para subir/restaurar | plantillas Word propias de la organización |
+| `GET templates/:id/matrices` · `POST templates/:id/matrices` (multipart `file` y el id del ítem de cada mantenedor de `matrixBy`) · `PATCH templates/:id/matrices/:matrizId {status:"vigente"\|"retirada"}` | `listMatrices` · `uploadMatrix` · `setMatrixStatus` | lector · admin para subir y cambiar el estado | `Matrix[]` / `Matrix` (RF-58: matrices Word de una plantilla con `matrixBy`; subir deja `borrador` y trae `missingTags` y `extraTags`; dejar una `vigente` retira la anterior de la misma combinación) |
+| `POST templates/:id/intake` (multipart `file`, un archivo) | `proposeFromFile` | editor | `IntakeProposal` `{ fileName, group, title, selections, unmatched? }` (RF-66: en una plantilla con `intake`, propone el nombre, el RUT que agrupa y el único ítem de cada mantenedor de `requires` que el documento nombra; solo con el lector local y sin escribir nada; `group` `null` con `unmatched` `unreadable`, `missing` o `ambiguous`; plantilla sin `intake` 400) |
 | `GET folder?path=` | `browseFolder` | lector | árbol de la carpeta de la organización |
 | `GET team` · `POST team {email,name?,role}` · `PATCH team/:id {role}` · `DELETE team/:id` · `POST team/:id/reset-link` | `team` · `invite` · `setRole` · `removeMember` · `sendResetLink` | lector · admin | `{ miembros, invitaciones }`; `invite` devuelve la invitación `{ id, email, rol, enviada, vence }` y envía el enlace por correo; `reset-link` envía al miembro un enlace para crear una contraseña nueva (`{ ok: true }`) |
 | `POST team/invitations/:id/resend` · `DELETE team/invitations/:id` | `resendInvitation` · `cancelInvitation` | admin | `{ ok: true }`; anular deja sin efecto el enlace |
@@ -97,7 +102,17 @@ borrador → documentos_cargados → extrayendo → pendiente_revision → gener
    activo (`isFieldActive(field, valores)`) mostrar `job.fields[clave]`:
    `value` · `origin` (ai, heuristic, catalog, user, default) · `confidence` · `sourceName` + `quote` (de dónde salió) ·
    `requiresConfirmation` / `confirmed` · `note` · `history`. Los `humanReview` siempre piden confirmación explícita.
+   Un dato leído (origen `ai` o `heuristic`, con valor) trae además (RF-65) `sourceFileId`, `page` (la página de la cita,
+   de la marca `[Página N]` del PDF; una imagen es la 1; sin página en Word, planillas o texto) y `level` (`alto`,
+   `medio` o `bajo`: cuántas de tres reglas cumple, cita literal en el texto, formato válido y acuerdo entre documentos).
+   Un `level` «bajo» deja el dato activo con `requiresConfirmation: true` aunque su `confidence` sea 0,7 o más. Se
+   calculan al leer; un registro anterior no los trae y abre igual. Conviene mostrar primero los de nivel bajo.
    Guardar con `reviewFields`; avisos en `job.issues` (`error` bloquea, `warning` informa).
+   Si el pack declara `crossCheck` (RF-64), `job.crossChecks[]` trae cada dato que los documentos no dicen igual
+   (`field`, `values[]` con `value`, `fileId`, `fileName` y `quote` por documento; `chosen` cuando alguien eligió):
+   guardar un valor de ese dato con `reviewFields` lo elige. Cada diferencia sin elegir es un aviso `error` con código
+   `cruce`; un archivo cuyo RUT (`files[].identityValue`) no es de la operación, un aviso `error` con código
+   `otra-persona` y su `fileId`: se quita (`removeFile`) o se confirma con motivo (`confirmFileIdentity`).
    `approve` responde 409 con el detalle si falta confirmar algo o hay errores.
 5. **Resultado:** `job.outputs` (la plantilla principal y sus acompañantes). Vista previa con `outputBlocks` (render de
    `DocBlock`: heading, paragraph con runs bold/italic, list, table, notice, pagebreak); descarga con `outputUrl`.

@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T22:45:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Vueltas, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§3, §4, §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Archivos (vuelta 3), Pendiente 1, corrida ad hoc", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes y descartes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "hallazgos de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "Llave y adjuntos", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Qué mira cada agente", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando una vuelta suma un campo nuevo a un patrón de búsqueda (aquí `label`), se vuelve a trazar su origen hasta el pack del servidor y su papel (sujeto o patrón) antes de aprobar.",
+      "firma": "api/origen-del-dato-en-regex",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 94, "extracto": "const longer = others.flatMap((o) => [o.label, ...(o.aliases ?? [])]).map(normalizeText).filter((oa) => own.some((a) => oa.length > a.length && aliasRegex(a).test(oa)));" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1159, "extracto": "const otherRutFields = templateFields(this.pack, t).filter((f) => f.type === \"rut\" && f.key !== t.intake.groupField);" },
+        { "ruta": "capabase_core/src/types.ts", "linea": 27, "extracto": "label: string;" },
+        { "comando": "rg -n 'new RegExp' capabase_core/src/ingreso/propuesta.ts", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'new RegExp' capabase_core/src/ingreso/propuesta.ts no imprime nada; todo patrón pasa por aliasRegex con alias del pack.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "En una vuelta 3 de un bloque con un solo archivo cambiado, la revisión se acota al diff desde la aprobación anterior más tres comprobaciones fijas: gate sha = HEAD de código, git status limpio y rutas prohibidas en el bloque entero.",
+      "sintoma": "`git diff 874feba HEAD --stat ':(exclude).fabrica'` dio 1 archivo, 6 líneas; el bloque completo son 18 archivos y 1587 líneas ya revisados en las vueltas 1 y 2.",
+      "causa_raiz": "Releer los 18 archivos repite la vuelta 2 sin evidencia nueva; lo que sí cambia entre vueltas (rastro de un test temporal, un commit tras el gate, un archivo prohibido) se mide con tres comandos.",
+      "solucion": "Base del diff = commit «aprobacion de la vuelta K-1»; además `git diff <sha gate> HEAD --stat ':(exclude).fabrica'` vacío, `git status --porcelain` fuera de `.fabrica/` vacío y `git diff <inicio bloque> HEAD --name-only` sin `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`.",
+      "prevencion": "Que la referencia §Vueltas nombre la base del diff de una vuelta y las tres comprobaciones fijas de seguridad para los revisores.",
+      "firma": "metodo/vuelta-corta-tres-comprobaciones",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 874feba HEAD --stat -- . ':(exclude).fabrica' | tail -1", "extracto": "1 file changed, 6 insertions(+), 6 deletions(-)" },
+        { "comando": "git diff b988326 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío: el gate corrió sobre el código revisado)" },
+        { "comando": "git status --porcelain | grep -v '^.. .fabrica/'", "extracto": "(vacío)" },
+        { "comando": "git diff db3616a HEAD --name-only | grep -iE '^\\.env|\\.data/|idea_base/|^\\.claude/|^\\.github/|hooks/'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El `diff_revisado` de un `05-rev-seguridad.json` de vuelta K cita el sha de la aprobación K-1 y el sha del gate.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los RUT de una corrida ad hoc anotada en 03-construccion.md se contrastan con la spec y con la muestra generada por script; los nombres de rol («Vendedor», «Fiador») no son datos de personas.",
+      "firma": "secretos/corrida-ad-hoc-datos-ficticios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "linea": 23, "extracto": "\"RUT Vendedor: 76.543.210-3\" → {\"group\":null,\"unmatched\":\"missing\"}" },
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 150, "extracto": "«Emisor Uno» (`rut` 76.543.210-3) y «Emisor Dos» (`rut` 96.555.555-2)" },
+        { "comando": "grep -n '15678234' capausuario_nicho_juridico/scripts/generar-muestras.mjs", "extracto": "26: comprador: { nombre: \"CAMILA ANDREA ROJAS MUÑOZ\", rut: rut(15678234), …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Cada RUT que aparece en un informe de `.fabrica/tareas/<id>/` existe en `01-spec*.md` o en `scripts/generar-muestras.mjs`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T14:00:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una corrección de la vuelta 2 cambió una conducta del núcleo sin prueba commiteada: las pruebas son del candado y un archivo nuevo quedaba fuera de la tabla de archivos",
+      "firma": "factory/correccion-sin-prueba-en-vuelta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 958 },
+        { "ruta": ".fabrica/tareas/65/03-construccion.md" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

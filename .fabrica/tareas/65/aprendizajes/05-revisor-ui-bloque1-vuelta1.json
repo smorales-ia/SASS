@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T13:35:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "TabsList: 'h-auto' no anula el h-8 con prefijo de variante; con flex-wrap las pestañas se salen de la barra a 375 px",
+      "firma": "ui/tabs-wrap-altura-fija",
+      "alcance": "plataforma:shadcn",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 60 },
+        { "comando": "grep -bo sobre .next/static/css: .h-auto y group-data-horizontal/tabs:h-8", "extracto": ".h-auto en el byte 13930; la regla h-8 de la variante en el byte 62015, misma especificidad" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de 'TabsList className' con 'h-auto' o 'flex-wrap' sin 'group-data-horizontal/tabs:h-auto'",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al sumar mantenedores que ninguna operación pide, el texto vacío genérico promete algo falso",
+      "firma": "ui/texto-generico-falso-en-caso-nuevo",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 118 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

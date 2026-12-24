@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T18:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§3, §4, §5 C5–C12, §6 Riesgo de seguridad y S5–S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "§Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "Llave y adjuntos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/5/05-rev-seguridad.json", "seccion": "formato y lo ya verificado del PR", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué rutas del handler pueden escribir en el almacenamiento desde un GET (sesión de lector)?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "capabase_core/docs/CONTRATO-UI.md"],
+        "respuesta_hallada_en": "capabase_core/src/engine/capabase.ts:1421 (`folderListing` hace `ensureDir`) y capabase_core/src/api/rutas.ts:121"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una carpeta «creada al primer uso» convierte un GET de lector (`GET jobs/:id/folder`) en una escritura normal al almacenamiento.",
+      "sintoma": "El desvío del constructor (la carpeta con sufijo no se crea en `createJob` para no romper `test/s3-storage.test.ts:456`) deja que `folderListing`, ruta sin `requireRole`, sea quien la cree con `ensureDir`.",
+      "causa_raiz": "`folderListing` ya hacía `ensureDir` desde antes como red de seguridad; al dejar de crear la carpeta en la creación, esa red pasa a ser el camino principal.",
+      "solucion": "Baja, no frena: crear la carpeta solo con `canEdit`, o devolver `created: false` sin crearla, o adaptar la prueba de S3 para que `createJob` la cree también con sufijo.",
+      "prevencion": "Cuando una spec o un desvío diga «se crea al primer uso», el revisor busca qué ruta es ese primer uso y con qué rol; si es un GET, lo anota.",
+      "firma": "api/get-que-escribe-almacenamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-62"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1421, "extracto": "const created = await this.storage.ensureDir(folder);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1184, "extracto": "const folder = job.folderSuffix ? null : await this.deliveryFolder(job);" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 121, "extracto": "emp(\"GET\", \"jobs/:id/folder\")," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'ensureDir|storage\\.put' capabase_core/src/engine/capabase.ts y cruzar cada método con su ruta GET en rutas.ts: ninguno sin `requireRole` debería escribir.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 guió la revisión de `PATCH jobs/:id {archived}`: rol y cuenta activa antes de `getJob`, 404 a lo ajeno, y `folderSuffix` nunca leído del cuerpo.",
+      "firma": "api/rol-antes-de-escribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-62"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1222, "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); const j = await this.getJob(s, id);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1229, "extracto": "const archive = typeof patch.archived === \"boolean\" && patch.archived !== !!j.archivedAt ? patch.archived : undefined;" },
+        { "ruta": "capabase_core/test/encontrar-operacion.test.ts", "linea": 287, "extracto": "C7 · lector, empresa ajena y cuenta suspendida no archivan (403, 404, 402; audit y archivedAt intactos)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/encontrar-operacion.test.ts -t 'C7'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el diff del bloque es `git diff <commit «cierra el bloque k-1»> HEAD`; `origin/dev...HEAD` trae los bloques anteriores y solo sirve para archivos sensibles del PR entero.",
+      "sintoma": "`git diff origin/dev...HEAD --stat` del PR da 63 archivos y 6899 líneas; el bloque 6 son 13 archivos y 978 líneas.",
+      "solucion": "Acotar con el commit de cierre del bloque anterior (aquí 73962af) y usar el diff completo solo para `--name-only` de `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, hooks y `*.check.mjs`.",
+      "prevencion": "Que la referencia §Tanda diga cómo acota su diff cada revisor en las etapas 2–6 de un bloque.",
+      "firma": "metodo/diff-por-bloque-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 73962af HEAD --stat -- ':(exclude).fabrica'", "extracto": "13 files changed, 978 insertions(+), 56 deletions(-)" },
+        { "comando": "git diff origin/dev...HEAD --stat -- ':(exclude).fabrica' | tail -1", "extracto": "63 files changed, 6899 insertions(+), 224 deletions(-)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

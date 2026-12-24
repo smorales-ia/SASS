@@ -536,6 +536,30 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "PUT templates/:id/docx": subirPlantilla,
     "POST templates/:id/docx": subirPlantilla,
     "DELETE templates/:id/docx": async ({ s, p }) => json(await app.resetTemplateDocx(s, p.id)),
+    // Matrices (RF-58): la cuenta activa y el rol admin antes de leer el archivo (RO-110 · RO-118)
+    "GET templates/:id/matrices": async ({ s, p }) => json(await app.listMatrices(s, p.id)),
+    "POST templates/:id/matrices": async ({ req, s, p }) => {
+      await app.exigirAdminDeMatrices(s);
+      const form = await formularioConTope(req, app.maxFileBytes);
+      const f = form.get("file");
+      if (!f || typeof f === "string") throw new HttpError(400, "Adjunta el archivo Word");
+      const selecciones: Record<string, string> = {};
+      for (const [k, v] of form.entries()) if (k !== "file" && typeof v === "string") selecciones[k] = v;
+      return json(await app.uploadMatrix(s, p.id, Buffer.from(await f.arrayBuffer()), selecciones), 201);
+    },
+    "PATCH templates/:id/matrices/:matriz": async ({ req, s, p }) => {
+      await app.exigirAdminDeMatrices(s);
+      return json(await app.setMatrixStatus(s, p.id, p.matriz, (await body<{ status?: unknown }>(req)).status));
+    },
+    // Proponer un trabajo desde un documento (RF-66): cuenta activa, rol editor y plantilla con `intake` antes de leer el
+    // archivo (RO-110 · RO-118); un archivo por petición, sin escribir nada
+    "POST templates/:id/intake": async ({ req, s, p }) => {
+      await app.intakeTemplate(s, p.id);
+      const form = await formularioConTope(req, app.maxFileBytes);
+      const f = form.get("file");
+      if (!f || typeof f === "string") throw new HttpError(400, "No llegó ningún archivo");
+      return json(await app.proposeFromFile(s, p.id, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }));
+    },
     "GET folder": async ({ url, s }) => json(await app.browseFolder(s, url.searchParams.get("path") ?? "")),
     "GET catalogs/:catalogo": async ({ s, p }) => json(await app.listCatalog(s, p.catalogo)),
     "POST catalogs/:catalogo": async ({ req, s, p }) => json(await app.createCatalogItem(s, p.catalogo, await body(req)), 201),
@@ -544,6 +568,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "DELETE catalogs/:catalogo/:id": async ({ s, p }) => (await app.deleteCatalogItem(s, p.catalogo, p.id), json({ ok: true })),
     "GET jobs": async ({ url, s }) => {
       const q = url.searchParams;
+      // RF-62: `sel.<catálogo>=<itemId>` filtra por el ítem elegido de cada mantenedor; `archived=1`, solo lo archivado
+      const selections: Record<string, string> = {};
+      for (const [k, v] of q) if (k.startsWith("sel.") && k.length > 4 && v) selections[k.slice(4)] = v;
       return json(
         await app.listJobs(s, {
           search: q.get("q") ?? undefined,
@@ -551,6 +578,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
           templateId: q.get("template") ?? undefined,
           from: q.get("from") ?? undefined,
           to: q.get("to") ?? undefined,
+          selections,
+          archived: q.get("archived") === "1" || q.get("archived") === "true",
           page: Number(q.get("page") ?? 1),
           pageSize: Number(q.get("pageSize") ?? 20),
         }),
@@ -581,6 +610,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return conArchivo(new Uint8Array(data), { mime: tipo.mime, fileName: file.name, inline }, { "Cache-Control": "private, no-store" });
     },
     "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
+    "PATCH jobs/:id/files/:archivo": async ({ req, s, p }) => json(await app.setFileType(s, p.id, p.archivo, (await body<{ documentType?: unknown }>(req)).documentType)),
+    // RF-64: confirmar con motivo que un insumo de otra persona corresponde
+    "POST jobs/:id/files/:archivo/confirm-identity": async ({ req, s, p }) => json(await app.confirmFileIdentity(s, p.id, p.archivo, (await body<{ reason?: unknown }>(req)).reason)),
     "GET jobs/:id/folder": async ({ s, p }) => json(await app.folderListing(s, p.id)),
     "POST jobs/:id/folder/import": async ({ req, s, p }) => json(await app.importFromFolder(s, p.id, (await body<{ paths: string[] }>(req)).paths ?? [])),
     "POST jobs/:id/process": async ({ s, p }) => json(await app.process(s, p.id)),

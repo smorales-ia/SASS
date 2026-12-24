@@ -1,0 +1,31 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "1/9",
+  "vuelta": 3,
+  "sha_revisado": "8a92406",
+  "resumen": "Vuelta 3 revisada entera: diff acumulado origin/dev...HEAD (28 archivos fuera de .fabrica, 2376 líneas agregadas) y el delta 191a532..HEAD, que es solo `capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx` (2 líneas: `items-start`→`items-center` en la fila de `RefsField` y clases `flex-1 min-h-11 sm:min-h-0` en el `Label` de la casilla; page.tsx:349 y :356). Ese cambio no toca lógica, datos, imports ni permisos: el componente sigue siendo `use client`, importa solo `@capabase/core` (utilidades puras `formatNumber/formatRut/isValidRut`, import que ya existía en dev) y `@capabase/core/client`; ninguna variable de servidor ni fetch directo a base, almacenamiento u orquestador. El sha del gate (8a92406) es el último commit de código: `git diff 8a92406..HEAD --stat` solo trae `.fabrica/`. Re-verificado en disco lo del acumulado (FA-111): sin `.env*`, `idea_base/`, `.data/`, `.claude/`, `.github/` ni hooks en el diff; sin `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `child_process` ni `process.env` en líneas agregadas; secretos solo de prueba (`secret: \"s\"`/`\"x\"`, claves `secreta123`/`clave-segura` con MemoryStore y carpeta temporal); RUT 11.111.111-1, 12.345.678-5, 96.555.555-2, 76.111.111-6 y correos @ejemplo.cl/@example.com/a@b.cl, todos valores de prueba obvios; sin teléfonos; direcciones «Calle Uno 10», «Pasaje Prueba 123». Capa de servidor: las tres rutas nuevas con fila `emp(...)` en RUTAS (rutas.ts:101-103); en POST y PATCH `exigirAdminDeMatrices(s)` antes de `formularioConTope` y del cuerpo (handler.ts:542-543, 551); estado validado antes de buscar (matrices.ts:227) y lo ajeno 404 por `paraEmpresa` (matrices.ts:156, 229); `publica()` quita `path` (matrices.ts:44); la marca `sample` solo la pone `bienvenida/muestra.ts:35` y `createJob` la toma de `opciones`, no del cuerpo (capabase.ts:1092, 1120); `deleteOrg` borra la colección (capabase.ts:2062). `.gitleaksignore` sigue con la misma excepción fijada por commit, archivo, regla y línea; la huella vuelve a dar una clave de campo (`showIf: { key: \"comprador2.tiene\" }`), no un secreto. Sin adjuntos en la tarea (contexto.md).",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": ".gitleaksignore",
+      "linea": 8,
+      "detalle": "La rama agrega una excepción al escáner de secretos (commit 871792e, fase specs): huella 74aded01…:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126. Verificada otra vez en esta vuelta con `git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p`: la línea cita `showIf: { key: \"comprador2.tiene\", equals: \"true\" }`, una clave de campo, no un secreto. Fijada por commit, archivo, regla y línea: no debilita el gate `secretos` para ninguna otra línea. Mismo hallazgo que las vueltas 1 y 2; el aprobador ya lo descartó como no imputable al constructor.",
+      "sugerencia": "Nada que cambiar en el bloque. Queda para el revisor de riesgo y el PR: el diff toca la lista de excepciones de gitleaks."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plantillas/matrices.ts",
+      "linea": 75,
+      "detalle": "El 400 «La plantilla tiene etiquetas mal escritas: …» agrega la `explanation` de docxtemplater (texto técnico en inglés) y llega tal cual a la pantalla por el SDK, en el panel de matrices y en la plantilla propia (`setTemplateDocx` usa la misma función, capabase.ts:1922). No expone secretos ni rutas; la spec C3 solo exige el prefijo. Pre-existente en dev (reglas-proyecto §Mensajes). Sin cambios en esta vuelta.",
+      "sugerencia": "En una tarea aparte, quitar la `explanation` o traducirla a un texto humano en `etiquetasDeWord`, único sitio ahora."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 954,
+      "detalle": "`cleanCatalogData` acepta listas `refs` (línea 954) y `rows` (línea 965) sin tope de elementos y guarda `rows` entero (por spec RF-61 §3); cada id nuevo de `refs` hace un `get` al almacén. La ruta `POST/PATCH catalogs/:catalogo` lee el cuerpo con `body()` (`req.json()` sin tope: resto conocido de RO-110, issue `api/json-publico-sin-tope`). Solo con sesión, rol editor y por empresa: riesgo bajo. Sin cambios desde la vuelta 1.",
+      "sugerencia": "Opcional: un tope de filas y de referencias por campo (p. ej. 500) en `rowsFrom`/`refsFrom` con un 400 humano, o cerrar el tope del JSON con sesión cuando se atienda `api/json-publico-sin-tope`."
+    }
+  ]
+}

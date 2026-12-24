@@ -97,6 +97,12 @@ export const RUTAS: Ruta[] = [
   emp("PUT", "templates/:id/docx"),
   emp("POST", "templates/:id/docx"),
   emp("DELETE", "templates/:id/docx"),
+  // matrices por ítem de mantenedor (RF-58): todo rol lista; subir y cambiar el estado, solo admin
+  emp("GET", "templates/:id/matrices"),
+  emp("POST", "templates/:id/matrices"),
+  emp("PATCH", "templates/:id/matrices/:matriz"),
+  // proponer un trabajo desde un documento (RF-66): editor con la cuenta activa; lee con el lector local y no escribe nada
+  emp("POST", "templates/:id/intake"),
   emp("GET", "folder"),
   emp("GET", "catalogs/:catalogo"),
   emp("POST", "catalogs/:catalogo"),
@@ -112,6 +118,8 @@ export const RUTAS: Ruta[] = [
   emp("GET", "jobs/:id/files/:archivo"),
   emp("GET", "jobs/:id/files/:archivo/text"),
   emp("DELETE", "jobs/:id/files/:archivo"),
+  emp("PATCH", "jobs/:id/files/:archivo"),
+  emp("POST", "jobs/:id/files/:archivo/confirm-identity"),
   emp("GET", "jobs/:id/folder"),
   emp("POST", "jobs/:id/folder/import"),
   emp("POST", "jobs/:id/process"),

@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T13:56:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Severidad · Tanda", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al unir dos cargas en una vista, una recarga fallida tras guardar desmonta el formulario y se pierde el aviso del resultado",
+      "firma": "ui/recarga-fallida-desmonta-formulario",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/matrices.tsx", "linea": 61 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

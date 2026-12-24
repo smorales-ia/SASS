@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:58:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-59 §3 SÍ/NO, C1, §6 · RF-60 §3 NO, §4, C4, C11, §6 R3", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Notas fuera de alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Media de rev-ux descartada: campos del segundo comprador activos con el interruptor apagado; la spec fija el showIf de una sola condición y deja el núcleo fuera",
+      "sintoma": "rev-ux marca media en pack.ts:74 (régimen del segundo comprador sigue obligatorio con «¿Hay segundo comprador?» en «No»); rev-codigo lo da como baja por la misma causa",
+      "causa_raiz": "isFieldActive (capabase_core/src/engine/values.ts) evalúa una sola condición showIf; RF-59 · C1 exige el gemelo con showIf sobre comprador2.estadoCivil y RF-60 §3 NO prohíbe encadenar en el núcleo",
+      "solucion": "Descarte con razón en 06-aprobacion.json; queda para los pendientes del PR o INT-1 (cambio del núcleo, riesgo alto)",
+      "prevencion": "Cuando una spec acepta una limitación del núcleo (R3) para un campo, que el mismo supuesto nombre todos los campos que la heredan (aquí comprador2.regimen además de fiador.regimen) para que el revisor no la lea como desvío",
+      "firma": "spec/showif-sin-cadena-heredado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 382, "extracto": "No se cambia `isFieldActive` del núcleo para encadenar condiciones (§6, riesgo R3)." },
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 154, "extracto": "si lo tiene sobre `comprador.Y`, el gemelo lo tiene sobre `comprador2.Y` con el mismo `equals`" },
+        { "ruta": ".fabrica/tareas/65/05-rev-ux.json", "extracto": "media · pack.ts:74 · Con el interruptor en «No», la aprobación se frena con «Falta régimen matrimonial del segundo comprador»" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba en capabase_core/test/ con un campo cuyo showIf depende de otro campo inactivo: no aparece en pendingApproval",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

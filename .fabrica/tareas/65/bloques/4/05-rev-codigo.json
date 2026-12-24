@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cross-check.ts",
+      "linea": 76,
+      "detalle": "El umbral 0.5 de «lectura fuerte» queda escrito como literal aquí y en ai/heuristic.ts:96 (FA-05). Si cambia la penalización o el umbral del lector local, el cruce no se entera.",
+      "sugerencia": "Deuda para INT-1 (heuristic.ts no está en §4): exportar la constante desde ai/heuristic.ts, p. ej. `STRONG_CONFIDENCE = 0.5`, y usarla en los dos sitios."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/cruces.test.ts",
+      "linea": 1,
+      "detalle": "El descarte de lecturas débiles de la vuelta 2 (cross-check.ts:76) no tiene prueba: la suite seguiría en verde sin el filtro. El archivo está bajo candado y el caso ya está anotado en 03-construccion.md para el probador de INT-1.",
+      "sugerencia": "En INT-1, el probador agrega el caso descrito en 03-construccion.md §Pendientes 2: «Monto Subsidio Base: 500» frente a «Total Subsidio: 700» no da entrada `subsidio.total`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/cruces.ts",
+      "linea": 44,
+      "detalle": "Sigue abierto de la vuelta 1 (entonces media, descartado con razón en 06-aprobacion.json por quedar fuera de §4): claveDeValor repite la igualdad de sameValue del núcleo (engine/cross-check.ts:14).",
+      "sugerencia": "Deuda para INT-1: mover sameValue a engine/values.ts, exportarlo en src/index.ts y borrar claveDeValor."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cross-check.ts",
+      "linea": 26,
+      "detalle": "Sigue abierto: un `enum` que normalizeValue no reconoce se compara exacto («SOLTERA» frente a «Soltera» da diferencia).",
+      "sugerencia": "Agregar `case \"enum\":` junto a `text` y `longtext`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1452,
+      "detalle": "Sigue abierto: crossDocs usa readCached, que se traga el error del almacén; una falla pasajera saca el archivo del cruce y puede quitar un aviso bloqueante hasta el siguiente recálculo.",
+      "sugerencia": "Si `cached` es null y `f.readStatus` es `leido` o `no_se_lee`, lanzar el error en vez de omitir el archivo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1279,
+      "detalle": "Sigue abierto: confirmFileIdentity acepta un archivo sin aviso `otra-persona` y deja la confirmación guardada.",
+      "sugerencia": "Sin aviso `otra-persona` para ese `fileId`, devolver el trabajo sin escribir (después de validar el motivo, para no cambiar C9)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cross-check.ts",
+      "linea": 197,
+      "detalle": "Sigue abierto: el conjunto de «RUT de la operación» se arma dos veces (líneas 125 y 197).",
+      "sugerencia": "Extraer `rutsDeLaOperacion(fields, values)`."
+    }
+  ]
+}

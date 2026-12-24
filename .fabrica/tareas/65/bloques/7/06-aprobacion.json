@@ -1,0 +1,28 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "bloque": "7/9",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/ingreso/propuesta.ts:38 y capabase_core/src/engine/capabase.ts:1158 — los comentarios de `otherRutFields` dicen solo «sus rótulos», sin «o su etiqueta» (baja)",
+      "razon": "Baja, queda como deuda: comentario, no cambia el comportamiento; la cabecera del módulo y `otherLabel` (:87-90) ya lo dicen bien."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/ingreso/propuesta.ts:94 — `otherLabel` (también «RUT del <rol>:») y `reemplazarPropuesta` (lib/lote.ts:165) sin prueba de regresión commiteada (baja)",
+      "razon": "Baja, ya descartada en la vuelta 2: el constructor no escribe tests (candado de la etapa 2). Va a la spec de INT-1 con las 15 entradas de la corrida ad hoc de 03-construccion.md como base."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capausuario_nicho_juridico/lib/lote.ts:199 — `errorMessage` deja pasar el texto de un Error que no es ApiError; capabase_core/test/aislamiento/casos-ingreso.ts:28 — el pack de la matriz no declara intake (bajas)",
+      "razon": "Bajas, iguales a las vueltas 1 y 2: el patrón de errorMessage ya existía en dev en el nicho (fuera del alcance SÍ) y el aislamiento real lo prueba C8 en ingreso.test.ts. Deuda para «Pendientes» del PR e INT-1."
+    },
+    {
+      "origen": "rev-ui · rev-ux",
+      "hallazgo": "lote/page.tsx y nueva/page.tsx — botones de la barra inferior a 32 px, «truncate» y break-words a 375 px, «Crear 0 operaciones», zona cerrada sin texto propio, toast sin tope de alto ni RUT por entrada, «1 de 1 archivos», aria-invalid en el selector, aviso de la ODE elegida, motivo de rechazo de la subida (bajas)",
+      "razon": "Todas baja y sin cambios de interfaz en la vuelta 3; quedan como deuda para INT-1 o «Pendientes» del PR. Los textos nuevos que proponen no los fija la Spec."
+    }
+  ]
+}

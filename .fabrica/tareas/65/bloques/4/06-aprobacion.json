@@ -1,0 +1,41 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "bloque": "4/9",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capausuario_nicho_juridico/lib/cruces.ts:44 — claveDeValor reescribe sameValue del núcleo (engine/cross-check.ts:14)",
+      "razon": "Se mantiene el descarte de la vuelta 1 (hoy rev-codigo lo deja en baja): sameValue vive en cross-check.ts, que no es apto para navegador, y exponerlo exige tocar engine/values.ts y src/index.ts, fuera de §4 (CE1). Deuda para INT-1."
+    },
+    {
+      "origen": "rev-ui",
+      "hallazgo": "capausuario_nicho_juridico/components/review/field-row.tsx:198 — el mensaje bajo el dato no corta palabras largas",
+      "razon": "Se mantiene el descarte de la vuelta 1: field-row.tsx no está en §4 y §3 NO excluye su refactor (CE1). Deuda para INT-1."
+    }
+  ],
+  "deuda_baja": [
+    "[probador-rojo · INT-1] capabase_core/test/cruces.test.ts — el filtro de lecturas débiles de la vuelta 2 (cross-check.ts:76, `confidence >= 0.5`) no tiene prueba: quitarlo no pone nada en rojo. Caso descrito en 03-construccion.md §Pendientes 2: «Monto Subsidio Base: 500» frente a «Total Subsidio: 700» no da entrada `subsidio.total`.",
+    "[rev-codigo] capabase_core/src/engine/cross-check.ts:76 — el umbral 0.5 está escrito aquí y en ai/heuristic.ts:96; exportar `STRONG_CONFIDENCE` desde heuristic.ts en INT-1.",
+    "[rev-codigo] capabase_core/src/engine/cross-check.ts:26 — un `enum` que normalizeValue no reconoce se compara exacto; agregar `case \"enum\"`.",
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1452 — crossDocs con readCached omite un archivo si el almacén falla al leer su texto.",
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:1279 — confirmFileIdentity acepta un archivo sin aviso `otra-persona`.",
+    "[rev-codigo] capabase_core/src/engine/cross-check.ts:197 — el conjunto de «RUT de la operación» se arma dos veces; extraer rutsDeLaOperacion.",
+    "[rev-seguridad] capabase_core/test/solo-lectura.test.ts:219 — el comentario dice 27 rutas y la aserción exige 28; bajo candado, para el probador de INT-1.",
+    "[rev-seguridad] capabase_core/src/api/handler.ts:601 — body() sin tope en la ruta nueva, igual que las demás rutas con sesión (resto conocido de RO-110).",
+    "[rev-ux] capausuario_nicho_juridico/components/review/cross-checks.tsx:101 — el aria-label fijo tapa «Guardando…» y no nombra el dato; el foco se pierde tras resolver.",
+    "[rev-ux] capausuario_nicho_juridico/components/review/cross-checks.tsx:52 — con canEdit falso las ayudas siguen pidiendo elegir o confirmar.",
+    "[rev-ux] capausuario_nicho_juridico/components/review/cross-checks.tsx:159 — la X del diálogo se ve habilitada durante el envío; `showCloseButton={!enVuelo}`."
+  ],
+  "verificado": [
+    "04-gate.json ok: true en sha f82cc7e, el último commit de código: `git diff --stat f82cc7e..HEAD -- . ':(exclude).fabrica'` vacío. 7 pasos en verde (capabase_core 1048, jurídico 79).",
+    "La vuelta 2 (`git diff d8b9291..HEAD ':(exclude).fabrica'`) toca solo cross-check.ts, revision/page.tsx y cross-checks.tsx, los tres en §4.",
+    "Pendiente 1 (cola): `encolar` en page.tsx encadena en queue.current, hace setJob y devuelve la promesa; `save` la usa con su toast; api.reviewFields y api.confirmFileIdentity en cross-checks.tsx van dentro de `await encolar(() => …)`; error con errorMessage y «Guardando…»/«Confirmando…» intactos (Regla D).",
+    "Pendiente 2 (lecturas débiles): `!!r.value && r.confidence >= 0.5` en readOne; suites de cruces en verde en el gate.",
+    "Pendientes 3-5 (rev-ui): 5 botones con `h-11 sm:h-7`/`h-11 sm:h-8`; fila del insumo `flex-col … sm:flex-row`; `max-h-[90svh] overflow-y-auto`, `min-w-0 space-y-4`, `wrap-anywhere` en DialogDescription y en el aviso de page.tsx.",
+    "Pendiente 6 (rev-ux): `<DialogTrigger asChild>` y sin `onClick={() => setAbierto(true)}`.",
+    "C1–C27: el mapeo de la vuelta 1 sigue (los tests y archivos de los Cn no cambiaron en la vuelta 2) y la suite está en verde.",
+    "Los cuatro revisores corrieron en esta vuelta (capturas 05-revisor-*-bloque4-vuelta2.json); los cuatro `aprobado`, solo hallazgos baja."
+  ]
+}

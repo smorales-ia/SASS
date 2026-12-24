@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T23:52:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una prueba de integración compara la bitácora entera del trabajo; una acción nueva la rompería",
+      "firma": "tests/lista-cerrada-fragil",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts", "linea": 378 }
+      ],
+      "destino_sugerido": "ninguno",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

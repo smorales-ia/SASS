@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "a35944b5b9cc584ef42156a4978682cf6d1fa263",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: 4 de 5 proyectos sin errores de tipos (capabase_core, capa_estructura_sass, capausuario_nicho_generico, capausuario_nicho_juridico)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos conocidos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts (no-unused-vars 292:25 y 293:25), deuda conocida" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 1057/1057 capabase_core (88 archivos), 289/289 capa_estructura_sass (53), 14/14 generico (6), 84/84 juridico (23)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pasan, 0 fallan, 27 omitidos de 1049 (duración 390 s)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 42 avisos de tamaño y excepción en el resumen (126 archivos del brain revisados)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build sin errores en capausuario_nicho_juridico y genérico; rutas /operaciones/[id]/revision y /mantenedores compiladas" }
+  ],
+  "fecha": "2026-12-23T17:30:00Z"
+}

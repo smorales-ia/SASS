@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T14:20:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas (captura nueva aunque el informe no cambie) · §Escala de severidad · el diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base/, muestras/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-58 §4 y §6 (riesgo de seguridad); RF-61 §4 (mantenedores/page.tsx está en «Archivos a tocar»)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "tabla de la vuelta 3: un solo archivo, 2 líneas de clases", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha 8a92406 · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendiente único de la vuelta 2 ([rev-ui] 44 px) y descarte de .gitleaksignore", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "informe de la vuelta 2 (qué volver a comprobar en disco, FA-111)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "cabecera (sin llave) y Respuestas", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "seccion": "entero (único archivo del delta de la vuelta)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "casos de las tres rutas de matrices (grep, re-verificación)", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "diff (tres filas emp)", "util": "si" },
+      { "ruta": "capabase_core/src/plantillas/matrices.ts", "seccion": "paraEmpresa, publica, estado antes de buscar (grep, re-verificación)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En una vuelta cuyo delta es solo estilo (clases CSS), el revisor igual re-verifica en disco los puntos del informe anterior con grep y el stat del sha del gate; el veredicto no se hereda.",
+      "sintoma": "La vuelta 3 del bloque 1 tocó 2 líneas de clases Tailwind en mantenedores/page.tsx; la tentación es copiar el informe de la vuelta 2.",
+      "causa_raiz": "FA-111: el informe de otro agente (o el propio anterior) orienta, pero se contrasta con el disco antes de actuar; además el stat del sha del gate confirma que no entró código fuera del delta declarado.",
+      "solucion": "Se leyó entero el archivo del delta, se comprobó que el import de `@capabase/core` (raíz, utilidades puras) ya existía en dev, y se re-corrieron los grep de secretos, rutas sensibles, APIs peligrosas, RUT, correos, teléfonos y fetch directo sobre el acumulado.",
+      "prevencion": "Con un delta pequeño: `git diff <sha vuelta anterior>..HEAD --stat ':(exclude).fabrica'` para fijar el alcance real, y `git diff <sha gate>..HEAD --stat` para confirmar que el gate probó el último código; luego los grep del acumulado, no solo del delta.",
+      "firma": "metodo/revision-de-vuelta-solo-estilo",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 191a532..HEAD --stat ':(exclude).fabrica'", "extracto": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx | 4 ++-- · 1 file changed, 2 insertions(+), 2 deletions(-)" },
+        { "comando": "git diff 8a924065c36a2cfebebdca66055bf11adb34effb..HEAD --stat", "extracto": "solo .fabrica/tareas/65/* (04-gate.json, estado.json, tanda.md, captura del gate)" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 356, "extracto": "<Label htmlFor={cid} className=\"flex-1 min-h-11 sm:min-h-0 font-normal break-words\">" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff <sha anterior>..HEAD --stat ':(exclude).fabrica' y git diff <sha gate>..HEAD --stat ':(exclude).fabrica' (vacío)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 y RO-110 siguen cumplidas en la vuelta 3 (sin cambios en el núcleo): rol admin antes del cuerpo en POST/PATCH matrices, tres filas en RUTAS, estado validado antes de buscar, lo ajeno 404 por paraEmpresa.",
+      "firma": "api/rol-antes-del-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110", "RF-58"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 542, "extracto": "await app.exigirAdminDeMatrices(s); const form = await formularioConTope(req, app.maxFileBytes);" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 101, "extracto": "emp(\"GET\", \"templates/:id/matrices\"), emp(\"POST\", \"templates/:id/matrices\"), emp(\"PATCH\", \"templates/:id/matrices/:matriz\")" },
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 229, "extracto": "if (!actual || actual.templateId !== t.id) throw new HttpError(404, NO_EXISTE);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test -- aislamiento solo-lectura matrices",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un componente de cliente puede importar la raíz de `@capabase/core` solo si lo que trae es puro (formatRut, isValidRut, tipos); se comprueba qué exporta la raíz y que el import ya existía, no se da por malo por el nombre del paquete.",
+      "firma": "ui/import-de-nucleo-en-cliente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 4, "extracto": "import { formatNumber, formatRut, isValidRut } from \"@capabase/core\";" },
+        { "comando": "git show origin/dev:\"capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx\" | grep -n 'from \"@capabase/core\"'", "extracto": "4:import { formatNumber, formatRut, isValidRut } from \"@capabase/core\"; (ya en dev)" },
+        { "ruta": "capabase_core/src/client.ts", "linea": 61, "extracto": "export { listFrom } from \"./engine/values\"; (puro, usado por lib/catalog-fields.ts)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'from \"@capabase/core\"' en los .tsx del diff y contrastar con exports de capabase_core/package.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "La excepción de gitleaks que trae la rama desde la fase specs se vuelve a verificar con git show de la huella en cada vuelta; sigue siendo una clave de campo, no un secreto.",
+      "firma": "secretos/excepcion-gitleaks-en-diff-de-tanda",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 8, "extracto": "74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126" },
+        { "comando": "git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p", "extracto": "… el gemelo tiene `showIf: { key: \"comprador2.tiene\", equals: \"true\" }` …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD -- .gitleaksignore; por cada línea nueva, git show <sha>:<archivo> | sed -n <línea>p",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

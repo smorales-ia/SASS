@@ -1,0 +1,126 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:10:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "Respuestas (líneas 19-31)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "§2, §6 S4, §7 P1, C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "seccion": "§6 S4", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-196)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "util": "si" },
+      { "ruta": "capabase_core/src/engine/data.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "reviewFields y pendingApproval (1466-1534)", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Pack", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde declara el pack de qué campo sale una etiqueta derivada de prepare (p. ej. comprador.cedulaTexto)?",
+        "donde_busco": ["capabase_core/src/types.ts (Pack, FieldDef)", "capabase_core/src (Grep derived)"],
+        "respuesta_hallada_en": "En ninguna parte: no hay mecanismo. La spec deja la tabla etiqueta → campo de origen en §6 para RF-58 e INT-1."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-60 no fija el texto de la cédula de extranjería en la escritura ni la forma del RUT en palabras; la spec supone «cédula de identidad para extranjeros» y «… guion k».",
+      "sintoma": "RF-60 dice «con su texto en la escritura» y «RUT en palabras» sin literal; las Respuestas del issue no lo tocan.",
+      "causa_raiz": "La Spec deja el literal legal a la matriz de cada cliente.",
+      "solucion": "Supuestos S1 y S4 en 01-spec-RF-60.md; el responsable los corrige en la revisión.",
+      "firma": "spec/literal-legal-sin-fijar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-60", "ADR-010"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 190, "extracto": "Tipo de cédula (nacional o de extranjería) para comprador, cónyuge, fiador y mandatario, con su texto en la escritura; RUT en palabras disponible como etiqueta de la matriz" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-60 nombra «cónyuge» en la lista de tipo de cédula sin decir si incluye al cónyuge del fiador; la spec lo lee como el del comprador.",
+      "firma": "spec/conyuge-ambiguo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-60"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 190, "extracto": "para comprador, cónyuge, fiador y mandatario … y régimen patrimonial y cónyuge del fiador casado" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un campo obligatorio nuevo en el pack jurídico rompe tests/flujo-escritura.test.ts (exige pendingApproval sin errores): la spec lo lista en §4.",
+      "causa_raiz": "El test de punta a punta confirma lo pendiente, pero un obligatorio vacío es error de validación.",
+      "prevencion": "Toda spec que agregue un campo required al pack jurídico lista flujo-escritura.test.ts en §4 (RO-99).",
+      "firma": "tests/campo-obligatorio-flujo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "linea": 72, "extracto": "expect(left).toEqual({ unconfirmed: [], errors: [] });" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de «required: true» agregado en el diff de lib/pack.ts frente a cambios en tests/flujo-escritura.test.ts",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "La plantilla Word de ejemplo sale de scripts/construir-plantilla.mjs: cambiar su texto exige regenerar el .docx (riesgo alto por plantillas/**).",
+      "firma": "spec/plantilla-docx-regenerar",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/package.json", "linea": 12, "extracto": "\"plantilla\": \"node scripts/construir-plantilla.mjs\"" },
+        { "ruta": "factory.config.json", "linea": 218, "extracto": "\"patron\": \"capausuario_nicho_juridico/plantillas/**\"" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_tomada",
+      "resumen": "La Respuesta INT-1 · P1 (etiqueta derivada da por presente su campo de origen) toca etiquetas que crea RF-60: la spec deja la tabla etiqueta → origen para RF-58 e INT-1.",
+      "sintoma": "La respuesta va dirigida a INT-1, pero las etiquetas derivadas *.cedulaTexto las crea RF-60 y el pack no tiene dónde declarar su origen.",
+      "causa_raiz": "La regla de «faltan» de RF-58 S4 solo reconoce el prefijo <clave>_; cedulaTexto no comparte prefijo con tipoCedula.",
+      "solucion": "§3 NO deja el mecanismo a RF-58/INT-1 citando issue.md:31; §6 trae la tabla de origen de cada etiqueta nueva.",
+      "firma": "spec/etiqueta-derivada-origen",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-60"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 31, "extracto": "INT-1 · P1: sí. Una etiqueta derivada da por presente el campo del que sale y no aparece como faltante." },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "linea": 257, "extracto": "Faltan = claves de `fields` de la plantilla sin ninguna etiqueta igual o que empiece por `<clave>_`" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

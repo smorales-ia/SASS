@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 74,
+      "detalle": "RF-59 §3 SÍ dice que los campos del segundo comprador solo se activan con el interruptor en «true». El gemelo con showIf sobre comprador2.estadoCivil (régimen, cónyuge) no mira comprador2.tiene: isFieldActive (values.ts:128) evalúa una sola condición. Si el interruptor vuelve a «false» después de cargar «Casado(a)», la aprobación pide «Falta régimen matrimonial del segundo comprador». El criterio C1 fija ese showIf y la spec deja el núcleo fuera, así que no se corrige en este bloque (el constructor ya lo anotó).",
+      "sugerencia": "No cambiar en este bloque. Anotarlo como pendiente para INT-1 o el responsable: encadenar la condición en isFieldActive del núcleo (riesgo alto), que cubre también fiador.regimen (RF-60 · R3)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs",
+      "linea": 57,
+      "detalle": "Con dos compradores del mismo tratamiento, los dos párrafos de cónyuge dicen «cónyuge de la compradora» (o «de el comprador») y no se sabe de quién es cada cónyuge.",
+      "sugerencia": "En el párrafo del cónyuge del segundo comprador cambiar «cónyuge de {comprador2.elComprador}» por «cónyuge de {comprador2.don} {comprador2.nombre}» y regenerar el .docx con `pnpm --filter capausuario_nicho_juridico plantilla`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
+      "linea": 38,
+      "detalle": "La ayuda de etiquetas no nombra {comprador2.cedulaTexto} ni {comprador2.conyugeCedulaTexto} en la lista de etiquetas de cédula, y CONDITIONALS (línea 41) no menciona {#comprador2.tiene}, que una matriz propia necesita para no dejar texto en blanco sin segundo comprador.",
+      "sugerencia": "Sumar los dos comprador2.* al texto de la línea 38 y una entrada {#comprador2.tiene}…{/comprador2.tiene} en CONDITIONALS, o dejarlo escrito para INT-1."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 293,
+      "detalle": "cedulaTexto repite los literales «Nacional» y «De extranjería» de TIPOS_CEDULA (línea 21): dos fuentes para la misma lista (FA-55).",
+      "sugerencia": "Definir const CEDULAS: Record<string, string> = { Nacional: \"cédula nacional de identidad\", \"De extranjería\": \"cédula de identidad para extranjeros\" }, TIPOS_CEDULA = Object.keys(CEDULAS) (declarado antes de los campos) y cedulaTexto = CEDULAS[tipo as string] ?? \"______\"."
+    }
+  ]
+}

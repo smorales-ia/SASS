@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T00:20:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Vueltas, §Escala de severidad, §Candado, §Carril (CE1-CE4)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base/ y muestras/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "INT-1 §3, §4, §5 C1-C20, §6 Riesgo de datos y de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Archivos (sin cambios de código), Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "Llave y adjuntos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/8/05-rev-seguridad.json", "seccion": "revisado (.gitleaksignore, barrido de secretos)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Railway · Sentry · Qué mira cada agente", "util": "parcial" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El guardia bloquea un grep cuyo patrón nombra `.env`, aunque solo busque líneas del diff; no se reintenta (FA-141) y el barrido se hace con `git diff --name-status` y el Read de los archivos.",
+      "sintoma": "Un `grep -nEi '(key|…|\\.env)'` sobre `git diff e2a1bd0..HEAD` salió «Bloqueado por el guardia de comandos: leer un archivo .env desde código expone secretos».",
+      "causa_raiz": "El guardia (DF-008) mira el texto del comando, no su intención: el literal `.env` dentro de un patrón de grep cuenta igual que `cat .env`.",
+      "solucion": "No reintentar ni rodear: buscar los `.env*` por nombre de archivo con `git diff --name-status | grep -Ei '\\.env'` (el patrón lleva `\\.env` sin ser ruta y pasó) y leer los archivos tocados con Read.",
+      "prevencion": "En un barrido de secretos, el patrón del grep de contenido no lleva `.env`; los `.env*` se buscan en la lista de archivos del diff, que es donde importan.",
+      "firma": "comandos/guardia-patron-env-en-grep",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff e2a1bd0..HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -nEi '(key|secret|token|…|idea_base|muestras|\\.env)'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): leer un archivo .env desde código expone secretos." },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -Ei '\\.env|\\.data/|idea_base|gitleaks|…'", "extracto": "M\t.gitleaksignore" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una entrada nueva de `.gitleaksignore` se verifica mostrando la línea exacta del commit que cita, no por su comentario: la de la tanda apunta a una clave de campo `showIf`, no a un secreto.",
+      "sintoma": "La rama agrega `74aded0:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126` (commit 871792e, fuera de los bloques).",
+      "solucion": "`git show 74aded019a…:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p` → la línea es `showIf: { key: \"comprador2.tiene\", equals: \"true\" }`; la excepción es por commit y línea, así que no tapa un secreto futuro en el archivo.",
+      "prevencion": "El revisor de seguridad verifica cada huella nueva de `.gitleaksignore` con `git show <commit>:<ruta> | sed -n <línea>p` y anota en el informe qué es la línea (tipo, nunca el valor).",
+      "firma": "secretos/gitleaksignore-verificar-linea",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 8, "extracto": "+74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126" },
+        { "comando": "git show 74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md | sed -n '126p'", "extracto": "original no tiene `showIf`, el gemelo tiene `showIf: { key: \"comprador2.tiene\", equals: \"true\" }`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada línea agregada en `.gitleaksignore` con forma `<sha>:<ruta>:<regla>:<n>`, `git show <sha>:<ruta> | sed -n <n>p` existe y el informe del revisor la cita.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los nombres y RUT que una prueba toma de `muestras/` se contrastan con el generador en el disco (FA-111) antes de darlos por ficticios: `generar-muestras.mjs` lo declara y la carpeta ya estaba en origin/dev.",
+      "solucion": "`sed -n 1,30p capausuario_nicho_juridico/scripts/generar-muestras.mjs` (cabecera «100% ficticios, ningún dato real de clientes»; `MUESTRA` única con RUT calculados por `rut(15678234)`) y `git ls-tree origin/dev 'capausuario_nicho_juridico/muestras/Operación de ejemplo/'` (los 6 archivos ya en dev, ninguno cambia en la rama).",
+      "prevencion": "Cuando una prueba de integración usa `muestras/` con el pack real, el revisor cita el generador y la presencia de la carpeta en la rama de integración; así el informe no depende de lo que diga la spec.",
+      "firma": "tests/muestras-ficticias-contrastadas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/scripts/generar-muestras.mjs", "linea": 2, "extracto": "Genera documentos de ejemplo 100% ficticios (ningún dato real de clientes)" },
+        { "ruta": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts", "linea": 23, "extracto": "const MUESTRAS = path.join(RAIZ, \"muestras\", \"Operación de ejemplo\");" },
+        { "comando": "git diff origin/dev...HEAD --stat ':(exclude).fabrica' | grep -c muestras", "extracto": "0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, CE1 se mide sobre toda la rama y recién en el bloque de integración aparecen archivos que un bloque anterior o un commit del director tocaron fuera de su §4.",
+      "sintoma": "`alcance.mjs verificar 65` en el bloque 9 da CE1 FALLA por `.gitleaksignore` (commit 871792e, excepción de gitleaks) y `capabase_core/src/ai/heuristic.ts` (commit 1e5d56a, vuelta 2 del bloque 7, exporta `aliasRegex`); ninguna de las 13 specs los lista.",
+      "causa_raiz": "Las specs de los bloques fijan §4 antes de construir, y un desvío de un bloque (o un ajuste del director fuera de los bloques) no vuelve a la tabla de ninguna spec; el auditor lo ve al final.",
+      "prevencion": "El constructor que toca un archivo fuera de §4 lo deja en §Desvíos y el director lo suma a la spec INT-1 al componerla (es la única que se escribe cuando ya están los bloques); una excepción de gitleaks que el director agrega en la rama va también ahí.",
+      "firma": "spec/ce1-tanda-archivos-de-bloques-previos",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 65", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 13 specs de la tanda): .gitleaksignore, capabase_core/src/ai/heuristic.ts" },
+        { "comando": "git log --oneline origin/dev..HEAD -- .gitleaksignore capabase_core/src/ai/heuristic.ts", "extracto": "211a691 mezcla dev en #65 · bloque 8/9 · 1e5d56a fix: vuelta 2 de #65 · bloque 7/9 · 871792e chore: excepción de gitleaks en la spec RF-59 de #65" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al componer `01-spec-INT-1.md`, `alcance.mjs verificar <id>` sobre la rama no debe dar CE1 FALLA por archivos de bloques cerrados.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

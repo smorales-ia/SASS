@@ -1,0 +1,24 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "2/9",
+  "vuelta": 2,
+  "sha_revisado": "142a583",
+  "resumen": "Bloque 2 (RF-59 segundo comprador, RF-60 datos de las personas) revisado entero sobre el delta f5b7d9c..HEAD (10 archivos fuera de .fabrica: pack.ts, construir-plantilla.mjs, el .docx regenerado, chile.ts, data.ts, README del núcleo, plantillas/page.tsx y los 4 tests) y re-verificado el acumulado origin/dev...HEAD (FA-111). El sha del gate (142a583) es el último commit de código: `git diff 142a583..HEAD --stat ':(exclude).fabrica'` está vacío. La vuelta 2 no trae código nuevo: el único cambio desde la vuelta 1 es `let`→`const` en segundo-comprador.test.ts:313, hecho por el probador-rojo (5e4b9c6); los tests del candado (rut-palabras, segundo-comprador, datos-personas, flujo-escritura) solo tienen commits del probador-rojo (3c496fb, 5e4b9c6) y los dos commits del constructor (5b16b55, 142a583) no tocan ningún test. Sin `.env*`, `idea_base/`, `.data/`, `.claude/`, `.github/`, hooks ni `*.check.mjs` en el diff; sin `process.env`, `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `child_process` ni `fetch(` en líneas agregadas; `muestras/` sin cambios. Secretos: solo valores de prueba (`secret: \"x\"`, `password: \"clave-segura\"`, correo a@example.com) con MemoryStore, LocalGateway y carpeta temporal `os.tmpdir()`; ninguna escritura posible a una base real. Datos personales: RUT 11.111.111-1, 22.222.222-2, 12.345.678-5/-9, 10.000.030-K, 11.111.111-2 y nombres «PEDRO PRUEBA DOS», «ANA CONYUGE PRUEBA», «Fiador Prueba», «Calle Inventada 123»: valores de prueba obvios (RN-12); el texto del .docx regenerado no trae RUT, correos ni teléfonos y sus metadatos son «Escritura en un clic» / «Un-named». Plantilla: las 12 parejas `{#comprador2.tiene}…{/comprador2.tiene}` del .docx coinciden con el script (C9 lo mide) y solo quedan las 2 menciones literales de cédula de los representantes (C4 de RF-60). El nombre del segundo comprador entra al nombre de archivo (`fileNameComprador`, pack.ts:368-372), pero el núcleo lo pasa por `safeFileName` (misc.ts:38-45: quita `/ \\ < > : \" | ? *` y controles, corta a 150) y `joinRel` rechaza `..` (storage.ts:33), así que no abre traversal. No hay rutas nuevas del handler ni cambios en `src/api/**`, `src/auth/**` ni en el cliente (page.tsx solo agrega texto de ayuda estático; sigue importando solo `@capabase/core/client` y `@capabase/estructura`). `.gitleaksignore` sigue con la excepción de la fase specs, verificada otra vez (clave de campo, no secreto). Sin adjuntos en la tarea (contexto.md).",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1837,
+      "detalle": "El cotejo arma `expected` con `j.fields[k]?.value` filtrando solo por valor (líneas 1837-1839), sin `isFieldActive`. Con los campos nuevos `comprador2.nombre`, `.rut` y `.estadoCivil` en `pack.compare` (pack.ts:769, 777), si una persona carga un segundo comprador y luego pone `comprador2.tiene` en «false», esos datos personales igual viajan al proveedor de IA en `compareMessages` (línea 1845) y salen en `items` del cotejo, aunque ya no son parte de la operación. La spec RF-59 §6 («Cotejo con datos inactivos») lo reconoce y lo deja fuera por ser del núcleo (riesgo alto); el mismo comportamiento ya existía para `fiador.*`. C7 prueba que a la escritura y al informe no llegan (ahí sí se usa `isFieldActive`, data.ts:37).",
+      "sugerencia": "Tarea aparte en el núcleo: en `compare`, filtrar `cfg.fields` con `isFieldActive(def, currentValues(j))` antes de armar `expected`, y una prueba en `capabase_core/test/` con un campo con `showIf` apagado que no aparece en `items` ni en el prompt."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".gitleaksignore",
+      "linea": 8,
+      "detalle": "La rama trae desde la fase specs una excepción al escáner de secretos: huella 74aded01…:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126. Verificada otra vez en esta vuelta con `git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p`: la línea cita `showIf: { key: \"comprador2.tiene\", equals: \"true\" }`, una clave de campo, no un secreto. Fijada por commit, archivo, regla y línea: no debilita el gate `secretos` para ninguna otra línea. Mismo hallazgo que el bloque 1 (ya descartado por el aprobador como no imputable al constructor).",
+      "sugerencia": "Nada que cambiar en el bloque. Queda para el revisor de riesgo y el PR: el diff toca la lista de excepciones de gitleaks."
+    }
+  ]
+}

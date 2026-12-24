@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/provenance.ts",
+      "linea": 4,
+      "detalle": "El encabezado dice «Puro: sirve en el servidor y en el navegador», pero la línea 12 reexporta `sameValue` desde cross-check, que trae ai/heuristic → util/misc → `node:crypto`. El módulo no se puede empaquetar en el navegador (por eso `pageSpans` e `isImageName` fueron a values.ts) y §4 de la spec lo pedía sin dependencias de Node. Hoy solo lo importa el servidor.",
+      "sugerencia": "Cambiar la línea 4 por «Sin IA ni E/S. Solo para el servidor: reexporta la igualdad de cross-check, que arrastra node:crypto; lo que use el navegador va en values.ts». De paso, quitar la línea en blanco doble antes de `quoteInText`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/provenance.ts",
+      "linea": 28,
+      "detalle": "Sigue de la vuelta 1: `NUMERO` copia la expresión de `validate` (data.ts).",
+      "sugerencia": "Para INT-1: mover la expresión a values.ts y usarla en ambos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1630,
+      "detalle": "Sigue de la vuelta 1: el comentario dice que un escaneado no está entre los documentos con texto, pero un PDF escaneado sí entra en `docs` con sus marcas de página.",
+      "sugerencia": "Quitar «(o de un escaneado)»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/CONTRATO-UI.md",
+      "linea": 106,
+      "detalle": "Sigue de la vuelta 1: la confirmación por nivel se decide al leer; un campo condicional que se activa en la revisión no la recalcula (S11).",
+      "sugerencia": "Escribir «Al leer, un dato activo con level «bajo» queda con requiresConfirmation: true»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 129,
+      "detalle": "Sigue de la vuelta 1: la imagen no tiene estado de error; si la ruta falla queda el icono roto sin explicación («Abrir original» sigue disponible).",
+      "sugerencia": "Con `onError`, marcar el archivo como fallido y mostrar «No hay texto legible en este archivo. Ábrelo en el original.»."
+    }
+  ]
+}

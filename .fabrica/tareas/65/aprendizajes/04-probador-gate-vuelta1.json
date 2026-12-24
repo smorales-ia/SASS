@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T21:43:13Z",
+  "paso": "gate",
+  "issue": 65,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Valores, §FA, §Carril, §Candado (FA-138), §Dónde se compila", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate, pasos de gate.completo y entorno", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§5 criterios y §4 archivos", "util": "parcial" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "item y alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué regla cubre un node_modules que existe pero está desfasado frente a package.json o el lockfile?",
+        "donde_busco": ["docs/brain/reglas/comandos.md", ".fabrica/brain/reglas.md §comandos", "referencia.md §Candado (FA-138)"],
+        "respuesta_hallada_en": "FA-138 exige solo que falten dependencias («test -d node_modules»); no cubre un node_modules presente pero desfasado. Por eso se corrió pnpm install --frozen-lockfile (no cambia el lockfile) antes de repetir los pasos."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "Typecheck rojo sin install: falta @sentry/nextjs, declarado en package.json y en el lockfile, pero ausente de node_modules.",
+      "sintoma": "pnpm run typecheck (1.ª corrida, sin install): TS2307 Cannot find module '@sentry/nextjs' en capausuario_nicho_juridico/instrumentation.ts:1 y en otros 3 archivos.",
+      "causa_raiz": "node_modules existía y estaba desfasado respecto del lockfile; la dependencia se agregó después de la última instalación.",
+      "solucion": "pnpm install --frozen-lockfile; luego typecheck en verde (exit 0).",
+      "prevencion": "Antes del primer typecheck o gate, correr pnpm install --frozen-lockfile aunque node_modules exista si el lockfile cambió desde la última instalación.",
+      "firma": "entorno/node-modules-desfasado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/instrumentation.ts", "linea": 1, "comando": "pnpm run typecheck", "extracto": "capausuario_nicho_juridico typecheck: instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Antes del gate: si pnpm-lock.yaml o package.json son más nuevos que node_modules (o falta un paquete declarado), correr pnpm install --frozen-lockfile.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "Build rojo sin install: el mismo módulo ausente, @sentry/nextjs, rompe next build del nicho jurídico.",
+      "sintoma": "pnpm run build (1.ª corrida, sin install): Module not found: Can't resolve '@sentry/nextjs' en lib/errores-cliente.ts; Build failed because of webpack errors.",
+      "causa_raiz": "La misma: node_modules desfasado del lockfile.",
+      "solucion": "Mismo arreglo que probador-gate-01; con el install, build en verde.",
+      "prevencion": "Mismo que probador-gate-01: instalar con el lockfile congelado antes de compilar.",
+      "firma": "entorno/node-modules-desfasado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/errores-cliente.ts", "comando": "pnpm run build", "extracto": "capausuario_nicho_juridico build: Module not found: Can't resolve '@sentry/nextjs' ... > Build failed because of webpack errors." }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Igual que probador-gate-01.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

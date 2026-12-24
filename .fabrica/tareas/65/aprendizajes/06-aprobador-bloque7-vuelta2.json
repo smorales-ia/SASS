@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T22:20:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "pendientes 1-10 y corridas ad hoc", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": ":40-110", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField :34-100", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "case rut :23-26", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos type rut :26-160", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El pendiente que pedía descartar el RUT de otro rol se escribió con ejemplos de alias («RUT Vendedor:») y el constructor cubrió solo los alias; la etiqueta visible del campo («RUT del vendedor») quedó fuera",
+      "sintoma": "rev-codigo media en propuesta.ts:94 en la vuelta 2: «RUT del Vendedor: 76.543.210-3» sigue saliendo como grupo del comprador",
+      "causa_raiz": "El pendiente de la vuelta 1 enumeró ejemplos solo con la forma de los alias y la verificación ad hoc repitió esos mismos ejemplos; nadie midió la forma de la etiqueta, que es la que un documento suele escribir",
+      "solucion": "Sumar el `label` de cada campo RUT a los rótulos más largos que marcan otro rol",
+      "prevencion": "Un pendiente sobre rótulos de un campo pide cubrir alias y etiqueta, y su verificación trae al menos un ejemplo con cada forma",
+      "firma": "lectura/alias-prefijo-de-otro-campo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 94 },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 112 },
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 24 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba: proposeFromFile con el pack del nicho y «RUT del Vendedor: 76.543.210-3» da group null y unmatched missing",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

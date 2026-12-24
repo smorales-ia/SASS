@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
+import PDFDocument from "pdfkit";
 import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers, sessionCookieName } from "../src/server";
 import { RUTAS } from "../src/api/rutas";
 import { base32Decode, totp } from "../src/plataforma/totp";
@@ -66,6 +67,18 @@ interface Init {
   bearer?: string;
 }
 
+/** Un PDF válido: al subir se rechaza el dañado (RF-63) */
+function pdfValido(): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const trozos: Buffer[] = [];
+    doc.on("data", (d: Buffer) => trozos.push(d));
+    doc.on("end", () => resolve(Buffer.concat(trozos)));
+    doc.on("error", reject);
+    doc.text("Documento inventado");
+    doc.end();
+  });
+}
 const avanzar = (ms: number) => vi.setSystemTime(Date.now() + ms);
 /** Un código TOTP en un paso de 30 s que esa persona aún no usó: la prueba avanza el reloj antes de cada uno */
 const codigo = (secreto: string) => {
@@ -574,7 +587,7 @@ describe("#64 INT-1 · permisos, archivos, correos, cobro y avisos", () => {
     const p = await m.empresa();
     const job = await m.ok("POST", "jobs", { cookie: p.cookie, body: { templateId: "t", name: "Trabajo de prueba" } }, 201);
     const form = new FormData();
-    form.append("files", new File([new Uint8Array(Buffer.from("%PDF-1.7\n% documento inventado\n"))], "informe.pdf", { type: "application/pdf" }));
+    form.append("files", new File([new Uint8Array(await pdfValido())], "informe.pdf", { type: "application/pdf" }));
     const subido = await m.ok("POST", `jobs/${job.id}/files`, { cookie: p.cookie, form });
     const archivo = subido.job.files.find((x: Fila) => x.name === "informe.pdf");
     const res = await m.llamar("GET", `jobs/${job.id}/files/${archivo.id}`, { cookie: p.cookie });

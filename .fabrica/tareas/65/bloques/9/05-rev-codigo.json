@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts",
+      "linea": 378,
+      "detalle": "C13 compara la bitácora entera (toEqual [\"creado\", \"archivos agregados\"]). Una acción que una tarea futura agregue al crear o subir rompe la prueba sin que C13 deje de cumplirse (roza RO-99, docs/brain/reglas/tests.md). No se marca como violación: la lista cerrada también afirma que el lote no inició el proceso.",
+      "sugerencia": "Opcional, en un commit test(...) de la etapa 2: afirmar el orden con indexOf de «creado» y «archivos agregados», como en C7, y expect(acciones).not.toContain(\"proceso iniciado\")."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-escritura.test.ts",
+      "linea": 347,
+      "detalle": "La tabla de C4 pide 200 para el editor de A en tipo, archivar e intake; permitir() acepta cualquier 2xx.",
+      "sugerencia": "Opcional: pasar el status esperado a permitir() y exigir 200 en esas tres filas; dejar 2xx solo donde la tabla dice 2xx."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts",
+      "linea": 101,
+      "detalle": "Las correcciones de la revisión de muestra son una copia de tests/flujo-escritura.test.ts:58-69 (dos fuentes, FA-05): un campo obligatorio nuevo hay que sumarlo en ambas.",
+      "sugerencia": "Opcional, en otra tarea: mover las correcciones a un módulo de apoyo en tests/ que importen las dos pruebas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/65/01-spec.md",
+      "linea": 515,
+      "detalle": "S2 dice que la skill plataforma-datos no define rastro para este proyecto, y la skill hoy sí lo define para la clase «estados» (eventos_cobro, tareas_corridas, bitacora_plataforma y avisos). Gana la skill; C6 no hace transiciones de estado (409 o cambio de plan programado), así que no se le exige otra aserción.",
+      "sugerencia": "Sin cambio de código en este bloque."
+    }
+  ]
+}

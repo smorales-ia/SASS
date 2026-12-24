@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T18:46:43Z",
+  "paso": "gate",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea · Dónde se compila · Escala", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos desde gate.completo y TZ de gate.entorno", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§3, §4 y §5 (tests de la tarea)", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

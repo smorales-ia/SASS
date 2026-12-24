@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T19:00:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-62 · C18–C24", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "paso test", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "seccion": "paginación :70-95 · tabla :340-356", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "El resumen del paso test del gate nombró solo los dos nichos; el núcleo y capa_estructura_sass no aparecían, aunque C1–C13 viven en el núcleo",
+      "sintoma": "04-gate.json, paso test: «capausuario_nicho_generico 6 archivos/14 pruebas; capausuario_nicho_juridico 24 archivos/88 pruebas»; sin cifras de capabase_core ni de capa_estructura_sass, que `pnpm -r test` también corre",
+      "causa_raiz": "El probador-gate resume la salida de `pnpm -r test` con lo que ve al final y omite paquetes; el aprobador no puede saber por el informe si los criterios del núcleo corrieron en el gate",
+      "solucion": "Corrí aparte las dos suites (1070/1070 y 289/289, TZ=UTC): en verde",
+      "prevencion": "El resumen del paso test del gate lleva una cifra por paquete del workspace (archivos y pruebas); si falta uno, el aprobador lo corre antes de decidir (FA-141)",
+      "firma": "gate/resumen-test-sin-todos-los-paquetes",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/04-gate.json", "linea": 6 },
+        { "ruta": "package.json", "linea": 9 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-gate.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un check que lea el resumen del paso test de 04-gate.json y exija el nombre de cada paquete con script test en pnpm-workspace",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

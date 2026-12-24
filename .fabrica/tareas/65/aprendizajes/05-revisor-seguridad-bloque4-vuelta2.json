@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T19:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carpeta de una tarea · §Vueltas · §Escala de severidad · diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-64 §3 SÍ/NO, §4, C4-C9, C13, C19, C27, §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "archivos de la vuelta 2 y pendientes atendidos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha f82cc7e · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 y deuda baja", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "informe de la vuelta 1 (para contrastar qué sigue en disco)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 (resto conocido: JSON con sesión sin tope) · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "seccion": "entero (210 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "seccion": "entero (194 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "entero (397 líneas)", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField 34-99: confianzas 0,75 / 0,7 / 0,6 / 0,5, penalización −0,25 y umbral fuerte 0,5", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "bodyAcotado (81), body (206), ruta nueva (601), CSRF (746, 765)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "confirmFileIdentity 1270-1286", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En la vuelta 2 de un bloque el revisor mide primero el diff desde el commit de código de la vuelta 1 (no desde el relevo): si no toca la capa de servidor ni archivos sensibles, la evidencia de la vuelta 1 se contrasta en disco y se cita con líneas nuevas.",
+      "firma": "metodo/vuelta-dos-diff-desde-vuelta-uno",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat d8b9291..HEAD -- . ':(exclude).fabrica'", "extracto": "cross-check.ts | 7 · revision/page.tsx | 37 · cross-checks.tsx | 49 · 3 files changed (ninguno de src/api ni de test)" },
+        { "comando": "git diff --stat f82cc7e..HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío: el gate probó el último código)" },
+        { "comando": "git diff --stat 0de5255..HEAD -- .gitleaksignore", "extracto": "(vacío: el único archivo sensible del PR no cambió en el bloque 4)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git log --oneline para ubicar el commit feat/fix de la vuelta anterior; git diff --stat <ese sha>..HEAD ':(exclude).fabrica'; git diff --stat <sha gate>..HEAD ':(exclude).fabrica' vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un umbral de confianza que agrega el motor se da por bueno solo si coincide con el que ya usa el lector local; aquí 0,5 es el mismo umbral de «lectura fuerte» de findField, así el cruce no inventa su propia escala.",
+      "firma": "api/umbral-confianza-del-lector-local",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-64", "ADR-009"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "linea": 76, "extracto": "filter((r): r is Found & { value: string } => !!r.value && r.confidence >= 0.5)" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 96, "extracto": "const strong = new Set(candidates.filter((c) => c.confidence >= 0.5).map((c) => c.value));" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 84, "extracto": "if (/[a-záéíóúñ]{2,}/i.test(beforeNum)) conf -= 0.25;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'confidence >= 0.5' capabase_core/src/engine/cross-check.ts capabase_core/src/ai/heuristic.ts → una línea en cada uno con el mismo número",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una función que encola promesas y las devuelve al llamador se revisa por sus dos caminos de rechazo: la cola propia (catch que la deja viva) y la promesa devuelta (cada consumidor con try/catch o .catch); así no queda un rechazo sin manejar.",
+      "firma": "ui/cola-de-guardados-dos-caminos-de-rechazo",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 131, "extracto": "queue.current = p.catch(() => undefined).finally(() => setSaving((n) => n - 1)); return p;" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 140, "extracto": "void encolar(() => api.reviewFields(job.id, changes)).catch((e) => toast.error(errorMessage(e, …))).finally(() => after?.());" },
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 79, "extracto": "await encolar(() => api.reviewFields(job.id, { [diferencia.campo]: { value: valorParaGuardar(campo, valor), confirmed: true } })); } catch (e) { setError(errorMessage(e));" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'encolar(' capausuario_nicho_juridico/components/review/cross-checks.tsx capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx → cada llamada dentro de un try/catch o seguida de .catch",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El handler ya tiene un lector JSON con tope (bodyAcotado, 16 KB) pero solo lo usan las dos rutas públicas; las 23 rutas con sesión, incluida la nueva confirm-identity, siguen con body() sin tope: el «resto conocido» de RO-110 sigue abierto.",
+      "firma": "api/json-con-sesion-sin-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -n 'bodyAcotado' capabase_core/src/api/handler.ts", "extracto": "81: async function bodyAcotado … · 357: await bodyAcotado<{ challenge?… · 380: await bodyAcotado<{ orgName?…" },
+        { "comando": "grep -c 'await body<' capabase_core/src/api/handler.ts", "extracto": "23" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 601, "extracto": "\"POST jobs/:id/files/:archivo/confirm-identity\": async ({ req, s, p }) => json(await app.confirmFileIdentity(s, p.id, p.archivo, (await body<{ reason?: unknown }>(req)).reason))" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'await body<' capabase_core/src/api/handler.ts → 0 cuando se cierre el issue api/json-publico-sin-tope; mientras, RO-110 puede nombrar bodyAcotado como el lector que ya existe para las rutas con sesión",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

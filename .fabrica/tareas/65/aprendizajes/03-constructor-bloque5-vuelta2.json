@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T17:20:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§4 Archivos a tocar", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "seccion": "readOne", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "provenance()", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Lo puro que comparten el núcleo y el navegador va en engine/values.ts y se reexporta en client.ts: provenance.ts arrastra node:crypto por cross-check → ai/heuristic → util/misc. Después del cambio, se confirma con el build del nicho, no solo con typecheck",
+      "firma": "codigo/sdk-puro-en-values",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "comando": "rg -n 'isImageName, pageSpans' capabase_core/src/client.ts", "extracto": "export { isImageName, pageSpans } from \"./engine/values\";" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter capausuario_nicho_juridico build",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Si un import queda sin uso tras reemplazar su única llamada (extensionOf en capabase.ts), se quita en el mismo cambio y se revisa con Grep que no quede otra llamada",
+      "firma": "codigo/import-huerfano",
+      "alcance": "plataforma:typescript",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "comando": "rg -n extensionOf capabase_core/src/engine/capabase.ts", "extracto": "(sin coincidencias)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n extensionOf capabase_core/src/engine/capabase.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

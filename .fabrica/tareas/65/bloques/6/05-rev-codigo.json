@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 79,
+      "detalle": "El campo agregado en el cliente (pagina) repite uno que la respuesta ya trae: listJobs devuelve page con la página pedida (capabase_core/src/client.ts:203 y engine/capabase.ts:1099). El comportamiento es correcto y el estado vacío transitorio de la vuelta 2 queda resuelto.",
+      "sugerencia": "Opcional: quitar el .then de la línea 79 y comparar en la línea 88 con list.data?.page !== page."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1258,
+      "detalle": "Deuda de la vuelta 2: la creación de la carpeta de destino en updateJob no tiene prueba propia en capabase_core/test.",
+      "sugerencia": "Sin cambio en este bloque; cubrirlo en el bloque de integración (renombrar J1 a «X», crear J2 «X» y esperar folderSuffix en J2)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1184,
+      "detalle": "Desvío de S5 ya aceptado: la carpeta con sufijo se crea al primer uso y no al crear la operación.",
+      "sugerencia": "Sin cambio de código; va a los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1229,
+      "detalle": "Deuda anotada: PATCH jobs/:id con archived no booleano y sin otros campos responde 200 sin hacer nada.",
+      "sugerencia": "Sin cambio en este bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/lista-operaciones.ts",
+      "linea": 7,
+      "detalle": "Deuda anotada: el rótulo «Sin dato» tiene varias fuentes (FA-55), entre ellas components/review/field-row.tsx:41, fuera de §4.",
+      "sugerencia": "Sin cambio en este bloque; unificar cuando una tarea toque esos archivos."
+    }
+  ]
+}

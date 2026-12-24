@@ -31,7 +31,8 @@ export async function crearTrabajoDeMuestra(app: MotorMuestra, s: Session): Prom
     const [primero] = await app.listCatalog(s, req.catalog);
     if (primero) selections[req.catalog] = primero.id;
   }
-  const job = await app.createJob(s, { templateId: muestras.templateId, selections });
+  // la marca de muestra la pone solo el servidor (RF-58 · S7): con ella, sin matriz vigente se usa el modelo de ejemplo
+  const job = await app.createJob(s, { templateId: muestras.templateId, selections }, { sample: true });
   await app.addFiles(s, job.id, archivos);
   return { id: job.id };
 }

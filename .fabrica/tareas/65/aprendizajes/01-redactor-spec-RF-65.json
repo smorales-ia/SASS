@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:10:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "§Respuestas RF-65 · P1 y P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "seccion": "§2 Respuestas y §6 (RF-65 · P2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-64.md", "seccion": "§4 (cross-check.ts)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-196)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields, reviewFields, pendingApproval (1409-1522)", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField (confidence 0.7 / 0.55)", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "FieldDef.showIf, FieldState", "util": "si" },
+      { "ruta": "capabase_core/src/engine/data.ts", "seccion": "validate", "util": "si" },
+      { "ruta": "capabase_core/docs/CONTRATO-UI.md", "seccion": "paso 4 Revisión", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/field-values.ts", "seccion": "isDoubtful", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "100-120", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Con qué fórmula se combinan las tres reglas de RF-65 (literal, formato, acuerdo) en alto, medio y bajo?",
+        "donde_busco": ["Spec §1.13 RF-65", "issue.md §Respuestas"],
+        "respuesta_hallada_en": "En ninguna parte: sigue como supuesto S1 (cuenta de reglas); el responsable no lo objetó en las Respuestas."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-65 nombra las tres reglas del nivel pero no cómo se combinan; la spec mantiene el supuesto 3 → alto, 2 → medio, 0–1 → bajo.",
+      "sintoma": "La Spec dice «un nivel (alto, medio, bajo) calculado con reglas» sin fórmula.",
+      "solucion": "Supuesto S1 en 01-spec-RF-65.md; conviene llevar la fórmula a la Spec.",
+      "firma": "spec/nivel-confianza-sin-formula",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-65"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 195, "extracto": "un nivel (alto, medio, bajo) calculado con reglas: coincidencia literal con el texto, formato válido y acuerdo entre documentos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La respuesta RF-65 · P2 (nivel bajo exige confirmación) no está en el texto de RF-65 de la Spec: conviene agregarla para que no viva solo en el issue.",
+      "sintoma": "RF-65 solo dice «La revisión ordena primero los de nivel bajo»; la exigencia de confirmar sale de issue.md §Respuestas.",
+      "solucion": "Aplicada en C16 de 01-spec-RF-65.md; propuesta: sumar a RF-65 «Un dato de nivel bajo exige confirmación de una persona».",
+      "firma": "spec/nivel-bajo-confirmacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-65", "ADR-010"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 195, "extracto": "La revisión ordena primero los de nivel bajo." },
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 26, "extracto": "- RF-65 · P2: sí. Un dato de nivel bajo exige confirmación de una persona, aunque su confidence sea 0.7 o más." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/origen-confianza.test.ts › C16",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Para probar «nivel bajo con confidence ≥ 0.7» hace falta la IA leyendo de una imagen: con el lector local un desacuerdo ya baja la confidence a 0.55.",
+      "causa_raiz": "findField deja la confidence en 0.55 si hay dos lecturas fuertes distintas, y la verificación anti-invención baja a 0.5 una cita de la IA que no está en un texto.",
+      "prevencion": "Al escribir un criterio sobre la confirmación, medir primero qué confidence deja cada camino de lectura.",
+      "firma": "spec/confidence-por-camino",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 97, "extracto": "if (strong.size > 1) best.confidence = Math.min(best.confidence, 0.55);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1441, "extracto": "if (v && a?.quote && src && !normalizeText(src.text).includes(normalizeText(a.quote).slice(0, 40))) conf = Math.min(conf, 0.5);" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

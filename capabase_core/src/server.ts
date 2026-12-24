@@ -23,6 +23,7 @@ export { blocksToDocx, fillDocxTemplate, docxToBlocks } from "./render/docx";
 export { blocksToPdf } from "./render/pdf";
 export { blocksToMarkdown, blocksToHtml, markdownToBlocks, blocksToText } from "./render/blocks";
 export { buildTemplateData, templateFields, validate } from "./engine/data";
+export { crossCheck } from "./engine/cross-check";
 export * from "./index";
 
 /**

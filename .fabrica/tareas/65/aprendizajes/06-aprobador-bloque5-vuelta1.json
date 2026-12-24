@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T17:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-65 §3 · §4 · §5 C1–C17 · S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "C2 (cruce y nivel con la misma igualdad)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/provenance.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "seccion": "imports · readOne :76", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "import node:crypto", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "reexports :57-61", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "Review :105-113", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 5 vuelve porque la revisión reordena los datos con cada guardado: un dato bajo corregido pasa a «user», pierde nivel y salta al final bajo el cursor",
+      "sintoma": "rev-ux, rev-ui y rev-codigo: la misma media en revision/page.tsx:109 (ordenarPorNivel con el job recién guardado en cada render)",
+      "causa_raiz": "El orden se derivó del estado vivo, que la propia acción de la pantalla cambia; la spec decía «cuando la persona la abre» y el constructor lo aplicó en cada render",
+      "solucion": "Fijar las claves ordenadas al montar la revisión (useState inicial) y filtrar los activos sobre ese orden",
+      "prevencion": "Un orden de lista que depende de un dato que la misma pantalla edita se calcula una vez al abrir, no en cada render",
+      "firma": "ui/orden-que-salta-al-editar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 109 },
+        { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "linea": 19 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La pantalla y el motor reescriben lo que el núcleo ya define (marca [Página N], extensiones de imagen, umbral 0,5 de lectura débil) en vez de importarlo",
+      "sintoma": "rev-codigo: tres medias de duplicación en nivel-lectura.ts:55 y :79 y capabase.ts:1666 y :1672",
+      "causa_raiz": "provenance.ts no es apto para el navegador (provenance → cross-check → ai/heuristic → util/misc con node:crypto), así que la lib del nicho copió la expresión en vez de pedirla al SDK",
+      "solucion": "pageSpans e isImageName en engine/values.ts (puro, ya reexportado por client.ts con listFrom) y una constante CONFIANZA_MINIMA_DE_LECTURA en cross-check.ts",
+      "prevencion": "Un ayudante del núcleo que también usa la pantalla va en un módulo sin cadena hacia node: (engine/values.ts o util/) y se reexporta en client.ts; la spec que lo pide nombra ese módulo en §4",
+      "firma": "core/ayudante-no-apto-navegador",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/provenance.ts", "linea": 11 },
+        { "ruta": "capabase_core/src/util/misc.ts", "linea": 1 },
+        { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "linea": 55 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1666 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg `\\[P\\[áa\\]gina|png\\|jpe\\?g` en capausuario_nicho_*/lib/ → 0 líneas",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "Un desvío del constructor respecto de un supuesto de la spec (S4 + umbral 0,5) no tiene quién lo pruebe dentro del bloque: el candado cierra el test de la etapa 2 y CE1 cierra un archivo nuevo",
+      "sintoma": "rev-codigo: quitar `r.confidence < 0.5` deja la suite igual",
+      "causa_raiz": "El probador-rojo deriva casos de §5 y el desvío nace en la etapa 3; no hay vía para agregar su caso sin relanzar la etapa 2 por un test que no está mal",
+      "solucion": "Descarte con destino: el caso va a la prueba de integración INT-1 · C2",
+      "prevencion": "Cuando el constructor agrega una regla fuera de la spec, la anota en «Desvíos» con el caso de prueba propuesto para que el aprobador lo derive a la etapa 2 o a INT-1",
+      "firma": "factory/desvio-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/03-construccion.md" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1672 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/constructor.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

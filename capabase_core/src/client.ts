@@ -24,12 +24,14 @@ import type {
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
+  IntakeProposal,
   Invitacion,
   InvitacionOperador,
   PasoSegundoFactor,
   Job,
   JobParams,
   JobSummary,
+  Matrix,
   Org,
   OperadorActual,
   OperadorPlataforma,
@@ -56,6 +58,10 @@ export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } fro
 export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, SESION_INACTIVA, plazoInactividad } from "./types";
 /** Texto del 400 sin aceptar los términos y del error de la casilla sin marcar (RF-55), la misma fuente que usa el servidor */
 export { ACEPTAR_TERMINOS } from "./types";
+/** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
+export { listFrom } from "./engine/values";
+/** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
+export { isImageName, pageSpans } from "./engine/values";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -113,6 +119,10 @@ export interface JobListQuery {
   to?: string;
   page?: number;
   pageSize?: number;
+  /** El ítem elegido de cada mantenedor, `{ <catálogo>: <itemId> }` (RF-62): viaja como `sel.<catálogo>` */
+  selections?: Record<string, string>;
+  /** `true`: solo las archivadas (RF-62); sin él o `false`, solo las activas */
+  archived?: boolean;
 }
 
 export const api = {
@@ -186,13 +196,18 @@ export const api = {
 
   // trabajos
   listJobs: (q: JobListQuery = {}) => {
+    const { selections, archived, ...rest } = q;
     const p = new URLSearchParams();
-    Object.entries(q).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+    Object.entries(rest).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+    Object.entries(selections ?? {}).forEach(([cat, itemId]) => itemId && p.set(`sel.${cat}`, itemId));
+    if (archived) p.set("archived", "1");
     return request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${p}`);
   },
-  createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
+  /** `selectionRows` (RF-61): la fila elegida de un campo `rows` del ítem elegido, `{ "<catálogo>.<campo>": "<primera columna>" }` */
+  createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; selectionRows?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
   getJob: (id: string) => request<Job>(`/jobs/${id}`),
-  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
+  /** `archived` (RF-62): `true` archiva y `false` recupera la operación */
+  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
   deleteJob: (id: string) => request<{ ok: true }>(`/jobs/${id}`, { method: "DELETE" }),
 
   uploadFiles: (id: string, files: File[] | FileList) => {
@@ -222,6 +237,10 @@ export const api = {
       xhr.send(fd);
     }),
   removeFile: (id: string, fileId: string) => request<Job>(`/jobs/${id}/files/${fileId}`, { method: "DELETE" }),
+  /** Corrige el tipo de un archivo (RF-63): la lectura y la IA ya no lo cambian */
+  setFileType: (id: string, fileId: string, documentType: string) => request<Job>(`/jobs/${id}/files/${fileId}`, { method: "PATCH", body: jsonBody({ documentType }) }),
+  /** Confirma con motivo que un insumo de otra persona corresponde (RF-64) */
+  confirmFileIdentity: (id: string, fileId: string, reason: string) => request<Job>(`/jobs/${id}/files/${fileId}/confirm-identity`, { method: "POST", body: jsonBody({ reason }) }),
   fileUrl: (id: string, fileId: string, download = false) => `${BASE}/jobs/${id}/files/${fileId}${download ? "?download=1" : ""}`,
   fileText: (id: string, fileId: string) => request<{ text: string; status: string }>(`/jobs/${id}/files/${fileId}/text`),
 
@@ -255,6 +274,24 @@ export const api = {
     return request<{ ok: true }>(`/templates/${templateId}/docx`, { method: "PUT", body: fd });
   },
   resetTemplateDocx: (templateId: string) => request<{ ok: true }>(`/templates/${templateId}/docx`, { method: "DELETE" }),
+
+  // matrices por ítem de mantenedor (RF-58): plantillas con `matrixBy`
+  listMatrices: (templateId: string) => request<Matrix[]>(`/templates/${templateId}/matrices`),
+  /** Sube una matriz en borrador; `selections` lleva el id del ítem principal y, si se eligió, el del opcional */
+  uploadMatrix: (templateId: string, file: File, selections: Record<string, string>) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    for (const [k, v] of Object.entries(selections)) fd.append(k, v);
+    return request<Matrix>(`/templates/${templateId}/matrices`, { method: "POST", body: fd });
+  },
+  setMatrixStatus: (templateId: string, matrixId: string, status: "vigente" | "retirada") =>
+    request<Matrix>(`/templates/${templateId}/matrices/${matrixId}`, { method: "PATCH", body: jsonBody({ status }) }),
+  /** Propone un trabajo desde un documento (RF-66), en plantillas con `intake`: lee el archivo sin guardarlo ni crear nada */
+  proposeFromFile: (templateId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<IntakeProposal>(`/templates/${templateId}/intake`, { method: "POST", body: fd });
+  },
 
   // mantenedores
   listCatalog: (catalogId: string) => request<CatalogItem[]>(`/catalogs/${catalogId}`),

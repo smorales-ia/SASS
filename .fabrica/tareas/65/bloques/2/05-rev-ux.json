@@ -1,0 +1,48 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 74,
+      "detalle": "Si se carga el estado civil «Casado(a)» del segundo comprador y después se apaga «¿Hay segundo comprador?», régimen, cónyuge, RUT y tipo de cédula del cónyuge siguen visibles y el régimen sigue obligatorio (isFieldActive mira una sola condición). Con el interruptor en «No», la aprobación se frena con «Falta régimen matrimonial del segundo comprador», y el estado civil que lo causa queda oculto: la persona no sabe cómo salir (hay que volver a encender, cambiar el estado civil y apagar). Contradice RF-59 §3 (los campos solo se activan con el interruptor en «true»). El mismo patrón existe en fiador.regimen, que RF-60 R3 acepta.",
+      "sugerencia": "Que un campo quede activo solo si el campo del que depende también lo está (cadena en isFieldActive, en el núcleo). Si el aprobador lo descarta porque toca el núcleo, dejarlo en pendientes del PR o en INT-1 con ese recorrido escrito."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 27,
+      "detalle": "En una operación guardada antes del cambio, «Tipo de cédula del comprador» aparece con asterisco y «Sin dato», pero sin marca de error ni aviso hasta que se guarde algún cambio (job.issues no se recalcula). Se puede aprobar sin elegirlo y la escritura sale con «______ número», al contrario de lo que anota RF-60 §6.",
+      "sugerencia": "Recalcular las validaciones al abrir o al aprobar la revisión (núcleo), o anotarlo en los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs",
+      "linea": 57,
+      "detalle": "Con dos compradores, «cónyuge de {comprador2.elComprador}» sale «cónyuge de el comprador» o «cónyuge de la compradora»: no dice de cuál de los dos es cónyuge (y «de el» ya venía del primero). Es la plantilla de muestra (S6).",
+      "sugerencia": "«cónyuge de {comprador2.don} {comprador2.nombre}»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
+      "linea": 41,
+      "detalle": "La ayuda de etiquetas no nombra {comprador2.*} ni {#comprador2.tiene}; quien arma una matriz no sabe cómo incluir al segundo comprador.",
+      "sugerencia": "En condicionales: «{#comprador2.tiene}…{/comprador2.tiene}» con el texto «Solo si hay segundo comprador. Sus datos usan las mismas etiquetas con comprador2, por ejemplo {comprador2.nombre}.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
+      "linea": 305,
+      "detalle": "«queda en blanco» puede leerse como espacio vacío; en la escritura un dato ausente sale como ______.",
+      "sugerencia": "«Si el RUT falta o no es válido, sale como ______.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 778,
+      "detalle": "El texto de aprobación del cotejo del Conservador habla de «el deudor, su RUT» también cuando hay segundo comprador y se cotejaron los dos.",
+      "sugerencia": "«Revisado el certificado del Conservador de Bienes Raíces, los datos de la parte deudora, el rol del inmueble y el monto de la hipoteca coinciden con la escritura.»"
+    }
+  ]
+}

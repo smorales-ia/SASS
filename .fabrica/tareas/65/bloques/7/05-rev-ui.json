@@ -1,0 +1,48 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 342,
+      "detalle": "Vuelta 3 (sin cambios de interfaz desde la vuelta 2): «Salir» y «Empezar de nuevo» usan el tamaño por defecto del botón (32 px de alto) a 375 px, bajo los 44 px. Es la altura de «Salir» en «Nueva operación»; por eso queda como baja, ya descartada como deuda en la vuelta 2. Medido en el código, sin foto.",
+      "sugerencia": "Dar min-h-11 sm:min-h-0 a los botones de la barra inferior en una tarea para todas las pantallas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 239,
+      "detalle": "El nombre de la ODE elegida va con «truncate» y sin otra forma de verlo completo: a 375 px un nombre largo se corta con «…». Calculado desde el código, sin foto.",
+      "sugerencia": "Reemplazar «truncate» por «break-all»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 280,
+      "detalle": "La lista de no subidos usa break-words dentro de la grilla de Alert: un nombre de archivo largo sin espacios no reduce el ancho mínimo de la columna y la Card puede cortarlo a 375 px. Calculado desde el código, sin foto.",
+      "sugerencia": "Usar [overflow-wrap:anywhere] o break-all en ese li."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 357,
+      "detalle": "Antes de soltar archivos, o sin grupos pendientes, el botón principal deshabilitado dice «Crear 0 operaciones».",
+      "sugerencia": "Mostrar el botón solo cuando hay grupos pendientes."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 207,
+      "detalle": "Tras crear parte del lote la zona queda deshabilitada (opacidad y cursor), pero sigue diciendo «Suelta aquí los archivos o elígelos» y conserva el hover; en el teléfono solo la opacidad avisa que no responde.",
+      "sugerencia": "Quitar el hover cuando zonaCerrada; si la Spec fija un texto para este caso, mostrarlo en la zona."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 137,
+      "detalle": "El aviso de no subidos va entero en la descripción del toast, sin tope de alto: con muchos archivos a 375 px puede pasar el alto de la pantalla y el final de la lista no se alcanza. Calculado desde el código, sin foto.",
+      "sugerencia": "Limitar el alto de la descripción con desplazamiento, o resumir cuando son muchos."
+    }
+  ]
+}

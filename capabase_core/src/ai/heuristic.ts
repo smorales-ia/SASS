@@ -25,7 +25,8 @@ export interface Found {
 
 const SEP = /^[\s:;|.\-–—=>]+/;
 
-function aliasRegex(alias: string): RegExp {
+/** El rótulo como palabras completas, sin distinguir mayúsculas, tildes ni espacios repetidos (sobre texto normalizado) */
+export function aliasRegex(alias: string): RegExp {
   const esc = normalizeText(alias).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
   return new RegExp(`(^|[^a-z0-9])${esc}(?![a-z0-9])`, "i");
 }

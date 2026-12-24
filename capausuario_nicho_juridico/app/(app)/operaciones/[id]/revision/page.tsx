@@ -16,11 +16,13 @@ import { BottomBar } from "@/components/app/bottom-bar";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
+import { CrossChecks } from "@/components/review/cross-checks";
 import { FieldRow } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
 import { errorMessage } from "@/lib/format";
+import { ordenarPorNivel } from "@/lib/nivel-lectura";
 import { useJob } from "@/lib/use-job";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -102,8 +104,15 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const [approveError, setApproveError] = useState<string | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
+  // Primero los datos de nivel más bajo (RF-65): así salen los grupos, sus datos y «Siguiente pendiente». El orden se fija
+  // al abrir la revisión: un dato corregido pierde su nivel, pero su fila no salta bajo el cursor
+  const [orden] = useState(() => ordenarPorNivel(fields, job).map((f) => f.key));
   const values = currentValues(job);
-  const activeFields = fields.filter((f) => isFieldActive(f, values));
+  const posicion = (key: string) => {
+    const i = orden.indexOf(key);
+    return i < 0 ? orden.length : i;
+  };
+  const activeFields = fields.filter((f) => isFieldActive(f, values)).sort((a, b) => posicion(a.key) - posicion(b.key));
   const pendingKeys = activeFields.filter((f) => job.fields[f.key]?.requiresConfirmation && !job.fields[f.key]?.confirmed).map((f) => f.key);
   const errorIssues = job.issues.filter((i) => i.level === "error");
   const warningIssues = job.issues.filter((i) => i.level !== "error");
@@ -117,23 +126,30 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   }
   const groups = [...groupMap.entries()];
 
-  /** Encola los guardados para que las respuestas lleguen en orden */
-  const save = useCallback(
-    (changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) => {
+  /** Encola un guardado para que las respuestas lleguen en orden; la promesa devuelta falla si falla el guardado */
+  const encolar = useCallback(
+    (fn: () => Promise<Job>) => {
       setSaving((n) => n + 1);
       setApproveError(null);
-      queue.current = queue.current
-        .then(async () => {
-          const j = await api.reviewFields(job.id, changes);
-          setJob(j);
-        })
-        .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
-        .finally(() => {
-          after?.();
-          setSaving((n) => n - 1);
-        });
+      const p = queue.current.then(async () => {
+        const j = await fn();
+        setJob(j);
+        return j;
+      });
+      queue.current = p.catch(() => undefined).finally(() => setSaving((n) => n - 1));
+      return p;
     },
-    [job.id, setJob],
+    [setJob],
+  );
+
+  /** Guarda cambios de datos por la cola; un error sale como aviso */
+  const save = useCallback(
+    (changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) => {
+      void encolar(() => api.reviewFields(job.id, changes))
+        .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
+        .finally(() => after?.());
+    },
+    [encolar, job.id],
   );
 
   const draftOf = (f: PackField) => editing[f.key] ?? toEditable(f, job.fields[f.key]?.value);
@@ -205,6 +221,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
       fileId={viewerFile}
       onFileChange={setViewerFile}
       quote={activeState?.sourceFileId === viewerFile ? activeState?.quote : undefined}
+      page={activeState?.sourceFileId === viewerFile ? activeState?.page : undefined}
       fieldLabel={activeLabel}
       className="h-full"
     />
@@ -268,7 +285,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
                     )}
                   >
                     {i.level === "error" ? <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
-                    <span>
+                    <span className="min-w-0 wrap-anywhere">
                       <span className="sr-only">{i.level === "error" ? "Error: " : "Advertencia: "}</span>
                       {i.message}
                     </span>
@@ -281,6 +298,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
           <div className="min-w-0 space-y-7">
+            <CrossChecks job={job} fields={fields} canEdit={canEdit} encolar={encolar} />
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                 <Gavel className="mr-1.5 inline size-3.5 align-[-2px] text-gold-ink" aria-hidden />

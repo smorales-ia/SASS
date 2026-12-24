@@ -1,0 +1,117 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:30:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "C1, C3, C4, C5, C13, C14, C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "seccion": "§4, C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "§3, §4, C10", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-66.md", "seccion": "§2, §3 NO", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 líneas 178-196", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-63, §1.13", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "addFiles, importFromFolder, readAll, runExtraction", "util": "si" },
+      { "ruta": "capabase_core/src/readers/index.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "rutas de jobs/:id/files", "util": "si" },
+      { "ruta": "capabase_core/src/bienvenida/muestra.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/archivos-servidos.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "documentTypes, catalogs mutuarias", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué textos literales lleva RF-63 (motivo de rechazo por clave o daño, páginas sin leer, correo de faltantes)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.13", "capabase_core/src/readers/index.ts"],
+        "respuesta_hallada_en": "No existen: siguen como supuesto S1 en 01-spec-RF-63.md; las Respuestas del issue no traen ninguna para RF-63."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-63 no fija textos, dónde define la mutuaria sus insumos exigidos ni a quién va el correo de faltantes; siguen como supuestos S1, S6 y S7 tras las Respuestas.",
+      "sintoma": "La Spec dice «cada mutuaria define los insumos exigidos» y «prepara un correo» sin dato, destinatario ni literales; el responsable no respondió nada de RF-63 porque la spec no dejó preguntas.",
+      "causa_raiz": "RF-63 es un requisito de una línea con cinco comportamientos y ningún texto.",
+      "solucion": "Supuesto más simple escrito en la spec (campo en el mantenedor Mutuarias; correo que la persona copia o abre en su programa, sin destinatario), como pide el issue.",
+      "prevencion": "Las RF de §1.13 que muestran textos nuevos podrían traer sus literales en la Spec.",
+      "firma": "spec/rf-sin-literales",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-63", "RF-70", "RN-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 193, "extracto": "Cada mutuaria define los insumos exigidos (por omisión, la ODE); la operación muestra una lista de recibidos y faltantes y prepara un correo para pedir los que faltan, que solo sale si la persona lo confirma." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Endurecer la subida rompe pruebas de RF-45 que siembran PDF y Word falsos por la API; la spec las pone en §4 y suma C27 para que las muestras del nicho sigan entrando.",
+      "sintoma": "archivos-servidos.test.ts C5-C7 e integracion-acceso-venta.test.ts C17 suben «%PDF-1.7 …», HTML como .pdf y una firma ZIP como .docx; el trabajo de muestra y dos pruebas del nicho suben las muestras con addFiles.",
+      "causa_raiz": "Las pruebas de servir archivos usaban la ruta de subida para sembrar bytes arbitrarios.",
+      "solucion": "Sembrar lo «ya guardado» directo en el almacén, como el C4 de esa misma prueba; correr las pruebas del nicho que suben las muestras como regresión.",
+      "prevencion": "Antes de endurecer una validación de entrada, buscar con Grep las pruebas y los módulos (muestra.ts) que siembran por esa misma ruta.",
+      "firma": "tests/siembra-por-ruta-validada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "RF-63", "RF-32"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/archivos-servidos.test.ts", "linea": 20, "extracto": "const FIRMA_PDF = Buffer.from(\"%PDF-1.7\\n% documento inventado\\n\");" },
+        { "ruta": "capabase_core/src/bienvenida/muestra.ts", "linea": 35, "extracto": "await app.addFiles(s, job.id, archivos);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '%PDF-1.7\\\\n% documento inventado' capabase_core/test",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: la ruta nueva PATCH jobs/:id/files/:archivo lleva fila en RUTAS, caso de aislamiento y entrada en solo-lectura; la cuenta parte de 26 (RF-58 · C7) y queda en 27.",
+      "firma": "api/ruta-nueva-aislamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 217, "extracto": "expect(claves).toHaveLength(24);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Al reescribir una spec de tanda con Respuestas, conservar el número de cada Cn: la spec de integración ya los cita (RF-63 · C1, C5, C13…) y renumerar la deja apuntando mal.",
+      "sintoma": "01-spec-INT-1.md une RF-63 · C1, C2, C5, C6, C7, C8, C11, C13, C14, C15, C19, C21 y C24 por número; la reescritura de RF-63 llegó después.",
+      "causa_raiz": "Las specs de una tanda se rehacen todas tras las Respuestas, pero en el orden de la tanda y no la de integración al final necesariamente.",
+      "solucion": "Mantener C1..Cn y agregar los nuevos al final (C27).",
+      "prevencion": "La skill spec-factory §Respuestas podría decir que en una tanda los Cn conservan su número y los nuevos van al final.",
+      "firma": "spec/tanda-numeracion-estable",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "linea": 126, "extracto": "· **Integración:** estados — une RF-63 · C5 y C7 con RF-64 · C1, C4 y S8" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

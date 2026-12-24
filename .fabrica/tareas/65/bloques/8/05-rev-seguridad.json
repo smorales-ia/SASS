@@ -1,0 +1,43 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "8/9",
+  "vuelta": 2,
+  "sha_revisado": "c497021",
+  "diff_revisado": "Bloque entero: `git diff 2ac46b8^ HEAD ':(exclude).fabrica'` (211a691, mezcla de dev al empezar el bloque → HEAD): 10 archivos, 661 líneas agregadas y 26 borradas. Vuelta 2 sola: `git diff df7670c HEAD ':(exclude).fabrica'` → capabase_core/src/plataforma/suscripciones.ts (+21/−5) y capabase_core/test/cobro-cancelada-en-proveedor.test.ts (+31, caso C16). Leídos enteros suscripciones.ts, cobro/contratar.ts, cobro/cambios.ts, plataforma/cuenta.ts, cobro/aplicar.ts, configuracion-plan.tsx y el test nuevo; de types.ts, engine/capabase.ts, cobro-mercadopago.test.ts y configuracion-plan.test.tsx, el diff del bloque más las regiones que tocan (`subscribe`, ayudantes `mundo`/`intento`/`IMPAGO`/`CAIDO`, mapeo de eventos de mercadopago.ts:180-208 y acciones.ts:96-102). El sha del gate (890bc98) es el commit de código: `git diff 890bc98 HEAD --stat ':(exclude).fabrica'` vacío; `git status --porcelain` fuera de .fabrica vacío.",
+  "revisado": [
+    "Secretos: grep de bearer/x-api-key/apikey/secret/token/password/webhook/APP_USR/sk_live/ghp_/AKIA/dsn sobre las líneas agregadas del bloque: solo valores de prueba evidentes (`CLAVE` «secreta123», `secret: \"s\"` del motor de prueba, `MP_ACCESS_TOKEN`/`MP_WEBHOOK_SECRET` con `vi.stubEnv` a cadenas que dicen «falso de prueba») y la aserción de RF-21 · C5 de que el `TOKEN` no sale en `console.error`. La vuelta 2 no agrega ninguna línea de ese tipo. `git diff origin/dev...HEAD --name-only` de toda la tanda no trae `.env*`, `.data/`, `idea_base/`, `adjuntos/`, `.claude/`, `.github/`, hooks, `*.check.mjs`, `railway.json` ni `settings.json`. El cambio de `.gitleaksignore` que trae la rama es del bloque 2 (commit 871792e, llegó por la mezcla de dev 211a691), no de este bloque.",
+    "Datos personales (RO-86, FA-147): sin adjuntos (contexto.md). Correos, RUT, dirección y nombres de las líneas agregadas son inventados y obvios (`@prueba.test`, `11.111.111-1`, «Calle Falsa 123», IP de documentación `203.0.113.7`); el C16 nuevo usa `cob-manual-40` y monto `117810`, inventados.",
+    "Sesión y rol (RO-118): sin rutas nuevas en el bloque. `subscribe` sigue tras `requireRole(s, \"admin\")` (capabase.ts:772); `volverAContratar` de `GET account` lo ve cualquier rol de la empresa, como el resto de la cuenta (RF-11, spec RF-23 §6). El pago manual que alcanza la rama nueva de `pagoConfirmado` entra solo por `POST plataforma/orgs/:id/payments`, ruta de operador (`rutas.ts:152` `opr(..., true)`, `handler.ts:690` → `acciones.ts:96-102`), y deja su línea en la bitácora de la empresa y de la plataforma («pago registrado»).",
+    "Servidor revalida: el cambio de la vuelta 2 vive dentro del `cambiar` de `pagoConfirmado` (un solo `update`, suscripciones.ts:172-220), y la regla de los 409 de `resume` se vuelve a mirar dentro de `deshacerCancelacion` (cambios.ts:115-118). La pantalla solo lee la marca (`configuracion-plan.tsx:135`).",
+    "Errores al usuario: los 409 son literales fijos de cambios.ts:40-45 con una fecha que formatea el núcleo desde `periodoFin` (dato de la base, no del usuario); el 502 sigue siendo `PROVEEDOR_CAIDO`. El `console.error` de contratar.ts:105 lleva `e.message`, y el adaptador solo lanza mensajes con el status o el corte (mercadopago.ts:137, 141, 147), nunca el token ni el cuerpo; no hay Sentry en `cobro/**` ni en `plataforma/**` (grep `sentry` en capabase_core/src: solo util/errores.ts, util/security-headers.ts, index.ts y engine/capabase.ts).",
+    "Inyección: ningún texto del usuario entra en una consulta, ruta, HTML ni comando; `planId` solo se compara con el catálogo; el id de `PUT /preapproval/{id}` va con `encodeURIComponent` (mercadopago.ts:151, 259).",
+    "Datos y ambientes (DF-004): pruebas con `MemoryStore`, `mkdtemp` en `os.tmpdir()`, correo doble, `fetch` con `vi.stubGlobal`, `CAPABASE_COBRO` vacío por defecto y `unstubAllEnvs`/`unstubAllGlobals` en `afterEach`; ningún id de base fijo ni URL real. La escritura irreversible fuera del repo (anular en Mercado Pago también con plan manual) ya estaba en la vuelta 1 y la pide el issue; la vuelta 2 solo agrega una escritura local (soltar la pagada cancelada al pagar a mano): ver hallazgos 1 y 2. La firma del webhook no se toca.",
+    "Alcance de la rama nueva: `aplicar.ts:116-121` deja `pagado` vacío cuando el evento no trae `suscripcionExterna`, sea cual sea el proveedor. Hoy solo `manual` emite ese evento (`acciones.ts:100`): mercadopago.ts:189-191 y :201 no pueden producir un `pago_confirmado` con `orgId` y sin `suscripcionExterna` (con el id vacío, `suscripcion(\"\")` falla o deja `orgId` vacío y devuelve `[]`). Por eso el hallazgo 1 es baja y no media.",
+    "Skills: `reglas-proyecto` gana sobre `spec-factory` en dónde van las pruebas del núcleo (`capabase_core/test/`): cumplido, ya reportado por la spec. `plataforma-datos` pide que una spec que agrega una marca diga qué transición la limpia: la vuelta 2 hace que el pago manual limpie `suscripcionExternaCancelada` y `suscripcionExterna`, y eso está solo en 03-construccion.md §Desvíos (pedido del aprobador), no en la spec RF-23 (S6 habla del intento nuevo). No es un riesgo de seguridad; queda anotado para el aprobador.",
+    "Permisos de la factory: ningún archivo de `.claude/`, `.github/`, hooks ni `*.check.mjs` en el diff de la tanda."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 192,
+      "detalle": "La rama que ahora suelta la pagada cancelada (borra `cancelarAlFinal`, `suscripcionExterna` y `suscripcionExternaCancelada`, líneas 193-198) se elige por la ausencia de `pagado`, no por `proveedorId === \"manual\"`. Hoy solo el pago manual llega sin `pagado` (aplicar.ts:116; mercadopago.ts:189-201 no emite un `pago_confirmado` con `orgId` y sin `suscripcionExterna`), así que no es alcanzable desde la pasarela; pero el comentario dice «pago manual» y el código no lo exige: un adaptador futuro que confirme un pago sin `suscripcionExterna` borraría la cancelación de la pasarela de la cuenta.",
+      "sugerencia": "Condicionar el bloque a `proveedorId === \"manual\"` (o dejar la invariante escrita en `aplicar.ts` y cubierta por una prueba: un `pago_confirmado` de una pasarela sin `suscripcionExterna` no toca la suscripción). Si el aprobador lo descarta: razón «no alcanzable hoy, C16 fija el caso manual»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 196,
+      "detalle": "Al pagar a mano se borra de la suscripción el id de la suscripción de la pasarela (`suscripcionExterna`) y su marca de cancelación sin dejar rastro en la propia suscripción. Queda el intento con `pagado: true` en `intentos[]` solo si la pagada entró por un intento (#63); para una pagada anterior a #63 (sin intento) el id de Mercado Pago desaparece de la base. `eventos_cobro` guarda `manual:<id del cobro>` sin ese id (aplicar.ts:64-65) y la bitácora «pago registrado» (acciones.ts:98) anota cobro, monto y período. Misma familia que el hallazgo baja de la vuelta 1 (anulación sin rastro, ya en dev).",
+      "sugerencia": "Fuera del bloque: conservar el id soltado (p. ej. en el detalle de la bitácora del pago o en un campo histórico de la suscripción), o que la tanda «estados» de la skill `plataforma-datos` lo cuente entre los rastros que mide."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/contratar.ts",
+      "linea": 94,
+      "detalle": "Sin cambios desde la vuelta 1 (archivo igual): al anular la suscripción pagada desde `suspendida (impago)` (líneas 94-97), `marcarAnulado` (línea 108) solo marca un intento con ese `suscripcionExterna`; si la pagada no tiene intento anotado, la cancelación en Mercado Pago (irreversible, fuera del repo) no deja rastro en la base. «#65 RF-21 · C4» lo fija (`intentos ?? []` igual a `[]` tras el PUT canceled). Regla que #63 dejó en `dev`; este bloque la hace alcanzable también con un plan manual.",
+      "sugerencia": "Igual que en la vuelta 1: fuera de este bloque, una marca propia o contarla en la tanda «estados». Si el aprobador la descarta, razón: ya existía en la rama de integración."
+    }
+  ]
+}

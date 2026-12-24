@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 425,
+      "detalle": "Desde sm el selector de tipo queda en unos 34 px y no en 28: con h-auto manda el py-2 de la primitiva (16 px de relleno, 16 px de línea y 2 px de borde), así que sm:min-h-7 no llega a actuar. No tapa ni corta nada; en celular cumple los 44 px.",
+      "sugerencia": "Agregar py-1 al className del disparador."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 185,
+      "detalle": "Sigue de la vuelta 1: muted-foreground sobre warning-soft en el aviso de páginas sin leer, con un contraste cercano a 4,3:1 en tema claro.",
+      "sugerencia": "Usar AlertDescription con className=\"text-foreground\"."
+    }
+  ]
+}

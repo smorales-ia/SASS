@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T15:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas (un 05 igual vale con su captura nueva) · §Escala de severidad · diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-63 §4 (archivos), §5 C5-C7 y C23, §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "archivos de la vuelta 2 (2) y pendientes atendidos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha eee88cc · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "las 3 bajas de la vuelta 1 para re-verificarlas", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (ninguno de seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque3-vuelta1.json", "seccion": "evidencia de la vuelta 1 para no repetir la lectura entera del acumulado", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "1200-1460: addFiles, setFileType (delta), readAll (1377-1422: de dónde nace no_se_lee)", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "DocumentTypeDef.extract · StoredFile.readStatus/documentTypeManual/unreadablePages", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "seccion": "entero (708 líneas)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta 2 el revisor mide primero el delta de la vuelta (c569cb7..HEAD) y que el sha del gate sea el último commit de código; el acumulado del bloque se contrasta con la captura de la vuelta 1 y solo se relee lo que cambió.",
+      "firma": "metodo/vuelta-siguiente-delta-y-sha-del-gate",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat c569cb7..HEAD -- . ':(exclude).fabrica'", "extracto": "capabase_core/src/engine/capabase.ts | 9 ++++++++- · capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx | 16 ++++++++++------ · 2 files changed, 18 insertions(+), 7 deletions(-)" },
+        { "comando": "git diff --stat eee88cc..HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío: el gate probó el último código)" },
+        { "comando": "git diff --name-only c569cb7..HEAD | grep -Ei '\\.(test|spec)\\.|check\\.mjs'", "extracto": "(vacío: ningún test del candado tocado en la vuelta 2)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat <sha gate vuelta anterior>..HEAD ':(exclude).fabrica' y git diff --stat <sha gate actual>..HEAD ':(exclude).fabrica'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando un pendiente del aprobador hace que una ruta con sesión escriba un campo más (readStatus), se revisa que el valor nuevo no salga del cuerpo: aquí sale de `def.extract`, con `def` buscado por igualdad estricta en el pack.",
+      "firma": "api/campo-derivado-no-viene-del-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-63"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1274, "extracto": "const def = this.pack.documentTypes.find((t) => t.id === documentType); if (!def) throw new HttpError(400, …);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1281, "extracto": "if (def.extract === false && readStatus === \"leido\") readStatus = \"no_se_lee\"; else if (def.extract !== false && readStatus === \"no_se_lee\") readStatus = \"leido\";" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1406, "extracto": "if (def?.extract === false) nf.readStatus = nf.readStatus === \"leido\" ? \"no_se_lee\" : nf.readStatus; (no_se_lee solo nace de leido: el texto en caché existe al volver)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test insumos (C5-C7) y lectura de setFileType: el único dato del cuerpo que se usa es el id, comparado con `===` contra el pack",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un delta de pantalla que es solo clases de Tailwind se cierra con tres medidas: la lista `api.*` igual a la de la spec, ninguna línea agregada con process.env/NEXT_PUBLIC_/dangerouslySetInnerHTML/fetch/URL, y los imports externos sin cambio.",
+      "firma": "ui/delta-solo-estilos-tres-medidas",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "rg -o -N -g '!.fabrica' 'api\\.\\w+' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx' | sort -u", "extracto": "api.cancel api.fileUrl api.folderListing api.importFromFolder api.listCatalog api.process api.removeFile api.setFileType api.uploadFileWithProgress (9, las de C23)" },
+        { "comando": "git diff c569cb7..HEAD ':(exclude).fabrica' | grep '^+' | grep -Ei 'process\\.env|NEXT_PUBLIC_|dangerouslySetInnerHTML|fetch\\(|Bearer|x-api-key|secret|token|password|https?://'", "extracto": "(vacío)" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "linea": 6, "extracto": "import { api, type DocumentTypeDef, type Job } from \"@capabase/core/client\"; (único import fuera de @/, react, next, lucide, sonner)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "los tres comandos de la evidencia sobre la pantalla tocada",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Las bajas de la vuelta anterior se mantienen en el 05 solo tras confirmar que su archivo no cambió en el delta de la vuelta; la excepción de gitleaks se re-verifica con el diff contra origin/dev en cada vuelta.",
+      "firma": "secretos/excepcion-gitleaks-en-diff-de-tanda",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- .gitleaksignore", "extracto": "+# Tanda 65 · RF-59: la spec cita la clave de campo «comprador2.tiene» de un showIf (generic-api-key); no es un secreto. +74aded01…:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126 (única línea nueva)" },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '^\\.claude/|^\\.github/|\\.env|idea_base|\\.data/|hooks|check\\.mjs|\\.gitleaksignore|railway|doppler|sentry'", "extracto": ".gitleaksignore (solo ese)" },
+        { "comando": "git status --porcelain --ignored | grep -Ei '\\.env|idea_base|\\.data'", "extracto": "!! capausuario_nicho_generico/.data/ · !! capausuario_nicho_juridico/.data/ (ignorados por git, no entran al PR)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD -- .gitleaksignore; por cada línea nueva, git show <sha>:<archivo> | sed -n <línea>p",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

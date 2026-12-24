@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T21:55:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un Button variant=link con h-auto p-0 queda en unos 20 px de alto en el teléfono; hace falta min-h-11 sm:min-h-0.",
+      "firma": "ui/enlace-sin-alto-de-toque",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "linea": 194, "extracto": "<Button asChild variant=\"link\" className=\"h-auto p-0\">" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Buscar variant=\"link\" con h-auto sin min-h-11 en las pantallas de los nichos y de capa_estructura_sass.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

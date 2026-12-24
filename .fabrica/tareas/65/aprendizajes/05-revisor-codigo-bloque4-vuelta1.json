@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T16:17:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una sección nueva de la revisión guarda por fuera de la cola de guardados de la página: Aprobar no la espera y las respuestas pueden cruzarse",
+      "firma": "ui/guardado-fuera-de-la-cola",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 75 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 128 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un cruce que reutiliza el lector local debe descartar sus lecturas penalizadas; si no, un rótulo más largo produce una diferencia falsa que bloquea",
+      "firma": "spec/lectura-de-baja-confianza",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "linea": 73 },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 129 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en capabase_core/test/cruces.test.ts: un documento con «Monto Subsidio Base» no aporta subsidio.total",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La pantalla del nicho reescribe la igualdad de valores que el núcleo ya define y no exporta a navegador",
+      "firma": "ui/logica-del-nucleo-duplicada",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/cruces.ts", "linea": 44 },
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "linea": 14 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "bloque": "1/9",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": ".gitleaksignore:8 — fuera de «Archivos a tocar»: `alcance.mjs verificar 65` da CE1 FALLA (rev-codigo y rev-seguridad lo repiten como baja en la vuelta 3)",
+      "razon": "Mismo descarte de las vueltas 1 y 2: no es del constructor ni de este bloque; lo agregó el commit 871792e de la fase specs (director) para una clave de campo de 01-spec-RF-59.md:126 que gitleaks lee como secreto (rev-seguridad lo verificó otra vez en la vuelta 3: `showIf: { key: \"comprador2.tiene\" }`, no un secreto; excepción fijada por commit, archivo, regla y línea). Lo resuelve el director antes de la auditoría (declararlo en la §4 de 01-spec-RF-59.md) o queda en Pendientes del PR."
+    }
+  ],
+  "verificado": [
+    "04-gate.json ok: true en sha 8a92406, que es el último commit de código: `git diff 8a92406..HEAD --stat` solo trae .fabrica/",
+    "Delta de la vuelta 3 (191a532..8a92406): solo page.tsx:349 y :356, tal como lo pidió el pendiente de la vuelta 2; `grep -c \"min-h-11 sm:min-h-0\"` → 1",
+    "Los cuatro revisores corrieron en la vuelta 3 (capturas 05-revisor-*-bloque1-vuelta3.json) y dan `aprobado`, sin alta ni media",
+    "RF-58 · C30: `git diff origin/dev...HEAD --stat -- capausuario_nicho_generico ':(exclude).fabrica'` vacío",
+    "Cada Cn de RF-58 y RF-61 con su test del candado (02-pruebas.md) o su comando; la suite completa en verde (1366/1366)"
+  ],
+  "deuda_baja": [
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:958 — la conservación de refs ya guardados (RF-61 S4) no tiene prueba en capabase_core/test/ (fuera del candado del constructor); para Pendientes del PR o el probador.",
+    "[rev-codigo] capabase_core/README.md:31 — el contrato de `refs` no dice que un id ya guardado cuyo ítem se borró se conserva al editar.",
+    "[rev-ux/rev-ui] capa_estructura_sass/src/rutas/matrices.tsx:61 — si la recarga falla justo después de una subida que sí se guardó, ListaError desmonta el formulario y se pierde el aviso de etiquetas que faltan o sobran.",
+    "[rev-ux] capa_estructura_sass/src/rutas/matrices.tsx:207 — sin confirmación tras una subida limpia que indique pulsar «Dejar vigente» (texto fuera de S8: lo decide el responsable).",
+    "[rev-ux] capa_estructura_sass/src/rutas/matrices.tsx:164 y components/app/catalog-rows-field.tsx:39 — nombres accesibles repetidos por tarjeta y por fila.",
+    "[rev-ui] capa_estructura_sass/src/rutas/matrices.tsx:229 — controles de 40 px a 375 px, la misma altura que el resto del paquete; tarea aparte para todo el paquete.",
+    "[rev-seguridad] capabase_core/src/plantillas/matrices.ts:75 — la `explanation` de docxtemplater llega tal cual a la pantalla (preexistente en dev; ahora en una sola fuente).",
+    "[rev-seguridad] capabase_core/src/engine/capabase.ts:954 — `refs` y `rows` sin tope de elementos (solo con sesión, rol editor y por empresa).",
+    "[rev-codigo] capabase_core/src/plantillas/matrices.ts:234, capabase.ts:1171 y :1769 — activación no atómica, selectionRows en updateJob por API, marca sample; para Pendientes del PR."
+  ]
+}

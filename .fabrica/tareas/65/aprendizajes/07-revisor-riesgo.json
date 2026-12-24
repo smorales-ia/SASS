@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T18:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · frenos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§6 Riesgos y supuestos (INT-1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "Bloques", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/2/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/8/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla de patrones alto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "riesgo.reglas_proyecto no lista capabase_core/src/plantillas/**: un módulo del núcleo nuevo escribe la colección matrices, el almacén y entra en el borrado de empresa",
+      "sintoma": "matrices.ts (268 líneas) hace storage.put de un .docx por matriz y borrarDeEmpresa; el script no lo marca (sale alto solo por engine/**)",
+      "causa_raiz": "la lista de reglas_proyecto cubre engine, store, datos, cuentas, cobro… pero no las carpetas nuevas del núcleo (plantillas, ingreso, readers)",
+      "prevencion": "sumar a riesgo.reglas_proyecto capabase_core/src/plantillas/** (alto, escribe la base y el almacén de todos los SaaS) y evaluar ingreso/** y readers/** como medio",
+      "firma": "api/nucleo-carpeta-nueva-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 205, "extracto": "await this.deps.storage.put(ruta, data);" },
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 266, "extracto": "for (const m of await this.col(orgId).find()) await this.col(orgId).remove(m.id);" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "15 motivos; ninguno para capabase_core/src/plantillas/matrices.ts" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en factory.config.json riesgo.reglas_proyecto: { nivel: alto, patron: 'capabase_core/src/plantillas/**', motivo: 'matrices y plantillas propias: escribe la base y el almacén de todos los SaaS', excepto_tests: true }",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "riesgo.mjs no marca .gitleaksignore: una excepción nueva al escáner de secretos puede entrar sola",
+      "sintoma": "#65 suma una línea a .gitleaksignore (clave de campo de un showIf, no un secreto); el script no la lista y el archivo está fuera de la §4 (CE1)",
+      "causa_raiz": "la tabla de riesgo cubre .gitignore y .env* pero no la configuración del escáner de secretos",
+      "prevencion": "tratar .gitleaksignore y .gitleaks.toml como alto: relajan el control de secretos",
+      "firma": "secretos/gitleaksignore-sin-riesgo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 10, "extracto": "74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126" },
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 119, "extracto": "['alto', '**/.gitignore', 'qué entra al repo']" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en la tabla de riesgo.mjs: ['alto', '**/.gitleaksignore', 'excepciones del escáner de secretos'], ['alto', '**/.gitleaks.toml', 'reglas del escáner de secretos']; con un caso en su *.check.mjs",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El generador de la plantilla fija (scripts/construir-plantilla.mjs) no cae en la regla de plantillas/**: su texto legal podría cambiar sin el .docx",
+      "sintoma": "en #65 el .docx y su generador cambian juntos y el .docx lo deja alto; un cambio solo al generador saldría bajo",
+      "causa_raiz": "la regla de proyecto mira el artefacto (plantillas/**), no el script que lo produce",
+      "prevencion": "sumar capausuario_nicho_juridico/scripts/construir-plantilla.mjs a la regla de plantilla fija",
+      "firma": "api/generador-plantilla-fija-sin-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "linea": 411, "extracto": "center(`{comprador.nombre}${dos(\" Y {comprador2.nombre}\")}`)" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "alto por plantillas/escritura-compraventa-mutuo.docx; construir-plantilla.mjs sin motivo" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en factory.config.json riesgo.reglas_proyecto: { nivel: alto, patron: 'capausuario_nicho_juridico/scripts/construir-plantilla.mjs', motivo: 'genera la plantilla fija de la escritura', excepto_tests: false }",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Contratar un plan manual ahora anula en Mercado Pago con el proveedor elegido: escritura irreversible fuera del repo que el gate solo prueba con fetch simulado",
+      "sintoma": "cobro/contratar.ts usa deps.proveedorElegido.anular aunque el plan vaya por manual (PUT /preapproval/{id} canceled)",
+      "causa_raiz": "RF-21 (a) del pedido: que el enlace sin pagar no quede vivo",
+      "prevencion": "que una persona pruebe en dev con la pasarela de prueba antes de producción; el riesgo ya sale alto por cobro/**",
+      "firma": "api/anulacion-pasarela-irreversible",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "extracto": "const elegido = deps.proveedorElegido; const anular = elegido.anular?.bind(elegido); if (anular) await anularAnteriores(...)" },
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 495, "extracto": "Irreversible, fuera del repo: contratar un plan manual con Mercado Pago elegido hace PUT /preapproval/{id} { status: \"canceled\" }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

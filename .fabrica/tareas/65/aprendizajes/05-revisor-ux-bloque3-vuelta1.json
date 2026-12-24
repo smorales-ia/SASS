@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T15:16:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Severidad · Tanda · Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un diálogo con texto de largo variable sin max-h ni desplazamiento deja sus botones fuera de la pantalla en teléfonos bajos",
+      "causa_raiz": "La primitiva DialogContent es fija y centrada sin límite de alto, y los criterios de móvil de la spec solo miran el ancho",
+      "prevencion": "En una spec con un diálogo de contenido variable, pedir max-h y overflow-y-auto",
+      "firma": "ui/dialogo-sin-alto-maximo",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "linea": 458 },
+        { "ruta": "capausuario_nicho_juridico/components/ui/dialog.tsx", "extracto": "DialogContent: fixed top-1/2 left-1/2 -translate-y-1/2, sin max-h ni overflow-y" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}

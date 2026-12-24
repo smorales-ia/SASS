@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T14:50:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Severidad · Tanda · Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo con showIf sobre otro campo oculto sigue activo y obligatorio al apagar el interruptor que gobierna al grupo",
+      "causa_raiz": "isFieldActive evalúa una sola condición, sin encadenar la del campo del que depende",
+      "prevencion": "Al especificar un grupo con interruptor y campos condicionales dentro, incluir el caso de apagarlo después de cargar la condición interna",
+      "firma": "showif-sin-cadena-campo-activo-con-interruptor-apagado",
+      "evidencia": "capabase_core/src/engine/data.ts:94 usa isFieldActive; capausuario_nicho_juridico/lib/pack.ts:74 da a comprador2.regimen solo la condición sobre comprador2.estadoCivil",
+      "destino_sugerido": "capabase_core/README.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: interruptor en false con estado civil Casado(a) no deja errores de los campos del grupo",
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}

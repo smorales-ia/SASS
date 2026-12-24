@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T18:50:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Vueltas, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§4, §5 C8–C9, §6 Riesgo de seguridad y S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Archivos (esta vuelta) y Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes y deuda_baja", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "vuelta 1: sha_revisado y hallazgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "Llave y adjuntos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 guió la revisión del `ensureDir(destino)` nuevo de `updateJob`: corre tras cuenta activa, rol editor y `getJob` (404 a lo ajeno); la ruta sale de `deliveryFolder` por `joinRel`, nunca del cuerpo.",
+      "firma": "api/rol-antes-de-escribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-62"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1222, "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); const j = await this.getJob(s, id);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1249, "extracto": "if (after && after !== before && !suffix) destino = after;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1258, "extracto": "if (destino) await this.storage.ensureDir(destino);" },
+        { "ruta": "capabase_core/src/storage/storage.ts", "linea": 32, "extracto": "if (p === \"..\") throw new HttpError(400, \"Ruta no permitida\");" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/encontrar-operacion.test.ts -t 'C7|C8|C9'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una escritura secundaria al almacenamiento después del `update` del registro deja, si falla, un 500 con el registro ya cambiado y sin la carpeta que debía ocupar.",
+      "sintoma": "`updateJob` hace `patchJob` (:1251) y después `ensureDir(destino)` (:1258); `createJob` sigue el mismo orden (insert :1181 → ensureDir :1185). Si el almacenamiento falla, el trabajo queda renombrado y la carpeta libre para otra operación.",
+      "causa_raiz": "La carpeta se trata como efecto posterior del guardado en vez de como condición previa; `ensureDir` es idempotente y podría ir antes.",
+      "solucion": "Baja, no frena: crear la carpeta antes de `patchJob`, o registrar el fallo y devolver igual el `Job` actualizado.",
+      "prevencion": "Cuando un método del motor escribe en la base y en el almacenamiento, el revisor mira el orden y qué queda si falla el segundo paso.",
+      "firma": "api/escritura-doble-sin-orden",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-62"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1251, "extracto": "const updated = await this.patchJob(j, (x) => {" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1258, "extracto": "if (destino) await this.storage.ensureDir(destino);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1185, "extracto": "if (folder) await this.storage.ensureDir(folder);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'ensureDir|storage\\.put' capabase_core/src/engine/capabase.ts y comparar la línea con la del `insert`/`update` del mismo método",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sigue de la vuelta 1: `GET jobs/:id/folder` (sin `requireRole`) crea la carpeta con sufijo con `ensureDir`; la vuelta 2 no lo tocó y el aprobador lo dejó como deuda baja para el PR.",
+      "sintoma": "`folderListing` hace `ensureDir(folder)` (:1427, antes :1421); con el desvío de S5, un lector crea el directorio de toda operación con `folderSuffix`.",
+      "solucion": "Pendiente del PR: crear solo con `canEdit` o devolver `created: false`, o adaptar `test/s3-storage.test.ts:456` para que `createJob` cree también la carpeta con sufijo.",
+      "prevencion": "Un hallazgo baja que el aprobador pasa a deuda se repite en cada vuelta con su línea nueva, para que no se pierda al cerrar el bloque.",
+      "firma": "api/get-que-escribe-almacenamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-62"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1427, "extracto": "const created = await this.storage.ensureDir(folder);" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 121, "extracto": "emp(\"GET\", \"jobs/:id/folder\")," },
+        { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "linea": 15, "extracto": "Va a «Pendientes» del PR junto con el hallazgo de rev-seguridad (capabase.ts:1421, un GET de un lector crea la carpeta con sufijo)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'ensureDir' capabase_core/src/engine/capabase.ts y cruzar cada método con su fila en rutas.ts: ninguna GET sin `requireRole` debería escribir.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "En la vuelta K de un bloque, el diff a revisar es `<sha_revisado de la vuelta K-1>..HEAD` y se confirma que `04-gate.json.sha..HEAD` sin `.fabrica` está vacío: así se revisa solo lo nuevo y lo que el gate probó.",
+      "sintoma": "`origin/dev...HEAD` trae 63 archivos de toda la tanda; la vuelta 2 del bloque 6 son 3 archivos y 44 líneas.",
+      "solucion": "Anotar `sha_revisado` en cada `05-rev-<x>.json` (la vuelta 1 ya lo hizo) y partir de él en la siguiente; el diff completo solo para `--name-only` de archivos sensibles.",
+      "prevencion": "Que la referencia §Vueltas diga que el revisor anota el sha revisado y parte de él en la vuelta siguiente.",
+      "firma": "metodo/diff-por-vuelta-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 6648700 HEAD --stat -- ':(exclude).fabrica'", "extracto": "3 files changed, 44 insertions(+), 25 deletions(-)" },
+        { "comando": "git diff fee7a49 HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

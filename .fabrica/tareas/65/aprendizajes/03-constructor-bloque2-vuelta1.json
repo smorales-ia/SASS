@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/render/docx.ts", "seccion": "fillDocxTemplate", "util": "si" },
+      { "ruta": "capabase_core/src/plantillas/matrices.ts", "seccion": "faltanYSobran", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/matrices.test.ts", "seccion": "C24", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo invertir una condición del segundo comprador sin `{^comprador2.tiene}` (la prueba C9 trata toda etiqueta con «comprador2.» como contenido que debe ir dentro de una apertura)?",
+        "donde_busco": ["capausuario_nicho_juridico/scripts/construir-plantilla.mjs"],
+        "respuesta_hallada_en": "El patrón que el script ya usaba («ubicad{#inmueble.esCasa}a{/inmueble.esCasa}»): solo los sufijos del plural van dentro de la condición («quien{#comprador2.tiene}es{/comprador2.tiene}»), así el texto con un comprador queda igual"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Regla del pack «si prepareEscritura suma una etiqueta, va también en derivedTags» (RF-58 · respuesta INT-1 · P1): las etiquetas de cédula y las del segundo comprador quedan declaradas con su campo de origen",
+      "firma": "pack/etiqueta-derivada-declarada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "comando": "pnpm exec vitest run tests/matrices.test.ts", "extracto": "C24 y C27 en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "tests/matrices.test.ts C24 mide que cada origen sea un campo de la plantilla",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Para revisar a ojo una plantilla docxtemplater fuera del motor hay que usar el mismo `parser` de `fillDocxTemplate`: sin él, las etiquetas con punto no se resuelven y toda condición sale verdadera",
+      "firma": "docx/parser-con-punto",
+      "alcance": "plataforma:docxtemplater",
+      "evidencia": [
+        { "ruta": "capabase_core/src/render/docx.ts", "extracto": "parser: (tag) => ({ get: (scope) => tag.split('.').reduce(...) })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "La prueba del candado segundo-comprador.test.ts:313 declara `let abiertas` sin reasignarla: `pnpm lint` (paso del gate) falla con prefer-const aunque las pruebas pasen",
+      "firma": "tests/lint-en-prueba-del-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts", "comando": "pnpm --filter capausuario_nicho_juridico lint", "extracto": "313:9 error 'abiertas' is never reassigned. Use 'const' instead prefer-const" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "que el probador-rojo corra `pnpm lint` del paquete sobre sus pruebas antes de cerrar la etapa 2",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:05:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-139", "util": "si" },
+      { "ruta": ".claude/agents/revisor-ui.md", "seccion": "toque < 44 px = media", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde dice una skill del proyecto que un blanco de toque debe medir 44 px a 375 px?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "capa_estructura_sass/04-prompts-v0.md", ".fabrica/tareas/65/01-spec.md"],
+        "respuesta_hallada_en": ".fabrica/brain/reglas.md:100 (FA-139) y .claude/agents/revisor-ui.md:39; ninguna skill de proyecto lo dice"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 1 vuelve por segunda vez solo por una media que rev-ui no informó en la vuelta 1: casillas de RefsField bajo 44 px",
+      "sintoma": "Los 9 pendientes de la vuelta 1 están atendidos y verificados con sus greps; gate verde; rev-ui trae una media nueva sobre código que ya estaba en la vuelta 1",
+      "causa_raiz": "El revisor-ui midió el toque de los controles nuevos por partes: en la vuelta 1 vio Quitar, Agregar y el botón de estado, no las casillas de RefsField, y el aprobador no exigió revisar todos los controles nuevos del diff",
+      "solucion": "Un pendiente: Label de la casilla con flex-1 min-h-11 sm:min-h-0 y la fila con items-center",
+      "prevencion": "El revisor-ui recorre en una sola pasada cada control interactivo nuevo del diff (Button, Checkbox, Select, Label clicable) contra 44 px, no solo los que marca un pendiente",
+      "firma": "ui/toque-menor-44-revision-parcial",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 348 },
+        { "ruta": ".fabrica/tareas/65/05-rev-ui.json", "extracto": "Ya estaba en la vuelta 1 y no lo informé entonces." }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "La regla de 44 px de toque vive solo en FA-139 y en el agente revisor-ui; ninguna skill de proyecto la nombra y el constructor no la ve",
+      "firma": "ui/toque-44-sin-skill-de-proyecto",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "comando": "grep -n -i \"44\" .claude/skills/stack-app/SKILL.md", "extracto": "sin coincidencias" },
+        { "ruta": ".fabrica/brain/reglas.md", "linea": 100 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "stack-app §Móvil suma «blancos de toque de 44 px a 375 px (h-11 o min-h-11 con su sm:)»",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

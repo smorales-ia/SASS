@@ -620,3 +620,47 @@ describe("RF-39 · pantalla de Plan", () => {
     expect(screen.getByRole("status", { name: "Cargando tu plan" })).toBeTruthy();
   });
 });
+
+describe("#65 RF-23 · pantalla de Plan con la suscripción cancelada en el proveedor", () => {
+  it("#65 RF-23 · C13 · con la suscripción cancelada en el proveedor, elegir un plan contrata", async () => {
+    preparar({ cuenta: { estado: "pago_pendiente", volverAContratar: true } });
+    const inicio = controlada<unknown>();
+    mock.subscribe.mockReturnValue(inicio.promesa);
+    const u = userEvent.setup();
+    await abrir();
+    const profesional = tarjetaDe("Profesional");
+    expect(within(profesional).queryByRole("button", { name: "Tu plan" })).toBeNull();
+    expect(within(tarjetaDe("Inicial")).getByRole("button", { name: "Contactar" })).toBeTruthy();
+    await u.click(within(profesional).getByRole("button", { name: "Elegir este plan" }));
+    const d = dialogo();
+    expect(within(d).getByText("Contratar Profesional")).toBeTruthy();
+    await u.click(within(d).getByRole("button", { name: "Continuar al pago" }));
+    const enVuelo = within(d).getByRole("button", { name: "Preparando el pago…" }) as HTMLButtonElement;
+    expect(enVuelo.disabled).toBe(true);
+    expect(mock.subscribe).toHaveBeenCalledTimes(1);
+    expect(mock.subscribe).toHaveBeenCalledWith("profesional");
+    expect(mock.changePlan).not.toHaveBeenCalled();
+    inicio.resolver({ tipo: "redirigir", url: "https://pago.ejemplo.cl/abc" });
+    await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith("https://pago.ejemplo.cl/abc"));
+  });
+
+  it("#65 RF-23 · C14 · error al volver a contratar y, sin la marca, en mora se sigue cambiando de plan", async () => {
+    const mensaje = "No pudimos consultar al proveedor de cobro. Vuelve a intentar en unos minutos.";
+    preparar({ cuenta: { estado: "pago_pendiente", volverAContratar: true } });
+    mock.subscribe.mockRejectedValue(new ApiError(502, mensaje));
+    const u = userEvent.setup();
+    await abrir();
+    await u.click(within(tarjetaDe("Empresa")).getByRole("button", { name: "Elegir este plan" }));
+    await u.click(within(dialogo()).getByRole("button", { name: "Continuar al pago" }));
+    expect(await within(dialogo()).findByText(mensaje)).toBeTruthy();
+    expect((within(dialogo()).getByRole("button", { name: "Continuar al pago" }) as HTMLButtonElement).disabled).toBe(false);
+
+    cleanup();
+    preparar({ cuenta: { estado: "pago_pendiente" } });
+    mock.subscribe.mockClear();
+    await abrir();
+    await u.click(within(tarjetaDe("Empresa")).getByRole("button", { name: "Elegir este plan" }));
+    expect(within(dialogo()).getByText("Cambiar al plan Empresa")).toBeTruthy();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+  });
+});

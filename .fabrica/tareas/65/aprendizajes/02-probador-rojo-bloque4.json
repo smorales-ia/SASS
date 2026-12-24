@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T15:41:10Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec puso un caso de aislamiento (casos-*.ts) como prueba, pero el candado del probador solo admite *.test.ts: queda para el constructor",
+      "firma": "factory/caso-de-aislamiento-fuera-del-candado",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "Write capabase_core/test/aislamiento/casos-cruces.ts",
+          "extracto": "Bloqueado por el candado de probador-rojo: «capabase_core/test/aislamiento/casos-cruces.ts» está fuera de lo que probador-rojo puede escribir (... tests (*.test.ts, *.test.tsx))."
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

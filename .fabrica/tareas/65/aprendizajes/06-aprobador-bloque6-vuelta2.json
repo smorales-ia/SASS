@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T18:40:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-62 §3 (a) · C18–C22", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "seccion": "paginación :75-90 · tabla :325-360", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/lista-operaciones.ts", "seccion": "filaOperacion :18-25", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 6 vuelve otra vez por un truncate que esconde el segundo comprador: la vuelta 1 lo arregló en Inicio y en las tarjetas, pero no en la celda de la tabla",
+      "sintoma": "rev-ui media en operaciones/page.tsx:346: la celda Comprador conserva `block truncate` con max-w-[18rem]; «{comprador} y {segundo comprador}» se corta en «…»",
+      "causa_raiz": "El pendiente de la vuelta 1 nombró solo inicio/page.tsx:140 y el revisor no había mirado la tabla; el constructor arregló la línea citada y no buscó el mismo patrón en la pantalla hermana. La línea era contexto heredado de dev, pero el dato que muestra es nuevo",
+      "solucion": "Quitar truncate del enlace y permitir el corte de línea en la celda, como en Mutuaria y Proyecto",
+      "prevencion": "Cuando un pendiente corrige un patrón (truncate sobre un dato que el bloque agrega), el aprobador lo pide con un rg sobre todas las pantallas del bloque, no solo la línea citada; y el constructor corre ese rg antes de cerrar",
+      "firma": "ui/truncate-dato-nuevo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 346 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/inicio/page.tsx", "linea": 140 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg 'block truncate' en las pantallas del bloque que muestran un campo que el bloque agrega",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

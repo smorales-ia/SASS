@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T14:56:04Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "inconveniente",
+      "resumen": "Pruebas de bloques anteriores subían PDF y Word falsos por la API; al validar al subir hubo que darles archivos válidos o sembrarlos en el almacén",
+      "firma": "tests/archivos-falsos-por-la-api",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run test/insumos.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts test/archivos-servidos.test.ts test/integracion-acceso-venta.test.ts",
+          "extracto": "Test Files  3 failed | 2 passed (5)\nTests  14 failed | 50 passed (64)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

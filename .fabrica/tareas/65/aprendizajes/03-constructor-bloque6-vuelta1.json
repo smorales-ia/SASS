@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T17:50:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "summary · listJobs · createJob · updateJob · deliveryFolder · addFiles · entrega del generado", "util": "si" },
+      { "ruta": "capabase_core/src/storage/s3-storage.ts", "seccion": "exists · ensureDir (.keep)", "util": "si" },
+      { "ruta": "capabase_core/test/s3-storage.test.ts", "seccion": "motor completo con archivos en S3 · browseFolder", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Correr las pruebas de regresión que la spec nombra (C24) antes de cerrar destapó que crear de inmediato la carpeta con sufijo rompía test/s3-storage.test.ts (pack con carpeta de entrega fija): la carpeta única por código se crea al primer uso y la prueba vigente sigue igual",
+      "firma": "carpetas/sufijo-se-crea-al-usar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-48", "FA-125"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/s3-storage.test.ts", "comando": "pnpm --filter @capabase/core exec vitest run test/s3-storage.test.ts", "extracto": "expected [ Array(2) ] to deeply equal [ { name: 'Año 2026', …(2) } ] · + \"Año 2026 (DDAC93EF)\"" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "comando": "rg -n 'job.folderSuffix \\? null' capabase_core/src/engine/capabase.ts", "extracto": "const folder = job.folderSuffix ? null : await this.deliveryFolder(job);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test test/s3-storage.test.ts test/encontrar-operacion.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un criterio que mide líneas agregadas (C22: sin w-[Npx]) se cumple sin tocar la línea vieja que ya lo viola: los filtros nuevos van en una fila propia y lg:w-[720px] queda igual",
+      "firma": "ui/no-tocar-linea-vieja-que-viola-el-criterio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "comando": "git diff -- 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx' | grep '^+' | grep -E 'w-\\[[0-9]+px\\]'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD -- 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx' | grep '^+' | grep -E 'w-\\[[0-9]+px\\]'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

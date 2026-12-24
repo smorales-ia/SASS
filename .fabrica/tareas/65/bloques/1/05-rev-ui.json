@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
+      "linea": 61,
+      "detalle": "Sigue de la vuelta 2 (deuda baja): si la recarga de la lista falla justo después de una subida que sí se guardó, ListaError desmonta el formulario y se pierde el aviso de etiquetas que faltan o sobran.",
+      "sugerencia": "Mostrar el error de pantalla completa solo si no hay datos previos, o guardar el aviso de etiquetas en el componente Matrices."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
+      "linea": 229,
+      "detalle": "A 375 px los dos selectores, el campo de archivo y «Subir matriz» miden 40 px de alto, no 44. Es la altura que ya usan los controles de las pantallas vecinas del paquete (h-10, también BotonAccion), no algo que abra esta tarea; por eso queda como baja. Medido en el código, sin foto.",
+      "sugerencia": "Subir a 44 px los controles de formulario en teléfono para todo el paquete, en una tarea aparte."
+    }
+  ]
+}

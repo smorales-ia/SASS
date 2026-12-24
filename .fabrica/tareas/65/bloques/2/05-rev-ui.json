@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
+      "linea": 41,
+      "detalle": "La ayuda de Plantillas no menciona la condición {#comprador2.tiene}…{/comprador2.tiene} ni las etiquetas derivadas del segundo comprador. Los campos comprador2.* sí aparecen en la referencia, en el grupo «Segundo comprador». La spec no lo pide.",
+      "sugerencia": "Sumar la condición a CONDITIONALS en la integración (INT-1)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/plantillas/page.tsx",
+      "linea": 305,
+      "detalle": "«En un RUT escribe el número…» puede leerse como una instrucción a la persona, porque el sujeto ({clave_palabras}) quedó en el párrafo anterior. «queda en blanco» difiere del «______» que nombra la descripción de la misma tarjeta.",
+      "sugerencia": "«En un RUT, {clave_palabras} escribe el número, “guion” y el dígito verificador… Si el RUT falta o no es válido, sale “______”.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 302,
+      "detalle": "El id del título de grupo lleva el nombre del grupo con espacios («grp-Segundo comprador»), y aria-labelledby lo lee como dos referencias, así que la sección queda sin nombre accesible. Ya pasaba con «Fiador solidario»; el grupo nuevo lo hereda. Archivo fuera del diff del bloque.",
+      "sugerencia": "Reemplazar los espacios del id por guiones."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 27,
+      "detalle": "El resumen de la operación (SUMMARY_KEYS) muestra nombre y RUT del comprador y no los del segundo. La spec de RF-59 no lo pide («sin pantallas nuevas»; lista y búsqueda son de RF-62). Archivo fuera del diff del bloque.",
+      "sugerencia": "Evaluar en INT-1 o RF-62 si el resumen suma comprador2.nombre y comprador2.rut."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 195,
+      "detalle": "Caso de borde que abre la vuelta 2 (deducido del código, sin prueba): tras el pago manual la cuenta ya no guarda `suscripcionExterna` ni `suscripcionExternaCancelada`, pero el intento pagado de la suscripción cancelada sigue en `intentos`. Si después llega un cobro aprobado no visto de esa suscripción (notificación atrasada o sincronización, C11 de RF-23 contempla ese pago), entra por la rama del intento: vuelve el plan viejo, proveedor de la pasarela y `suscripcionExterna` cancelada, sin `cancelarAlFinal`. Lo mismo ya ocurre desde #63 al reemplazar la pagada por un intento nuevo, así que no frena el bloque.",
+      "sugerencia": "Nada que cambiar en este bloque (C16 fija el borrado de las tres claves). Anotarlo como pendiente para el responsable: decidir si un cobro de un intento ya `pagado` que no es la pagada debe quedar como pago sin plan (`calzo = false`, aviso `operador_pago_sin_plan`) en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/cambios.ts",
+      "linea": 82,
+      "detalle": "Sigue de la vuelta 1: `espera` repite la condición «activa antes de periodoFin», complemento de `puedeVolverAContratar` (suscripciones.ts). El corte de fecha queda en dos lugares.",
+      "sugerencia": "`const espera = x.estado === \"activa\" && !puedeVolverAContratar(x, ahora);` importando la función de ../plataforma/suscripciones."
+    }
+  ]
+}

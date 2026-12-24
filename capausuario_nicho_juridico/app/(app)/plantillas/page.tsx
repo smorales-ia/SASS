@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { api } from "@capabase/core/client";
+import { api, type PackInfo } from "@capabase/core/client";
+import Matrices from "@capabase/estructura/rutas/matrices";
 import { Copy, Download, FileStack, Loader2, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -34,6 +35,7 @@ const DERIVED: Array<{ tag: string; text: string }> = [
   { tag: "{comprador.domiciliado}", text: "“domiciliado” o “domiciliada”." },
   { tag: "{comprador.elComprador}", text: "“el comprador” o “la compradora”." },
   { tag: "{comprador.estadoCivilTexto}", text: "Estado civil con su régimen, en la forma de la escritura (por ejemplo, “casada y separada totalmente de bienes”)." },
+  { tag: "{comprador.cedulaTexto}", text: "“cédula nacional de identidad” o “cédula de identidad para extranjeros”, según el tipo de cédula elegido (igual para {comprador.conyugeCedulaTexto}, {fiador.cedulaTexto} y {mandatario.cedulaTexto})." },
 ];
 
 const CONDITIONALS: Array<{ tag: string; text: string }> = [
@@ -77,6 +79,7 @@ export default function PlantillasPage() {
                 key={t.id}
                 t={t}
                 description={pack.templates.find((p) => p.id === t.id)?.description}
+                pack={pack}
                 isAdmin={isAdmin}
                 onChanged={() => void templates.reload()}
               />
@@ -90,17 +93,30 @@ export default function PlantillasPage() {
   );
 }
 
+/** El mantenedor de una matriz (RF-58) como lo pide el panel: id, rótulo con que se elige y campo del nombre */
+function catalogoMatriz(pack: PackInfo, templateId: string, catalogId: string | undefined) {
+  if (!catalogId) return undefined;
+  const label = pack.templates.find((p) => p.id === templateId)?.requires?.find((r) => r.catalog === catalogId)?.label;
+  const def = pack.catalogs.find((c) => c.id === catalogId);
+  return { id: catalogId, label: label ?? def?.singular ?? catalogId, campoTitulo: def?.titleField ?? "nombre" };
+}
+
 function TemplateCard({
   t,
   description,
+  pack,
   isAdmin,
   onChanged,
 }: {
   t: { id: string; name: string; hidden: boolean; editable: boolean; custom: boolean };
   description?: string;
+  pack: PackInfo;
   isAdmin: boolean;
   onChanged: () => void;
 }) {
+  // Con `matrixBy` la plantilla se genera desde matrices por mutuaria y proyecto (RF-58): el panel reemplaza a la
+  // subida de la plantilla propia; la propia anterior sigue descargable para volver a subirla como matriz
+  const matrixBy = pack.templates.find((p) => p.id === t.id)?.matrixBy;
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,17 +150,27 @@ function TemplateCard({
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base font-bold text-primary">
           {t.name}
-          {t.custom ? (
+          {/* Con `matrixBy` ni la propia ni la base generan (RF-58 · S6): la insignia no se muestra */}
+          {!matrixBy && t.custom ? (
             <span className="rounded-md bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-ink">Tu plantilla</span>
-          ) : (
+          ) : null}
+          {!matrixBy && !t.custom ? (
             <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-primary">Plantilla base</span>
-          )}
+          ) : null}
           {t.hidden ? <span className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">Se genera junto con la escritura</span> : null}
         </CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-3">
-        {!t.editable ? (
+        {matrixBy ? (
+          <Matrices
+            templateId={t.id}
+            catalogo={catalogoMatriz(pack, t.id, matrixBy.catalog)!}
+            catalogoOpcional={catalogoMatriz(pack, t.id, matrixBy.optionalCatalog)}
+            isAdmin={isAdmin}
+          />
+        ) : null}
+        {!t.editable && !matrixBy ? (
           <p className="text-sm text-muted-foreground">
             Su estructura es fija y la arma el sistema. Puedes reemplazarla subiendo un Word con etiquetas.
           </p>
@@ -164,7 +190,7 @@ function TemplateCard({
             </a>
           </Button>
         ) : null}
-        {isAdmin ? (
+        {isAdmin && !matrixBy ? (
           <>
             <Button size="sm" variant="brand" onClick={() => inputRef.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
@@ -270,10 +296,13 @@ function TagReference() {
             </AccordionItem>
           ))}
           <AccordionItem value="derivadas">
-            <AccordionTrigger>Montos, superficies y fechas</AccordionTrigger>
+            <AccordionTrigger>Montos, superficies, fechas y RUT</AccordionTrigger>
             <AccordionContent className="space-y-2 text-sm">
               <p>
                 <TagCode tag="{clave_palabras}" /> escribe en palabras los montos, las superficies y las fechas, según la convención notarial. Por ejemplo <TagCode tag="{credito.monto_palabras}" />.
+              </p>
+              <p>
+                En un RUT escribe el número, “guion” y el dígito verificador: <TagCode tag="{comprador.rut_palabras}" /> da “once millones ciento once mil ciento once guion uno”. Si el RUT falta o no es válido, queda en blanco.
               </p>
               <p>
                 <TagCode tag="{clave_raw}" /> entrega el valor sin formato (con punto decimal), para montos, números y fechas.

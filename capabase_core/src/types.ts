@@ -41,8 +41,12 @@ export interface FieldDef {
   decimals?: number;
   /** Unidad para mostrar ("UF", "meses", "%", "m²") */
   unit?: string;
-  /** Precarga desde un mantenedor: valor del campo `field` del ítem elegido en `catalog` */
-  fromCatalog?: { catalog: string; field: string };
+  /**
+   * Precarga desde un mantenedor: valor del campo `field` del ítem elegido en `catalog` (con una fila elegida,
+   * `field` puede ser `"<campo rows>.<columna>"`). Con `readIfMissing`, si el mantenedor no trae el dato se lee de los
+   * insumos como un campo común; sin él, nunca se lee de los insumos (RF-61)
+   */
+  fromCatalog?: { catalog: string; field: string; readIfMissing?: boolean };
   /** Valor por defecto si nada lo aporta */
   defaultValue?: string;
   /** Mostrar solo si se cumple: otra clave tiene ese valor ("true" para booleanos) */
@@ -62,6 +66,9 @@ export interface FieldChange {
   note?: string;
 }
 
+/** Nivel de un dato leído, calculado con reglas fijas (RF-65): cita literal, formato válido y acuerdo entre documentos */
+export type ReadingLevel = "alto" | "medio" | "bajo";
+
 export interface FieldState {
   value: FieldValue;
   origin: FieldOrigin;
@@ -71,6 +78,10 @@ export interface FieldState {
   sourceName?: string;
   /** Texto del documento de donde salió el dato */
   quote?: string;
+  /** Página de la cita en su documento (marca `[Página N]`; una imagen es la 1). Solo en un dato leído (RF-65) */
+  page?: number;
+  /** Nivel del dato leído (RF-65); «bajo» pide confirmación. Un registro anterior no lo trae */
+  level?: ReadingLevel;
   requiresConfirmation: boolean;
   confirmed: boolean;
   confirmedBy?: string;
@@ -94,6 +105,20 @@ export interface DocumentTypeDef {
 
 // ───────────────────────── Mantenedores ─────────────────────────
 
+/**
+ * Campo de un mantenedor: los tipos de `FieldDef` más dos propios de los mantenedores (RF-61). Se guardan en `data`
+ * como texto JSON, completos:
+ *   refs  lista de ids de ítems de otro mantenedor de la misma empresa (`ref.catalog`), sin repetidos
+ *   rows  lista de filas; cada fila con las claves de `columns`
+ */
+export interface CatalogFieldDef extends Omit<FieldDef, "type"> {
+  type: FieldType | "refs" | "rows";
+  /** Para `refs`: el mantenedor al que apuntan los ids */
+  ref?: { catalog: string };
+  /** Para `rows`: las columnas de cada fila; la primera identifica la fila (p. ej. al elegirla en una operación) */
+  columns?: FieldDef[];
+}
+
 export interface CatalogDef {
   id: string;
   name: string; // plural, para el menú
@@ -101,7 +126,7 @@ export interface CatalogDef {
   description?: string;
   /** Campo que se usa como título del ítem */
   titleField: string;
-  fields: FieldDef[];
+  fields: CatalogFieldDef[];
   /** Ítems que se crean al iniciar una organización nueva (datos de ejemplo) */
   seed?: Array<Record<string, string>>;
 }
@@ -157,6 +182,23 @@ export interface OutputTemplate {
   fields?: string[];
   /** Mantenedores que hay que elegir al crear el trabajo */
   requires?: TemplateRequirement[];
+  /**
+   * Plantilla fija generada desde matrices Word que sube cada empresa (RF-58), una por ítem de `catalog` y, si se quiere,
+   * por ítem de `optionalCatalog`. Con esto, se genera solo con la matriz vigente que corresponde al trabajo; `docxPath`
+   * queda solo para el trabajo de muestra
+   */
+  matrixBy?: { catalog: string; optionalCatalog?: string };
+  /**
+   * Etiquetas que arma `prepare` y las claves de campo de las que salen (RF-58): al subir una matriz, una etiqueta
+   * derivada da por presente su campo de origen y nunca sobra
+   */
+  derivedTags?: Record<string, string[]>;
+  /**
+   * Crear el trabajo desde un documento (RF-66): `titleField` es la clave del campo que da el nombre del trabajo y
+   * `groupField`, la del campo de tipo `rut` que agrupa varios documentos en un mismo trabajo. Sin esto,
+   * `POST templates/:id/intake` responde 400
+   */
+  intake?: { titleField: string; groupField: string };
 
   // — Plantilla fija —
   /** Ruta absoluta a un .docx con etiquetas {campo} (docxtemplater) */
@@ -193,6 +235,28 @@ export interface Issue {
   message: string;
   field?: string;
   code?: string;
+  /** Archivo al que se refiere el aviso (RF-64: `otra-persona`) */
+  fileId?: string;
+}
+
+// ───────────────────────── Validaciones cruzadas (RF-64) ─────────────────────────
+
+/**
+ * Qué datos se comparan entre documentos y en qué tipos (RF-64). Sin esta declaración no hay cruces.
+ * `identityField` identifica a la persona principal de cada documento; `people` son personas adicionales: su campo de
+ * identidad y, por cada dato de la principal, la clave del mismo dato de esa persona.
+ */
+export interface CrossCheckConfig {
+  fields: Array<{ key: string; documentTypes: string[] }>;
+  identityField?: string;
+  people?: Array<{ identityField: string; fields: Record<string, string> }>;
+}
+
+/** Un dato que los documentos no dicen igual: un valor por documento; `chosen`, cuando una persona eligió (RF-64) */
+export interface CrossCheck {
+  field: string;
+  values: Array<{ value: string; fileId: string; fileName: string; quote: string }>;
+  chosen?: { value: string | null; by: string; at: string };
 }
 
 export interface ValidationRule {
@@ -312,6 +376,8 @@ export interface Pack {
   templates: OutputTemplate[];
   validations?: ValidationRule[];
   compare?: CompareConfig[];
+  /** Validaciones cruzadas entre documentos (RF-64): sin la declaración, nada se cruza */
+  crossCheck?: CrossCheckConfig;
   /** Instrucciones de dominio comunes para el lector de IA */
   extractionInstructions?: string;
   /**
@@ -324,6 +390,13 @@ export interface Pack {
    * exigen aceptar su versión; sin él, nada de eso cambia. No sale en `PackInfo`
    */
   legal?: PackLegal;
+  /**
+   * Campos en que también busca `GET jobs?q=` (RF-62), además del nombre, el identificador y los títulos de los
+   * mantenedores elegidos. No sale en `PackInfo`
+   */
+  searchFields?: string[];
+  /** Campos cuyo valor viaja en `JobSummary.listValues` para mostrarlos en la lista (RF-62). No sale en `PackInfo` */
+  listFields?: string[];
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -352,10 +425,28 @@ export interface PackInfo {
       | "sections"
       | "companions"
       | "hidden"
+      | "matrixBy"
+      | "intake"
     >
   >;
   compare: CompareConfig[];
   ai: { provider: string; configured: boolean };
+}
+
+/** Motivo por el que un documento no se pudo asociar a un grupo (RF-66) */
+export type IntakeUnmatched = "unreadable" | "missing" | "ambiguous";
+
+/**
+ * Propuesta para crear un trabajo desde un documento (RF-66, `POST templates/:id/intake`). Se arma solo con el lector
+ * local y no escribe nada: `group` es el RUT del campo `groupField` (`null` con su motivo en `unmatched`), `title` el
+ * valor de `titleField` y `selections` el único ítem de cada mantenedor de `requires` que el texto nombra
+ */
+export interface IntakeProposal {
+  fileName: string;
+  group: string | null;
+  title: string | null;
+  selections: Record<string, string>;
+  unmatched?: IntakeUnmatched;
 }
 
 // ───────────────────────── Trabajos ─────────────────────────
@@ -391,13 +482,21 @@ export interface StoredFile {
   /** Ruta relativa dentro del almacenamiento */
   path: string;
   documentType?: string;
+  /** El tipo lo eligió una persona (RF-63): la lectura y la IA no lo cambian */
+  documentTypeManual?: boolean;
   /** "upload" = subido en la app; "folder" = tomado de la carpeta de la organización */
   via: "upload" | "folder";
   readStatus: "pendiente" | "leido" | "ilegible" | "no_soportado" | "no_se_lee";
   readError?: string;
   pages?: number;
+  /** Páginas de un PDF que no se pudieron leer, desde 1 (RF-63); sin el campo, ninguna */
+  unreadablePages?: number[];
   chars?: number;
   uploadedAt: string;
+  /** RUT de identidad leído en el documento por las reglas fijas (RF-64); sin el campo, no se leyó o fue ambiguo */
+  identityValue?: string;
+  /** Una persona confirmó que el archivo corresponde aunque su RUT no sea de la operación (RF-64) */
+  identityConfirmed?: { reason: string; by: string; at: string };
 }
 
 export interface GeneratedOutput {
@@ -415,6 +514,34 @@ export interface GeneratedOutput {
   createdAt: string;
   /** Huella del contenido (para verificar que la plantilla fija da siempre lo mismo) */
   hash: string;
+  /** Matriz Word con que se generó (RF-58), solo en plantillas con `matrixBy`; el modelo de ejemplo es `id: "ejemplo"`, `version: 0` */
+  matrix?: { id: string; version: number; hash: string };
+}
+
+// ───────────────────────── Matrices (RF-58) ─────────────────────────
+
+export type MatrixStatus = "borrador" | "vigente" | "retirada";
+
+/** Matriz Word de una plantilla con `matrixBy`, atada a ítems de mantenedor de la empresa */
+export interface Matrix {
+  id: string;
+  orgId: string;
+  templateId: string;
+  /** Ítems elegidos, como `Job.selections`: `{ <catálogo>: <id> }`; sin la clave del opcional si no se eligió */
+  selections: Record<string, string>;
+  /** Correlativa por plantilla y combinación de ítems */
+  version: number;
+  status: MatrixStatus;
+  /** Correo de quien la subió */
+  uploadedBy: string;
+  /** sha256 en hexadecimal de los bytes subidos */
+  hash: string;
+  /** Claves de campo de la plantilla que la matriz no usa */
+  missingTags: string[];
+  /** Etiquetas de la matriz que los datos de la plantilla no producen */
+  extraTags: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface JobStep {
@@ -474,11 +601,27 @@ export interface Job {
   params: JobParams;
   /** Ítems de mantenedor elegidos: { proyectos: "<itemId>" } */
   selections: Record<string, string>;
+  /**
+   * Fila elegida de un campo `rows` del ítem elegido (RF-61): `{ "<catálogo>.<campo rows>": "<valor de la primera
+   * columna>" }`. Al leer, sus columnas entran a la copia del ítem como `"<campo rows>.<columna>"`
+   */
+  selectionRows?: Record<string, string>;
   /** Versión del ítem de mantenedor usada (las escrituras anteriores conservan la suya) */
   selectionSnapshots?: Record<string, Record<string, string>>;
+  /** Trabajo de muestra (RF-32): solo lo marca el servidor (`bienvenida/muestra.ts`), nunca la petición */
+  sample?: true;
+  /** Archivada (RF-62): sale de la lista por omisión, de Inicio y de `GET stats`; sigue contando en el cupo del mes */
+  archivedAt?: string;
+  /**
+   * Sufijo de la carpeta de entrega (RF-62): si al crearla o al cambiarle nombre o mantenedores su carpeta ya existía,
+   * la operación usa «{carpeta} ({sufijo})». Es su identificador corto y no se quita
+   */
+  folderSuffix?: string;
   files: StoredFile[];
   fields: Record<string, FieldState>;
   issues: Issue[];
+  /** Diferencias entre documentos (RF-64); sin el campo, la operación se leyó antes de RF-64 */
+  crossChecks?: CrossCheck[];
   outputs: GeneratedOutput[];
   comparisons: CompareResult[];
   steps: JobStep[];
@@ -507,6 +650,14 @@ export interface JobSummary {
   updatedAt: string;
   /** Solo en una operación ya procesada (`POST jobs/:id/process`): borrarla no devuelve el cupo del mes (RF-56) */
   startedAt?: string;
+  /** Identificador corto (RF-62): los 8 últimos caracteres del `id` en mayúsculas */
+  code: string;
+  /** Título de cada ítem de mantenedor elegido, `{ <catálogo>: <título> }`; falta la clave si el ítem ya no existe */
+  selectionTitles: Record<string, string>;
+  /** Valores de los campos que el pack nombra en `listFields` (solo los que tienen valor) */
+  listValues: Record<string, string>;
+  /** Solo en una operación archivada */
+  archivedAt?: string;
 }
 
 // ───────────────────────── Organizaciones y usuarios ─────────────────────────
@@ -783,6 +934,11 @@ export interface Cuenta {
   cancelarAlFinal: boolean;
   /** El plan que rige desde el próximo período (RF-20, RF-24); solo si la suscripción lo tiene */
   planProximo?: Plan;
+  /**
+   * La pasarela canceló la suscripción pagada y `subscribe` ya deja contratar (#65 RF-23): en `pago_pendiente`, o en
+   * `activa` desde `periodoFin`. Sin la clave en los demás casos
+   */
+  volverAContratar?: true;
 }
 
 // ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────

@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T23:58:00Z",
+  "paso": "revision-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Vueltas, §Escala de severidad, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-21 §3, §5 C1–C7, §6 · RF-23 §3, §5 C1–C14, §6 S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Archivos, Pendientes, Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "Llave y adjuntos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta (marcas: qué transición las limpia; rastro)", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Qué mira cada agente", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una rama de `pagoConfirmado` que borra la cancelación de la pasarela se elige por la ausencia de `pagado`, no por el proveedor: hoy solo la alcanza `manual`, pero nada lo exige.",
+      "sintoma": "El comentario dice «pago manual» y el `if` mira `pagado` (que `aplicar.ts` arma solo con `ev.suscripcionExterna`), así que un adaptador que confirme un pago sin `suscripcionExterna` soltaría la pagada cancelada de la cuenta.",
+      "causa_raiz": "La invariante «sin `suscripcionExterna` = pago manual» vive implícita en `aplicar.ts:116` y en el mapeo del adaptador (mercadopago.ts:189-201), no en el código que la usa.",
+      "solucion": "Baja en el informe (no alcanzable hoy; C16 fija el caso manual). Propuesta: condicionar a `proveedorId === \"manual\"` o dejar la invariante probada.",
+      "prevencion": "Cuando una rama borra datos de una pasarela, el revisor sigue el evento hasta su origen (`aplicar.ts` → adaptador) para decidir si la condición es por construcción o por casualidad; si es por casualidad, pide que se escriba la condición real.",
+      "firma": "api/rama-por-ausencia-de-campo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 192, "extracto": "} else { // el plan que se paga a mano tampoco hereda la cancelación … if (canceladaEnPasarela(x)) { delete x.cancelarAlFinal; delete x.suscripcionExterna; delete x.suscripcionExternaCancelada; }" },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 116, "extracto": "if (ev.suscripcionExterna) { … pagado = { suscripcionExterna: ev.suscripcionExterna, monto: ev.monto, precioDe } }" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 190, "extracto": "const orgId = deSuscripcion?.orgId ?? texto((await suscripcion(suscripcionExterna)).external_reference); if (!orgId) return [];" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: `aplicar(\"ensayo\", [{ tipo: \"pago_confirmado\", … sin suscripcionExterna }])` sobre una cuenta con la pagada cancelada deja `suscripcionExterna` y `suscripcionExternaCancelada` iguales.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al pagar a mano se borra de la suscripción el id de la suscripción de la pasarela sin dejar rastro propio; solo sobrevive en `intentos[]` si la pagada entró por un intento.",
+      "sintoma": "C16 espera que `suscripcionExterna` y `suscripcionExternaCancelada` desaparezcan; `eventos_cobro` guarda `manual:<id del cobro>` y la bitácora «pago registrado» anota cobro, monto y período, ninguno con el id de la pasarela.",
+      "causa_raiz": "El pendiente del aprobador pidió borrar las tres claves (para que `canceladaEnPasarela` quede falsa) y no hay un campo histórico ni una tabla de auditoría de la suscripción (skill `plataforma-datos`).",
+      "solucion": "Baja en el informe (misma familia que la anulación sin rastro de la vuelta 1); propuesta: anotar el id soltado en el detalle de la bitácora del pago o en un campo histórico.",
+      "prevencion": "Una spec o un pendiente que borra una marca de la pasarela dice dónde queda el valor borrado (bitácora, campo histórico o «en ningún lado, a sabiendas»).",
+      "firma": "api/marca-pasarela-borrada-sin-rastro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 196, "extracto": "delete x.suscripcionExterna; delete x.suscripcionExternaCancelada;" },
+        { "ruta": "capabase_core/src/plataforma/acciones.ts", "linea": 98, "extracto": "await bitacoras(\"pago registrado\", `cobro ${cobro.id}`, `${cobro.monto} CLP, período ${cobro.periodo}`);" },
+        { "ruta": "capabase_core/test/cobro-cancelada-en-proveedor.test.ts", "linea": 391, "extracto": "for (const clave of [\"cancelarAlFinal\", \"suscripcionExterna\", \"suscripcionExternaCancelada\"]) expect(Object.keys(sub), clave).not.toContain(clave);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Tras el pago manual de C16, buscar el valor «pre-1» en la suscripción, en `bitacora` de la empresa o en `eventos_cobro`: hoy no aparece en ninguno.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El estado se informa consultado en el turno (FA-172): sha del gate contra HEAD, status del árbol y rutas prohibidas se midieron de nuevo en esta vuelta, no se heredaron del informe anterior.",
+      "firma": "metodo/revision-mide-de-nuevo",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 890bc98 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -E '\\.env|\\.data/|idea_base/|adjuntos/|^\\.claude/|^\\.github/|hooks/|\\.check\\.mjs$|railway\\.json|settings\\.json'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Un pendiente del aprobador que amplía qué transición limpia una marca de estado debería terminar también en la spec, no solo en §Desvíos: la skill `plataforma-datos` lo exige para las marcas.",
+      "sintoma": "La spec RF-23 (S6) dice que el intento nuevo borra `cancelarAlFinal`; la vuelta 2 hace que el pago manual borre además `suscripcionExterna` y `suscripcionExternaCancelada`, y eso vive solo en 03-construccion.md §Desvíos.",
+      "causa_raiz": "El flujo de vueltas corrige código y pruebas, pero la spec compuesta no se reescribe con los pendientes del aprobador.",
+      "prevencion": "El aprobador, al pedir que una transición limpie o ponga una marca, anota en el pendiente que la spec de la RF (o INT-1) debe citarlo; el auditor lo contrasta.",
+      "firma": "spec/marca-limpiada-fuera-de-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "linea": 43, "extracto": "S6 se extiende al pago manual (pedido del aprobador) … Además de `cancelarAlFinal` se borran `suscripcionExterna` y `suscripcionExternaCancelada`" },
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "una spec que agrega una [marca] dice qué transición la lee y qué la limpia (bitácora, tarea #63)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

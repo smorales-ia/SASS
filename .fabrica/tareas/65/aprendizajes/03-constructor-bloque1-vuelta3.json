@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:02:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/label.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "stack-app §Móvil (FA-139, toque de 44 px): en una casilla con rótulo, el blanco de 44 px va en el Label (min-h-11 sm:min-h-0, flex-1) y la fila en items-center; la Checkbox no se toca",
+      "firma": "ui/toque-44-casilla-con-rotulo",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": ["FA-139"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "comando": "grep -c \"min-h-11 sm:min-h-0\" 'capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx'", "extracto": "1" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep del pendiente del aprobador",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

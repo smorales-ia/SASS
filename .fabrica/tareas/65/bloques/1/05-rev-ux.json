@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
+      "linea": 61,
+      "detalle": "Sigue de la vuelta 2: si la subida o el cambio de estado se guardan y la recarga de la lista falla, el panel entero pasa a ListaError y se desmonta el formulario; se pierde el aviso de etiquetas que faltan o sobran y la persona puede creer que la subida falló. «Reintentar» muestra la matriz, pero no el aviso.",
+      "sugerencia": "Subir el estado `etiquetas` a Matrices, o mostrar ListaError sin desmontar el formulario cuando las dos cargas ya habían terminado bien."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
+      "linea": 207,
+      "detalle": "Sigue de la vuelta 1: tras subir sin etiquetas que falten ni sobren no hay confirmación y nada indica que hay que pulsar «Dejar vigente».",
+      "sugerencia": "En una región role=\"status\": «La matriz quedó en borrador. Pulsa «Dejar vigente» para usarla.» (texto fuera de S8: requiere que el responsable lo acepte)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/rutas/matrices.tsx",
+      "linea": 164,
+      "detalle": "Sigue de la vuelta 1: «Dejar vigente» y «Retirar» se repiten en cada tarjeta con el mismo nombre accesible; con lector de pantalla no se sabe a qué matriz pertenecen.",
+      "sugerencia": "Asociar con aria-describedby el botón al bloque de mutuaria, proyecto y versión de su tarjeta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
+      "linea": 39,
+      "detalle": "Sigue de la vuelta 2: el campo «Unidades» tiene grupo y rótulo, pero cada fila repite «Unidad», «Dirección» y «Rol de avalúo» sin agrupar; con lector de pantalla no se distingue la fila que se edita.",
+      "sugerencia": "Dar a cada fila un contenedor con role=\"group\" y aria-label «Unidad {n}»."
+    }
+  ]
+}
