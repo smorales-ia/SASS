@@ -1,0 +1,106 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T05:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 RF-67 a RF-75, §1.12, §1.13", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "seccion": "§6 choque, §7 P1", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "PUBLICAS_PERMITIDAS, CON_SESION, POR_EMPRESA", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "deleteJob, deleteOrg, updateJob, requireRole", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.test.ts", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué son las «fechas» que muestra el enlace de seguimiento (RF-73): las de las etapas o también los plazos de RF-72?",
+        "donde_busco": ["Spec §1.14 RF-73", "Spec §1.14 RF-72", "capa_estructura_sass/06-plan-cierre-tandas.md"],
+        "respuesta_hallada_en": "ninguna: supuesto S4 (fechas de las etapas) y P2 no bloqueante"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-73 no fija los textos de la vista pública, del error del enlace vencido ni de la sección de la operación; van como propuesta en P1.",
+      "firma": "spec/textos-sin-literal",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 208, "extracto": "RF-73 Seguimiento por enlace. Una persona puede crear, por operación, un enlace de solo lectura con etapa, fechas y próximo paso" }
+      ],
+      "reglas_relacionadas": ["RF-73"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-73 dice «fechas» sin precisar cuáles; la spec toma inicio y entrada a cada etapa, sin los plazos de RF-72 (P2).",
+      "firma": "spec/seguimiento-que-fechas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 208, "extracto": "un enlace de solo lectura con etapa, fechas y próximo paso" }
+      ],
+      "reglas_relacionadas": ["RF-73", "RF-72", "RF-67"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-75 pide borrar los enlaces al eliminar una operación, pero los crea RF-73; la spec de RF-73 lo toma (S6) para que el dato no quede sin dueño.",
+      "firma": "spec/borrado-del-dato-que-se-crea",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 210, "extracto": "Eliminar una operación borra además sus archivos en la carpeta de la app, los correos asociados y sus enlaces" }
+      ],
+      "reglas_relacionadas": ["RF-73", "RF-75"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "El issue pide no dejar preguntas de producto y la skill reglas-proyecto prohíbe inventar mensajes; ganó la skill (P1 con Bloquea: no), igual que en RF-72.",
+      "firma": "spec/issue-contra-mensajes-literales",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 16, "extracto": "no dejes preguntas de producto salvo que cambien el alcance" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene herramienta Edit: corregir un detalle de la spec obliga a reescribir el archivo entero con Write.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-73.md", "extracto": "reescrita entera para cambiar dos umbrales de grep de C20" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T03:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-67, §1.14", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 a §1.15, líneas 160-223", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Pack, Job, JobSummary, Stats", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "summary, listJobs, stats, createJob, updateJob, process, approve, runGeneration", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "rutas jobs", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/lista-operaciones.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/operation-header.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/inicio/page.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/package.json", "seccion": "exports", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué etapas cuentan como «Vistos buenos pendientes» e «Informes por cerrar» en Inicio?",
+        "donde_busco": ["Spec §1.14 RF-67", "capa_estructura_sass/06-plan-cierre-tandas.md"],
+        "respuesta_hallada_en": "No está: supuesto S2 de la spec (issue pide el supuesto más simple)"
+      },
+      {
+        "pregunta": "¿Qué texto tiene el «próximo paso» de cada etapa?",
+        "donde_busco": ["Spec §1.14 RF-67"],
+        "respuesta_hallada_en": "No está: supuesto S3, el nombre de la etapa siguiente"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-67 no dice qué etapas agrupa Inicio en «Vistos buenos pendientes» e «Informes por cerrar»; se tomó en visto bueno y en el Conservador (S2)",
+      "evidencia": [{ "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 202, "extracto": "Inicio agrupa lo que espera a la persona («Vistos buenos pendientes», «Informes por cerrar»)" }],
+      "firma": "spec/etapas-grupos-inicio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-67"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-67 no da textos de «próximo paso», ni quién asigna el responsable, ni la unidad del tiempo por etapa; supuestos S3, S4 y S6",
+      "evidencia": [{ "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 202, "extracto": "la operación muestra responsable asignado, próximo paso y tiempo en cada etapa" }],
+      "firma": "spec/etapas-proximo-paso-responsable",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-67"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "La skill reglas-proyecto pide mensajeDeError de capa_estructura_sass/src/comun/use-accion.ts, pero el paquete no exporta comun/* y el jurídico usa errorMessage de lib/format.ts",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/package.json", "linea": 11, "extracto": "exports: ./ui, ./rutas/*, ./marco, ./configuracion (sin ./comun)" },
+        { "ruta": "capausuario_nicho_juridico/lib/format.ts", "linea": 4, "extracto": "export function errorMessage(e: unknown, fallback = \"Algo no salió bien. Inténtalo de nuevo.\")" }
+      ],
+      "firma": "ui/mensaje-de-error-no-exportado",
+      "alcance": "proyecto",
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep '\"./comun' capa_estructura_sass/package.json: hoy 0 coincidencias",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En la fase specs de una tanda la primera RF deja a hermanas sin spec (RF-69/70/71): el NO cita el mismo issue y bloque, porque la tabla de bloques de la recepción ya les da dueño",
+      "evidencia": [{ "ruta": ".fabrica/tareas/66/00-recepcion.md", "linea": 28, "extracto": "## Bloques de la tanda: RF-69, RF-70 en bloque 3; RF-71 en bloque 1" }],
+      "firma": "spec/tanda-no-a-rf-hermana",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

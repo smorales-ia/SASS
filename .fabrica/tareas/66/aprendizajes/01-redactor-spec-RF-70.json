@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T03:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 RN-11, §1.14 RF-69 y RF-70, §1.15 RF-81", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-010-revision-humana-sin-invencion.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4 supuestos", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/brevo-correo-entrada.md", "seccion": "Por confirmar", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "compare 2107-2178, approve 1881", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "C1 · C8, líneas 217-222", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "casos-*.ts, CON_SESION", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "seccion": "NO y S7 (precedente de copiar o abrir en el correo)", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué guarda RF-69 del correo recibido (Message-ID, References, remitente) para que RF-70 responda en la cadena?",
+        "donde_busco": [".fabrica/tareas/66/", "capabase_core/src", "capa_estructura_sass/referencias/brevo-correo-entrada.md"],
+        "respuesta_hallada_en": "Nadie aún: la spec de RF-69 no existía al escribir esta; se dejó como supuesto S4 para alinear en el bloque 3 e INT-1"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-70 no fija los textos (botón, diálogo, errores del envío) ni el destinatario; se tomaron como supuestos S1, S5 y S6 por la nota del issue",
+      "sintoma": "La Spec dice «con destinatarios a la vista» y «nada se envía solo», sin un literal ni la fuente del destinatario.",
+      "solucion": "Destinatario: el correo de origen o, si no hay, el campo del mantenedor que declara el cotejo. Textos en el molde de M_ENVIO, revisables por el responsable en el PR.",
+      "firma": "spec/rf70-textos-y-destinatario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-70", "ADR-050"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 205 },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 16, "extracto": "Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice si enviar la respuesta mueve la etapa (RF-67 «visto bueno dado» / «con reparos»); RF-70 deja el registro y RF-67 decide",
+      "firma": "spec/rf70-etapa-tras-envio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-67", "RF-70"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 202, "extracto": "La etapa solo avanza por un hecho registrado o por una persona." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: solo-lectura.test.ts fija 29 mutaciones a mano; una ruta POST nueva de jobs/ lo rompe y se listó en §4",
+      "firma": "tests/conteo-rutas-fijo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 222, "extracto": "expect(claves).toHaveLength(29);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'toHaveLength\\(29\\)' capabase_core/test/solo-lectura.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "La pantalla Cotejo promete «la envías desde tu correo» y «se responde en la misma cadena»; con envío desde la app ambas se reescriben o condicionan",
+      "firma": "ui/texto-que-promete-de-mas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "linea": 185 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "linea": 316 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'la envías desde tu correo' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx' sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

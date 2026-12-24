@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T03:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12-§1.15, líneas 160-223", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "seccion": "§2-§4 (precedente insumosExigidos)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué significa «en su contexto» en RF-68 para el cotejo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.14", "capa_estructura_sass/06-plan-cierre-tandas.md"],
+        "respuesta_hallada_en": "No hay definición: supuesto S4 de 01-spec-RF-68.md (reglas R1-R3 medidas contra las muestras ficticias)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-68 no dice si una mutuaria puede agregar datos al cotejo fuera de la lista por omisión ni qué claves son «régimen» y «fiador».",
+      "evidencia": [{ "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 203, "extracto": "Cada mutuaria define qué datos se cotejan (por omisión, los actuales más CAE, régimen, segundo comprador, fiador, fecha y región de la resolución)." }],
+      "firma": "spec/rf68-lista-cotejo",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-68"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-68 exige que el dato aparezca «completo y en su contexto» sin definir contexto; la spec lo fija con reglas de límite R1-R3 (S4).",
+      "evidencia": [{ "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 203, "extracto": "Un dato «calza» solo si aparece completo y en su contexto; un RUT, monto o fecha exige igualdad exacta." }],
+      "firma": "spec/rf68-contexto-cotejo",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cotejo.test.ts C3-C8",
+      "severidad": "baja",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-68"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: agregar un campo a «Mutuarias» y ampliar la lista del cotejo rompe insumos.test.ts:105 y flujo-escritura.test.ts:125-128; van en §4.",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/insumos.test.ts", "linea": 105, "extracto": "expect(campos.map((f) => f.key)).toEqual([... \"correoVistoBueno\", \"insumosExigidos\"]);" },
+        { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "linea": 126, "extracto": "expect(bad.map((i) => i.key)).toEqual([\"credito.monto\"]);" }
+      ],
+      "firma": "tests/prueba-fija-lista",
+      "alcance": "proyecto",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RO-99"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "normalizeText junta los saltos de línea; una regla de límite de valor que debe respetar el fin de línea se mide sobre el texto original.",
+      "sintoma": "Con el texto normalizado, el nombre del deudor del certificado CBR de muestra queda seguido de «rut deudor» y parecería incompleto.",
+      "causa_raiz": "normalizeText reemplaza \\s+ por un espacio.",
+      "solucion": "R3 de la spec mira la misma línea del texto original.",
+      "evidencia": [{ "ruta": "capabase_core/src/util/text.ts", "linea": 7, "extracto": ".replace(/\\s+/g, \" \")" }],
+      "firma": "spec/normalizar-pierde-lineas",
+      "alcance": "proyecto",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/tests/informe-final.test.ts en verde tras RF-68",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
