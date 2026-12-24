@@ -313,6 +313,11 @@ export interface CompareConfig {
   approvalText: string;
   /** Instrucción para redactar observaciones cuando algo no calza */
   observationsPrompt?: string;
+  /**
+   * A quién se responde (#66 RF-70) cuando el cotejo no viene de un correo, o lo reenvió un miembro de la empresa:
+   * `"<catálogo>.<campo>"`, leído de `job.selectionSnapshots`
+   */
+  destinatario?: string;
 }
 
 /**
@@ -357,6 +362,81 @@ export interface CompareResult {
   /** Borrador de respuesta (siempre requiere confirmación humana) */
   reply: string;
   replyMode: "fixed" | "dynamic";
+  /** Id del correo de entrada del que nació el cotejo (#66 RF-69) */
+  mailId?: string;
+  /** Datos del correo de origen (#66 RF-69 los llena; RF-70 los lee para responder) */
+  correo?: CompareMailOrigin;
+  /** Respuestas enviadas desde la app, en orden de envío (#66 RF-70) */
+  envios?: ReplySend[];
+}
+
+/**
+ * Datos del correo del que nació un cotejo (#66 RF-69): `messageId`, `asunto` y `de` tal como llegan; `deMiembro: true`
+ * solo si el remitente autorizado fue un miembro de la empresa (sin él, `responderA` es el `ReplyTo` recibido);
+ * `referencias`, la cabecera `References` partida por espacios
+ */
+export interface CompareMailOrigin {
+  messageId: string;
+  asunto: string;
+  de: string;
+  responderA?: string;
+  referencias?: string[];
+  deMiembro?: true;
+}
+
+/** Tipo de respuesta que confirma la persona (#66 RF-70): todo conforme o con observaciones */
+export type ReplyKind = "conforme" | "observaciones";
+
+/** Un envío confirmado de la respuesta de un cotejo (#66 RF-70): quién, cuándo, a quién, el texto exacto y su tipo */
+export interface ReplySend {
+  por: string;
+  en: string;
+  para: string;
+  cc: string;
+  asunto: string;
+  texto: string;
+  tipo: ReplyKind;
+}
+
+/** `GET jobs/:id/compare/:cotejo/reply` (#66 RF-70): la respuesta lista para confirmar; `tipo` es solo el sugerido */
+export interface PreparedReply {
+  enviable: boolean;
+  motivo: "sin_destinatario" | "sin_correo" | null;
+  para: string | null;
+  cc: string;
+  responderA: string;
+  remitente: string;
+  tipo: ReplyKind;
+  asunto: string;
+  asuntos: Record<ReplyKind, string>;
+  enCadena: boolean;
+}
+
+/**
+ * Correo de entrada (#66 RF-69): el cotejo que corre (`compareId`), las plantillas cuyos trabajos se pueden asociar, el
+ * mantenedor y el campo con el correo autorizado, las claves de campo que identifican el trabajo y la ruta de la pantalla
+ * del cotejo (`{id}` = id del trabajo)
+ */
+export interface InboundMailConfig {
+  compareId: string;
+  templates: string[];
+  senderCatalog: string;
+  senderField: string;
+  matchFields: string[];
+  reviewPath: string;
+}
+
+/** Por qué un correo de entrada quedó sin asociar (#66 RF-69) */
+export type InboxReason = "sin_adjunto" | "sin_coincidencia" | "varias";
+
+/** Un correo «Por asociar» en `GET inbox` (#66 RF-69) */
+export interface InboxItem {
+  id: string;
+  from: string;
+  subject: string;
+  receivedAt: string;
+  attachmentName: string | null;
+  reason: InboxReason;
 }
 
 // ───────────────────────── Pack de nicho ─────────────────────────
@@ -456,6 +536,11 @@ export interface Pack {
    * Etapas del trabajo (#66 RF-67), en orden: la primera es la de partida. Sin este campo, el trabajo no tiene etapa
    */
   stages?: StageDef[];
+  /**
+   * Correo de entrada (#66 RF-69): sin este campo, o sin `CORREO_ENTRADA_DOMINIO` y `CORREO_ENTRADA_SECRETO`, sus rutas
+   * responden 404. No sale en `PackInfo`
+   */
+  inbound?: InboundMailConfig;
 }
 
 /**

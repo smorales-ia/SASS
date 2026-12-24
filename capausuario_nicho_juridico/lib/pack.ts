@@ -805,6 +805,16 @@ export const pack: Pack = {
       enters: [{ on: "closing:generada" }, { on: "status:generada", templates: ["informe-final-cierre"] }],
     },
   ],
+  // #66 RF-69: el borrador de notaría que se reenvía a la dirección de la empresa se coteja solo en su operación de escritura;
+  // remitentes autorizados: el correo de visto bueno de cada mutuaria (o un editor o admin de la empresa que reenvía)
+  inbound: {
+    compareId: "visto-bueno",
+    templates: ["escritura"],
+    senderCatalog: "mutuarias",
+    senderField: "correoVistoBueno",
+    matchFields: ["comprador.rut", "comprador.nombre"],
+    reviewPath: "/operaciones/{id}/visto-bueno",
+  },
   // Trabajo de muestra (RF-32): la escritura con los documentos ficticios de `muestras/`; el borrador de notaría (cotejo)
   // y las inscripciones del Conservador (informe final) quedan fuera
   muestras: {
@@ -845,6 +855,8 @@ export const pack: Pack = {
         ...["credito.cae", "comprador.regimen", "comprador2.regimen", "fiador.nombre", "fiador.rut", "fiador.estadoCivil", "fiador.regimen", "resolucion.fecha", "resolucion.region"],
       ],
       fieldsBy: { catalog: "mutuarias", field: "datosCotejo" },
+      // #66 RF-70: sin correo de origen, o reenviado por un miembro, la respuesta va al correo de la mutuaria de la operación
+      destinatario: "mutuarias.correoVistoBueno",
       approvalText: "Estimados:\n\nRevisado el borrador de escritura, se da visto bueno.\n\nSaludos cordiales.",
       observationsPrompt: "Redacta la respuesta del abogado a la mutuaria, en la misma cadena de correo, indicando que no se puede dar visto bueno todavía y enumerando las observaciones para que la notaría las corrija.",
     },

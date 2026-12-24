@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenCheck, FileStack, FolderTree, Home, ListChecks, Plus, Settings, ShieldCheck } from "lucide-react";
+import { BookOpenCheck, FileStack, FolderTree, Home, Inbox, ListChecks, Plus, Settings, ShieldCheck } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -24,6 +24,8 @@ export const WORK_LINKS = [
   { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/operaciones/nueva", label: "Nueva operación", icon: Plus },
   { href: "/operaciones", label: "Operaciones", icon: ListChecks },
+  // #66 RF-69: correos de visto bueno que llegaron y no se asociaron solos a una operación
+  { href: "/operaciones/por-asociar", label: "Por asociar", icon: Inbox },
   { href: "/carpeta", label: "Mi carpeta", icon: FolderTree },
 ];
 export const STUDIO_LINKS = [
@@ -33,7 +35,8 @@ export const STUDIO_LINKS = [
 ];
 
 export function isActive(pathname: string, href: string) {
-  if (href === "/operaciones") return pathname === "/operaciones" || (pathname.startsWith("/operaciones/") && !pathname.startsWith("/operaciones/nueva"));
+  if (href === "/operaciones")
+    return pathname === "/operaciones" || (pathname.startsWith("/operaciones/") && !pathname.startsWith("/operaciones/nueva") && !pathname.startsWith("/operaciones/por-asociar"));
   return pathname === href || pathname.startsWith(href + "/");
 }
 

@@ -2,13 +2,24 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { api, type CompareResult, type Job } from "@capabase/core/client";
-import { CheckCircle2, ClipboardCheck, Copy, FileSearch, FileUp, HelpCircle, Loader2, Mail, ShieldCheck, XCircle } from "lucide-react";
+import { api, type CompareResult, type Job, type PreparedReply, type ReplyKind } from "@capabase/core/client";
+import { CheckCircle2, ClipboardCheck, Copy, FileSearch, FileUp, HelpCircle, Loader2, Mail, Send, ShieldCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +29,7 @@ import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { errorMessage, formatDateTime } from "@/lib/format";
 import { useJob } from "@/lib/use-job";
+import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
 const STATUS_UI = {
@@ -26,6 +38,12 @@ const STATUS_UI = {
   // #66 RF-68: lo que no se pudo comprobar nunca pasa por coincidente (texto literal de la Spec)
   unreadable: { label: "Revísalo tú", icon: HelpCircle, cls: "bg-warning-soft text-warning" },
 } as const;
+
+/** #66 RF-70: los dos tipos de respuesta que confirma la persona (el cotejo solo sugiere uno) */
+const TIPOS_RESPUESTA: Array<{ value: ReplyKind; label: string }> = [
+  { value: "conforme", label: "Visto bueno" },
+  { value: "observaciones", label: "Con reparos" },
+];
 
 /** Cotejo que corresponde por defecto a cada plantilla */
 const DEFAULT_COMPARE: Record<string, string> = { escritura: "visto-bueno", "informe-final-cierre": "inscripciones-cbr" };
@@ -176,14 +194,14 @@ function Cotejo({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
           </section>
         ) : null}
 
-        {result ? <ResultView key={result.id} job={job} result={result} /> : <EmptyState icon={FileSearch} title="Sin cotejos todavía" description="Cuando subas el documento verás aquí cada dato: lo esperado, lo que dice el documento y si calza." />}
+        {result ? <ResultView key={result.id} job={job} result={result} onJob={onJob} /> : <EmptyState icon={FileSearch} title="Sin cotejos todavía" description="Cuando subas el documento verás aquí cada dato: lo esperado, lo que dice el documento y si calza." />}
       </div>
 
       <aside className="flex flex-col gap-4">
         <Card className="border-0 bg-ink py-0 text-ink-foreground ring-0">
           <CardContent className="flex gap-3 p-5 text-sm">
             <ShieldCheck className="mt-0.5 size-5 shrink-0 text-gold" aria-hidden />
-            <p className="leading-6">El sistema no envía nada por su cuenta. Tú revisas la respuesta, la ajustas y la envías desde tu correo.</p>
+            <p className="leading-6">El sistema no envía nada por su cuenta. Tú revisas la respuesta, la ajustas y decides cuándo sale.</p>
           </CardContent>
         </Card>
         <Card className="py-0">
@@ -218,9 +236,13 @@ function Cotejo({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
   );
 }
 
-function ResultView({ job, result }: { job: Job; result: CompareResult }) {
-  const { pack } = useSession();
+function ResultView({ job, result, onJob }: { job: Job; result: CompareResult; onJob: (j: Job) => void }) {
+  const { pack, canEdit } = useSession();
   const [reply, setReply] = useState(result.reply);
+  // #66 RF-70: destinatarios, asuntos y si se puede enviar desde la app los decide el servidor; si no carga, siguen copiar y abrir
+  const preparada = useResource(() => api.compareReply(job.id, result.id), [job.id, result.id]);
+  const lista = preparada.data;
+  const ultimoEnvio = (job.comparisons.find((c) => c.id === result.id) ?? result).envios?.at(-1);
   const diffs = result.items.filter((i) => i.status !== "match").length;
   const config = pack.compare.find((c) => c.id === result.configId);
   const to = job.selectionSnapshots?.mutuarias?.correoVistoBueno ?? "";
@@ -314,9 +336,18 @@ function ResultView({ job, result }: { job: Job; result: CompareResult }) {
             </Label>
             {result.replyMode === "dynamic" ? <span className="rounded-md bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-ink">Borrador sugerido</span> : null}
           </div>
-          <p className="text-sm text-muted-foreground">Ajústala a tu gusto antes de enviarla. Se responde en la misma cadena de correo.</p>
+          <p className="text-sm text-muted-foreground">
+            Ajústala a tu gusto antes de enviarla.
+            {lista?.enCadena ? " Se responde en la misma cadena de correo." : null}
+          </p>
           <Textarea id="reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={9} className="min-h-40 font-serif text-[0.9rem] leading-relaxed" />
+          {ultimoEnvio ? (
+            <p className="text-sm break-words text-muted-foreground" role="status">
+              Enviada el {formatDateTime(ultimoEnvio.en)} por {ultimoEnvio.por}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
+            {lista?.enviable && canEdit ? <EnviarRespuesta jobId={job.id} compareId={result.id} lista={lista} texto={reply} onJob={onJob} /> : null}
             <Button
               variant="outline"
               onClick={async () => {
@@ -340,5 +371,110 @@ function ResultView({ job, result }: { job: Job; result: CompareResult }) {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/**
+ * #66 RF-70 · enviar la respuesta desde la app: un diálogo con el tipo de respuesta (el sugerido marcado) y los
+ * destinatarios a la vista. Regla D: «Enviando…» con «Enviar» y «Cancelar» deshabilitados; con error, el mensaje del
+ * servidor dentro del diálogo y el botón otra vez habilitado. Enviar es irreversible: solo sale al confirmar
+ */
+function EnviarRespuesta({ jobId, compareId, lista, texto, onJob }: { jobId: string; compareId: string; lista: PreparedReply; texto: string; onJob: (j: Job) => void }) {
+  const [open, setOpen] = useState(false);
+  const [tipo, setTipo] = useState<ReplyKind>(lista.tipo);
+  const [enviando, setEnviando] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  function cambiar(abierto: boolean) {
+    if (enviando) return;
+    if (abierto) {
+      setTipo(lista.tipo);
+      setErr(null);
+    }
+    setOpen(abierto);
+  }
+
+  async function enviar() {
+    setEnviando(true);
+    setErr(null);
+    try {
+      await api.sendCompareReply(jobId, compareId, { texto, tipo });
+    } catch (e) {
+      setErr(errorMessage(e));
+      setEnviando(false);
+      return;
+    }
+    setEnviando(false);
+    setOpen(false);
+    toast.success("Respuesta enviada.");
+    // la cabecera muestra la etapa nueva y la tarjeta, el último envío
+    try {
+      onJob(await api.getJob(jobId));
+    } catch {
+      // el envío ya salió; la página se pone al día en la próxima lectura
+    }
+  }
+
+  const filas: Array<[string, string]> = [
+    ["Para", lista.para ?? ""],
+    ["Copia", lista.cc],
+    ["Responder a", lista.responderA],
+    ["Remitente", lista.remitente],
+    ["Asunto", lista.asuntos[tipo]],
+  ];
+
+  return (
+    <AlertDialog open={open} onOpenChange={cambiar}>
+      <Button onClick={() => cambiar(true)}>
+        <Send data-icon="inline-start" aria-hidden /> Enviar respuesta
+      </Button>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Enviar respuesta</AlertDialogTitle>
+          <AlertDialogDescription>Revisa a quién va y elige el tipo de respuesta. Al enviar, el correo sale y no se puede deshacer.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label id="tipo-respuesta" className="font-semibold text-primary">
+              Tipo de respuesta
+            </Label>
+            <RadioGroup aria-labelledby="tipo-respuesta" value={tipo} onValueChange={(v) => setTipo(v as ReplyKind)} disabled={enviando} className="flex flex-wrap gap-4">
+              {TIPOS_RESPUESTA.map((t) => (
+                <div key={t.value} className="flex items-center gap-2">
+                  <RadioGroupItem id={`tipo-${t.value}`} value={t.value} />
+                  <Label htmlFor={`tipo-${t.value}`}>{t.label}</Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+          <dl className="grid gap-2 text-sm">
+            {filas.map(([etiqueta, valor]) => (
+              <div key={etiqueta} className="flex min-w-0 flex-col sm:flex-row sm:gap-2">
+                <dt className="shrink-0 font-semibold text-primary sm:w-28">{etiqueta}</dt>
+                <dd className="min-w-0 break-all text-muted-foreground">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+          {err ? (
+            <Alert variant="destructive">
+              <AlertDescription>{err}</AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+        <AlertDialogFooter className="flex-wrap">
+          <AlertDialogCancel disabled={enviando}>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={enviando}
+            onClick={(e) => {
+              e.preventDefault();
+              void enviar();
+            }}
+          >
+            {enviando ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <Send data-icon="inline-start" aria-hidden />}
+            {enviando ? "Enviando…" : "Enviar"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

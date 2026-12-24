@@ -103,13 +103,16 @@ import type { ReportarError } from "../util/errores";
 import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
-import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts } from "./stages";
+import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts, responsibleUserId } from "./stages";
 import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
 import { compareFieldList, compareFieldsFor, compareItem } from "./cotejo";
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
 import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 import { buildIntakeProposal } from "../ingreso/propuesta";
+import { CorreoEntrada } from "../entrada/correo-entrada";
+import { REPLY_KINDS, prepareReply, replyAuditDetail, replyFact, replyMessage } from "./respuesta";
+import { enlaceApp } from "../plataforma/acciones";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -250,6 +253,8 @@ export class Capabase {
   readonly reportarError?: ReportarError;
   /** Matrices Word por ítem de mantenedor de las plantillas con `matrixBy` (`plantillas/matrices.ts`, RF-58) */
   private matrices: Matrices;
+  /** Correo de entrada por empresa (`entrada/correo-entrada.ts`, #66 RF-69) */
+  readonly correoEntrada: CorreoEntrada;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -280,6 +285,14 @@ export class Capabase {
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
     this.reportarError = cfg.reportarError;
     this.matrices = new Matrices({ store: this.store, storage: this.storage, pack: this.pack });
+    this.correoEntrada = new CorreoEntrada({
+      store: this.store,
+      storage: this.storage,
+      pack: this.pack,
+      maxFileBytes: this.maxFileBytes,
+      cuentaActiva: async (orgId) => !!(await this.orgs.get(orgId)) && (await this.suscripciones.deEmpresa(orgId)).estado !== "suspendida",
+      cotejar: (job, archivo, origen, por) => this.compareInbound(job, archivo, origen, por),
+    });
     this.consola = new Consola({
       store: this.store,
       suscripciones: this.suscripciones,
@@ -317,6 +330,8 @@ export class Capabase {
         limpieza: async (ahora) => {
           const detalle = await limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora);
           await this.contactos.borrarViejos(ahora);
+          // los correos de entrada sin asociar de más de 30 días (#66 RF-69), con su adjunto
+          await this.correoEntrada.borrarViejos(ahora);
           return detalle;
         },
         // todas las colecciones a `respaldos/` del almacenamiento y el aviso de 48 horas a los operadores (RF-49)
@@ -2441,6 +2456,14 @@ export class Capabase {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
+    return this.compareFile(j, configId, file, s.user.email);
+  }
+
+  /**
+   * El cotejo de un archivo en un trabajo ya autorizado, firmado por `by` en la bitácora. Si nace de un correo de entrada
+   * (#66 RF-69), lleva sus datos de origen y el hecho de etapa en el mismo `patchJob`
+   */
+  private async compareFile(j: Job, configId: string, file: { name: string; data: Buffer }, by: string, origen?: Pick<CompareResult, "mailId" | "correo">, facts: string[] = []): Promise<CompareResult> {
     const cfg = (this.pack.compare ?? []).find((c) => c.id === configId);
     if (!cfg) throw new HttpError(404, "El tipo de cotejo no existe");
     if (!Object.keys(j.fields).length) throw new HttpError(409, "Este trabajo todavía no tiene datos aprobados para cotejar");
@@ -2449,9 +2472,104 @@ export class Capabase {
     const r = await readDocument(file.data, name);
     const vision: VisionDoc[] = r.needsVision && this.gateway.configured ? [{ name, mime: mimeFromName(name), base64: file.data.toString("base64") }] : [];
     if (!r.text.trim() && !vision.length) throw new HttpError(422, "No pudimos leer el documento a cotejar. Si está escaneado, se necesita activar la lectura con IA.");
-    const result = await this.compareRead(j, cfg, name, r, vision);
-    await this.patchJob(j, (x) => void x.comparisons.push(result), { by: s.user.email, action: "cotejo", detail: `${cfg.name}: ${result.allMatch ? "todo calza" : `${result.items.filter((i) => i.status !== "match").length} diferencias`}` });
+    const result: CompareResult = { ...(await this.compareRead(j, cfg, name, r, vision)), ...(origen ?? {}) };
+    await this.patchJob(j, (x) => void x.comparisons.push(result), { by, action: "cotejo", detail: `${cfg.name}: ${result.allMatch ? "todo calza" : `${result.items.filter((i) => i.status !== "match").length} diferencias`}` }, facts);
     return result;
+  }
+
+  /**
+   * Cotejo de un correo de entrada (#66 RF-69): con `pack.inbound.compareId`, sus datos de origen y el hecho
+   * `compare-inbound:<cotejo>` (la etapa la mueve la regla de `stages.ts`). `por` = la persona que lo asocia a mano; sin
+   * ella, el cotejo nace solo del correo, se firma «correo de entrada» y se avisa al responsable del trabajo
+   */
+  private async compareInbound(job: Job, archivo: { name: string; data: Buffer }, origen: { mailId: string; correo: CompareResult["correo"] }, por: string | null): Promise<CompareResult> {
+    const inbound = this.pack.inbound;
+    if (!inbound) throw new HttpError(404, "Ruta no encontrada");
+    const result = await this.compareFile(job, inbound.compareId, archivo, por ?? "correo de entrada", origen, [`compare-inbound:${inbound.compareId}`]);
+    if (!por) {
+      const enlace = enlaceApp(inbound.reviewPath.replace("{id}", job.id));
+      // un aviso que no se pudo crear no deshace el cotejo: queda en el log, sin datos del correo
+      await this.avisos
+        .emitir("trabajo_listo", { orgId: job.orgId, uid: responsibleUserId(job), periodo: origen.mailId, trabajo: job.name, enlace })
+        .catch((e: unknown) => console.error(`[capabase] el aviso del correo de entrada no se creó en ${job.id}: ${e instanceof Error ? e.message : e}`));
+    }
+    return result;
+  }
+
+  // ───────────────────────── correo de entrada (#66 RF-69) ─────────────────────────
+  /** `GET inbox`: todo rol; sin el correo de entrada configurado, 404 */
+  async inbox(s: Session) {
+    return this.correoEntrada.listar(s.org.id);
+  }
+
+  /** `POST inbox/:id/associate`: cuenta activa y rol editor antes de buscar el correo (RO-118) */
+  async associateInboxMail(s: Session, id: string, jobId: unknown) {
+    this.correoEntrada.exigirConfig();
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    return this.correoEntrada.asociar(s.org.id, id, jobId, s.user.email);
+  }
+
+  /** `DELETE inbox/:id`: cuenta activa y rol editor antes de buscar el correo (RO-118) */
+  async discardInboxMail(s: Session, id: string): Promise<void> {
+    this.correoEntrada.exigirConfig();
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    await this.correoEntrada.descartar(s.org.id, id);
+  }
+
+  // ───────────────────────── respuesta de un cotejo (#66 RF-70) ─────────────────────────
+  /** El cotejo `cmpId` del trabajo y su configuración; uno que no existe (o con un tipo retirado del pack), 404 */
+  private compareOf(j: Job, cmpId: string) {
+    const index = j.comparisons.findIndex((c) => c.id === cmpId);
+    const cotejo = j.comparisons[index];
+    const cfg = cotejo && (this.pack.compare ?? []).find((c) => c.id === cotejo.configId);
+    if (!cotejo || !cfg) throw new HttpError(404, "El cotejo no existe");
+    return { index, cotejo, cfg };
+  }
+
+  /** `GET jobs/:id/compare/:cotejo/reply`: la respuesta lista para confirmar; todo rol (muestra lo que ya ve del trabajo) */
+  async prepareCompareReply(s: Session, id: string, cmpId: string) {
+    const j = await this.getJob(s, id);
+    const { cotejo, cfg } = this.compareOf(j, cmpId);
+    return prepareReply({ job: j, cfg, cotejo, quien: s.user.email, remitente: s.org.name, conCorreo: this.correo.proveedor !== "consola" });
+  }
+
+  /**
+   * `POST jobs/:id/compare/:cotejo/reply`: cuenta activa y rol editor antes de buscar el trabajo (RO-118). Envía un solo
+   * correo con el texto exacto que confirmó la persona y, solo si salió, registra el envío, la bitácora y el hecho de
+   * etapa en un `patchJob`. Nunca se reintenta solo
+   */
+  async sendCompareReply(s: Session, id: string, cmpId: string, input: { texto?: unknown; tipo?: unknown }): Promise<CompareResult> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const { index, cotejo, cfg } = this.compareOf(j, cmpId);
+    const texto = typeof input.texto === "string" ? input.texto : "";
+    if (!texto.trim()) throw new HttpError(400, "Escribe el texto de la respuesta.");
+    const tipo = REPLY_KINDS.find((k) => k === input.tipo);
+    if (!tipo) throw new HttpError(400, "Elige el tipo de respuesta.");
+    const lista = prepareReply({ job: j, cfg, cotejo, quien: s.user.email, remitente: s.org.name, conCorreo: this.correo.proveedor !== "consola" });
+    const para = lista.para;
+    if (!lista.enviable || !para) throw new HttpError(409, "No se puede enviar desde la app: copia la respuesta o ábrela en tu programa de correo.");
+    const mensaje = replyMessage({ ...lista, para }, cotejo, tipo, texto);
+    try {
+      await this.correo.enviar(mensaje);
+    } catch (e) {
+      console.error(`[capabase] la respuesta del cotejo no se envió en ${j.id}: ${e instanceof Error ? e.message : "error inesperado"}`);
+      throw new HttpError(502, "No pudimos enviar la respuesta. Vuelve a intentar en unos minutos.");
+    }
+    const envio = { por: s.user.email, en: nowIso(), para, cc: lista.cc, asunto: mensaje.asunto, texto, tipo };
+    const job = await this.patchJob(
+      j,
+      (x) => {
+        const c = x.comparisons.find((y) => y.id === cmpId) ?? x.comparisons[index];
+        c.envios = [...(c.envios ?? []), envio];
+      },
+      { by: s.user.email, action: "respuesta enviada", detail: replyAuditDetail(cfg, tipo) },
+      [replyFact(cfg.id, tipo)],
+    );
+    return job.comparisons.find((c) => c.id === cmpId)!;
   }
 
   /** Coteja un documento ya leído contra los datos aprobados del trabajo. No escribe nada */
@@ -2667,6 +2785,7 @@ export class Capabase {
     await this.matrices.borrarDeEmpresa(org.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
     await this.avisos.borrarDeEmpresa(org.id);
+    await this.correoEntrada.borrarDeEmpresa(org.id);
     await this.suscripciones.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);

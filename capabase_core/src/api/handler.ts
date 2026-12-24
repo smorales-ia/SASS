@@ -20,6 +20,7 @@ import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acci
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
 import { facturaDe, historialDe } from "../cobro/historial";
 import { exigirSecretoCron } from "../tareas/tareas";
+import { leerAviso } from "../entrada/brevo";
 import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
 import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 import { Intentos } from "../auth/intentos";
@@ -166,11 +167,17 @@ async function bytesConTope(req: Request, tope: number, error: () => HttpError):
  * El cuerpo de una notificación de pasarela con su tope (#63 · RO-110): con `content-length` mayor, 413 sin leer nada;
  * sin esa cabecera (o con una falsa) se lee por trozos y, apenas se pasa del tope, se corta el flujo y 413.
  */
-async function textoNotificacion(req: Request): Promise<string> {
+async function textoNotificacion(req: Request, tope = TOPE_NOTIFICACION): Promise<string> {
   const largo = Number(req.headers.get("content-length"));
-  if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(413, NOTIFICACION_GRANDE);
-  return new TextDecoder().decode(await bytesConTope(req, TOPE_NOTIFICACION, () => new HttpError(413, NOTIFICACION_GRANDE))); // como `req.text()`
+  if (Number.isFinite(largo) && largo > tope) throw new HttpError(413, NOTIFICACION_GRANDE);
+  return new TextDecoder().decode(await bytesConTope(req, tope, () => new HttpError(413, NOTIFICACION_GRANDE))); // como `req.text()`
 }
+
+/**
+ * Tope del aviso de correo de entrada (#66 RF-69 · S10): trae el cuerpo del correo (con su historial) pero no los
+ * adjuntos, que se bajan aparte con su tope
+ */
+const TOPE_AVISO_CORREO = 1024 * 1024;
 
 /**
  * Corte previo de una ruta de archivo: si `content-length` viene y supera el tope de un archivo más el sobre, 413 con el
@@ -439,6 +446,22 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       await app.cobro.aplicar(proveedor.id, eventos);
       return json({ ok: true });
     },
+    // Aviso de correo de entrada (#66 RF-69), en este orden y antes de escribir: secreto (404), tope de 1 MB (413) y JSON
+    // con `items` (400). Lo que no pasa por correo se ignora sin escribir; una descarga fallida sale 500 para que reintente
+    "POST entrada/correo/:secreto": async ({ req, p }) => {
+      app.correoEntrada.exigirSecreto(p.secreto);
+      const cuerpo = await textoNotificacion(req, TOPE_AVISO_CORREO);
+      let datos: unknown;
+      try {
+        datos = JSON.parse(cuerpo);
+      } catch {
+        throw new HttpError(400, ALGO_NO_SALIO);
+      }
+      const correos = leerAviso(datos);
+      if (!correos) throw new HttpError(400, ALGO_NO_SALIO);
+      await app.correoEntrada.recibir(correos);
+      return json({ ok: true });
+    },
     "GET cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
     "POST cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
   };
@@ -647,6 +670,13 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const configId = String(form.get("configId") ?? app.pack.compare?.[0]?.id ?? "");
       return json(await app.compare(s, p.id, configId, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }));
     },
+    // #66 RF-70: la respuesta de un cotejo; enviar exige cuenta activa y rol editor antes de buscar el trabajo
+    "GET jobs/:id/compare/:cotejo/reply": async ({ s, p }) => json(await app.prepareCompareReply(s, p.id, p.cotejo)),
+    "POST jobs/:id/compare/:cotejo/reply": async ({ req, s, p }) => json(await app.sendCompareReply(s, p.id, p.cotejo, await body<{ texto?: unknown; tipo?: unknown }>(req))),
+    // #66 RF-69: correo de entrada «Por asociar»; asociar y descartar exigen cuenta activa y rol editor antes de buscar
+    "GET inbox": async ({ s }) => json(await app.inbox(s)),
+    "POST inbox/:id/associate": async ({ req, s, p }) => json(await app.associateInboxMail(s, p.id, (await body<{ jobId?: unknown }>(req)).jobId)),
+    "DELETE inbox/:id": async ({ s, p }) => (await app.discardInboxMail(s, p.id), json({ ok: true })),
     "GET jobs/:id/outputs/:salida": async ({ url, s, p }) => {
       const fmt = (url.searchParams.get("format") ?? "docx") as OutputFormat | "blocks";
       if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");

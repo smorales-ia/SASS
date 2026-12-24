@@ -24,6 +24,7 @@ import type {
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
+  InboxItem,
   IntakeProposal,
   Invitacion,
   InvitacionOperador,
@@ -41,7 +42,9 @@ import type {
   PerfilFacturacion,
   Plan,
   PreferenciaAviso,
+  PreparedReply,
   PublicUser,
+  ReplyKind,
   ResumenPlataforma,
   Role,
   SesionActiva,
@@ -274,6 +277,19 @@ export const api = {
     if (configId) fd.append("configId", configId);
     return request<CompareResult>(`/jobs/${id}/compare`, { method: "POST", body: fd });
   },
+  /** #66 RF-70: la respuesta de un cotejo lista para confirmar (destinatarios a la vista; `tipo` es el sugerido) */
+  compareReply: (id: string, compareId: string) => request<PreparedReply>(`/jobs/${id}/compare/${encodeURIComponent(compareId)}/reply`),
+  /** #66 RF-70: envía la respuesta con el texto exacto y el tipo que confirmó la persona; devuelve el cotejo con su envío */
+  sendCompareReply: (id: string, compareId: string, input: { texto: string; tipo: ReplyKind }) =>
+    request<CompareResult>(`/jobs/${id}/compare/${encodeURIComponent(compareId)}/reply`, { method: "POST", body: jsonBody(input) }),
+
+  // correo de entrada «Por asociar» (#66 RF-69): sin el correo de entrada configurado, las tres responden 404
+  inbox: () => request<{ address: string; items: InboxItem[] }>("/inbox"),
+  /** Con adjunto coteja como la persona (`comparison`); sin adjunto solo asocia (`comparison: null`) */
+  associateInboxMail: (id: string, jobId: string) =>
+    request<{ jobId: string; comparison: CompareResult | null }>(`/inbox/${encodeURIComponent(id)}/associate`, { method: "POST", body: jsonBody({ jobId }) }),
+  /** Borra el correo y su adjunto, sin vuelta atrás */
+  discardInboxMail: (id: string) => request<{ ok: true }>(`/inbox/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // cierre dentro del mismo trabajo (#66 RF-71): un archivo por petición
   uploadClosingFile: (id: string, file: File) => {

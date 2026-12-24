@@ -1,0 +1,137 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T21:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-69 y RF-70 §3, §4, §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Lo que las pruebas suponen, Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos, POR_EMPRESA", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "compare, patchJob, deleteOrg, limpieza", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Qué pruebas viejas fijan la lista exacta de rutas públicas?", "donde_busco": "spec §4 del bloque; se hallaron solo al correr la suite completa del núcleo" }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Una prueba que espía el correo inyectado y registra la empresa por auth/register mide también los correos del registro: «no se llamó» y mock.calls[0] fallan con el código bien",
+      "sintoma": "respuesta.test.ts: expected vi.fn() to not be called at all, but actually been called 2 times (10 casos)",
+      "causa_raiz": "El espía no se limpia después de preparar el caso; el probador no lo vio porque los casos caían antes en 404",
+      "solucion": "No se tocó la prueba (candado): se verificó el código con una copia temporal que limpia el espía tras el registro (14 de 14 verdes) y se reportó en «Tests que creo mal»",
+      "prevencion": "Al escribir una prueba con correo doble, limpiar el espía al final de la preparación y buscar el correo por asunto y destinatario",
+      "firma": "tests/espia-de-correo-sin-limpiar-tras-registro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/respuesta.test.ts", "extracto": "Number of calls: 2 (asuntos de confirmar correo y bienvenida)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Agregar una ruta pública rompe tres pruebas de integración viejas que fijan la lista exacta de públicas; la spec no las listó en §4",
+      "sintoma": "integracion-acceso-venta C9, integracion-cobro C8 e integracion-cuentas C10 en rojo por POST entrada/correo/:secreto",
+      "causa_raiz": "Las pruebas usan toEqual sobre la lista de rutas públicas en vez de arrayContaining o la tabla RUTAS",
+      "solucion": "No se tocaron (fuera de §4, FA-128); quedó la nota con el arreglo de una línea por prueba",
+      "prevencion": "El redactor de una spec que agrega una ruta pública corre rg 'POST contacto' capabase_core/test para hallar las listas fijas y las pone en §4",
+      "firma": "spec/lista-fija-de-rutas-publicas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run", "extracto": "3 fallas de RUTAS final fuera del bloque, 1183 pasadas" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el cotejo del correo reutiliza compare (extraído a compareFile) y patchJob con facts, y el aviso reutiliza trabajo_listo y responsibleUserId",
+      "sintoma": "La spec pedía cotejar sin sesión de persona, con datos de origen y el hecho de etapa",
+      "causa_raiz": "compare exigía una sesión para el rol y la firma de la bitácora",
+      "solucion": "compare queda con la sesión y delega en compareFile(job, configId, file, by, origen?, facts)",
+      "firma": "api/cotejo-sin-sesion-por-comparefile",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/correo-entrada.test.ts", "extracto": "23 casos verdes, C7 en Memory, File y Postgres" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106: la idempotencia por MessageId usa un id determinista (empresa + MessageId) y una lectura que confirma, probada en los tres almacenes",
+      "sintoma": "MemoryStore sobrescribe un id repetido y los otros dos lanzan Duplicado",
+      "causa_raiz": "Contrato distinto de insert entre almacenes",
+      "solucion": "get(id) antes de procesar e insert con catch de Duplicado; la dirección por empresa vuelve a leerse tras insertar",
+      "firma": "api/idempotencia-id-determinista",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/correo-entrada.test.ts", "extracto": "C7 (MemoryStore, FileStore, PostgresStore): fetch una vez, 1 registro, 1 cotejo, 1 aviso" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110 y RO-118: el aviso público lee el cuerpo con bytesConTope (1 MB) tras el secreto, y asociar o descartar exigen cuenta activa y rol antes de buscar",
+      "sintoma": "Ruta pública nueva que recibe un cuerpo de internet y dos mutaciones con sesión",
+      "causa_raiz": "RO-110 exige tope antes de leer; RO-118 exige rol antes de buscar o escribir",
+      "solucion": "textoNotificacion con tope configurable; exigirCuentaActiva y requireRole al empezar associateInboxMail y discardInboxMail",
+      "firma": "api/tope-y-rol-en-correo-de-entrada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/correo-entrada.test.ts test/solo-lectura.test.ts test/aislamiento.test.ts", "extracto": "C3 413 por cabecera y por trozos; C18 403 del lector; solo lectura 402 en las dos mutaciones" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-06",
+      "tipo": "leccion",
+      "resumen": "FA-135: el candado bloquea un comando que nombra una carpeta con archivos bajo candado junto a una redirección; se reformuló sin redirigir en vez de rodearlo",
+      "sintoma": "Bloqueado por el candado del constructor: «capausuario_nicho_juridico» es una carpeta que contiene archivos bajo candado",
+      "causa_raiz": "pnpm --filter <carpeta> build con salida a un archivo: el candado lo lee como escritura en esa carpeta",
+      "solucion": "Correr el build desde la carpeta de la app con la salida filtrada por grep, sin redirigir a un archivo",
+      "firma": "factory/candado-carpeta-con-redireccion",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cd capausuario_nicho_juridico && pnpm build | grep …", "extracto": "Compiled successfully; ○ /operaciones/por-asociar" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

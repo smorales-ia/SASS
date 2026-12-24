@@ -45,6 +45,8 @@ export const RUTAS: Ruta[] = [
   pub("POST", "auth/google/cuenta"),
   // mensaje desde la página de contacto (RF-54): mismo origen, tope de cuerpo y 5 por hora por IP
   pub("POST", "contacto"),
+  // aviso del proveedor de correo de entrada (#66 RF-69): el secreto va en la ruta; sin las variables o sin `inbound`, 404
+  pub("POST", "entrada/correo/:secreto"),
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("GET", "account"),
@@ -129,6 +131,13 @@ export const RUTAS: Ruta[] = [
   emp("POST", "jobs/:id/cancel"),
   emp("POST", "jobs/:id/feedback"),
   emp("POST", "jobs/:id/compare"),
+  // respuesta de un cotejo (#66 RF-70): preparar (todo rol) y enviar (editor con la cuenta activa)
+  emp("GET", "jobs/:id/compare/:cotejo/reply"),
+  emp("POST", "jobs/:id/compare/:cotejo/reply"),
+  // correo de entrada «Por asociar» (#66 RF-69): listar (todo rol); asociar y descartar (editor con la cuenta activa)
+  emp("GET", "inbox"),
+  emp("POST", "inbox/:id/associate"),
+  emp("DELETE", "inbox/:id"),
   // cierre dentro del mismo trabajo (#66 RF-71): editor con la cuenta activa
   emp("POST", "jobs/:id/closing/files"),
   emp("POST", "jobs/:id/closing/process"),

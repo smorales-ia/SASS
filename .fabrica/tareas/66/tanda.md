@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 3/7 «correo de visto bueno y respuesta»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 3/7 «correo de visto bueno y respuesta»
 - **Bloques:** 7 · listos 2 · parciales 0 · bloqueados 0 · por hacer 5
 
 ## Bloques
@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | 1 | etapas e informe final | RF-67, RF-71 | sí | cerrada | listo | 2 | — |
 | 2 | cotejo por mutuaria | RF-68 | no | cerrada | listo | 2 | — |
-| 3 | correo de visto bueno y respuesta | RF-69, RF-70 | no | construccion | — | 1 | — |
+| 3 | correo de visto bueno y respuesta | RF-69, RF-70 | no | gate | — | 1 | — |
 | 4 | plazos y vencimientos | RF-72 | no | spec | — | 0 | — |
 | 5 | seguimiento por enlace | RF-73 | no | spec | — | 0 | — |
 | 6 | reportes, registro y eliminación | RF-74, RF-75 | no | spec | — | 0 | — |
