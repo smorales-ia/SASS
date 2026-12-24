@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "0b0f01be0bfe991952e8448fa558ae00da4a8959",
+  "ok": true,
+  "sha": "ddcb304ce8e31ce701db6d7a96b3431470f826cd",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "0 errores de tipos (pnpm -r typecheck)" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos en capausuario_nicho_juridico (deuda conocida, no cuentan)" },
-    { "nombre": "test", "ok": false, "resumen": "1183/1196; 13 fallan en 4 archivos. respuesta.test.ts:156 (C1, C6-C8, C11-C16): el espía de enviar cuenta llamadas de la preparación. integracion-cobro.test.ts:626 (y :557, :504): RUTAS trae «POST entrada/correo/:secreto» de más. Juridico solo: 136/136." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pasan de 1049; 0 fallas (node --test)" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; avisos de tamaño en .claude/agents/*.md (61-62 líneas, máximo 60)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292 y :293 (no-unused-vars, deuda conocida, no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1196/1196 (97 archivos); capa_estructura_sass 291/291; generico 14/14; juridico 136/136" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pasan, 0 fallas, 27 omitidas, de 1049" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (deuda de tamaño en .claude/agents/*.md y otros; no cuentan)" },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "build sin error (pnpm -r build; termina en Done)" }
+    { "nombre": "build", "ok": true, "resumen": "build de generico y juridico: Compiled successfully (NEXT_TELEMETRY_DISABLED=1); termina en Done" }
   ],
-  "fecha": "2026-12-24T21:21:11Z"
+  "fecha": "2026-12-24T21:37:28Z"
 }
