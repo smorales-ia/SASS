@@ -2,13 +2,15 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 1/7 «etapas e informe final»
+- **Fase:** specs · **Etapa:** pruebas
 - **Bloques:** 7 · listos 0 · parciales 0 · bloqueados 0 · por hacer 7
+- **Detenida:** terminó la fase «solo specs». La construcción empieza cuando smorales-ia responde las preguntas de abajo.
+- **Cómo responder:** edita el texto del issue y agrega al final una sección `## Respuestas` con una línea por pregunta («RF-53 · P2: solo horas»; la factory no lee comentarios); después quita la etiqueta «revision-responsable» de este PR. Cada respuesta manda sobre lo que la spec suponía: la factory rehace todas las specs con ellas antes de construir.
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | etapas e informe final | RF-67, RF-71 | sí | pruebas | — | 0 | — |
+| 1 | etapas e informe final | RF-67, RF-71 | sí | spec | — | 0 | — |
 | 2 | cotejo por mutuaria | RF-68 | no | spec | — | 0 | — |
 | 3 | correo de visto bueno y respuesta | RF-69, RF-70 | no | spec | — | 0 | — |
 | 4 | plazos y vencimientos | RF-72 | no | spec | — | 0 | — |
