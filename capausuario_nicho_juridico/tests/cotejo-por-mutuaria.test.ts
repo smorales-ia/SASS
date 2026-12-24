@@ -8,6 +8,7 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import { Capabase, LocalGateway, MemoryStore, LocalStorage } from "@capabase/core/server";
 import { formatRut } from "@capabase/core/chile";
+import { compareFieldsFor } from "@capabase/core/client";
 import type { Job, Session } from "@capabase/core";
 import { pack } from "../lib/pack";
 
@@ -110,6 +111,20 @@ describe("RF-68 · cotejo de una operación de muestra", () => {
     const todos = (await cotejar()).items.map((i) => i.key);
     expect(todos).toEqual(expect.arrayContaining(["comprador.nombre", "credito.monto"]));
     expect(todos.filter((k) => !POR_OMISION.includes(k))).toEqual([]);
+  }, 60_000);
+
+  it("C16 · la elección de las 25 claves se guarda entera", async () => {
+    const todas = POR_OMISION.join(",");
+    expect(todas).toHaveLength(383);
+    await elegir(todas);
+    const guardado = (await app.listCatalog(s, "mutuarias")).find((m) => m.id === mutuariaId)?.data.datosCotejo;
+    expect(guardado).toBe(todas);
+    const vb = pack.compare!.find((c) => c.id === "visto-bueno")!;
+    expect(compareFieldsFor(vb, guardado)).toEqual(POR_OMISION);
+
+    // una clave fuera de la lista sigue sin agregarse
+    await elegir("comprador.rut,comprador.profesion");
+    expect((await cotejar()).items.map((i) => i.key)).toEqual(["comprador.rut"]);
   }, 60_000);
 
   it("C14 · una coincidencia parcial ya no calza", async () => {

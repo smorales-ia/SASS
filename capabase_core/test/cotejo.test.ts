@@ -124,6 +124,25 @@ describe("RF-68 · cotejo por mutuaria", () => {
     expect(compareItem(RUT, "1111111-1", "Comparece don Juan Prueba, cédula número 1.111.111-1.").status).toBe("match");
   });
 
+  it("C3 · lector por rótulo: RUT y opción a medias no calzan", async () => {
+    const { compareItem } = await cotejo();
+    const rut: FieldDef = { ...RUT, aliases: ["RUT"] };
+    const regimen: FieldDef = { key: "regimen", label: "Régimen", type: "enum", options: ["Sociedad conyugal", "Separación total de bienes"], aliases: ["Régimen"] };
+    const aMedias: Array<[FieldDef, string, string]> = [
+      [rut, "11111111-1", "RUT: 911.111.111-1"],
+      [rut, "11111111-1", "RUT: 11.111.111-12"],
+      [rut, "1111111-1", "RUT: 1.111.111-12"],
+      [regimen, "Separación total de bienes", "Régimen: Separación"],
+    ];
+    const pasanPorBuenos = aMedias.filter(([def, valor, texto]) => compareItem(def, valor, texto).status === "match").map(([, , texto]) => texto);
+    expect(pasanPorBuenos).toEqual([]);
+
+    // gemelo de presencia: con el mismo rótulo, el dato completo sí calza
+    expect(compareItem(rut, "11111111-1", "RUT: 11.111.111-1").status).toBe("match");
+    expect(compareItem(rut, "1111111-1", "RUT: 1.111.111-1").status).toBe("match");
+    expect(compareItem(regimen, "Separación total de bienes", "Régimen: Separación total de bienes").status).toBe("match");
+  });
+
   it("C4 · un monto dentro de otro no calza", async () => {
     const { compareItem } = await cotejo();
     expect(compareItem(MONTO, "2400", "Precio 2.400,50 UF.").status).toBe("unreadable");

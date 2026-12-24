@@ -1,6 +1,6 @@
 # Pruebas en rojo · tarea 66 · bloque 2/7 (RF-68)
 
-Vuelta 0. Datos inventados o de las muestras ficticias; MemoryStore, carpeta temporal y `LocalGateway`.
+Vueltas 0 y 2. Datos inventados o de las muestras ficticias; MemoryStore, carpeta temporal y `LocalGateway`.
 
 ## Criterio → test
 
@@ -36,6 +36,23 @@ C13 nombra además `tests/informe-final.test.ts` y `lib/segundo-comprador.test.t
   solo errores de lo que la spec crea (`engine/cotejo`, `CompareConfig.fieldsBy`, `compareFieldList` y `compareFieldsFor`
   en el SDK), todos en los tests nuevos. No deben quedar al construir. `pnpm typecheck` se detiene en el núcleo, por eso
   el jurídico se corrió aparte.
+
+## Vuelta 2 (pendientes [probador-rojo] del aprobador)
+
+Rojo medido sobre el código de 13516dc (los commits posteriores solo traen informes).
+
+| Cn | Archivo | Caso | Falla con |
+|---|---|---|---|
+| C3 · C7 (RF-68 (b)) | `capabase_core/test/cotejo.test.ts` | «C3 · lector por rótulo: RUT y opción a medias no calzan» | `expected [ 'RUT: 911.111.111-1', …(3) ] to deeply equal []` (los 4 textos dan `match`) |
+| C10 · C16 (RF-68 (a)) | `capausuario_nicho_juridico/tests/cotejo-por-mutuaria.test.ts` | «C16 · la elección de las 25 claves se guarda entera» | se guarda cortado en `…comprador2.regimen,fiador.nom` |
+
+Comandos corridos:
+- `pnpm --filter @capabase/core exec vitest run test/cotejo.test.ts` → 9 pasados · 1 fallido.
+- `pnpm --filter capausuario_nicho_juridico exec vitest run tests/cotejo-por-mutuaria.test.ts` → 3 pasados · 1 fallido.
+- `pnpm typecheck` → sin errores en todos los paquetes.
+
+En cada caso las aserciones posteriores a la que falla (gemelos de presencia, `compareFieldsFor` y la clave fuera de la
+lista) no se ejecutan hoy.
 
 ## Sin test
 - **C15** (texto «Revísalo tú»): el nicho no tiene pruebas de componentes. Se verifica con las dos búsquedas `rg` del criterio.
