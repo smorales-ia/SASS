@@ -188,6 +188,7 @@ admin) decida. Sin las variables, todo sigue como hoy: el PDF se sube a mano en 
 | `capabase_core/test/integracion-acceso-venta.test.ts` | modificar | fila sumada tras la aprobación del bloque 3 (CE1): la lista fija de rutas públicas suma `POST entrada/correo/:secreto` |
 | `capabase_core/test/integracion-cobro.test.ts` | modificar | fila sumada tras la aprobación del bloque 3 (CE1): la lista fija de rutas públicas suma `POST entrada/correo/:secreto` |
 | `capabase_core/test/integracion-cuentas.test.ts` | modificar | fila sumada tras la aprobación del bloque 3 (CE1): la lista fija de rutas públicas suma `POST entrada/correo/:secreto` |
+| `capabase_core/src/ingreso/propuesta.ts` | modificar | fila sumada tras la aprobación de la vuelta 2 del bloque 3 (CE1): exporta `rutsInText` para el correo de entrada (sin duplicar el extractor) |
 | `capausuario_nicho_juridico/lib/pack.ts` | modificar | `inbound` |
 | `capausuario_nicho_juridico/tests/correo-entrada.test.ts` | crear | C25–C27 |
 | `capausuario_nicho_juridico/lib/por-asociar.ts` | crear | textos de motivo, botón y estado en vuelo |
