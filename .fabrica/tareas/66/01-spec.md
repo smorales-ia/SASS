@@ -1,350 +1,361 @@
-# Spec · bloque 4/7 · plazos y vencimientos (tarea 66)
+# Spec · bloque 5/7 · seguimiento por enlace (tarea 66)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-72 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-73 · C1». -->
 
-- **Bloque:** 4/7 · **RF:** RF-72 · **Base:** no
+- **Bloque:** 5/7 · **RF:** RF-73 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-72.md -->
-# Spec · tarea 66 · RF-72 · Plazos y vencimientos (bloque 4 de la tanda)
+<!-- 01-spec-RF-73.md -->
+# Spec · tarea 66 · RF-73 · Seguimiento por enlace (bloque 5 de la tanda)
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #66 · **Bloque:** 4 «plazos y vencimientos»
-- **Reescrita con las Respuestas del issue** (`issue.md` §Respuestas RF-72 · P1, P2 y P3, e INT-1 · P3): los textos, los topes
-  y la regla «solo antes del vencimiento» quedan confirmados; ninguna pregunta sigue abierta. Ajustada a las costuras de
-  `01-spec-INT-1.md` §2 y §6: la cuenta de mutaciones de la cuenta suspendida sube 1 sobre lo que deja el bloque anterior
-  (no «29 → 30») y el destinatario sale de `responsibleUserId` de RF-67.
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #66 · **Bloque:** 5 «seguimiento por enlace»
+- **Reescrita con las Respuestas del issue** (`issue.md` §Respuestas RF-73 · P1 y P2, DF-047): los textos propuestos quedan
+  aprobados y el enlace no muestra los plazos de RF-72.
 
 ## 1. Objetivo
-Cada operación guarda sus fechas con vencimiento: los tipos que declara el pack del nicho y las que agregue la persona.
-La empresa elige con cuántos días de anticipación se avisa (7 y 1 por omisión). Una tarea diaria `vencimientos` avisa
-en la app y por correo al responsable, e Inicio muestra lo que vence en los próximos 14 días. Así nadie pierde una fecha
-del Conservador, de la resolución o de una personería. Lo genérico va al núcleo y los tipos del rubro, al pack (ADR-045).
+Un editor o admin crea, desde una operación, un enlace público de solo lectura que muestra la etapa, las fechas de las
+etapas y el próximo paso a quien no tiene cuenta (mutuaria, inmobiliaria o comprador). No muestra documentos, montos, RUT,
+datos de contacto ni los plazos de RF-72. El enlace es de 32 bytes aleatorios, vence a los 90 días, se puede anular y los
+buscadores no lo indexan. El mecanismo va al núcleo sin términos del rubro (ADR-045) y las pantallas, al nicho jurídico.
 
 ## 2. Contexto (fuentes)
-- Spec §1.14 · RF-72 (fila completa: fechas por operación, días de aviso por empresa con 7 y 1 por omisión, tarea diaria
-  `vencimientos`, aviso en la app y por correo al responsable, Inicio con los próximos 14 días, «una fecha que no está en
-  los documentos queda vacía»). Sin ⚠ en el mapa (`docs/brain/spec-mapa.md`, fila RF-72).
-- Spec §1.14 · RF-67: «responsable asignado» de la operación. Lo construye el bloque 1 (base) de esta tanda como
-  `Job.assignee` y la función `responsibleUserId(job)` = `job.assignee ?? job.createdBy` en
-  `capabase_core/src/engine/stages.ts`, exportada desde `@capabase/core` (`01-spec-RF-67.md` §4 y §5 «Forma fijada»). Una
-  operación nueva nace con su creador de responsable y una anterior al cambio no lo tiene.
-- Spec §1.7 · RF-25 (registro de avisos con clave de idempotencia), RF-27 (solo los de seguridad y de cobro no se
-  pueden apagar), RF-28 (tareas con candado en `tareas_corridas`), RF-29 / RF-30 (catálogo y texto fijo de cada evento).
-- Spec §1.11 · RF-52 (modelo de un ajuste de empresa con valor por omisión: `plazoInactividad`, `capabase_core/src/types.ts:710`).
-- Spec §1.12 · RF-62 (lo archivado sale de Inicio).
-- Spec §1.13 · RN-12 (solo muestras ficticias en pruebas).
-- ADR-010 (sin invención: lo que falta sale `______`) · ADR-045 (núcleo sin términos del rubro) · ADR-002 (el núcleo
-  hace el trabajo, el nicho aporta `lib/pack.ts`).
-- RO-118 (`docs/brain/reglas/capa-servidor.md`: fila en `RUTAS`, rol antes de buscar, lo ajeno responde 404) · RO-106
-  (idempotencia con id determinista y lectura que confirma: la ya usada por `capabase_core/src/avisos/avisos.ts`).
-- **Respuestas** (`issue.md` §Respuestas): RF-72 · P1 «sí, los textos quedan así» (todos los textos nuevos de esta spec);
-  RF-72 · P2 «sí, los topes quedan así» (S4 y S8); RF-72 · P3 «no. Solo se avisa antes del vencimiento, como en S5»;
-  INT-1 · P3 «al responsable asignado de RF-67; si no hay, a quien creó la operación» (la misma regla de S3 de esta spec).
-- Código medido (FA-48, 24-dic-2026; ningún bloque construido): no existe nada de plazos ni la tarea `vencimientos` (Grep
-  `vencimiento|plazos` en `capabase_core/src`: solo el comentario de RF-52 en `capabase.ts:900` y `auth/google.ts`). El
-  motor de tareas es interno (`capabase_core/src/tareas/tareas.ts:29-39`, 9 tareas, la última `respaldo`). El catálogo
-  tiene 23 eventos, 6 apagables (`capabase_core/test/avisos-catalogo.test.ts:19-44`,
-  `avisos-preferencias.test.ts:125-126,226`); la prueba de cuenta suspendida fija hoy `toHaveLength(29)`
-  (`capabase_core/test/solo-lectura.test.ts:222`, grupos `jobs`, `catalogs`, `templates` y `team` en `:210`).
-  `santiagoDay` está en `capabase_core/src/util/chile.ts:329` y `enlaceApp` en `capabase_core/src/plataforma/acciones.ts:26`.
-- Specs hermanas: `01-spec-RF-67.md` §3 NO deja aquí «Avisos al responsable y próximos 14 días en Inicio (→ #66 RF-72,
-  bloque 4)»: está en el SÍ. `01-spec-RF-74.md` agrega después la tarea `resumen_mensual` y el evento `resumen_mensual`.
-  `01-spec-INT-1.md` §2 «Costuras» y §6 «Reparto entre hermanas»: esta spec no fija el último lugar de `TAREAS` ni el total
-  del catálogo (C8, C12) y la cuenta de `solo-lectura.test.ts` sube 1 sobre la que deja el bloque 3 (35 → 36 si los
-  bloques 1 a 3 quedaron listos; C5). `01-spec-RF-73.md` §3 NO excluye los plazos de la vista pública (Respuesta RF-73 · P2).
-- issue.md Notas: «lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» y «Pantallas con los
-  componentes existentes, a 375 px sin desborde».
+- Spec §1.14 · **RF-73** (fila completa: crear por operación, solo lectura con etapa, fechas y próximo paso; sin documentos,
+  montos, RUT ni datos de contacto; 32 bytes aleatorios; vence a los 90 días; se puede anular; no lo indexan los
+  buscadores). Sin ⚠ en el mapa (`00-recepcion.md`: «Sin ⚠ en el mapa para estos IDs»).
+- **Respuestas** (`issue.md` §Respuestas): RF-73 · P1 «sí, los textos quedan así» (tabla «Textos» de §5) · RF-73 · P2 «no.
+  El enlace no muestra los plazos de RF-72» (§3 NO y C3).
+- Spec §1.14 · RF-67: etapas, próximo paso e historia de etapas (`Pack.stages`, `Job.stage`, `Job.stageHistory`, etapa
+  calculada de lo antiguo). Las construye el bloque 1 (`01-spec-RF-67.md` §3 SÍ y C10; su §3 NO deja «Etapa en el enlace de
+  seguimiento (→ #66 RF-73, bloque 5)», que está en el SÍ de abajo).
+- Spec §1.14 · RF-72: plazos de la operación (`Job.plazos`, `01-spec-RF-72.md` §4); su §3 NO deja «Mostrar los plazos en el
+  enlace de seguimiento (→ #66 RF-73 …; Respuesta RF-73 · P2: no)»: aquí queda en el NO por la misma respuesta.
+- Spec §1.14 · RF-75: «Eliminar una operación borra además […] sus enlaces». `01-spec-RF-75.md` §3 SÍ borra en `deleteJob`
+  los registros de `COLECCIONES_DE_TRABAJO` («colecciones por empresa cuyos registros llevan `jobId`», §5) y su C9 espera ahí
+  la colección de los enlaces de RF-73 (ver S6).
+- Spec §1.11 · RF-46 (`Referrer-Policy: strict-origin-when-cross-origin` en toda ruta: el token del camino no sale a
+  terceros) · RF-47 (límites por IP) · RF-48 (el aviso de error lleva la ruta como patrón).
+- Spec §1.13 · RN-12 (solo muestras ficticias en las pruebas).
+- ADR-010 (nada se envía solo: la app no manda el enlace a nadie; la persona lo copia) · ADR-045 (núcleo sin términos del
+  rubro) · ADR-002 (lo genérico al núcleo; el nicho monta).
+- RO-118 (`docs/brain/reglas/capa-servidor.md`: fila en `RUTAS` y caso de aislamiento por ruta nueva; rol antes de buscar
+  o escribir; lo ajeno responde 404 igual que lo inexistente; la sesión de soporte es lector) · RO-106 (sin apoyarse en
+  que `insert` falle por duplicado).
+- Skill `reglas-proyecto` §Mensajes y §Regla D (lo que no se deshace pide confirmación) · skill `stack-app` §Móvil (375 px,
+  sin tablas) y §Sentry (ruta como patrón) · skill `plataforma-datos` (el rastro va en `Job.audit`).
+- issue.md Notas: «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» · «Pantallas con los
+  componentes existentes, a 375 px sin desborde» · «Solo muestras ficticias».
+- **Código medido (FA-48), 24-dic-2026:** no existe nada de RF-73. Grep `seguimiento|Seguimiento` en `capabase_core/src`
+  solo da un comentario de `avisos/correo.ts:126`; en `capausuario_nicho_juridico/{app,lib,components,middleware*}` no da
+  nada; no hay `app/seguimiento/`. Patrón de token: `capabase_core/src/auth/tokens.ts:112-116` (32 bytes `randomBytes` en
+  base64url; se guarda solo su SHA-256). Rutas: `RUTAS` (`capabase_core/src/api/rutas.ts`); la prueba de aislamiento limita
+  las públicas con `PUBLICAS_PERMITIDAS` (`capabase_core/test/aislamiento.test.ts:375`) y las con sesión con `CON_SESION`
+  (`:386`). Las colecciones por empresa (`POR_EMPRESA`, `aislamiento.test.ts:41`) solo se abren con
+  `store.paraEmpresa(orgId)` (pone y filtra `orgId`, `capabase_core/src/datos/para-empresa.ts:1-20`); una lectura que cruza
+  empresas vive en `capabase_core/src/datos/`, como `datos/cobros-plataforma.ts` (`aislamiento.test.ts:44-59`,
+  «C10 · ninguna colección por empresa se abre fuera de datos»). El respaldo vuelca toda colección sin lista fija
+  (`datos/todas-las-colecciones.ts:13-16`). `capabase_core/test/solo-lectura.test.ts:217-222` arma desde `RUTAS` las
+  mutaciones con sesión del grupo `jobs` y fija su número (`toHaveLength(29)` hoy). El middleware del jurídico manda a
+  `/entrar` toda ruta fuera de su lista pública (`capausuario_nicho_juridico/middleware.ts:25`). `deleteJob`
+  (`capabase_core/src/engine/capabase.ts:1307`) y `deleteOrg` (`:2330`, con módulos que exponen `borrarDeEmpresa`) no conocen
+  enlaces. El aviso de error de la API lleva `ruta.patron` (`capabase_core/src/api/handler.ts:746`). El detalle de la
+  operación lee `canEdit` de `useSession` (`app/(app)/operaciones/[id]/page.tsx:136`). El nicho no tiene pruebas de
+  componentes (vitest sin jsdom).
 
 ## 3. Alcance
 **SÍ**
-- Núcleo: el pack puede declarar `plazos` (tipos `{ id, nombre }` y la ruta de la app a la que lleva el aviso). Sin esa
-  declaración nada de RF-72 aparece (el nicho genérico queda igual).
-- Núcleo: la operación guarda `plazos` (los tipos del pack con su fecha o vacía, más las fechas que agregue la persona con
-  nombre y fecha, hasta 20). Nunca se propone ni se calcula una fecha desde los documentos: sin fecha escrita por una
-  persona, queda vacía (S2).
-- Rutas `GET jobs/:id/plazos`, `PUT jobs/:id/plazos` y `GET plazos/proximos`, con sus filas en `RUTAS`; el `PUT` responde
-  402 con la cuenta suspendida, como las demás mutaciones de `jobs`.
-- Ajuste de empresa `diasAvisoVencimiento` (por omisión `[7, 1]`; de 1 a 4 enteros distintos entre 1 y 90), editable solo
-  por un admin en `PATCH settings`, con validación y su línea en la bitácora de la empresa.
-- Tarea diaria `vencimientos` (después de `respaldo` en la lista de tareas) y evento de aviso `vencimiento_proximo` (app y
-  correo, destinatario `responsibleUserId(job)` de RF-67: el responsable asignado o, si no hay, quien creó la operación;
-  apagable por correo). Solo avisa antes del día del vencimiento.
-- Registro en la historia de la operación de cada cambio de plazos.
-- Pantallas: sección «Plazos y vencimientos» en la operación del nicho jurídico, «Próximos vencimientos» en Inicio y el
-  bloque «Avisos de vencimiento» en Configuración › Empresa (solo admin, solo si el pack declara plazos). Componentes del
-  paquete `capa_estructura_sass/` por props y contenedor, montados por el nicho; el rótulo del evento en las preferencias.
-- Nicho jurídico: tres tipos de plazo en `lib/pack.ts`: «Certificados del Conservador», «Resolución del subsidio» y
-  «Personerías» (RF-72 los nombra), con la ruta `/inicio`.
-- Las pruebas del núcleo que comparan listas exactas suman lo de este bloque: `EVENTOS` y `APAGABLES` con
-  `vencimiento_proximo`, la tabla de mutaciones con `PUT jobs/:id/plazos` (la cuenta sube 1), las listas de tareas con
-  `vencimientos` y las rutas en `CON_SESION`.
+- Núcleo: colección **por empresa** `enlaces_seguimiento` (se abre solo con `paraEmpresa`) con `{ id, orgId, jobId, hash,
+  creado, vence, creadoPor, anulado?, anuladoEn?, anuladoPor? }`. El token en claro (32 bytes aleatorios, base64url) sale
+  solo en la respuesta de crear; se guarda su SHA-256 (S2). `vence` = `creado` + 90 días.
+- Núcleo, `capabase_core/src/datos/`: la única lectura que cruza empresas, buscar un enlace por su `hash` (solo lee), para la
+  ruta pública.
+- Rutas con sesión: `GET jobs/:id/seguimiento` (todo rol: los enlaces vigentes, sin token), `POST jobs/:id/seguimiento`
+  (editor o admin con la cuenta activa: crea y devuelve el enlace con su `url`) y `DELETE jobs/:id/seguimiento/:enlace`
+  (editor o admin con la cuenta activa: anula). Cada una con su fila en `RUTAS`, su caso de aislamiento y, las dos
+  mutaciones, su fila en la prueba de cuenta suspendida.
+- Ruta pública `GET seguimiento/:token`: con un enlace vigente de una operación que existe, devuelve solo empresa, código
+  de la operación, etapa, próximo paso, fecha de inicio, la fecha en que entró a cada etapa y el vencimiento del enlace;
+  con cabeceras `X-Robots-Tag: noindex, nofollow` y `Cache-Control: no-store`. Vencido, anulado, inexistente o de una
+  operación borrada: 410 con un solo mensaje. No escribe nada.
+- Historia de la operación: crear y anular suman un evento a `Job.audit` con el correo de quien lo hizo.
+- Borrar una operación (`DELETE jobs/:id`) borra sus enlaces; dar de baja la empresa (`DELETE org`) borra los de la
+  empresa (S6).
+- SDK: `api.trackingLinks`, `api.createTrackingLink`, `api.revokeTrackingLink`, `api.trackingView`, y sus tipos.
+- Nicho jurídico: sección «Seguimiento por enlace» en el detalle de la operación (lista de vigentes; crear, copiar y anular
+  con Regla D y confirmación, solo editor y admin); página pública `/seguimiento/<token>` sin sesión, con metadatos
+  `robots` noindex/nofollow; el middleware la deja pasar sin cookie. Todos los textos, los de la tabla «Textos» de §5.
 
 **NO**
-- Leer fechas de vencimiento desde los documentos o calcularlas (fecha de emisión más vigencia): ningún campo de
-  `capausuario_nicho_juridico/lib/pack.ts` lee una fecha de vencimiento (`resolucion.fecha` es la de emisión), y RF-72 pide
-  que lo que no está en los documentos quede vacío.
-- Tomar la `vigencia` del mantenedor Apoderados del pack como plazo de la operación.
-- Crear el campo responsable asignado, `responsibleUserId` o las etapas: es RF-67 (→ #66 RF-67, bloque 1 · Spec §1.14).
-  Aquí solo se leen `Job.assignee` y `responsibleUserId`; `capabase_core/src/engine/stages.ts` no se modifica.
-- El resumen mensual del día 1 y la exportación (→ #66 RF-74, bloque 6 · Spec §1.14) · borrar los plazos al eliminar una
-  operación: viven en el registro de la operación y salen con él (→ #66 RF-75, bloque 6 · Spec §1.14; sin código aquí).
-- Mostrar los plazos en el enlace de seguimiento (→ #66 RF-73, bloque 5 · Spec §1.14; Respuesta RF-73 · P2: no).
-- Avisos el mismo día del vencimiento o de fechas ya vencidas (Respuesta RF-72 · P3) · cambiar
-  `capabase_core/src/avisos/correo.ts` (el botón por omisión «Abrir {producto}» sirve) · tocar el nicho genérico · una
-  dependencia nueva.
+- Enviar el enlace por correo o por otro canal: la persona lo copia (ADR-010; RF-73 no pide envío).
+- Mostrar el nombre de la operación, datos leídos, archivos, salidas, montos, RUT, correos, teléfonos o el id interno del
+  trabajo en la vista pública (RF-73 y S3).
+- Mostrar los plazos de RF-72 (nombre, tipo o fecha) en la vista pública: las fechas son las de las etapas (Respuesta
+  RF-73 · P2). Crear o cambiar los plazos es de `01-spec-RF-72.md` y no se toca aquí.
+- El enlace de seguimiento del Conservador que registra el informe final (Spec §1.14 RF-71, `01-spec-RF-71.md` §3 NO) es
+  otro dato: este bloque no lo lee ni lo muestra.
+- Crear las etapas, el próximo paso o la historia de etapas, ni cambiar el pack (→ #66 RF-67 · Spec §1.14,
+  `01-spec-RF-67.md` §3 SÍ). Aquí solo se leen.
+- Agregar `enlaces_seguimiento` a `COLECCIONES_DE_TRABAJO` ni crear `capabase_core/src/engine/retencion.ts` (→ #66 RF-75 ·
+  Spec §1.14, `01-spec-RF-75.md` §3 SÍ «baja de una operación» y §4); la purga y la anonimización de RF-75 tampoco.
+- Un `robots.txt` o cabeceras nuevas en `next.config.ts` (configuración del framework); registrar quién abrió el enlace;
+  límite por IP para la ruta pública (S7); tope de enlaces por operación; volver a mostrar el token de un enlace ya creado.
+- Incluir los enlaces en `GET org/export`; pantallas del nicho genérico o de `capa_estructura_sass/`; dependencias nuevas;
+  refactor de `capabase.ts` fuera de lo que toca.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `capabase_core/src/types.ts` | modificar | `Pack.plazos`, `PackInfo.plazos`, `PlazoOperacion`, `Job.plazos`, `OrgSettings.diasAvisoVencimiento`, `DIAS_AVISO_VENCIMIENTO_OMISION` y `diasAvisoVencimiento(settings)`, `VencimientoProximo` |
-| `capabase_core/src/plazos/plazos.ts` | crear | reglas puras: armar la lista (tipos del pack + guardados + agregados), validar, comparar para la historia, próximos 14 días, elegir el día de aviso |
-| `capabase_core/src/tareas/vencimientos.ts` | crear | cuerpo de la tarea `vencimientos`; el destinatario con `responsibleUserId` de `capabase_core/src/engine/stages.ts` (RF-67) |
-| `capabase_core/src/tareas/tareas.ts` | modificar | `vencimientos` (diaria) después de `respaldo` en `TAREAS` y en `NombreTarea` |
-| `capabase_core/src/engine/capabase.ts` | modificar | conectar el cuerpo de la tarea, métodos de las 3 rutas, validación y etiqueta del ajuste en `updateSettings`, `plazos` en `packInfo()` |
-| `capabase_core/src/api/handler.ts` | modificar | las 3 rutas |
-| `capabase_core/src/api/rutas.ts` | modificar | sus 3 filas con sesión |
-| `capabase_core/src/client.ts` | modificar | `api.jobPlazos`, `api.saveJobPlazos`, `api.proximosVencimientos`; exportar tipos y `diasAvisoVencimiento` |
-| `capabase_core/src/avisos/textos.ts` | modificar | texto de `vencimiento_proximo` |
-| `capabase_core/src/avisos/catalogo.ts` | modificar | entrada `vencimiento_proximo` |
-| `capabase_core/test/plazos.test.ts` | crear | C1–C7, C21 |
-| `capabase_core/test/tareas-vencimientos.test.ts` | crear | C8–C12 |
-| `capabase_core/test/tareas.test.ts` | modificar | la lista de tareas suma `vencimientos` |
-| `capabase_core/test/tareas-hora.test.ts` | modificar | la lista de nombres suma `vencimientos` |
-| `capabase_core/test/avisos-preferencias.test.ts` | modificar | el catálogo suma 1 evento y los apagables suman 1 |
-| `capabase_core/test/avisos-catalogo.test.ts` | modificar | `EVENTOS` y `APAGABLES` suman `vencimiento_proximo` |
-| `capabase_core/test/solo-lectura.test.ts` | modificar | `PUT jobs/:id/plazos` en la tabla de peticiones; el número de `toHaveLength` sube exactamente 1 sobre el que trae la rama (C5) |
-| `capabase_core/test/aislamiento.test.ts` | modificar | las 3 rutas en `CON_SESION` y su caso de ajeno (C22) |
-| `capa_estructura_sass/src/marco/plazos-operacion.tsx` | crear | contenedor de la sección de plazos de una operación |
-| `capa_estructura_sass/src/marco/plazos-operacion.test.tsx` | crear | C13–C16 |
-| `capa_estructura_sass/src/marco/proximos-vencimientos.tsx` | crear | contenedor de «Próximos vencimientos» |
-| `capa_estructura_sass/src/marco/proximos-vencimientos.test.tsx` | crear | C17–C18 |
-| `capa_estructura_sass/src/marco/index.ts` | modificar | exportar los dos contenedores |
-| `capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx` | modificar | bloque «Avisos de vencimiento» |
-| `capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx` | modificar | pasar días y guardado solo a un admin con `pack.plazos` |
-| `capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.test.tsx` | modificar | C19–C20 |
-| `capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts` | modificar | rótulo de `vencimiento_proximo` en las preferencias |
-| `capausuario_nicho_juridico/lib/pack.ts` | modificar | `plazos` con los 3 tipos y la ruta `/inicio` |
-| `capausuario_nicho_juridico/lib/pack-plazos.test.ts` | crear | C23 |
-| `capausuario_nicho_juridico/app/(app)/inicio/page.tsx` | modificar | montar `ProximosVencimientos` |
-| `capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx` | modificar | montar `PlazosOperacion` en todo estado de la operación |
+| `capabase_core/src/types.ts` | modificar | `TrackingLink` (`{ id, creado, vence }`), `NewTrackingLink` (`TrackingLink & { url }`), `TrackingView` |
+| `capabase_core/src/seguimiento/enlaces.ts` | crear | módulo del enlace: crear (token, hash, vence), listar vigentes de un trabajo, anular, borrar de un trabajo y de una empresa (`borrarDeEmpresa`), armar la vista pública; abre la colección con `paraEmpresa` |
+| `capabase_core/src/datos/enlaces-seguimiento.ts` | crear | lectura de un enlace por su `hash` sin conocer la empresa (solo lee) |
+| `capabase_core/src/engine/capabase.ts` | modificar | instanciar el módulo; métodos de las 4 rutas con rol, cuenta activa y `getJob`; evento en `Job.audit`; borrar enlaces en `deleteJob` y `deleteOrg` |
+| `capabase_core/src/api/handler.ts` | modificar | las 3 rutas con sesión y la pública con `X-Robots-Tag` y `Cache-Control` |
+| `capabase_core/src/api/rutas.ts` | modificar | 3 filas con sesión y 1 pública |
+| `capabase_core/src/client.ts` | modificar | `api.trackingLinks`, `api.createTrackingLink`, `api.revokeTrackingLink`, `api.trackingView` |
+| `capabase_core/test/seguimiento.test.ts` | crear | C1–C10 |
+| `capabase_core/test/aislamiento.test.ts` | modificar | `enlaces_seguimiento` en `POR_EMPRESA`; la pública en `PUBLICAS_PERMITIDAS`; las 3 con sesión en `CON_SESION` y sus casos de ajeno (C12) |
+| `capabase_core/test/solo-lectura.test.ts` | modificar | las 2 mutaciones en la tabla de peticiones y el número de rutas (C22) |
+| `capausuario_nicho_juridico/lib/seguimiento.ts` | crear | funciones puras: url completa, fila de un enlace, vista pública, textos de §5 |
+| `capausuario_nicho_juridico/lib/seguimiento.test.ts` | crear | C13–C15 |
+| `capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx` | crear | sección de la operación |
+| `capausuario_nicho_juridico/components/app/seguimiento-publico.tsx` | crear | vista pública (cliente) |
+| `capausuario_nicho_juridico/app/seguimiento/[token]/page.tsx` | crear | página pública con `metadata.robots` |
+| `capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx` | modificar | montar `SeguimientoEnlaces` |
+| `capausuario_nicho_juridico/middleware.ts` | modificar | `seguimiento` en la lista pública del `matcher` |
+| `capausuario_nicho_juridico/middleware.test.ts` | modificar | C16 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 66`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
-secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
+`brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-Datos de las pruebas: empresa «Empresa Prueba», operación «Operación Prueba», personas inventadas con correos
-`@example.com` (RN-12). «Hoy» = el día de America/Santiago del `ahora` que se pasa (`santiagoDay`,
-`capabase_core/src/util/chile.ts:329`). Pack de prueba con
-`plazos: { tipos: [{ id: "tipo-a", nombre: "Tipo A" }, { id: "tipo-b", nombre: "Tipo B" }, { id: "tipo-c", nombre: "Tipo C" }], enlace: "/inicio" }`.
+**Forma fijada por esta spec** (el probador escribe contra ella; nombres de código en inglés):
+```ts
+interface TrackingLink { id: string; creado: string; vence: string }          // GET jobs/:id/seguimiento → { items: TrackingLink[] }
+interface NewTrackingLink extends TrackingLink { url: string }                // POST jobs/:id/seguimiento → 201 NewTrackingLink
+interface TrackingView {                                                      // GET seguimiento/:token → 200 TrackingView
+  empresa: string; operacion: string /* jobCode */; etapa: string | null; proximoPaso: string | null;
+  inicio: string /* Job.createdAt */; etapas: { etapa: string; desde: string }[]; vence: string;
+}
+// DELETE jobs/:id/seguimiento/:enlace → 200 { ok: true }
+// registro guardado (colección por empresa "enlaces_seguimiento"):
+// { id, orgId, jobId, hash /* SHA-256 hex del token */, creado, vence, creadoPor /* id de usuario */, anulado?, anuladoEn?, anuladoPor? }
+```
 
-**Del cambio**
-- **C1** · Dado una operación del pack de prueba que nunca guardó plazos y cuyo campo de tipo fecha tiene valor
-  `2027-03-01` · Cuando un lector llama `GET jobs/:id/plazos` · Entonces responde 200 con
-  `{ plazos: [{ id: "tipo-a", tipo: "tipo-a", nombre: "Tipo A", fecha: null }, …tipo-b, …tipo-c] }`, en el orden del
-  pack y con las tres fechas en `null` (ninguna sale de los campos leídos). Con un pack sin `plazos`, responde
-  `{ plazos: [] }` y `packInfo().plazos` no trae tipos.
-  · **Verifica:** `capabase_core/test/plazos.test.ts` › «C1 · sin fechas guardadas, los tipos del pack salen vacíos»
-- **C2** · Dado esa operación y un editor · Cuando llama `PUT jobs/:id/plazos` con
-  `{ plazos: [{ tipo: "tipo-b", fecha: "2027-03-10" }, { nombre: "Póliza de prueba", fecha: "2027-04-01" }] }` ·
-  Entonces responde 200 con 4 filas (los 3 tipos, `tipo-b` con `2027-03-10`, y la agregada con un `id` propio, sin
-  `tipo`); `GET jobs/:id/plazos` devuelve lo mismo; el último evento de `Job.audit` es
-  `{ by: <correo del editor>, action: "plazos editados" }` y su `detail` contiene «Tipo B: — → 2027-03-10» y
-  «Póliza de prueba: — → 2027-04-01».
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1 (acción «plazos editados»)
-  · **Verifica:** `capabase_core/test/plazos.test.ts` › «C2 · guardar plazos los deja en la operación y en su historia»
-- **C3** · Dado la operación de C2 · Cuando el editor repite el mismo `PUT` · Entonces responde 200, `Job.audit` no suma
-  eventos y `Job.updatedAt` no cambia. Con la agregada enviada con su `id` y otra fecha, el `detail` dice
-  «Póliza de prueba: 2027-04-01 → 2027-04-02»; omitida del cuerpo, la agregada se borra y el `detail` dice
-  «Póliza de prueba: 2027-04-01 → —».
-  · **Verifica:** `capabase_core/test/plazos.test.ts` › «C3 · sin cambios no hay evento; editar y quitar una agregada»
-- **C4** · Dado la operación de C2 · Cuando el editor envía `PUT jobs/:id/plazos` con, en casos separados, `fecha:
-  "2027-02-30"`, `fecha: "10-03-2027"`, una agregada con `nombre: "  "`, una agregada con nombre de 81 caracteres,
-  `tipo: "no-existe"` o 21 agregadas · Entonces cada uno responde 400 con
-  `{ error: "Revisa los plazos: hay una fecha no válida o una fecha agregada sin nombre." }` y la operación queda igual a
-  C2 (mismo `updatedAt`). Con 20 agregadas y nombres de 80 caracteres responde 200.
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1 (texto) y P2 (topes de 20 fechas y 80 caracteres)
-  · **Verifica:** `capabase_core/test/plazos.test.ts` › «C4 · un plazo no válido responde 400 sin escribir»
-- **C5** · Dado la operación de C2 · Cuando llama `PUT jobs/:id/plazos` (a) un lector, (b) una sesión de soporte, (c) un
-  editor de otra empresa, (d) un editor con la empresa `suspendida` · Entonces (a) y (b) responden 403 sin leer ni
-  escribir la operación; (c) responde 404 `{ error: "No encontramos este documento" }`, igual que con un id inexistente,
-  y `GET jobs/:id/plazos` de otra empresa también 404; (d) responde 402 con código `cuenta_suspendida`
-  (`capabase_core/src/plataforma/solo-lectura.ts:16`). En los cuatro, la operación queda igual. La prueba de cuenta
-  suspendida de RF-13 incluye `PUT jobs/:id/plazos` en su tabla de peticiones y el número de su `toHaveLength` sube
-  exactamente 1 respecto del que traía la rama al empezar el bloque (36 si los bloques 1 a 3 quedaron listos con 35;
-  `01-spec-INT-1.md` §6).
-  · **Verifica:** `capabase_core/test/plazos.test.ts` › «C5 · rol, empresa ajena y cuenta suspendida»; y
-  `capabase_core/test/solo-lectura.test.ts` › «C1 · C8 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402»;
-  y `grep -c "plazos" capabase_core/test/solo-lectura.test.ts` ≥ 1
-- **C6** · Dado hoy `2027-03-01` y, en la empresa, plazos con fecha `2027-02-28`, `2027-03-01`, `2027-03-15` y
-  `2027-03-16` en operaciones activas, `2027-03-05` en una operación archivada y `2027-03-02` en otra empresa · Cuando un
-  lector llama `GET plazos/proximos` · Entonces responde 200 con `items` de 2 entradas, en orden de fecha:
-  `{ jobId, trabajo: "Operación Prueba", plazoId, nombre, fecha: "2027-03-01", dias: 0 }` y la de `2027-03-15` con
-  `dias: 14`.
-  · **Verifica:** `capabase_core/test/plazos.test.ts` › «C6 · próximos 14 días, sin archivadas ni otra empresa»
-- **C7** · Dado una empresa sin la clave `diasAvisoVencimiento` · Cuando se evalúa `diasAvisoVencimiento(settings)` ·
-  Entonces da `[7, 1]`. Cuando un admin manda `PATCH settings` con `{ diasAvisoVencimiento: [3, 10] }`, responde 200 y
-  guarda `[10, 3]` (sin repetir, de mayor a menor), y la bitácora de la empresa suma «ajustes cambiados» con
-  «días de aviso de vencimientos» en el detalle; repetir `[10, 3]` no suma otra línea; `[90, 30, 7, 1]` responde 200. Con
-  `[0]`, `[91]`, `[]`, `[5, 5]`, `[1, 2, 3, 4, 5]`, `[2.5]` o `"7"` responde 400 `{ error: "Días de aviso no válidos" }`
-  sin cambiar el ajuste; un editor recibe 403.
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1 (textos) y P2 (de 1 a 4 días, entre 1 y 90)
-  · **Verifica:** `capabase_core/test/plazos.test.ts` › «C7 · días de aviso por empresa»
-- **C8** · Dado el motor con su lista de tareas · Cuando se lee `TAREAS` y se llama `POST plataforma/tareas` con el
-  Bearer del secreto el `2027-03-01` · Entonces `TAREAS` contiene `{ nombre: "vencimientos", frecuencia: "diaria" }` en
-  una posición posterior a la de `respaldo`, el resumen trae su entrada `corrida` y `tareas_corridas` tiene el id
-  `vencimientos:2027-03-01`; una segunda llamada ese día la deja `saltada`.
-  · **Verifica:** `capabase_core/test/tareas-vencimientos.test.ts` › «C8 · vencimientos es una tarea diaria con candado»
-- **C9** · Dado una empresa con días por omisión, una operación creada por una editora inventada (`Job.createdBy` = su
-  id), sin `Job.assignee` (operación anterior a RF-67), con el plazo «Tipo B» en `2027-03-08`, `CAPABASE_APP_URL` =
-  `https://app.ejemplo.test` y el correo simulado · Cuando corre la tarea con `ahora` = `2027-03-01` a mediodía de
-  Santiago · Entonces la colección `avisos` de la empresa suma 2 registros `vencimiento_proximo` para el `uid` de la
-  editora (canal `app` y `correo`) con asunto «Una fecha de vencimiento se acerca» y cuerpo
-  «La fecha «Tipo B» de «Operación Prueba» vence el 8 de marzo de 2027, en 7 días. Revisa los próximos vencimientos en https://app.ejemplo.test/inicio.»,
-  y el correo simulado se llama 1 vez a su correo.
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1 (asunto y cuerpo) e INT-1 · P3 (sin responsable asignado, a quien creó la operación)
-  · **Verifica:** `capabase_core/test/tareas-vencimientos.test.ts` › «C9 · avisa a 7 días en la app y por correo»
-- **C10** · Dado la operación de C9 y días `[7, 1]` · Cuando la tarea corre cada día desde `2027-03-01` hasta
-  `2027-03-09` · Entonces hay exactamente un aviso por canal el `03-01` («en 7 días») y otro el `03-07`
-  («en 1 día»); ninguno del `03-02` al `03-06`, ni el `03-08` (vence hoy) ni el `03-09` (vencida). Si la primera
-  corrida es el `03-02` (se perdió el `03-01`), el aviso sale ese día con «en 6 días» y no se repite hasta el `03-07`.
-  Regla: se avisa con el menor día configurado `d` tal que faltan ≤ `d` y faltan ≥ 1, una vez por plazo, fecha y `d`
-  (período de la clave de RF-25 = `<jobId>:<plazoId>:<fecha>:<d>`).
-  · **Respuesta:** issue.md §Respuestas RF-72 · P3 (solo antes del vencimiento) y P1 («en 1 día» en singular)
-  · **Verifica:** `capabase_core/test/tareas-vencimientos.test.ts` › «C10 · una vez por día de aviso, sin vencidas»
-- **C11** · Dado, en la misma empresa y todos a 7 días: un plazo con `fecha: null`; uno en una operación archivada; uno en
-  una operación creada por la editora cuyo `Job.assignee` es otra persona activa de la empresa; y uno en una operación sin
-  `Job.assignee` cuyo creador ya no está en la empresa · Cuando corre la tarea · Entonces no hay avisos de los dos
-  primeros; el tercero va al `uid` del responsable asignado y ninguno al de la editora; el cuarto no crea avisos, deja
-  una línea en `console.error` sin correos ni datos de la persona, y los demás se avisan igual; la entrada de la tarea en
-  el resumen queda `corrida`. `capabase_core/src/tareas/vencimientos.ts` importa `responsibleUserId` (Grep
-  `responsibleUserId` en ese archivo: una coincidencia o más).
-  · **Respuesta:** issue.md §Respuestas INT-1 · P3 (responsable asignado de RF-67; si no hay, quien creó la operación)
-  · **Verifica:** `capabase_core/test/tareas-vencimientos.test.ts` › «C11 · vacías, archivadas, responsable y persona ausente»;
-  y `grep -c "responsibleUserId" capabase_core/src/tareas/vencimientos.ts` ≥ 1
-- **C12** · Dado la persona de C9 con `vencimiento_proximo: false` en sus preferencias · Cuando corre la tarea a 7 días ·
-  Entonces se crea solo el registro de canal `app`. `GET notifications/preferences` lista `vencimiento_proximo` con
-  `bloqueado: false`; `catalogoAvisos.vencimiento_proximo` existe con `apagable: true` y canales `app` y `correo`.
-  · **Verifica:** `capabase_core/test/tareas-vencimientos.test.ts` › «C12 · el correo de vencimiento se puede apagar»
-- **C13** · Dado `PlazosOperacion` con `puedeEditar` y `api.jobPlazos` simulado con los 3 tipos vacíos · Cuando la persona
-  escribe `2027-03-10` en el campo con etiqueta «Tipo B» y pulsa «Guardar plazos» · Entonces la sección muestra el título
-  «Plazos y vencimientos» y la descripción «Fechas con vencimiento de esta operación. Una fecha que no está en los
-  documentos queda vacía.»; mientras `api.saveJobPlazos` no responde, el botón está deshabilitado y dice «Guardando…»
-  (U+2026); se llamó una vez con el id de la operación y la lista con `tipo-b` en `2027-03-10`; al responder, aparece
-  «Plazos guardados» (sonner) y el botón vuelve a «Guardar plazos» habilitado.
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1
-  · **Verifica:** `capa_estructura_sass/src/marco/plazos-operacion.test.tsx` › «C13 · guardar plazos con progreso»
-- **C14** · Dado `PlazosOperacion` con `puedeEditar` · Cuando `api.saveJobPlazos` rechaza con el error de red del SDK ·
-  Entonces junto al formulario se lee «No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.» y el
-  botón vuelve a habilitarse. Cuando `api.jobPlazos` rechaza al cargar, se ve ese mensaje con el botón «Reintentar»
-  (`ListaError`) y ningún campo.
-  · **Verifica:** `capa_estructura_sass/src/marco/plazos-operacion.test.tsx` › «C14 · error al guardar y al cargar»
-- **C15** · Dado `PlazosOperacion` con `puedeEditar` · Cuando la persona pulsa «Agregar fecha» · Entonces aparece una fila
-  con los campos con etiqueta «Nombre de la fecha» y «Fecha» y el botón «Quitar»; pulsar «Quitar» la saca de la lista.
-  Las filas de los tipos del pack no tienen «Quitar».
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1
-  · **Verifica:** `capa_estructura_sass/src/marco/plazos-operacion.test.tsx` › «C15 · agregar y quitar una fecha»
-- **C16** · Dado `PlazosOperacion` sin `puedeEditar` y plazos «Tipo A» vacío y «Tipo B» en `2027-03-10` · Cuando se
-  muestra · Entonces no hay campos ni botones; «Tipo A» muestra «______» y «Tipo B», «10 de marzo de 2027»; el
-  componente no tiene ningún elemento `table`.
-  · **Verifica:** `capa_estructura_sass/src/marco/plazos-operacion.test.tsx` › «C16 · solo lectura»
-- **C17** · Dado `ProximosVencimientos` con `hrefOperacion={(id) => "/op/" + id}` y `api.proximosVencimientos`
-  simulado con 3 entradas (`dias` 0, 1 y 14; la de 14 con fecha `2027-03-15`) · Cuando se muestra · Entonces el título es
-  «Próximos vencimientos» con la descripción «Fechas que vencen en los próximos 14 días.»; cada entrada muestra su nombre,
-  el nombre de la operación y «Vence hoy», «Vence el <fecha larga> · en 1 día» y «Vence el 15 de marzo de 2027 · en 14
-  días»; cada una enlaza a `/op/<jobId>`; no hay elemento `table`.
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1
-  · **Verifica:** `capa_estructura_sass/src/marco/proximos-vencimientos.test.tsx` › «C17 · lista de los próximos 14 días»
-- **C18** · Dado `ProximosVencimientos` · Cuando la API responde `items: []` · Entonces se lee «No hay fechas que venzan
-  en los próximos 14 días.». Cuando rechaza con el error de red del SDK, se lee el título «No pudimos cargar los
-  vencimientos», el mensaje de red del SDK y «Reintentar», y **no** se lee el texto de lista vacía.
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1
-  · **Verifica:** `capa_estructura_sass/src/marco/proximos-vencimientos.test.tsx` › «C18 · vacía y error sin resumen falso»
-- **C19** · Dado `PaginaEmpresa` con sesión de admin, `api.pack()` con `plazos` y `org.settings` sin la clave · Cuando se
-  muestra · Entonces el bloque «Avisos de vencimiento» trae la descripción «Cuántos días antes de cada vencimiento avisamos
-  al responsable de la operación.», el campo «Días de aviso» con «7, 1» y la ayuda «Separados por coma, por ejemplo 7,
-  1.». Al escribir «10, 3» y pulsar su «Guardar», el botón queda deshabilitado con «Guardando…», `api.updateSettings` se
-  llama con `{ diasAvisoVencimiento: [10, 3] }` y al responder aparece «Días de aviso guardados»; con «0» se lee junto al
-  campo «Escribe de uno a cuatro números entre 1 y 90, separados por coma.» y `api.updateSettings` no se llama; si
-  `api.updateSettings` rechaza, su mensaje sale junto al formulario y el botón se rehabilita.
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1 (textos) y P2 (de uno a cuatro números entre 1 y 90)
-  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.test.tsx` › «C19 · días de aviso de la empresa»
-- **C20** · Dado `PaginaEmpresa` (a) con un admin y `api.pack()` sin `plazos`, (b) con un editor y el pack con `plazos` ·
-  Cuando se muestra · Entonces en ninguno aparece «Avisos de vencimiento».
-  · **Verifica:** `capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.test.tsx` › «C20 · sin plazos o sin admin no hay bloque»
-- **C21** · Dado el código del núcleo agregado · Cuando se busca un término del rubro · Entonces Grep
-  `Conservador|subsidio|personer|escritura|mutuaria` (sin distinguir mayúsculas) en `capabase_core/src/plazos/` y
-  `capabase_core/src/tareas/vencimientos.ts` no da coincidencias (ADR-045).
-  · **Verifica:** el Grep indicado (`grep -riE 'Conservador|subsidio|personer|escritura|mutuaria' capabase_core/src/plazos/ capabase_core/src/tareas/vencimientos.ts`); salida esperada: vacía, código de salida 1.
-- **C22** · Dado `RUTAS` · Cuando corre la prueba de aislamiento · Entonces `GET jobs/:id/plazos`, `PUT jobs/:id/plazos`
-  y `GET plazos/proximos` tienen fila con `sesion: true`, y el `GET`/`PUT` de plazos de una operación de A con la sesión
-  de B responde 404.
-  · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera de la lista» y el caso de ajeno de las dos rutas de plazos
-- **C23** · Dado el pack del nicho jurídico · Cuando se lee `pack.plazos` · Entonces `tipos` es, en este orden,
-  «Certificados del Conservador», «Resolución del subsidio» y «Personerías», con ids distintos, y `enlace` es `/inicio`.
-  `app/(app)/inicio/page.tsx` monta `ProximosVencimientos` con `hrefOperacion` a `/operaciones/<id>` y
-  `app/(app)/operaciones/[id]/page.tsx` monta `PlazosOperacion` con `puedeEditar` = `canEdit`.
-  · **Verifica:** `capausuario_nicho_juridico/lib/pack-plazos.test.ts` › «C23 · tipos de plazo del nicho jurídico»; y
-  Grep `ProximosVencimientos` en `capausuario_nicho_juridico/app/(app)/inicio/page.tsx` y `PlazosOperacion` en
-  `capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx` (una coincidencia o más en cada uno).
-- **C24** · Dado las preferencias de avisos de una persona · Cuando se muestra la lista de eventos · Entonces
-  `vencimiento_proximo` se rotula «Una fecha de vencimiento se acerca» (el asunto del aviso).
-  · **Respuesta:** issue.md §Respuestas RF-72 · P1 («el rótulo en preferencias es el asunto»)
-  · **Verifica:** Grep `vencimiento_proximo.*Una fecha de vencimiento se acerca` en
-  `capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts`; salida esperada: una coincidencia.
+**Textos** (aprobados: **Respuesta:** `issue.md` §Respuestas RF-73 · P1; `{…}` es un valor)
+| Dónde | Texto |
+|---|---|
+| API, 410 de la pública | «Este enlace de seguimiento venció o fue anulado. Pide uno nuevo a quien te lo envió.» |
+| API, 404 del enlace | «El enlace no existe» |
+| `Job.audit` | «enlace de seguimiento creado» · «enlace de seguimiento anulado» |
+| Sección, título y descripción | «Seguimiento por enlace» · «Un enlace de solo lectura con la etapa, las fechas y el próximo paso. No muestra documentos, montos, RUT ni datos de contacto. Vence a los 90 días.» |
+| Sección, crear | «Crear enlace» / «Creando…» · aviso «Enlace creado» · etiqueta «Enlace» · «Copiar enlace» · aviso «Enlace copiado» · ayuda «Copia el enlace ahora: no se vuelve a mostrar.» |
+| Sección, lista | fila «Creado el {fecha} · Vence el {fecha}» · vacío «No hay enlaces vigentes.» · error de carga «No pudimos cargar los enlaces» |
+| Sección, anular | «Anular» · diálogo «¿Anular este enlace?» con «Quien lo tenga dejará de ver el seguimiento. No se puede deshacer.», «Cancelar» y «Anular enlace» / «Anulando…» · aviso «Enlace anulado» |
+| Página pública | «Seguimiento de la operación» · «Operación {código}» · «Etapa actual: {etapa}» («Sin dato» si falta) · «Próximo paso: {etapa}» · «Inicio: {fecha}» · «{etapa} · desde el {fecha}» · «Este enlace vence el {fecha}.» · «Cargando el seguimiento…» · «No pudimos mostrar el seguimiento» |
+
+**Datos de las pruebas del núcleo** (`capabase_core/test/seguimiento.test.ts`): `MemoryStore`, `LocalStorage` temporal y
+`LocalGateway`; empresa «Empresa Prueba» con `admin@example.com`, `editor@example.com` y `lector@example.com`; otra empresa
+con `otra@example.com`. Pack de prueba con etapas `uno` «Uno» (next `dos`), `dos` «Dos» (next `tres`, enters `{ status:
+"pendiente_revision" }`), `tres` «Tres». Trabajo «Compraventa Cliente Prueba» con un campo de RUT `11.111.111-1`, un campo
+de monto `1500.50` y un archivo `ode-prueba.txt`, guardado con `stage: "dos"`, `stageHistory` `[{ stage: "uno", at:
+"2027-01-04T15:00:00.000Z", by: "editor@example.com" }, { stage: "dos", at: "2027-01-10T15:00:00.000Z", by: "sistema" }]`
+y `plazos: [{ nombre: "Plazo Prueba", fecha: "2027-03-10" }]` (forma de `01-spec-RF-72.md`; RN-12).
+`CAPABASE_APP_URL` = `https://app.ejemplo.test`.
+
+**Del cambio — núcleo**
+- **C1** · Dado ese trabajo y el editor con sesión · Cuando llama `POST jobs/:id/seguimiento` · Entonces responde 201 con
+  `{ id, creado, vence, url }`, donde `url` es `https://app.ejemplo.test/seguimiento/<token>`, `<token>` calza con
+  `/^[A-Za-z0-9_-]{43}$/` (32 bytes en base64url) y `Date.parse(vence) - Date.parse(creado)` = `90 * 86_400_000`;
+  `store.paraEmpresa(<id de la empresa>).collection("enlaces_seguimiento")` tiene un registro con `orgId` de la empresa,
+  `jobId` del trabajo y `hash` = SHA-256 hexadecimal del token, y `JSON.stringify` del registro no contiene el token; el
+  último evento de `Job.audit` es `{ by: "editor@example.com", action: "enlace de seguimiento creado" }`. Dos creaciones
+  dan dos tokens distintos. · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C1 · crear un enlace de 32 bytes que vence a los 90 días»
+- **C2** · Dado el enlace de C1 · Cuando cualquiera llama sin cookie `GET seguimiento/<token>` · Entonces responde 200
+  con exactamente las claves de `TrackingView`: `{ empresa: "Empresa Prueba", operacion: <jobCode del trabajo>, etapa:
+  "Dos", proximoPaso: "Tres", inicio: <createdAt del trabajo>, etapas: [{ etapa: "Uno", desde:
+  "2027-01-04T15:00:00.000Z" }, { etapa: "Dos", desde: "2027-01-10T15:00:00.000Z" }], vence: <vence de C1> }`, con las
+  cabeceras `X-Robots-Tag: noindex, nofollow` y `Cache-Control: no-store`, y la operación y la colección quedan iguales
+  (mismo `updatedAt`, mismo `audit`, mismos registros).
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C2 · la vista pública trae etapa, fechas y próximo paso»
+- **C3** · Dado el enlace de C1 · Cuando se lee el texto de la respuesta de `GET seguimiento/<token>` · Entonces no
+  contiene «Compraventa Cliente Prueba», «11.111.111-1», «1500.50», «ode-prueba», «@», «sistema», el `id` del trabajo,
+  «Plazo Prueba» ni «2027-03-10». · **Respuesta:** issue.md §Respuestas RF-73 · P2 (sin los plazos de RF-72)
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C3 · sin documentos, montos, RUT, contacto ni plazos»
+- **C4** · Dado un trabajo sin `stage` ni `stageHistory` con `status: "pendiente_revision"` y, en otro caso, un pack sin
+  `stages` · Cuando se crea un enlace y se lee `GET seguimiento/<token>` · Entonces responde 200; en el primero `etapa` es
+  «Dos» (la etapa calculada de `01-spec-RF-67.md` C10) y `etapas` es `[]`; en el segundo `etapa` y `proximoPaso` son
+  `null` y `etapas` es `[]`.
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C4 · operación antigua y pack sin etapas»
+- **C5** · Dado un enlace (a) anulado, (b) cuyo `vence` se cambia en el almacén a un instante ya pasado, (c) de un
+  trabajo borrado directo del almacén, y (d) un token inventado de 43 caracteres · Cuando se llama `GET seguimiento/<token>`
+  · Entonces los cuatro responden 410 con el mismo cuerpo `{ error: "Este enlace de seguimiento venció o fue anulado. Pide
+  uno nuevo a quien te lo envió." }` y ninguno escribe en la base. · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C5 · vencido, anulado, sin operación o inexistente responde 410»
+- **C6** · Dado dos enlaces vigentes del trabajo, uno anulado y uno vencido · Cuando el lector llama `GET
+  jobs/:id/seguimiento` · Entonces responde 200 con `{ items }` de 2 entradas, del más nuevo al más antiguo, cada una con
+  exactamente `{ id, creado, vence }` (sin `hash`, `url` ni token).
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C6 · la lista trae solo los vigentes, sin token»
+- **C7** · Dado un enlace vigente · Cuando el admin llama `DELETE jobs/:id/seguimiento/:enlace` · Entonces responde 200
+  `{ ok: true }`, el registro queda con `anulado: true`, `anuladoEn` y `anuladoPor` = id del admin, `GET
+  seguimiento/<token>` responde 410 (C5) y `Job.audit` suma `{ by: "admin@example.com", action: "enlace de seguimiento
+  anulado" }`. Repetir el `DELETE` responde 404 `{ error: "El enlace no existe" }` sin sumar eventos.
+  · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C7 · anular un enlace»
+- **C8** · Dado el trabajo y un enlace vigente · Cuando llaman `POST jobs/:id/seguimiento` y `DELETE
+  jobs/:id/seguimiento/:enlace` (a) el lector, (b) una sesión de soporte, (c) un editor con la empresa `suspendida` ·
+  Entonces (a) y (b) responden 403 `{ error: "Tu rol no permite esta acción" }` y (c) 402 con código
+  `cuenta_suspendida`; en los tres, la colección y `Job.audit` quedan iguales. `GET jobs/:id/seguimiento` del lector
+  responde 200.
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C8 · rol y cuenta suspendida»
+- **C9** · Dado un enlace del trabajo de «Empresa Prueba» · Cuando `otra@example.com` (admin de la otra empresa) llama
+  `GET`, `POST jobs/<id del trabajo>/seguimiento` y `DELETE jobs/<id del trabajo>/seguimiento/<id del enlace>`, y luego
+  `DELETE jobs/<id de un trabajo propio>/seguimiento/<id del enlace ajeno>` · Entonces los cuatro responden 404 (los tres
+  primeros `{ error: "No encontramos este documento" }`, igual que con un id de trabajo inexistente; el cuarto `{ error:
+  "El enlace no existe" }`) y la colección queda igual.
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C9 · lo ajeno responde 404»
+- **C10** · Dado dos enlaces del trabajo y uno de otro trabajo de la misma empresa · Cuando el editor llama `DELETE
+  jobs/:id` del primero · Entonces `enlaces_seguimiento` de la empresa queda solo con el del otro trabajo. Cuando el admin
+  da de baja la empresa (`DELETE org` con su nombre exacto), `store.collection("enlaces_seguimiento").find()` (leída en la
+  prueba) no tiene registros con su `orgId`, y un enlace de la otra empresa sigue.
+  · **Verifica:** `capabase_core/test/seguimiento.test.ts` › «C10 · borrar la operación o la empresa borra sus enlaces»
+- **C11** · Dado el código agregado al núcleo · Cuando se busca un término del rubro · Entonces
+  `grep -riE --exclude-dir=.fabrica "conservador|subsidio|personer|escritura|mutuaria|inmobiliaria|comprador|visto bueno" capabase_core/src/seguimiento/ capabase_core/src/datos/enlaces-seguimiento.ts`
+  no imprime nada (ADR-045).
+  · **Verifica:** ese comando, desde la raíz del repo; salida esperada: vacía.
+- **C12** · Dado `RUTAS` · Cuando corre la prueba de aislamiento · Entonces `GET seguimiento/:token` es pública y está en
+  `PUBLICAS_PERMITIDAS`; `GET jobs/:id/seguimiento`, `POST jobs/:id/seguimiento` y `DELETE jobs/:id/seguimiento/:enlace`
+  tienen `sesion: true`, están en `CON_SESION` y tienen su caso `ajeno` con el trabajo de A y la sesión de B (404, y A queda
+  igual en «C8 · A queda igual después de la matriz»); `POR_EMPRESA` incluye `"enlaces_seguimiento"` y ningún archivo fuera
+  de `capabase_core/src/datos/` la abre sin `paraEmpresa`.
+  · **Verifica:** `capabase_core/test/aislamiento.test.ts` › «C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera
+  de la lista», «C4 · una ruta con sesión sin caso hace fallar la matriz», «C6 · B recibe 404 con cada id de A» y «C10 ·
+  ninguna colección por empresa se abre fuera de datos»
+
+**Del cambio — nicho jurídico** (funciones puras de `lib/seguimiento.ts`; las fechas esperadas se calculan en la prueba con
+`formatDate` de `lib/format.ts`)
+- **C13** · Dado `url` = `/seguimiento/abc` y origen `https://app.ejemplo.test` (y otro caso con `url` =
+  `https://otra.ejemplo.test/seguimiento/abc`) · Cuando se arma la url completa · Entonces da
+  `https://app.ejemplo.test/seguimiento/abc` (y en el otro caso la misma `url` sin cambios). Dado `{ creado:
+  "2027-01-04T15:00:00.000Z", vence: "2027-04-04T15:00:00.000Z" }` · la fila del enlace es «Creado el {formatDate(creado)}
+  · Vence el {formatDate(vence)}». · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** `capausuario_nicho_juridico/lib/seguimiento.test.ts` › «C13 · url completa y fila del enlace»
+- **C14** · Dado la `TrackingView` de C2 · Cuando se arma la vista pública · Entonces da título «Seguimiento de la
+  operación», «Empresa Prueba», «Operación {código}», «Etapa actual: Dos», «Próximo paso: Tres» (formato de
+  `01-spec-RF-67.md` S3), «Inicio: {formatDate(inicio)}», las etapas «Uno · desde el {formatDate}» y «Dos · desde el
+  {formatDate}» en ese orden y «Este enlace vence el {formatDate(vence)}.». Con `etapa: null` da «Etapa actual: Sin dato»,
+  sin línea de próximo paso y sin lista de etapas. · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** `capausuario_nicho_juridico/lib/seguimiento.test.ts` › «C14 · vista pública»
+- **C15** · Dado el módulo · Cuando se leen los textos en vuelo · Entonces crear dice «Creando…» y anular «Anulando…» (con
+  U+2026), y el texto de lista vacía es «No hay enlaces vigentes.». · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** `capausuario_nicho_juridico/lib/seguimiento.test.ts` › «C15 · textos en vuelo y lista vacía»
+- **C16** · Dado el `matcher` del middleware · Cuando se evalúan rutas · Entonces `/seguimiento/abc` no se intercepta (y
+  sin cookie no redirige a `/entrar`), mientras `/operaciones/abc`, `/inicio` y `/seguimientos` siguen interceptadas y las
+  públicas de hoy siguen sin interceptar.
+  · **Verifica:** `capausuario_nicho_juridico/middleware.test.ts` › «C16 · el seguimiento por enlace es público»
+
+**Del cambio — pantallas** (el nicho no tiene pruebas de componentes: se verifican con Grep desde la raíz del repo y con las
+fotos del robot de capturas del PR, DF-038; la lógica está probada en C13–C15). Un texto «está en L+S» = `grep -cF "<texto>"
+capausuario_nicho_juridico/lib/seguimiento.ts capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx` da una suma
+≥ 1; «en L+P», lo mismo con `capausuario_nicho_juridico/components/app/seguimiento-publico.tsx` en lugar del segundo archivo.
+Hoy todos dan 0 porque los archivos no existen.
+- **C17** · Dado un editor o admin en el detalle de una operación · Cuando pulsa «Crear enlace» · Entonces, mientras
+  `api.createTrackingLink` está en vuelo, el botón queda deshabilitado con «Creando…»; al responder, aparece la url completa
+  (C13) en un campo de solo lectura con su etiqueta «Enlace», la ayuda «Copia el enlace ahora: no se vuelve a mostrar.» y
+  el botón «Copiar enlace» (`navigator.clipboard`); con error, el botón vuelve a habilitarse y junto a él sale
+  `errorMessage` de `lib/format.ts`. Un lector ve la lista sin «Crear enlace» ni «Anular».
+  · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** sobre `capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx`: `grep -c "api.createTrackingLink"` ≥ 1 ·
+  `grep -c "canEdit"` ≥ 1 · `grep -c "disabled"` ≥ 1 · `grep -c "errorMessage"` ≥ 1 · `grep -c "navigator.clipboard"` ≥ 1 ·
+  `grep -c "<Label"` ≥ 1 · `grep -c "<table"` = 0; y «Crear enlace», «Enlace creado», «Copiar enlace», «Enlace copiado» y
+  «Copia el enlace ahora: no se vuelve a mostrar.» están en L+S.
+- **C18** · Dado un editor o admin con un enlace vigente · Cuando pulsa «Anular» · Entonces se abre un diálogo de
+  confirmación con título «¿Anular este enlace?» y el texto «Quien lo tenga dejará de ver el seguimiento. No se puede
+  deshacer.» antes de llamar `api.revokeTrackingLink`; mientras está en vuelo, su botón dice «Anulando…» y está
+  deshabilitado; con error, el mensaje queda en el diálogo; con éxito, el aviso «Enlace anulado».
+  · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** sobre el mismo archivo: `grep -c "AlertDialog"` ≥ 1 · `grep -c "api.revokeTrackingLink"` ≥ 1; y «¿Anular
+  este enlace?», «Quien lo tenga dejará de ver el seguimiento. No se puede deshacer.», «Anular enlace» y «Enlace anulado»
+  están en L+S.
+- **C19** · Dado cualquier rol en el detalle · Cuando la lista carga · Entonces ve la tarjeta «Seguimiento por enlace» con
+  su descripción y una fila por enlace vigente (C13) o «No hay enlaces vigentes.»; si `api.trackingLinks` falla, ve
+  `ErrorState` con «No pudimos cargar los enlaces» y «Reintentar», y no el texto de lista vacía.
+  · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** sobre el mismo archivo: `grep -c "api.trackingLinks"` ≥ 1 · `grep -c "ErrorState"` ≥ 1; «Seguimiento por
+  enlace», «Vence a los 90 días.» y «No pudimos cargar los enlaces» están en L+S; y
+  `grep -c "SeguimientoEnlaces" "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx"` ≥ 1
+- **C20** · Dado alguien sin sesión en `/seguimiento/<token>` · Cuando la página carga · Entonces ve la vista de C14; mientras
+  carga, `LoadingState` con «Cargando el seguimiento…»; con el 410 de C5 o un error de red, `ErrorState` con «No pudimos
+  mostrar el seguimiento» y el mensaje de la API o el canónico del SDK «No hay conexión con el servidor. Revisa tu conexión
+  e inténtalo de nuevo.»; la página no usa la sesión y su HTML lleva `robots` noindex, nofollow.
+  · **Respuesta:** issue.md §Respuestas RF-73 · P1
+  · **Verifica:** sobre `capausuario_nicho_juridico/components/app/seguimiento-publico.tsx`: `grep -c "api.trackingView"` ≥ 1 ·
+  `grep -c "LoadingState"` ≥ 1 · `grep -c "ErrorState"` ≥ 1 · `grep -c "useSession"` = 0 · `grep -c "<table"` = 0;
+  «Cargando el seguimiento…» y «No pudimos mostrar el seguimiento» están en L+P; y sobre
+  `capausuario_nicho_juridico/app/seguimiento/[token]/page.tsx`: `grep -c "robots"` ≥ 1 · `grep -c "index: false"` ≥ 1 ·
+  `grep -c "follow: false"` ≥ 1
+- **C21** · Dado el bloque construido · Cuando se corren `pnpm --filter @capabase/core test` y `pnpm --filter
+  capausuario_nicho_juridico test` · Entonces las dos suites terminan en verde (incluidas `aislamiento.test.ts`,
+  `solo-lectura.test.ts` y `middleware.test.ts`).
+  · **Verifica:** los dos comandos, salida sin `failed`.
+- **C22** · Dado la empresa suspendida de `solo-lectura.test.ts` · Cuando la prueba llama cada mutación con sesión del
+  grupo `jobs` de `RUTAS` · Entonces la lista incluye `POST jobs/:id/seguimiento` y `DELETE jobs/:id/seguimiento/:enlace`,
+  la tabla de peticiones trae una entrada para cada una (la de `DELETE` con un id de enlace inventado) y las dos responden
+  402 con el mismo cuerpo que las demás; el número fijado en `toHaveLength` sube en exactamente 2 respecto del que tenía la
+  rama al empezar este bloque (29 hoy en la rama de integración, más lo que sumen los bloques 1 a 4).
+  · **Verifica:** `capabase_core/test/solo-lectura.test.ts` › «C1 · C8 · cuenta suspendida: toda mutación de trabajos,
+  mantenedores, plantillas y equipo responde 402»; y `grep -c "seguimiento" capabase_core/test/solo-lectura.test.ts` ≥ 2
 
 ## 6. Riesgos y supuestos
-- **Riesgo · datos:** escribe en `jobs` (`plazos` y `audit`), en `orgs` (`settings.diasAvisoVencimiento` y la bitácora),
-  en `avisos` y en `tareas_corridas`. Con el proveedor de correo real (Brevo en dev y producción), la tarea envía
-  correos de verdad: es la escritura irreversible. Las pruebas usan el correo simulado y `MemoryStore`/`FileStore`, nunca
-  la base de un ambiente. Sin orquestador. El aviso es interno de la empresa (al responsable), no a un tercero: no choca
-  con ADR-010 (no aprueba, entrega ni envía un documento).
-- **Riesgo · seguridad:** tres rutas nuevas con sesión; el rol antes de buscar (RO-118); `GET plazos/proximos` entrega
-  solo nombre de la operación, nombre del plazo y fecha, de la empresa de la sesión.
-- **Nivel esperado: alto.** Lo suben `capabase_core/src/engine/capabase.ts`, `capabase_core/src/api/**`,
-  `capabase_core/src/tareas/**` y `capabase_core/src/avisos/**` (skill `reglas-proyecto` §Qué mira cada agente: riesgo
-  alto; `01-spec-INT-1.md` §6) y el carril queda `completo` (pantallas). Más de `frenos.limite_lineas_riesgo` líneas de
-  código lo dejaría al menos en medio por sí solo.
-- **S1** · Los tipos de plazo del rubro viven en el pack y el núcleo solo conoce `{ id, nombre }` (ADR-045, ADR-002).
-- **S2** · «Una fecha que no está en los documentos queda vacía» (RF-72) se cumple sin leer nada: ninguna fecha se
-  propone ni se calcula; la escribe una persona. Fuente: `capausuario_nicho_juridico/lib/pack.ts` no tiene campo que lea
-  un vencimiento (Grep `vigencia|vencimiento`: solo `credito.primerVencimiento` del dividendo y la vigencia del
-  mantenedor Apoderados); issue Notas, «supuesto más simple».
-- **S3** · «El responsable» = `responsibleUserId(job)` de RF-67 (`job.assignee ?? job.createdBy`,
-  `01-spec-RF-67.md` §5 «Forma fijada»): el responsable asignado o, si la operación no lo tiene (creada antes de RF-67),
-  quien la creó (`Job.createdBy`, `capabase_core/src/engine/capabase.ts:1204`). Si esa persona ya no está en la empresa,
-  no hay aviso y queda una línea en `console.error` (C11). Fuente: Respuesta INT-1 · P3; RF-67 (bloque 1 es base: si no
-  queda listo, la tanda se detiene antes de este bloque, `referencia.md` §Tanda).
-- **S4** · Días de aviso: de 1 a 4 números enteros distintos entre 1 y 90, guardados de mayor a menor; los cambia solo
-  un admin (`updateSettings`, `capabase.ts:898`). Fuente: RF-72 «configurables por empresa», el modelo de RF-52 y la
-  Respuesta RF-72 · P2.
-- **S5** · No se avisa el mismo día ni después del vencimiento, y un día perdido se recupera al siguiente (C10). Inicio
-  sí muestra lo que vence hoy (`dias: 0`) y no lo vencido. Fuente: RF-72 «Inicio muestra los próximos 14 días»;
-  Respuesta RF-72 · P3.
-- **S6** · Las operaciones archivadas no avisan ni salen en Inicio (RF-62: lo archivado sale de Inicio).
-- **S7** · `vencimiento_proximo` es apagable por correo (RF-27: solo seguridad y cobro no se apagan) y va por app y
-  correo (RF-72). Su `{enlace}` es `CAPABASE_APP_URL` + `pack.plazos.enlace` (`enlaceApp`,
-  `capabase_core/src/plataforma/acciones.ts:26`).
-- **S8** · Hasta 20 fechas agregadas por operación y nombre de 1 a 80 caracteres. Fuente: Respuesta RF-72 · P2.
-- **S9** · Textos nuevos que la Spec no fija (RF-29 exige el texto fijo de RF-30; skill `reglas-proyecto` §Mensajes): los
-  aprobó `smorales-ia` en la Respuesta RF-72 · P1 y van literales en C2, C4, C7, C9, C10, C13, C15, C17, C18, C19 y C24.
-- **Costuras con las hermanas (técnicas):**
-  - RF-74 (bloque 6) suma después `resumen_mensual` a `TAREAS` y al catálogo; C8 y C12 no fijan la última posición ni el
-    total, así que siguen en verde (`01-spec-INT-1.md` §2). La cuenta de `avisos-preferencias.test.ts` (24 eventos y 7
-    apagables al cerrar este bloque, si ningún bloque anterior sumó eventos) la vuelve a cambiar RF-74.
-  - `solo-lectura.test.ts`: RF-71, RF-69 y RF-70 la suben antes (29 → 35 en serie) y RF-73 después; este bloque suma 1
-    a lo que encuentra (C5). La fila condicional de `01-spec-INT-1.md` §4 la deja en 38 al final.
+- **Riesgo · nivel esperado: alto.** Lo suben `capabase_core/src/engine/capabase.ts` (`capabase_core/src/engine/**`) y
+  `capabase_core/src/api/handler.ts` y `rutas.ts` (`capabase_core/src/api/**`), los dos por la skill `reglas-proyecto` §Qué
+  mira cada agente, y `capausuario_nicho_juridico/middleware.ts` (middleware de autenticación, contrato de riesgo). Nada lo
+  baja.
+- **Riesgo · datos:** escribe en la colección nueva `enlaces_seguimiento` y en `Job.audit`; borra los enlaces de una
+  operación o empresa al borrarlas (irreversible, pero solo del dato que crea este bloque). El respaldo de RF-49 la vuelca
+  sola (`datos/todas-las-colecciones.ts:15`): lleva hashes, no tokens. Sin correos ni orquestador. Las pruebas usan
+  `MemoryStore` y los almacenes de prueba de `aislamiento.test.ts`, nunca la base de un ambiente.
+- **Riesgo · seguridad:** una ruta pública nueva que no escribe; el token solo existe en claro en la respuesta de crear y
+  en el camino del enlace (el `Referrer-Policy` de RF-46 no lo pasa a terceros; el aviso de error lleva el patrón
+  `seguimiento/:token`, `handler.ts:746`). La vista pública entrega solo lo de `TrackingView` (C3). Rol antes de buscar
+  (RO-118); lo ajeno, 404. La única lectura que cruza empresas busca por `hash` y vive en `datos/` (C12).
+- **Cambio frente a la versión anterior de esta spec:** la colección pasa de global a **por empresa** (campo `orgId`, no
+  `oid`), con la búsqueda por `hash` en `datos/`. Así calza con `01-spec-RF-75.md` (`COLECCIONES_DE_TRABAJO` = colecciones
+  por empresa con `jobId`, su C8 y C9) y con la costura que anota `01-spec-INT-1.md` §2 («Costuras medidas»). Lo demás no
+  cambia; C22 es nuevo (la cuenta de `solo-lectura.test.ts` que INT-1 anotaba y esta §4 no listaba).
+- **Choque resuelto:** la versión anterior dejaba los textos nuevos como pregunta porque la skill `reglas-proyecto`
+  §Mensajes prohíbe inventarlos y el issue pedía no dejar preguntas; la Respuesta RF-73 · P1 los aprueba (tabla «Textos»).
+- **S1** · Crear y anular: editor o admin con la cuenta activa; ver la lista, todo rol (la sesión de soporte es lector).
+  Fuente: RF-73 «una persona puede crear» y el modelo de permisos de hoy (`updateJob`, `capabase.ts:1266`); RO-118.
+- **S2** · Se guarda solo el SHA-256 del token, como `auth/tokens.ts`; por eso el enlace se muestra una sola vez al crearlo
+  y no se vuelve a mostrar (para compartirlo de nuevo se crea otro; la ayuda aprobada en P1 lo dice). Fuente: patrón RF-09
+  del núcleo; issue Notas («supuesto más simple»).
+- **S3** · La vista pública identifica la operación por su código (`jobCode`, el identificador de RF-62) y la empresa por su
+  nombre; no lleva el nombre de la operación, que suele traer el del comprador. Fuente: RF-73 (sin datos de contacto) ·
+  RN-12 · issue Notas.
+- **S4** · (resuelto) «Fechas» = la fecha de inicio y la fecha en que entró a cada etapa (`stageHistory`, RF-67), sin los
+  plazos de RF-72: ya no es supuesto, lo fija la Respuesta RF-73 · P2 (§3 NO y C3).
+- **S5** · Vencido, anulado, inexistente u operación borrada responden igual (410, un mensaje), como los enlaces de
+  `auth/tokens.ts`: no se revela si un token existió. Una operación archivada o una empresa suspendida siguen mostrando el
+  seguimiento mientras el enlace esté vigente. Fuente: `auth/tokens.ts:11`; supuesto más simple (issue Notas).
+- **S6** · Este bloque crea los enlaces, así que también los borra al borrar la operación (RF-75 lo nombra) o la empresa
+  (`deleteOrg` borra todo lo de la empresa, `capabase.ts:2326`). El bloque 6 (`01-spec-RF-75.md` §3 SÍ y C9) agrega la
+  colección a `COLECCIONES_DE_TRABAJO` y puede llevar este borrado a su limpieza común; el resultado medido (C10) no cambia.
+- **S7** · Sin límite por IP para `GET seguimiento/:token`: un token de 32 bytes no se adivina y RF-47 fija los límites por
+  IP sin incluir esta ruta. Fuente: RF-47 · RF-73.
+- **S8** · «No lo indexan los buscadores» = `X-Robots-Tag: noindex, nofollow` en la API y `robots` noindex/nofollow en la
+  página; sin `robots.txt` (un `Disallow` impediría a los buscadores leer el noindex). Fuente: RF-73; supuesto más simple.
+- **S9** · Si el bloque 1 (RF-67) queda parcial, la vista sale con `etapa: null` (C4) y C2 se prueba en INT-1.
 
 ## 7. Preguntas abiertas
-Ninguna. Las tres de la fase «solo specs» (RF-72 · P1, P2 y P3) están respondidas en `issue.md` §Respuestas y aplicadas
-en C2, C4, C7, C9, C10, C13, C15, C17, C18, C19, C24, S4, S5, S8 y S9; INT-1 · P3, en C9, C11 y S3.
+Ninguna. P1 (textos) y P2 (plazos en el enlace) las respondió `issue.md` §Respuestas RF-73 y están aplicadas en §5.
 
 ## 8. Fuera de la Spec
-- Leer o proponer fechas de vencimiento desde los documentos (S2): RF-72 no lo pide expresamente y el pack no tiene un
-  campo que las lea. Si se quiere, la Spec debería decir qué documento y qué dato da cada vencimiento.
-- Avisos el día del vencimiento o de fechas vencidas: descartado por la Respuesta RF-72 · P3.
+- Enviar el enlace desde la app o registrar quién lo abrió: RF-73 no lo pide.
+- Elegir para quién es el enlace (mutuaria, inmobiliaria o comprador) o ponerle una nota: RF-73 nombra los destinatarios,
+  pero no un dato que los distinga; todos ven lo mismo.

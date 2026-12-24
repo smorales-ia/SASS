@@ -2,8 +2,8 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -427,6 +427,18 @@
       "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-24T23:25:05.561Z",
       "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-24T23:26:15.262Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/7 «seguimiento por enlace»: empieza",
+      "fecha": "2026-12-24T23:26:15.282Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
     }
   ],
   "tanda": {
@@ -443,7 +455,7 @@
       "RF-75",
       "INT-1"
     ],
-    "bloque_actual": 4,
+    "bloque_actual": 5,
     "bloques": [
       {
         "k": 1,
@@ -567,8 +579,8 @@
           "RF-72"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -588,6 +600,7 @@
           "capabase_core/src/avisos/textos.ts",
           "capabase_core/src/client.ts",
           "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/index.ts",
           "capabase_core/src/plazos/plazos.ts",
           "capabase_core/src/tareas/tareas.ts",
           "capabase_core/src/tareas/vencimientos.ts",
@@ -595,7 +608,11 @@
           "capabase_core/test/aislamiento.test.ts",
           "capabase_core/test/avisos-catalogo.test.ts",
           "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
           "capabase_core/test/plazos.test.ts",
+          "capabase_core/test/registro-errores.test.ts",
+          "capabase_core/test/respaldo.test.ts",
           "capabase_core/test/solo-lectura.test.ts",
           "capabase_core/test/tareas-hora.test.ts",
           "capabase_core/test/tareas-vencimientos.test.ts",
@@ -613,12 +630,31 @@
           "RF-73"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/datos/enlaces-seguimiento.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/seguimiento/enlaces.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/seguimiento.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+          "capausuario_nicho_juridico/app/seguimiento/[token]/page.tsx",
+          "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx",
+          "capausuario_nicho_juridico/components/app/seguimiento-publico.tsx",
+          "capausuario_nicho_juridico/lib/seguimiento.test.ts",
+          "capausuario_nicho_juridico/lib/seguimiento.ts",
+          "capausuario_nicho_juridico/middleware.test.ts",
+          "capausuario_nicho_juridico/middleware.ts"
+        ]
       },
       {
         "k": 6,
