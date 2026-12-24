@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T19:49:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El estado en curso entró a la condición de montaje: el botón queda a la vista y deshabilitado con su gerundio hasta que el sondeo trae el cierre terminado.",
+      "firma": "ui/progreso-desmontado-en-vuelo",
+      "alcance": "factory",
+      "severidad": "baja",
+      "confianza": "inferida",
+      "verificable_con_codigo": false,
+      "destino_sugerido": "ninguno",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 30 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 492 }
+      ]
+    }
+  ]
+}

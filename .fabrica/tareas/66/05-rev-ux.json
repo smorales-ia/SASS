@@ -1,14 +1,7 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "alta",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 30,
-      "detalle": "Al pulsar «Generar informe final», approveClosing responde con job.closing.status «generando» (capabase.ts:2132-2136), que no está en LEIDO. Con leido en false (línea 73) se desmontan «Datos del informe», «Cotejo con la escritura» y la tarjeta del botón: desaparece «Generando…» y no queda ningún aviso de progreso hasta que termina, solo «Leer papeles» y el selector deshabilitados sin explicación. No hay doble envío porque el botón ya no está. Incumple Regla D (skill reglas-proyecto) y RF-71 · C32 (botón deshabilitado con «Generando…» mientras genera). El `readOnly` de la línea 312 y el `generando` de la línea 451 quedan sin efecto.",
-      "sugerencia": "const LEIDO = [\"pendiente_revision\", \"generando\", \"generada\", \"error_generacion\"]; así los datos quedan en solo lectura y el botón sigue a la vista con «Generando…» (puedeGenerarInforme ya excluye ese estado). Conviene llevar la constante a lib/informe-final.ts con una prueba."
-    },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",

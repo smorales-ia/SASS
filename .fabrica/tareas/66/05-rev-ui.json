@@ -6,7 +6,7 @@
       "severidad": "media",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
       "linea": 57,
-      "detalle": "En el estado vacío «Aún no hay informe final», la única acción, «Ir a la revisión», queda en la altura por defecto de Button (h-8, 32 px), bajo 44 px a 375 px. El aprobador ya lo descartó en la vuelta 3 del intento anterior (stack-app §Móvil no fija un mínimo de 44 px, la spec no lo pide y visto-bueno/page.tsx ya tiene el mismo patrón en la rama de integración). El código no cambió; se informa para que el descarte quede registrado en esta vuelta.",
+      "detalle": "En el estado vacío «Aún no hay informe final», la única acción, «Ir a la revisión», queda en la altura por defecto de Button (h-8, 32 px), bajo 44 px a 375 px. El aprobador ya lo descartó en la vuelta 1 de esta reapertura y antes en la vuelta 3 del intento anterior (stack-app §Móvil no fija ese mínimo, la spec no lo pide y visto-bueno/page.tsx tiene el mismo patrón en la rama de integración). La línea no cambió; se informa para que el descarte quede registrado en esta vuelta. Visto en el código, sin fotos.",
       "sugerencia": "Descartar con la misma razón, o `className=\"h-11 sm:h-8\"` en ese Button."
     },
     {
