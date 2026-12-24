@@ -1,0 +1,20 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/tareas.test.ts:211 — en el caso «C3 · la primera corrida corre todo y deja el candado», sumar \"vencimientos:2026-11-20\" a la lista esperada de ids de tareas_corridas (o armarla desde LISTA con claveCandado, RO-99), sin tocar otras aserciones; el test está mal: RF-72 · C8 exige vencimientos diaria en TAREAS (capabase_core/src/tareas/tareas.ts:39) y el mismo archivo ya la suma en LISTA (línea 44) y en el arranque (línea 401) — verifica: cd capabase_core && pnpm exec vitest run test/tareas.test.ts en verde",
+    "[probador-rojo] capabase_core/test/integracion-cuentas.test.ts:435 — en el caso «C7 · catálogo, textos y preferencias dicen lo mismo», sumar \"vencimiento_proximo\" a la lista ordenada de apagables, como ya lo hizo en la línea 452 del mismo caso; el test está mal: RF-72 · C12 exige catalogoAvisos.vencimiento_proximo con apagable: true (capabase_core/src/avisos/catalogo.ts:70) — verifica: cd capabase_core && pnpm exec vitest run test/integracion-cuentas.test.ts en verde y el gate con capabase_core 1209/1209"
+  ],
+  "descartes": [
+    {
+      "origen": "constructor",
+      "hallazgo": "03-construccion.md §Desvíos — las pantallas comunes llevan «operación» escrito a mano: capa_estructura_sass/src/marco/plazos-operacion.tsx:28 («Fechas con vencimiento de esta operación…») y capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx:138 («…al responsable de la operación.»); skill stack-app pide no usar términos de un rubro en lo común (ADR-045, jobNoun)",
+      "razon": "No se pide en esta vuelta. Son literales de RF-72 · C13 y C19 que el responsable aprobó tal cual (issue.md §Respuestas RF-72 · P1 «sí, los textos quedan así») y que fijan las pruebas del candado (plazos-operacion.test.tsx:63, pagina-empresa.test.tsx:226). Hoy no llegan a otro nicho: los dos bloques solo se muestran con pack.plazos, que solo declara el jurídico (capausuario_nicho_juridico/lib/pack.ts; su jobNoun ya es «operación», línea 446). Pasarlos a jobNoun obliga a reescribir el texto sin artículo con género (como bienvenida/textos.ts, Respuesta RF-37 · P2) o a mover los textos al pack, y eso cambia literales aprobados: lo decide el responsable. Se reporta como choque entre la skill y la spec (queda como deuda media); si el responsable pide jobNoun, es una tarea aparte."
+    },
+    {
+      "origen": "alcance",
+      "hallazgo": "CE1 — `node scripts/fabrica/alcance.mjs verificar 66 --sin-brain` → «CE1 FALLA · … capabase_core/test/avisos-textos.test.ts, capabase_core/test/registro-errores.test.ts, capabase_core/test/respaldo.test.ts»",
+      "razon": "No es del constructor ni del código del bloque: son listas exactas de tareas y eventos que el probador-rojo sumó (vencimientos, vencimiento_proximo) porque RF-72 · C8 y C12 las cambian, y sin ese ajuste quedarían en rojo. Falta solo la fila en la §4 de 01-spec-RF-72.md (y en el 01-spec.md compuesto), que escribe el director o el redactor-spec, antes de la auditoría de la tanda (precedente: .fabrica/tareas/27/bloques/7/06-aprobacion.json). Verifica: alcance.mjs verificar 66 --sin-brain da CE1 OK."
+    }
+  ]
+}
