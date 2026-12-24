@@ -1,0 +1,23 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 619,
+      "detalle": "`PUT jobs/:id/plazos` lee el cuerpo con `body()` (handler.ts:213, `req.json()` sin tope) antes de que `saveJobPlazos` exija cuenta activa y rol editor (capabase.ts:1447-1448). Es la misma convención de las otras 42 rutas con sesión que llaman `body()` (p. ej. `PATCH jobs/:id`, handler.ts:615) y el «resto conocido» de RO-110, así que no es nuevo de este bloque: la sesión de soporte y el origen se comprueban antes (handler.ts:825-829) y la validación de `aplicarPlazos` rechaza todo lo que no sea una lista de hasta 20 agregadas con nombres de 80 caracteres (plazos.ts:65-91). El riesgo que queda es un cuerpo enorme de una persona ya autenticada.",
+      "sugerencia": "Sin acción en este bloque. Cuando RO-110 cierre el resto de las rutas JSON, `bodyAcotado` (handler.ts:82, tope de 16 KB) ya sirve para esta ruta y para las demás con sesión; anotarlo en la fila de RO-110 como deuda compartida."
+    }
+  ],
+  "verificado": {
+    "secretos": "Barrido de las líneas agregadas de toda la tanda (`origin/dev...HEAD`, sin `.fabrica`) con patrones de Bearer, xkeysib, api-key, password, secret, AKIA, ghp_, BEGIN, postgres:// y DSN: sin coincidencias. Los únicos valores de prueba son `cron-prueba-0000-0000` (tareas-vencimientos.test.ts:17), `secreta123` y `secret: \"s\"`, ya usados por las pruebas del repo, y `vi.stubEnv` con `https://app.ejemplo.test`.",
+    "datos_reales": "Correos de las líneas agregadas del bloque 4: 12 `@example.com`, 1 `@prueba.test`, 1 `@ejemplo.cl`; sin RUT ni teléfonos. En `.fabrica/tareas/66` de los commits del bloque, sin correos, RUT ni teléfonos. No hay carpeta `adjuntos/` ni `00-adjuntos.md`.",
+    "archivos_prohibidos": "`git diff --name-only origin/dev...HEAD` sin `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, `railway.*`, `middleware`, `package.json`, lockfile, `doppler`, `sentry`, `instrumentation`, `.gitignore`; en `.fabrica` solo `tareas/66/`.",
+    "capa_servidor": "RO-118: las 3 rutas tienen fila `emp` en RUTAS (rutas.ts:120-122), caso de aislamiento (aislamiento.test.ts:171-173, CON_SESION:433) y fila en solo-lectura (solo-lectura.test.ts:214, 36 rutas). `saveJobPlazos`: `exigirCuentaActiva` → `requireRole(editor)` → 404 sin `pack.plazos` → `getJob` con 404 de ajeno (capabase.ts:1447-1451); sin cambios no escribe (1456). `jobPlazos` y `proximosVencimientos` leen solo `this.jobs(s.org.id)` (1436, 1467) y devuelven `jobId`, nombre de la operación, nombre y fecha del plazo. `PATCH settings` exige admin (capabase.ts:949) y `normalizarDiasAviso` responde 400 con texto humano (957-961).",
+    "inyeccion": "`aplicarPlazos` rechaza lo que no es lista u objeto, fechas no reales, tipos fuera del pack o repetidos, nombres vacíos o > 80 y > 20 agregadas (plazos.ts:65-91); un `id` que manda el cliente solo se conserva si coincide con una agregada guardada, si no se genera con `newId(\"plz_\")` (83-85, capabase.ts:1453). El nombre del plazo llega al correo por `htmlCorreo`, que escapa cada línea (correo.ts:150, 162). En las pantallas no hay `dangerouslySetInnerHTML`, `process.env`, `fetch` directo ni importaciones de `@capabase/core/server`.",
+    "datos": "La tarea `vencimientos` busca la persona en `users` global y exige `persona.orgId === org.id` (vencimientos.ts:51) y el emisor lo vuelve a exigir (avisos.ts:208); idempotencia con id determinista + lectura (avisos.ts:155-177, 183-191, RO-106); la clave lleva `<jobId>:<plazoId>:<fecha>:<d>` (vencimientos.ts:59). `console.error` solo con ids de registros, sin correos ni nombres (C11 lo mide, tareas-vencimientos.test.ts:204). Pruebas con `MemoryStore`, carpeta temporal y correo doble; ninguna base de ambiente.",
+    "factory": "Sin cambios en `.claude/`, `.github/`, hooks ni guardia.",
+    "nota_proceso": "En la carpeta no quedó `05-rev-seguridad.json` ni la captura `05-revisor-seguridad-bloque4-vuelta1.json` de la vuelta 1 de este bloque (el commit 946a136 «revision de la vuelta 1» solo tocó estado.json y tanda.md); esta es la primera revisión de seguridad con rastro del bloque 4."
+  }
+}
