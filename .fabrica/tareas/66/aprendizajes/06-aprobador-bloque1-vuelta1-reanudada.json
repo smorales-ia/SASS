@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T19:45:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "reanudación tras el desbloqueo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Reanudación tras el desbloqueo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-71 · C32 y camino de error / Regla D", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "seccion": "LEIDO 30 · Cierre 72-105 · Generar 446-499", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "approveClosing 2120-2137", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/use-job.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una lista de estados que decide qué se muestra omitió el estado en vuelo («generando») y la tarjeta del botón se desmontaba justo al pulsarlo, sin feedback de progreso.",
+      "sintoma": "rev-ux (alta): tras «Generar informe final», approveClosing devuelve closing.status «generando», LEIDO no lo incluye y desaparecen «Datos del informe», el cotejo y el botón; el `generando` de Generar (línea 451) y el `readOnly` de la línea 312 quedaban como código muerto.",
+      "causa_raiz": "La constante LEIDO se escribió con los estados de «papeles leídos» en reposo y no con los que siguen a la acción; ningún test de la pantalla cubre la transición pendiente_revision → generando, y C32 se verifica solo con un grep de literales, que pasa aunque el literal nunca llegue a verse.",
+      "solucion": "Agregar «generando» a LEIDO para que la tarjeta siga montada, en solo lectura y con el botón deshabilitado en «Generando…».",
+      "prevencion": "Un criterio de Regla D cuyo «en vuelo» depende de un estado que devuelve el servidor se verifica con algo más que un grep de literales: que la condición que monta el botón incluya ese estado (una prueba de la función de visibilidad o un grep de la condición).",
+      "firma": "spec/regla-d-verificada-solo-con-grep-de-literal",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 30, "extracto": "const LEIDO = [\"pendiente_revision\", \"generada\", \"error_generacion\"];" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 97, "extracto": "{leido ? <Generar job={job} onJob={onJob} saving={saving} /> : null}" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2132, "extracto": "x.closing.status = \"generando\";" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'const LEIDO = \\[.*\"generando\"' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx'",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Tres pruebas del candado (cierre.test.ts:528-561) llegaron con el commit del desbloqueo b88e898 y no por la etapa 2; se aceptan como deuda baja y van a «Pendientes» del PR.",
+      "sintoma": "rev-codigo (baja) lo reporta: por la letra de la escala sería alta, pero solo agrega casos, ninguna aserción previa cambia y son los que pidió el aprobador en la vuelta 3.",
+      "solucion": "No se reescribe la historia; el director lo anota en «Pendientes» del PR para el responsable.",
+      "firma": "factory/pruebas-del-candado-en-commit-de-desbloqueo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/02-pruebas.md", "linea": 23, "extracto": "Esos tres casos llegaron en b88e898, no los escribió esta etapa. No se midió que fallen contra el código anterior" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git show --stat b88e898 -- capabase_core/test/cierre.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
