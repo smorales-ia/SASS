@@ -2,7 +2,7 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "recepcion",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -13,12 +13,131 @@
       "resultado": "iniciada (tanda)",
       "fecha": "2026-12-24T01:49:16.546Z",
       "sesion": "cse_012gisQMjApgW9qqFWhyMkET"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-24T01:50:39.601Z",
+      "sesion": "cse_012gisQMjApgW9qqFWhyMkET"
     }
   ],
   "tanda": {
     "fase": "specs",
-    "rfs": [],
+    "rfs": [
+      "RF-67",
+      "RF-71",
+      "RF-68",
+      "RF-69",
+      "RF-70",
+      "RF-72",
+      "RF-73",
+      "RF-74",
+      "RF-75",
+      "INT-1"
+    ],
     "bloque_actual": 1,
-    "bloques": []
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "etapas e informe final",
+        "rfs": [
+          "RF-67",
+          "RF-71"
+        ],
+        "base": true,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 2,
+        "nombre": "cotejo por mutuaria",
+        "rfs": [
+          "RF-68"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 3,
+        "nombre": "correo de visto bueno y respuesta",
+        "rfs": [
+          "RF-69",
+          "RF-70"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 4,
+        "nombre": "plazos y vencimientos",
+        "rfs": [
+          "RF-72"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 5,
+        "nombre": "seguimiento por enlace",
+        "rfs": [
+          "RF-73"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 6,
+        "nombre": "reportes, registro y eliminación",
+        "rfs": [
+          "RF-74",
+          "RF-75"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 7,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      }
+    ]
   }
 }
