@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "0bbd41ba50eef650a52efe8b1305c963bdf4cc1e",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "5 proyectos sin errores de tipos (tsc --noEmit)." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en lib/segundo-comprador.test.ts:292-293 (no-unused-vars)." },
+    { "nombre": "test", "ok": false, "resumen": "1567/1568 (TZ=UTC); falla C10 · el segundo comprador se busca y se muestra en la lista, tests/cierre3-integracion.test.ts: Expected sin etapa, Received etapa «Sin dato»." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 ok, 0 fallos, 27 omitidos de 1049 (node --test, 399 s)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (excepcion-nucleo y tamano de agentes y hooks) van al resumen." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "Build de Next.js de los dos nichos compila sin errores (en la nube)." }
+  ],
+  "fecha": "2026-12-24T16:27:00Z"
+}
