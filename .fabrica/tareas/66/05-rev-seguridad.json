@@ -4,45 +4,45 @@
   "hallazgos": [
     {
       "severidad": "baja",
+      "archivo": "capabase_core/src/entrada/correo-entrada.ts",
+      "linea": 243,
+      "detalle": "La vuelta 3 cierra la carrera de dos avisos del mismo `MessageId` dentro del proceso: `enCurso` (Map por id de registro, línea 130) hace que el segundo `await` el primero y `continue` (243-247), y la clave se borra en `finally` (253). Entre el `get` (243) y el `set` (249) no hay `await`, así que ningún camino coteja un id que ya está en curso; la instancia es única por app (`capabase.ts:288`), así que el mapa sí se comparte entre peticiones. Lo que queda es por diseño y lo dice el constructor (03-construccion.md, FA-128): con dos réplicas del servidor, dos avisos simultáneos en réplicas distintas cotejan dos veces; el registro sigue siendo uno (id determinista + «Duplicado» en File y Postgres, RO-106) y no hay fuga ni escritura fuera de la empresa. Hoy Railway corre un solo servicio `juridico`.",
+      "sugerencia": "Si el servicio se escala a más de una réplica, un candado en la base como el de `tareas_corridas`; mientras, dejarlo anotado en la spec INT-1 o en `docs/brain/despliegue.md`."
+    },
+    {
+      "severidad": "baja",
       "archivo": "capabase_core/src/engine/respuesta.ts",
       "linea": 37,
-      "detalle": "`replyRecipient` responde a `cotejo.correo.responderA || cotejo.correo.de` sin contrastar esa dirección con el remitente autorizado del mantenedor. Un aviso con `From` igual al correo de la mutuaria y un `ReplyTo` ajeno (el `From` se puede falsificar, lo reconoce la spec §6) desvía la respuesta y el texto que la persona redacte a esa dirección. Está mitigado por diseño: la dirección de entrada es secreta (16 bytes aleatorios, `correo-entrada.ts:158`), el destinatario queda a la vista en el diálogo antes de confirmar (`visto-bueno/page.tsx` fila «Para») y lo decidió la spec (RF-70 · S1, RF-69 · S7). Se deja constancia para el responsable; no exige cambio en esta vuelta.",
+      "detalle": "`replyRecipient` responde a `cotejo.correo.responderA || cotejo.correo.de` sin contrastar esa dirección con el remitente autorizado del mantenedor. Un aviso con `From` igual al correo de la mutuaria y un `ReplyTo` ajeno (el `From` se puede falsificar, lo reconoce la spec RF-69 §6) desvía la respuesta y el texto que la persona redacte a esa dirección. Mitigado por diseño: la dirección de entrada es secreta (16 bytes aleatorios, `correo-entrada.ts:161`), el destinatario queda a la vista en el diálogo antes de confirmar (`visto-bueno/page.tsx:419`, fila «Para») y lo decidió la spec (RF-70 · S1, RF-69 · S7). Sin cambio en la vuelta 3; queda como constancia para el responsable.",
       "sugerencia": "A futuro: aceptar `responderA` solo si su dominio coincide con el de `de` o con el del campo `senderField` del mantenedor, y si no, caer al `de`; o marcar en el diálogo cuando «Para» no es el correo de visto bueno de la mutuaria de la operación."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/entrada/brevo.ts",
-      "linea": 75,
-      "detalle": "`messageId` se toma del aviso solo con `trim()` y termina en las cabeceras `In-Reply-To` y `References` del correo saliente (`respuesta.ts:61`). `referencias` sí se parte por `\\s+` (`brevo.ts:70`), así que no lleva saltos de línea, pero `messageId` podría llevar caracteres de control si el proveedor los pasara. Va dentro del JSON de Brevo (`headers`), por lo que el riesgo real depende de cómo Brevo los serialice; hoy no hay evidencia de que los deje pasar.",
+      "linea": 74,
+      "detalle": "`messageId` se toma del aviso solo con `trim()` y termina en las cabeceras `In-Reply-To` y `References` del correo saliente (`respuesta.ts`, cabeceras de cadena). `referencias` sí se parte por `\\s+` (`brevo.ts:69`), así que no lleva saltos de línea, pero `messageId` podría llevar caracteres de control si el proveedor los pasara. Va dentro del JSON de Brevo (`headers`), por lo que el riesgo real depende de cómo Brevo los serialice; hoy no hay evidencia de que los deje pasar. Sin cambio en la vuelta 3.",
       "sugerencia": "Al leer el aviso, limpiar `messageId` e `inReplyTo` con `.replace(/[\\r\\n\\u0000-\\u001f]/g, \"\")` o quedarse solo con la forma `<…>` (`/<[^>\\s]+>/`)."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/entrada/correo-entrada.ts",
-      "linea": 158,
-      "detalle": "`GET inbox` (todo rol, también la sesión de soporte, que es lector) crea la dirección de la empresa la primera vez (`direccion()` hace `insert` en `direcciones_entrada`). Es un GET que escribe: idempotente, sin dato de la persona y sin daño, pero una sesión de soporte de solo lectura (RF-17) termina creando la dirección de una empresa que quizá no usa el correo de entrada.",
+      "linea": 161,
+      "detalle": "`GET inbox` (todo rol, también la sesión de soporte, que es lector) crea la dirección de la empresa la primera vez (`listar` → `direccion()` hace `insert` en `direcciones_entrada`, línea 161). Es un GET que escribe: idempotente, sin dato de la persona y sin daño, pero una sesión de solo lectura (RF-17) termina creando la dirección de una empresa que quizá no usa el correo de entrada. Sin cambio en la vuelta 3.",
       "sugerencia": "Crear la dirección solo desde una sesión con rol editor (o al primer POST de asociar) y devolver `address: null` en el GET mientras no exista; o dejarlo así y anotarlo en `CONTRATO-UI.md`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/entrada/correo-entrada.ts",
-      "linea": 273,
-      "detalle": "El adjunto se guarda en el almacenamiento (`storage.put`, línea 273) antes del `insert` del registro (línea 287). Si `cotejar` lanza algo que no es `HttpError` (línea 282 relanza) o el `insert` falla por otra causa, el archivo queda huérfano en `orgs/<org>/correos/<id>/` sin registro que lo borre: `borrarViejos` y `borrarDeEmpresa` solo recorren `correos_entrada`. Un reintento del proveedor con el mismo `MessageId` lo sobrescribe en la misma ruta, así que el huérfano solo persiste si el proveedor no reintenta.",
+      "linea": 295,
+      "detalle": "El adjunto se guarda en el almacenamiento (`storage.put`, línea 295) antes del `insert` del registro (línea 309). Si `cotejar` lanza algo que no es `HttpError` (línea 304 relanza) o el `insert` falla por otra causa, el archivo queda huérfano en `orgs/<org>/correos/<id>/` sin registro que lo borre: `borrarViejos` (357) y `borrarDeEmpresa` (370) solo recorren `correos_entrada`. Un reintento del proveedor con el mismo `MessageId` lo sobrescribe en la misma ruta, así que el huérfano solo persiste si el proveedor no reintenta. Sin cambio en la vuelta 3 (el tramo se movió a `procesar()` tal cual).",
       "sugerencia": "Envolver el tramo desde `storage.put` hasta `insert` en un `try` que, al relanzar, borre `joinRel(\"orgs\", orgId, \"correos\", id)`; o hacer que `borrarDeEmpresa` borre además la carpeta `orgs/<org>/correos` completa."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capabase_core/src/entrada/correo-entrada.ts",
-      "linea": 238,
-      "detalle": "La idempotencia por `MessageId` es «leer y confirmar» (línea 238 `get(id)`, línea 287 `insert` con captura de «Duplicado»), como pide RO-106. Dos avisos del mismo mensaje que lleguen en paralelo pasan los dos la lectura de la línea 238 y cotejan dos veces (dos eventos «cotejo», dos hechos de etapa y dos avisos `trabajo_listo` con el mismo `periodo`, que `avisos.emitir` sí deduplica por clave) antes de que el segundo `insert` falle; en `MemoryStore` ni siquiera falla. No hay fuga de datos ni escritura fuera de la empresa: es ruido en la bitácora del trabajo.",
-      "sugerencia": "Insertar primero el registro en estado `por_asociar` (reserva el id) y actualizarlo tras el cotejo; o documentar el resto en el comentario de la clase y en el riesgo de la spec INT-1."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/api/rutas.ts",
       "linea": 49,
-      "detalle": "`POST entrada/correo/:secreto` lleva el secreto en la ruta (la spec lo asume en §6 «Por confirmar»: el proveedor solo acepta una URL). El código lo trata bien: comparación en tiempo constante sobre SHA-256 (`correo-entrada.ts:148`), 404 sin pista, el aviso del 500 y Sentry llevan el patrón `entrada/correo/:secreto` y no el valor (`handler.ts:792` y `:832`, probado en C9). Lo que el código no controla es el registro de accesos del hosting (Railway) y de Next.js, donde la URL completa, con el secreto, queda escrita en cada aviso.",
-      "sugerencia": "Anotar en `docs/brain/despliegue.md` (o en la ficha de la variable) que `CORREO_ENTRADA_SECRETO` aparece en los logs de acceso y se rota en Doppler si esos logs se comparten; es la misma convención que el cron, salvo que allí el secreto viaja en `Authorization` (`tareas.ts:80-84`)."
+      "detalle": "`POST entrada/correo/:secreto` lleva el secreto en la ruta (la spec lo asume en RF-69 §6 «Por confirmar»: el proveedor solo acepta una URL). El código lo trata bien: comparación en tiempo constante sobre SHA-256 (`correo-entrada.ts:151`), 404 sin pista, el aviso del 500 y Sentry llevan el patrón `entrada/correo/:secreto` y no el valor (`handler.ts:792` y `:832`, probado en C9). Lo que el código no controla es el registro de accesos del hosting (Railway) y de Next.js, donde la URL completa, con el secreto, queda escrita en cada aviso. Sin cambio en la vuelta 3.",
+      "sugerencia": "Anotar en `docs/brain/despliegue.md` (o en la ficha de la variable) que `CORREO_ENTRADA_SECRETO` aparece en los logs de acceso y se rota en Doppler si esos logs se comparten; es la misma convención que el cron, salvo que allí el secreto viaja en `Authorization` (`tareas.ts`, `exigirSecretoCron`)."
     }
   ]
 }

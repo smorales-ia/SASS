@@ -1,32 +1,25 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
-      "linea": 189,
-      "detalle": "La operación elegida (jobId) se conserva aunque una nueva búsqueda la saque de la lista (líneas 135 y 140). El selector queda con un valor que no está entre sus opciones (en Radix Select se ve en blanco) y «Asociar y cotejar» sigue habilitado, así que se puede asociar el correo a una operación que no está a la vista. Si la búsqueda no encuentra nada, además, el desplegable se abre vacío sin decirlo. Visto en el código, sin fotos.",
-      "sugerencia": "Vaciar jobId al cambiar la búsqueda, o dejar siempre la operación elegida entre las opciones. Sin resultados, mostrar un texto dentro del desplegable o debajo."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
-      "linea": 431,
-      "detalle": "El diálogo «Enviar respuesta» no tiene alto máximo ni desplazamiento, y AlertDialogContent es fijo y centrado. A 375 px apila cinco filas de datos en dos líneas cada una, el tipo de respuesta y el pie. Por el código se estiman unos 550 px sin error y unos 650 px con el mensaje de error: en un teléfono bajo (375x667, con la barra del navegador) se cortan arriba y abajo y no se puede desplazar hasta «Cancelar». Es una estimación, sin fotos (RF-70 C29).",
-      "sugerencia": "className=\"max-h-[90dvh] overflow-y-auto\" en ese AlertDialogContent, como ya hacen los diálogos de insumos, mantenedores y dialogo-invitar."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
-      "linea": 205,
-      "detalle": "Los controles nuevos quedan bajo 44 px de alto a 375 px: «Asociar», «Descartar», «Copiar dirección» y el selector de operación (32 px), y en la pantalla Cotejo «Enviar respuesta» y los botones del diálogo (32 px). El aprobador descartó este mismo patrón en el bloque 1 (stack-app §Móvil no fija un mínimo y las pantallas vecinas de la rama de integración usan el Button por defecto). Se informa una sola vez para que el descarte quede registrado. Visto en el código, sin fotos.",
-      "sugerencia": "Descartar con la misma razón, o «h-11 sm:h-8» en esos controles."
+      "linea": 196,
+      "detalle": "Si la búsqueda de operación no encuentra nada, el desplegable se abre vacío sin decirlo. Es el resto del hallazgo de la vuelta 2; la parte que dejaba asociar una operación fuera de la vista quedó resuelta (línea 183). Visto en el código, sin fotos.",
+      "sugerencia": "Mostrar un texto bajo el selector cuando la lista llega vacía."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
-      "linea": 190,
+      "linea": 205,
+      "detalle": "Los botones y el selector nuevos de «Por asociar» y de «Enviar respuesta» quedan en 32 px de alto. El aprobador ya lo descartó en los bloques 1 y 3 (stack-app §Móvil no fija un mínimo y las pantallas vecinas usan el Button por defecto); queda anotado como deuda, no se reabre.",
+      "sugerencia": "Verlo en la tarea de tamaños táctiles."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 183,
       "detalle": "El campo «Buscar la operación» mide 40 px (h-10) y el selector contiguo 32 px: desde sm quedan lado a lado con distinto alto.",
       "sugerencia": "Igualar el alto de los dos."
     },
@@ -34,7 +27,7 @@
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
       "linea": 428,
-      "detalle": "Cuando se puede enviar desde la app, «Enviar respuesta» usa la variante por defecto y «Abrir en mi correo» sigue en «brand» (línea 364): el botón más destacado de la tarjeta es la vía secundaria.",
+      "detalle": "Cuando se puede enviar desde la app, «Enviar respuesta» usa la variante por defecto y «Abrir en mi correo» sigue en «brand»: el botón más destacado de la tarjeta es la vía secundaria.",
       "sugerencia": "Con lista.enviable, dar «brand» a «Enviar respuesta» y «outline» a «Abrir en mi correo»."
     }
   ]

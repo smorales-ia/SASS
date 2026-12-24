@@ -1,69 +1,69 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/entrada/correo-entrada.ts",
-      "linea": 238,
-      "detalle": "RF-69 pide no repetir un mismo mensaje. Entre la lectura `correos.get(id)` (238) y el `insert` (287) caben la descarga del adjunto (hasta 15 s), la lectura, el cotejo (con IA puede tardar mas) y el aviso. Si el proveedor reintenta mientras la primera entrega sigue en curso, las dos pasan el `get`: la operacion queda con dos cotejos y el segundo insert se traga el «Duplicado». El comentario de la cabecera (linea 9) afirma que se procesa una sola vez.",
-      "sugerencia": "En `CorreoEntrada`, guardar un `private enCurso = new Map<string, Promise<void>>()` por id de registro (mismo patron de proceso unico que `Tareas.enCurso`). Extraer a un metodo el tramo de 238 a 291; si el id ya esta en el mapa, `await` de esa promesa y `continue` (si fallo, propaga el error y sale 500 para que reintente); borrar la clave en `finally`. No requiere cambiar `rutas` ni tipos."
+      "linea": 243,
+      "detalle": "El arreglo de la vuelta 3 (`enCurso`, un solo proceso por correo mientras la primera entrega sigue en curso) no quedó con prueba de regresión en la rama: C7 solo cubre el aviso repetido en serie. El constructor la midió con una prueba descartable fuera del repo. Quitar `enCurso` dejaría la suite en verde.",
+      "sugerencia": "Opcional, por el probador-rojo en `capabase_core/test/correo-entrada.test.ts` (no por el constructor): descarga del adjunto detenida con una promesa, dos `recibir()` del mismo `MessageId` a la vez y `cotejar` una sola vez."
     },
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
       "linea": 183,
-      "detalle": "Al escribir otra busqueda, la lista de operaciones se reemplaza pero `jobId` conserva la seleccion anterior. Si esa operacion ya no esta entre las opciones, el selector se ve vacio y «Asociar y cotejar» sigue habilitado: la persona puede asociar el correo a una operacion que no esta viendo, y la asociacion no se puede rehacer (el correo asociado responde 404).",
-      "sugerencia": "Limpiar la seleccion al cambiar la busqueda: `onChange={(e) => { setBusqueda(e.target.value); setJobId(\"\"); }}`."
+      "detalle": "La selección se limpia al teclear, que era lo pedido. Queda un borde: mientras la búsqueda nueva carga (300 ms más la petición), `useResource` conserva la lista anterior; si la persona elige de ella y luego llega la lista nueva sin esa operación, el selector vuelve a quedar en blanco con el botón habilitado.",
+      "sugerencia": "Habilitar «Asociar» solo si la elegida sigue en la lista: `const visible = (operaciones.data ?? []).some((j) => j.id === jobId)` y `disabled={!visible || ocupado}`."
     },
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/entrada/correo-entrada.ts",
-      "linea": 94,
-      "detalle": "`rutsDe` reescribe el extractor de RUT que ya existe: `rutsInText` en `capabase_core/src/ingreso/propuesta.ts:110`, con otra expresion (FA-125 y reglas-proyecto «una pieza se exporta, nunca se reescribe»). Con dos fuentes, el ingreso desde documento y el correo de entrada pueden reconocer RUT distintos.",
-      "sugerencia": "Exportar `rutsInText` desde `ingreso/propuesta.ts` (devuelve un Set de RUT limpios), importarlo en `correo-entrada.ts`, usar `ruts.has(limpio)` y borrar `rutsDe`. `propuesta.ts` no esta en la §4: hace falta su fila (la suma el director)."
+      "linea": 326,
+      "detalle": "`asociar` no tiene la misma protección que `recibir`: dos personas (o dos pestañas) que asocian a la vez el mismo correo pasan las dos `porAsociar` y cotejan dos veces.",
+      "sugerencia": "Opcional: un conjunto por id de correo en curso en `asociar` y responder 409 al segundo."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
       "linea": 293,
-      "detalle": "`cuentaActiva` escribe de nuevo la regla de solo lectura (`estado !== \"suspendida\"`), que `plataforma/solo-lectura.ts` declara como su unico lugar (`exigirCuentaActiva`).",
-      "sugerencia": "Reutilizar la puerta existente: `exigirCuentaActiva(this.suscripciones, { org })` con `.then(() => true, (e) => { if (e instanceof HttpError && e.status === 402) return false; throw e; })`."
+      "detalle": "`cuentaActiva` escribe de nuevo la regla de solo lectura (`estado !== \"suspendida\"`), que `plataforma/solo-lectura.ts` declara como su único lugar.",
+      "sugerencia": "Reutilizar `exigirCuentaActiva(this.suscripciones, { org })` y traducir su 402 a `false`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/respuesta.ts",
       "linea": 14,
-      "detalle": "Otra copia de la expresion de correo valido (ya esta en `invitaciones.ts`, `facturacion.ts`, `operadores.ts`, `contactos.ts` y `capabase.ts`). Del mismo modo, `huella` de `entrada/correo-entrada.ts:89` repite la de `tareas/tareas.ts:73`. La duplicacion de la expresion ya existia en la rama de integracion.",
-      "sugerencia": "Opcional: mover una sola version a `util/` en una tarea aparte; no hace falta tocarlo en este bloque."
+      "detalle": "Otra copia de la expresión de correo válido (ya estaba repetida en la rama de integración); `huella` de `entrada/correo-entrada.ts:91` repite la de `tareas/tareas.ts:73`.",
+      "sugerencia": "Mover una sola versión a `util/` en una tarea aparte."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
       "linea": 243,
-      "detalle": "Si `GET .../reply` falla (red, 500), «Enviar respuesta» desaparece sin mensaje ni reintento; la persona no sabe si el correo no esta configurado o si fallo la carga.",
-      "sugerencia": "Con `preparada.error`, mostrar junto a los botones `errorMessage(preparada.error)` y un boton «Reintentar» que llame a `preparada.reload()`."
+      "detalle": "Si `GET .../reply` falla, «Enviar respuesta» desaparece sin mensaje ni reintento; la persona no distingue un correo no configurado de una carga fallida.",
+      "sugerencia": "Con `preparada.error`, mostrar `errorMessage(preparada.error)` y un botón «Reintentar» que llame a `preparada.reload()`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2560,
-      "detalle": "Un proveedor de correo caido en el envio de la respuesta queda solo en `console.error`; `stack-app` §Sentry pide avisar un servicio externo caido con su status. Los otros envios del nucleo tampoco lo hacen (ya existia).",
-      "sugerencia": "Despues del `console.error`, `avisarError(this.reportarError, e, { origen: \"api\", metodo: \"POST\", ruta: \"jobs/:id/compare/:cotejo/reply\" })`: el mensaje del adaptador solo trae el proveedor y el status."
+      "linea": 2559,
+      "detalle": "Un proveedor de correo caído en el envío de la respuesta queda solo en `console.error`; `stack-app` §Sentry pide avisar un servicio externo caído. Los otros envíos del núcleo tampoco lo hacen.",
+      "sugerencia": "Después del `console.error`, `avisarError(this.reportarError, e, { origen: \"api\", metodo: \"POST\", ruta: \"jobs/:id/compare/:cotejo/reply\" })`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
       "linea": 2566,
-      "detalle": "La alternativa `?? x.comparisons[index]` es codigo muerto: los cotejos solo se agregan, y si el id no estuviera, el indice apuntaria a otra cosa.",
-      "sugerencia": "Dejar `const c = x.comparisons.find((y) => y.id === cmpId)!;` y quitar `index` de `compareOf`."
+      "detalle": "La alternativa `?? x.comparisons[index]` es código muerto: los cotejos solo se agregan.",
+      "sugerencia": "Dejar `x.comparisons.find((y) => y.id === cmpId)!` y quitar `index` de `compareOf`."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
       "linea": 138,
-      "detalle": "El filtro `template: \"escritura\"` es una segunda fuente de `pack.inbound.templates` (`lib/pack.ts`): si el pack suma una plantilla, la pantalla no la ofrece (FA-55).",
-      "sugerencia": "Declarar la lista una vez en `lib/por-asociar.ts` o `lib/pack.ts` y usarla en los dos lugares."
+      "detalle": "El filtro `template: \"escritura\"` es una segunda fuente de `pack.inbound.templates` de `lib/pack.ts` (FA-55).",
+      "sugerencia": "Declarar la lista una vez y usarla en los dos lugares."
     }
   ]
 }

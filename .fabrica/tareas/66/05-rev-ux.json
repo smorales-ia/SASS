@@ -1,19 +1,19 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
-      "linea": 189,
-      "detalle": "Si la persona elige una operación y después cambia «Buscar la operación», la lista se reemplaza pero `jobId` se conserva. Radix Select deja el selector en blanco (el valor no está entre las opciones y, por no ser vacío, tampoco muestra «Elige la operación») y «Asociar y cotejar» o «Asociar» siguen habilitados. Se puede asociar el correo a una operación que ya no está a la vista; la asociación no se puede revertir desde la pantalla. Deducido del código y del comportamiento de Radix; no ejecutado.",
-      "sugerencia": "Limpiar la elección al cambiar la búsqueda (`setJobId(\"\")` en el onChange del campo), o conservar la operación elegida entre las opciones aunque no calce con la búsqueda."
+      "linea": 183,
+      "detalle": "La media de la vuelta 2 quedó resuelta: cambiar la búsqueda limpia la elección. Queda una ventana estrecha: entre que se escribe y llega la lista nueva (300 ms más la respuesta del servidor) el selector sigue ofreciendo la lista anterior; si se elige ahí y la operación no viene en la nueva, `jobId` queda oculto con el botón habilitado. Deducido del código; no ejecutado.",
+      "sugerencia": "Limpiar `jobId` también cuando llega la lista nueva y no contiene la operación elegida, o no ofrecer opciones mientras `operaciones.loading`."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
       "linea": 193,
-      "detalle": "Una búsqueda sin resultados, o todavía en curso, abre un selector vacío sin ningún texto: la persona no sabe si no hay operaciones o si aún carga.",
+      "detalle": "Una búsqueda sin resultados, o todavía en curso, abre un selector vacío sin ningún texto.",
       "sugerencia": "Mostrar bajo el selector «Buscando…» mientras carga y «No encontramos operaciones con esa búsqueda.» si la lista llega vacía."
     },
     {
@@ -27,21 +27,21 @@
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
       "linea": 428,
-      "detalle": "Los diálogos «Enviar respuesta» y «¿Descartar este correo?» (por-asociar/page.tsx:217) se abren con un Button fuera de `AlertDialogTrigger`: al cancelar o cerrar con Escape, Radix no tiene a quién devolver el foco y quien usa teclado vuelve al inicio del documento. El mismo patrón ya existe en insumos/page.tsx:361.",
-      "sugerencia": "Envolver cada botón en `<AlertDialogTrigger asChild>`, como en mantenedores y plantillas; `onOpenChange` ya limpia el error y el tipo al abrir."
+      "detalle": "Los diálogos «Enviar respuesta» y «¿Descartar este correo?» (por-asociar/page.tsx:217) se abren con un Button fuera de `AlertDialogTrigger`: al cancelar o cerrar con Escape el foco no vuelve al botón. El mismo patrón ya existe en insumos.",
+      "sugerencia": "Envolver cada botón en `<AlertDialogTrigger asChild>`."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
-      "linea": 412,
-      "detalle": "«Enviada el … por …» depende de releer el trabajo. Si `api.getJob` falla después de un envío que salió, la tarjeta no muestra el registro (solo el aviso temporal) y el botón invita a enviar otra vez, algo irreversible.",
+      "linea": 413,
+      "detalle": "Si `api.getJob` falla después de un envío que salió, la tarjeta no muestra «Enviada el …» (solo el aviso temporal) y el botón invita a enviar otra vez algo irreversible.",
       "sugerencia": "Usar el cotejo que devuelve `api.sendCompareReply` (trae `envios`) para mostrar el último envío sin depender de la relectura."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/entrada/correo-entrada.ts",
-      "linea": 291,
-      "detalle": "Cuando hay una sola coincidencia pero el borrador no se puede leer (p. ej. un PDF escaneado sin lectura disponible), la tarjeta dice «No encontramos la operación a la que corresponde.», que no es lo que pasó. Al asociar a mano aparece el error real junto al botón, sin indicar el paso siguiente. Desvío ya anotado en 03-construccion; la spec solo define tres motivos.",
+      "linea": 305,
+      "detalle": "Con una sola coincidencia pero un borrador que no se puede leer, la tarjeta dice «No encontramos la operación a la que corresponde.», que no es lo que pasó. La spec solo define tres motivos.",
       "sugerencia": "Sumar un motivo propio con el texto «No pudimos leer el borrador adjunto. Súbelo en el cotejo de la operación.» (lo decide el responsable)."
     },
     {
