@@ -9,7 +9,7 @@ import { pack } from "./pack";
 
 /** Las firmas que las pantallas usan */
 interface Lista {
-  filaOperacion(j: JobSummary): { identificador: string; comprador: string; mutuaria: string; proyecto: string };
+  filaOperacion(j: JobSummary, etapas?: Array<{ id: string; label: string }>): { identificador: string; comprador: string; mutuaria: string; proyecto: string; etapa: string };
   consultaOperaciones(filtros: {
     q: string;
     status: string;
@@ -20,6 +20,7 @@ interface Lista {
     to: string;
     page: number;
     ver: "activas" | "archivadas";
+    etapa?: string;
   }): unknown;
   accionArchivo(j: JobSummary): { archived: boolean; etiqueta: string; enCurso: string; aria: string; aviso: string };
 }
@@ -27,7 +28,7 @@ interface Lista {
 const MODULO: string = "./lista-operaciones";
 const cargar = async () => (await import(/* @vite-ignore */ MODULO)) as Lista;
 
-type Extra = { code?: string; selectionTitles?: Record<string, string>; listValues?: Record<string, string>; archivedAt?: string };
+type Extra = { code?: string; selectionTitles?: Record<string, string>; listValues?: Record<string, string>; archivedAt?: string; stage?: string };
 
 const resumen = (extra: Extra = {}) =>
   ({
@@ -73,7 +74,7 @@ describe("RF-62 · lista de operaciones", () => {
 
   it("C15 · la fila de una operación", async () => {
     const { filaOperacion } = await cargar();
-    const base = { identificador: "AB12CD34", comprador: "Cliente Prueba", mutuaria: "Mutuaria Prueba", proyecto: "Proyecto Prueba" };
+    const base = { identificador: "AB12CD34", comprador: "Cliente Prueba", mutuaria: "Mutuaria Prueba", proyecto: "Proyecto Prueba", etapa: "Sin dato" };
     expect(filaOperacion(resumen())).toEqual(base);
     expect(filaOperacion(resumen({ listValues: { "comprador2.tiene": "true", "comprador2.nombre": "Pedro Prueba" } }))).toEqual({ ...base, comprador: "Cliente Prueba y Pedro Prueba" });
     expect(filaOperacion(resumen({ listValues: { "comprador2.tiene": "false", "comprador2.nombre": "Pedro Prueba" } }))).toEqual(base);
@@ -114,5 +115,22 @@ describe("RF-62 · lista de operaciones", () => {
       aria: "Recuperar la operación de Cliente Prueba",
       aviso: "Recuperaste la operación de Cliente Prueba.",
     });
+  });
+});
+
+describe("RF-67 · etapa en la lista", () => {
+  const filtros = { q: "", status: "todos", template: "todas", mutuaria: "todas", proyecto: "todos", from: "", to: "", page: 1, ver: "activas" as const };
+
+  it("C24 · filtro por etapa", async () => {
+    const { consultaOperaciones } = await cargar();
+    expect(consultaOperaciones({ ...filtros, etapa: "con_reparos" })).toEqual({ page: 1, pageSize: 15, stage: "con_reparos" });
+    expect(consultaOperaciones({ ...filtros, etapa: "todas" })).toEqual({ page: 1, pageSize: 15 });
+  });
+
+  it("C25 · etapa en la fila", async () => {
+    const { filaOperacion } = await cargar();
+    const etapas = (pack as unknown as { stages?: Array<{ id: string; label: string }> }).stages;
+    expect(filaOperacion(resumen({ stage: "en_conservador" }), etapas).etapa).toBe("En el Conservador");
+    expect(filaOperacion(resumen(), etapas).etapa).toBe("Sin dato");
   });
 });

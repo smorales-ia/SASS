@@ -159,6 +159,10 @@ const casosBase: Caso[] = [
   { clave: "POST jobs/:id/cancel", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/cancel`, body: {} }) },
   { clave: "POST jobs/:id/feedback", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/feedback`, body: { rating: "down", comment: "intruso" } }) },
   { clave: "POST jobs/:id/compare", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare`, form: formArchivo("file", "borrador.txt", "Nombre: Persona Inventada", { configId: "vb" }) }) },
+  // #66 RF-71: cierre dentro del mismo trabajo
+  { clave: "POST jobs/:id/closing/files", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/files`, form: formArchivo("files", "intruso.txt", "texto inventado") }) },
+  { clave: "POST jobs/:id/closing/process", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/process`, body: {} }) },
+  { clave: "POST jobs/:id/closing/approve", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/approve`, body: {} }) },
   { clave: "GET jobs/:id/outputs/:salida", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/outputs/${A.outputId}?format=md` }) },
 ];
 
@@ -393,6 +397,7 @@ const CON_SESION = [
   "POST jobs/:id/cancel", "POST jobs/:id/feedback", "POST jobs/:id/compare", "GET jobs/:id/outputs/:salida",
   "POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp",
   "GET templates/:id/matrices", "POST templates/:id/matrices", "PATCH templates/:id/matrices/:matriz",
+  "POST jobs/:id/closing/files", "POST jobs/:id/closing/process", "POST jobs/:id/closing/approve",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {

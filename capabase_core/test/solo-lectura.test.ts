@@ -187,6 +187,9 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "POST jobs/:id/regenerate": { ruta: `jobs/${jobId}/regenerate`, body: {} },
     "POST jobs/:id/cancel": { ruta: `jobs/${jobId}/cancel`, body: {} },
     "POST jobs/:id/feedback": { ruta: `jobs/${jobId}/feedback`, body: { rating: "down", comment: "intruso" } },
+    "POST jobs/:id/closing/files": { ruta: `jobs/${jobId}/closing/files`, form: form("files", "registro.txt", "texto inventado") },
+    "POST jobs/:id/closing/process": { ruta: `jobs/${jobId}/closing/process`, body: {} },
+    "POST jobs/:id/closing/approve": { ruta: `jobs/${jobId}/closing/approve`, body: {} },
     "POST jobs/:id/compare": { ruta: `jobs/${jobId}/compare`, form: form("file", "borrador.txt", ARCHIVO, { configId: "vb" }) },
     "POST catalogs/:catalogo": { ruta: "catalogs/proyectos", body: { nombre: "Proyecto nuevo" } },
     "PATCH catalogs/:catalogo/:id": { ruta: `catalogs/proyectos/${itemId}`, body: { nombre: "Tomado" } },
@@ -217,9 +220,9 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 29 rutas (24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 32 rutas (3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(29);
+    expect(claves).toHaveLength(32);
 
     const antes = await m.foto();
     const fallas: string[] = [];
