@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 4/7 «plazos y vencimientos»",
+    "desde": "2026-12-24T22:05:16.912Z",
+    "ultima": "2026-12-24T22:05:16.912Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -343,6 +347,12 @@
       "resultado": "bloque 4/7 «plazos y vencimientos»: empieza",
       "fecha": "2026-12-24T22:05:03.350Z",
       "sesion": "cse_012gisQP2YrkJR6fTUKRRCMd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/7 «plazos y vencimientos»",
+      "fecha": "2026-12-24T22:05:16.912Z",
+      "sesion": "cse_012gisQP2YrkJR6fTUKRRCMd"
     }
   ],
   "tanda": {
@@ -444,7 +454,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "f0c0330afb439ad96ddd6d2d27582f36e467eeac",
         "archivos": [
           "capabase_core/docs/CONTRATO-UI.md",
           "capabase_core/src/api/handler.ts",
