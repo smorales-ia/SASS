@@ -2,15 +2,15 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 2/7 «cotejo por mutuaria»
-- **Bloques:** 7 · listos 1 · parciales 0 · bloqueados 0 · por hacer 6
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 3/7 «correo de visto bueno y respuesta»
+- **Bloques:** 7 · listos 2 · parciales 0 · bloqueados 0 · por hacer 5
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
 | 1 | etapas e informe final | RF-67, RF-71 | sí | cerrada | listo | 2 | — |
-| 2 | cotejo por mutuaria | RF-68 | no | aprobacion | — | 2 | — |
-| 3 | correo de visto bueno y respuesta | RF-69, RF-70 | no | spec | — | 0 | — |
+| 2 | cotejo por mutuaria | RF-68 | no | cerrada | listo | 2 | — |
+| 3 | correo de visto bueno y respuesta | RF-69, RF-70 | no | pruebas | — | 0 | — |
 | 4 | plazos y vencimientos | RF-72 | no | spec | — | 0 | — |
 | 5 | seguimiento por enlace | RF-73 | no | spec | — | 0 | — |
 | 6 | reportes, registro y eliminación | RF-74, RF-75 | no | spec | — | 0 | — |

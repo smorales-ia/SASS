@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T20:50:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "C13-C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 2/7 (RF-68) listo en la vuelta 2: gate verde sobre e3eada8 (el commit de código; los posteriores solo traen informes), los 4 revisores aprobados con solo bajas, y los dos pendientes de la vuelta 1 cerrados con sus pruebas por la etapa 2 (commit 91944e2 del probador-rojo, el constructor no tocó tests).",
+      "solucion": "Las bajas de ux/ui (texto «No encontrado» y resumen «no se pudieron leer» junto a «Revísalo tú») quedan como deuda para otra tarea con texto fijado en la Spec; la spec §3 NO deja esos textos fuera del bloque.",
+      "firma": "factory/prueba-faltante-por-etapa-2-cierra-en-una-vuelta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cotejo.ts", "linea": 45, "extracto": "if (def.type === \"rut\" || def.type === \"enum\") return { found: null, status: \"unreadable\" };" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1003, "extracto": "const cotejo = this.pack.compare?.find((c) => c.fieldsBy?.catalog === catalogId && c.fieldsBy.field === f.key);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git show --stat e3eada8 no lista archivos *.test.ts; 04-gate.json sha = e3eada8",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
