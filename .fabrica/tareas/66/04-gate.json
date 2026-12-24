@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "ddcb304ce8e31ce701db6d7a96b3431470f826cd",
+  "sha": "043c796bcfe2b8d97212461a00d23d5be556782d",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292 y :293 (no-unused-vars, deuda conocida, no cuentan)" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1196/1196 (97 archivos); capa_estructura_sass 291/291; generico 14/14; juridico 136/136" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: tsc --noEmit sin errores en los paquetes (nichos generico y juridico, y los demas del workspace)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos en capausuario_nicho_juridico (no-unused-vars en la linea 292:25 y 293:25, deuda conocida, no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1196/1196 (97 archivos); capa_estructura_sass 291/291 (53); generico 14/14 (6); juridico 136/136 (33)" },
     { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pasan, 0 fallas, 27 omitidas, de 1049" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (deuda de tamaño en .claude/agents/*.md y otros; no cuentan)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "build de generico y juridico: Compiled successfully (NEXT_TELEMETRY_DISABLED=1); termina en Done" }
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; avisos de tamano en .claude/agents/*.md (no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al dia; 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build (pnpm -r build) termina en Done en los nichos; sin errores de compilacion" }
   ],
-  "fecha": "2026-12-24T21:37:28Z"
+  "fecha": "2026-12-24T22:00:06Z"
 }
