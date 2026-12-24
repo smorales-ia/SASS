@@ -185,6 +185,9 @@ admin) decida. Sin las variables, todo sigue como hoy: el PDF se sube a mano en 
 | `capabase_core/test/aislamiento/casos-correo-entrada.ts` | crear | casos de las tres rutas con sesión (C22) |
 | `capabase_core/test/aislamiento.test.ts` | modificar | `POST entrada/correo/:secreto` en `PUBLICAS_PERMITIDAS`; `correos_entrada` en `POR_EMPRESA` |
 | `capabase_core/test/solo-lectura.test.ts` | modificar | `inbox` en `GRUPOS`; las dos mutaciones nuevas en `peticiones`; la cuenta sube en 2 (C23) |
+| `capabase_core/test/integracion-acceso-venta.test.ts` | modificar | fila sumada tras la aprobación del bloque 3 (CE1): la lista fija de rutas públicas suma `POST entrada/correo/:secreto` |
+| `capabase_core/test/integracion-cobro.test.ts` | modificar | fila sumada tras la aprobación del bloque 3 (CE1): la lista fija de rutas públicas suma `POST entrada/correo/:secreto` |
+| `capabase_core/test/integracion-cuentas.test.ts` | modificar | fila sumada tras la aprobación del bloque 3 (CE1): la lista fija de rutas públicas suma `POST entrada/correo/:secreto` |
 | `capausuario_nicho_juridico/lib/pack.ts` | modificar | `inbound` |
 | `capausuario_nicho_juridico/tests/correo-entrada.test.ts` | crear | C25–C27 |
 | `capausuario_nicho_juridico/lib/por-asociar.ts` | crear | textos de motivo, botón y estado en vuelo |

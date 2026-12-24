@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/respuesta.test.ts:101 — en armar(), justo después de `const { session } = await app.login(\"editora@prueba.test\", \"secreta123\");`, agregar `enviar.mockClear();`: auth/register manda por ese mismo `enviar` el enlace de verificación y el aviso de bienvenida (capabase_core/src/engine/capabase.ts:548-550, RF-06 y RF-33), así que «no se llamó», «se llamó 1 vez» y `mock.calls[0]` miden esos 2 correos y no la respuesta (RO-99: un espía se limpia después de preparar el caso y antes de medir). No se cambia ninguna aserción de C1-C16 — verifica: `pnpm --filter @capabase/core exec vitest run test/respuesta.test.ts` en verde (hoy 10 fallan: C1, C6, C7, C8, C11-C16 con «called 2 times» / «got 3 times» / `para: 'admin@prueba.test'`)",
+    "[probador-rojo] capabase_core/test/integracion-acceso-venta.test.ts:554, capabase_core/test/integracion-cobro.test.ts:621 y capabase_core/test/integracion-cuentas.test.ts:501 — sumar \"POST entrada/correo/:secreto\" a la lista esperada de rutas públicas de cada prueba (la ruta la exige RF-69 §4 y C3; las tres fallan hoy con `expected [ 'GET auth/google', …(19) ] to deeply equal [ 'GET auth/google', …(18) ]`). Como los tres archivos no están en la §4 de ninguna spec de la tanda, el director suma su fila en la §4 de 01-spec-RF-69.md y del 01-spec.md compuesto (`| capabase_core/test/integracion-*.test.ts | modificar | RUTAS públicas con POST entrada/correo/:secreto (RO-99) |`, una por archivo), como en #27 bloque 7 — verifica: `pnpm --filter @capabase/core exec vitest run test/integracion-acceso-venta.test.ts test/integracion-cobro.test.ts test/integracion-cuentas.test.ts` en verde y `node scripts/fabrica/alcance.mjs verificar 66 --sin-brain` con CE1 OK"
+  ],
+  "descartes": []
+}
