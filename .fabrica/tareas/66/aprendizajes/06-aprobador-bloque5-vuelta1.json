@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:59:30Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-73 §3 SÍ, §4, C12, C21", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Tests que creo mal · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque3-vuelta1.json", "seccion": "aprobador-02 (mismo fallo con POST entrada/correo/:secreto)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/3/01-spec.md", "seccion": "§4 líneas 199-201", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "líneas 50-51 y 125-128", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-acceso-venta.test.ts", "seccion": "C9 554-580", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Por segunda vez en la tanda, una ruta pública nueva rompe las tres pruebas de integración que fijan a mano la lista de rutas públicas, sin que la spec ni el rojo las listen.",
+      "sintoma": "Gate rojo: integracion-acceso-venta C9, integracion-cobro C8 e integracion-cuentas C10 fallan con 20 rutas públicas contra 19 esperadas (+ GET seguimiento/:token).",
+      "causa_raiz": "El redactor-spec de RF-73 sumó pub GET seguimiento/:token y listó en §4 aislamiento.test.ts, pero no las tres pruebas que fijan la lista final; la lección del bloque 3 (misma firma) quedó en la captura y no llegó a la regla antes de redactar el bloque 5.",
+      "solucion": "Pendientes [probador-rojo] para sumar la ruta a las tres listas y fila en §4 a cargo del director para CE1, como en el bloque 3.",
+      "prevencion": "Al agregar una fila pub(...) a RUTAS, la spec corre rg -l 'RUTAS.filter' capabase_core/test y lista en §4 cada prueba que fija la lista final; mejor aún, esas tres pruebas derivan la lista de una sola constante compartida (RO-99).",
+      "firma": "spec/ruta-nueva-sin-listar-pruebas-de-rutas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-73"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 51, "extracto": "pub(\"GET\", \"seguimiento/:token\")," },
+        { "ruta": "capabase_core/test/integracion-acceso-venta.test.ts", "linea": 554, "extracto": "it(\"C9 · RUTAS final de la tanda\", () => {" },
+        { "comando": "pnpm run test (04-gate.json)", "extracto": "1219/1222 pasan, 3 fallan (RUTAS tiene 20 rutas y el test espera 19)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de una ruta pública vecina («POST contacto») en capabase_core/test/: cada lista escrita a mano trae también la ruta nueva, o todas importan una constante común.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "CE1 de la tanda falla por tres pruebas del bloque 4 (avisos-textos, registro-errores, respaldo) que tocó su rojo y que su spec no lista en §4.",
+      "sintoma": "Según 03-construccion.md, alcance.mjs verificar 66 → CE1 FALLA en capabase_core/test/avisos-textos.test.ts, registro-errores.test.ts y respaldo.test.ts (commit 8a08b4f); grep en bloques/4/01-spec.md no las encuentra.",
+      "causa_raiz": "Las filas de CE1 que el probador-rojo del bloque 4 necesitó no se sumaron a la spec del bloque 4 al cerrarlo.",
+      "solucion": "Se reporta al director para sumar las filas antes de la auditoría; no es del bloque 5 ni del constructor.",
+      "prevencion": "Al cerrar un bloque de una tanda, el director corre alcance.mjs verificar y suma a §4 las filas de las pruebas que tocó el rojo.",
+      "firma": "factory/ce1-filas-de-pruebas-tras-cierre-de-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/03-construccion.md", "extracto": "CE1 FALLA por capabase_core/test/avisos-textos.test.ts, registro-errores.test.ts y respaldo.test.ts" },
+        { "comando": "grep -n 'avisos-textos|registro-errores|respaldo.test' .fabrica/tareas/66/bloques/4/01-spec.md", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 66 con CE1 OK",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

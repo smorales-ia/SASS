@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 5/7 «seguimiento por enlace»
+- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 5/7 «seguimiento por enlace»
 - **Bloques:** 7 · listos 4 · parciales 0 · bloqueados 0 · por hacer 3
 
 ## Bloques
@@ -12,7 +12,7 @@
 | 2 | cotejo por mutuaria | RF-68 | no | cerrada | listo | 2 | — |
 | 3 | correo de visto bueno y respuesta | RF-69, RF-70 | no | cerrada | listo | 3 | — |
 | 4 | plazos y vencimientos | RF-72 | no | cerrada | listo | 3 | — |
-| 5 | seguimiento por enlace | RF-73 | no | aprobacion | — | 1 | — |
+| 5 | seguimiento por enlace | RF-73 | no | construccion | — | 2 | — |
 | 6 | reportes, registro y eliminación | RF-74, RF-75 | no | spec | — | 0 | — |
 | 7 | integración | INT-1 | no | spec | — | 0 | — |
 
