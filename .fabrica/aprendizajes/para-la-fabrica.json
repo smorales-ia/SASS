@@ -1948,6 +1948,322 @@
       ],
       "tarea": 64,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/mapa-retirada-falso-positivo",
+      "alcance": "factory",
+      "resumen": "El mapa de la Spec marca RF-58 como retirada por una coincidencia con la palabra «retirada» en su texto.",
+      "sintoma": "La fila de RF-58 en spec-mapa.md dice Estado «retirada».",
+      "causa_raiz": "El generador del mapa toma la palabra de la enumeración de estados de la RF y la lee como estado.",
+      "prevencion": "El generador debe buscar el estado en un marcador propio y no en el texto libre.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/00-recepcion.json",
+          "linea": 36
+        },
+        {
+          "ruta": "docs/brain/spec-mapa.md",
+          "linea": 111
+        },
+        {
+          "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md",
+          "linea": 188
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/respuestas-conservar-numeracion",
+      "alcance": "factory",
+      "resumen": "Al reescribir una spec de tanda con Respuestas, conservar el número de cada Cn: la spec de integración ya los cita (RF-63 · C1, C5, C13…) y renumerar la deja apuntando mal.",
+      "sintoma": "01-spec-INT-1.md une RF-63 · C1, C2, C5, C6, C7, C8, C11, C13, C14, C15, C19, C21 y C24 por número; la reescritura de RF-63 llegó después.",
+      "causa_raiz": "Las specs de una tanda se rehacen todas tras las Respuestas, pero en el orden de la tanda y no la de integración al final necesariamente.",
+      "prevencion": "La skill spec-factory §Respuestas podría decir que en una tanda los Cn conservan su número y los nuevos van al final.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/01-redactor-spec-RF-63.json",
+          "linea": 97
+        },
+        {
+          "ruta": ".fabrica/tareas/65/01-spec-INT-1.md",
+          "linea": 126
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "entorno/node-modules-desfasado",
+      "alcance": "factory",
+      "resumen": "typecheck en rojo con node_modules desactualizado: falta @sentry/nextjs que sí está en el lockfile",
+      "sintoma": "pnpm run typecheck: 4 errores TS2307 «Cannot find module '@sentry/nextjs'» en capausuario_nicho_juridico (instrumentation-client.ts, instrumentation.ts, lib/errores-cliente.ts, lib/errores.ts).",
+      "causa_raiz": "node_modules se instaló antes de que el paquete entrara en package.json; el lockfile sí lo trae. No es un error del código de la tarea.",
+      "prevencion": "Antes del typecheck o del build, comprobar que node_modules coincide con el lockfile (install congelado), no solo que exista.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/04-probador-gate-bloque4-vuelta1.json",
+          "linea": 18
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/lib/errores.ts",
+          "linea": 1
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tanda/archivo-del-director-fuera-de-spec",
+      "alcance": "factory",
+      "resumen": "En una tanda, CE1 se mide sobre toda la rama y recién en el bloque de integración aparecen archivos que un bloque anterior o un commit del director tocaron fuera de su §4.",
+      "sintoma": "`alcance.mjs verificar 65` en el bloque 9 da CE1 FALLA por `.gitleaksignore` (commit 871792e, excepción de gitleaks) y `capabase_core/src/ai/heuristic.ts` (commit 1e5d56a, vuelta 2 del bloque 7, exporta `aliasRegex`); ninguna de las 13 specs los lista.",
+      "causa_raiz": "Las specs de los bloques fijan §4 antes de construir, y un desvío de un bloque (o un ajuste del director fuera de los bloques) no vuelve a la tabla de ninguna spec; el auditor lo ve al final.",
+      "prevencion": "El constructor que toca un archivo fuera de §4 lo deja en §Desvíos y el director lo suma a la spec INT-1 al componerla (es la única que se escribe cuando ya están los bloques); una excepción de gitleaks que el director agrega en la rama va también ahí.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque9-vuelta1.json",
+          "linea": 94
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/excepcion-gitleaks-en-diff-de-tanda",
+      "alcance": "factory",
+      "resumen": "En una tanda, el diff de un bloque arrastra commits de la fase specs: aquí una excepción nueva en .gitleaksignore (871792e) que ningún informe del bloque nombra; el revisor la verifica con git show d…",
+      "sintoma": "`.gitleaksignore` aparece en `git diff origin/dev...HEAD --stat` del bloque 1 sin estar en 03-construccion.md ni en la spec.",
+      "causa_raiz": "El director agregó la excepción en la fase «solo specs» (falso positivo generic-api-key sobre `showIf: { key: \"comprador2.tiene\" }`) y el diff de la tarea es acumulado.",
+      "prevencion": "Que el revisor de seguridad incluya `.gitleaksignore` y la configuración de gitleaks entre lo que mira en «Permisos de la factory» (debilitan el gate `secretos`), y que cada excepción se compruebe con la línea del commit fijado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque1-vuelta1.json",
+          "linea": 59
+        },
+        {
+          "ruta": ".gitleaksignore",
+          "linea": 8
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "metodo/vuelta-sin-codigo-se-revisa-el-delta",
+      "alcance": "factory",
+      "resumen": "En una vuelta cuyo delta es solo estilo (clases CSS), el revisor igual re-verifica en disco los puntos del informe anterior con grep y el stat del sha del gate; el veredicto no se hereda.",
+      "sintoma": "La vuelta 3 del bloque 1 tocó 2 líneas de clases Tailwind en mantenedores/page.tsx; la tentación es copiar el informe de la vuelta 2.",
+      "causa_raiz": "FA-111: el informe de otro agente (o el propio anterior) orienta, pero se contrasta con el disco antes de actuar; además el stat del sha del gate confirma que no entró código fuera del delta declarado.",
+      "prevencion": "Con un delta pequeño: `git diff <sha vuelta anterior>..HEAD --stat ':(exclude).fabrica'` para fijar el alcance real, y `git diff <sha gate>..HEAD --stat` para confirmar que el gate probó el último código; luego los grep del acumulado, no solo del delta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque1-vuelta3.json",
+          "linea": 35
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+          "linea": 356
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "metodo/revision-de-docx-sin-abrir",
+      "alcance": "factory",
+      "resumen": "Un .docx regenerado se revisa sin abrirlo: `unzip -p` de word/document.xml y docProps/core.xml con grep de etiquetas, RUT, correos y metadatos; coincide con el script que lo genera.",
+      "sintoma": "El diff muestra el .docx como binario; sin inspección no se sabe si trae datos personales en el texto o un autor real en los metadatos.",
+      "causa_raiz": "La plantilla es riesgo alto (texto legal a notaría) y la única fuente visible es el script; el binario puede divergir.",
+      "prevencion": "Para todo `.docx`/`.xlsx` del diff: `unzip -p <archivo> word/document.xml | grep -oE '\\{[^{}]+\\}' | sort | uniq -c` y `unzip -p <archivo> docProps/core.xml | grep -oE 'dc:creator.{0,60}'`. Evitar `>` y `sed 's/></…'` en el comando: el candado del revisor lo lee como escritura y lo bloquea.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 84
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "metodo/vuelta-dos-tres-diffs",
+      "alcance": "factory",
+      "resumen": "En la vuelta 2 de un bloque, el diff de seguridad se acota desde el commit de la aprobación anterior hasta HEAD; lo que no cambió hereda la revisión de la vuelta 1 y se dice cuál fue.",
+      "sintoma": "`git diff c155abc HEAD --stat ':(exclude).fabrica'` dio 7 archivos y 176 líneas; el bloque completo (db3616a → HEAD) son 18 archivos y 1587 líneas, 11 de ellos sin cambio desde la vuelta 1.",
+      "causa_raiz": "La referencia §Vueltas dice que los informes se sobrescriben, pero no cuál es el diff de una vuelta de corrección; releer todo el bloque repite trabajo y esconde lo que de verdad cambió.",
+      "prevencion": "Que la referencia §Vueltas nombre la base del diff de una vuelta (la aprobación anterior) para los revisores.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque7-vuelta2.json",
+          "linea": 27
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "metodo/diff-por-bloque-en-tanda",
+      "alcance": "factory",
+      "resumen": "En una tanda, el diff del bloque se acota desde el commit «mezcla dev en #N · bloque k/n» hasta HEAD; `origin/dev...HEAD` trae los bloques ya cerrados (70 archivos frente a 16).",
+      "sintoma": "`git diff origin/dev...HEAD --stat ':(exclude).fabrica'` dio 70 archivos y 8372 líneas (bloques 1 a 7); el bloque 7 son 16 archivos y 1448 líneas.",
+      "causa_raiz": "La referencia dice «el diff de la tarea» para todos los agentes; en una tanda los bloques anteriores ya pasaron su revisión y no se tocan (§Tanda, etapas 2–6).",
+      "prevencion": "Que la referencia §Tanda diga para los revisores cuál es el diff del bloque (la mezcla del bloque → HEAD) y que el estado lo deje en `estado.json` (p. ej. `tanda.bloques[].base_sha`).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque7-vuelta1.json",
+          "linea": 92
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/grep-pisa-informe-anterior",
+      "alcance": "factory",
+      "resumen": "El grep de secretos sobre `<sha anterior>..HEAD` con `.fabrica/` dentro encuentra el informe del revisor de la vuelta anterior (los nombres de los patrones): separar código e informes.",
+      "sintoma": "El grep de secret/token/bearer… sobre `git diff fee7a49 HEAD` dio 4 líneas, todas del `05-rev-seguridad.json` de la vuelta 2 commiteado en 939009b; ninguna de código.",
+      "causa_raiz": "El rango entre dos vueltas incluye el commit que guardó los informes de la revisión anterior, y esos informes nombran los patrones buscados.",
+      "prevencion": "Que el revisor de seguridad separe en su informe «código» de «informes de la tarea» al declarar el grep de secretos.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/05-revisor-seguridad-bloque6-vuelta3.json",
+          "linea": 47
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/toque-menor-44-revision-parcial",
+      "alcance": "factory",
+      "resumen": "Bloque 1 vuelve por segunda vez solo por una media que rev-ui no informó en la vuelta 1: casillas de RefsField bajo 44 px",
+      "sintoma": "Los 9 pendientes de la vuelta 1 están atendidos y verificados con sus greps; gate verde; rev-ui trae una media nueva sobre código que ya estaba en la vuelta 1",
+      "causa_raiz": "El revisor-ui midió el toque de los controles nuevos por partes: en la vuelta 1 vio Quitar, Agregar y el botón de estado, no las casillas de RefsField, y el aprobador no exigió revisar todos los controles nuevos del diff",
+      "prevencion": "El revisor-ui recorre en una sola pasada cada control interactivo nuevo del diff (Button, Checkbox, Select, Label clicable) contra 44 px, no solo los que marca un pendiente",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/06-aprobador-bloque1-vuelta2.json",
+          "linea": 27
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+          "linea": 348
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/grep-de-literal-fuerza-copia",
+      "alcance": "factory",
+      "resumen": "Una pantalla nueva hermana de otra vuelve a escribir sus textos, su helper y su estado vacío en vez de exportarlos; y un literal fijado por la verificación de la spec choca con la regla de exportar",
+      "sintoma": "rev-codigo media en lote/page.tsx:65/153 y rev-ux media en :160: titleOf, textos de carga y aviso de solo lectura copiados; estado vacío de mantenedores ausente",
+      "causa_raiz": "La spec pidió los literales por grep dentro de cada página (C22) y no nombró qué piezas de «Nueva operación» se reutilizan; el grep fuerza el literal en la página y empuja a copiar",
+      "prevencion": "Una spec que verifica una pantalla por grep de literales no pide un literal que ya vive en una pantalla hermana: pide el nombre del export reutilizado",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/06-aprobador-bloque7-vuelta1.json",
+          "linea": 66
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+          "linea": 153
+        },
+        {
+          "ruta": ".fabrica/tareas/65/01-spec.md",
+          "linea": 315
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/pendiente-probador-rojo-con-linea-exacta",
+      "alcance": "factory",
+      "resumen": "Un pendiente partido en dos (código para el constructor y caso nuevo para el probador-rojo con aserciones literales) cerró el bloque 8 en una vuelta, con los cuatro revisores en aprobado",
+      "sintoma": "Vuelta 2 del bloque 8: el diff de código fue un solo archivo (suscripciones.ts +21/-5) y el test C16 (+31); gate verde con sha = commit de código 890bc98 y sin cambios de código posteriores; solo hallazgos baja",
+      "causa_raiz": "El hueco de la vuelta 1 era un camino que la spec no nombraba (pago manual tras la cancelación de la pasarela); el pendiente pidió el caso rojo primero, con el escenario Dado/Cuando/Entonces completo, y el cambio acotado a la rama sin `pagado`",
+      "prevencion": "Cuando el aprobador detecta un camino que la spec no cubre, el pendiente lleva un [probador-rojo] con el escenario literal y el [origen] del código con la línea exacta y las pruebas que no deben cambiar",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/06-aprobador-bloque8-vuelta2.json",
+          "linea": 23
+        },
+        {
+          "ruta": "capabase_core/src/plataforma/suscripciones.ts",
+          "linea": 193
+        },
+        {
+          "ruta": "capabase_core/test/cobro-cancelada-en-proveedor.test.ts",
+          "linea": 383
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/gitleaksignore-sin-riesgo",
+      "alcance": "factory",
+      "resumen": "riesgo.mjs no marca .gitleaksignore: una excepción nueva al escáner de secretos puede entrar sola",
+      "sintoma": "#65 suma una línea a .gitleaksignore (clave de campo de un showIf, no un secreto); el script no la lista y el archivo está fuera de la §4 (CE1)",
+      "causa_raiz": "la tabla de riesgo cubre .gitignore y .env* pero no la configuración del escáner de secretos",
+      "prevencion": "tratar .gitleaksignore y .gitleaks.toml como alto: relajan el control de secretos",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/07-revisor-riesgo.json",
+          "linea": 45
+        },
+        {
+          "ruta": ".gitleaksignore",
+          "linea": 10
+        },
+        {
+          "ruta": "scripts/fabrica/riesgo.mjs",
+          "linea": 119
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/export-fuera-de-tabla",
+      "alcance": "factory",
+      "resumen": "CE1 FALLA: `capabase_core/src/ai/heuristic.ts` cambió (export de `aliasRegex`) sin estar en §4 de RF-66, que lo reutiliza desde `ingreso/propuesta.ts`.",
+      "sintoma": "alcance.mjs marca el archivo fuera de alcance; RF-65 §3 NO además lo nombra como intocable («Cambiar findField (heuristic.ts)»).",
+      "causa_raiz": "El constructor aplicó bien FA-125 (reutilizar en vez de duplicar) pero el archivo del ayudante no estaba en la tabla §4 de la spec y la vuelta 2 del bloque 7 no actualizó el alcance.",
+      "prevencion": "Cuando reutilizar exige exportar un símbolo privado de otro archivo, la spec (o el constructor en su informe, FA-128) debe nombrar ese archivo en §4 antes de tocarlo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/08-auditor-ciego.json",
+          "linea": 51
+        },
+        {
+          "ruta": "capabase_core/src/ingreso/propuesta.ts",
+          "linea": 16
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/tanda-criterio-cerrado-choca-con-bloques",
+      "alcance": "factory",
+      "resumen": "En una tanda, criterios por bloque que fijan un número acumulado (toHaveLength(27) de RF-63 · C11) o «el diff solo trae líneas del paso 4» (RF-65 · C17) no valen al final: el auditor juzga el estado…",
+      "sintoma": "RF-63 · C11 pide `toHaveLength(27)` y RF-65 · C17 un diff de CONTRATO-UI solo del paso 4; al cerrar la tanda hay 29 rutas y el archivo trae filas de 6 RF.",
+      "causa_raiz": "Cada spec se escribe como si su bloque fuera el último; INT-1 · C5 sí fijó 29 y así se resolvió.",
+      "prevencion": "El redactor-spec, en una tanda, escribe los conteos acumulados como «+N respecto de lo que deja el bloque anterior» (como hizo RF-64 · C27) y deja el número final solo en INT-1.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/65/aprendizajes/08-auditor-ciego.json",
+          "linea": 97
+        },
+        {
+          "ruta": ".fabrica/tareas/65/01-spec-RF-63.md",
+          "linea": 197
+        }
+      ],
+      "tarea": 65,
+      "version_fabrica": "1.1.15"
     }
   ]
 }
