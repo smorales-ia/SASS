@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "bbdec62c4c9cbbef888201a9850f46183389cbc9",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck sin errores (exit 0)." },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint (exit 0); los avisos de deuda conocida no cuentan." },
+    { "nombre": "test", "ok": false, "resumen": "1219/1222 pasan, 3 fallan (C9, C8, C10 de INT-1: RUTAS tiene 20 rutas y el test espera 19). capabase_core/test/integracion-acceso-venta.test.ts:557:22; integracion-cobro.test.ts:626:22; integracion-cuentas.test.ts:504:22" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "exit 0; 27 skipped, 0 todo (423 s)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos (exit 0)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0; el tramo final del log es capausuario_nicho_juridico (Done)." }
+  ],
+  "fecha": "2026-12-24T16:30:00Z"
+}

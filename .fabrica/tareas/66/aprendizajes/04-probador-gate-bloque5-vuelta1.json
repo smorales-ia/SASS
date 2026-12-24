@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-24T16:30:00Z",
+  "paso": "gate",
+  "issue": 66,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escribes 04-gate.json", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos desde gate.completo; sin cambios", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§5 criterios, C1-C22", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36, RO-86", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-138, FA-141)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "En la tanda 66, 3 pruebas de integración de INT-1 (C8, C9, C10) esperan 19 rutas en RUTAS y hay 20: falla pnpm run test.",
+      "sintoma": "AssertionError: expected [ 'GET auth/google', …(20) ] to deeply equal [ 'GET auth/google', …(19) ] en capabase_core/test/integracion-acceso-venta.test.ts:557, integracion-cobro.test.ts:626 e integracion-cuentas.test.ts:504.",
+      "causa_raiz": "No verificada por el probador. El número fijado en las pruebas de integración de INT-1 no coincide con la lista de RUTAS de la rama (una ruta más). Hipótesis a confirmar por el constructor: un bloque de la tanda agregó una ruta sin actualizar ese conteo.",
+      "solucion": "Pendiente para el constructor del bloque 5: alinear el conteo de RUTAS en las tres pruebas de INT-1 con la lista real, o revisar qué ruta sobra, según la spec de RF-73 (C12 y C22).",
+      "prevencion": "Las pruebas de integración de la tanda que fijan un número de RUTAS deben leerlo de la lista del momento o actualizarse en el mismo bloque que agrega una ruta.",
+      "firma": "tests/conteo-rutas-tanda",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-73", "C22"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-acceso-venta.test.ts",
+          "linea": 557,
+          "comando": "pnpm run test",
+          "extracto": "FAIL test/integracion-acceso-venta.test.ts > #64 INT-1 · … > C9 · RUTAS final de la tanda; AssertionError: expected [ 'GET auth/google', …(20) ] to deeply equal [ 'GET auth/google', …(19) ]"
+        }
+      ],
+      "costo": { "reintentos_gate": 0, "minutos_aprox": 7 },
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep del conteo de RUTAS en las pruebas INT-1 frente al número de filas de capabase_core/src/api/rutas.ts",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}
