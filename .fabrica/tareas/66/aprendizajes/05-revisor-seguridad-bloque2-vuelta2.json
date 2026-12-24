@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T20:44:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 Seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes atendidos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "seccion": "hallazgo baja de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "seccion": "get · update", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "bodyAcotado (RO-110) · editarItem", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "normalizeValue · corte a 300", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El campo de fieldsBy salta el corte a 300 de normalizeValue sin abrir una entrada sin tope: la salida queda acotada por cotejo.fields y el cuerpo por bodyAcotado",
+      "sintoma": "Un pendiente pedía guardar entero el texto del campo `datosCotejo` (383 caracteres con las 25 claves), fuera del corte genérico del tipo `text`.",
+      "causa_raiz": "El corte a 300 de `normalizeValue` es la única cota del tipo `text`; saltarlo podría dejar un campo sin límite de tamaño.",
+      "solucion": "No hay riesgo: lo que se guarda es `cotejo.fields.filter(...)` unido por coma (a lo sumo las claves de la lista del pack, nunca el texto que llegó), y el cuerpo de `PUT catalogs/:catalogo/:id` ya pasa por `bodyAcotado` (16 KB, RO-110). Un valor que no es texto (`String(v)` de un objeto) no deja ninguna clave válida y no se guarda.",
+      "prevencion": "Cuando un campo salte una normalización genérica, el reemplazo debe acotar la salida por una lista fija del pack o por un tope propio; se revisa que el cuerpo de la ruta siga con su tope.",
+      "firma": "api/campo-sin-normalizar-acotado-por-lista",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-68", "RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1006, "extracto": "const claves = cotejo.fields.filter((k) => elegidas.has(k));" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1007, "extracto": "if (claves.length) out[f.key] = claves.join(\",\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 452, "extracto": "const editarItem: Accion<ConSesion> = async ({ req, s, p }) => json(await app.updateCatalogItem(s, p.catalogo, p.id, await body(req)));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'compareFieldList\\(String\\(v\\)\\)' capabase_core/src/engine/capabase.ts y comprobar que la línea siguiente filtra contra cotejo.fields",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 2 sin secretos ni datos reales: la vuelta solo tocó el motor y dos tests del candado; los RUT, correos y nombres son los inventados de siempre o los de muestras/",
+      "solucion": "Barrido de las líneas agregadas de la vuelta (a0626d7..HEAD) y del PR entero: ningún token, URL de webhook, cabecera con valor, `process.env`, `dangerouslySetInnerHTML`, `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, `*.check.mjs` ni `adjuntos/`. El nombre de la operación de prueba es el de `muestras/` y ya estaba en `origin/dev` (`tests/flujo-escritura.test.ts:33`).",
+      "firma": "secretos/barrido-diff-sin-hallazgos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only a0626d7..HEAD | grep -vE '^\\.fabrica/'", "extracto": "capabase_core/src/engine/capabase.ts · capabase_core/src/engine/cotejo.ts · capabase_core/test/cotejo.test.ts · capausuario_nicho_juridico/tests/cotejo-por-mutuaria.test.ts" },
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -Ei '\\.env|\\.data/|idea_base|\\.claude/|\\.github/|adjuntos/|\\.check\\.mjs|hooks/'", "extracto": "exit=1 (sin coincidencias)" },
+        { "comando": "git diff dd90a15^...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -nE 'dangerouslySetInnerHTML|eval\\(|child_process|execSync|new Function|innerHTML'", "extracto": "exit=1 (sin coincidencias)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sigue abierta como baja opcional la relectura de catalogId en compareRead (vuelta 1); el constructor no la tomó y no era exigida",
+      "sintoma": "`compareRead` toma el ítem por `j.selections[by.catalog]` sin repetir `catalogId === by.catalog`.",
+      "causa_raiz": "La validación de `selections` vive en `createJob`; las lecturas posteriores confían en ella.",
+      "solucion": "Sin cambio exigido: `paraEmpresa.get` aísla por empresa y `compareFieldsFor` filtra contra `cfg.fields`. Se repite en el informe con la línea nueva (2463) para que el aprobador la vea como lo que es: defensa en profundidad.",
+      "prevencion": "Un hallazgo baja opcional que el constructor no toma se repite en la vuelta siguiente con su línea actualizada, no se eleva ni se borra.",
+      "firma": "api/lectura-por-id-sin-recomprobar-catalogo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-01", "RF-68"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2463, "extracto": "const chosen = by && j.selections[by.catalog] ? await this.catalogItems(j.orgId).get(j.selections[by.catalog]) : null;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1031, "extracto": "if (!cur || cur.orgId !== s.org.id || cur.catalogId !== catalogId) throw new HttpError(404, \"El ítem no existe\");" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'catalogItems\\(.*\\)\\.get\\(' capabase_core/src/engine/capabase.ts y comprobar que cada uso va seguido de una comprobación de catalogId o viene de un id ya validado",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

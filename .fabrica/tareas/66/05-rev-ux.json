@@ -6,21 +6,21 @@
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
       "linea": 82,
-      "detalle": "Cuando ningún dato es «No calza» y solo hay «Revísalo tú», el aviso sigue diciendo «Hay diferencias. Revisa las observaciones propuestas.». Con la regla nueva (RF-68) ese caso es más frecuente, y lo no comprobado no es una diferencia.",
-      "sugerencia": "En otra tarea o si el aprobador lo toma, sin ningún ítem «mismatch»: «Hay datos sin comprobar. Revísalos antes de responder.»"
+      "detalle": "Cuando ningún dato es «No calza» y solo hay «Revísalo tú», el aviso sigue diciendo «Hay diferencias. Revisa las observaciones propuestas.». Con la regla de RF-68 ese caso es más frecuente, y lo no comprobado no es una diferencia. Sigue igual en la vuelta 2.",
+      "sugerencia": "Para otra tarea, sin ningún ítem «mismatch»: «Hay datos sin comprobar. Revísalos antes de responder.»"
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
       "linea": 236,
-      "detalle": "El resumen sigue diciendo «no calzan o no se pudieron leer» junto a la etiqueta nueva «Revísalo tú», y con un solo dato queda «1 elemento no calza o no se pudieron leer» (la concordancia ya existía). La spec §3 NO deja este texto fuera del bloque.",
+      "detalle": "El resumen sigue diciendo «no calzan o no se pudieron leer» junto a la etiqueta «Revísalo tú», y con un solo dato queda «1 elemento no calza o no se pudieron leer» (la concordancia ya existía). La spec §3 NO deja este texto fuera del bloque.",
       "sugerencia": "Para otra tarea: «1 dato no calza o hay que revisarlo» y «N datos no calzan o hay que revisarlos»."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
       "linea": 267,
-      "detalle": "Un dato «Revísalo tú» muestra «No encontrado» (tabla y tarjetas, líneas 267 y 299) aunque el documento pueda traerlo escrito de una forma que no se pudo comprobar (por ejemplo, el nombre seguido de otra palabra, o un borrador escaneado leído con IA). El usuario puede entender que falta en el documento. La spec §3 NO deja este texto fuera del bloque.",
+      "detalle": "Un dato «Revísalo tú» muestra «No encontrado» (tabla y tarjetas, líneas 267 y 299) aunque el documento lo traiga escrito de una forma que no se pudo comprobar. La vuelta 2 (cotejo.ts:45) suma un caso: un RUT o una opción que el lector por rótulo lee igual, pero cuya forma completa no se comprobó. El usuario puede entender que falta en el documento. La spec §3 NO deja este texto fuera del bloque.",
       "sugerencia": "Para otra tarea, en los ítems «unreadable»: «Sin comprobar»."
     }
   ]

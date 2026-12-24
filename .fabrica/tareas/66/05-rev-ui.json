@@ -5,8 +5,15 @@
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 267,
+      "detalle": "Desde la vuelta 2, un RUT o una opción que el lector por rótulo no da por completo llega con found vacío, y la pantalla dice «No encontrado» (líneas 267 y 299) junto a «Revísalo tú», aunque el documento puede traer algo bajo ese rótulo. No pasa nada por bueno. Visto en el código, sin fotos.",
+      "sugerencia": "Para otra tarea: un texto neutro para lo no comprobado, fijado en la Spec."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
       "linea": 236,
-      "detalle": "La etiqueta de cada dato sin comprobar pasa a «Revísalo tú», pero el resumen del mismo resultado sigue diciendo «o no se pudieron leer», y con RF-68 un dato puede quedar así aunque el documento se haya leído. La spec deja este texto fuera del alcance (03-construccion.md, notas). Visto en el código, sin fotos.",
+      "detalle": "La etiqueta de cada dato sin comprobar es «Revísalo tú», pero el resumen del mismo resultado sigue diciendo «o no se pudieron leer», y con RF-68 un dato puede quedar así aunque el documento se haya leído. La spec deja este texto fuera del alcance. Sigue igual que en la vuelta 1.",
       "sugerencia": "Para otra tarea: alinear el resumen con la etiqueta, con un texto que fije la Spec."
     },
     {
