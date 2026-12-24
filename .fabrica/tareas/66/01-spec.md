@@ -561,6 +561,7 @@ Guardar la carátula y generar el definitivo quedan registrados de modo que muev
 | `capausuario_nicho_juridico/lib/use-job.ts` | modificar | sondear mientras `job.closing.status` está en curso |
 | `capausuario_nicho_juridico/components/app/operation-header.tsx` | modificar | paso «Informe final» |
 | `capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx` | crear | pantalla del cierre |
+| `capausuario_nicho_juridico/components/app/informe-downloads.tsx` | crear | descargas Word/PDF compartidas por el detalle y el informe final (vuelta 3 del bloque 1, pendiente del aprobador) |
 | `capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx` | modificar | tarjeta del informe: enlace a la pantalla nueva y definitivo |
 
 ## 5. Criterios de aceptación
