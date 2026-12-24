@@ -1,0 +1,140 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T17:45:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-67 §3, §4, §6; RF-71 §3, §4, §6 (Seguridad, S5, S6, S7, S11)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Pendientes 1, 2, 4, 5, 6, 7, 10", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendiente [rev-seguridad] y descartes", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Un dato que la persona escribe a mano (carátula, enlace) puede llegar al proveedor de IA en una lectura, y cómo se marca para que no viaje?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", ".claude/skills/reglas-proyecto/SKILL.md", "capabase_core/docs/CONTRATO-UI.md"],
+        "respuesta_hallada_en": "capabase_core/src/types.ts:58 (`FieldDef.manual`, nuevo en esta vuelta) y capabase.ts:1845 (`toExtract` lo filtra); CONTRATO-UI.md no lo describe (lo anota el constructor en «fuera de alcance»)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente de seguridad de la vuelta 2 quedó cerrado: `failClosing` guarda en la bitácora el mensaje saneado y el error crudo solo va al log",
+      "sintoma": "En la vuelta 2 `detail: e.message.slice(0, 300)` llevaba texto técnico a `job.audit`, que la pantalla pinta.",
+      "solucion": "`detail: message` con `mensajeDeFalla(status, e)`; `console.error` conserva el crudo. Verificado con `sed -n 2179,2190p`: sin `e.message` en el `detail`.",
+      "firma": "api/audit-detail-error-crudo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2189, "extracto": "}, { by: STAGE_BY_SYSTEM, action: `cierre ${status}`, detail: message }).catch(() => undefined);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 171, "extracto": "function mensajeDeFalla(status: JobStatus, e: unknown): string { if (e instanceof UserFacingError) return e.message; return status === \"error_extraccion\" ? … }" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'detail: e instanceof Error \\? e\\.message' capabase_core/src/engine/capabase.ts → hoy 1 línea (failJob, 2399); meta 0",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "`failJob` conserva el patrón del error crudo en `audit[].detail` (ya en dev, fuera del bloque por el aprobador): deuda nombrada para una tarea aparte",
+      "sintoma": "La misma línea que se corrigió en `failClosing` sigue en `failJob` porque ya existía en `origin/dev` y el pendiente 4 lo dejó fuera.",
+      "causa_raiz": "Un arreglo de seguridad acotado al diff del bloque deja el gemelo preexistente sin tocar; si nadie lo anota, se pierde.",
+      "solucion": "Tarea aparte: `detail: message` en `failJob` con el ayudante `mensajeDeFalla` que ya existe.",
+      "prevencion": "Cuando el revisor de seguridad reporta un patrón y el aprobador deja fuera su gemelo preexistente, el hallazgo baja a `baja` pero queda en el informe hasta que una tarea lo cierre.",
+      "firma": "api/audit-detail-error-crudo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2399, "extracto": "}, { by: \"sistema\", action: status, detail: e instanceof Error ? e.message.slice(0, 300) : String(e) }).catch(() => undefined);" },
+        { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "linea": 8, "extracto": "(`failJob`, línea 2377, ya existía en dev: no se toca aquí)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'detail: e instanceof Error' capabase_core/src → 0 líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un campo marcado `manual` en `FieldDef` no viaja al proveedor de IA ni recibe estado leído: lo que la persona escribe a mano no sale de la app en una lectura",
+      "sintoma": "Antes de esta vuelta la carátula y el enlace del Conservador iban en `toExtract` a la IA y, vacíos, pedían confirmación.",
+      "solucion": "`FieldDef.manual?: boolean` (genérico, sin términos del rubro); `extractFields` lo saca de `toExtract`, conserva `prev[f.key]` y el segundo bucle salta la clave sin estado; `runClosingExtraction` no pisa un campo con `origin === \"user\"`.",
+      "prevencion": "Una spec que agrega un campo que «lo escribe la persona» lo declara `manual: true`: así no se envía a leer ni pide confirmación por confianza 0.",
+      "firma": "api/campo-manual-sin-lectura",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-71", "ADR-045"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/types.ts", "linea": 58, "extracto": "manual?: boolean;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1845, "extracto": "const toExtract = fields.filter((f) => !f.manual && (!f.fromCatalog || f.fromCatalog.readIfMissing));" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2087, "extracto": "for (const f of own) if (extracted.fields[f.key] && x.fields[f.key]?.origin !== \"user\") x.fields[f.key] = extracted.fields[f.key];" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 206, "extracto": "{ key: \"conservador.caratula\", …, manual: true }" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "capabase_core/docs/CONTRATO-UI.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'manual' capabase_core/src/types.ts capabase_core/src/engine/capabase.ts capausuario_nicho_juridico/lib/pack.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Un enlace que escribe la persona solo se enlaza si es http(s) y abre con `rel=\"noopener noreferrer\"`; en el resto del diff no hay secretos, `.env*`, `idea_base/` ni datos personales reales",
+      "solucion": "`enlaceSeguro` (`/^https?:\\/\\/\\S+$/i`) decide si se pinta el `<a>`; barrido del diff completo: patrones de token, clave, webhook y `process.env` sin resultados; correos de prueba solo `@example.com`; sin RUT ni teléfonos; sin archivos fuera de `capabase_core/`, `capausuario_nicho_juridico/` y `.fabrica/tareas/66/`.",
+      "firma": "ui/enlace-externo-seguro",
+      "alcance": "plataforma:nextjs",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/informe-final.ts", "linea": 58, "extracto": "return !!valor && /^https?:\\/\\/\\S+$/i.test(valor.trim());" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 173, "extracto": "<a href={guardado.enlace} target=\"_blank\" rel=\"noopener noreferrer\" …>" },
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep '^+' | grep -iE 'bearer|x-api-key|api[_-]?key|secret|token|webhook|\\.env|process\\.env|dangerouslySetInnerHTML'", "extracto": "solo `secret: \"secreto-de-prueba\"`, `password: \"secreta123\"`, `\"clave-segura\"` y `secret: \"x\"` en tests del núcleo con correos @example.com: valores de prueba obvios" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'rel=\"noopener noreferrer\"' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_contradictoria",
+      "resumen": "Sigue el choque skill/spec: `errorMessage` de lib/format.ts en vez de `mensajeDeError`; hoy no filtra texto técnico porque el SDK envuelve red y respuestas no-ok en `ApiError`",
+      "causa_raiz": "`@capabase/estructura` no exporta `comun/*`; `errorMessage` devuelve `e.message` de cualquier `Error`, pero `send()` del SDK convierte la falla de red y toda respuesta no-ok en `ApiError` con el canónico o el mensaje del núcleo.",
+      "solucion": "Exportar `mensajeDeError` desde `@capabase/estructura` y que los nichos lo importen (tarea aparte).",
+      "firma": "ui/mensaje-error-canonico-import",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/format.ts", "linea": 6, "extracto": "if (e instanceof Error && e.message) return e.message;" },
+        { "ruta": "capabase_core/src/client.ts", "linea": 91, "extracto": "throw new ApiError(0, \"No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.\");" },
+        { "ruta": "capabase_core/src/client.ts", "linea": 94, "extracto": "let msg = \"Algo no salió bien. Inténtalo de nuevo.\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '\"./comun' capa_estructura_sass/package.json → hoy 0 líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

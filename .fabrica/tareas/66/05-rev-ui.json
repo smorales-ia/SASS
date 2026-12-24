@@ -5,57 +5,15 @@
     {
       "severidad": "media",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 352,
-      "detalle": "En «Datos del informe», FieldRow muestra «Leído de {archivo}» como botón (título «Ver en el documento») para lo que se leyó de los papeles, pero `onShowSource={() => undefined}`: se ve activo y al tocarlo no pasa nada. En la revisión el mismo botón abre la fuente.",
-      "sugerencia": "Abrir la fuente como en revision/page.tsx (SourceViewer), o dar a FieldRow un modo sin fuente donde la insignia sea texto y no botón."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
-      "linea": 44,
-      "detalle": "El detalle usa OperationHeader sin `onJobChange`. Al cambiar la etapa en el selector, la cabecera se actualiza pero la sección «Tiempo en cada etapa» (línea 66, sobre el `job` de la página) sigue con la historia anterior hasta recargar: las dos partes de la pantalla se contradicen.",
-      "sugerencia": "Pasar `onJobChange={setData}`, como en informe-final/page.tsx."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/app/operation-header.tsx",
-      "linea": 137,
-      "detalle": "Mientras `GET team` carga, o si falla, `miembros` queda vacío y «Responsable» muestra «Sin dato» (y desaparece el selector, sin mensaje ni reintento). Es un dato falso derivado de una lista vacía por carga o error (skill reglas-proyecto §Mensajes).",
-      "sugerencia": "Distinguir `equipo.loading` (esqueleto) y `equipo.error` (mensaje de errorMessage junto al campo, con reintento); «Sin dato» solo con el equipo cargado."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 481,
-      "detalle": "Toques bajo 44 px a 375 px en lo nuevo: enlaces «Word» y «PDF» del historial (líneas 481 y 484) y «Abrir seguimiento» (línea 149-151) miden unos 20 px; «Ver el cotejo» (línea 383) 28 px; los campos de carátula y enlace (líneas 123 y 127) y el selector de archivos (línea 222) 32 px. En el detalle, los dos «Ir al informe final» (operaciones/[id]/page.tsx líneas 339 y 356) miden 28 px.",
-      "sugerencia": "Usar el patrón de la misma pantalla: `h-11 sm:h-8` en botones y campos, y los enlaces de descarga como Button outline `h-11 sm:h-8` (o `inline-flex min-h-11 items-center sm:min-h-0`)."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/app/operation-header.tsx",
-      "linea": 166,
-      "detalle": "Las opciones de los selectores nuevos (etapa línea 166, responsable línea 193 y filtro «Etapa» en operaciones/page.tsx línea 237) quedan en la altura por defecto de SelectItem, bajo 44 px en el teléfono. El disparador sí se agrandó.",
-      "sugerencia": "`className=\"min-h-11 sm:min-h-0\"` en cada SelectItem, como en insumos/page.tsx línea 431."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
-      "linea": 337,
-      "detalle": "La insignia de estado «Definitivo» usa `bg-brand/10` (naranja de marca), casi igual al ámbar `bg-warning-soft` de «Borrador · pendiente del Conservador» que ocupa el mismo lugar: estado terminado y pendiente se confunden por color.",
-      "sugerencia": "`bg-success-soft text-success` para «Definitivo»."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 454,
-      "detalle": "Los botones de descarga Word y PDF del definitivo reescriben `InformeDownloads`, creado en este mismo diff en operaciones/[id]/page.tsx, y ya difieren en altura (`h-11 sm:h-8` aquí, `h-7` allá). La skill reglas-proyecto pide exportar la pieza de la pantalla hermana, no reescribirla.",
-      "sugerencia": "Mover InformeDownloads a components/app/ con `h-11 sm:h-8` y usarlo en las dos pantallas."
+      "linea": 57,
+      "detalle": "Pantalla nueva: en el estado vacío «Aún no hay informe final», la única acción, «Ir a la revisión», queda en la altura por defecto de Button (h-8, 32 px), bajo 44 px a 375 px. No se informó en la vuelta 2 ni estaba entre los pendientes. El mismo patrón ya existe en la rama de integración (visto-bueno/page.tsx línea 49), así que el aprobador puede descartarlo con esa razón.",
+      "sugerencia": "`className=\"h-11 sm:h-8\"` en ese Button."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 378,
-      "detalle": "Con una sola diferencia se lee «1 diferencias» (el mismo texto ya existe en visto-bueno/page.tsx línea 204).",
+      "linea": 432,
+      "detalle": "Con una sola diferencia se lee «1 diferencias» (sigue de la vuelta 2; el mismo texto ya existe en visto-bueno/page.tsx).",
       "sugerencia": "Singular «1 diferencia»."
     }
   ]

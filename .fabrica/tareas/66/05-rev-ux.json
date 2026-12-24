@@ -3,60 +3,32 @@
   "veredicto": "cambios",
   "hallazgos": [
     {
-      "severidad": "alta",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 296,
-      "detalle": "«Datos del informe» guarda (texto al salir del campo, lista, sí/no y casilla «Confirmar») sin ningún feedback en vuelo (skill reglas-proyecto §Regla D): no hay «Guardando…», la casilla sigue pulsable y «Generar informe final» (línea 74, componente aparte) no sabe que hay un guardado pendiente. Al pulsar Generar recién editado un dato, onBlur y approveClosing salen en paralelo y el definitivo puede salir sin la corrección (inferido del código, sin reproducir). Además las respuestas pueden llegar fuera de orden y pisar una con otra. La pantalla de revisión ya lo resuelve.",
-      "sugerencia": "Reutilizar el patrón de revision/page.tsx (cola `encolar`, contador `saving`), mostrar «Guardando…» / «Cambios guardados» y subir `saving` a `Cierre` para deshabilitar «Generar informe final» mientras sea mayor que 0."
-    },
-    {
       "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 352,
-      "detalle": "FieldRow muestra «Leído de {archivo}» como botón con título «Ver en el documento», hover y foco, pero aquí `onShowSource` no hace nada: un control muerto, también con teclado.",
-      "sugerencia": "Abrir el documento en el visor como en la revisión, o permitir a FieldRow pintar el origen como etiqueta sin botón cuando no hay visor."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 398,
-      "detalle": "Con un cierre iniciado y la escritura corregida sin aprobar (job.status distinto de «generada»), «Generar informe final» queda deshabilitado sin ninguna explicación; el usuario no sabe qué hacer. «Leer papeles» y subir siguen activos y solo entonces falla el servidor.",
-      "sugerencia": "Mostrar sobre el botón, cuando job.status !== \"generada\": «Primero aprueba los datos y genera el documento.» (literal del núcleo) con el enlace «Ir a la revisión»."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/app/operation-header.tsx",
-      "linea": 137,
-      "detalle": "Mientras api.team() carga o si falla, `miembros` está vacío y el responsable se muestra «Sin dato», también a un editor, sin selector, sin estado de carga y sin error: se lee como que no hay responsable.",
-      "sugerencia": "Mientras carga, mostrar «Cargando…» o un Skeleton; si falla, errorMessage junto al rótulo «Responsable» con «Reintentar»."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
-      "linea": 44,
-      "detalle": "El detalle no pasa `onJobChange` a OperationHeader: al cambiar la etapa en la cabecera, «Tiempo en cada etapa» de la misma pantalla sigue con la historia anterior hasta recargar.",
-      "sugerencia": "Pasar `onJobChange={setData}` a OperationHeader (como en informe-final/page.tsx)."
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2189,
+      "detalle": "Cuando falla la lectura o la generación del informe final, la entrada de la Bitácora lleva action `cierre ${status}` y operaciones/[id]/page.tsx:452 la pinta tal cual: se lee «Cierre error_extraccion» o «Cierre error_generacion», un código interno en pantalla (skill reglas-proyecto §Mensajes). El detail ya quedó saneado en esta vuelta. failJob de origin/dev ya pinta «Error_extraccion» con el mismo patrón, pero la línea del cierre es nueva de este bloque. No la reporté en la vuelta 2.",
+      "sugerencia": "action: status === \"error_extraccion\" ? \"cierre: falló la lectura\" : \"cierre: falló la generación\"."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 378,
-      "detalle": "Con una sola diferencia se lee «1 diferencias» (el literal de la spec es «{n} diferencias»; visto-bueno ya lo hace igual).",
+      "linea": 352,
+      "detalle": "Si el guardado falla, el dato vuelve a su valor anterior y el aviso sale como toast, pero el indicador de la tarjeta queda en «Cambios guardados». La pantalla de revisión hace lo mismo (ya existe en origin/dev).",
+      "sugerencia": "Tras un error, no mostrar «Cambios guardados» (dejar el indicador vacío hasta el siguiente guardado correcto), idealmente en las dos pantallas en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 432,
+      "detalle": "Con una sola diferencia se lee «1 diferencias» (visto-bueno ya lo hace igual).",
       "sugerencia": "«1 diferencia» en singular y «{n} diferencias» en plural."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 482,
-      "detalle": "En «Historial» los enlaces «Word» y «PDF» se repiten sin decir de qué versión son (lector de pantalla) y son texto pequeño, difícil de tocar a 375 px.",
-      "sugerencia": "aria-label «Descargar Word: {rótulo}» / «Descargar PDF: {rótulo}» y área táctil de 44 px como en la tarjeta del definitivo."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 127,
-      "detalle": "Con un enlace no válido, el texto del error bajo «Enlace de seguimiento» no está asociado al input (aria-describedby).",
-      "sugerencia": "Dar id al párrafo y enlazarlo con aria-describedby."
+      "linea": 151,
+      "detalle": "Con un enlace no válido, el texto del error bajo «Enlace de seguimiento» no está asociado al campo.",
+      "sugerencia": "Dar id al párrafo y enlazarlo desde el input con aria-describedby."
     }
   ]
 }
