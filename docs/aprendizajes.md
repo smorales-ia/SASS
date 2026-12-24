@@ -222,3 +222,64 @@ Sentry, página de venta, contacto, términos y cupo del mes.
 **Destino:** 12 lecciones al buzón (119 en total); ampliar RO-99, dos líneas de la skill `reglas-proyecto`, una de
 `stack-app` y la corrección del diseño de la capa estructural, al PR de reglas; issues pedidos para el alto de toque de
 las piezas comunes y los casos abiertos de la tanda.
+
+### 2026-12-24 — Tarea #65 · Tanda cierre 3: escritura con matrices por mutuaria
+**Contexto:** tanda de 9 bloques (RF-21, RF-23, RF-58 a RF-66 e INT-1), riesgo alto, auditoría FALLA por CE1 (PR #75, en
+dev): matrices y mantenedores, segundo comprador, insumos completos, validaciones cruzadas, origen y confianza por dato,
+lista y archivo de operaciones, crear desde insumos y en lote, y detalles del cobro.
+**Números:** 776,8 min (gate 382,8, construcción 129,3) · gate 19 verdes / 1 rojo · revisión 52 aprobado, 24 cambios,
+1 omitida · otra vuelta del aprobador 11 · retomas 0 · esperas 5 · 0 relanzados · capturas 153 válidas, 3 inválidas
+(`04-probador-gate-bloque5-vuelta1`: falta `issue`; `05-revisor-codigo-bloque9-vuelta1`: falta `verificable_con_codigo`;
+`05-revisor-ux-bloque2-vuelta2`: firma con forma inválida) · 290 ítems en 109 firmas · 20 «no encontrado» · 5 fugas.
+**Inconvenientes:**
+- `ui/select-toque-menor-44` (2.ª tarea): controles nuevos bajo 44 px a 375 px (`size=sm`, enlaces `p-0`, casillas con
+  rótulo) costaron vueltas en los bloques 1, 3, 4, 6 y 7; la regla vive solo en FA-139 y en el agente revisor-ui, no en
+  una skill del proyecto (`06-aprobador-bloque1-vuelta2:aprobador-02`, `06-aprobador-bloque3-vuelta1:aprobador-01`,
+  `06-aprobador-bloque4-vuelta1:aprobador-03`, `06-aprobador-bloque6-vuelta1:aprobador-04`,
+  `06-aprobador-bloque7-vuelta1:aprobador-04`).
+- `ui/dialogo-sin-alto-maximo` y `ui/truncate-esconde-dato-nuevo`: un diálogo de largo variable sin alto máximo y un
+  `truncate` que escondía el segundo comprador en una vista que la vuelta anterior no revisó
+  (`05-revisor-ui-bloque3-vuelta1:revisor-ui-01`, `06-aprobador-bloque6-vuelta2:aprobador-01`).
+  `tailwind/variante-gana-a-h-auto`: un alto con variante de la primitiva no se anula con una clase suelta
+  (`06-aprobador-bloque1-vuelta1:aprobador-01`).
+- `spec/marca-sin-transicion-que-la-limpie` (2 fugas de la skill `plataforma-datos`): «el plan nuevo no hereda la
+  cancelación de la pasarela» se escribió y se probó solo para el pago por pasarela; el pago manual llega al mismo estado
+  (`06-aprobador-bloque8-vuelta1:aprobador-01`, `02-probador-rojo-bloque8-vuelta2:probador-rojo-01`).
+  `api/irreversible-externo-sin-traza`: contratar un plan manual ahora anula en la pasarela sin rastro propio
+  (`07-revisor-riesgo:revisor-riesgo-04`).
+- `datos/constante-con-dos-fuentes-asuntos` y `reutilizacion/fila-aviso-duplicada` (3 fugas): la pantalla reescribió la
+  marca de página, las extensiones de imagen, el umbral 0,5 y la igualdad de valores porque el núcleo no los exportaba al
+  navegador; una pantalla hermana se copió (`06-aprobador-bloque5-vuelta1:aprobador-02`,
+  `05-revisor-codigo-bloque4-vuelta1:revisor-codigo-03`, `05-revisor-codigo-bloque7-vuelta1:revisor-codigo-03`).
+- `lectura/alias-prefijo-de-otro-campo` (3 vueltas): el rótulo genérico «RUT» calza con «RUT Vendedor» y el cruce aceptaba
+  lecturas que el lector local marca como dudosas (`06-aprobador-bloque4-vuelta1:aprobador-02`,
+  `06-aprobador-bloque7-vuelta1:aprobador-01`, `06-aprobador-bloque7-vuelta2:aprobador-01`).
+- Pantalla: `ui/mutacion-fuera-de-la-cola` (una sección guarda fuera de la cola de la página,
+  `06-aprobador-bloque4-vuelta1:aprobador-01`), `ui/orden-que-salta-al-editar` (`06-aprobador-bloque5-vuelta1:aprobador-01`),
+  `ui/tabla-columnas-escritorio` (`06-aprobador-bloque6-vuelta1:aprobador-01`), `ui/pagina-vacia-tras-quitar`
+  (`06-aprobador-bloque6-vuelta1:aprobador-03`), `ui/propuesta-repetida-y-lote-parcial`
+  (`06-aprobador-bloque7-vuelta1:aprobador-02`) y `api/mutacion-deja-derivado-viejo`
+  (`06-aprobador-bloque3-vuelta1:aprobador-02`): cada uno costó una vuelta.
+- `api/choque-por-existencia` y `api/get-que-escribe-almacenamiento`: la carpeta de entrega «creada al primer uso» dejó
+  el renombre sin sufijo y un GET de lector que escribe en el almacenamiento (`06-aprobador-bloque6-vuelta1:aprobador-02`,
+  `05-revisor-seguridad-bloque6-vuelta1:revisor-seguridad-01`).
+- `ui/mensaje-error-generico`: el texto genérico de error de las pantallas comunes no es el canónico del SDK
+  (`01-redactor-spec-RF-58:redactor-spec-04`). `ui/mensaje-tecnico-al-usuario`: la explicación técnica de docxtemplater
+  llegaba a la pantalla (`05-revisor-seguridad-bloque1-vuelta1:revisor-seguridad-03`).
+- `tanda/archivo-del-director-fuera-de-spec` y `spec/export-fuera-de-tabla`: `.gitleaksignore`, que agregó el director en
+  la fase specs, y un export de una línea en `heuristic.ts` quedaron fuera de toda §4: CE1 falló
+  (`08-auditor-ciego:auditor-ciego-01`, `08-auditor-ciego:auditor-ciego-02`). `secretos/gitleaksignore-sin-riesgo`: el
+  cálculo de riesgo no marca ese archivo (`07-revisor-riesgo:revisor-riesgo-02`). `factory/riesgo-avisos-sin-regla`:
+  `capabase_core/src/plantillas/` y el generador de la plantilla fija no tienen regla de riesgo
+  (`07-revisor-riesgo:revisor-riesgo-01`).
+- `entorno/node-modules-desfasado`: typecheck y build en rojo porque `node_modules` existía pero sin `@sentry/nextjs`;
+  FA-138 solo mira si la carpeta existe (`04-probador-gate-vuelta1:probador-gate-01`).
+- `factory/pendiente-seguridad-sin-test` (1 fuga): arreglos pedidos por el aprobador y un desvío del umbral entraron sin
+  prueba porque el test del bloque está bajo candado (`05-revisor-codigo-bloque5-vuelta1:revisor-codigo-02`).
+- `spec/mapa-retirada-falso-positivo`: el mapa de la Spec marca RF-58 como retirada por la palabra en su lista de estados
+  (`00-recepcion:recepcion-01`).
+- Diecinueve huecos de la Especificación (RF-21 a RF-66) quedaron como supuestos o en las Respuestas del issue
+  (`spec/casos-abiertos-tanda-65`).
+**Destino:** 16 lecciones al buzón (135 en total); dos líneas de `stack-app` §Móvil, una de `plataforma-datos`, una de
+`reglas-proyecto`, dos reglas de riesgo en la config y dos filas del índice, al PR de reglas; issues pedidos para los
+casos abiertos de la tanda, el texto genérico de error y el GET que escribe en el almacenamiento.
