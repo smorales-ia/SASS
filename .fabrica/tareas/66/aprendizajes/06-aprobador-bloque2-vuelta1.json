@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T20:35:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-68 §3 (a)(b) y C10-C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cotejo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "normalizeValue 6-50", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "cleanCatalogData 979-1007", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "aliases de comprador.rut y comprador.regimen", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "seccion": "DatosCotejoField y CasillasField", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una lista de claves guardada en un campo de mantenedor de tipo \"text\" pasa por normalizeValue, que corta a 300 caracteres: con las 25 claves (383) se pierden 6 en silencio.",
+      "sintoma": "rev-codigo (alta): marcar todos los datos en «Datos que se cotejan» guarda «…comprador2.regimen,fiador.nom» y el cotejo omite fiador.* y resolucion.fecha/region.",
+      "causa_raiz": "La spec fijó el tipo \"text\" para reutilizar el patrón de insumosExigidos sin medir el largo máximo del valor contra el tope del tipo; ninguna prueba guarda la elección completa, C11 solo prueba listas cortas.",
+      "solucion": "cleanCatalogData trata aparte el campo que un cotejo declara en fieldsBy: deja solo claves de la lista, sin el tope de 300.",
+      "prevencion": "Una spec que guarda una lista en un campo de tipo con tope (text = 300) mide el largo de la lista completa y pide una prueba que guarde el caso máximo y lo lea de vuelta.",
+      "firma": "spec/lista-en-campo-text-sin-medir-tope",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 48, "extracto": "return s.slice(0, 300);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1003, "extracto": "out[f.key] = String(normalizeValue(campo, v) ?? String(v));" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba que guarda las 25 claves con updateCatalogItem y compara datosCotejo con la unión completa",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La regla de «dato completo» se aplicó a la búsqueda del valor, pero el camino de respaldo (lector por rótulo) sigue extrayendo con expresiones sin límites, así que una coincidencia parcial vuelve a entrar por ahí.",
+      "sintoma": "rev-codigo (alta): con el alias \"RUT\", «RUT: 911.111.111-1» se lee como 11.111.111-1 y calza; con \"Régimen\", «Separación» calza con «Separación total de bienes».",
+      "causa_raiz": "La spec dijo «como hoy, el lector por rótulo» sin revisar que normalizeValue (rut sin anclas, enum por inclusión) contradice la igualdad exacta; los criterios C3-C8 usan campos sin aliases y C14 un borrador sin rótulo, así que ningún caso pasa por findField.",
+      "solucion": "En la rama de findField, rut y enum nunca dan \"match\" (quedan «Revísalo tú»); completeHit ya cubre las formas completas.",
+      "prevencion": "Cuando una regla de igualdad tiene un camino de respaldo, la spec pide al menos un criterio que entre por ese camino (aquí, un campo con aliases y un valor a medias tras el rótulo).",
+      "firma": "spec/regla-nueva-sin-criterio-del-camino-de-respaldo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 24, "extracto": "const m = s.match(/\\d{1,2}\\.?\\d{3}\\.?\\d{3}\\s*-\\s*[\\dkK]/);" },
+        { "ruta": "capabase_core/src/engine/cotejo.ts", "linea": 42, "extracto": "return { found, quote: f.quote, status: sameExpected(def, raw, found) ? \"match\" : \"mismatch\" };" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "compareItem con un campo rut con aliases [\"RUT\"] y el texto «RUT: 1.111.111-12» no da \"match\"",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Las pruebas que faltan para los dos arreglos van como pendientes [probador-rojo] sobre archivos del candado que ya están en §4, en vez de un archivo nuevo del constructor (rompería CE1) o un commit fuera de la etapa 2 (lo que pasó en el bloque 1).",
+      "solucion": "El director relanza la etapa 2 solo para esos casos y luego el constructor arregla el código.",
+      "firma": "factory/prueba-faltante-por-etapa-2",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/02-pruebas.md", "linea": 50, "extracto": "## Candado (el constructor no los edita)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
