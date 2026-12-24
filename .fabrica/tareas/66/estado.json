@@ -1,0 +1,24 @@
+{
+  "id": "66",
+  "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
+  "rama": "fabrica/66-cierre-4-visto-bueno-informe",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-24T01:49:16.546Z",
+      "sesion": "cse_012gisQMjApgW9qqFWhyMkET"
+    }
+  ],
+  "tanda": {
+    "fase": "specs",
+    "rfs": [],
+    "bloque_actual": 1,
+    "bloques": []
+  }
+}
