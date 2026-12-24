@@ -51,6 +51,11 @@ export interface FieldDef {
   defaultValue?: string;
   /** Mostrar solo si se cumple: otra clave tiene ese valor ("true" para booleanos) */
   showIf?: { key: string; equals: string | string[] };
+  /**
+   * Lo escribe la persona; no se lee de los archivos: la lectura no lo envía a leer ni le crea estado, y vacío no pide
+   * confirmación (salvo que sea `required` o `humanReview`)
+   */
+  manual?: boolean;
 }
 
 /** Valores canónicos: siempre string (números con punto decimal, fechas ISO, booleanos "true"/"false"). */

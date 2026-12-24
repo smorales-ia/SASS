@@ -1,65 +1,61 @@
-# Construcción · tarea 66 · bloque 1/7 (RF-67, RF-71) · vuelta 2
+# Construcción · tarea 66 · bloque 1/7 (RF-67, RF-71) · vuelta 3
 Estado: LISTA
 
 ## Archivos de esta vuelta
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
-| (ninguno de código) | — | Los dos pendientes de la vuelta 1 no piden código del constructor: el 1.º lo cerró el probador-rojo (commit f34d963, test del candado) y el 2.º es de los revisores. `git diff --stat 0bbd41b HEAD -- ':(exclude).fabrica'` → solo `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` (1 línea, del probador). |
+| capabase_core/src/types.ts | M | `FieldDef.manual?: boolean` («lo escribe la persona; no se lee»), marca genérica sin términos del rubro (pendiente 1) |
+| capabase_core/src/engine/capabase.ts | M | `extractFields`: los campos `manual` salen de `toExtract`, no reciben estado leído (conservan `prev[f.key]` si hay) y el 2.º bucle salta la clave sin estado (pendiente 1) · `runClosingExtraction`: dentro del `update` no pisa un campo con `origin === "user"` (pendiente 2) · `failClosing`: el `detail` de la bitácora es el mensaje saneado; el error crudo queda solo en `console.error` (pendiente 4) · constantes `PROCESO_INTERRUMPIDO`, `NINGUN_ARCHIVO_LEIDO` y ayudantes `mensajeDeFalla` (lo usan `failClosing` y `failJob`) y `revisionIncompleta` (lo usan `approve` y `approveClosing`), sin cambiar ningún texto (pendiente 5). `failJob` conserva su `detail` (ya existía en dev) |
+| capausuario_nicho_juridico/lib/pack.ts | M | `manual: true` en `conservador.caratula` y `conservador.enlaceSeguimiento`, sin tocar `aliases`, `required` ni `humanReview` (pendiente 1) |
+| capausuario_nicho_juridico/components/app/informe-downloads.tsx | A | `InformeDownloads` compartido, con `h-11 sm:h-8` en Word y PDF (pendiente 6; fila ya en §4 de `01-spec-RF-71.md` y `01-spec.md`) |
+| capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx | M | cola de guardado y contador `saving` en `Cierre` (como revision/page.tsx), «Guardando…»/«Cambios guardados» en «Datos del informe» y «Generar informe final» deshabilitado con `saving > 0` (pendiente 3) · descargas del definitivo con `InformeDownloads` (6) · «Leído de …» abre `SourceViewer` en un `Sheet` (7) · con `job.status !== "generada"`, el literal del núcleo «Primero aprueba los datos y genera el documento.» y el enlace «Ir a la revisión» (8) · 44 px en el teléfono: carátula, enlace, selector de archivos, «Abrir seguimiento», «Ver el cotejo», Word/PDF del historial con `aria-label` (11) |
+| capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx | M | `onJobChange={setData}` en `OperationHeader` (9) · `InformeDownloads` importado, sin la copia local (6) · los dos «Ir al informe final» con `h-11 sm:h-8` (11) · insignia «Definitivo» con `bg-success-soft text-success` (13) |
+| capausuario_nicho_juridico/components/app/operation-header.tsx | M | «Responsable»: esqueleto mientras carga el equipo; con error, `errorMessage(equipo.error)` y «Reintentar» (`equipo.reload`); «Sin dato» solo con el equipo cargado (10) · `SelectItem` de etapa y responsable con `min-h-11 sm:min-h-0` (12) |
+| capausuario_nicho_juridico/app/(app)/operaciones/page.tsx | M | `SelectItem` del filtro «Etapa» con `min-h-11 sm:min-h-0` (12) |
 
-## Archivos del bloque (de la vuelta 1, sin cambios)
-| Ruta | A/M/D | Qué y por qué |
-|---|---|---|
-| capabase_core/src/types.ts | M | RF-67: `StageTrigger`, `StageDef`, `StageHistoryEntry`, `Pack.stages`, `PackInfo.stages`, `Job.stage/stageHistory/assignee`, `JobSummary.stage/assignee`, `Stats.byStage`. RF-71: `ClosingDef`, `JobClosing`, `OutputTemplate.closing`, `Job.closing`, `StoredFile.closing`, `GeneratedOutput.replacedBy`, `closing` en las plantillas de `PackInfo` |
-| capabase_core/src/engine/stages.ts | A | funciones puras `jobStageFacts`, `applyStageFacts`, `currentStage`, `responsibleUserId` (+ `STAGE_BY_SYSTEM`), sin términos del rubro |
-| capabase_core/src/engine/capabase.ts | M | etapas en `patchJob`/`createJob`/`updateJob`/`listJobs`/`summary`/`stats`/`packInfo`; cierre: `addClosingFiles`, `processClosing`, `approveClosing` y sus auxiliares; `acceptUploads` y `compareRead` extraídos para reutilizar (FA-125) |
-| capabase_core/src/index.ts | M | exporta las funciones de `engine/stages.ts` |
-| capabase_core/src/api/handler.ts | M | `GET jobs` lee `stage`; las tres rutas del cierre |
-| capabase_core/src/api/rutas.ts | M | registra las tres rutas del cierre con sesión de empresa |
-| capabase_core/src/client.ts | M | `JobListQuery.stage`; `updateJob` con `stage`/`assignee`; `uploadClosingFile`, `processClosing`, `approveClosing` |
-| capabase_core/docs/CONTRATO-UI.md | M | rutas del cierre, claves del cierre en `PATCH jobs/:id/fields`, `PATCH jobs/:id {stage, assignee}`, `byStage` |
-| capausuario_nicho_juridico/lib/pack.ts | M | `stages` (8 etapas), `closing` de la escritura, `informe-final-cierre` oculta, campos del Conservador, validación `enlace-seguimiento` |
-| capausuario_nicho_juridico/lib/etapas.ts | A | rótulos, próximo paso, tiempo por etapa, grupos de inicio, responsable, opciones, `enCurso`, `SIN_DATO` |
-| capausuario_nicho_juridico/lib/informe-final.ts | A | `camposDelCierre`, `estadoInformeFinal`, `pendientesDelCierre`, `puedeGenerarInforme`, `enlaceSeguro` |
-| capausuario_nicho_juridico/lib/lista-operaciones.ts | M | `filaOperacion(j, etapas?)` con `etapa`; `FiltrosOperaciones.etapa` → `stage` |
-| capausuario_nicho_juridico/lib/use-job.ts | M | sondea también con `closing?.status` en curso |
-| capausuario_nicho_juridico/components/app/operation-header.tsx | M | etapa, responsable y próximo paso (Regla D; lector ve texto); paso «Informe final» |
-| capausuario_nicho_juridico/app/(app)/inicio/page.tsx | M | tarjetas «Vistos buenos pendientes» e «Informes por cerrar» |
-| capausuario_nicho_juridico/app/(app)/operaciones/page.tsx | M | filtro «Etapa» (también `?etapa=`) y etapa en fila y tarjeta |
-| capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx | M | «Tiempo en cada etapa»; tarjeta del informe final |
-| capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx | A | pantalla del cierre |
+Archivos del bloque de las vueltas 1 y 2: sin cambios fuera de los de arriba (lista en el commit 0bbd41b de este informe).
 
 ## Criterios → test que lo cubre
-Medido en esta vuelta (TZ=UTC, tras `test -d node_modules || pnpm install --frozen-lockfile`):
-- `pnpm --filter capausuario_nicho_juridico test` → 30 archivos, **127/127** (la vuelta 1 daba 126/127).
-- `pnpm --filter @capabase/core exec vitest run test/etapas.test.ts test/cierre.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts` → 62/62.
-- `pnpm typecheck` → sale 0, los 5 proyectos sin errores.
-- `node scripts/fabrica/alcance.mjs verificar 66` → CE1 OK (63 archivos, todos en la spec o en la carpeta de la tarea), CE2 OK, CE3 OK · «Criterios estándar: CUMPLE»; carril completo.
+Medido en esta vuelta (TZ=UTC, con `node_modules` presente):
+- `pnpm --filter @capabase/core test` → 94 archivos, **1137/1137**.
+- `pnpm --filter capausuario_nicho_juridico test` → 30 archivos, **127/127**.
+- `pnpm typecheck` → sale 0, los 5 proyectos sin errores. `eslint` sobre los 6 archivos del nicho tocados → sin salida.
+- `node scripts/fabrica/alcance.mjs verificar 66` → CE1 OK (74 archivos, todos en la spec o en la carpeta de la tarea), CE2 OK, CE3 OK · «Criterios estándar: CUMPLE»; carril completo.
 - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/66/01-spec.md` → sale 0 (SIN PLANTILLAS).
 
-Mapa Cn → test (igual que la vuelta 1):
-- RF-67 · C1–C16 → `capabase_core/test/etapas.test.ts` › «C1 …» a «C16 …»
-- RF-67 · C17–C23 → `capausuario_nicho_juridico/lib/etapas.test.ts`
-- RF-67 · C24–C25 → `capausuario_nicho_juridico/lib/lista-operaciones.test.ts` › «C24 · filtro por etapa», «C25 · etapa en la fila»
-- RF-67 · C26–C30 → greps de la spec sobre las pantallas (cumplen; sin cambios de código desde la vuelta 1)
-- RF-67 · C31 → diff de `capabase_core/src` sin términos del rubro (sin cambios desde la vuelta 1)
-- RF-67 · C32 → núcleo y jurídico en verde: el jurídico ahora 127/127 (C10 de `tests/cierre3-integracion.test.ts` corregido por el probador)
-- RF-71 · C1–C16, C36 → `capabase_core/test/cierre.test.ts`; C14 además `aislamiento.test.ts` y `solo-lectura.test.ts`
-- RF-71 · C17–C21, C37 → `capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts`
-- RF-71 · C22 → `tests/informe-final.test.ts`, `tests/flujo-escritura.test.ts`, `lib/segundo-comprador.test.ts` en verde (dentro de los 127)
-- RF-71 · C23–C26 → `capausuario_nicho_juridico/lib/informe-final.test.ts`
-- RF-71 · C27–C35 → los `rg` de la spec (sin cambios desde la vuelta 1)
-- CE1–CE4 → arriba
+Mapa Cn → test: igual que la vuelta 2 (RF-67 · C1–C16 `capabase_core/test/etapas.test.ts`; C17–C23 `lib/etapas.test.ts`;
+C24–C25 `lib/lista-operaciones.test.ts`; C26–C31 greps de la spec; C32 las dos suites · RF-71 · C1–C16, C36
+`capabase_core/test/cierre.test.ts` (C14 además `aislamiento.test.ts` y `solo-lectura.test.ts`); C17–C21, C37
+`tests/informe-final-misma-operacion.test.ts`; C22 `tests/informe-final.test.ts`, `tests/flujo-escritura.test.ts`,
+`lib/segundo-comprador.test.ts`; C23–C26 `lib/informe-final.test.ts`; C27–C35 los `rg` de la spec). Todos en verde arriba.
 
-## Pendientes del aprobador (vuelta 1 → 2)
-- **[probador-rojo] `tests/cierre3-integracion.test.ts:313`**: atendido por el probador-rojo en f34d963 (suma `etapa: "Sin dato"` a la fila esperada; anotado en «Cambios a pruebas que ya existían» de 02-pruebas.md; la fila ya está en §4 de `01-spec-RF-67.md` y `01-spec.md`). El constructor no lo tocó (candado). Verificado: jurídico 127/127 sin `failed` y `alcance.mjs verificar 66` con CE1 OK.
-- **[gate] revisores**: no pide código del constructor; los 4 revisores (seguridad, codigo, ux, ui) corren en la etapa 5 de esta vuelta sobre el mismo diff.
+## Pendientes del aprobador (vuelta 2 → 3)
+1. **[rev-codigo] `manual` en `FieldDef`** → hecho en types.ts, `extractFields` y pack.ts. `rg -n 'manual' …` muestra la marca (types.ts:58), el filtro de `toExtract` (capabase.ts:1845), el salto sin estado (1863) y los dos campos (pack.ts:206-207). Suites en verde. Comprobado además con una prueba temporal (creada, corrida y borrada): un campo `manual` con alias que el lector local encontraría queda sin estado tras leer.
+2. **[rev-codigo] `runClosingExtraction` pisa lo de la persona** → guarda `x.fields[f.key]?.origin !== "user"` dentro del `update` (hoy capabase.ts:2087; el `sed -n 2060,2070p` del pendiente quedó 20 líneas más abajo por las constantes del pendiente 5).
+3. **[rev-ux] Regla D en «Datos del informe»** → cola `encolar` + contador `saving` subido a `Cierre`; estado «Guardando…»/«Cambios guardados» (`role="status"`) en la tarjeta; «Generar informe final» con `disabled={… || saving > 0}`. La carátula conserva su propio botón en vuelo (ya cumplía).
+4. **[rev-seguridad] `failClosing` con `e.message` en la bitácora** → `detail: message` (el saneado). `failJob` no se tocó en su `detail` (ya existía en dev, como dice el pendiente). Prueba temporal: con una falla inventada al generar el cierre, la bitácora no contiene el texto del error.
+5. **[rev-codigo] mensajes y 409 únicos** → `rg -c 'El proceso se interrumpió|No pudimos leer ninguno de los archivos|Tus datos y archivos están a salvo'` = 3 (una línea por literal); `revision_incompleta` aparece solo en el ayudante. Ningún texto cambió.
+6. **[rev-codigo] `InformeDownloads` compartido** → `components/app/informe-downloads.tsx` (definición única, `h-11 sm:h-8`), usado en el detalle (borrador y definitivo) y en el informe final (definitivo). La fila de §4 ya la había sumado el director. CE1 OK.
+7. **[rev-ui] «Leído de …» muerto** → `onShowSource` abre un `Sheet` con `SourceViewer` en el archivo de la fuente, con su cita y página; título y descripción reusan los literales del panel de la revisión. Sin tocar field-row.tsx ni la revisión.
+8. **[rev-ux] botón deshabilitado sin explicación** → con `job.status !== "generada"`, sobre el botón: «Primero aprueba los datos y genera el documento.» (el literal del 409 del núcleo, capabase.ts) y el enlace «Ir a la revisión».
+9. **[rev-ui] `onJobChange` en el detalle** → `onJobChange={setData}`.
+10. **[rev-ui] «Sin dato» de una lista vacía** → esqueleto con `role="status"` y «Cargando…» para el lector de pantalla; con error, `errorMessage(equipo.error)` y «Reintentar»; «Sin dato» solo con el equipo cargado.
+11. **[rev-ui] toques bajo 44 px** → `h-11 sm:h-8` en botones y campos; `inline-flex min-h-11 items-center sm:min-h-0` en enlaces; Word/PDF del historial con `aria-label` «Descargar Word: {rotulo}» / «Descargar PDF: {rotulo}».
+12. **[rev-ui] `SelectItem` bajo 44 px** → `rg -n 'SelectItem.*min-h-11' …` da 3 líneas.
+13. **[rev-ui] insignia «Definitivo»** → `bg-success-soft text-success`.
 
 ## Desvíos
-- Sin desvíos nuevos. Siguen vigentes los de la vuelta 1 (avisos del cierre antes de leer los papeles; datos opcionales del cierre sin leer no piden confirmación; validaciones del cierre solo las de su plantilla y sin cruces de RF-64; `CONTRATO-UI.md` documenta también lo de RF-67): están en el commit 0bbd41b de este informe.
-- `capabase_core/src/engine/cierre.ts` (opcional en la spec) sigue sin crearse: la lógica del cierre usa métodos privados del motor.
+- Ninguno nuevo. El literal «Primero aprueba los datos y genera el documento.» se escribe en la pantalla: el núcleo lo tiene dentro de un `HttpError` y no lo exporta por el SDK; exportarlo sería un cambio fuera del pendiente (ver nota).
+- Siguen vigentes los de las vueltas 1 y 2.
 
-## Tests que creo mal
-- Ninguno en esta vuelta.
+## Notas fuera de alcance (FA-128, no aplicadas)
+- Sin prueba permanente del núcleo para `manual`, la guarda `origin: "user"` del cierre y el `detail` saneado: un test nuevo en `capabase_core/test/` no está en §4 (CE1 lo rechazaría) y los de §4 están en el candado. Si el aprobador la quiere, va al probador-rojo (p. ej. un caso en `cierre.test.ts`). Lo comprobé con una prueba temporal ya borrada.
+- `failJob` sigue guardando `e.message` en la bitácora (ya existía en dev): mismo arreglo que `failClosing` en una tarea aparte.
+- `capabase_core/docs/CONTRATO-UI.md` no describe `FieldDef.manual`; si el contrato debe listar las marcas de `FieldDef`, se suma en otra vuelta o tarea.
+- El literal del 409 podría exportarse desde `capabase_core/src/client.ts` para que la pantalla lo importe (skill `reglas-proyecto` §Estructura).
+
+## Tests que creo mal (no los toqué: decide el aprobador)
+- Ninguno.
 
 ## Choques skill / spec (se reportan)
-- La skill `reglas-proyecto` pide `mensajeDeError` de `capa_estructura_sass/src/comun/use-accion.ts`; las pantallas usan `errorMessage` de `lib/format.ts`, como fija la spec (RF-67 §6 y RF-71 §6): `@capabase/estructura` no exporta `comun/*`.
+- Igual que en la vuelta 2: las pantallas usan `errorMessage` de `lib/format.ts` (como fija la spec) y no `mensajeDeError` de `capa_estructura_sass`, que `@capabase/estructura` no exporta.

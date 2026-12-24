@@ -234,7 +234,7 @@ function Historial() {
                   </SelectTrigger>
                   <SelectContent position="popper">
                     {opcionesDeEtapa.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
+                      <SelectItem key={o.value} value={o.value} className="min-h-11 sm:min-h-0">
                         {o.label}
                       </SelectItem>
                     ))}

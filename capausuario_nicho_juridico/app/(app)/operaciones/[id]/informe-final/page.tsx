@@ -1,19 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { api, type Job } from "@capabase/core/client";
-import { AlertCircle, ArrowDownToLine, CheckCircle2, ExternalLink, FileCheck2, FileText, History, Loader2, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, ExternalLink, FileCheck2, FileText, History, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { InformeDownloads } from "@/components/app/informe-downloads";
 import { OperationHeader } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { FieldRow } from "@/components/review/field-row";
+import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { toEditable, toSubmit, type PackField } from "@/lib/field-values";
 import { errorMessage, formatDateTime } from "@/lib/format";
@@ -63,15 +66,35 @@ export default function InformeFinalPage() {
   );
 }
 
+/** Guarda un cambio de datos por la cola; un error sale como aviso */
+type Encolar = (fn: () => Promise<Job>) => Promise<Job>;
+
 function Cierre({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
   const leido = !!job.closing && LEIDO.includes(job.closing.status);
+  // los guardados de «Datos del informe» van en fila (las respuestas llegan en orden) y, mientras haya alguno en vuelo,
+  // «Generar informe final» espera (Regla D, como la revisión)
+  const [saving, setSaving] = useState(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const encolar = useCallback<Encolar>(
+    (fn) => {
+      setSaving((n) => n + 1);
+      const p = queue.current.then(async () => {
+        const j = await fn();
+        onJob(j);
+        return j;
+      });
+      queue.current = p.catch(() => undefined).finally(() => setSaving((n) => n - 1));
+      return p;
+    },
+    [onJob],
+  );
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1.2fr_0.8fr]">
       <div className="flex min-w-0 flex-col gap-6">
         <Papeles job={job} onJob={onJob} />
-        {leido ? <DatosDelInforme job={job} onJob={onJob} /> : null}
+        {leido ? <DatosDelInforme job={job} encolar={encolar} saving={saving} /> : null}
         {leido ? <Cotejo job={job} /> : null}
-        {leido ? <Generar job={job} onJob={onJob} /> : null}
+        {leido ? <Generar job={job} onJob={onJob} saving={saving} /> : null}
       </div>
       <aside className="flex min-w-0 flex-col gap-6">
         <Caratula job={job} onJob={onJob} />
@@ -120,11 +143,11 @@ function Caratula({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
           >
             <div className="flex flex-col gap-1">
               <Label htmlFor="caratula-numero">Número de carátula</Label>
-              <Input id="caratula-numero" value={caratula} onChange={(e) => setCaratula(e.target.value)} disabled={saving} />
+              <Input id="caratula-numero" className="h-11 sm:h-8" value={caratula} onChange={(e) => setCaratula(e.target.value)} disabled={saving} />
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="caratula-enlace">Enlace de seguimiento</Label>
-              <Input id="caratula-enlace" type="url" inputMode="url" value={enlace} onChange={(e) => setEnlace(e.target.value)} disabled={saving} aria-invalid={!!errorEnlace || undefined} />
+              <Input id="caratula-enlace" className="h-11 sm:h-8" type="url" inputMode="url" value={enlace} onChange={(e) => setEnlace(e.target.value)} disabled={saving} aria-invalid={!!errorEnlace || undefined} />
               {errorEnlace ? <p className="text-xs text-danger">{errorEnlace}</p> : null}
             </div>
             {err ? (
@@ -147,7 +170,7 @@ function Caratula({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
           </dl>
         )}
         {enlaceSeguro(guardado.enlace) ? (
-          <a href={guardado.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-link hover:underline">
+          <a href={guardado.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-link hover:underline sm:min-h-0">
             <ExternalLink className="size-4" aria-hidden /> Abrir seguimiento
           </a>
         ) : null}
@@ -221,6 +244,7 @@ function Papeles({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
             <Label htmlFor="papeles-conservador">Elegir papeles del Conservador</Label>
             <Input
               id="papeles-conservador"
+              className="h-11 sm:h-8"
               type="file"
               multiple
               disabled={uploading || extrayendo || generando}
@@ -276,9 +300,11 @@ function Papeles({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
 }
 
 /** Datos propios del informe leídos de los papeles: se revisan y confirman como en la revisión */
-function DatosDelInforme({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
+function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar; saving: number }) {
   const { pack, canEdit } = useSession();
   const [editing, setEditing] = useState<Record<string, string>>({});
+  // la fuente de un dato leído se abre al lado, como en la revisión
+  const [fuente, setFuente] = useState<{ key: string; fileId?: string } | null>(null);
   const claves = camposDelCierre(pack, job.templateId).filter((k) => k !== CARATULA && k !== ENLACE);
   const campos = claves.map((k) => pack.fields.find((f) => f.key === k)).filter((f): f is PackField => !!f);
   const issues = job.closing?.issues ?? [];
@@ -293,27 +319,26 @@ function DatosDelInforme({ job, onJob }: { job: Job; onJob: (j: Job) => void }) 
       return n;
     });
 
-  async function save(changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) {
-    try {
-      onJob(await api.reviewFields(job.id, changes));
-    } catch (e) {
-      toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo."));
-    } finally {
-      after?.();
-    }
+  function save(changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) {
+    void encolar(() => api.reviewFields(job.id, changes))
+      .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
+      .finally(() => after?.());
   }
+
+  const fuenteState = fuente ? job.fields[fuente.key] : undefined;
+  const fuenteLabel = fuente ? campos.find((f) => f.key === fuente.key)?.label : undefined;
 
   function commit(f: PackField) {
     const draft = editing[f.key];
     if (draft === undefined) return;
     if (draft === toEditable(f, job.fields[f.key]?.value)) return clearDraft(f.key);
-    void save({ [f.key]: { value: toSubmit(f, draft) } }, () => clearDraft(f.key));
+    save({ [f.key]: { value: toSubmit(f, draft) } }, () => clearDraft(f.key));
   }
 
   function pick(f: PackField, value: string) {
     if (value === (job.fields[f.key]?.value ?? "")) return;
     setEditing((e) => ({ ...e, [f.key]: value }));
-    void save({ [f.key]: { value } }, () => clearDraft(f.key));
+    save({ [f.key]: { value } }, () => clearDraft(f.key));
   }
 
   return (
@@ -321,6 +346,12 @@ function DatosDelInforme({ job, onJob }: { job: Job; onJob: (j: Job) => void }) 
       <CardHeader className="p-5 pb-2">
         <CardTitle className="text-base font-bold text-primary">Datos del informe</CardTitle>
         <p className="text-sm text-muted-foreground">Revisa lo que se leyó de los papeles del Conservador y completa lo que falte.</p>
+        {canEdit ? (
+          <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            {saving > 0 ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+            {saving > 0 ? "Guardando…" : "Cambios guardados"}
+          </p>
+        ) : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-3 p-5 pt-2">
         {errores.length ? (
@@ -347,12 +378,35 @@ function DatosDelInforme({ job, onJob }: { job: Job; onJob: (j: Job) => void }) 
             onDraft={(v) => setEditing((e) => ({ ...e, [f.key]: v }))}
             onCommit={() => commit(f)}
             onPick={(v) => pick(f, v)}
-            onConfirm={(c) => void save({ [f.key]: { confirmed: c } })}
+            onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
             onFocus={() => undefined}
-            onShowSource={() => undefined}
+            onShowSource={() => setFuente({ key: f.key, fileId: job.fields[f.key]?.sourceFileId })}
           />
         ))}
       </CardContent>
+      <Sheet open={!!fuente} onOpenChange={(open) => {
+          if (!open) setFuente(null);
+        }}>
+        <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
+          <SheetHeader className="border-b">
+            <SheetTitle>Documentos de la operación</SheetTitle>
+            <SheetDescription>Compara cada dato con su documento fuente.</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 min-w-0 flex-1 overflow-hidden p-3">
+            {fuente ? (
+              <SourceViewer
+                job={job}
+                fileId={fuente.fileId}
+                onFileChange={(fileId) => setFuente((cur) => (cur ? { ...cur, fileId } : cur))}
+                quote={fuenteState?.sourceFileId === fuente.fileId ? fuenteState?.quote : undefined}
+                page={fuenteState?.sourceFileId === fuente.fileId ? fuenteState?.page : undefined}
+                fieldLabel={fuenteLabel}
+                className="h-full"
+              />
+            ) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
     </Card>
   );
 }
@@ -380,7 +434,7 @@ function Cotejo({ job }: { job: Job }) {
             );
           })}
         </ul>
-        <Button asChild variant="ghost" size="sm" className="w-fit text-link hover:text-link">
+        <Button asChild variant="ghost" size="sm" className="h-11 w-fit text-link hover:text-link sm:h-8">
           <Link href={`/operaciones/${job.id}/visto-bueno`}>Ver el cotejo</Link>
         </Button>
       </CardContent>
@@ -389,7 +443,7 @@ function Cotejo({ job }: { job: Job }) {
 }
 
 /** Generar el definitivo: solo con todo confirmado y sin errores; nada se envía fuera de la app */
-function Generar({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
+function Generar({ job, onJob, saving }: { job: Job; onJob: (j: Job) => void; saving: number }) {
   const { pack, canEdit } = useSession();
   const [approving, setApproving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -413,6 +467,15 @@ function Generar({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
   return (
     <Card className="py-0">
       <CardContent className="flex flex-col gap-3 p-5">
+        {job.status !== "generada" ? (
+          // el documento principal volvió a revisión: el núcleo responde este mismo 409 al generar
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <span>Primero aprueba los datos y genera el documento.</span>
+            <Link href={`/operaciones/${job.id}/revision`} className="inline-flex min-h-11 items-center font-medium text-link hover:underline sm:min-h-0">
+              Ir a la revisión
+            </Link>
+          </p>
+        ) : null}
         {pendientes.length ? <p className="text-sm text-muted-foreground">Falta confirmar: {pendientes.join(", ")}</p> : null}
         {job.closing?.status === "error_generacion" && job.closing.error ? (
           <Alert variant="destructive">
@@ -426,7 +489,7 @@ function Generar({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
             <AlertDescription>{err}</AlertDescription>
           </Alert>
         ) : null}
-        <Button variant="brand" className="h-11 w-full sm:w-fit" onClick={() => void generar()} disabled={!habilitado || approving || generando}>
+        <Button variant="brand" className="h-11 w-full sm:w-fit" onClick={() => void generar()} disabled={!habilitado || approving || generando || saving > 0}>
           {approving || generando ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <FileCheck2 data-icon="inline-start" aria-hidden />}
           {approving || generando ? "Generando…" : "Generar informe final"}
         </Button>
@@ -450,17 +513,8 @@ function Definitivo({ job }: { job: Job }) {
               Versión {estado.definitivo.version} · {formatDateTime(estado.definitivo.createdAt)}
             </p>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2 p-5 pt-2">
-            <Button asChild size="sm" variant="outline" className="h-11 sm:h-8">
-              <a href={api.outputUrl(job.id, estado.definitivo.id, "docx")} download>
-                <ArrowDownToLine data-icon="inline-start" aria-hidden /> Word
-              </a>
-            </Button>
-            <Button asChild size="sm" variant="outline" className="h-11 sm:h-8">
-              <a href={api.outputUrl(job.id, estado.definitivo.id, "pdf")} download>
-                <ArrowDownToLine data-icon="inline-start" aria-hidden /> PDF
-              </a>
-            </Button>
+          <CardContent className="p-5 pt-2">
+            <InformeDownloads job={job} out={estado.definitivo} />
           </CardContent>
         </Card>
       ) : null}
@@ -478,10 +532,10 @@ function Definitivo({ job }: { job: Job }) {
                   <span className="text-sm font-semibold text-primary">{h.rotulo}</span>
                   <span className="text-xs text-muted-foreground">{formatDateTime(h.salida.createdAt)}</span>
                   <span className="flex flex-wrap gap-2">
-                    <a href={api.outputUrl(job.id, h.salida.id, "docx")} download className="text-sm font-medium text-link hover:underline">
+                    <a href={api.outputUrl(job.id, h.salida.id, "docx")} download aria-label={`Descargar Word: ${h.rotulo}`} className="inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline sm:min-h-0">
                       Word
                     </a>
-                    <a href={api.outputUrl(job.id, h.salida.id, "pdf")} download className="text-sm font-medium text-link hover:underline">
+                    <a href={api.outputUrl(job.id, h.salida.id, "pdf")} download aria-label={`Descargar PDF: ${h.rotulo}`} className="inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline sm:min-h-0">
                       PDF
                     </a>
                   </span>

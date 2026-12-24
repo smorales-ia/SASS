@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { currentStage } from "@capabase/core";
 import { api, type Job } from "@capabase/core/client";
-import { Loader2 } from "lucide-react";
+import { Loader2, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Stepper, type StepperStep } from "@/components/app/stepper";
@@ -163,7 +165,7 @@ function EtapaYResponsable({ job, onJob }: { job: Job; onJob: (j: Job) => void }
               </SelectTrigger>
               <SelectContent position="popper">
                 {etapas.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
+                  <SelectItem key={s.id} value={s.id} className="min-h-11 sm:min-h-0">
                     {s.label}
                   </SelectItem>
                 ))}
@@ -179,7 +181,26 @@ function EtapaYResponsable({ job, onJob }: { job: Job; onJob: (j: Job) => void }
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
-        {canEdit && miembros.length ? (
+        {/* «Sin dato» solo con el equipo cargado: no se deriva de una lista vacía mientras carga o si falló */}
+        {equipo.loading && !equipo.data ? (
+          <>
+            <p className="text-xs text-muted-foreground">Responsable</p>
+            <div role="status">
+              <Skeleton className="h-11 w-full sm:h-8" aria-hidden />
+              <span className="sr-only">Cargando…</span>
+            </div>
+          </>
+        ) : equipo.error && !equipo.data ? (
+          <>
+            <p className="text-xs text-muted-foreground">Responsable</p>
+            <p role="alert" className="text-xs break-words text-danger">
+              {errorMessage(equipo.error)}
+            </p>
+            <Button type="button" size="sm" variant="outline" className="h-11 w-fit sm:h-8" onClick={() => void equipo.reload()}>
+              <RotateCcw data-icon="inline-start" aria-hidden /> Reintentar
+            </Button>
+          </>
+        ) : canEdit && miembros.length ? (
           <>
             <Label htmlFor="op-responsable" className="text-xs">
               Responsable
@@ -190,7 +211,7 @@ function EtapaYResponsable({ job, onJob }: { job: Job; onJob: (j: Job) => void }
               </SelectTrigger>
               <SelectContent position="popper">
                 {miembros.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
+                  <SelectItem key={m.id} value={m.id} className="min-h-11 sm:min-h-0">
                     {m.name}
                   </SelectItem>
                 ))}

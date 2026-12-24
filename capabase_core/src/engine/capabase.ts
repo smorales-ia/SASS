@@ -162,6 +162,19 @@ export const ORG_AUDIT_RETENTION_DAYS = 365;
 const DELETE_WAIT_MS = 20_000;
 /** Cada cuánto el proceso revisa las tareas programadas (RF-28, tarea 63): una hora */
 const TASK_REVIEW_MS = 3_600_000;
+/** Un proceso que un reinicio cortó (documento principal o cierre) */
+const PROCESO_INTERRUMPIDO = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
+/** Ningún archivo se pudo leer (lectura principal o del cierre) */
+const NINGUN_ARCHIVO_LEIDO = "No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.";
+/** Mensaje de una falla para la pantalla: el de un `UserFacingError` o uno fijo; nunca el error crudo */
+function mensajeDeFalla(status: JobStatus, e: unknown): string {
+  if (e instanceof UserFacingError) return e.message;
+  return status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
+}
+/** El 409 `revision_incompleta` de aprobar (documento principal o cierre) */
+function revisionIncompleta(pend: { unconfirmed: string[]; errors: string[] }): HttpError {
+  return new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+}
 const SETTING_LABELS: Record<string, string> = {
   language: "idioma",
   defaultFormat: "formato por defecto",
@@ -379,7 +392,7 @@ export class Capabase {
     for (const o of await this.orgs.find()) for (const j of await this.jobs(o.id).find((j) => j.status === "extrayendo" || j.status === "generando")) {
       await this.jobs(o.id).update(j.id, (x) => {
         x.status = x.status === "extrayendo" ? "error_extraccion" : "error_generacion";
-        x.error = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
+        x.error = PROCESO_INTERRUMPIDO;
         x.steps = x.steps.map((s) => (s.status === "en_curso" ? { ...s, status: "error" } : s));
       });
     }
@@ -388,7 +401,7 @@ export class Capabase {
       await this.jobs(o.id).update(j.id, (x) => {
         if (!x.closing) return;
         x.closing.status = x.closing.status === "extrayendo" ? "error_extraccion" : "error_generacion";
-        x.closing.error = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
+        x.closing.error = PROCESO_INTERRUMPIDO;
       });
     }
     const demo = this.cfg.demo;
@@ -1768,7 +1781,7 @@ export class Capabase {
         x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
       });
       const readable = files.filter((f) => f.readStatus === "leido" || f.readStatus === "no_se_lee");
-      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError("No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.");
+      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError(NINGUN_ARCHIVO_LEIDO);
       await this.step(ref, "leer", "hecho", 25);
 
       await this.step(ref, "analizar", "en_curso", 30);
@@ -1828,7 +1841,8 @@ export class Capabase {
     let aiValues: Record<string, { value: string | null; source?: string | null; quote?: string | null; confidence?: number; note?: string | null }> | null = null;
     let aiNote: string | undefined;
     // Con `readIfMissing` (RF-61) el campo también se lee: si el mantenedor no lo trae, vale lo leído
-    const toExtract = fields.filter((f) => !f.fromCatalog || f.fromCatalog.readIfMissing);
+    // Un campo `manual` lo escribe la persona: no se envía a leer
+    const toExtract = fields.filter((f) => !f.manual && (!f.fromCatalog || f.fromCatalog.readIfMissing));
     if (this.gateway.configured && toExtract.length && (docs.length || vision.length)) {
       try {
         const raw = await this.gateway.chat(
@@ -1845,6 +1859,11 @@ export class Capabase {
     const snapshots = job.selectionSnapshots ?? {};
     const prev = job.fields;
     for (const f of fields) {
+      // Un campo `manual` no recibe estado leído: conserva el que la persona dejó, si hay
+      if (f.manual) {
+        if (prev[f.key]) result[f.key] = { ...prev[f.key] };
+        continue;
+      }
       let state: FieldState = { value: null, origin: "heuristic", confidence: 0, requiresConfirmation: false, confirmed: false, history: [] };
       const delMantenedor = f.fromCatalog ? snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field] : undefined;
       if (f.fromCatalog && (delMantenedor || !f.fromCatalog.readIfMissing)) {
@@ -1874,6 +1893,7 @@ export class Capabase {
     const values = Object.fromEntries(Object.entries(result).map(([k, v]) => [k, v.value]));
     for (const f of fields) {
       const st = result[f.key];
+      if (!st) continue;
       const active = isFieldActive(f, values);
       // Un dato leído de nivel bajo pide confirmación aunque su confianza sea 0,7 o más (RF-65 · P2)
       const dudoso = st.origin !== "user" && st.origin !== "catalog" && (st.confidence < 0.7 || st.level === "bajo");
@@ -2055,15 +2075,16 @@ export class Capabase {
         x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
       });
       const readable = files.filter((f) => f.readStatus === "leido" || f.readStatus === "no_se_lee");
-      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError("No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.");
+      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError(NINGUN_ARCHIVO_LEIDO);
       const extracted: { fields: Record<string, FieldState> } = own.length ? await this.extractFields(job, own, docs, vision) : { fields: {} };
       // un dato opcional del cierre que los archivos no traen lo completa la persona si quiere: no pide confirmación
       for (const f of own) {
         const st = extracted.fields[f.key];
         if (st && st.origin !== "user" && st.value === null && !f.required && !f.humanReview) st.requiresConfirmation = false;
       }
+      // lo que una persona guardó mientras se leía (`reviewFields`) prevalece sobre lo leído
       job = await this.jobs(ref.orgId).update(ref.id, (x) => {
-        for (const f of own) if (extracted.fields[f.key]) x.fields[f.key] = extracted.fields[f.key];
+        for (const f of own) if (extracted.fields[f.key] && x.fields[f.key]?.origin !== "user") x.fields[f.key] = extracted.fields[f.key];
       });
       const cfg = def.compare ? (this.pack.compare ?? []).find((c) => c.id === def.compare) : undefined;
       const results: CompareResult[] = [];
@@ -2104,7 +2125,7 @@ export class Capabase {
     if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") return j;
     const pend = await this.pendingClosing(j);
     if (pend.unconfirmed.length || pend.errors.length) {
-      throw new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+      throw revisionIncompleta(pend);
     }
     const job = await this.patchJob(j, (x) => {
       x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
@@ -2158,13 +2179,14 @@ export class Capabase {
   }
 
   private async failClosing(ref: JobRef, status: "error_extraccion" | "error_generacion", e: unknown) {
-    const message = e instanceof UserFacingError ? e.message : status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
+    const message = mensajeDeFalla(status, e);
     if (!(e instanceof UserFacingError)) console.error(`[capabase] cierre ${status} en ${ref.id}:`, e);
+    // la bitácora la pinta la pantalla: lleva el mensaje saneado; el error crudo queda solo en el log
     await this.patchJob(ref, (x) => {
       if (!x.closing) return;
       x.closing.status = status;
       x.closing.error = message;
-    }, { by: STAGE_BY_SYSTEM, action: `cierre ${status}`, detail: e instanceof Error ? e.message.slice(0, 300) : String(e) }).catch(() => undefined);
+    }, { by: STAGE_BY_SYSTEM, action: `cierre ${status}`, detail: message }).catch(() => undefined);
   }
 
   pendingApproval(job: Job): { unconfirmed: string[]; errors: string[] } {
@@ -2186,7 +2208,7 @@ export class Capabase {
     if (t.review === "required" && !["pendiente_revision", "error_generacion", "generada", "aprobada"].includes(j.status)) throw new HttpError(409, "Primero hay que leer y revisar los datos");
     const pend = this.pendingApproval(j);
     if (pend.unconfirmed.length || pend.errors.length) {
-      throw new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+      throw revisionIncompleta(pend);
     }
     this.cancelled.delete(j.id);
     const job = await this.patchJob(j, (x) => {
@@ -2368,7 +2390,7 @@ export class Capabase {
 
   private async failJob(ref: JobRef, status: JobStatus, e: unknown) {
     if (e instanceof CancelError) return;
-    const message = e instanceof UserFacingError ? e.message : status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
+    const message = mensajeDeFalla(status, e);
     if (!(e instanceof UserFacingError)) console.error(`[capabase] ${status} en ${ref.id}:`, e);
     await this.patchJob(ref, (x) => {
       x.status = status;

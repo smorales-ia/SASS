@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentPreview } from "@/components/app/document-preview";
+import { InformeDownloads } from "@/components/app/informe-downloads";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { ProcessTimeline } from "@/components/app/process-timeline";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
@@ -45,6 +46,7 @@ export default function OperacionPage() {
         job={job}
         current="escritura"
         eyebrow="Resultado"
+        onJobChange={setData}
         actions={
           outputs.length && job.status !== "generando" ? (
             <>
@@ -132,23 +134,6 @@ function DownloadMenu({ job, out, label, className }: { job: Job; out: Generated
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function InformeDownloads({ job, out }: { job: Job; out: GeneratedOutput }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button asChild size="sm" variant="outline">
-        <a href={api.outputUrl(job.id, out.id, "docx")} download>
-          <ArrowDownToLine data-icon="inline-start" aria-hidden /> Word
-        </a>
-      </Button>
-      <Button asChild size="sm" variant="outline">
-        <a href={api.outputUrl(job.id, out.id, "pdf")} download>
-          <ArrowDownToLine data-icon="inline-start" aria-hidden /> PDF
-        </a>
-      </Button>
-    </div>
   );
 }
 
@@ -334,9 +319,9 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
               <p className="text-sm text-muted-foreground">Reemplazó al borrador en la carpeta. El borrador sigue en el historial.</p>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 p-5 pt-2">
-              <span className="inline-flex w-fit items-center rounded-md bg-brand/10 px-2.5 py-1 text-xs font-semibold text-primary">Definitivo</span>
+              <span className="inline-flex w-fit items-center rounded-md bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">Definitivo</span>
               <InformeDownloads job={job} out={informe.definitivo} />
-              <Button asChild size="sm" variant="ghost" className="w-fit text-link hover:text-link">
+              <Button asChild size="sm" variant="ghost" className="h-11 w-fit text-link hover:text-link sm:h-8">
                 <Link href={`/operaciones/${job.id}/informe-final`}>Ir al informe final</Link>
               </Button>
             </CardContent>
@@ -353,7 +338,7 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
               <span className="inline-flex w-fit items-center rounded-md bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">Borrador · pendiente del Conservador</span>
               <InformeDownloads job={job} out={informe.borrador} />
               <p className="text-xs leading-5 text-muted-foreground">Cuando vuelvan los papeles del Conservador, súbelos en Informe final: los datos de la escritura ya están aprobados.</p>
-              <Button asChild size="sm" variant="ghost" className="w-fit text-link hover:text-link">
+              <Button asChild size="sm" variant="ghost" className="h-11 w-fit text-link hover:text-link sm:h-8">
                 <Link href={`/operaciones/${job.id}/informe-final`}>Ir al informe final</Link>
               </Button>
             </CardContent>

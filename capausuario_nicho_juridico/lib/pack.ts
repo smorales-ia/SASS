@@ -202,9 +202,9 @@ const informeFields: FieldDef[] = [
   { key: "informe.lugar", label: "Lugar de emisión del informe", type: "text", group: "Informe final", hint: "Ciudad donde firma el abogado" },
   { key: "abogado.nombre", label: "Abogado que firma el informe", type: "text", group: "Informe final", required: true },
   // #66 RF-71: la carátula del Conservador y su enlace los anota la persona (sin alias: no se leen de los papeles) y no
-  // bloquean la aprobación; no salen en el documento del informe
-  { key: "conservador.caratula", label: "Número de carátula del Conservador", type: "text", group: "Carátula del Conservador" },
-  { key: "conservador.enlaceSeguimiento", label: "Enlace de seguimiento de la carátula", type: "text", group: "Carátula del Conservador" },
+  // bloquean la aprobación (`manual`: la lectura no los toca); no salen en el documento del informe
+  { key: "conservador.caratula", label: "Número de carátula del Conservador", type: "text", group: "Carátula del Conservador", manual: true },
+  { key: "conservador.enlaceSeguimiento", label: "Enlace de seguimiento de la carátula", type: "text", group: "Carátula del Conservador", manual: true },
 ];
 
 const INFORME_CIERRE_FIELDS = [
