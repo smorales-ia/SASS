@@ -432,7 +432,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
       expect(catalogoAvisos[e as keyof typeof catalogoAvisos].cuerpo).toBe(TEXTOS_AVISOS[e as keyof typeof TEXTOS_AVISOS].cuerpo);
     }
     const apagables = clavesCat.filter((e) => catalogoAvisos[e as keyof typeof catalogoAvisos].apagable).sort();
-    expect(apagables).toEqual(["bienvenida", "bienvenida_recordatorio", "cuota_100", "cuota_80", "prueba_por_terminar", "trabajo_listo"]);
+    expect(apagables).toEqual(["bienvenida", "bienvenida_recordatorio", "cuota_100", "cuota_80", "prueba_por_terminar", "trabajo_listo", "vencimiento_proximo"]);
     expect(clavesCat.filter((e) => !catalogoAvisos[e as keyof typeof catalogoAvisos].apagable).length).toBeGreaterThanOrEqual(16);
     expect(catalogoAvisos.operador_pago_manual.apagable).toBe(false);
 

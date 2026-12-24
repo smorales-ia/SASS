@@ -40,6 +40,19 @@ ajuste ya pasa hoy.
   dos `TS2307` de los módulos que crea la spec; `capausuario_nicho_juridico` solo `TS2307 '@sentry/nextjs'` en 4 archivos
   que no son de este bloque (la dependencia no está instalada en este contenedor).
 
+## Vuelta 2 · pendientes del aprobador (correcciones de tests)
+No hay casos nuevos en rojo: eran dos listas escritas a mano que quedaron sin poner al día; el código ya existe.
+
+| Cn | Archivo | Caso | Cambio | Fallaba con |
+|---|---|---|---|---|
+| RF-72 · C8 | `N/tareas.test.ts` | C3 · la primera corrida corre todo y deja el candado | suma `vencimientos:2026-11-20` | lista de 9 ids contra 8 esperados (`04-gate.json`) |
+| RF-72 · C12 | `N/integracion-cuentas.test.ts` | C7 · catálogo, textos y preferencias dicen lo mismo | suma `vencimiento_proximo` a las apagables | 6 eventos contra 5 esperados (`04-gate.json`) |
+
+En `capabase_core/`:
+- `pnpm exec vitest run test/tareas.test.ts test/integracion-cuentas.test.ts` → 38 pasados, 0 fallidos.
+- `pnpm exec vitest run` → 99 archivos, 1209 pasados, 0 fallidos.
+- `pnpm typecheck` → sin errores.
+
 ## Criterios sin test
 - C5 (grep), C11 (grep), C21: además del caso, el comando de la spec.
 - C23 (montaje en `inicio/page.tsx` y `operaciones/[id]/page.tsx`): el nicho no monta páginas con vitest; Grep de la spec.
