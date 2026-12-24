@@ -116,6 +116,10 @@ export const RUTAS: Ruta[] = [
   emp("GET", "jobs/:id"),
   emp("PATCH", "jobs/:id"),
   emp("DELETE", "jobs/:id"),
+  // plazos de un trabajo y próximos vencimientos (#66 RF-72): leer, todo rol; guardar, editor con la cuenta activa
+  emp("GET", "jobs/:id/plazos"),
+  emp("PUT", "jobs/:id/plazos"),
+  emp("GET", "plazos/proximos"),
   emp("POST", "jobs/:id/files"),
   emp("GET", "jobs/:id/files/:archivo"),
   emp("GET", "jobs/:id/files/:archivo/text"),

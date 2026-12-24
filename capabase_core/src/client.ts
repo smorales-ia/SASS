@@ -41,6 +41,7 @@ import type {
   PackInfo,
   PerfilFacturacion,
   Plan,
+  PlazoOperacion,
   PreferenciaAviso,
   PreparedReply,
   PublicUser,
@@ -51,6 +52,7 @@ import type {
   Session,
   Stats,
   TerminosPendientes,
+  VencimientoProximo,
 } from "./client-types";
 import type { EstadoBienvenida, IdPaso } from "./bienvenida/estado";
 import { CODIGO_SESION_INACTIVA } from "./types";
@@ -69,6 +71,8 @@ export { listFrom } from "./engine/values";
 export { isImageName, pageSpans } from "./engine/values";
 /** Qué datos se cotejan según la elección del mantenedor (#66 RF-68), la misma fuente que usa el servidor */
 export { compareFieldList, compareFieldsFor } from "./types";
+/** Días de aviso de vencimientos (#66 RF-72): los de omisión, los de una empresa y su validación, la misma fuente que usa el servidor */
+export { DIAS_AVISO_VENCIMIENTO_OMISION, diasAvisoVencimiento, normalizarDiasAviso } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -267,6 +271,15 @@ export const api = {
   regenerate: (id: string, params?: JobParams) => request<Job>(`/jobs/${id}/regenerate`, { method: "POST", body: jsonBody({ params }) }),
   cancel: (id: string) => request<Job>(`/jobs/${id}/cancel`, { method: "POST" }),
   feedback: (id: string, rating: "up" | "down", comment?: string) => request<Job>(`/jobs/${id}/feedback`, { method: "POST", body: jsonBody({ rating, comment }) }),
+
+  // plazos y vencimientos (#66 RF-72): sin `plazos` en el pack, la lista llega vacía y guardar responde 404
+  /** Los tipos del pack con su fecha (o `null`) y las fechas agregadas */
+  jobPlazos: (id: string) => request<{ plazos: PlazoOperacion[] }>(`/jobs/${id}/plazos`),
+  /** Reemplaza la lista entera: un tipo `{ tipo, fecha }`, una agregada `{ id?, nombre, fecha }` (sin `id`, nueva) */
+  saveJobPlazos: (id: string, plazos: Array<{ tipo?: string; id?: string; nombre?: string; fecha: string | null }>) =>
+    request<{ plazos: PlazoOperacion[] }>(`/jobs/${id}/plazos`, { method: "PUT", body: jsonBody({ plazos }) }),
+  /** Lo que vence en los próximos 14 días en los trabajos no archivados de la empresa, por fecha */
+  proximosVencimientos: () => request<{ items: VencimientoProximo[] }>("/plazos/proximos"),
 
   outputUrl: (id: string, outputId: string, format: OutputFormat, download = true) => `${BASE}/jobs/${id}/outputs/${outputId}?format=${format}${download ? "&download=1" : ""}`,
   outputBlocks: (id: string, outputId: string) => request<DocBlock[]>(`/jobs/${id}/outputs/${outputId}?format=blocks`),

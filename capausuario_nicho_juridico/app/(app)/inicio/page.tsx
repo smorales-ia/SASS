@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { api } from "@capabase/core/client";
-import { ListaBienvenida } from "@capabase/estructura/marco";
+import { ListaBienvenida, ProximosVencimientos } from "@capabase/estructura/marco";
 import { AlertTriangle, ArrowRight, ClipboardCheck, Clock3, FileCheck2, FileText, Landmark, MailCheck, Plus, Scale, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -79,6 +79,9 @@ export default function InicioPage() {
           ))
         )}
       </section>
+
+      {/* #66 RF-72: lo que vence en los próximos 14 días, cada fecha con el enlace a su operación */}
+      <ProximosVencimientos hrefOperacion={(jobId) => `/operaciones/${jobId}`} />
 
       <section aria-label="Operaciones recientes">
         <div className="mb-4 flex items-center justify-between gap-3">

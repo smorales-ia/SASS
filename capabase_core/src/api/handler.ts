@@ -614,6 +614,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET jobs/:id": async ({ s, p }) => json(await app.getJob(s, p.id)),
     "PATCH jobs/:id": async ({ req, s, p }) => json(await app.updateJob(s, p.id, await body(req))),
     "DELETE jobs/:id": async ({ s, p }) => (await app.deleteJob(s, p.id), json({ ok: true })),
+    // #66 RF-72: plazos de un trabajo (leer, todo rol; guardar, editor con la cuenta activa antes de buscar) y próximos 14 días
+    "GET jobs/:id/plazos": async ({ s, p }) => json(await app.jobPlazos(s, p.id)),
+    "PUT jobs/:id/plazos": async ({ req, s, p }) => json(await app.saveJobPlazos(s, p.id, (await body<{ plazos?: unknown }>(req)).plazos)),
+    "GET plazos/proximos": async ({ s }) => json(await app.proximosVencimientos(s)),
     "POST jobs/:id/files": async ({ req, s, p }) => {
       // un archivo por petición: el tope es el de un archivo más el sobre, aunque vengan varios (#63 RF-22 · P1)
       const form = await formularioConTope(req, app.maxFileBytes);

@@ -41,6 +41,7 @@ import type {
   PasoSegundoFactor,
   PerfilFacturacion,
   Plan,
+  PlazoOperacion,
   PublicUser,
   RenderContext,
   Role,
@@ -49,8 +50,9 @@ import type {
   Stats,
   StoredFile,
   User,
+  VencimientoProximo,
 } from "../types";
-import { ACEPTAR_TERMINOS, DOCUMENTO_SIN_GENERAR } from "../types";
+import { ACEPTAR_TERMINOS, DOCUMENTO_SIN_GENERAR, diasAvisoVencimiento, normalizarDiasAviso } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
@@ -99,6 +101,9 @@ import { NOMBRE_POR_OMISION } from "../bienvenida/estado";
 import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/secuencia";
 import { limpiar } from "../tareas/limpieza";
 import { carpetaArchivos, carpetaBase, estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
+import { tareaVencimientos } from "../tareas/vencimientos";
+import { PLAZOS_NO_VALIDOS, aplicarPlazos, cambiosPlazos, proximosPlazos, vistaPlazos } from "../plazos/plazos";
+import { santiagoDay } from "../util/chile";
 import type { ReportarError } from "../util/errores";
 import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { detectFileType } from "../util/file-type";
@@ -186,6 +191,7 @@ const SETTING_LABELS: Record<string, string> = {
   retentionDays: "días de retención",
   inactividadMinutos: "cierre por inactividad",
   exigirSegundoFactor: "segundo factor obligatorio",
+  diasAvisoVencimiento: "días de aviso de vencimientos",
 };
 
 /** Resultado de la vuelta de Google en el motor (RF-50): a dónde lleva la pantalla y, si entró, el token de su sesión */
@@ -336,6 +342,8 @@ export class Capabase {
         },
         // todas las colecciones a `respaldos/` del almacenamiento y el aviso de 48 horas a los operadores (RF-49)
         respaldo: (ahora) => tareaRespaldo({ store: this.store, storage: this.storage, avisos: this.avisos }, ahora),
+        // el aviso de cada fecha con vencimiento a su responsable (#66 RF-72); sin `pack.plazos` no hace nada
+        vencimientos: (ahora) => tareaVencimientos({ store: this.store, avisos: this.avisos, plazos: this.pack.plazos }, ahora),
       },
       reportarError: cfg.reportarError,
     });
@@ -484,6 +492,7 @@ export class Capabase {
       })),
       compare: p.compare ?? [],
       stages: p.stages ?? [],
+      ...(p.plazos ? { plazos: p.plazos } : {}),
       ai: { provider: this.gateway.provider, configured: this.gateway.configured },
     };
   }
@@ -945,6 +954,12 @@ export class Capabase {
     }
     // RF-51: la exigencia del segundo factor es un sí o un no
     if (patch && Object.prototype.hasOwnProperty.call(patch, "exigirSegundoFactor")) patch.exigirSegundoFactor = patch.exigirSegundoFactor === true;
+    // #66 RF-72: de 1 a 4 días distintos entre 1 y 90, guardados de mayor a menor; otro valor no cambia nada
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "diasAvisoVencimiento")) {
+      const dias = normalizarDiasAviso(patch.diasAvisoVencimiento);
+      if (!dias) throw new HttpError(400, "Días de aviso no válidos");
+      patch.diasAvisoVencimiento = dias;
+    }
     const before = await this.orgs.get(s.org.id);
     const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();
@@ -954,10 +969,11 @@ export class Capabase {
     const changes: string[] = [];
     if (before && before.name !== org.name) changes.push(`nombre: ${before.name} → ${org.name}`);
     for (const k of Object.keys(org.settings) as Array<keyof OrgSettings>) {
-      // una empresa sin el plazo guardado vale 480 (RF-52)
-      const a = k === "inactividadMinutos" ? plazoInactividad(before?.settings) : before?.settings[k];
+      // una empresa sin el plazo guardado vale 480 (RF-52); sin los días de aviso, 7 y 1 (#66 RF-72)
+      const a = k === "inactividadMinutos" ? plazoInactividad(before?.settings) : k === "diasAvisoVencimiento" ? diasAvisoVencimiento(before?.settings) : before?.settings[k];
       const b = org.settings[k];
-      if (a !== b) changes.push(`${SETTING_LABELS[k] ?? k}: ${a ?? "—"} → ${b}`);
+      const texto = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v);
+      if (texto(a) !== texto(b)) changes.push(`${SETTING_LABELS[k] ?? k}: ${texto(a) ?? "—"} → ${texto(b)}`);
     }
     if (changes.length) await this.logOrg(s.org.id, s.user.email, "ajustes cambiados", changes.join("; "));
     return sinPerfil(org);
@@ -1412,6 +1428,50 @@ export class Capabase {
     }, edits || !marks ? { by: s.user.email, action: "editado" } : undefined);
     if (destino) await this.storage.ensureDir(destino);
     return updated;
+  }
+
+  // ───────────────────────── plazos y vencimientos (#66 RF-72) ─────────────────────────
+  /** `GET jobs/:id/plazos` (todo rol): los tipos del pack con su fecha o vacía y las agregadas; sin `pack.plazos`, `[]` */
+  async jobPlazos(s: Session, id: string): Promise<{ plazos: PlazoOperacion[] }> {
+    const j = await this.getJob(s, id);
+    const tipos = this.pack.plazos?.tipos;
+    return { plazos: tipos ? vistaPlazos(tipos, j.plazos) : [] };
+  }
+
+  /**
+   * `PUT jobs/:id/plazos`: cuenta activa y rol editor antes de buscar el trabajo (RO-118); reemplaza la lista entera y
+   * deja «plazos editados» en la historia con cada cambio. Sin cambios no escribe nada; un cuerpo no válido, 400 sin
+   * escribir. Sin `pack.plazos` la ruta no existe
+   */
+  async saveJobPlazos(s: Session, id: string, entrada: unknown): Promise<{ plazos: PlazoOperacion[] }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const tipos = this.pack.plazos?.tipos;
+    if (!tipos) throw new HttpError(404, "Ruta no encontrada");
+    const j = await this.getJob(s, id);
+    const antes = vistaPlazos(tipos, j.plazos);
+    const lista = aplicarPlazos(tipos, antes, entrada, () => newId("plz_"));
+    if (!lista) throw new HttpError(400, PLAZOS_NO_VALIDOS);
+    const cambios = cambiosPlazos(antes, lista);
+    if (!cambios.length) return { plazos: antes };
+    const updated = await this.patchJob(j, (x) => void (x.plazos = lista), { by: s.user.email, action: "plazos editados", detail: cambios.join("; ") });
+    return { plazos: vistaPlazos(tipos, updated.plazos) };
+  }
+
+  /** `GET plazos/proximos` (todo rol): las fechas de los trabajos no archivados de la empresa que vencen en 14 días, por fecha */
+  async proximosVencimientos(s: Session, ahora: Date = new Date()): Promise<{ items: VencimientoProximo[] }> {
+    const tipos = this.pack.plazos?.tipos;
+    const hoy = santiagoDay(ahora);
+    if (!tipos || !hoy) return { items: [] };
+    const items: VencimientoProximo[] = [];
+    for (const j of await this.jobs(s.org.id).find()) {
+      if (j.archivedAt) continue;
+      for (const { plazo, dias } of proximosPlazos(vistaPlazos(tipos, j.plazos), hoy)) {
+        items.push({ jobId: j.id, trabajo: j.name, plazoId: plazo.id, nombre: plazo.nombre, fecha: plazo.fecha, dias });
+      }
+    }
+    items.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.trabajo.localeCompare(b.trabajo) || a.nombre.localeCompare(b.nombre));
+    return { items };
   }
 
   async deleteJob(s: Session, id: string) {

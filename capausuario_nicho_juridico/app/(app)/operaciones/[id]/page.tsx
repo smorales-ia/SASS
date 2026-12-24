@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { displayValue } from "@capabase/core";
 import { api, type FieldDef, type GeneratedOutput, type Job } from "@capabase/core/client";
+import { PlazosOperacion } from "@capabase/estructura/marco";
 import { AlertCircle, ArrowDownToLine, ChevronDown, ChevronUp, ClipboardCheck, Clock3, FileCheck2, FileText, FolderOpen, History, PenLine, ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,6 +33,7 @@ const LEVEL_LABEL: Record<string, string> = { rapido: "Rápido", equilibrado: "E
 
 export default function OperacionPage() {
   const { id, job, error, loading, reload, setData } = useJob();
+  const { canEdit } = useSession();
   useTrail([{ label: "Operaciones", href: "/operaciones" }, { label: job?.name ?? "Operación" }]);
 
   if (error && !job) return <ErrorState title="No pudimos abrir esta operación" error={error} onRetry={() => void reload()} />;
@@ -66,6 +68,8 @@ export default function OperacionPage() {
       />
       {job.status === "generando" ? <GeneratingProgress job={job} /> : outputs.length ? <Result job={job} onJob={setData} /> : <NotGenerated job={job} />}
       <TiempoEtapas job={job} />
+      {/* #66 RF-72: fechas con vencimiento, en todo estado de la operación; las edita un editor o admin */}
+      <PlazosOperacion jobId={job.id} puedeEditar={canEdit} />
     </div>
   );
 }

@@ -6,7 +6,7 @@
  * desde cualquier IP: es la única ruta `plataforma/…` fuera de `CAPABASE_OPERADOR_IPS`).
  *
  * - La lista de RF-28, en su orden: `purga`, `prueba`, `cobros`, `morosidad`, `cuota`, `bienvenida` (diarias), `avisos`
- *   (horaria) y `limpieza` (diaria); después, `respaldo` (diaria, RF-49). Los cuerpos los conecta el motor
+ *   (horaria) y `limpieza` (diaria); después, `respaldo` (diaria, RF-49) y `vencimientos` (diaria, #66 RF-72). Los cuerpos los conecta el motor
  *   (`engine/capabase.ts`).
  * - Candado en la colección global `tareas_corridas`: id `<tarea>:<AAAA-MM-DD>` (diaria) o `<tarea>:<AAAA-MM-DD>T<HH>`
  *   (horaria), con el día y la hora de America/Santiago de `ahora`. Tomarlo es insertar ese id: si ya existe (terminado
@@ -23,9 +23,9 @@ import { HttpError } from "../util/misc";
 import { type ReportarError, avisarError } from "../util/errores";
 
 export type Frecuencia = "diaria" | "horaria";
-export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza" | "respaldo";
+export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza" | "respaldo" | "vencimientos";
 
-/** Las 8 tareas de RF-28, en su orden y con su frecuencia, y el respaldo diario de RF-49 */
+/** Las 8 tareas de RF-28, en su orden y con su frecuencia, el respaldo diario de RF-49 y los vencimientos de #66 RF-72 */
 export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia }> = [
   { nombre: "purga", frecuencia: "diaria" },
   { nombre: "prueba", frecuencia: "diaria" },
@@ -36,6 +36,7 @@ export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia
   { nombre: "avisos", frecuencia: "horaria" },
   { nombre: "limpieza", frecuencia: "diaria" },
   { nombre: "respaldo", frecuencia: "diaria" },
+  { nombre: "vencimientos", frecuencia: "diaria" },
 ];
 
 /** El 401 de `POST plataforma/tareas` sin el Bearer del secreto (respuesta RF-28 · P2): el único lugar de este texto */

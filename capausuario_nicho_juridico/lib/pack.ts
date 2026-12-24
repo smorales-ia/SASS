@@ -815,6 +815,16 @@ export const pack: Pack = {
     matchFields: ["comprador.rut", "comprador.nombre"],
     reviewPath: "/operaciones/{id}/visto-bueno",
   },
+  // #66 RF-72: las fechas con vencimiento que RF-72 nombra; las escribe el abogado (ningún campo las lee de los documentos)
+  // y el aviso al responsable lleva a Inicio, donde están los próximos 14 días
+  plazos: {
+    tipos: [
+      { id: "certificados-conservador", nombre: "Certificados del Conservador" },
+      { id: "resolucion-subsidio", nombre: "Resolución del subsidio" },
+      { id: "personerias", nombre: "Personerías" },
+    ],
+    enlace: "/inicio",
+  },
   // Trabajo de muestra (RF-32): la escritura con los documentos ficticios de `muestras/`; el borrador de notaría (cotejo)
   // y las inscripciones del Conservador (informe final) quedan fuera
   muestras: {

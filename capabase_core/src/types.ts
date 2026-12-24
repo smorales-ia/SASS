@@ -541,6 +541,44 @@ export interface Pack {
    * responden 404. No sale en `PackInfo`
    */
   inbound?: InboundMailConfig;
+  /**
+   * Fechas con vencimiento de cada trabajo (#66 RF-72): los tipos del rubro y la ruta de la app a la que lleva su aviso.
+   * Sin este campo no hay plazos ni avisos de vencimiento
+   */
+  plazos?: PackPlazos;
+}
+
+/** Un tipo de fecha con vencimiento que declara el pack (#66 RF-72); el núcleo solo conoce su id y su nombre */
+export interface PlazoTipo {
+  id: string;
+  nombre: string;
+}
+
+/** Plazos del pack (#66 RF-72): `enlace` = ruta de la app (p. ej. `/inicio`) del aviso `vencimiento_proximo` */
+export interface PackPlazos {
+  tipos: PlazoTipo[];
+  enlace: string;
+}
+
+/**
+ * Una fecha con vencimiento de un trabajo (#66 RF-72). Con `tipo`, la de un tipo del pack (`id` = el del tipo); sin él,
+ * una que agregó la persona. `fecha` AAAA-MM-DD o `null`: nunca se propone ni se calcula desde los documentos
+ */
+export interface PlazoOperacion {
+  id: string;
+  tipo?: string;
+  nombre: string;
+  fecha: string | null;
+}
+
+/** Una fecha que vence en los próximos 14 días (#66 RF-72, `GET plazos/proximos`); `dias` = 0 si vence hoy */
+export interface VencimientoProximo {
+  jobId: string;
+  trabajo: string;
+  plazoId: string;
+  nombre: string;
+  fecha: string;
+  dias: number;
 }
 
 /**
@@ -602,6 +640,8 @@ export interface PackInfo {
   compare: CompareConfig[];
   /** Etapas del pack (#66 RF-67); `[]` sin etapas */
   stages: StageDef[];
+  /** Plazos del pack (#66 RF-72); falta si el pack no los declara */
+  plazos?: PackPlazos;
   ai: { provider: string; configured: boolean };
 }
 
@@ -817,6 +857,8 @@ export interface Job {
   assignee?: string;
   /** Cierre del trabajo (#66 RF-71) */
   closing?: JobClosing;
+  /** Fechas con vencimiento (#66 RF-72), solo con un pack con `plazos`; las escribe una persona (`PUT jobs/:id/plazos`) */
+  plazos?: PlazoOperacion[];
 }
 
 /** Versión liviana para listados */
@@ -881,6 +923,30 @@ export interface OrgSettings {
   inactividadMinutos?: number;
   /** Segundo factor obligatorio para toda la empresa (RF-51): quien no lo tiene lo inscribe al entrar. Solo un admin */
   exigirSegundoFactor?: boolean;
+  /**
+   * Días antes de cada vencimiento en que se avisa al responsable (#66 RF-72): de 1 a 4 enteros distintos entre 1 y 90,
+   * de mayor a menor. Solo un admin; sin la clave guardada vale `[7, 1]`
+   */
+  diasAvisoVencimiento?: number[];
+}
+
+/** Días de aviso de vencimientos de una empresa sin la clave guardada (#66 RF-72) */
+export const DIAS_AVISO_VENCIMIENTO_OMISION: readonly number[] = [7, 1];
+
+/**
+ * Días de aviso válidos (#66 RF-72, respuesta RF-72 · P2): de 1 a 4 enteros distintos entre 1 y 90, devueltos de mayor
+ * a menor; `null` si el valor no cumple. La usan el servidor al guardar y la pantalla antes de enviar
+ */
+export function normalizarDiasAviso(v: unknown): number[] | null {
+  if (!Array.isArray(v) || v.length < 1 || v.length > 4) return null;
+  if (!v.every((d) => typeof d === "number" && Number.isInteger(d) && d >= 1 && d <= 90)) return null;
+  if (new Set(v).size !== v.length) return null;
+  return [...(v as number[])].sort((a, b) => b - a);
+}
+
+/** Días de aviso de vencimientos de una empresa; sin un valor válido, `[7, 1]` (#66 RF-72) */
+export function diasAvisoVencimiento(settings: Partial<OrgSettings> | null | undefined): number[] {
+  return normalizarDiasAviso(settings?.diasAvisoVencimiento) ?? [...DIAS_AVISO_VENCIMIENTO_OMISION];
 }
 
 /** Plazos de inactividad que una empresa puede elegir (RF-52), en minutos; `0` = nunca */

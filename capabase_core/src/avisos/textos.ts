@@ -25,7 +25,7 @@ const CUOTA: TextoAviso = {
 
 /**
  * Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63), los tres del
- * segundo factor (#64, RF-51) y `operador_respaldo_atrasado` (#64, RF-49)
+ * segundo factor (#64, RF-51), `operador_respaldo_atrasado` (#64, RF-49) y `vencimiento_proximo` (#66, RF-72)
  */
 export const TEXTOS_AVISOS = {
   bienvenida: {
@@ -117,6 +117,11 @@ export const TEXTOS_AVISOS = {
   operador_respaldo_atrasado: {
     asunto: "Sin respaldo hace más de 48 horas",
     cuerpo: "{producto} lleva más de 48 horas sin un respaldo nuevo. Último respaldo: {fecha}. Revisa la consola: {enlace}.",
+  },
+  // #66 · RF-72 y respuesta RF-72 · P1: al responsable del trabajo; `{dias}` = 1 sale «en 1 día»; aún no está en la tabla de RF-30
+  vencimiento_proximo: {
+    asunto: "Una fecha de vencimiento se acerca",
+    cuerpo: "La fecha «{plazo}» de «{trabajo}» vence el {fecha}, en {dias} días. Revisa los próximos vencimientos en {enlace}.",
   },
 } satisfies Record<string, TextoAviso>;
 
