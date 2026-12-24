@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: los 3 pendientes del aprobador del bloque 1 (acción de la bitácora, texto único del 409 y 3 pruebas del cierre) quedaron arreglados en la rama, commit b88e898",
-    "desde": "2026-12-24T19:09:32.438Z",
-    "ultima": "2026-12-24T19:09:32.438Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -137,6 +133,12 @@
       "resultado": "bloque 1/7 «etapas e informe final»: empieza",
       "fecha": "2026-12-24T19:09:32.441Z",
       "sesion": "cse_012gisQNw5xU7L3Ea3MDEXa4"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-24T19:13:48.057Z",
+      "sesion": "cse_012gisQP2YrkJR6fTUKRRCMd"
     }
   ],
   "tanda": {
