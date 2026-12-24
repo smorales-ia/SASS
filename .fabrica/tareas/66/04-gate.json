@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "0bbd41ba50eef650a52efe8b1305c963bdf4cc1e",
+  "ok": true,
+  "sha": "6f24dd7bee8430310bfb1e991b81c2cfa6af33d0",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "5 proyectos sin errores de tipos (tsc --noEmit)." },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en lib/segundo-comprador.test.ts:292-293 (no-unused-vars)." },
-    { "nombre": "test", "ok": false, "resumen": "1567/1568 (TZ=UTC); falla C10 · el segundo comprador se busca y se muestra en la lista, tests/cierre3-integracion.test.ts: Expected sin etapa, Received etapa «Sin dato»." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022 ok, 0 fallos, 27 omitidos de 1049 (node --test, 399 s)." },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (excepcion-nucleo y tamano de agentes y hooks) van al resumen." },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "Build de Next.js de los dos nichos compila sin errores (en la nube)." }
+    { "nombre": "typecheck", "ok": true, "resumen": "4 proyectos sin errores de tipos (tsc --noEmit), capabase_core, capa_estructura_sass y los dos nichos." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (no-unused-vars)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: capabase_core 1137/1137 (94 archivos); capa_estructura_sass 291/291; capausuario_nicho_juridico 127/127 (30 archivos); capausuario_nicho_generico 14/14. C10 de la vuelta 1 ya no falla." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 ok, 0 fallos, 27 omitidos de 1049 (node --test, 451 s)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (tamano de agentes y hooks, excepcion-nucleo) van al resumen." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos; docs/brain/spec-mapa.md al día." },
+    { "nombre": "build", "ok": true, "resumen": "Next.js compila en los dos nichos («Compiled successfully»; generico 10.4 s, juridico 14.5 s)." }
   ],
-  "fecha": "2026-12-24T16:27:00Z"
+  "fecha": "2026-12-24T16:56:02Z"
 }
