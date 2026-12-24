@@ -7,7 +7,8 @@
  * - Remitente autorizado (sin distinguir mayúsculas): el correo del campo `senderField` de un ítem del mantenedor
  *   `senderCatalog` de la empresa, o un miembro de la empresa con rol editor o admin y el correo verificado.
  * - Un mismo `MessageId` se procesa una sola vez por empresa: el id del registro sale de la empresa y el `MessageId`
- *   (RO-106) y se confirma con una lectura antes de escribir.
+ *   (RO-106), se confirma con una lectura antes de escribir y, dentro del proceso, un aviso repetido que llega mientras
+ *   el primero sigue en curso (bajando el adjunto o cotejando) espera a ese primero y no coteja otra vez (`enCurso`).
  * - Con una sola coincidencia el motor coteja (con los datos de origen y el hecho de etapa) y avisa al responsable; sin
  *   adjunto, sin coincidencia o con varias, queda «Por asociar» y una persona decide. Los no asociados se borran a los
  *   30 días (tarea `limpieza`) y todo se borra con la baja de la empresa. El cuerpo del correo no se guarda.
@@ -23,6 +24,7 @@ import { isSupported, readDocument } from "../readers";
 import { HttpError, jobCode, nowIso, safeFileName } from "../util/misc";
 import { normalizeText } from "../util/text";
 import { cleanRut } from "../util/chile";
+import { rutsInText } from "../ingreso/propuesta";
 import { type CorreoAviso, bajarAdjunto } from "./brevo";
 
 type Env = Record<string, string | undefined>;
@@ -90,8 +92,6 @@ const huella = (t: string) => createHash("sha256").update(t, "utf8").digest();
 const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** `true` si `aguja` aparece en `pajar` como palabra o frase completa (ya normalizados) */
 const comoPalabra = (pajar: string, aguja: string) => new RegExp(`(^|[^a-z0-9])${escapar(aguja)}($|[^a-z0-9])`).test(pajar);
-/** Los RUT escritos en un texto, en su forma limpia (con o sin puntos y con guion) */
-const rutsDe = (t: string) => [...t.matchAll(/(?<![\d.])\d{1,2}(?:\.?\d{3}){2}\s*-\s*[\dkK](?![\dkK])/g)].map((m) => cleanRut(m[0]));
 
 /** La configuración leída del pack y del entorno en cada llamada */
 export function configEntrada(pack: Pick<Pack, "inbound">, env: Env = process.env): ConfigEntrada | null {
@@ -126,6 +126,9 @@ const aItem = (r: CorreoGuardado): InboxItem => ({
 });
 
 export class CorreoEntrada {
+  /** Correos que este proceso está procesando, por id de registro: un aviso repetido espera al primero */
+  private enCurso = new Map<string, Promise<void>>();
+
   constructor(private d: DepsEntrada) {}
 
   private get direcciones() {
@@ -204,14 +207,14 @@ export class CorreoEntrada {
     const codigo = jobCode(job.id).toLowerCase();
     if ([t.asunto, t.cuerpo, t.adjunto].some((x) => comoPalabra(normalizeText(x), codigo))) return true;
     const adjunto = normalizeText(t.adjunto);
-    const ruts = rutsDe(t.adjunto);
+    const ruts = rutsInText(t.adjunto);
     const defs = new Map<string, FieldDef>(this.d.pack.fields.map((f) => [f.key, f]));
     for (const key of inbound.matchFields) {
       const valor = job.fields?.[key]?.value;
       if (!valor) continue;
       if (defs.get(key)?.type === "rut") {
         const limpio = cleanRut(valor);
-        if (limpio && ruts.includes(limpio)) return true;
+        if (limpio && ruts.has(limpio)) return true;
       } else {
         const v = normalizeText(valor);
         if (v.length >= 3 && comoPalabra(adjunto, v)) return true;
@@ -235,59 +238,77 @@ export class CorreoEntrada {
       const tipo = await this.remitente(orgId, c.de, cfg.inbound);
       if (!tipo) continue;
       const id = idCorreo(orgId, c.messageId);
-      if (await this.correos(orgId).get(id)) continue;
-      if (!(await this.d.cuentaActiva(orgId))) continue;
-
-      // el primer adjunto que el cotejo admite; grande, sin clave para bajarlo o más largo al bajarlo: «sin adjunto»
-      const elegido = c.adjuntos.find((a) => isSupported(safeFileName(a.nombre)));
-      let archivo: { name: string; data: Buffer } | null = null;
-      if (elegido && elegido.largo <= this.d.maxFileBytes && clave) {
-        const data = await bajarAdjunto(elegido.token, clave, this.d.maxFileBytes);
-        if (data) archivo = { name: safeFileName(elegido.nombre), data };
+      // proceso único por id: un reintento del mismo correo mientras el primero sigue en curso lo espera y no coteja
+      // otra vez; si el primero falla, su error sale aquí también y el proveedor reintenta
+      const previo = this.enCurso.get(id);
+      if (previo) {
+        await previo;
+        continue;
       }
-
-      const r: CorreoGuardado = {
-        id,
-        orgId,
-        messageId: c.messageId,
-        ...(c.inReplyTo ? { inReplyTo: c.inReplyTo } : {}),
-        subject: c.asunto,
-        from: c.de,
-        ...(c.nombreDe ? { fromName: c.nombreDe } : {}),
-        deMiembro: tipo === "miembro",
-        ...(tipo !== "miembro" && c.responderA ? { replyTo: c.responderA } : {}),
-        ...(c.referencias?.length ? { references: c.referencias } : {}),
-        receivedAt: nowIso(),
-        attachmentName: archivo?.name ?? null,
-        status: "por_asociar",
-      };
-
-      let elegida: Job | null = null;
-      if (!archivo) r.reason = "sin_adjunto";
-      else {
-        const leido = (await readDocument(archivo.data, archivo.name)).text ?? "";
-        const coinciden = (await this.candidatas(orgId, cfg.inbound)).filter((j) => this.coincide(j, cfg.inbound, { asunto: c.asunto, cuerpo: c.texto, adjunto: leido }));
-        if (coinciden.length === 1) elegida = coinciden[0];
-        else r.reason = coinciden.length ? "varias" : "sin_coincidencia";
-        r.attachmentPath = joinRel("orgs", orgId, "correos", id, archivo.name);
-        await this.d.storage.put(r.attachmentPath, archivo.data);
-      }
-      if (elegida && archivo) {
-        try {
-          await this.d.cotejar(elegida, archivo, { mailId: id, correo: origenDe(r) }, null);
-          r.status = "asociado";
-          r.jobId = elegida.id;
-        } catch (e) {
-          // un adjunto que el cotejo no puede leer queda para que una persona decida
-          if (!(e instanceof HttpError)) throw e;
-          r.reason = "sin_coincidencia";
-        }
-      }
+      const curso = this.procesar(cfg, clave, c, orgId, tipo, id);
+      this.enCurso.set(id, curso);
       try {
-        await this.correos(orgId).insert(r);
-      } catch (e) {
-        if (!/Duplicado/.test(String((e as Error)?.message))) throw e;
+        await curso;
+      } finally {
+        this.enCurso.delete(id);
       }
+    }
+  }
+
+  /** Un correo ya ubicado en su empresa y con remitente autorizado: lo guarda y, con una sola coincidencia, lo coteja */
+  private async procesar(cfg: ConfigEntrada, clave: string, c: CorreoAviso, orgId: string, tipo: "mantenedor" | "miembro", id: string): Promise<void> {
+    if (await this.correos(orgId).get(id)) return;
+    if (!(await this.d.cuentaActiva(orgId))) return;
+
+    // el primer adjunto que el cotejo admite; grande, sin clave para bajarlo o más largo al bajarlo: «sin adjunto»
+    const elegido = c.adjuntos.find((a) => isSupported(safeFileName(a.nombre)));
+    let archivo: { name: string; data: Buffer } | null = null;
+    if (elegido && elegido.largo <= this.d.maxFileBytes && clave) {
+      const data = await bajarAdjunto(elegido.token, clave, this.d.maxFileBytes);
+      if (data) archivo = { name: safeFileName(elegido.nombre), data };
+    }
+
+    const r: CorreoGuardado = {
+      id,
+      orgId,
+      messageId: c.messageId,
+      ...(c.inReplyTo ? { inReplyTo: c.inReplyTo } : {}),
+      subject: c.asunto,
+      from: c.de,
+      ...(c.nombreDe ? { fromName: c.nombreDe } : {}),
+      deMiembro: tipo === "miembro",
+      ...(tipo !== "miembro" && c.responderA ? { replyTo: c.responderA } : {}),
+      ...(c.referencias?.length ? { references: c.referencias } : {}),
+      receivedAt: nowIso(),
+      attachmentName: archivo?.name ?? null,
+      status: "por_asociar",
+    };
+
+    let elegida: Job | null = null;
+    if (!archivo) r.reason = "sin_adjunto";
+    else {
+      const leido = (await readDocument(archivo.data, archivo.name)).text ?? "";
+      const coinciden = (await this.candidatas(orgId, cfg.inbound)).filter((j) => this.coincide(j, cfg.inbound, { asunto: c.asunto, cuerpo: c.texto, adjunto: leido }));
+      if (coinciden.length === 1) elegida = coinciden[0];
+      else r.reason = coinciden.length ? "varias" : "sin_coincidencia";
+      r.attachmentPath = joinRel("orgs", orgId, "correos", id, archivo.name);
+      await this.d.storage.put(r.attachmentPath, archivo.data);
+    }
+    if (elegida && archivo) {
+      try {
+        await this.d.cotejar(elegida, archivo, { mailId: id, correo: origenDe(r) }, null);
+        r.status = "asociado";
+        r.jobId = elegida.id;
+      } catch (e) {
+        // un adjunto que el cotejo no puede leer queda para que una persona decida
+        if (!(e instanceof HttpError)) throw e;
+        r.reason = "sin_coincidencia";
+      }
+    }
+    try {
+      await this.correos(orgId).insert(r);
+    } catch (e) {
+      if (!/Duplicado/.test(String((e as Error)?.message))) throw e;
     }
   }
 

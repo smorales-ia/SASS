@@ -180,7 +180,7 @@ function Acciones({ item, conAdjunto, onQuitar }: { item: InboxItem; conAdjunto:
           <Label htmlFor={`buscar-${item.id}`} className="text-xs">
             Buscar la operación
           </Label>
-          <Input id={`buscar-${item.id}`} type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} disabled={ocupado} className="h-10" />
+          <Input id={`buscar-${item.id}`} type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setJobId(""); }} disabled={ocupado} className="h-10" />
         </div>
         <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor={`operacion-${item.id}`} className="text-xs">

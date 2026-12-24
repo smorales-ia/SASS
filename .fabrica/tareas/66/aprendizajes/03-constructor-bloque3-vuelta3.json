@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T21:52:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "Tareas.enCurso (99-148)", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": "rutsInText", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "seccion": "C29", "util": "si" },
+      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "CE1 (sin excepción para tests)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b3v3-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Reglas-proyecto «una pieza se exporta, nunca se reescribe»: el extractor de RUT del correo de entrada se reemplazó por el `rutsInText` exportado del ingreso, en vez de mantener dos expresiones",
+      "sintoma": "El correo de entrada y el ingreso desde documento podían reconocer RUT distintos (puntos parciales)",
+      "causa_raiz": "En la vuelta 1 se escribió un extractor propio sin buscar el existente en `ingreso/propuesta.ts`",
+      "solucion": "`export function rutsInText` y `ruts.has(limpio)` en `correo-entrada.ts`; `rg -n rutsDe capabase_core/src` vacío",
+      "prevencion": "Antes de escribir un ayudante de texto en el núcleo (RUT, montos, fechas), buscar con Grep su nombre y su expresión en `capabase_core/src`",
+      "firma": "api/extractor-rut-unico-del-nucleo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/correo-entrada.test.ts test/ingreso.test.ts ...", "extracto": "Test Files 6 passed (6) · Tests 100 passed (100)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b3v3-02",
+      "tipo": "regla_aplicada",
+      "resumen": "CE1 sin excepción para tests: la prueba extra de concurrencia se corrió como archivo descartable en la carpeta temporal de la sesión (vitest --root <temporal>) en vez de crear un test nuevo fuera de la §4",
+      "sintoma": "Un archivo de test nuevo en capabase_core/test/ habría dejado CE1 en rojo porque no está en «Archivos a tocar»",
+      "causa_raiz": "`alcance.mjs verificar` compara cada archivo del diff con la §4 y no exime `*.test.*`",
+      "solucion": "Prueba con imports absolutos y `vi.mock` de `entrada/brevo.ts` fuera del repo; en el informe queda la propuesta para el probador-rojo",
+      "prevencion": "Antes de sumar un test propio en una tanda, mirar si su ruta está en la §4; si no, verificarlo fuera del repo y anotarlo",
+      "firma": "factory/test-extra-del-constructor-fuera-de-s4-rompe-ce1",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "vitest run --root <scratchpad>/encurso", "extracto": "Test Files 1 passed (1) · Tests 1 passed (1)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b3v3-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Proceso único por clave reutilizando el patrón de `Tareas.enCurso`: el check y el set del mapa sin `await` entre medio, borrado en `finally`, y el error del primero propagado al que espera",
+      "sintoma": "Dos avisos del mismo MessageId en paralelo pasaban los dos el `get(id)` y cotejaban dos veces",
+      "causa_raiz": "La deduplicación solo leía la base, y la escritura ocurría después de la descarga y el cotejo",
+      "solucion": "`Map<string, Promise<void>>` en `CorreoEntrada` y método privado `procesar()`",
+      "prevencion": "Toda deduplicación «leer antes de escribir» con trabajo asíncrono entre medio necesita un candado en proceso (y en base si hay réplicas)",
+      "firma": "metodo/dedupe-leer-antes-de-escribir-necesita-candado",
+      "alcance": "plataforma:node",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 97 passed (97) · Tests 1196 passed (1196)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

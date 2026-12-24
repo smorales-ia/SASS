@@ -428,7 +428,7 @@ function EnviarRespuesta({ jobId, compareId, lista, texto, onJob }: { jobId: str
       <Button onClick={() => cambiar(true)}>
         <Send data-icon="inline-start" aria-hidden /> Enviar respuesta
       </Button>
-      <AlertDialogContent>
+      <AlertDialogContent className="max-h-[90svh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>Enviar respuesta</AlertDialogTitle>
           <AlertDialogDescription>Revisa a quién va y elige el tipo de respuesta. Al enviar, el correo sale y no se puede deshacer.</AlertDialogDescription>
