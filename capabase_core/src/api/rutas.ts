@@ -47,6 +47,8 @@ export const RUTAS: Ruta[] = [
   pub("POST", "contacto"),
   // aviso del proveedor de correo de entrada (#66 RF-69): el secreto va en la ruta; sin las variables o sin `inbound`, 404
   pub("POST", "entrada/correo/:secreto"),
+  // vista de un enlace de seguimiento (#66 RF-73): el token va en la ruta; solo lee, con `X-Robots-Tag` noindex
+  pub("GET", "seguimiento/:token"),
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("GET", "account"),
@@ -120,6 +122,10 @@ export const RUTAS: Ruta[] = [
   emp("GET", "jobs/:id/plazos"),
   emp("PUT", "jobs/:id/plazos"),
   emp("GET", "plazos/proximos"),
+  // enlaces de seguimiento de un trabajo (#66 RF-73): listar, todo rol; crear y anular, editor con la cuenta activa
+  emp("GET", "jobs/:id/seguimiento"),
+  emp("POST", "jobs/:id/seguimiento"),
+  emp("DELETE", "jobs/:id/seguimiento/:enlace"),
   emp("POST", "jobs/:id/files"),
   emp("GET", "jobs/:id/files/:archivo"),
   emp("GET", "jobs/:id/files/:archivo/text"),

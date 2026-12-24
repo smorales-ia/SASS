@@ -17,6 +17,7 @@ import { DocumentPreview } from "@/components/app/document-preview";
 import { InformeDownloads } from "@/components/app/informe-downloads";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { ProcessTimeline } from "@/components/app/process-timeline";
+import { SeguimientoEnlaces } from "@/components/app/seguimiento-enlaces";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
@@ -70,6 +71,8 @@ export default function OperacionPage() {
       <TiempoEtapas job={job} />
       {/* #66 RF-72: fechas con vencimiento, en todo estado de la operación; las edita un editor o admin */}
       <PlazosOperacion jobId={job.id} puedeEditar={canEdit} />
+      {/* #66 RF-73: enlace público de solo lectura con la etapa y sus fechas; lo crean y anulan un editor o admin */}
+      <SeguimientoEnlaces jobId={job.id} />
     </div>
   );
 }

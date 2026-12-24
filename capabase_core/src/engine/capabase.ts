@@ -31,6 +31,7 @@ import type {
   Matrix,
   JobStep,
   JobSummary,
+  NewTrackingLink,
   Org,
   OrgAuditEvent,
   OrgSettings,
@@ -49,6 +50,8 @@ import type {
   StageDef,
   Stats,
   StoredFile,
+  TrackingLink,
+  TrackingView,
   User,
   VencimientoProximo,
 } from "../types";
@@ -116,6 +119,7 @@ import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, ref
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 import { buildIntakeProposal } from "../ingreso/propuesta";
 import { CorreoEntrada } from "../entrada/correo-entrada";
+import { ACCION_ENLACE_ANULADO, ACCION_ENLACE_CREADO, EnlacesSeguimiento, enlaceSeguimientoVencido, vistaSeguimiento } from "../seguimiento/enlaces";
 import { REPLY_KINDS, prepareReply, replyAuditDetail, replyFact, replyMessage } from "./respuesta";
 import { enlaceApp } from "../plataforma/acciones";
 
@@ -261,6 +265,8 @@ export class Capabase {
   private matrices: Matrices;
   /** Correo de entrada por empresa (`entrada/correo-entrada.ts`, #66 RF-69) */
   readonly correoEntrada: CorreoEntrada;
+  /** Enlaces de seguimiento de los trabajos (`seguimiento/enlaces.ts`, #66 RF-73) */
+  private enlacesSeguimiento: EnlacesSeguimiento;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -299,6 +305,7 @@ export class Capabase {
       cuentaActiva: async (orgId) => !!(await this.orgs.get(orgId)) && (await this.suscripciones.deEmpresa(orgId)).estado !== "suspendida",
       cotejar: (job, archivo, origen, por) => this.compareInbound(job, archivo, origen, por),
     });
+    this.enlacesSeguimiento = new EnlacesSeguimiento(this.store);
     this.consola = new Consola({
       store: this.store,
       suscripciones: this.suscripciones,
@@ -1474,6 +1481,51 @@ export class Capabase {
     return { items };
   }
 
+  // ───────────────────────── enlaces de seguimiento (#66 RF-73) ─────────────────────────
+  /** `GET jobs/:id/seguimiento` (todo rol): los enlaces vigentes del trabajo, del más nuevo al más antiguo, sin token */
+  async trackingLinks(s: Session, id: string): Promise<{ items: TrackingLink[] }> {
+    const j = await this.getJob(s, id);
+    return { items: await this.enlacesSeguimiento.vigentes(j.orgId, j.id) };
+  }
+
+  /**
+   * `POST jobs/:id/seguimiento`: cuenta activa y rol editor antes de buscar el trabajo (RO-118). Crea el enlace, deja
+   * «enlace de seguimiento creado» en la historia y devuelve su `url`: la única vez que sale el token
+   */
+  async createTrackingLink(s: Session, id: string): Promise<NewTrackingLink> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const { enlace, token } = await this.enlacesSeguimiento.crear(j.orgId, j.id, s.user.id);
+    await this.patchJob(j, () => undefined, { by: s.user.email, action: ACCION_ENLACE_CREADO });
+    return { ...enlace, url: enlaceApp(`/seguimiento/${token}`) };
+  }
+
+  /**
+   * `DELETE jobs/:id/seguimiento/:enlace`: cuenta activa y rol editor antes de buscar (RO-118). Anula un enlace vigente
+   * del trabajo y deja «enlace de seguimiento anulado» en la historia; uno que no está vigente en ese trabajo, 404
+   */
+  async revokeTrackingLink(s: Session, id: string, enlaceId: string): Promise<{ ok: true }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    await this.enlacesSeguimiento.anular(j.orgId, j.id, enlaceId, s.user.id);
+    await this.patchJob(j, () => undefined, { by: s.user.email, action: ACCION_ENLACE_ANULADO });
+    return { ok: true };
+  }
+
+  /**
+   * `GET seguimiento/:token` (pública): la vista de un enlace vigente de un trabajo que existe. No escribe nada.
+   * Vencido, anulado, inexistente o de un trabajo o empresa que ya no existe: el mismo 410
+   */
+  async trackingView(token: unknown): Promise<TrackingView> {
+    const enlace = await this.enlacesSeguimiento.buscarVigente(token);
+    const job = await this.jobs(enlace.orgId).get(enlace.jobId);
+    const org = await this.orgs.get(enlace.orgId);
+    if (!job || !org) throw enlaceSeguimientoVencido();
+    return vistaSeguimiento(enlace, job, org.name, this.pack.stages ?? []);
+  }
+
   async deleteJob(s: Session, id: string) {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
@@ -1483,6 +1535,8 @@ export class Capabase {
     // una operación ya procesada sigue contando en el cupo de su mes (RF-56): la marca va antes de borrar el registro
     await marcarSiProcesada(this.store, j);
     await this.jobs(j.orgId).remove(j.id);
+    // sus enlaces de seguimiento (#66 RF-73): sin el trabajo ya respondían 410; aquí dejan de existir
+    await this.enlacesSeguimiento.borrarDeTrabajo(j.orgId, j.id);
   }
 
   private jobDir(j: Pick<Job, "orgId" | "id">) {
@@ -2821,7 +2875,7 @@ export class Capabase {
 
   /**
    * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, matrices (RF-58), bitácora, personas y sus sesiones, sus enlaces de un
-   * solo uso e invitaciones, su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
+   * solo uso e invitaciones, sus enlaces de seguimiento (#66 RF-73), su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
    * como confirmación.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
@@ -2846,6 +2900,7 @@ export class Capabase {
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
     await this.avisos.borrarDeEmpresa(org.id);
     await this.correoEntrada.borrarDeEmpresa(org.id);
+    await this.enlacesSeguimiento.borrarDeEmpresa(org.id);
     await this.suscripciones.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);

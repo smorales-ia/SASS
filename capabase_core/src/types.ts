@@ -581,6 +581,35 @@ export interface VencimientoProximo {
   dias: number;
 }
 
+/** Un enlace de seguimiento vigente de un trabajo (#66 RF-73, `GET jobs/:id/seguimiento`): sin el token ni su hash */
+export interface TrackingLink {
+  id: string;
+  creado: string;
+  vence: string;
+}
+
+/** El enlace recién creado (`POST jobs/:id/seguimiento`): la única vez que sale su `url` con el token */
+export interface NewTrackingLink extends TrackingLink {
+  url: string;
+}
+
+/**
+ * Lo que ve quien abre un enlace de seguimiento (`GET seguimiento/:token`): la empresa, el código del trabajo, la etapa,
+ * el próximo paso y sus fechas. Nada más del trabajo (ni nombre, datos, archivos, montos ni contactos)
+ */
+export interface TrackingView {
+  empresa: string;
+  /** Código del trabajo (`jobCode`) */
+  operacion: string;
+  etapa: string | null;
+  proximoPaso: string | null;
+  /** Creación del trabajo */
+  inicio: string;
+  /** Cada etapa de la historia con el instante en que entró */
+  etapas: { etapa: string; desde: string }[];
+  vence: string;
+}
+
 /**
  * Disparador de una etapa (#66 RF-67): el hecho `on` («<clase>:<argumento>») lleva a la etapa que lo declara si está más
  * adelante que la actual o si la actual está en `from`; con `templates`, solo en trabajos de esas plantillas

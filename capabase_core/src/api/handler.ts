@@ -464,6 +464,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "GET cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
     "POST cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
+    // Vista de un enlace de seguimiento (#66 RF-73): sin sesión y sin escribir; que no la indexen ni la guarden.
+    // Vencido, anulado, inexistente o de una operación borrada: 410 con un solo mensaje
+    "GET seguimiento/:token": async ({ p }) => json(await app.trackingView(p.token), 200, { "X-Robots-Tag": "noindex, nofollow" }),
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
@@ -618,6 +621,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET jobs/:id/plazos": async ({ s, p }) => json(await app.jobPlazos(s, p.id)),
     "PUT jobs/:id/plazos": async ({ req, s, p }) => json(await app.saveJobPlazos(s, p.id, (await body<{ plazos?: unknown }>(req)).plazos)),
     "GET plazos/proximos": async ({ s }) => json(await app.proximosVencimientos(s)),
+    // #66 RF-73: enlaces de seguimiento (listar, todo rol; crear y anular, editor con la cuenta activa antes de buscar)
+    "GET jobs/:id/seguimiento": async ({ s, p }) => json(await app.trackingLinks(s, p.id)),
+    "POST jobs/:id/seguimiento": async ({ s, p }) => json(await app.createTrackingLink(s, p.id), 201),
+    "DELETE jobs/:id/seguimiento/:enlace": async ({ s, p }) => json(await app.revokeTrackingLink(s, p.id, p.enlace)),
     "POST jobs/:id/files": async ({ req, s, p }) => {
       // un archivo por petición: el tope es el de un archivo más el sobre, aunque vengan varios (#63 RF-22 · P1)
       const form = await formularioConTope(req, app.maxFileBytes);

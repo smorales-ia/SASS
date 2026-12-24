@@ -33,6 +33,7 @@ import type {
   JobParams,
   JobSummary,
   Matrix,
+  NewTrackingLink,
   Org,
   OperadorActual,
   OperadorPlataforma,
@@ -52,6 +53,8 @@ import type {
   Session,
   Stats,
   TerminosPendientes,
+  TrackingLink,
+  TrackingView,
   VencimientoProximo,
 } from "./client-types";
 import type { EstadoBienvenida, IdPaso } from "./bienvenida/estado";
@@ -282,6 +285,16 @@ export const api = {
     request<{ plazos: PlazoOperacion[] }>(`/jobs/${id}/plazos`, { method: "PUT", body: jsonBody({ plazos }) }),
   /** Lo que vence en los próximos 14 días en los trabajos no archivados de la empresa, por fecha */
   proximosVencimientos: () => request<{ items: VencimientoProximo[] }>("/plazos/proximos"),
+
+  // enlaces de seguimiento (#66 RF-73): listar, todo rol; crear y anular, editor o admin con la cuenta activa
+  /** Los enlaces vigentes del trabajo, del más nuevo al más antiguo, sin token */
+  trackingLinks: (id: string) => request<{ items: TrackingLink[] }>(`/jobs/${id}/seguimiento`),
+  /** Crea un enlace: su `url` (con el token) sale solo en esta respuesta */
+  createTrackingLink: (id: string) => request<NewTrackingLink>(`/jobs/${id}/seguimiento`, { method: "POST", body: jsonBody({}) }),
+  /** Anula un enlace vigente del trabajo */
+  revokeTrackingLink: (id: string, enlaceId: string) => request<{ ok: true }>(`/jobs/${id}/seguimiento/${encodeURIComponent(enlaceId)}`, { method: "DELETE" }),
+  /** Vista pública de un enlace (sin sesión); vencido o anulado, 410 con su mensaje */
+  trackingView: (token: string) => request<TrackingView>(`/seguimiento/${encodeURIComponent(token)}`),
 
   outputUrl: (id: string, outputId: string, format: OutputFormat, download = true) => `${BASE}/jobs/${id}/outputs/${outputId}?format=${format}${download ? "&download=1" : ""}`,
   outputBlocks: (id: string, outputId: string) => request<DocBlock[]>(`/jobs/${id}/outputs/${outputId}?format=blocks`),
