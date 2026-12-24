@@ -2,8 +2,8 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "construccion",
+  "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -67,6 +67,12 @@
       "resultado": "omitida",
       "fecha": "2026-12-24T16:38:49.370Z",
       "sesion": "cse_012gisQMVu7RYSeptuxui7bm"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-24T16:41:04.736Z",
+      "sesion": "cse_012gisQMVu7RYSeptuxui7bm"
     }
   ],
   "tanda": {
@@ -93,9 +99,9 @@
           "RF-71"
         ],
         "base": true,
-        "etapa": "aprobacion",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 1,
+        "vueltas": 2,
         "causa": null,
         "commit": null,
         "archivos": [

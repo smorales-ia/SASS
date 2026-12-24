@@ -108,6 +108,7 @@ corregirla. El mecanismo vive en el núcleo sin términos del rubro; las etapas,
 | `capausuario_nicho_juridico/lib/etapas.test.ts` | crear | pruebas C17–C23 |
 | `capausuario_nicho_juridico/lib/lista-operaciones.ts` | modificar | filtro `etapa` en `FiltrosOperaciones` y `consultaOperaciones`; `etapa` en `FilaOperacion` |
 | `capausuario_nicho_juridico/lib/lista-operaciones.test.ts` | modificar | pruebas C24–C25 (las de RF-62 siguen en verde) |
+| `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` | modificar | la fila esperada de C10 (#65) suma `etapa: "Sin dato"` por C25 (vuelta 2 del bloque 1, pendiente del aprobador) |
 | `capausuario_nicho_juridico/app/(app)/inicio/page.tsx` | modificar | tarjetas «Vistos buenos pendientes» e «Informes por cerrar» |
 | `capausuario_nicho_juridico/app/(app)/operaciones/page.tsx` | modificar | filtro por etapa (y `?etapa=`) y etapa en cada fila |
 | `capausuario_nicho_juridico/components/app/operation-header.tsx` | modificar | etapa, responsable, próximo paso y controles de cambio |
