@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 4/7 «plazos y vencimientos»",
-    "desde": "2026-12-24T22:05:16.912Z",
-    "ultima": "2026-12-24T22:05:16.912Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -353,6 +349,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 4/7 «plazos y vencimientos»",
       "fecha": "2026-12-24T22:05:16.912Z",
       "sesion": "cse_012gisQP2YrkJR6fTUKRRCMd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-24T22:06:24.034Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
     }
   ],
   "tanda": {
