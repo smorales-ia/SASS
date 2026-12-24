@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "9fa09958c5ed535061df6bbad1e69fee40a78838",
+  "sha": "3877eae27e2d269e1f2b7515b6a2a391f38de2f2",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico y capausuario_nicho_juridico (exit 0)." },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0 en los dos nichos y capa_estructura_sass; sin errores de tipos." },
     { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (no-unused-vars)." },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: capabase_core 1137/1137 (94 archivos); capa_estructura_sass 291/291; capausuario_nicho_juridico 127/127 (30 archivos); capausuario_nicho_generico 14/14." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022 ok, 0 fallos, 27 omitidos de 1049 (node --test)." },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (tamano de agentes y hooks, excepcion-nucleo) van al resumen." },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 en los dos nichos; sin errores (avisos de lint de segundo-comprador.test.ts:292-293 repetidos)." }
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: capabase_core 1140/1140 (94 archivos); capa_estructura_sass 291/291 (53); capausuario_nicho_juridico 127/127 (30); capausuario_nicho_generico 14/14." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 ok, 0 fallos, 27 omitidos de 1049 (node --test sobre .claude/hooks y scripts/fabrica *.check.mjs)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; avisos van al resumen: 11 de [tamano] (agentes y hooks) y varios [excepcion-nucleo] (citas de ADR en .claude/hooks y agentes)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (pnpm -r build) en los nichos; Next.js compila y genera las rutas sin errores." }
   ],
-  "fecha": "2026-12-24T17:26:55Z"
+  "fecha": "2026-12-24T19:27:50Z"
 }
