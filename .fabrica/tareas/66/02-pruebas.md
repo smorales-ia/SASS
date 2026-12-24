@@ -1,5 +1,28 @@
 # Pruebas en rojo · tarea 66 · bloque 1/7 (RF-67 y RF-71)
 
+## Reanudación tras el desbloqueo (24-dic-2026, commit b88e898)
+
+**No hay rojo en esta pasada:** el bloque ya está construido en la rama (FA-48). No se creó ni se tocó ningún test.
+La columna «Falla con» de las tablas de abajo es la medición de la primera pasada, antes de construir; no se repitió.
+
+Comandos corridos ahora:
+- `pnpm --filter @capabase/core exec vitest run test/etapas.test.ts test/cierre.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts`
+  → 65 pasados · 0 fallidos (4 archivos).
+- `pnpm --filter capausuario_nicho_juridico exec vitest run lib/etapas.test.ts lib/informe-final.test.ts lib/lista-operaciones.test.ts tests/informe-final-misma-operacion.test.ts tests/cierre3-integracion.test.ts`
+  → 34 pasados · 0 fallidos (5 archivos).
+- `pnpm typecheck` → sin errores, después de `pnpm install --frozen-lockfile` (antes, 4 `TS2307 '@sentry/nextjs'` en el
+  jurídico por dependencias sin instalar, ninguno en tests).
+
+Los tres pendientes del aprobador (vuelta 3) tienen prueba o verificación:
+| Pendiente | Dónde se prueba |
+|---|---|
+| acción de la bitácora sin código interno | `cierre.test.ts` «la bitácora de un cierre que falla no trae el error crudo ni códigos internos» |
+| texto del 409 con una sola fuente | `rg` del pendiente (constante `DOCUMENTO_SIN_GENERAR` en `types.ts`, importada por el motor y la pantalla) |
+| campo `manual`, guarda `origin: "user"`, `detail` saneado | `cierre.test.ts` «un campo manual no se pide a la lectura ni queda pendiente», «lo que una persona guarda mientras se lee el cierre se conserva» y el de la bitácora |
+
+Esos tres casos llegaron en b88e898, no los escribió esta etapa. No se midió que fallen contra el código anterior (el
+candado no deja enlazar las dependencias en una copia temporal).
+
 ## Criterio → test
 
 ### RF-67 · núcleo (`capabase_core/test/etapas.test.ts`)
