@@ -507,7 +507,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
         "GET auth/invitation/:token", "POST auth/invitation/:token/accept", "GET plans",
         "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
         "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
-        "POST contacto",
+        "POST contacto", "POST entrada/correo/:secreto",
       ].sort(),
     );
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(k);

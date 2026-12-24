@@ -99,6 +99,8 @@ async function armar(o: Opciones = {}) {
   const editora = await alta("usr_editora", "editora@prueba.test", "editor");
   const lector = await alta("usr_lector", "lector@prueba.test", "lector");
   const { session } = await app.login("editora@prueba.test", "secreta123");
+  // auth/register manda la verificación y la bienvenida por este mismo espía: se mide solo la respuesta (RO-99)
+  enviar.mockClear();
   const jobs = store.paraEmpresa(oid).collection<JobE>("jobs");
 
   /** Trabajo con un cotejo ya hecho; `correo` = datos de origen puestos a mano */

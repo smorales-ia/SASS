@@ -59,3 +59,18 @@ El nicho no monta componentes con vitest; se miden con los comandos de la spec:
 - `capabase_core/test/solo-lectura.test.ts`
 - `capausuario_nicho_juridico/tests/correo-entrada.test.ts` (nuevo)
 - `capausuario_nicho_juridico/lib/por-asociar.test.ts` (nuevo)
+
+## Vuelta 2 · pendientes de la aprobación
+
+| Pendiente | Archivo | Cambio |
+|---|---|---|
+| Espía de correo contaminado por el registro (C1, C6–C8, C11–C16 de RF-70) | `capabase_core/test/respuesta.test.ts` | `enviar.mockClear()` en `armar()` tras el login; aserciones sin cambios (RO-99) |
+| Lista de rutas públicas (RF-69 · C3) | `capabase_core/test/integracion-acceso-venta.test.ts`, `integracion-cobro.test.ts`, `integracion-cuentas.test.ts` | suman `POST entrada/correo/:secreto` |
+
+Con el constructor de la vuelta 1 ya en la rama, estos casos deben pasar (no hay rojo nuevo):
+
+- `pnpm --filter @capabase/core exec vitest run test/respuesta.test.ts test/integracion-acceso-venta.test.ts test/integracion-cobro.test.ts test/integracion-cuentas.test.ts` → 4 archivos, 55 pasados, 0 fallidos.
+- `pnpm typecheck` → sin errores.
+- `node scripts/fabrica/alcance.mjs verificar 66 --sin-brain` → CE1 y CE2 OK.
+
+**Candado (se suman):** `capabase_core/test/integracion-acceso-venta.test.ts`, `capabase_core/test/integracion-cobro.test.ts`, `capabase_core/test/integracion-cuentas.test.ts` (`respuesta.test.ts` ya estaba).
