@@ -3,22 +3,27 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #66 (tanda, bloque 6 «reportes, registro y eliminación»)
+- **Respuestas aplicadas** (`issue.md` §Respuestas): RF-74 · P1, P2 y P3; INT-1 · P2 (línea de bitácora); RF-75 · P2
+  (exportar se registra siempre). Spec reescrita entera con ellas (DF-047).
 
 ## 1. Objetivo
-Desde la lista de operaciones del nicho jurídico, quien edita descarga un Excel con lo filtrado (identificador, comprador,
-mutuaria, proyecto, etapas y fechas), protegido contra fórmulas. Una vista mensual muestra las operaciones por mutuaria y
-etapa, el tiempo por etapa y los datos corregidos por campo. El día 1 de cada mes los admins reciben un resumen por correo.
-El mecanismo vive en el núcleo sin términos del rubro; las columnas, el agrupador y la ruta de la vista, en el pack.
+Desde la lista de operaciones del nicho jurídico, quien edita (editor o admin) descarga un Excel con lo filtrado
+(identificador, comprador, mutuaria, proyecto, etapas y fechas), protegido contra fórmulas. Una vista mensual muestra las
+operaciones por mutuaria y etapa, el tiempo por etapa y los datos corregidos por campo. El día 1 de cada mes los admins
+reciben por omisión un resumen por correo, que cada uno puede apagar. El mecanismo vive en el núcleo sin términos del
+rubro; las columnas, el agrupador y la ruta de la vista, en el pack.
 
 ## 2. Contexto (fuentes)
 - Spec §1.14 · **RF-74** (fila completa: exportar a Excel lo filtrado desde la lista con sus 6 datos, protegido contra
   fórmulas; vista mensual por mutuaria y etapa, tiempo por etapa y datos corregidos por campo; resumen por correo el día 1
   a los admins que lo tengan activo). Sin ⚠ en el mapa (`docs/brain/spec-mapa.md`, fila RF-74).
 - Spec §1.14 · RF-67 (etapa, historia de etapas y tiempo en cada etapa: los construye el bloque 1 de esta tanda,
-  `.fabrica/tareas/66/01-spec-RF-67.md`; su §3 NO deja aquí «tiempo por etapa en la vista mensual o en el Excel →
-  #66 RF-74»).
-- Spec §1.14 · RF-72 (su §3 NO deja aquí «el resumen mensual del día 1 y la exportación (RF-74, bloque 6)»,
-  `.fabrica/tareas/66/01-spec-RF-72.md`; agrega antes la tarea `vencimientos` y el evento `vencimiento_proximo`).
+  `01-spec-RF-67.md`; su §3 NO deja aquí «tiempo por etapa en la vista mensual o en el Excel → #66 RF-74»).
+- Spec §1.14 · RF-72 (su §3 NO deja aquí «el resumen mensual del día 1 y la exportación (→ #66 RF-74, bloque 6)»,
+  `01-spec-RF-72.md`; agrega antes la tarea `vencimientos` y el evento `vencimiento_proximo`, y su §6 «Costura con RF-74»
+  ya no fija el último lugar de `TAREAS` ni el total del catálogo).
+- Spec §1.14 · RF-75 (mismo bloque 6, `01-spec-RF-75.md`: su §3 SÍ fija que la exportación a Excel de RF-74 deja «lista
+  exportada» con el número de filas; su C5 lo prueba también).
 - Spec §1.13 · RF-62 (filtros de la lista, `lib/lista-operaciones.ts`; lo archivado sale de la lista por omisión y sigue
   contando en el cupo, `capabase_core/src/types.ts:613`) · RN-12 (solo muestras ficticias).
 - Spec §1.7 · RF-25 (clave de idempotencia de un aviso), RF-27 (solo seguridad y cobro no se apagan; sin la clave la
@@ -32,14 +37,19 @@ El mecanismo vive en el núcleo sin términos del rubro; las columnas, el agrupa
   tarjetas apiladas).
 - Issue #66, Notas: «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec», «Lo genérico va
   en el núcleo sin términos del rubro (ADR-045)», «Pantallas con los componentes existentes, a 375 px sin desborde».
-- Código medido (FA-48): no existe exportación de la lista ni vista mensual ni resumen (Grep `Exportar a Excel|/reportes|
-  resumen_mensual|jobs/export|reports/monthly` fuera de `docs/` y `.fabrica/`: sin coincidencias). `exceljs` ya es
-  dependencia del núcleo (`capabase_core/package.json:23`, `serverExternalPackages` del README). Toda respuesta con
-  archivo pasa por `conArchivo` (`capabase_core/src/api/handler.ts:224`). `listJobs` filtra y pagina en
-  `capabase_core/src/engine/capabase.ts:1073`. Una corrección queda en `FieldState.history` con `from` y `to`
-  (`reviewFields`, `capabase.ts:1834`). La bitácora de la empresa ya registra exportaciones (`types.ts:562`,
-  «datos exportados» en `capabase.ts:2285`). El motor de tareas es interno (`capabase_core/src/tareas/tareas.ts`).
-  `createJob` recorta el nombre y fija `createdAt` (`capabase.ts:1205`).
+- **Respuestas** (`issue.md` §Respuestas): RF-74 · P1 «sí, los textos quedan así, salvo la línea de bitácora, que se
+  resuelve en INT-1 · P2»; RF-74 · P2 «no. Exportar exige rol editor o admin»; RF-74 · P3 «llega por omisión a los admins
+  y cada uno puede apagarlo»; INT-1 · P2 «"lista exportada", una sola línea por exportación»; RF-75 · P2 «Descargar y
+  exportar se registran siempre».
+- Código medido (FA-48, 24-dic-2026): no existe exportación de la lista ni vista mensual ni resumen (Glob de
+  `capausuario_nicho_juridico/lib/reportes*` y `app/(app)/reportes/**`: sin archivos). `exceljs` ya es dependencia del
+  núcleo (`capabase_core/package.json`). Toda respuesta con archivo pasa por `conArchivo`
+  (`capabase_core/src/api/handler.ts:224`). `listJobs` filtra y pagina en `capabase_core/src/engine/capabase.ts:1073`.
+  Una corrección queda en `FieldState.history` con `from` y `to` (`reviewFields`, `capabase.ts:1819`). La bitácora de la
+  empresa se escribe con `logOrg(orgId, by, action, detail?)` (`capabase.ts:340`) y `GET audit` la entrega con
+  `source: "organizacion"` (`capabase.ts:2264`); «datos exportados» ya existe (`capabase.ts:2285`). El motor de tareas es
+  interno (`capabase_core/src/tareas/tareas.ts`). El menú lateral es `WORK_LINKS`
+  (`capausuario_nicho_juridico/components/app/app-sidebar.tsx:23`).
 
 ## 3. Alcance
 **SÍ**
@@ -49,14 +59,14 @@ El mecanismo vive en el núcleo sin términos del rubro; las columnas, el agrupa
 - Núcleo: `GET jobs/export` acepta los mismos parámetros de filtro que `GET jobs` (sin paginar) y entrega un `.xlsx` con
   las columnas del pack, «Etapa», «Creada» y una columna por etapa del pack con la fecha en que la operación entró por
   primera vez a ella. Rol editor o admin; funciona también con la cuenta suspendida (solo lectura). Cada exportación deja
-  una línea en la bitácora de la empresa.
+  exactamente una línea «lista exportada» en la bitácora de la empresa, sin agrupar exportaciones repetidas.
 - Núcleo: protección contra fórmulas en toda celda de texto del Excel (también los encabezados): ninguna celda es fórmula
   y un texto que empieza con `=`, `+`, `-`, `@`, tabulación o retorno de carro se escribe con un apóstrofo delante.
 - Núcleo: `GET reports/monthly?month=AAAA-MM` entrega, de las operaciones creadas ese mes (America/Santiago, archivadas
   incluidas): el conteo por grupo y etapa, el tiempo promedio por etapa y los datos corregidos por campo.
 - Núcleo: tarea diaria `resumen_mensual` (después de `vencimientos`) que, solo el día 1 de Santiago, emite el evento
-  `resumen_mensual` (a los admins, solo correo, apagable) del mes anterior a cada empresa que creó al menos una operación
-  ese mes.
+  `resumen_mensual` (a los admins, solo correo, activo por omisión y apagable por cada admin) del mes anterior a cada
+  empresa que creó al menos una operación ese mes.
 - SDK: `api.exportJobs(q)` (Blob) y `api.monthlyReport(month?)`.
 - Rótulo de `resumen_mensual` en las preferencias de avisos (`etiquetas-avisos.ts`).
 - Nicho jurídico: `reports` en `lib/pack.ts` (agrupa por `mutuarias`, vista en `/reportes`, columnas «Identificador»,
@@ -65,15 +75,16 @@ El mecanismo vive en el núcleo sin términos del rubro; las columnas, el agrupa
   `/reportes` con la vista mensual y su selector de mes; entrada «Reportes» en el menú lateral.
 
 **NO**
-- La etapa, la historia de etapas, el responsable y el filtro `stage` de `GET jobs`: son de RF-67 (→ #66 RF-67, bloque 1 ·
-  Spec §1.14); aquí solo se leen (S10).
-- Registrar en la bitácora ver y descargar documentos, la vista de Privacidad con filtros, borrar archivos, correos y
-  enlaces al eliminar y la retención: son RF-75, el otro requisito de este mismo bloque 6 (tabla de bloques de
-  `00-recepcion.md`; su spec se escribe en esta misma fase). Aquí solo la línea de bitácora de la exportación a Excel.
+- La etapa, la historia de etapas, el responsable, el filtro `stage` de `GET jobs` y qué hecho mueve cada etapa: son de
+  RF-67 (→ #66 RF-67, bloque 1 · Spec §1.14) y de INT-1 (Respuesta INT-1 · P1); aquí solo se leen (S10).
+- Registrar en la bitácora ver y descargar documentos, la vista de la bitácora en Privacidad con filtros, borrar
+  archivos, correos y enlaces al eliminar y la retención (→ #66 RF-75, bloque 6 · Spec §1.14; están en su §3 SÍ). Aquí
+  solo la línea de bitácora de la exportación a Excel, la misma que fija RF-75 · C5.
 - Mover al núcleo el cálculo de «tiempo en cada etapa» de una operación que RF-67 deja en `lib/etapas.ts` del nicho, o
   cambiarlo: la vista mensual hace su propio promedio con la misma regla (S6).
 - Tiempo por etapa o datos corregidos dentro del Excel (RF-74 nombra para el Excel solo identificador, comprador,
   mutuaria, proyecto, etapas y fechas).
+- Que el lector o la sesión de soporte exporten (Respuesta RF-74 · P2).
 - Exportar a CSV u otro formato, gráficos, una dependencia nueva, tocar el nicho genérico o `capa_estructura_sass/` más
   allá del rótulo de avisos, cambiar `GET jobs`, `GET stats` o las tarjetas de Inicio.
 - Recuperar un día 1 perdido (S8) · un resumen con el detalle por etapa dentro del correo (S8).
@@ -86,7 +97,7 @@ El mecanismo vive en el núcleo sin términos del rubro; las columnas, el agrupa
 | `capabase_core/src/reportes/mensual.ts` | crear | funciones puras de la vista mensual: operaciones del mes, conteo por grupo y etapa, tiempo por etapa, datos corregidos |
 | `capabase_core/src/tareas/resumen-mensual.ts` | crear | cuerpo de la tarea `resumen_mensual` |
 | `capabase_core/src/tareas/tareas.ts` | modificar | `resumen_mensual` (diaria) al final de `TAREAS` y en `NombreTarea` |
-| `capabase_core/src/engine/capabase.ts` | modificar | `exportJobs` y `monthlyReport` (rol, filtro compartido con `listJobs` sin paginar, bitácora) y el cuerpo de la tarea |
+| `capabase_core/src/engine/capabase.ts` | modificar | `exportJobs` y `monthlyReport` (rol, filtro compartido con `listJobs` sin paginar, línea «lista exportada») y el cuerpo de la tarea |
 | `capabase_core/src/api/handler.ts` | modificar | `GET jobs/export` (por `conArchivo`) y `GET reports/monthly` |
 | `capabase_core/src/api/rutas.ts` | modificar | sus 2 filas con sesión |
 | `capabase_core/src/client.ts` | modificar | `api.exportJobs`, `api.monthlyReport`; exportar `MonthlyReport` |
@@ -97,7 +108,7 @@ El mecanismo vive en el núcleo sin términos del rubro; las columnas, el agrupa
 | `capabase_core/test/client-reportes.test.ts` | crear | C15 |
 | `capabase_core/test/tareas.test.ts` | modificar | la lista de tareas suma `resumen_mensual` |
 | `capabase_core/test/tareas-hora.test.ts` | modificar | la lista de nombres suma `resumen_mensual` |
-| `capabase_core/test/avisos-catalogo.test.ts` | modificar | el catálogo suma un evento (C14) |
+| `capabase_core/test/avisos-catalogo.test.ts` | modificar | `EVENTOS` y `APAGABLES` suman `resumen_mensual` (C14) |
 | `capabase_core/test/avisos-preferencias.test.ts` | modificar | catálogo y apagables suman uno (C14) |
 | `capabase_core/test/aislamiento.test.ts` | modificar | las 2 rutas en `CON_SESION` (C16) |
 | `capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts` | modificar | rótulo de `resumen_mensual` |
@@ -110,7 +121,7 @@ El mecanismo vive en el núcleo sin términos del rubro; las columnas, el agrupa
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 66`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/66/` · CE2 ninguna línea agregada con un secreto · CE3
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
 **Forma fijada por esta spec** (el probador escribe contra ella; nombres de código en inglés):
@@ -160,14 +171,20 @@ con `createdAt`, `stageHistory`, `history` o nombre fijados se guardan directo e
   `'@SUMA(A1)`, `'\tTab`, `'\rRetorno`, `'=1+1`), «Caso normal» queda igual y ninguna celda del libro tiene fórmula
   (`cell.formula` es `undefined` y `cell.type` es `ExcelJS.ValueType.String` o `ExcelJS.ValueType.Null`).
   · **Verifica:** `capabase_core/test/reportes.test.ts` › «C3 · protegido contra fórmulas»
-- **C4** · Dado la empresa de C1 · Cuando el editor exporta 2 filas · Entonces `GET audit` del admin trae una entrada
-  `{ source: "organizacion", by: "editor@example.com", action: "reporte exportado", detail: "2 filas" }` (P1); con 1 fila,
-  `detail` es «1 fila».
-  · **Verifica:** `capabase_core/test/reportes.test.ts` › «C4 · la exportación queda en la bitácora»
+- **C4** · Dado la empresa de C1 y la bitácora de la empresa leída antes · Cuando el editor exporta 2 filas, después exporta
+  otra vez lo mismo y después exporta con un filtro que deja 1 fila · Entonces `GET audit` del admin suma exactamente 3
+  entradas nuevas con `action: "lista exportada"` (ninguna con «reporte exportado» ni «datos exportados»), todas con
+  `source: "organizacion"`, `by: "editor@example.com"` y sin `jobId`; las dos primeras con `detail: "2 filas"` y la tercera
+  con `detail: "1 fila"`: cada exportación deja una sola línea y las repetidas no se agrupan.
+  · **Respuesta:** issue.md §Respuestas INT-1 · P2 («lista exportada», una sola línea por exportación) y RF-75 · P2
+  (exportar se registra siempre)
+  · **Verifica:** `capabase_core/test/reportes.test.ts` › «C4 · cada exportación deja una línea lista exportada»
 - **C5** · Dado casos en la empresa del editor y en la otra · Cuando llaman `GET jobs/export` (a) el lector, (b) una sesión
   de soporte, (c) el admin de la otra empresa, (d) sin sesión, (e) el editor con la empresa `suspendida` · Entonces (a) y
-  (b) responden 403 «Tu rol no permite esta acción» y la bitácora no suma la línea de C4; (c) responde 200 con solo las
-  filas de su empresa; (d) responde 401; (e) responde 200 con el Excel (la cuenta suspendida puede exportar sus datos).
+  (b) responden 403 «Tu rol no permite esta acción» y la bitácora no suma ninguna línea «lista exportada»; (c) responde 200
+  con solo las filas de su empresa; (d) responde 401; (e) responde 200 con el Excel (la cuenta suspendida puede exportar
+  sus datos).
+  · **Respuesta:** issue.md §Respuestas RF-74 · P2 (exportar exige rol editor o admin)
   · **Verifica:** `capabase_core/test/reportes.test.ts` › «C5 · rol, empresa ajena, sin sesión y cuenta suspendida»
 - **C6** · Dado un pack sin `reports` · Cuando el editor llama `GET jobs/export` y el lector `GET reports/monthly` ·
   Entonces los dos responden 404 «Ruta no encontrada» y la bitácora no suma nada.
@@ -195,21 +212,24 @@ con `createdAt`, `stageHistory`, `history` o nombre fijados se guardan directo e
   · **Verifica:** `capabase_core/test/reportes.test.ts` › «C9 · datos corregidos por campo»
 - **C10** · Dado reloj en `2027-03-15T12:00:00Z` · Cuando el lector llama `GET reports/monthly` sin `month`, con
   `month=2027-13`, `month=27-02` y `month=abc` · Entonces el primero responde 200 con `month: "2027-03"` y los otros tres,
-  400 `{ error: "Mes no válido" }` (P1); una sesión de soporte recibe 200; sin sesión, 401.
+  400 `{ error: "Mes no válido" }`; una sesión de soporte recibe 200; sin sesión, 401.
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1 (texto «Mes no válido»)
   · **Verifica:** `capabase_core/test/reportes.test.ts` › «C10 · mes por omisión, mes no válido y acceso»
 - **C11** · Dado el motor con su lista de tareas · Cuando se lee `TAREAS` y se llama `POST plataforma/tareas` con el
   Bearer del secreto con el reloj en `2027-03-01` · Entonces el último elemento de `TAREAS` es
   `{ nombre: "resumen_mensual", frecuencia: "diaria" }`, el resumen trae su entrada `corrida` y `tareas_corridas` tiene el
   id `resumen_mensual:2027-03-01`; una segunda llamada ese día la deja `saltada`.
   · **Verifica:** `capabase_core/test/tareas-resumen-mensual.test.ts` › «C11 · resumen_mensual es una tarea diaria con candado»
-- **C12** · Dado «Empresa Prueba» con el admin `admin@example.com`, un segundo admin con `resumen_mensual: false` en sus
-  preferencias y el editor; 3 casos creados en febrero de 2027 (uno archivado) y 1 en marzo; `CAPABASE_APP_URL` =
-  `https://app.ejemplo.test` · Cuando corre el cuerpo de la tarea con `ahora` = `2027-03-01T15:00:00Z` · Entonces la
-  colección `avisos` suma 1 registro `resumen_mensual`, canal `correo`, para `admin@example.com`, con asunto «Tu resumen
-  mensual» y cuerpo «Este es el resumen de febrero de 2027 de Empresa Prueba. Total de casos del mes: 3. Revisa el detalle
-  en https://app.ejemplo.test/reportes?mes=2027-02.» (P1); el correo simulado se llama 1 vez; el segundo admin y el editor
-  no tienen registro. Correr el cuerpo otra vez con el mismo `ahora` no suma registros (clave de RF-25 con período
+- **C12** · Dado «Empresa Prueba» con el admin `admin@example.com` sin la clave `resumen_mensual` en sus preferencias, un
+  segundo admin con `resumen_mensual: false` y el editor; 3 casos creados en febrero de 2027 (uno archivado) y 1 en marzo;
+  `CAPABASE_APP_URL` = `https://app.ejemplo.test` · Cuando corre el cuerpo de la tarea con `ahora` = `2027-03-01T15:00:00Z`
+  · Entonces la colección `avisos` suma 1 registro `resumen_mensual`, canal `correo`, para `admin@example.com`, con asunto
+  «Tu resumen mensual» y cuerpo «Este es el resumen de febrero de 2027 de Empresa Prueba. Total de casos del mes: 3. Revisa
+  el detalle en https://app.ejemplo.test/reportes?mes=2027-02.»; el correo simulado se llama 1 vez; el segundo admin y el
+  editor no tienen registro. Correr el cuerpo otra vez con el mismo `ahora` no suma registros (clave de RF-25 con período
   `2027-02`).
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1 (asunto y cuerpo) y P3 (llega por omisión a los admins y cada uno puede
+  apagarlo)
   · **Verifica:** `capabase_core/test/tareas-resumen-mensual.test.ts` › «C12 · el día 1 avisa el mes anterior a los admins»
 - **C13** · Dado la empresa de C12 y otra empresa sin casos en febrero · Cuando corre el cuerpo con `ahora` =
   `2027-03-02T15:00:00Z`, y aparte con `2027-03-01T15:00:00Z` · Entonces el día 2 no se crea ningún aviso; el día 1 la
@@ -217,9 +237,11 @@ con `createdAt`, `stageHistory`, `history` o nombre fijados se guardan directo e
   tarea en el resumen queda `corrida`.
   · **Verifica:** `capabase_core/test/tareas-resumen-mensual.test.ts` › «C13 · otro día, empresa sin casos y pack sin reports»
 - **C14** · Dado el catálogo · Cuando se lee `catalogoAvisos.resumen_mensual` y `GET notifications/preferences` de un admin
-  · Entonces la entrada es `{ destinatarios: "admins", canales: ["correo"], apagable: true }` con el asunto y el cuerpo de
-  C12; el catálogo tiene un evento más que antes del bloque (25 con `vencimiento_proximo` de RF-72); las preferencias
-  listan `resumen_mensual` con `bloqueado: false`; `rotuloAviso("resumen_mensual", …)` da «Tu resumen mensual».
+  sin preferencias guardadas · Entonces la entrada es `{ destinatarios: "admins", canales: ["correo"], apagable: true }` con
+  el asunto y el cuerpo de C12; el catálogo tiene 25 eventos y 8 apagables (24 y 7 al cerrar el bloque 4 de RF-72, más
+  `resumen_mensual`); las preferencias listan `resumen_mensual` activo y con `bloqueado: false`;
+  `rotuloAviso("resumen_mensual", …)` da «Tu resumen mensual».
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1 (rótulo) y P3 (activo por omisión, apagable)
   · **Verifica:** `capabase_core/test/avisos-catalogo.test.ts` y `capabase_core/test/avisos-preferencias.test.ts` con sus
   conteos al día; y Grep `resumen_mensual` en `capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts`
   (1 coincidencia o más).
@@ -255,99 +277,99 @@ con `createdAt`, `stageHistory`, `history` o nombre fijados se guardan directo e
   Entonces los grupos salen con nombre «Grupo A», «Grupo B» y «Sin dato» y, en cada uno, las etapas con su rótulo y su
   cantidad; los tiempos dan «Uno: 1,8 días», «Dos: 1 día» y «Tres: 39,3 días» y una etapa con `averageDays: null` da
   «Sin dato»; los corregidos dan «Campo A» con `2`; con `total: 0`, `vacia` es `true`.
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1 («{n} días» / «1 día»)
   · **Verifica:** `capausuario_nicho_juridico/lib/reportes.test.ts` › «C21 · filas de la vista mensual»
 - **C22** · Dado el botón de exportar · Cuando se piden sus textos · Entonces la etiqueta es «Exportar a Excel» y el texto
   en vuelo «Exportando…» (con U+2026).
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1
   · **Verifica:** `capausuario_nicho_juridico/lib/reportes.test.ts` › «C22 · textos de Regla D del botón»
 
-**Del cambio — pantallas** (el nicho no tiene pruebas de componentes `*.test.tsx`: se verifican con Grep sobre el archivo
-y con las fotos del robot de capturas del PR, DF-038; la lógica está probada en C18–C22). Hoy cada patrón da 0
-(medido con Grep el 24-dic-2026; `reportes/page.tsx` aún no existe).
+**Del cambio — pantallas** (el nicho no tiene pruebas de componentes `*.test.tsx` ni entorno DOM: se verifican con Grep
+sobre el archivo y con las fotos del robot de capturas del PR, DF-038; la lógica está probada en C18–C22). Hoy cada patrón
+da 0 (medido con Grep el 24-dic-2026; `reportes/page.tsx` aún no existe).
 - **C23** · Dado un editor o admin en Operaciones · Cuando pulsa «Exportar a Excel» · Entonces, mientras
   `api.exportJobs(consultaExportacion(filtros))` está en vuelo, el botón queda deshabilitado con «Exportando…»; al
   responder se descarga el archivo; con error, el botón vuelve a habilitarse y junto a él aparece el mensaje de
   `errorMessage` de `lib/format.ts`. Un lector no ve el botón.
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1 (textos) y P2 (solo editor o admin)
   · **Verifica:** Grep en `capausuario_nicho_juridico/app/(app)/operaciones/page.tsx`: `exportJobs` ≥ 1 ·
   `consultaExportacion` ≥ 1 · `Exportar a Excel|textoExportar|etiquetaExportar` ≥ 1 · `Exportando|enCursoExportar` ≥ 1
-- **C24** · Dado cualquier rol en `/reportes` · Cuando carga la vista · Entonces ve el campo «Mes» (`<Label>` asociado a un
-  `input` de tipo `month`) y las secciones «Operaciones por mutuaria y etapa», «Tiempo por etapa» y «Datos corregidos por
-  campo»; con un mes sin operaciones, «No hay operaciones creadas en este mes.»; si `api.monthlyReport` falla, el
-  `ErrorState` «No pudimos cargar el reporte» y ningún conteo ni el texto de mes vacío; a 375 px los grupos son tarjetas
-  apiladas (`md:hidden`).
+- **C24** · Dado cualquier rol en `/reportes` · Cuando carga la vista · Entonces ve el título «Reportes», el campo «Mes»
+  (`<Label>` asociado a un `input` de tipo `month`) y las secciones «Operaciones por mutuaria y etapa», «Tiempo por etapa» y
+  «Datos corregidos por campo»; con un mes sin operaciones, «No hay operaciones creadas en este mes.»; si
+  `api.monthlyReport` falla, el `ErrorState` «No pudimos cargar el reporte» y ningún conteo ni el texto de mes vacío; a
+  375 px los grupos son tarjetas apiladas (`md:hidden`).
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1
   · **Verifica:** Grep en `capausuario_nicho_juridico/app/(app)/reportes/page.tsx`: `monthlyReport` ≥ 1 ·
   `type="month"` ≥ 1 · `<Label` ≥ 1 · `Operaciones por mutuaria y etapa` = 1 · `Tiempo por etapa` ≥ 1 ·
   `Datos corregidos por campo` = 1 · `No hay operaciones creadas en este mes.` = 1 · `No pudimos cargar el reporte` = 1 ·
   `md:hidden` ≥ 1 · `vistaMensual` ≥ 1 · `mesInicial` ≥ 1
 - **C25** · Dado cualquier rol en la app · Cuando abre el menú lateral · Entonces ve «Reportes», que lleva a `/reportes`.
+  · **Respuesta:** issue.md §Respuestas RF-74 · P1
   · **Verifica:** Grep `href: "/reportes", label: "Reportes"` en `capausuario_nicho_juridico/components/app/app-sidebar.tsx`
   (1 coincidencia).
 - **C26** · Dado el bloque construido · Cuando se corren `pnpm --filter @capabase/core test`, `pnpm --filter
   capausuario_nicho_juridico test` y `pnpm --filter @capabase/estructura test` · Entonces las tres suites terminan en verde
-  (incluidas las de tareas, avisos y `lib/lista-operaciones.test.ts`).
+  (incluidas las de tareas, avisos, `tareas-vencimientos.test.ts` de RF-72 y `lib/lista-operaciones.test.ts`).
   · **Verifica:** los tres comandos; salida sin `failed`.
 
 ## 6. Riesgos y supuestos
 - **Riesgo · nivel esperado: alto.** `capabase_core/src/engine/capabase.ts` (`capabase_core/src/engine/**`) y
-  `capabase_core/src/api/**` son riesgo alto (skill `reglas-proyecto` §Qué mira cada agente): nunca auto-merge. El carril
-  es `completo` (pantallas). Nada lo baja.
+  `capabase_core/src/api/**` son riesgo alto (skill `reglas-proyecto` §Qué mira cada agente); `src/tareas/**` y
+  `src/avisos/**` también según `riesgo.reglas_proyecto` (`01-spec-INT-1.md` §6). Nunca auto-merge. El carril es
+  `completo` (pantallas). Nada lo baja.
 - **Riesgo · datos:** escribe una línea en la bitácora de la empresa por exportación, registros en `avisos` y el candado
-  en `tareas_corridas`. Con el proveedor de correo real (dev y producción) la tarea envía correos de verdad el día 1: es
-  la escritura irreversible. Las pruebas usan el correo simulado y `MemoryStore`, nunca la base de un ambiente. Sin
-  orquestador. Ninguna escritura en `jobs`.
+  en `tareas_corridas`. Con el proveedor de correo real (dev y producción) la tarea envía correos de verdad el día 1 a los
+  admins (activo por omisión): es la escritura irreversible. Las pruebas usan el correo simulado y `MemoryStore`, nunca la
+  base de un ambiente. Sin orquestador. Ninguna escritura en `jobs`.
 - **Riesgo · seguridad:** el Excel saca de la app nombres de compradores de la empresa: rol editor o admin antes de leer
   (RO-118), solo la empresa de la sesión, respuesta por `conArchivo` con `nosniff`, `private, no-store` y la protección
   contra fórmulas. `GET reports/monthly` entrega solo conteos, promedios y títulos de mantenedores de la empresa.
-- **S1** · Exportar exige rol editor o admin; el lector y la sesión de soporte reciben 403. Fuente: RO-118 («las GET que
-  entregan todo (exportar, bitácora) exigen rol»; la sesión de soporte es lector) · issue Notas («supuesto más simple»).
-  Ver P2.
-- **S2** · La exportación funciona con la cuenta suspendida o la prueba terminada. Fuente: textos de `prueba_terminada` y
-  `cuenta_suspendida` («puedes ver y exportar tus datos», `capabase_core/src/avisos/textos.ts:61` y `:73`).
+- **S1** · Exportar exige rol editor o admin; el lector y la sesión de soporte reciben 403. Fuente: Respuesta RF-74 · P2 ·
+  RO-118.
+- **S2** · La exportación funciona con la cuenta suspendida o la prueba terminada. Fuente: «puedes ver y exportar tus
+  datos» (`capabase_core/src/avisos/textos.ts:61`, `capabase_core/src/plataforma/solo-lectura.ts:15`).
 - **S3** · «Etapas y fechas» del Excel = «Etapa» (rótulo de la etapa actual de RF-67), «Creada» (día de creación) y una
   columna por etapa del pack con el día en que la operación entró por primera vez a ella; vacía si nunca entró o si es
   anterior a RF-67. Fechas como texto `AAAA-MM-DD` del día de America/Santiago. Sin tope de filas (el plan mayor crea 400
   operaciones al mes, RF-56). Fuente: RF-74 y issue Notas.
 - **S4** · Protección contra fórmulas: los seis caracteres iniciales de C3 llevan un apóstrofo delante y ninguna celda se
-  escribe como fórmula. Fuente: RF-74 «protegido contra fórmulas» (no da la regla) · supuesto más simple.
+  escribe como fórmula. Fuente: RF-74 «protegido contra fórmulas» (no da la regla) · supuesto más simple (issue Notas).
 - **S5** · Vista mensual = operaciones creadas en ese mes de Santiago, archivadas incluidas (archivar no la saca del cupo,
   `types.ts:613`, y un mes pasado no pierde lo que se archivó después); las borradas ya no existen. La etapa de cada una es
   la actual. Fuente: RF-74 · RF-62 · supuesto más simple.
 - **S6** · Tiempo por etapa = la regla de RF-67 S6 (suma de las veces en esa etapa; la etapa actual cuenta hasta ahora),
-  promediada entre las operaciones del mes que estuvieron en ella, en días con un decimal. Fuente:
-  `.fabrica/tareas/66/01-spec-RF-67.md` S6 · supuesto más simple.
+  promediada entre las operaciones del mes que estuvieron en ella, en días con un decimal. Fuente: `01-spec-RF-67.md` S6 ·
+  supuesto más simple.
 - **S7** · Un dato está «corregido» en una operación si su `history` tiene al menos un cambio con `from` distinto de
   `null` (una persona cambió un valor que ya había); completar un dato vacío no cuenta. Cada operación cuenta una vez por
   campo; el rótulo es el `label` del campo en el pack (o su clave si ya no está). Fuente: `reviewFields`
-  (`capabase.ts:1834`) · RF-74.
+  (`capabase.ts:1819`) · RF-74.
 - **S8** · El resumen sale solo el día 1 de Santiago, del mes anterior, a los admins de cada empresa que creó al menos una
-  operación ese mes; «que lo tengan activo» = que no lo apagaron en sus preferencias (RF-27: sin la clave, lo recibe,
-  `types.ts:724`). Solo correo, con el total y el enlace a la vista; un día 1 perdido no se recupera. Fuente: RF-74 ·
-  RF-27 · supuesto más simple. Ver P3.
+  operación ese mes; llega por omisión y cada admin lo apaga en sus preferencias (sin la clave, lo recibe, RF-27,
+  `types.ts:724`). Solo correo, con el total y el enlace a la vista; un día 1 perdido no se recupera. Fuente: Respuesta
+  RF-74 · P3 · RF-74 · RF-27 · supuesto más simple.
 - **S9** · Sin `reports` en el pack, las dos rutas responden 404 «Ruta no encontrada» y la tarea no avisa: el nicho
   genérico no cambia. Fuente: RF-74 está en §1.14 (nicho jurídico) · ADR-045.
-- **S10** · La etapa, `stageHistory` y el filtro `stage` los deja el bloque 1 (RF-67). Si ese bloque queda parcial, C1
-  (columnas de etapa), C2 (`stage`), C7 y C8 se prueban en INT-1. El conteo de C14 (25) supone el bloque 4 (RF-72) ya
-  construido; si quedó parcial, es 24.
-- **Choque reportado (skill contra issue):** el issue pide no dejar preguntas de producto; la skill `reglas-proyecto`
-  §Mensajes prohíbe inventar textos que la Spec no fija (RF-29 exige el texto fijo de RF-30). Gana la skill: los textos
-  nuevos van como propuesta en P1, igual que en `01-spec-RF-72.md` §7 P1.
+- **S10** · La etapa, `stageHistory` y el filtro `stage` los deja el bloque 1 (RF-67); qué hecho mueve solo cada etapa
+  (Respuesta INT-1 · P1) solo cambia cuándo se suma una entrada a `stageHistory`, no cómo esta spec la lee. Si el bloque 1
+  queda parcial, C1 (columnas de etapa), C2 (`stage`), C7 y C8 se prueban en INT-1. El conteo de C14 (25 y 8) supone el
+  bloque 4 (RF-72) ya construido; si quedó parcial, es 24 y 7.
+- **S11** · Detalle de la línea de bitácora: «{n} filas», y «1 fila» con una sola fila. Fuente: Respuesta RF-75 · P1
+  (acepta «lista exportada» con detalle «{n} filas») · `01-spec-INT-1.md` C4 (espera «1 fila»). La línea la escribe un solo
+  punto de `capabase.ts`, el mismo que mide RF-75 · C5: el bloque 6 no deja dos líneas por exportación.
+- **Costura técnica con RF-72 (medida en `01-spec-RF-72.md`, 24-dic-2026):** su C8 ya no fija que `vencimientos` sea la
+  última tarea (solo «posterior a `respaldo`») ni su C12 el total del catálogo, así que `tareas-vencimientos.test.ts` no
+  cambia con C11 y C14 de aquí y no entra en §4; C26 lo mantiene en verde. `avisos-catalogo.test.ts` y
+  `avisos-preferencias.test.ts` los tocan los dos bloques en secuencia.
 - **Choque reportado (skill contra código):** la skill pide `mensajeDeError` de
   `capa_estructura_sass/src/comun/use-accion.ts`, pero las pantallas del jurídico usan `errorMessage` de `lib/format.ts`,
   con el mismo canónico «Algo no salió bien. Inténtalo de nuevo.» (mismo trato que `01-spec-RF-67.md` §6). C23 usa
   `errorMessage`.
 
 ## 7. Preguntas abiertas
-- P1 · ¿Aceptas estos textos nuevos, que la Spec no fija? Aviso `resumen_mensual`: asunto «Tu resumen mensual» (también su
-  rótulo en preferencias), cuerpo «Este es el resumen de {mes} de {empresa}. Total de {unidad} del mes: {total}. Revisa el
-  detalle en {enlace}.». Error «Mes no válido». Bitácora «reporte exportado» con «{n} filas» / «1 fila». Lista: «Exportar a
-  Excel» / «Exportando…». Vista: título «Reportes», campo «Mes», secciones «Operaciones por mutuaria y etapa», «Tiempo por
-  etapa» y «Datos corregidos por campo», vacío «No hay operaciones creadas en este mes.», error «No pudimos cargar el
-  reporte», tiempos «{n} días» / «1 día». Menú: «Reportes».
-  · **Bloquea:** no · **Se resuelve con:** `issue.md` §Respuestas RF-74 · P1; Spec §1.7 RF-29/RF-30; skill
-  `reglas-proyecto` §Mensajes.
-- P2 · ¿El lector también puede exportar a Excel (S1)? Hoy no. · **Bloquea:** no · **Se resuelve con:** `issue.md`
-  §Respuestas RF-74 · P2; Spec §1.14 RF-74 (no dice quién exporta) · RO-118.
-- P3 · ¿El resumen mensual llega por omisión y cada admin lo apaga (S8), o solo a quien lo encienda? · **Bloquea:** no ·
-  **Se resuelve con:** `issue.md` §Respuestas RF-74 · P3; Spec §1.14 RF-74 «a los admins que lo tengan activo» · RF-27.
+Ninguna. Las tres de la fase «solo specs» (RF-74 · P1, P2 y P3) están respondidas en `issue.md` §Respuestas y aplicadas en
+C4, C5, C10, C12, C14, C21–C25, S1, S8 y S11; la línea de bitácora que P1 dejaba fuera la resolvió INT-1 · P2 (C4).
 
 ## 8. Fuera de la Spec
 - Nada del issue queda fuera para RF-74: «Pantallas con los componentes existentes, a 375 px sin desborde» entra como C24 y

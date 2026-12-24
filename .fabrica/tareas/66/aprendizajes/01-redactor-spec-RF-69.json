@@ -2,64 +2,56 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-24T04:00:00Z",
+  "fecha": "2026-12-24T17:00:00Z",
   "paso": "spec",
   "issue": 66,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12-§1.15, líneas 160-223", "util": "si" },
-      { "ruta": "capa_estructura_sass/referencias/brevo-correo-entrada.md", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "topes, notificación de cobro, despacho y 500", "util": "si" },
-      { "ruta": "capabase_core/src/api/rutas.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "compare, deleteOrg, tareas", "util": "si" },
-      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "mantenedores y compare", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "util": "si" },
-      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA, PUBLICAS_PERMITIDAS", "util": "si" },
-      { "ruta": ".fabrica/tareas/65/01-spec-RF-66.md", "util": "parcial" }
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "seccion": "tanda.respec", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "seccion": "versión anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§3 NO, §5 forma, C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "seccion": "§3, C3, C4, C8, S1, S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-75.md", "seccion": "C9, C10, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§2, §3", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14, líneas 198-211", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "patchJob, compare, removeMember, deleteOrg, limpieza", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "GRUPOS y conteo", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "trabajo_listo", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/app-sidebar.tsx", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Qué texto lleva el aviso de un cotejo hecho desde el correo de entrada?",
-        "donde_busco": ["Spec §1.14 RF-69", "Spec RF-30 (tabla de textos)", "capabase_core/src/avisos/textos.ts"],
-        "respuesta_hallada_en": "No hay texto propio: se reutiliza trabajo_listo (textos.ts:81-84), que hoy nadie emite"
-      },
-      {
-        "pregunta": "¿El remitente autorizado es la mutuaria original o quien reenvía?",
-        "donde_busco": ["Spec RF-69", "ADR-050", "plan de cierre §4"]
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-69 acepta solo remitentes autorizados por mutuaria, pero ADR-050 dice que el abogado reenvía: un reenvío manual cambia el From y quedaría ignorado.",
-      "firma": "spec/correo-entrada-remitente-reenvio",
+      "resumen": "La Spec RF-69 dice «acepta solo remitentes autorizados por mutuaria»; la Respuesta RF-69 · S2 suma a los miembros editor o admin verificados. Se aplicó la Respuesta; el texto de la Spec no la recoge.",
+      "firma": "spec/remitente-autorizado-miembro",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-69", "ADR-050"],
+      "reglas_relacionadas": ["RF-69", "RF-70"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 204, "extracto": "acepta solo remitentes autorizados por mutuaria" },
-        { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "linea": 8, "extracto": "Cada empresa recibe una dirección propia y reenvía ahí esos correos." }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 204, "extracto": "`POST entrada/correo/:secreto` acepta solo remitentes autorizados por mutuaria" },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 21, "extracto": "se acepta como remitente autorizado a un miembro activo de la empresa con correo verificado y rol editor o admin" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "inferida"
+      "severidad": "baja",
+      "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-69 dice «se avisa» sin texto ni destinatario; la spec reutiliza trabajo_listo a quien creó la operación.",
-      "firma": "spec/correo-entrada-aviso-sin-texto",
+      "resumen": "La Spec RF-67 dice que la etapa solo avanza por un hecho; la Respuesta INT-1 · P1 hace que un correo cotejado vuelva de «Con reparos» a «En visto bueno». La Spec no recoge esa vuelta.",
+      "firma": "spec/etapa-reentrada-por-hecho",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-69", "RF-30"],
+      "reglas_relacionadas": ["RF-67", "RF-69"],
       "evidencia": [
-        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 81, "extracto": "trabajo_listo: «Un documento espera tu revisión»" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 202, "extracto": "La etapa solo avanza por un hecho registrado o por una persona." },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 33, "extracto": "Desde «Con reparos», un nuevo correo cotejado vuelve a «En visto bueno»." }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
@@ -69,14 +61,45 @@
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Medir un módulo grande del núcleo (handler, motor, pack, pruebas) antes de escribir agotó los turnos: hubo que reintentar la spec.",
-      "firma": "metodo/spec-borrador-temprano",
+      "resumen": "Al rehacer una spec de tanda en una segunda pasada, las hermanas ya rehechas fijan nombres (hecho compare-inbound, deMiembro, responsibleUserId) que la versión previa propia no usaba: hay que releerlas, no solo el issue.",
+      "firma": "metodo/respec-tanda-relee-hermanas",
       "alcance": "factory",
       "evidencia": [
-        { "extracto": "El coordinador pidió reintento: tope de turnos sin escribir 01-spec-RF-69.md" }
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "linea": 73, "extracto": "Pasar el hecho `compare-inbound:<cotejo>` a `patchJob` cuando un correo recibido queda cotejado en una operación (→ #66 RF-69" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "linea": 62, "extracto": "`referencias?` y `deMiembro?` (`true` si lo reenvió un miembro de la empresa). Lo llena RF-69 (S4)." }
       ],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "ampliar_regla",
       "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Costura entre hermanas del bloque 1 y 3: RF-67 espera que RF-70 pase los hechos reply-approved/reply-objected a patchJob; RF-70 usa stageOnReply en el cotejo. INT-1 debe unirlas.",
+      "firma": "spec/costura-hecho-respuesta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-67", "RF-70"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "linea": 76, "extracto": "Pasar `reply-approved:<cotejo>` o `reply-objected:<cotejo>` a `patchJob` al enviar la respuesta" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "linea": 60, "extracto": "`stageOnReply?: { conforme?: string; observaciones?: string }` (ids de etapa del pack)." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "solo-lectura.test.ts filtra RUTAS por GRUPOS (primer tramo del patrón): una ruta nueva con otro primer tramo (inbox) no entra a la prueba si no se suma a GRUPOS.",
+      "firma": "tests/solo-lectura-grupos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 210, "extracto": "const GRUPOS = [\"jobs\", \"catalogs\", \"templates\", \"team\"];" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
       "severidad": "baja",
       "confianza": "medida"
     }

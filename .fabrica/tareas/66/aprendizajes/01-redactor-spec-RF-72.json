@@ -2,54 +2,46 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-24T03:00:00Z",
+  "fecha": "2026-12-24T17:00:00Z",
   "paso": "spec",
   "issue": 66,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 RF-72, §1.7 RF-25 a RF-30", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
-      { "ruta": "capabase_core/src/avisos/avisos.ts", "util": "si" },
-      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/cuota.ts", "util": "si" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118, RO-106", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/64/01-spec-RF-51.md", "seccion": "§7 P1", "util": "si" }
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "§Respuestas RF-72 · P1-P3, INT-1 · P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§2 Costuras, §6 Reparto entre hermanas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§4, §5 Forma fijada (responsibleUserId)", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "210-222", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "29-39", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "seccion": "26", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Qué motor corre la tarea diaria vencimientos (RF-72)?",
-        "donde_busco": ["skill plataforma-automatizacion", "docs/brain/INDICE.md"],
-        "respuesta_hallada_en": "capabase_core/src/tareas/tareas.ts (motor interno, revisión horaria y diarias al arrancar)"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-72 no fija el texto del aviso de vencimiento ni los textos de pantalla; RF-29 exige texto fijo de RF-30. Van como propuesta en P1.",
+      "resumen": "RF-72 no fija textos del aviso de vencimiento ni de pantalla (RF-29 exige texto fijo de RF-30); el responsable los aprobó en Respuestas RF-72 · P1. La Spec sigue sin ellos.",
       "firma": "spec/textos-aviso-sin-literal",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 207, "extracto": "RF-72 ... La tarea diaria `vencimientos` avisa en la app y por correo al responsable" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 93, "extracto": "RF-29 ... el texto fijo de RF-30 (RN-06)" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 207, "extracto": "La tarea diaria `vencimientos` avisa en la app y por correo al responsable" },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 22, "extracto": "RF-72 · P1: sí, los textos quedan así." }
       ],
       "reglas_relacionadas": ["RF-72", "RF-29", "RF-30"],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
-      "severidad": "media",
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-72 dice que una fecha ausente en los documentos queda vacía, pero el pack no lee ninguna fecha de vencimiento: la spec las deja a mano.",
+      "resumen": "RF-72 no dice qué documento da cada vencimiento; la spec deja las fechas a mano (S2). Topes y regla de aviso (solo antes del vencimiento) los fijaron las Respuestas P2 y P3, no la Spec.",
       "firma": "spec/vencimientos-desde-documentos",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 146, "extracto": "resolucion.fecha = fecha de la resolución (emisión), no vencimiento" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 207, "extracto": "Una fecha que no está en los documentos queda vacía." }
       ],
       "reglas_relacionadas": ["RF-72"],
       "destino_sugerido": "issue_producto",
@@ -59,30 +51,16 @@
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "regla_contradictoria",
-      "resumen": "El issue pide no dejar preguntas de producto y la skill reglas-proyecto prohíbe inventar mensajes; ganó la skill (P1 con Bloquea: no).",
-      "firma": "spec/issue-contra-mensajes-literales",
-      "alcance": "factory",
-      "evidencia": [
-        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 16, "extracto": "no dejes preguntas de producto salvo que cambien el alcance" }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": false,
-      "severidad": "baja",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "El redactor agotó turnos midiendo el código antes de escribir el borrador; la spec salió en el reintento.",
-      "firma": "factory/borrador-temprano",
+      "resumen": "En una tanda en serie, una spec de bloque que fija un conteo absoluto medido en la rama base (toHaveLength(29) → 30) choca con los bloques anteriores que suben el mismo conteo; el criterio debe decir 'sube exactamente N sobre lo que trae la rama' y citar la cifra esperada en serie.",
+      "firma": "factory/tanda-conteos-absolutos",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "extracto": "escrita en el reintento tras llegar al tope de turnos" }
+        { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "linea": 495, "extracto": "`01-spec-RF-72.md` · C5 y su §4 fijan «cuenta 30 mutaciones» (29 → 30). Pero los bloques van en serie" }
       ],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "ampliar_regla",
       "verificable_con_codigo": false,
-      "severidad": "baja",
+      "severidad": "media",
       "confianza": "medida"
     }
   ]

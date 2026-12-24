@@ -2,36 +2,29 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-24T05:00:00Z",
+  "fecha": "2026-12-24T16:00:00Z",
   "paso": "spec",
   "issue": 66,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 RF-74, §1.12, §1.13", "util": "si" },
-      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§3 NO, S6, forma de etapas", "util": "si" },
-      { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "seccion": "§3 NO, P1", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/lib/lista-operaciones.ts", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "listJobs, reviewFields, exportOrg, createJob", "util": "si" },
-      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "conArchivo, GET jobs, GET org/export", "util": "si" },
-      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "resolverRuta", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/cuota.ts", "util": "si" },
-      { "ruta": "capabase_core/src/avisos/catalogo.ts", "util": "si" },
-      { "ruta": "capabase_core/src/avisos/textos.ts", "util": "si" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118, RO-110", "util": "si" }
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-74.md", "seccion": "spec anterior entera", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§2 Costuras, C4, §6 Reparto entre hermanas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "seccion": "§4, C8, C12, §6 Costura con RF-74", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-75.md", "seccion": "§3 SÍ exportar, C5, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§3 NO, forma de stageHistory", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "logOrg, listJobs, reviewFields, audit", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "conArchivo", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/app-sidebar.tsx", "seccion": "WORK_LINKS", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "nombre del caso C1", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué cuenta como «dato corregido» para la vista mensual de RF-74?",
-        "donde_busco": ["Spec §1.14 RF-74", "capabase_core/src/types.ts FieldState", "docs/brain/INDICE.md"],
-        "respuesta_hallada_en": "capabase_core/src/engine/capabase.ts:1834 (FieldChange con from/to en reviewFields); la regla from distinto de null es supuesto S7"
-      },
-      {
-        "pregunta": "¿Quién puede exportar a Excel la lista de operaciones?",
-        "donde_busco": ["Spec §1.14 RF-74", "docs/brain/reglas/capa-servidor.md"],
-        "respuesta_hallada_en": "RO-118 (las GET que exportan exigen rol); la elección editor/admin es supuesto S1 con P2"
+        "pregunta": "¿Qué texto lleva la línea de bitácora de la exportación a Excel?",
+        "donde_busco": ["Spec §1.14 RF-74 y RF-75", "01-spec-RF-74.md C4", "01-spec-RF-75.md C5"],
+        "respuesta_hallada_en": "issue.md §Respuestas INT-1 · P2 («lista exportada», una sola línea por exportación) y RF-75 · P1 (detalle «{n} filas»)"
       }
     ]
   },
@@ -39,27 +32,13 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-74 no fija el texto del correo del día 1 ni los de la vista mensual y el botón de exportar; RF-29 exige texto fijo de RF-30. Van como propuesta en P1.",
-      "firma": "spec/textos-aviso-sin-literal",
-      "alcance": "proyecto",
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 209, "extracto": "RF-74 ... el día 1 llega un resumen por correo a los admins que lo tengan activo" }
-      ],
-      "reglas_relacionadas": ["RF-74", "RF-29", "RF-30"],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-74 no dice qué rol exporta a Excel ni si el resumen mensual es opt-in u opt-out («que lo tengan activo»); la spec toma editor/admin y opt-out (RF-27) con P2 y P3.",
+      "resumen": "La Spec RF-74 sigue sin decir quién exporta ni si el resumen mensual es opt-out; el responsable lo decidió en el issue (editor/admin, por omisión y apagable): falta llevarlo a la Spec.",
       "firma": "spec/rf74-rol-exportar-y-resumen-activo",
       "alcance": "proyecto",
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 209, "extracto": "Desde la lista se exporta a Excel lo filtrado ... a los admins que lo tengan activo" },
-        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 29, "extracto": "las GET que entregan todo (exportar, bitácora) exigen rol" }
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 28, "extracto": "RF-74 · P2: no. Exportar exige rol editor o admin." },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 29, "extracto": "RF-74 · P3: llega por omisión a los admins y cada uno puede apagarlo." }
       ],
       "reglas_relacionadas": ["RF-74", "RF-27", "RO-118"],
       "destino_sugerido": "issue_producto",
@@ -68,46 +47,47 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-03",
+      "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-74 pide «datos corregidos por campo» y «tiempo por etapa» sin definirlos; la spec usa FieldChange con from no nulo y el promedio con la regla de RF-67 S6.",
-      "firma": "spec/rf74-definicion-corregidos-y-tiempos",
+      "resumen": "Los textos de RF-74 (correo del día 1, vista mensual, botón, bitácora «lista exportada») quedaron aprobados en el issue pero no están en la Spec (RF-29/RF-30 piden texto fijo).",
+      "firma": "spec/textos-aviso-sin-literal",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1834, "extracto": "cur.history.push({ at: nowIso(), by: s.user.email, from: cur.value, to: nv })" }
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 27, "extracto": "RF-74 · P1: sí, los textos quedan así, salvo la línea de bitácora, que se resuelve en INT-1 · P2." },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 34, "extracto": "INT-1 · P2: «lista exportada», una sola línea por exportación." }
       ],
-      "reglas_relacionadas": ["RF-74", "RF-67"],
+      "reglas_relacionadas": ["RF-74", "RF-29", "RF-30"],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-04",
+      "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "La spec de RF-72 cambió el conteo del catálogo de avisos pero no listó avisos-catalogo.test.ts (también cuenta 23 eventos); la de RF-74 lo agrega a §4. Un evento nuevo toca los dos tests de conteo.",
-      "firma": "spec/evento-aviso-nuevo-dos-tests-de-conteo",
-      "alcance": "proyecto",
+      "resumen": "Dos specs del mismo bloque (RF-74 C4 y RF-75 C5) fijaron textos distintos para la misma línea de bitácora; el redactor de una RF debe leer la spec hermana del bloque antes de fijar un texto compartido.",
+      "firma": "spec/hermanas-mismo-bloque-texto-compartido",
+      "alcance": "factory",
+      "candidata_fabrica": true,
       "evidencia": [
-        { "ruta": "capabase_core/test/avisos-catalogo.test.ts", "linea": 67, "extracto": "C1 · el catálogo trae los 23 eventos" },
-        { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "linea": 226, "extracto": "expect(Object.keys(catalogoAvisos)).toHaveLength(23)" }
+        { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "linea": 52, "extracto": "01-spec-RF-74.md C4 (acción «reporte exportado») y 01-spec-RF-75.md C5 (acción «lista exportada») fijan dos textos distintos para la misma línea de bitácora" }
       ],
-      "destino_sugerido": "dato_brain",
-      "verificable_con_codigo": true,
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-05",
-      "tipo": "regla_contradictoria",
-      "resumen": "El issue pide no dejar preguntas de producto y la skill reglas-proyecto prohíbe inventar mensajes; ganó la skill (P1 con Bloquea: no), igual que en RF-72.",
-      "firma": "spec/issue-contra-mensajes-literales",
-      "alcance": "factory",
+      "id": "redactor-spec-04",
+      "tipo": "decision_tomada",
+      "resumen": "Costura con RF-72 resuelta sin tocar tareas-vencimientos.test.ts: la spec de RF-72 rehecha ya no fija el último lugar de TAREAS ni el total del catálogo.",
+      "firma": "spec/rf72-rf74-costura-tareas-y-catalogo",
+      "alcance": "proyecto",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 16, "extracto": "no dejes preguntas de producto salvo que cambien el alcance" }
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "linea": 313, "extracto": "C8 y C12 no fijan la última posición ni el total, así que siguen en verde" }
       ],
       "destino_sugerido": "ninguno",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
       "severidad": "baja",
       "confianza": "medida"
     }

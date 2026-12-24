@@ -2,46 +2,53 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-24T03:00:00Z",
+  "fecha": "2026-12-24T18:00:00Z",
   "paso": "spec",
   "issue": 66,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "§Respuestas RF-68 · P1 y P2", "util": "si" },
       { "ruta": ".fabrica/tareas/66/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12-§1.15, líneas 160-223", "util": "si" },
-      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "seccion": "§2-§4 (precedente insumosExigidos)", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": ".fabrica/tareas/66/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "seccion": "§3 Alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-71.md", "seccion": "§3 NO, §6 nota RF-68", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "C2, C9", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 RF-68, línea 203", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos y cotejos 31-147, 549-551, 799-814", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "compare 2109-2178, sameValue 2451", "util": "si" }
     ],
     "no_encontrado": [
       {
         "pregunta": "¿Qué significa «en su contexto» en RF-68 para el cotejo?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.14", "capa_estructura_sass/06-plan-cierre-tandas.md"],
-        "respuesta_hallada_en": "No hay definición: supuesto S4 de 01-spec-RF-68.md (reglas R1-R3 medidas contra las muestras ficticias)"
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.14", ".fabrica/tareas/66/issue.md §Respuestas"],
+        "respuesta_hallada_en": "No hay definición ni respuesta: sigue el supuesto S4 de 01-spec-RF-68.md (reglas R1-R3)"
       }
     ]
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-68 no dice si una mutuaria puede agregar datos al cotejo fuera de la lista por omisión ni qué claves son «régimen» y «fiador».",
-      "evidencia": [{ "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 203, "extracto": "Cada mutuaria define qué datos se cotejan (por omisión, los actuales más CAE, régimen, segundo comprador, fiador, fecha y región de la resolución)." }],
-      "firma": "spec/rf68-lista-cotejo",
-      "alcance": "proyecto",
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "tipo": "regla_aplicada",
+      "resumen": "DF-047: las respuestas RF-68 · P1 (solo dentro de la lista) y P2 (las 9 claves) se aplicaron en C1, C10, C11 y C16 con su cita **Respuesta:**; S1 y las dos preguntas salieron de la spec.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 19, "extracto": "RF-68 · P1: no. Cada mutuaria elige solo dentro de la lista por omisión." },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 20, "extracto": "RF-68 · P2: sí, las 9 claves de S1 quedan así." }
+      ],
+      "firma": "spec/respuestas-aplicadas",
+      "alcance": "factory",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep '\\*\\*Respuesta:\\*\\*' en 01-spec-RF-68.md da C1, C10, C11 y C16",
       "severidad": "baja",
       "confianza": "medida",
-      "reglas_relacionadas": ["RF-68"]
+      "reglas_relacionadas": ["DF-047"]
     },
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-68 exige que el dato aparezca «completo y en su contexto» sin definir contexto; la spec lo fija con reglas de límite R1-R3 (S4).",
+      "resumen": "RF-68 exige que el dato aparezca «completo y en su contexto» sin definir contexto; la spec lo fija con reglas de límite R1-R3 (S4) y nadie lo ha confirmado.",
       "evidencia": [{ "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 203, "extracto": "Un dato «calza» solo si aparece completo y en su contexto; un RUT, monto o fecha exige igualdad exacta." }],
       "firma": "spec/rf68-contexto-cotejo",
       "alcance": "proyecto",
@@ -54,19 +61,19 @@
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "regla_aplicada",
-      "resumen": "RO-99: agregar un campo a «Mutuarias» y ampliar la lista del cotejo rompe insumos.test.ts:105 y flujo-escritura.test.ts:125-128; van en §4.",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec §1.14 RF-68 no enumera las claves de la lista por omisión; quedaron fijadas solo por la respuesta P2 del issue #66. Conviene escribirlas en la Spec para que no dependan del issue.",
       "evidencia": [
-        { "ruta": "capausuario_nicho_juridico/lib/insumos.test.ts", "linea": 105, "extracto": "expect(campos.map((f) => f.key)).toEqual([... \"correoVistoBueno\", \"insumosExigidos\"]);" },
-        { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "linea": 126, "extracto": "expect(bad.map((i) => i.key)).toEqual([\"credito.monto\"]);" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 203, "extracto": "por omisión, los actuales más CAE, régimen, segundo comprador, fiador, fecha y región de la resolución" },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 20, "extracto": "RF-68 · P2: sí, las 9 claves de S1 quedan así." }
       ],
-      "firma": "tests/prueba-fija-lista",
+      "firma": "spec/rf68-lista-cotejo",
       "alcance": "proyecto",
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "severidad": "media",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
       "confianza": "medida",
-      "reglas_relacionadas": ["RO-99"]
+      "reglas_relacionadas": ["RF-68"]
     },
     {
       "id": "redactor-spec-04",

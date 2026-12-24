@@ -2,34 +2,28 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-24T03:00:00Z",
+  "fecha": "2026-12-24T17:00:00Z",
   "paso": "spec",
   "issue": 66,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12-§1.15", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/64/01-spec-RF-56.md", "seccion": "§3 NO", "util": "si" },
-      { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "process, reviewFields, approve, runGeneration, generateOne, compare", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/tanda.md", "seccion": "Preguntas", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§3 SÍ y NO, §5 forma fijada, C6, C8, C17, C31, §6 S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "líneas 86-88, S3", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-68.md", "seccion": "líneas 218 y 242", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "listJobs, patchJob, updateJob, generación", "util": "si" },
       { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "util": "si" },
       { "ruta": "capausuario_nicho_juridico/tests/informe-final.test.ts", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Qué pasa con la copia del borrador en la carpeta si alguien la editó antes de que el definitivo la reemplace?",
-        "donde_busco": ["Spec §1.14 RF-71", "Spec §1.15 RF-77", "docs/brain/decisiones/"],
-        "respuesta_hallada_en": "No está; supuesto S5 de 01-spec-RF-71.md (se deja y se anota), tomado de RF-77 «nunca borra ni pisa un archivo que no creó»"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-71 no dice qué hacer con un borrador ya editado en la carpeta del cliente ni si el cotejo del Conservador bloquea aprobar; se tomaron supuestos S5 y S10.",
+      "resumen": "RF-71 no dice qué hacer con un borrador ya editado en la carpeta del cliente ni si el cotejo del Conservador bloquea aprobar; siguen los supuestos S5 y S10 (las respuestas no los tocaron).",
       "firma": "spec/rf71-reemplazo-borrador",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-71", "RF-77", "ADR-010"],
@@ -44,17 +38,32 @@
     {
       "id": "redactor-spec-02",
       "tipo": "leccion",
-      "resumen": "Con job.status e job.issues compartidos, un cierre dentro del mismo trabajo marcaría la escritura como corregida y bloquearía su aprobación: el cierre necesita estado y avisos propios.",
-      "firma": "spec/cierre-estado-propio",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-71", "ADR-002"],
+      "resumen": "Al rehacer en paralelo dos specs del mismo bloque, las dos inventaron una forma distinta para el mismo hecho (RF-71 { field } / { closing }; RF-67 { on: \"field:…\" }). La spec que es dueña del mecanismo fija la forma y la otra solo exige escribir por el camino que la detecta; conviene que el director rehaga primero la spec dueña y después la que la usa.",
+      "firma": "spec/tanda-forma-de-hecho-duplicada",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047", "DF-063", "DF-041"],
       "evidencia": [
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1848, "extracto": "if (x.status === \"generada\" || x.status === \"error_generacion\") x.status = \"pendiente_revision\";" },
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1876, "extracto": "const errors = job.issues.filter((i) => i.level === \"error\")" }
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "linea": 123, "extracto": "interface StageTrigger { on: string; templates?: string[]; from?: string[] }" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "linea": 329, "extracto": "RF-71 (este bloque) escribir `closing.status` y la carátula por `patchJob`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "Respuesta INT-1 · P1 en RF-71: sin forma propia; el cierre escribe closing.status y los campos guardados por patchJob para que RF-67 detecte field:/closing:, y la lectura del cierre no cuenta como field: (C36 y C37). Los enters del pack son de RF-67 · C17.",
+      "firma": "spec/rf71-hechos-de-etapa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-67", "RF-71", "ADR-045"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 33, "extracto": "carátula guardada, «En el Conservador»; informe definitivo generado, «Informe final listo»" }
       ],
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "capabase_core/test/cierre.test.ts C8 y capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts C21",
+      "propuesta_verificacion": "capabase_core/test/cierre.test.ts C36 y capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts C37",
       "severidad": "media",
       "confianza": "medida"
     }

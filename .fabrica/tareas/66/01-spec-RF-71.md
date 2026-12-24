@@ -2,26 +2,33 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #66 (tanda, bloque 1 de 7, base, junto con RF-67)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #66 (tanda, bloque 1 de 7, base, junto con RF-67) · **Rehecha con:** `issue.md` §Respuestas (aplica INT-1 · P1) y la forma de hechos que fija `01-spec-RF-67.md` rehecha
 
 ## 1. Objetivo
 El informe final deja de ser una operación aparte: se cierra dentro de la misma operación de la escritura, con los datos
 ya aprobados y sin volver a subir la ODE. El abogado (editor o admin) sube los papeles del Conservador; la app lee las
 inscripciones, las coteja con la escritura, él las aprueba y sale el informe definitivo, que reemplaza al borrador en la
 carpeta y deja los dos en el historial. En la misma operación anota la carátula del Conservador y su enlace de seguimiento.
+Guardar la carátula y generar el definitivo quedan registrados de modo que muevan solos la etapa de la operación (RF-67).
 
 ## 2. Contexto (fuentes)
 - Spec §1.14 · **RF-71** (fila 206, sin ⚠ en el mapa): vive en la misma operación de la escritura; toma sus datos
   aprobados sin volver a pedir la ODE; con los papeles del Conservador lee fojas, número y año de dominio, hipoteca y
   prohibiciones, los coteja con la escritura, la persona los aprueba y se genera el definitivo, que reemplaza el
   borrador en la carpeta y conserva ambos en el historial; registra la carátula del Conservador y su enlace de seguimiento.
+- Spec §1.14 · **RF-67** (mismo bloque 1): las etapas «En el Conservador» e «Informe final listo»; «la etapa solo avanza
+  por un hecho registrado o por una persona».
+- **Respuestas** (`issue.md` §Respuestas, 24-dic-2026). Ninguna nombra RF-71. **INT-1 · P1** manda aquí: «carátula
+  guardada, «En el Conservador»; informe definitivo generado, «Informe final listo» … Una persona siempre puede corregir la
+  etapa». Las demás no tocan esta RF: RF-68 · P1/P2 cambian qué coteja el visto bueno de cada mutuaria, no el cotejo
+  `inscripciones-cbr` (`01-spec-RF-68.md` §3 SÍ (b) y línea 218: «`inscripciones-cbr` conserva sus 6 campos»); RF-69 · S2,
+  RF-72 a RF-75 e INT-1 · P2/P3 son de otros bloques.
 - Spec §1.12 · **RF-56** (cruce del mapa): la escritura, sus cotejos y su informe final son **una** operación en
-  `trabajosMes`. `01-spec-RF-56.md` de #64 (§3 NO, líneas 90-92) deja a esta tanda «construir el informe final dentro
-  de la operación» y dice que, hecho eso, su C4 ya lo cubre (→ #64 RF-56 · Spec §1.12).
+  `trabajosMes`. `01-spec-RF-56.md` de #64 (§3 NO, línea 90) deja a esta tanda «construir el informe final dentro de la
+  operación» (→ #64 RF-56 · Spec §1.12).
 - Spec §1.13 · RN-11 (ningún documento sale sin la aprobación de una persona con rol para aprobar) · RN-12 (solo muestras
-  ficticias). Spec §1.14 · RF-67 (mismo bloque: etapas «en el Conservador» e «informe final listo», «la etapa solo avanza
-  por un hecho registrado o por una persona») · RF-68 (bloque 2: cómo calza un dato en el cotejo) · RF-75 (bloque 6:
-  eliminar una operación borra sus archivos).
+  ficticias). Spec §1.14 · RF-68 (bloque 2: cómo calza un dato en el cotejo) · RF-75 (bloque 6: eliminar una operación
+  borra sus archivos).
 - ADR-002 (lo que sirve a más de un nicho va al núcleo) · ADR-009 (plantilla fija: la IA solo lee) · ADR-010 (nada se
   genera ni entrega sin aprobación; lo ausente sale `______`; cada corrección versionada) · ADR-045 (el núcleo y las
   pantallas comunes sin términos de rubro) · ADR-050 (cierre en cinco tandas; «escritura, cotejos e informe final cuentan
@@ -31,36 +38,52 @@ carpeta y deja los dos en el historial. En la misma operación anota la carátul
   sin términos del rubro» · «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec» ·
   «Pantallas con los componentes existentes, a 375 px sin desborde» · «Solo muestras ficticias».
 - Skills de proyecto: `reglas-proyecto` (§Mensajes, §Regla D; `capabase_core/src/engine/**` y `src/api/**` son riesgo
-  alto) · `stack-app` (componentes de `components/ui`, variables de tema, 375 px, foco y etiquetas).
-- Código medido (FA-48, 24-dic-2026). La premisa es cierta: hoy el informe final es otro trabajo.
+  alto) · `stack-app` (componentes existentes, variables de tema, 375 px, foco y etiquetas).
+- Código medido (FA-48, 24-dic-2026, de nuevo en esta vuelta: sin cambios; Grep `closing|stageHistory` en
+  `capabase_core/src/engine/capabase.ts`: 0). La premisa es cierta: hoy el informe final es otro trabajo, y el núcleo no
+  tiene etapas ni cierre.
   - `capausuario_nicho_juridico/lib/pack.ts:666` la escritura tiene `companions: ["informe-final"]` (borrador oculto,
     `:669-680`); `:682-700` `informe-final-cierre` es una plantilla visible que pide «ODE u hoja resumen y certificado
-    del Conservador» (`:687`) y `requires` mutuaria y proyecto: se crea como trabajo nuevo. `:205-225`
+    del Conservador» (`:684`, `:687`) y `requires` mutuaria y proyecto: se crea como trabajo nuevo. `:205-225`
     `INFORME_CIERRE_FIELDS` = 18 claves de la escritura + `informeFields` (`:184-203`: `informe.fechaOtorgamiento`, 12
     `cbr.*`, `informe.observaciones`, `informe.lugar`, `abogado.nombre`). `:743-766` validación `inscripciones-cbr` solo
     para `informe-final-cierre`. `:806-813` cotejo `inscripciones-cbr` (nombre, RUT, rol, monto).
-  - `capausuario_nicho_juridico/tests/informe-final.test.ts:45` crea el trabajo `informe-final-cierre` con la ODE, la
-    hoja resumen y el certificado (`:17`, `:54`): es el comportamiento de hoy, que debe seguir abriendo.
-  - `capabase_core/src/engine/capabase.ts:1952-1955` los acompañantes se generan en cada aprobación; `:2027-2037` cada
-    salida se copia a la carpeta de entrega sin pisar (`freeFileName`); `:1676-1735` `runExtraction` lee **todos** los
-    archivos y reemplaza `x.fields` entero (`:1708`); `:1779-1781` solo lo corregido por una persona prevalece;
-    `:1823` `reviewFields` admite `generada` y `:1848` la pasa a `pendiente_revision`; `:1825` solo acepta claves de la
-    plantilla del trabajo; `:1876` `pendingApproval` bloquea con todo `job.issues` de nivel error; `:2087` `latest` filtra
-    por `job.templateId`; `:2176` el cotejo se guarda en `job.comparisons` con su evento; `:737` 403 «Tu rol no permite
-    esta acción».
+  - `capausuario_nicho_juridico/tests/informe-final.test.ts:45-47` crea el trabajo `informe-final-cierre` con la ODE, la
+    hoja resumen y el certificado (`app.addFiles`, `app.process`; `:77-94` y `:163-165` `app.reviewFields`): es el
+    comportamiento de hoy, que debe seguir abriendo.
+  - `capabase_core/src/engine/capabase.ts:1125-1131` `patchJob(ref, mutate, audit?)` (RF-67 le suma la detección de
+    hechos); `:1952-1962` los acompañantes se generan en cada aprobación y `generada` se escribe con `patchJob`; `:2027-2037`
+    cada salida se copia a la carpeta de entrega sin pisar (`freeFileName`, `:1353`); `:1676-1735` `runExtraction` lee
+    **todos** los archivos y reemplaza `x.fields` entero (`:1708`) con `jobs().update`; `:1779-1781` solo lo corregido por
+    una persona prevalece; `:1819` `reviewFields`, `:1823` admite `generada` y `:1848` la pasa a `pendiente_revision`;
+    `:1825` solo acepta claves de la plantilla del trabajo; `:1871-1876` `pendingApproval` bloquea con todo `job.issues` de
+    nivel error; `:2087` `latest` filtra por `job.templateId`; `:2176` el cotejo se guarda en `job.comparisons` con su
+    evento; `:737` 403 «Tu rol no permite esta acción»; `:1073-1103` `listJobs`; `:1266` `updateJob`.
   - `capabase_core/src/types.ts:222` `companions`; `:426-427` `GET pack` entrega `companions` y `hidden`; `:502-519`
-    `GeneratedOutput`; `:594-636` `Job` (sin datos de cierre).
+    `GeneratedOutput`; `:594-636` `Job` (sin datos de cierre ni etapa).
   - `capabase_core/src/api/handler.ts:592-603` y `:627-633` (archivos y cotejo, un archivo por petición con
     `formularioConTope`); `capabase_core/src/api/rutas.ts:114-132`; `capabase_core/docs/CONTRATO-UI.md:60-75`.
   - `capabase_core/test/aislamiento.test.ts:35-39` exige un caso por cada ruta con sesión;
-    `capabase_core/test/solo-lectura.test.ts:217-222` exige las 29 mutaciones de hoy con 402.
+    `capabase_core/test/solo-lectura.test.ts:217-222` exige las 29 mutaciones de hoy con 402 (`toHaveLength(29)`, `:222`).
   - Pantallas: `app/(app)/operaciones/[id]/page.tsx:139-141,277-302` tarjeta «Borrador del informe final» con el texto
     «crea para esta misma operación un trabajo con la plantilla Informe final de la operación» (`:299`);
     `components/app/operation-header.tsx:10,51-56` pasos Insumos, Revisión, Escritura, Cotejo; `lib/use-job.ts:8,15` sondea
     solo por `job.status`; `visto-bueno/page.tsx:190-211` ya lista «Cotejos anteriores» de `job.comparisons`.
   - `capabase_core/src/plataforma/cuenta.ts:37` `uso.trabajosMes` (cuenta trabajos creados).
-- Specs hermanas: ninguna spec de #66 existe aún (Glob `.fabrica/tareas/66/01-spec*.md`). Grep `→ #66` en
-  `.fabrica/tareas/*/01-spec*.md`: solo `64/01-spec-RF-56.md:90`, que deja aquí el informe en la misma operación (en el SÍ).
+- **Specs hermanas** (Grep `→ #66` y `RF-71` en `.fabrica/tareas/*/01-spec*.md`, 24-dic-2026):
+  - `64/01-spec-RF-56.md:90` deja aquí el informe en la misma operación (en el SÍ).
+  - `66/01-spec-RF-67.md` (rehecha) fija la forma de los hechos (§5 «Forma fijada»): `StageTrigger { on; templates?;
+    from? }`; el núcleo **detecta** en `patchJob`, comparando antes y después, `field:<clave>` (el valor cambió a uno no
+    vacío) y `closing:<estado>` (cambió `closing.status`) (§3 SÍ, C6, C8); su pack declara `en_conservador` con `{ on:
+    "field:conservador.caratula" }` e `informe_final_listo` con `{ on: "closing:generada" }` (C17). Su §3 NO (líneas 78-79)
+    deja aquí «Guardar la carátula y generar el informe definitivo … aquí solo se detectan `field:conservador.caratula` y
+    `closing:generada` en `patchJob`», y su §6 (línea 329): «RF-71 (este bloque) escribir `closing.status` y la carátula
+    por `patchJob`». Entra al SÍ (m). Su §3 NO (líneas 91-92) excluye los campos que la lectura llena con `jobs().update`:
+    «un campo leído de un documento no es «guardado» por nadie».
+  - `66/01-spec-RF-73.md:87`: el enlace de seguimiento del Conservador es otro dato que el enlace de RF-73 (coincide con
+    el NO de aquí).
+  - `66/01-spec-INT-1.md` (líneas 86-88 y S3, versión previa a las respuestas: «la carátula guardada o el informe
+    definitivo» no mueven la etapa) queda superado por la respuesta INT-1 · P1; esa spec se rehace al final de la fase.
 
 ## 3. Alcance
 **SÍ**
@@ -103,15 +126,29 @@ carpeta y deja los dos en el historial. En la misma operación anota la carátul
   tarjeta del informe en `/operaciones/[id]` apunta a esa pantalla y muestra el definitivo cuando existe; `useJob`
   sondea también mientras el cierre está en curso.
 - (l) El cierre no crea otro trabajo: `uso.trabajosMes` no cambia (RF-56).
+- (m) **Los hechos de esta RF llegan al mecanismo de RF-67** (Respuesta INT-1 · P1; lo deja aquí `01-spec-RF-67.md` §3 NO
+  y §6): todo cambio de `job.closing.status` que hacen `PATCH jobs/:id/fields` (SÍ f) y `approveClosing` (SÍ g, también
+  `generando`, `generada` y `error_generacion`), y todo campo del cierre que una persona guarda con `PATCH jobs/:id/fields`
+  (la carátula incluida), se escriben con `patchJob`, para que RF-67 detecte `closing:<estado>` y `field:<clave>` y avance
+  la etapa con su regla (solo hacia adelante, `by: "sistema"`). Los campos que **llena la lectura** del cierre (SÍ e) se
+  escriben como los de la lectura principal, sin que cuenten como `field:<clave>` (RF-67 §3 NO: «un campo leído de un
+  documento no es «guardado» por nadie»). En el pack jurídico, los disparadores de `en_conservador` e
+  `informe_final_listo` son los de RF-67 · C17; este bloque los cumple con la operación real (C37).
 
 **NO**
-- Las etapas de la operación, «Informes por cerrar» en Inicio, el filtro por etapa y el tiempo por etapa (RF-67 · Spec
-  §1.14): spec propia en este mismo bloque 1 de #66. Este bloque deja los hechos que ella puede leer (§6).
-- Cambiar cómo calza un dato en el cotejo ni qué datos coteja cada mutuaria (RF-68 · Spec §1.14, bloque 2 de #66): el
-  cierre usa el cotejo del núcleo tal como esté.
+- El mecanismo de etapas: la forma `StageTrigger`/`StageDef`, los disparadores `enters` del pack (también los de
+  `en_conservador` e `informe_final_listo`), la detección de hechos en `patchJob` (`jobStageFacts`), la regla de avance
+  (`applyStageFacts`), `stage`, `stageHistory`, `assignee`, el cambio por una persona con `PATCH jobs/:id`, la etapa
+  calculada de lo antiguo, el filtro y el conteo por etapa, «Informes por cerrar» en Inicio y el tiempo por etapa (→ #66
+  RF-67 · Spec §1.14, spec propia en este mismo bloque 1: está en su §3 SÍ y en C1, C6, C8, C9 y C17). Aquí solo SÍ (m).
+- Los hechos de «En visto bueno», «Con reparos» y «Visto bueno dado» (correo cotejado y respuesta enviada) y la vuelta
+  de «Con reparos» a «En visto bueno» (→ #66 RF-69 y RF-70 · Spec §1.14, bloque 3; `01-spec-RF-67.md` §3 NO líneas 73-77 y
+  `issue.md:33`).
+- Cambiar cómo calza un dato en el cotejo ni qué datos coteja cada mutuaria (→ #66 RF-68 · Spec §1.14, bloque 2; su §3 SÍ
+  (b)): el cierre usa el cotejo del núcleo tal como esté.
 - Correo de visto bueno, respuesta, plazos, enlace de seguimiento propio de la app, reportes y borrado de la operación
   (RF-69, RF-70, RF-72, RF-73, RF-74, RF-75 · Spec §1.14, bloques 3 a 6 de #66). En particular, «Enlace de seguimiento de
-  la carátula» es el del Conservador, no el enlace de solo lectura de RF-73.
+  la carátula» es el del Conservador, no el enlace de solo lectura de RF-73 (`01-spec-RF-73.md:87`).
 - Consultar el Conservador en línea o leer la página del enlace (plan de cierre §6).
 - Mostrar la carátula o el enlace dentro del documento del informe; cambiar `informeFinalBlocks` o los textos del informe.
 - Migrar o unir las operaciones `informe-final-cierre` ya creadas con su escritura; cambiar `tests/informe-final.test.ts`.
@@ -124,19 +161,19 @@ carpeta y deja los dos en el historial. En la misma operación anota la carátul
 | Ruta | Acción | Qué |
 |---|---|---|
 | `capabase_core/src/types.ts` | modificar | `OutputTemplate.closing`, `Job.closing`, `StoredFile.closing`, `GeneratedOutput.replacedBy`; `closing` en las plantillas de `GET pack` |
-| `capabase_core/src/engine/capabase.ts` | modificar | archivos, lectura, revisión y aprobación del cierre; `process` ignora archivos del cierre; reemplazo del acompañante; `GET pack` con `closing` |
+| `capabase_core/src/engine/capabase.ts` | modificar | archivos, lectura, revisión y aprobación del cierre; `process` ignora archivos del cierre; reemplazo del acompañante; `GET pack` con `closing`; escrituras de `closing.status` y de campos guardados por `patchJob` (C36) |
 | `capabase_core/src/engine/cierre.ts` | crear | lógica del cierre, si el constructor la separa de `capabase.ts` (opcional) |
 | `capabase_core/src/api/handler.ts` | modificar | las tres rutas del cierre |
 | `capabase_core/src/api/rutas.ts` | modificar | registrar las tres rutas con sesión de empresa |
 | `capabase_core/src/client.ts` | modificar | `uploadClosingFile`, `processClosing`, `approveClosing` |
 | `capabase_core/docs/CONTRATO-UI.md` | modificar | filas de las tres rutas y del cambio en `PATCH jobs/:id/fields` |
-| `capabase_core/test/cierre.test.ts` | crear | pruebas de C1–C16 |
+| `capabase_core/test/cierre.test.ts` | crear | pruebas de C1–C16 y C36 |
 | `capabase_core/test/aislamiento.test.ts` | modificar | un caso por cada ruta nueva (C14) |
 | `capabase_core/test/solo-lectura.test.ts` | modificar | las tres rutas nuevas en la tabla de 402; la cuenta pasa de 29 a 32 (C14) |
 | `capausuario_nicho_juridico/lib/pack.ts` | modificar | `closing` de la escritura; `informe-final-cierre` oculta y su descripción; campos de carátula y enlace; validación del enlace |
 | `capausuario_nicho_juridico/lib/informe-final.ts` | crear | funciones puras de la pantalla: campos del cierre, pendientes, estado del informe, historial, enlace seguro |
 | `capausuario_nicho_juridico/lib/informe-final.test.ts` | crear | pruebas de C23–C26 |
-| `capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts` | crear | pruebas de C17–C21 con el pack real y las muestras |
+| `capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts` | crear | pruebas de C17–C21 y C37 con el pack real y las muestras |
 | `capausuario_nicho_juridico/lib/use-job.ts` | modificar | sondear mientras `job.closing.status` está en curso |
 | `capausuario_nicho_juridico/components/app/operation-header.tsx` | modificar | paso «Informe final» |
 | `capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx` | crear | pantalla del cierre |
@@ -156,13 +193,18 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   `doc-cierre` (fija, `review: "required"`, oculta, campos `[cliente.nombre, registro.numero, registro.nota]`, nombre
   «Cierre {cliente.nombre}», misma carpeta) y `simple` (fija, sin `closing`); validación `registro-4` solo para
   `doc-cierre` (error «El número de registro debe tener 4 dígitos» si `registro.numero` no son 4 dígitos); cotejo `vb`
-  con `[cliente.nombre]`. `Capabase` con `MemoryStore`, `LocalStorage` temporal, `LocalGateway` (sin IA ni red).
+  con `[cliente.nombre]`; **sin `stages`**. `Capabase` con `MemoryStore`, `LocalStorage` temporal, `LocalGateway` (sin IA
+  ni red). Empresa con editor `editor@example.com` y lector `lector@example.com`; otra empresa con `otra@example.com`.
+- **Pack PE** (solo para C36): el pack P más `stages` en la forma de `01-spec-RF-67.md` §5, en orden: `uno` «Uno» (next
+  `dos`), `dos` «Dos» (enters `[{ on: "status:generada", templates: ["doc"] }]`), `tres` «Tres» (enters `[{ on:
+  "field:registro.numero" }]`) y `cuatro` «Cuatro» (enters `[{ on: "closing:generada", templates: ["doc"] }]`).
 - **Trabajo D**: `doc` «Ana Prueba» con «ficha.txt» = «Nombre: Ana Prueba», procesado, `cliente.nombre` confirmado y
-  aprobado hasta `generada`; `outputs` = `doc` y `doc-borrador`. **Archivo R**: «registro.txt» = «Nombre: Otra
-  Persona\nNúmero de registro: 4521».
+  aprobado hasta `generada`; `outputs` = `doc` y `doc-borrador`. **Trabajo DE**: lo mismo con el pack PE (por RF-67 queda
+  en la etapa `dos`). **Archivo R**: «registro.txt» = «Nombre: Otra Persona\nNúmero de registro: 4521».
 - **Operación M** (nicho): como `tests/flujo-escritura.test.ts` C25 hasta su segunda aprobación (matriz de ejemplo
   vigente para la mutuaria): `escritura` «Camila Rojas Muñoz», `status: "generada"`, `outputs` = `escritura` e
-  `informe-final`. **CBR** = `muestras/Operación de ejemplo/Inscripciones CBR ejemplo - Rojas Muñoz.pdf`.
+  `informe-final`; por RF-67 queda en la etapa `escritura_lista`. **CBR** = `muestras/Operación de ejemplo/Inscripciones
+  CBR ejemplo - Rojas Muñoz.pdf`.
 - «Carpeta» = los nombres de `app.folderListing(s, id).entries`.
 
 *Núcleo (`capabase_core/test/cierre.test.ts`)*
@@ -385,35 +427,72 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   **Verifica:** `rg -n -g '!.fabrica' 'closing/files|closing/process|closing/approve|uploadClosingFile|processClosing|approveClosing'
   'capabase_core/docs/CONTRATO-UI.md'` da al menos una línea por cada patrón
 
+*Hechos de esta RF en el mecanismo de etapas de RF-67 (Respuesta INT-1 · P1)*
+- **C36** · Dado el pack PE y el trabajo DE en la etapa `dos` · Cuando, en este orden, (1) un editor sube R, llama `POST
+  jobs/:id/closing/process` y se espera `job.closing.status` «pendiente_revision»; (2) `editor@example.com` hace `PATCH
+  jobs/:id/fields` con `{ "registro.numero": { value: "4522", confirmed: true } }`; (3) se confirma todo lo pendiente y se
+  aprueba el cierre hasta `job.closing.status` «generada»; (4) el editor hace `PATCH jobs/:id/fields` con `{
+  "registro.numero": { value: "4523" } }`; y (5) el editor hace `PATCH jobs/:id` con `{ "stage": "dos" }` · Entonces
+  (1) `stage` sigue «dos» y ni `stageHistory` ni `job.audit` suman una entrada de etapa aunque la lectura dejó
+  `registro.numero` en «4521» (un campo leído no es un hecho); (2) `stage` es «tres», `stageHistory` suma `{ stage:
+  "tres", by: "sistema" }`, `job.audit` suma `{ by: "sistema", action: "etapa", detail: "Dos → Tres" }` y `job.status`
+  sigue «generada»; (3) `stage` es «cuatro» y `job.audit` suma `{ by: "sistema", action: "etapa", detail: "Tres → Cuatro"
+  }`; (4) `job.closing.status` pasa a «pendiente_revision», `stage` sigue «cuatro» y ni `stageHistory` ni `job.audit`
+  suman una entrada de etapa (un hecho nunca retrocede); (5) responde 200 con `stage` «dos», `job.audit` suma `{ by:
+  "editor@example.com", action: "etapa", detail: "Cuatro → Dos" }` y, al volver a leer el trabajo, sigue en «dos» (el
+  cierre ya generado no vuelve a mover la etapa: un hecho cuenta cuando ocurre). Con el pack P (sin `stages`), los pasos
+  (1) a (3) no dejan `stage`, `stageHistory` ni ningún `job.audit` con `action: "etapa"` · **Respuesta:** issue.md
+  §Respuestas INT-1 · P1 · **Verifica:** `capabase_core/test/cierre.test.ts` › «C36 · guardar un campo del cierre y
+  generar el cierre son hechos que avanzan la etapa»
+- **C37** · Dado M en la etapa `escritura_lista` · Cuando se guarda `conservador.caratula` «123456» con
+  `app.reviewFields`, después se sube CBR, se lee el cierre, se completan y confirman los datos como en C19 y se aprueba el
+  cierre hasta `job.closing.status` «generada» · Entonces tras guardar la carátula `stage` es «en_conservador» y
+  `job.audit` suma `{ by: "sistema", action: "etapa", detail: "Escritura lista → En el Conservador" }`; tras leer CBR
+  `stage` sigue «en_conservador»; tras el definitivo `stage` es «informe_final_listo», `job.audit` suma `{ by: "sistema",
+  action: "etapa", detail: "En el Conservador → Informe final listo" }` y `app.listJobs(s, { stage: "informe_final_listo"
+  })` trae M en `items`; y con otra M que una persona dejó antes en `visto_bueno_dado` (`app.updateJob(s, id, { stage:
+  "visto_bueno_dado" })`), guardar la carátula también la lleva a «en_conservador» · **Respuesta:** issue.md §Respuestas
+  INT-1 · P1 · **Verifica:** `capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts` › «C37 · la
+  carátula y el definitivo mueven la etapa de la operación»
+
 Camino de error: C2, C3, C5, C9, C13, C14, C16, C21 (mensajes del núcleo, 409 `revision_incompleta`, 403, 402 y el
 mensaje canónico sin red), C29–C32 en pantalla (`errorMessage`, que devuelve el mensaje de la API o «Algo no salió bien.
-Inténtalo de nuevo.»). Regla D: C30, C31, C32 (botón deshabilitado con «Guardando…», «Subiendo…», «Leyendo…»,
-«Generando…» y se rehabilita con error; ninguno cambia de pantalla).
+Inténtalo de nuevo.»), C36 (1) y (4) (una lectura no es un hecho; un hecho no hace retroceder la etapa). Regla D: C30,
+C31, C32 (botón deshabilitado con «Guardando…», «Subiendo…», «Leyendo…», «Generando…» y se rehabilita con error; ninguno
+cambia de pantalla).
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** escribe en la base solo dentro del trabajo (`job.closing`, `job.files`, `job.fields`,
-  `job.outputs`, `job.comparisons`, `job.audit`) y en el almacenamiento (archivos del cierre, salida nueva y su copia en la
-  carpeta). **Lo irreversible:** quitar de la carpeta de entrega la copia del borrador. Se acota con S5 (solo si sus bytes
-  son los que dejó la app; la copia interna en `salidas/` no se borra y se sigue descargando, C10, C11). Sin envíos ni
-  orquestador. Las pruebas usan `MemoryStore`, `LocalStorage` temporal y datos inventados.
+  `job.outputs`, `job.comparisons`, `job.audit`, y `stage`/`stageHistory` que RF-67 escribe por los dos hechos) y en el
+  almacenamiento (archivos del cierre, salida nueva y su copia en la carpeta). **Lo irreversible:** quitar de la carpeta de
+  entrega la copia del borrador. Se acota con S5 (solo si sus bytes son los que dejó la app; la copia interna en
+  `salidas/` no se borra y se sigue descargando, C10, C11). Sin envíos ni orquestador. Las pruebas usan `MemoryStore`,
+  `LocalStorage` temporal y datos inventados.
 - **Seguridad:** las tres rutas son con sesión de empresa, rol editor y cuenta activa (C14); el enlace de seguimiento lo
   escribe una persona y solo se enlaza si es http/https (C20, C26, C30) con `rel="noopener noreferrer"`. Ningún dato nuevo
-  sale de la empresa.
+  sale de la empresa. Los hechos de etapa no abren rutas nuevas: ocurren dentro de `PATCH jobs/:id/fields` y de `POST
+  jobs/:id/closing/approve`, con sus mismos permisos.
 - **Nivel esperado: alto.** Lo suben `capabase_core/src/engine/capabase.ts`, `capabase_core/src/engine/cierre.ts`,
   `capabase_core/src/api/handler.ts` y `capabase_core/src/api/rutas.ts` (`factory.config.json` → `riesgo.reglas_proyecto`,
   patrones `capabase_core/src/engine/**` y `capabase_core/src/api/**`; skill `reglas-proyecto`). Los demás archivos son
   bajo. La tanda ya es alta por su núcleo.
-- **RF-67 (mismo bloque 1):** este bloque deja dos hechos registrados que su spec puede leer para las etapas: carátula
-  guardada (`job.fields["conservador.caratula"].value` con su `history`) e informe definitivo (`job.closing.status`
-  «generada» con su evento). Cómo se nombran las etapas y qué hecho mueve cada una es de RF-67; si su spec usa otros
-  hechos, INT-1 los une.
+- **Costura con RF-67 (mismo bloque 1):** `01-spec-RF-67.md` rehecha fija la forma de los hechos (`{ on:
+  "field:<clave>" }`, `{ on: "closing:<estado>" }`), los detecta en `patchJob` y declara los disparadores del pack (su C17);
+  esta spec ya no trae una forma propia: solo exige que sus escrituras pasen por `patchJob` (SÍ m) y lo prueba con su
+  flujo (C36, C37). Si el bloque construye RF-71 antes que el mecanismo de RF-67, C36 y C37 quedan en rojo hasta que
+  `patchJob` detecte los hechos: ambos se construyen en el mismo bloque.
+- **ADR-045 medido por RF-67 · C31:** su grep revisa todas las líneas agregadas a `capabase_core/src` del bloque, también
+  las de esta RF: el código y los comentarios del cierre en el núcleo no llevan «conservador», «escritura», «informe
+  final», «visto bueno», «reparos» ni «mutuari» (los mensajes nuevos de S11 no los llevan).
 - **RF-68 (bloque 2):** C18 no fija el `status` de los ítems del cotejo, para no chocar con el cambio de cómo calza un
-  dato. `tests/informe-final.test.ts` (C22) sí fija «match» en los 4 ítems del certificado: si RF-68 lo cambia, su bloque
-  lo ajusta.
+  dato. `tests/informe-final.test.ts` (C22) sí fija «match» en los 4 ítems del certificado; `01-spec-RF-68.md` (línea 242)
+  lo mantiene en verde.
+- **RF-69 y RF-70 (bloque 3):** la vuelta de «Con reparos» a «En visto bueno» por un correo cotejado (respuesta INT-1 ·
+  P1) usa el `from` de RF-67 y no cambia la regla de C36 (4) para los hechos de esta RF.
 - **RF-75 (bloque 6):** los archivos del cierre están en `job.files` y las salidas en `job.outputs`: el borrado de la
   operación los encuentra donde están los demás.
 - **Otras rutas de la tanda:** RF-69, RF-73 y RF-74 también agregan rutas; la cuenta de 32 en `solo-lectura.test.ts` es
-  la de este bloque y los bloques siguientes la suben.
+  la de este bloque (RF-67 no agrega rutas, su §3 NO) y los bloques siguientes la suben.
 - **S1** · El cierre es una declaración genérica de plantilla (`closing`) y no una regla del nicho en el núcleo: así otro
   nicho puede tener su propio cierre (ADR-002) sin términos de rubro (ADR-045). Los nombres (`closing`, `replacedBy`,
   `closing: true`) siguen el inglés del código.
@@ -430,28 +509,39 @@ Inténtalo de nuevo.»). Regla D: C30, C31, C32 (botón deshabilitado con «Guar
   creó», aplicado a una copia ya cambiada) y se anota en la bitácora. «Conserva ambos en el historial» = las dos salidas
   siguen en `job.outputs` y se descargan.
 - **S6** · Carátula y enlace los escribe la persona (sin `aliases`: no se leen de los papeles) y no bloquean la
-  aprobación. Se pueden anotar antes de que vuelvan los papeles (la operación está «en el Conservador»). No salen en el
-  documento del informe.
+  aprobación. Se pueden anotar antes de que vuelvan los papeles, y guardar la carátula lleva la operación a «En el
+  Conservador» (S12). No salen en el documento del informe.
 - **S7** · El enlace solo admite `http://` o `https://` (error del nicho, C20) para no guardar ni mostrar un enlace que
   ejecute código. Validarlo es técnico, no de producto.
 - **S8** · `informe-final-cierre` sigue existiendo (oculta) porque las operaciones aparte ya creadas la usan para abrir,
   revisar y regenerar (issue, Notas). `POST jobs` con ella sigue aceptándose por la API (hoy no se rechazan plantillas
-  ocultas); solo sale de la galería.
+  ocultas); solo sale de la galería. Al generarse, llega a «Informe final listo» por el disparador `status:generada` de
+  RF-67 · C17.
 - **S9** · Un definitivo no se rehace solo si después se corrige y aprueba la escritura: el abogado vuelve a aprobar el
   cierre y sale la versión 2 (con «(v2)» en la carpeta, como las demás salidas). Un cambio en un campo del cierre después
-  del definitivo deja el cierre en `pendiente_revision` (C8), también si es la carátula.
+  del definitivo deja el cierre en `pendiente_revision` (C8, C36 (4)), también si es la carátula.
 - **S10** · El cotejo corre una vez por archivo del cierre en cada lectura (puede haber varios papeles); no bloquea la
   aprobación: la persona lo mira y decide (ADR-010). La pantalla del cierre muestra el resumen y lleva al cotejo que ya
   existe («Cotejos anteriores» de `visto-bueno/page.tsx:190-211`), sin copiar esa tabla.
 - **S11** · Los textos de pantalla de C29–C34 y los mensajes nuevos del núcleo («Este trabajo no tiene cierre.»,
   «Primero aprueba los datos y genera el documento.», «El borrador de la carpeta se modificó fuera de la app y se dejó
   donde estaba.») son un borrador sobrio, en tuteo y sin exclamaciones (skill `reglas-proyecto` §Mensajes): la Spec no
-  los fija y el responsable los corrige en la revisión, como pide el issue. Los mensajes que ya existen se reusan
-  («Agrega al menos un archivo», «Tu rol no permite esta acción», «Falta confirmar: …», «Corrige: …», el de falla al
-  generar).
+  los fija y el issue pide el supuesto más simple escrito en la spec. Los mensajes que ya existen se reusan («Agrega al
+  menos un archivo», «Tu rol no permite esta acción», «Falta confirmar: …», «Corrige: …», el de falla al generar).
+- **S12** · Precisión técnica de la respuesta INT-1 · P1, igual a `01-spec-RF-67.md` S7: «carátula guardada» = una
+  persona guarda `conservador.caratula` con `PATCH jobs/:id/fields` (por `patchJob`) y queda con un valor no vacío
+  distinto del anterior (vaciarla o guardar el mismo valor no es hecho; la lectura de papeles no la escribe, S6);
+  «informe definitivo generado» = el cierre pasa a `generada` por `patchJob` (también la versión 2, que no mueve nada si
+  ya está en «Informe final listo»). Ambos solo avanzan (regla de RF-67) y cuentan cuando ocurren; la corrección de una
+  persona con `PATCH jobs/:id` manda hasta el próximo hecho.
+- **Choque skill / código (se reporta, igual que `01-spec-RF-67.md` §6):** la skill `reglas-proyecto` pide
+  `mensajeDeError` de `capa_estructura_sass/src/comun/use-accion.ts`, pero las pantallas del jurídico usan `errorMessage`
+  de `lib/format.ts`, con el mismo canónico «Algo no salió bien. Inténtalo de nuevo.»; esta spec usa `errorMessage`
+  (C29–C32), como sus pantallas hermanas.
 
 ## 7. Preguntas abiertas
-- Ninguna. Lo que la Spec no dice va como supuesto (S1–S11), como pide el issue.
+- Ninguna. Lo que la Spec no dice va como supuesto (S1–S12), como pide el issue; la respuesta INT-1 · P1 está aplicada
+  en SÍ (m), C36 y C37, con la forma de hechos de `01-spec-RF-67.md`.
 
 ## 8. Fuera de la Spec
 - Que el informe muestre la carátula o el enlace del Conservador: RF-71 solo dice que se registran.
