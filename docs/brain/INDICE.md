@@ -12,6 +12,8 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Reglas de la capa de servidor: sesión y rol por ruta, tope de cuerpo, contrato de los almacenes (RO) | [reglas/capa-servidor.md](reglas/capa-servidor.md) |
 | Reglas de pruebas: un agregado no rompe pruebas viejas (RO) | [reglas/tests.md](reglas/tests.md) |
 | Reglas de interfaz de este proyecto (Regla D de feedback al guardar, mensajes, stack y versiones prohibidas, móvil): viven en las skills de proyecto y se leen como cualquier tema | [reglas-proyecto](../../.claude/skills/reglas-proyecto/SKILL.md) · [stack-app](../../.claude/skills/stack-app/SKILL.md) |
+| Reglas de una carpeta: no hay `CLAUDE.md` en el núcleo ni en los nichos; lo propio de cada carpeta vive en las 4 skills de proyecto | [reglas-proyecto](../../.claude/skills/reglas-proyecto/SKILL.md) · [plataforma-datos](../../.claude/skills/plataforma-datos/SKILL.md) |
+| Etiquetas derivadas de una plantilla (de qué campos sale cada una, p. ej. la cédula en palabras): `OutputTemplate.derivedTags` (`capabase_core/src/types.ts:195`) y la tabla `ESCRITURA_DERIVED_TAGS` del jurídico | [lib/pack.ts](../../capausuario_nicho_juridico/lib/pack.ts) |
 | Reglas de la fábrica (FA: comandos, grep, guardia, carriles; no se editan aquí) | [.fabrica/brain/reglas.md](../../.fabrica/brain/reglas.md) |
 | Bitácora de aprendizajes (historia, no fuente de datos actuales) | [aprendizajes.md](../aprendizajes.md) |
 | Especificación (capítulos por interfaz) | [Especificación](../_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md) · mapa: [spec-mapa.md](spec-mapa.md) |
