@@ -1,42 +1,14 @@
 {
   "ok": true,
-  "sha": "ef0394c99d8ce26b438df1320bd9b560b6e13751",
+  "sha": "0f61c8b43f43e025007c216e8c00a90323d27740",
   "pasos": [
-    {
-      "nombre": "typecheck",
-      "ok": true,
-      "resumen": "tsc --noEmit sin errores en las 4 apps/paquetes"
-    },
-    {
-      "nombre": "lint",
-      "ok": true,
-      "resumen": "0 errores; 2 avisos de deuda conocida, ambos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292 (_d) y :293 (_d2), no usadas"
-    },
-    {
-      "nombre": "test",
-      "ok": true,
-      "resumen": "1659 pruebas en verde: capabase_core 1209/99 archivos, capa_estructura_sass 299/55, nicho_generico 14/6, nicho_juridico 137/34 (TZ=UTC)"
-    },
-    {
-      "nombre": "test:hooks",
-      "ok": true,
-      "resumen": "1049 pruebas node --test: 1022 pass, 0 fail, 27 skipped"
-    },
-    {
-      "nombre": "brain:check",
-      "ok": true,
-      "resumen": "0 errores; 195 avisos (tamaño de agentes .claude 61/60 líneas, etc.), solo avisos"
-    },
-    {
-      "nombre": "spec:check",
-      "ok": true,
-      "resumen": "126 archivos revisados · 0 errores · 0 avisos"
-    },
-    {
-      "nombre": "build",
-      "ok": true,
-      "resumen": "build en verde en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico (Next 15)"
-    }
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en los 3 paquetes (capabase_core, capa_estructura_sass, nichos genérico y jurídico)." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos en capausuario_nicho_juridico (no-unused-vars, _d y _d2): deuda conocida, no cuentan." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1209/1209 (99 archivos); capa_estructura_sass 299/299 (55); nicho genérico 14/14 (6); nicho jurídico 137/137 (34)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pruebas node --test, 0 fallas (pass 1022, fail 0)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195), no cuentan por regla del gate." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "Build de los nichos terminado (Done) sin errores; nicho jurídico con middleware y rutas generadas." }
   ],
-  "fecha": "2026-12-24T22:57:15Z"
+  "fecha": "2026-12-24T23:21:07Z"
 }
