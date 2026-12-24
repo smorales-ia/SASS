@@ -1,21 +1,86 @@
 {
   "version": 3,
-  "issue": 66,
   "agente": "probador-gate",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-24T19:27:50Z",
+  "fecha": "2026-12-24T22:36:57Z",
   "paso": "gate",
   "vuelta": 1,
+  "issue": 66,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea · Candado por agente · Dónde se compila", "util": "si" },
-      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
-      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
-      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate: pasos de gate.completo y entorno TZ", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno", "util": "si" },
-      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "bloque 1/7 (RF-67 y RF-71)", "util": "si" }
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril, §Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
     ],
     "no_encontrado": []
   },
-  "items": []
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "typecheck en rojo: node_modules sin @sentry/nextjs declarado en el package.json del juridico.",
+      "sintoma": "pnpm run typecheck: TS2307 Cannot find module '@sentry/nextjs' en instrumentation.ts, lib/errores.ts y otros 3 archivos.",
+      "causa_raiz": "node_modules se instaló antes de que el lockfile vigente agregara la dependencia; la regla de instalar solo si falta node_modules no detecta un lockfile más nuevo.",
+      "solucion": "pnpm install --frozen-lockfile; luego typecheck y build en verde.",
+      "prevencion": "Instalar con --frozen-lockfile cuando el lockfile tenga mtime o contenido posterior a node_modules/.modules.yaml.",
+      "firma": "entorno/node-modules-desactualizado",
+      "alcance": "factory",
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/instrumentation.ts", "linea": 1, "comando": "pnpm run typecheck", "extracto": "error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El paso install del probador-gate compara node_modules/.modules.yaml con pnpm-lock.yaml antes de decidir que no hace falta instalar.",
+      "costo": { "reintentos_gate": 0, "minutos_aprox": 2 }
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "test en rojo: C3 de RF-28 espera 8 tareas; la lista ya trae vencimientos (tarea nueva del bloque 4).",
+      "sintoma": "capabase_core test/tareas.test.ts:210:42, AssertionError: expected [ 'avisos:2026-11-20T12', …(9) ] to deeply equal [ 'avisos:2026-11-20T12', …(8) ] (falta vencimientos:2026-11-20).",
+      "causa_raiz": "el bloque 4 agrega la tarea vencimientos y no actualiza la lista exacta de tareas_corridas de tareas.test.ts (la spec la pide en §4).",
+      "solucion": "lo corrige el constructor en la vuelta 1 (actualizar la lista esperada de tareas.test.ts).",
+      "prevencion": "Buscar con Grep las listas exactas de tareas antes de cerrar un bloque que agrega una tarea.",
+      "firma": "tests/conteo-tareas-vencimientos",
+      "alcance": "proyecto",
+      "severidad": "alta",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-28"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 210, "comando": "pnpm run test", "extracto": "AssertionError: expected [ 'avisos:2026-11-20T12', …(9) ] to deeply equal [ 'avisos:2026-11-20T12', …(8) ]; + \"vencimientos:2026-11-20\"" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de listas exactas de TAREAS en capabase_core/test/ tras agregar una tarea.",
+      "costo": { "reintentos_gate": 0, "minutos_aprox": 1 }
+    },
+    {
+      "id": "probador-gate-03",
+      "tipo": "error_gate",
+      "resumen": "test en rojo: C7 de INT-1 cuenta 6 eventos en el catalogo de avisos, el test espera 5.",
+      "sintoma": "capabase_core test/integracion-cuentas.test.ts, AssertionError: expected [ 'bienvenida', …(6) ] to deeply equal [ 'bienvenida', …(5) ].",
+      "causa_raiz": "el catalogo suma vencimiento_proximo y la lista exacta de eventos de integracion-cuentas.test.ts no se actualizo.",
+      "solucion": "lo corrige el constructor en la vuelta 1 (sumar vencimiento_proximo a la lista esperada).",
+      "prevencion": "Al agregar un evento al catalogo, buscar con Grep las listas exactas de EVENTOS en test/.",
+      "firma": "tests/conteo-catalogo-avisos",
+      "alcance": "proyecto",
+      "severidad": "alta",
+      "confianza": "medida",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "comando": "pnpm run test", "extracto": "FAIL INT-1 · C7 · catálogo, textos y preferencias dicen lo mismo — AssertionError: expected [ 'bienvenida', …(6) ] to deeply equal [ 'bienvenida', …(5) ]" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de EVENTOS exactos en capabase_core/test/ tras cambiar el catalogo.",
+      "costo": { "reintentos_gate": 0, "minutos_aprox": 1 }
+    }
+  ]
 }

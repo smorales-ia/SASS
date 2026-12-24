@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "sha": "4dd537a02ebff8a3fddfe3691ef68ad6f178378e",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: 42 paquetes agregados; node_modules estaba sin @sentry/nextjs (declarado en capausuario_nicho_juridico/package.json, lockfile vigente). Hecho antes de typecheck." },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en los 2 paquetes (con las dependencias instaladas; el primer intento fallo por node_modules desactualizado)." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico (no cuentan)." },
+    { "nombre": "test", "ok": false, "resumen": "capabase_core 1207/1209 (2 rojos). C3 en test/tareas.test.ts:210:42: lista de tareas trae vencimientos:2026-11-20 y el test espera 8. C7 en test/integracion-cuentas.test.ts: catalogo tiene 6 eventos, el test espera 5. capausuario_nicho_juridico 137/137 ok (corrido aparte, pnpm -r corta en el primer fallo)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 27 omitidas, 0 fallos." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195), en su mayoria de .claude/hooks/CLAUDE.md y de la llave de tanda (excepcion-nucleo)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin error; juridico compila (middleware 63 kB, rutas estaticas y dinamicas)." }
+  ],
+  "fecha": "2026-12-24T22:36:57Z"
+}
