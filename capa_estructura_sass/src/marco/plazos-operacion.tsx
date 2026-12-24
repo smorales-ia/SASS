@@ -9,7 +9,7 @@
 import * as React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { api, type PlazoOperacion } from "@capabase/core/client";
+import { MAX_NOMBRE_PLAZO, MAX_PLAZOS_AGREGADOS, api, type PlazoOperacion } from "@capabase/core/client";
 
 import { ListaCargando, ListaError, useCarga } from "../comun/estados-lista";
 import { BotonAccion, Campo, MensajeError } from "../comun/piezas";
@@ -27,8 +27,6 @@ export interface PlazosOperacionProps {
 const TITULO = "Plazos y vencimientos";
 const DESCRIPCION = "Fechas con vencimiento de esta operación. Una fecha que no está en los documentos queda vacía.";
 const SIN_DATO = "______";
-/** Tope de fechas agregadas por operación (respuesta RF-72 · P2); el servidor lo valida igual */
-const MAX_AGREGADAS = 20;
 
 export function PlazosOperacion({ jobId, puedeEditar }: PlazosOperacionProps) {
   const { estado, recargar } = useCarga(() => api.jobPlazos(jobId));
@@ -117,7 +115,7 @@ function FormPlazos({ jobId, plazos }: { jobId: string; plazos: PlazoOperacion[]
             ) : (
               <div key={f.clave} className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-end">
                 <div className="min-w-0 sm:flex-1">
-                  <Campo id={`plazo-${f.clave}-nombre`} etiqueta="Nombre de la fecha" value={f.nombre} maxLength={80} onChange={(e) => cambiar(f.clave, { nombre: e.target.value })} />
+                  <Campo id={`plazo-${f.clave}-nombre`} etiqueta="Nombre de la fecha" value={f.nombre} maxLength={MAX_NOMBRE_PLAZO} onChange={(e) => cambiar(f.clave, { nombre: e.target.value })} />
                 </div>
                 <div className="min-w-0 sm:w-48">
                   <Campo id={`plazo-${f.clave}-fecha`} etiqueta="Fecha" type="date" value={f.fecha} onChange={(e) => cambiar(f.clave, { fecha: e.target.value })} />
@@ -134,7 +132,7 @@ function FormPlazos({ jobId, plazos }: { jobId: string; plazos: PlazoOperacion[]
               type="button"
               variant="outline"
               className="h-10 w-full sm:w-auto"
-              disabled={agregadas >= MAX_AGREGADAS}
+              disabled={agregadas >= MAX_PLAZOS_AGREGADOS}
               onClick={() => {
                 nuevas.current += 1;
                 setFilas((fs) => [...fs, { clave: `nueva-${nuevas.current}`, nombre: "", fecha: "" }]);

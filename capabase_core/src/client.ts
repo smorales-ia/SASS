@@ -73,6 +73,8 @@ export { isImageName, pageSpans } from "./engine/values";
 export { compareFieldList, compareFieldsFor } from "./types";
 /** Días de aviso de vencimientos (#66 RF-72): los de omisión, los de una empresa y su validación, la misma fuente que usa el servidor */
 export { DIAS_AVISO_VENCIMIENTO_OMISION, diasAvisoVencimiento, normalizarDiasAviso } from "./types";
+/** Topes de las fechas agregadas y días que muestra «Próximos vencimientos» (#66 RF-72), la misma fuente que usa el servidor */
+export { DIAS_PROXIMOS, MAX_NOMBRE_PLAZO, MAX_PLAZOS_AGREGADOS } from "./plazos/plazos";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {

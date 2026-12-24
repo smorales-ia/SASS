@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:10:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Vueltas, Tanda, Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes, descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capabase_core/src/plazos/plazos.ts", "seccion": "constantes de topes y DIAS_PROXIMOS", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.test.tsx", "seccion": "vi.mock con importActual", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b4v3-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill reglas-proyecto §Estructura: una constante que el núcleo ya define se exporta desde el SDK y la pantalla la importa, en vez de repetir el número (topes de plazos y días de próximos vencimientos)",
+      "sintoma": "La pantalla tenía MAX_AGREGADAS = 20, maxLength={80} y «14 días» escritos a mano mientras el servidor usa MAX_PLAZOS_AGREGADOS, MAX_NOMBRE_PLAZO y DIAS_PROXIMOS",
+      "causa_raiz": "En la vuelta 1 se exportaron del SDK los días de aviso, pero no los topes del mismo módulo de plazos",
+      "solucion": "Exportar las tres constantes en capabase_core/src/client.ts junto a las de RF-72 e importarlas en los dos contenedores",
+      "prevencion": "Al crear una pantalla para una regla nueva del núcleo, Grep de cada número literal del componente contra las constantes exportadas del módulo del núcleo; si existe, se reexporta por el SDK",
+      "firma": "proyecto/constante-del-nucleo-por-el-sdk",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "Grep «MAX_AGREGADAS|maxLength=\\{80\\}» capa_estructura_sass/src/marco/plazos-operacion.tsx", "extracto": "sin coincidencias" },
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run", "extracto": "Test Files 55 passed (55) · Tests 299 passed (299)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b4v3-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de agregar exportaciones al SDK se comprobó que los tests del candado mockean @capabase/core/client con vi.importActual: las constantes nuevas llegan reales al componente sin tocar los tests",
+      "sintoma": "Un mock del SDK que solo devuelve { api } dejaría las constantes importadas en undefined y rompería el tope y el texto",
+      "causa_raiz": "Los componentes pasan a depender de valores del SDK que el mock podría no traer",
+      "solucion": "Grep de vi.mock/importActual en los tres tests del bloque antes de editar; los tres hacen { ...real, api }",
+      "prevencion": "Al importar un valor nuevo de un módulo mockeado, revisar primero cómo lo mockea el test del candado",
+      "firma": "plataforma/vitest-mock-parcial-con-importactual",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["FA-125", "FA-48"],
+      "evidencia": [
+        { "comando": "grep -n importActual capa_estructura_sass/src/marco/plazos-operacion.test.tsx", "extracto": "const real = await vi.importActual<...>(\"@capabase/core/client\"); return { ...real, api: {...} }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

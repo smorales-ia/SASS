@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
-import { api, type VencimientoProximo } from "@capabase/core/client";
+import { DIAS_PROXIMOS, api, type VencimientoProximo } from "@capabase/core/client";
 
 import { ListaCargando, ListaError, useCarga } from "../comun/estados-lista";
 import { TarjetaSeccion } from "../comun/tarjeta-seccion";
@@ -19,7 +19,7 @@ export interface ProximosVencimientosProps {
 }
 
 const TITULO = "Próximos vencimientos";
-const DESCRIPCION = "Fechas que vencen en los próximos 14 días.";
+const DESCRIPCION = `Fechas que vencen en los próximos ${DIAS_PROXIMOS} días.`;
 
 /** «Vence hoy» o «Vence el 15 de marzo de 2027 · en 14 días» (en singular con 1) */
 function cuando(v: VencimientoProximo): string {
@@ -37,7 +37,7 @@ export function ProximosVencimientos({ hrefOperacion }: ProximosVencimientosProp
       ) : estado.tipo === "error" ? (
         <ListaError titulo="No pudimos cargar los vencimientos" mensaje={estado.mensaje} onReintentar={recargar} />
       ) : !estado.datos.items.length ? (
-        <p className="text-sm text-muted-foreground">No hay fechas que venzan en los próximos 14 días.</p>
+        <p className="text-sm text-muted-foreground">{`No hay fechas que venzan en los próximos ${DIAS_PROXIMOS} días.`}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {estado.datos.items.map((v) => (

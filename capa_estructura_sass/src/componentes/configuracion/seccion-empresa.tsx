@@ -156,7 +156,6 @@ function BloqueDiasAviso({ dias, onGuardar }: { dias: number[]; onGuardar: (dias
               setTexto(e.target.value);
               if (errorCampo) setErrorCampo(undefined);
             }}
-            inputMode="numeric"
             autoComplete="off"
             maxLength={20}
           />
