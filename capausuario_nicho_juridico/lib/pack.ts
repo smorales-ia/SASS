@@ -552,6 +552,8 @@ export const pack: Pack = {
         { key: "representanteRut", label: "RUT del representante", type: "rut" },
         { key: "personeria", label: "Personería del representante", type: "longtext", hint: "Escritura pública donde consta la personería" },
         { key: "correoVistoBueno", label: "Correo desde el que piden el visto bueno", type: "email" },
+        // #66 RF-68: claves del cotejo «visto-bueno» separadas por coma, solo de su lista; se edita con una casilla por dato
+        { key: "datosCotejo", label: "Datos que se cotejan", type: "text", hint: "Si no marcas ninguno, se cotejan todos los de la lista." },
         // RF-63: ids de los tipos de documento separados por coma; se edita con una casilla por tipo (lib/insumos.ts)
         { key: "insumosExigidos", label: "Insumos exigidos", type: "text", hint: "Si no marcas ninguno, se exige la ODE." },
       ],
@@ -837,7 +839,12 @@ export const pack: Pack = {
       id: "visto-bueno",
       name: "Visto bueno del borrador de notaría",
       description: "Coteja el borrador que devuelve la notaría contra los datos aprobados de la operación.",
-      fields: ["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "comprador2.nombre", "comprador2.rut", "comprador2.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
+      // #66 RF-68: la lista por omisión (Respuesta RF-68 · P2); cada mutuaria elige dentro de ella en `datosCotejo`
+      fields: [
+        ...["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "comprador2.nombre", "comprador2.rut", "comprador2.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
+        ...["credito.cae", "comprador.regimen", "comprador2.regimen", "fiador.nombre", "fiador.rut", "fiador.estadoCivil", "fiador.regimen", "resolucion.fecha", "resolucion.region"],
+      ],
+      fieldsBy: { catalog: "mutuarias", field: "datosCotejo" },
       approvalText: "Estimados:\n\nRevisado el borrador de escritura, se da visto bueno.\n\nSaludos cordiales.",
       observationsPrompt: "Redacta la respuesta del abogado a la mutuaria, en la misma cadena de correo, indicando que no se puede dar visto bueno todavía y enumerando las observaciones para que la notaría las corrija.",
     },

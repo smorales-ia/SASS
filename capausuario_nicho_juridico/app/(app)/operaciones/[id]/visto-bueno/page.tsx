@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
 const STATUS_UI = {
   match: { label: "Calza", icon: CheckCircle2, cls: "bg-success-soft text-success" },
   mismatch: { label: "No calza", icon: XCircle, cls: "bg-danger-soft text-danger" },
-  unreadable: { label: "No se pudo leer", icon: HelpCircle, cls: "bg-warning-soft text-warning" },
+  // #66 RF-68: lo que no se pudo comprobar nunca pasa por coincidente (texto literal de la Spec)
+  unreadable: { label: "Revísalo tú", icon: HelpCircle, cls: "bg-warning-soft text-warning" },
 } as const;
 
 /** Cotejo que corresponde por defecto a cada plantilla */

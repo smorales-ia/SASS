@@ -64,6 +64,8 @@ export { DOCUMENTO_SIN_GENERAR } from "./types";
 export { listFrom } from "./engine/values";
 /** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
 export { isImageName, pageSpans } from "./engine/values";
+/** Qué datos se cotejan según la elección del mantenedor (#66 RF-68), la misma fuente que usa el servidor */
+export { compareFieldList, compareFieldsFor } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {

@@ -304,10 +304,36 @@ export interface CompareConfig {
   description?: string;
   /** Campos del trabajo que se buscan en el documento a cotejar */
   fields: string[];
+  /**
+   * Quién elige qué campos se cotejan (#66 RF-68): el ítem del mantenedor `catalog` elegido en el trabajo, en su versión
+   * actual, guarda en su campo `field` las claves separadas por coma. Solo cuentan las de `fields`; sin elección, todas
+   */
+  fieldsBy?: { catalog: string; field: string };
   /** Texto de respuesta cuando todo calza */
   approvalText: string;
   /** Instrucción para redactar observaciones cuando algo no calza */
   observationsPrompt?: string;
+}
+
+/**
+ * Las claves guardadas en el campo de `fieldsBy` (#66 RF-68): separadas por coma, sin vacíos. Vive aquí, y no en
+ * `engine/cotejo.ts` (que la reexporta), porque el SDK del navegador no puede cargar el lector por rótulo de ese módulo
+ */
+export function compareFieldList(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Las claves que se cotejan con la elección `value` (#66 RF-68): las de `cfg.fields` que la elección nombra, en el orden
+ * de `cfg.fields`. Una clave fuera de `cfg.fields` se ignora; sin ninguna válida se cotejan todas
+ */
+export function compareFieldsFor(cfg: CompareConfig, value: string | undefined): string[] {
+  const elegidas = new Set(compareFieldList(value));
+  const fields = cfg.fields.filter((k) => elegidas.has(k));
+  return fields.length ? fields : [...cfg.fields];
 }
 
 export type CompareStatus = "match" | "mismatch" | "unreadable";

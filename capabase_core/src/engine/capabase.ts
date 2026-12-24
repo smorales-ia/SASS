@@ -101,11 +101,11 @@ import { limpiar } from "../tareas/limpieza";
 import { carpetaArchivos, carpetaBase, estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
 import type { ReportarError } from "../util/errores";
 import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
-import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts } from "./stages";
 import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
+import { compareFieldsFor, compareItem } from "./cotejo";
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
 import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
@@ -2450,7 +2450,10 @@ export class Capabase {
   private async compareRead(j: Job, cfg: NonNullable<Pack["compare"]>[number], name: string, r: { text: string; tables?: string[][][] }, vision: VisionDoc[]): Promise<CompareResult> {
     const doc: SourceDoc = { fileId: "cotejo", name, text: r.text, tables: r.tables };
     const defs = new Map(this.pack.fields.map((f) => [f.key, f]));
-    const expected = cfg.fields
+    // RF-68: el ítem elegido del mantenedor de `fieldsBy`, en su versión actual, dice qué datos se cotejan (S3)
+    const by = cfg.fieldsBy;
+    const chosen = by && j.selections[by.catalog] ? await this.catalogItems(j.orgId).get(j.selections[by.catalog]) : null;
+    const expected = compareFieldsFor(cfg, by ? chosen?.data[by.field] : undefined)
       .map((k) => ({ def: defs.get(k)!, value: j.fields[k]?.value ?? null }))
       .filter((x) => x.def && x.value)
       .map((x) => ({ key: x.def.key, label: x.def.label, expected: displayValue(x.def, x.value), raw: x.value!, def: x.def }));
@@ -2463,29 +2466,9 @@ export class Capabase {
         aiFound = null;
       }
     }
-    const ntext = normalizeText(r.text);
+    // RF-68: «calza» solo con el dato completo en el documento; lo no comprobado queda `unreadable` (regla única del núcleo)
     const items: CompareItem[] = expected.map((e) => {
-      let found: string | null = null;
-      let quote: string | undefined;
-      if (aiFound) {
-        found = aiFound[e.key]?.found ?? null;
-        quote = aiFound[e.key]?.quote ?? undefined;
-      } else {
-        const hit = variantsOf(e.def, e.raw).find((v) => v && ntext.includes(normalizeText(v)));
-        if (hit) {
-          const idx = ntext.indexOf(normalizeText(hit));
-          // para enums, se muestra la palabra completa del documento ("soltera")
-          found = e.def.type === "enum" ? (ntext.slice(idx).match(/^[a-z]+/)?.[0] ?? hit) : hit;
-          quote = r.text.replace(/\s+/g, " ").slice(Math.max(0, idx - 60), idx + hit.length + 60);
-        } else {
-          const f = findField(e.def, [doc]);
-          if (f) {
-            found = displayValue(e.def, f.value);
-            quote = f.quote;
-          }
-        }
-      }
-      const status: CompareItem["status"] = found === null ? "unreadable" : sameValue(e.def, e.raw, found) ? "match" : "mismatch";
+      const { found, quote, status } = compareItem(e.def, e.raw, r.text, aiFound ? (aiFound[e.key] ?? { found: null }) : null);
       return { key: e.key, label: e.label, expected: e.expected, found, quote, status };
     });
     const allMatch = items.length > 0 && items.every((i) => i.status === "match");
@@ -2749,51 +2732,6 @@ function leeme(org: Org, by: string, at: string, filesCount: number, product: st
     "Los archivos JSON usan codificación UTF-8 y fechas en formato ISO 8601 (hora UTC).",
     "Los montos se guardan como texto con su precisión decimal exacta.",
   ].join("\r\n");
-}
-
-function variantsOf(def: FieldDef, raw: string): string[] {
-  switch (def.type) {
-    case "money":
-    case "number":
-    case "percent": {
-      const n = parseNumber(raw);
-      if (!n) return [raw];
-      const dec = (n.split(".")[1] ?? "").length;
-      return [formatNumber(n, def.decimals), formatNumber(n), formatNumber(n, Math.max(2, dec)), n.replace(".", ","), n];
-    }
-    case "rut":
-      return [formatRut(raw), cleanRut(raw).replace(/(.)$/, "-$1")];
-    case "enum":
-      // "Soltero(a)" aparece en prosa como "soltera" o "soltero": se busca la raíz
-      return [displayValue(def, raw), raw, enumStem(raw)].filter((x) => x.length >= 4);
-    default:
-      return [displayValue(def, raw), raw];
-  }
-}
-
-function enumStem(v: string): string {
-  const n = normalizeText(v).replace(/\((a|o|as|os)\)/g, "").trim();
-  return n.length > 5 ? n.slice(0, -1) : n;
-}
-
-function sameValue(def: FieldDef, expectedRaw: string, found: string): boolean {
-  switch (def.type) {
-    case "money":
-    case "number":
-    case "percent":
-      return equalDecimals(expectedRaw, parseNumber(found));
-    case "rut":
-      return cleanRut(expectedRaw) === cleanRut(found);
-    case "enum": {
-      const stem = enumStem(expectedRaw);
-      return normalizeText(found).includes(stem) || normalizeText(displayValue(def, expectedRaw)) === normalizeText(found);
-    }
-    default: {
-      const a = normalizeText(displayValue(def, expectedRaw));
-      const b = normalizeText(found);
-      return a === b || (a.length > 4 && (b.includes(a) || a.includes(b)));
-    }
-  }
 }
 
 function fixedObservations(mism: Array<{ label: string; expected: string; found: string | null }>) {
