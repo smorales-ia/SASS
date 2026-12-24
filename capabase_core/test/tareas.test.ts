@@ -41,6 +41,7 @@ const LISTA = [
   { nombre: "avisos", frecuencia: "horaria" },
   { nombre: "limpieza", frecuencia: "diaria" },
   { nombre: "respaldo", frecuencia: "diaria" }, // #64 RF-49
+  { nombre: "vencimientos", frecuencia: "diaria" }, // #66 RF-72
 ] as const;
 const NOMBRES: string[] = LISTA.map((t) => t.nombre);
 const DIARIAS: string[] = LISTA.filter((t) => t.frecuencia === "diaria").map((t) => t.nombre);
@@ -397,7 +398,7 @@ describe("RF-28 · arranque", () => {
     vi.spyOn(Capabase.prototype, "purgeExpired").mockRejectedValue(new Error("falla de arranque 456"));
     const store = new MemoryStore();
     const w = await crear(X, store);
-    expect(await idsCorridas(store)).toEqual(["prueba", "cobros", "morosidad", "cuota", "bienvenida", "limpieza", "respaldo"].map((n) => `${n}:2026-11-20`).sort());
+    expect(await idsCorridas(store)).toEqual(["prueba", "cobros", "morosidad", "cuota", "bienvenida", "limpieza", "respaldo", "vencimientos"].map((n) => `${n}:2026-11-20`).sort());
     expect(err.mock.calls.some((c) => c.map(String).join(" ").includes("purga"))).toBe(true);
     expect((await llamar(w.h, "GET", "health")).status).toBe(200);
   });

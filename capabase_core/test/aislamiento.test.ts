@@ -167,6 +167,10 @@ const casosBase: Caso[] = [
   { clave: "POST jobs/:id/closing/process", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/process`, body: {} }) },
   { clave: "POST jobs/:id/closing/approve", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/approve`, body: {} }) },
   { clave: "GET jobs/:id/outputs/:salida", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/outputs/${A.outputId}?format=md` }) },
+  // #66 RF-72 · C22: plazos de una operación y próximos vencimientos
+  { clave: "GET jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos` }) },
+  { clave: "PUT jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos`, body: { plazos: [] } }) },
+  { clave: "GET plazos/proximos", tipo: "propio", lectura: true, peticion: () => ({ path: "plazos/proximos" }) },
   // #66 RF-70: preparar y enviar la respuesta de un cotejo
   { clave: "GET jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply` }) },
   { clave: "POST jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply`, body: { texto: "Texto intruso.", tipo: "conforme" } }) },
@@ -426,6 +430,7 @@ const CON_SESION = [
   "GET templates/:id/matrices", "POST templates/:id/matrices", "PATCH templates/:id/matrices/:matriz",
   "POST jobs/:id/closing/files", "POST jobs/:id/closing/process", "POST jobs/:id/closing/approve",
   "GET jobs/:id/compare/:cotejo/reply", "POST jobs/:id/compare/:cotejo/reply", "GET inbox", "POST inbox/:id/associate", "DELETE inbox/:id",
+  "GET jobs/:id/plazos", "PUT jobs/:id/plazos", "GET plazos/proximos",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {

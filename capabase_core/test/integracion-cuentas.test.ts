@@ -449,7 +449,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     expect(items.filter((i) => i.bloqueado).map((i) => i.evento).sort()).toEqual(
       ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"].sort(),
     );
-    expect(items.filter((i) => !i.bloqueado).map((i) => i.evento).sort()).toEqual(["prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "bienvenida", "bienvenida_recordatorio"].sort());
+    expect(items.filter((i) => !i.bloqueado).map((i) => i.evento).sort()).toEqual(["prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "bienvenida", "bienvenida_recordatorio", "vencimiento_proximo"].sort());
   });
 
   it("C8 · un aviso de seguridad llega aunque se intente apagar", async () => {

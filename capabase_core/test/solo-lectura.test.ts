@@ -210,6 +210,8 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "PATCH team/:id": { ruta: `team/${editorId}`, body: { role: "lector" } },
     "POST team/:id/reset-link": { ruta: `team/${editorId}/reset-link`, body: {} },
     "POST team/invitations/:id/resend": { ruta: `team/invitations/${invId}/resend`, body: {} },
+    // #66 RF-72 · C5
+    "PUT jobs/:id/plazos": { ruta: `jobs/${jobId}/plazos`, body: { plazos: [] } },
     // #66 RF-69 · C23 y RF-70 · C22: la cuenta suspendida se mira antes de buscar el correo o el cotejo
     "POST inbox/:id/associate": { ruta: "inbox/cin_inventado/associate", body: { jobId } },
     "DELETE inbox/:id": { ruta: "inbox/cin_inventado" },
@@ -229,9 +231,9 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 35 rutas (2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 36 rutas (1 de #66 RF-72 · C5, 2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(35);
+    expect(claves).toHaveLength(36);
 
     const antes = await m.foto();
     const fallas: string[] = [];

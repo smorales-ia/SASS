@@ -58,6 +58,7 @@ const EVENTOS = [
   "segundo_factor_quitado",
   "soporte_ingreso",
   "trabajo_listo",
+  "vencimiento_proximo",
   "verificar_correo",
 ];
 
@@ -155,12 +156,13 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 23 eventos (la tabla, los dos de #63 y los cuatro de #64)", () => {
+  it("C1 · los 24 eventos (la tabla, los dos de #63, los cuatro de #64 y el de #66 RF-72)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 
   it("C2 · cada texto es el de la tabla con sus variables", () => {
-    for (const e of EVENTOS) {
+    // el texto de `vencimiento_proximo` (#66 RF-72) lo mide literal tareas-vencimientos.test.ts · C9
+    for (const e of EVENTOS.filter((x) => x !== "vencimiento_proximo")) {
       expect(textoAviso(e, V), e).toEqual(ESPERADO[e]);
     }
   });

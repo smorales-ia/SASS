@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T23:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/3/02-pruebas.md", "util": "si" },
+      { "ruta": "capabase_core/test/soporte.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una tarea o un evento de aviso nuevos rompen listas exactas en más pruebas que las de §4 de la spec",
+      "firma": "tests/lista-fija-de-tareas-y-eventos-fuera-de-la-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rn '\"limpieza\", \"respaldo\"' capabase_core/test", "extracto": "respaldo.test.ts:151 y registro-errores.test.ts:285 no estaban en §4" },
+        { "comando": "pnpm exec vitest run (12 archivos de capabase_core)", "extracto": "integracion-cuentas C7: expected [ 'bienvenida', …(5) ] to deeply equal [ 'bienvenida', …(6) ]" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Pruebas en rojo del bloque 4: fallan por rutas, tarea, evento, pack y componentes que faltan",
+      "firma": "tests/rojo-por-comportamiento-ausente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run (12 archivos)", "extracto": "Test Files 10 failed | 2 passed (12) / Tests 48 failed | 104 passed (152)" },
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run (3 archivos)", "extracto": "Test Files 3 failed (3) / Tests 1 failed | 5 passed (6); dos módulos que crea la spec" },
+        { "comando": "cd capausuario_nicho_juridico && pnpm exec vitest run lib/pack-plazos.test.ts", "extracto": "expected undefined to deeply equal [ Array(3) ]" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

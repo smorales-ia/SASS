@@ -4,7 +4,7 @@
  * Sin red. Datos inventados.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { toast } = vi.hoisted(() => ({
@@ -186,5 +186,84 @@ describe("RF-38 · Empresa", () => {
     await montarAdmin();
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.getByText("Datos de facturación")).toBeTruthy();
+  });
+});
+
+/** #66 RF-72: sesión con los ajustes de la empresa sin `diasAvisoVencimiento` y, con `conPlazos`, un pack con plazos */
+function prepararPlazos(rol: string, conPlazos: boolean) {
+  preparar(rol);
+  mock.me.mockResolvedValue({
+    user: { id: "u1", name: "Persona Prueba", email: "persona@ejemplo.cl", role: rol, correoVerificado: true },
+    org: { id: "o1", name: "Empresa Prueba", settings: {} },
+  });
+  mock.pack.mockResolvedValue({
+    id: "p1",
+    name: "Producto Prueba",
+    branding: { productName: "Producto Prueba" },
+    ...(conPlazos ? { plazos: { tipos: [{ id: "tipo-a", nombre: "Tipo A" }], enlace: "/inicio" } } : {}),
+  });
+}
+
+describe("RF-72 · avisos de vencimiento en Empresa", () => {
+  const AYUDA_ERROR = "Escribe de uno a cuatro números entre 1 y 90, separados por coma.";
+
+  async function montarPlazos() {
+    prepararPlazos("admin", true);
+    await montarAdmin();
+    const dias = (await screen.findByLabelText("Días de aviso")) as HTMLInputElement;
+    const formulario = dias.closest("form")!;
+    const guardar = (nombre = "Guardar") => within(formulario).getByRole("button", { name: nombre }) as HTMLButtonElement;
+    return { dias, guardar };
+  }
+
+  it("C19 · días de aviso de la empresa", async () => {
+    const pendiente = controlada<unknown>();
+    mock.updateSettings.mockReset();
+    const u = userEvent.setup();
+    const uno = await montarPlazos();
+    mock.updateSettings.mockReturnValue(pendiente.promesa);
+    expect(screen.getByText("Avisos de vencimiento")).toBeTruthy();
+    expect(screen.getByText("Cuántos días antes de cada vencimiento avisamos al responsable de la operación.")).toBeTruthy();
+    expect(screen.getByText("Separados por coma, por ejemplo 7, 1.")).toBeTruthy();
+    expect(uno.dias.value).toBe("7, 1");
+    await u.clear(uno.dias);
+    await u.type(uno.dias, "10, 3");
+    await u.click(uno.guardar());
+    expect(uno.guardar("Guardando…").disabled).toBe(true);
+    expect(mock.updateSettings).toHaveBeenCalledTimes(1);
+    expect(mock.updateSettings).toHaveBeenCalledWith({ diasAvisoVencimiento: [10, 3] });
+    pendiente.resolver({});
+    await avisoSalio("Días de aviso guardados");
+    cleanup();
+
+    const dos = await montarPlazos();
+    mock.updateSettings.mockClear();
+    await u.clear(dos.dias);
+    await u.type(dos.dias, "0");
+    await u.click(dos.guardar());
+    expect(await screen.findByText(AYUDA_ERROR)).toBeTruthy();
+    expect(mock.updateSettings).not.toHaveBeenCalled();
+    cleanup();
+
+    const tres = await montarPlazos();
+    mock.updateSettings.mockRejectedValue(new ApiError(400, "Días de aviso no válidos"));
+    await u.clear(tres.dias);
+    await u.type(tres.dias, "5");
+    await u.click(tres.guardar());
+    expect((await screen.findByRole("alert")).textContent).toContain("Días de aviso no válidos");
+    expect(tres.guardar().disabled).toBe(false);
+  });
+
+  it("C20 · sin plazos o sin admin no hay bloque", async () => {
+    prepararPlazos("admin", false);
+    await montarAdmin();
+    expect(screen.queryByText("Avisos de vencimiento")).toBeNull();
+    expect(screen.getByText("Datos de facturación")).toBeTruthy();
+    cleanup();
+
+    prepararPlazos("editor", true);
+    await montar();
+    expect(screen.queryByText("Avisos de vencimiento")).toBeNull();
+    expect(screen.queryByLabelText("Días de aviso")).toBeNull();
   });
 });
