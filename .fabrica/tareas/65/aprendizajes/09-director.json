@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQLBZ2MK22HVHS3kkEU",
+  "fecha": "2026-12-24T00:30:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 35,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "En la fase de integración de una tanda, `estado.mjs pedido` responde RECHAZADO; el prompt de riesgo y auditoría se arma a mano como «Tarea <N> · carpeta … · vuelta <K> · modo tanda: referencia.md §Tanda», sin bloque. SKILL.md §Tanda no lo dice para la fase 3.",
+      "firma": "director/pedido-tanda-integracion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041", "DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs pedido 65", "extracto": "RECHAZADO: «65» es una tanda: el pedido lleva el bloque y la RF (SKILL.md §Tanda), no sale de «pedido»" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un archivo que el director agrega en la fase specs (aquí .gitleaksignore, por una clave de campo que gitleaks lee como secreto) queda fuera de toda §4 y hace fallar CE1 en la auditoría de cierre, aunque los aprobadores lo hayan descartado bloque tras bloque. Conviene declararlo en la §4 de la spec que lo motiva en el momento.",
+      "firma": "tanda/archivo-del-director-fuera-de-spec",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/alcance.mjs verificar 65", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 13 specs de la tanda): .gitleaksignore, capabase_core/src/ai/heuristic.ts" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

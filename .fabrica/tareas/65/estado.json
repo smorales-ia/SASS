@@ -2,7 +2,7 @@
   "id": "65",
   "titulo": "Tanda: cierre 3 · escritura con matrices por mutuaria",
   "rama": "fabrica/65-cierre-3-escritura-matrices",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -703,10 +703,16 @@
       "resultado": "FALLA",
       "fecha": "2026-12-24T00:17:33.026Z",
       "sesion": "cse_012gisQLBZ2MK22HVHS3kkEU"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/75",
+      "fecha": "2026-12-24T00:19:51.580Z",
+      "sesion": "cse_012gisQLBZ2MK22HVHS3kkEU"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-58",
       "RF-61",
