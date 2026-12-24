@@ -1,34 +1,27 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
-      "linea": 31,
-      "detalle": "Los topes de RF-72 quedan con dos fuentes (FA-05, FA-55; skill reglas-proyecto §Estructura: una constante del núcleo se importa del SDK en la pantalla). La pantalla reescribe `MAX_AGREGADAS = 20` (línea 31) y `maxLength={80}` (línea 120), que el núcleo ya define como `MAX_PLAZOS_AGREGADOS` y `MAX_NOMBRE_PLAZO` en capabase_core/src/plazos/plazos.ts:16-17 y que el SDK no exporta. Si cambia el tope en el servidor, la pantalla queda con el viejo.",
-      "sugerencia": "En capabase_core/src/client.ts, junto a la línea 75, agregar `export { DIAS_PROXIMOS, MAX_NOMBRE_PLAZO, MAX_PLAZOS_AGREGADOS } from \"./plazos/plazos\";` (plazos.ts es puro y solo importa tipos). En plazos-operacion.tsx importarlas de `@capabase/core/client`, borrar `MAX_AGREGADAS` y usar `agregadas >= MAX_PLAZOS_AGREGADOS` y `maxLength={MAX_NOMBRE_PLAZO}`. La prueba del componente usa `importActual`, así que no necesita cambios."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/marco/proximos-vencimientos.tsx",
-      "linea": 22,
-      "detalle": "El plazo de 14 días está escrito a mano en `DESCRIPCION` (línea 22) y en el texto de lista vacía (línea 40), mientras el servidor filtra con `DIAS_PROXIMOS` (capabase_core/src/plazos/plazos.ts:19). Es el mismo caso de dos fuentes (FA-05, FA-55; skill reglas-proyecto §Estructura).",
-      "sugerencia": "Importar `DIAS_PROXIMOS` de `@capabase/core/client` (ver el export del hallazgo anterior) y armar los dos textos con plantilla: `Fechas que vencen en los próximos ${DIAS_PROXIMOS} días.` y «No hay fechas que venzan en los próximos {DIAS_PROXIMOS} días.». El texto visible queda idéntico, así que C17 y C18 siguen en verde."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
       "linea": 129,
-      "detalle": "Al guardar «3, 10», la referencia queda en el valor ordenado («10, 3») pero el campo sigue mostrando «3, 10»: «Guardar» queda habilitado justo después de guardar y el campo no muestra lo guardado.",
+      "detalle": "Sigue de la vuelta 2 (no era pendiente): al guardar «3, 10», la referencia queda en «10, 3» y el campo sigue mostrando «3, 10», así que «Guardar» queda habilitado justo después de guardar.",
       "sugerencia": "Tras el éxito, llamar además `setTexto(leidos.join(\", \"))`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/tareas/vencimientos.ts",
       "linea": 30,
-      "detalle": "El comentario dice que devuelve cuántas fechas avisó y que una ya avisada no se repite, pero `avisados` (línea 66) se suma en cada `emitir` que no lanza, también cuando la clave de RF-25 descarta el aviso repetido.",
+      "detalle": "Sigue de la vuelta 2 (no era pendiente): el comentario dice que devuelve cuántas fechas avisó y que una ya avisada no se repite, pero `avisados` (línea 66) se suma en cada `emitir` que no lanza, también cuando la clave de RF-25 descarta el aviso repetido.",
       "sugerencia": "Cambiar el comentario a «devuelve cuántas fechas estaban en un día de aviso (las ya avisadas cuentan, sin repetir el aviso)»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/66/01-spec-RF-72.md",
+      "linea": 1,
+      "detalle": "CE1: `capabase_core/test/avisos-textos.test.ts`, `registro-errores.test.ts` y `respaldo.test.ts` están en el diff y no en la §4 (declarado en 02-pruebas.md §Fuera de §4; el aprobador lo descartó para el constructor en las vueltas 1 y 2).",
+      "sugerencia": "No es del constructor: el director o el redactor-spec agrega las tres filas a la §4 de 01-spec-RF-72.md (y al 01-spec.md compuesto) antes de la auditoría de la tanda."
     }
   ]
 }

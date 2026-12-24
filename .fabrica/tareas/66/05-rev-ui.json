@@ -6,21 +6,21 @@
       "severidad": "media",
       "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
       "linea": 28,
-      "detalle": "Choque entre la skill y la spec: las pantallas comunes llevan «operación» escrito a mano (esta línea y componentes/configuracion/seccion-empresa.tsx línea 138), y la skill stack-app §Innegociables pide ningún término de un rubro en lo común (ADR-045). Son literales de RF-72 · C13 y C19 aprobados por el responsable y fijados por pruebas; hoy solo se ven con pack.plazos, que solo declara el jurídico. El aprobador ya lo descartó en la vuelta 1 de este bloque; se informa para que quede registrado.",
-      "sugerencia": "Descartar con la misma razón y dejarlo como pregunta para el responsable; si pide jobNoun, es una tarea aparte. No requiere cambio de código en esta vuelta."
+      "detalle": "Sigue el choque entre la skill y la spec: las pantallas comunes llevan «operación» escrito a mano (esta línea y componentes/configuracion/seccion-empresa.tsx línea 138), y la skill stack-app §Innegociables pide ningún término de un rubro en lo común (ADR-045). Son literales de RF-72 · C13 y C19 aprobados por el responsable y fijados por pruebas; hoy solo se ven con pack.plazos, que solo declara el jurídico. El aprobador ya lo descartó en las vueltas 1 y 2 de este bloque.",
+      "sugerencia": "No pide cambio de código en esta vuelta: descartar con la misma razón y dejarlo como pregunta para el responsable en el informe final."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
-      "linea": 125,
-      "detalle": "En la sección nueva, «Quitar», «Agregar fecha», «Guardar plazos» y los campos miden 40 px (h-10) a 375 px, bajo 44 px. Es el alto de BotonAccion y Campo en todo el paquete y la skill stack-app §Móvil no fija un mínimo. Visto en el código, sin fotos.",
+      "linea": 123,
+      "detalle": "«Quitar», «Agregar fecha», «Guardar plazos» y los campos miden 40 px (h-10) a 375 px, bajo 44 px. Es el alto de BotonAccion y Campo en el paquete y la skill stack-app §Móvil no fija un mínimo. Visto en el código, sin fotos.",
       "sugerencia": "Verlo en una tarea de tamaños táctiles para todo el paquete."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
-      "linea": 86,
-      "detalle": "Los campos siguen editables mientras se guarda y la respuesta reemplaza todas las filas: lo escrito en ese lapso se pierde. Además, la tarjeta de historial de la página de la operación no muestra «plazos editados» hasta volver a cargarla.",
+      "linea": 84,
+      "detalle": "Los campos siguen editables mientras se guarda y la respuesta reemplaza todas las filas: lo escrito en ese lapso se pierde. Además, el historial de la página de la operación no muestra «plazos editados» hasta volver a cargarla.",
       "sugerencia": "Deshabilitar los campos con guardar.pendiente (un fieldset) y, si se quiere el historial al día, avisar a la página para que vuelva a pedir la operación."
     },
     {
@@ -33,7 +33,7 @@
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
-      "linea": 125,
+      "linea": 123,
       "detalle": "Con varias fechas agregadas, todos los botones se anuncian igual («Quitar»), sin decir qué fecha sacan.",
       "sugerencia": "Asociar cada botón a su fila con aria-describedby hacia el campo de nombre, sin cambiar el texto visible."
     }

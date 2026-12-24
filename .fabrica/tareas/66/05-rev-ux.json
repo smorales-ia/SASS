@@ -1,41 +1,34 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
-      "linea": 159,
-      "detalle": "El campo «Días de aviso» pide varios números separados por coma y usa inputMode=\"numeric\", que en el teclado de iPhone solo trae dígitos, sin coma. En el teléfono (stack-app §Móvil) un administrador no puede escribir «10, 3» ni agregar un segundo día. Inferido del comportamiento del teclado; no se probó en un equipo.",
-      "sugerencia": "Quitar inputMode=\"numeric\" (teclado de texto, que trae la coma). El texto de la ayuda no cambia."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
-      "linea": 128,
+      "linea": 96,
       "detalle": "Una fecha a medio escribir en un campo type=date entrega valor vacío y el formulario es noValidate: al guardar, el plazo de un tipo queda sin fecha (se pierde la anterior y no habrá aviso) y se muestra «Plazos guardados».",
       "sugerencia": "Antes de enviar, revisar validity.badInput de cada campo de fecha y mostrar junto al campo: «Completa la fecha o déjala vacía.»"
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
-      "linea": 100,
+      "linea": 109,
       "detalle": "Mientras se guarda, los campos, «Agregar fecha» y «Quitar» siguen activos; al llegar la respuesta, setFilas reemplaza la lista y se pierde lo escrito en ese intervalo.",
       "sugerencia": "Envolver las filas en un fieldset con disabled={guardar.pendiente}."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/plazos-operacion.tsx",
-      "linea": 136,
+      "linea": 123,
       "detalle": "Con varias fechas agregadas, todos los botones se llaman «Quitar» (un lector de pantalla no distingue cuál) y al pulsarlo el foco se pierde en el documento.",
-      "sugerencia": "aria-label={f.nombre ? `Quitar ${f.nombre}` : \"Quitar\"} (empieza con el texto visible) y llevar el foco a «Agregar fecha» tras quitar."
+      "sugerencia": "aria-label={f.nombre ? `Quitar ${f.nombre}` : \"Quitar\"} y llevar el foco a «Agregar fecha» tras quitar."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
       "linea": 129,
       "detalle": "Tras guardar, el campo conserva lo escrito y la referencia pasa a la lista ordenada: con «3, 10» el campo sigue mostrando «3, 10» y «Guardar» queda habilitado, como si faltara guardar.",
-      "sugerencia": "Tras el éxito, además de setReferencia, hacer setTexto(leidos.join(\", \")) con los días ordenados de mayor a menor (normalizarDiasAviso ya los devuelve así)."
+      "sugerencia": "Tras el éxito, además de setReferencia, hacer setTexto con los días ordenados de mayor a menor (normalizarDiasAviso ya los devuelve así)."
     },
     {
       "severidad": "baja",
