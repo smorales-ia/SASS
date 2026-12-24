@@ -39,7 +39,11 @@ export function compareItem(
   const f = findField(def, [{ fileId: "cotejo", name: "cotejo", text }]);
   if (!f) return { found: null, status: "unreadable" };
   const found = displayValue(def, f.value);
-  return { found, quote: f.quote, status: sameExpected(def, raw, found) ? "match" : "mismatch" };
+  if (!sameExpected(def, raw, found)) return { found, quote: f.quote, status: "mismatch" };
+  // El lector por rótulo recorta un RUT dentro de otro y acepta una opción a medias: su igualdad no prueba que el dato
+  // esté completo (la forma completa ya la vio `completeHit`), así que queda para revisar
+  if (def.type === "rut" || def.type === "enum") return { found: null, status: "unreadable" };
+  return { found, quote: f.quote, status: "match" };
 }
 
 /** Formas en que el valor guardado puede aparecer escrito en el documento */

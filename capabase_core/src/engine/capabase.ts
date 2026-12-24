@@ -105,7 +105,7 @@ import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts } from "./stages";
 import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
-import { compareFieldsFor, compareItem } from "./cotejo";
+import { compareFieldList, compareFieldsFor, compareItem } from "./cotejo";
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
 import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
@@ -997,6 +997,14 @@ export class Capabase {
         const { rows, missing } = rowsFrom(f.columns ?? [], v);
         if (missing) throw new HttpError(400, `Falta completar: ${missing.label}`);
         if (rows.length) out[f.key] = JSON.stringify(rows);
+        continue;
+      }
+      // RF-68: la elección de datos de un cotejo guarda solo claves de su lista, en su orden y enteras (sin el corte de texto)
+      const cotejo = this.pack.compare?.find((c) => c.fieldsBy?.catalog === catalogId && c.fieldsBy.field === f.key);
+      if (cotejo) {
+        const elegidas = new Set(compareFieldList(String(v)));
+        const claves = cotejo.fields.filter((k) => elegidas.has(k));
+        if (claves.length) out[f.key] = claves.join(",");
         continue;
       }
       const campo = f as FieldDef;
