@@ -310,7 +310,7 @@ describe("INT-1 · escritura con matrices · nicho jurídico", () => {
       expect(item.id, q).toBe(job.id);
       expect(item.listValues, q).toEqual({ "comprador2.tiene": "true", "comprador2.nombre": SEGUNDO });
       expect(item.selectionTitles, q).toEqual({ mutuarias: MUTUARIA, proyectos: PROYECTO });
-      expect(filaOperacion(item), q).toEqual({ identificador: item.code, comprador: `${COMPRADORA} y ${SEGUNDO}`, mutuaria: MUTUARIA, proyecto: PROYECTO });
+      expect(filaOperacion(item), q).toEqual({ identificador: item.code, comprador: `${COMPRADORA} y ${SEGUNDO}`, mutuaria: MUTUARIA, proyecto: PROYECTO, etapa: "Sin dato" });
     }
   }, 180_000);
 

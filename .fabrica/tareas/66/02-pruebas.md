@@ -67,6 +67,10 @@ El constructor las respeta:
 - `lista-operaciones.test.ts` · RF-62 «C15»: la fila esperada suma `etapa: "Sin dato"` (RF-67 · C25 agrega el campo).
 - `solo-lectura.test.ts`: tres rutas más en la tabla de 402 y la cuenta pasa de 29 a 32 (RF-71 · C14).
 - `aislamiento.test.ts`: tres casos `ajeno` y las tres claves en `CON_SESION`.
+- Vuelta 2 (pendiente del aprobador): `tests/cierre3-integracion.test.ts` · INT-1 de #65 «C10 · el segundo comprador se
+  busca y se muestra en la lista»: la fila esperada suma `etapa: "Sin dato"` (RF-67 · C25; `filaOperacion` sin las etapas
+  del pack como 2.º argumento). En el gate de la vuelta 1 fallaba con: esperado sin `etapa`, recibido `etapa: "Sin dato"`.
+  El archivo ya está en §4 de `01-spec-RF-67.md` y `01-spec.md`.
 
 ## Comando corrido
 - `pnpm --filter @capabase/core exec vitest run test/etapas.test.ts test/cierre.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts`
@@ -75,6 +79,9 @@ El constructor las respeta:
   → 3 pasados · 20 fallidos (19 casos nuevos y el C15 de RF-62 ajustado).
 - `pnpm typecheck` → sin errores en los archivos de test. El jurídico falla con 4 `TS2307 Cannot find module
   '@sentry/nextjs'` en archivos de la app que este paso no toca: antes del gate, `pnpm install --frozen-lockfile`.
+- Vuelta 2: `pnpm --filter capausuario_nicho_juridico exec vitest run tests/cierre3-integracion.test.ts lib/lista-operaciones.test.ts`
+  → 17 pasados · 0 fallidos (el código ya está construido: aquí no queda rojo). `pnpm typecheck` → sin errores (ya no
+  aparecen los `TS2307` de arriba). `node scripts/fabrica/alcance.mjs verificar 66` → CE1, CE2 y CE3 OK.
 
 Los casos que hoy caen en la primera aserción (ruta 404, método o módulo ausente) no han ejecutado el resto de sus
 aserciones.
@@ -97,3 +104,4 @@ Se miden con los comandos que trae la spec (el nicho no tiene pruebas de compone
 - `capausuario_nicho_juridico/lib/informe-final.test.ts`
 - `capausuario_nicho_juridico/lib/lista-operaciones.test.ts`
 - `capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts`
+- `capausuario_nicho_juridico/tests/cierre3-integracion.test.ts` (vuelta 2)
