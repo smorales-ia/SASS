@@ -218,6 +218,18 @@
         "patron": "capausuario_nicho_juridico/plantillas/**",
         "motivo": "plantilla fija de la escritura: texto legal que llega a notaría",
         "excepto_tests": false
+      },
+      {
+        "nivel": "alto",
+        "patron": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs",
+        "motivo": "genera la plantilla fija de la escritura: su texto legal cambia aunque el .docx no esté en el diff",
+        "excepto_tests": false
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/plantillas/**",
+        "motivo": "matrices y plantillas propias: escribe la base y el almacenamiento de todos los SaaS",
+        "excepto_tests": true
       }
     ]
   },
