@@ -30,6 +30,7 @@ import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { descripcionBorrarOperacion } from "@/lib/borrar-operacion";
 import { errorMessage, formatDate, formatDateTime } from "@/lib/format";
+import { opcionesEtapa } from "@/lib/etapas";
 import { accionArchivo, consultaOperaciones, filaOperacion, PAGE_SIZE } from "@/lib/lista-operaciones";
 import { primaryAction, STATUS_FILTERS } from "@/lib/status";
 import { useResource } from "@/lib/use-resource";
@@ -57,6 +58,11 @@ function Historial() {
   const [mutuaria, setMutuaria] = useState("todas");
   const [proyecto, setProyecto] = useState("todos");
   const [ver, setVer] = useState<"activas" | "archivadas">("activas");
+  // #66 RF-67: filtro por etapa, también desde `?etapa=`; un valor que no está en las opciones deja «Todas las etapas»
+  const etapas = pack.stages ?? [];
+  const opcionesDeEtapa = opcionesEtapa(etapas);
+  const initialEtapa = params.get("etapa") ?? "todas";
+  const [etapa, setEtapa] = useState(opcionesDeEtapa.some((o) => o.value === initialEtapa) ? initialEtapa : "todas");
   const [page, setPage] = useState(1);
   const templates = pack.templates.filter((t) => !t.hidden);
   const titulo = (catalogo: string) => pack.catalogs.find((c) => c.id === catalogo)?.titleField ?? "nombre";
@@ -65,7 +71,7 @@ function Historial() {
     const t = window.setTimeout(() => setDebounced(q.trim()), 300);
     return () => window.clearTimeout(t);
   }, [q]);
-  useEffect(() => setPage(1), [debounced, status, template, mutuaria, proyecto, from, to, ver]);
+  useEffect(() => setPage(1), [debounced, status, template, mutuaria, proyecto, from, to, ver, etapa]);
 
   // los ítems de cada mantenedor para filtrar; si fallan, la lista se carga igual
   const opciones = useResource(async () => {
@@ -75,9 +81,9 @@ function Historial() {
   const list = useResource(
     () =>
       api
-        .listJobs(consultaOperaciones({ q: debounced, status, template, mutuaria, proyecto, from, to, page, ver }))
+        .listJobs(consultaOperaciones({ q: debounced, status, template, mutuaria, proyecto, from, to, page, ver, etapa }))
         .then((r) => ({ ...r, pagina: page })),
-    [debounced, status, template, mutuaria, proyecto, from, to, page, ver],
+    [debounced, status, template, mutuaria, proyecto, from, to, page, ver, etapa],
   );
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -89,7 +95,7 @@ function Historial() {
   useEffect(() => {
     if (desfasada && page > 1 && page > pages) setPage(Math.max(1, Math.ceil(total / PAGE_SIZE)));
   }, [desfasada, page, pages, total]);
-  const filtered = !!debounced || status !== "todos" || template !== "todas" || mutuaria !== "todas" || proyecto !== "todos" || !!from || !!to;
+  const filtered = !!debounced || status !== "todos" || template !== "todas" || mutuaria !== "todas" || proyecto !== "todos" || !!from || !!to || etapa !== "todas";
   const first = total ? (page - 1) * PAGE_SIZE + 1 : 0;
   const last = Math.min(page * PAGE_SIZE, total);
   const sinOpciones = !!opciones.error;
@@ -102,6 +108,7 @@ function Historial() {
     setProyecto("todos");
     setFrom("");
     setTo("");
+    setEtapa("todas");
     router.replace("/operaciones");
   }
 
@@ -215,7 +222,26 @@ function Historial() {
               </div>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {etapas.length ? (
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="f-etapa" className="text-xs">
+                  Etapa
+                </Label>
+                <Select value={etapa} onValueChange={setEtapa}>
+                  <SelectTrigger id="f-etapa" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {opcionesDeEtapa.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-1">
               <Label htmlFor="f-mutuaria" className="text-xs">
                 Mutuaria
@@ -331,6 +357,7 @@ function Historial() {
                   <TableHead>Comprador</TableHead>
                   <TableHead>Mutuaria</TableHead>
                   <TableHead>Proyecto</TableHead>
+                  <TableHead>Etapa</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="hidden 2xl:table-cell">Tipo</TableHead>
                   <TableHead className="hidden 2xl:table-cell">Creada</TableHead>
@@ -342,7 +369,7 @@ function Historial() {
               <TableBody>
                 {list.data.items.map((j) => {
                   const a = primaryAction(j.id, j.status, j.templateId);
-                  const fila = filaOperacion(j);
+                  const fila = filaOperacion(j, etapas);
                   return (
                     <TableRow key={j.id}>
                       <TableCell className="pl-4 font-mono text-xs whitespace-nowrap text-muted-foreground">{fila.identificador}</TableCell>
@@ -353,6 +380,7 @@ function Historial() {
                       </TableCell>
                       <TableCell className="max-w-[12rem] whitespace-normal break-words text-muted-foreground">{fila.mutuaria}</TableCell>
                       <TableCell className="max-w-[12rem] whitespace-normal break-words text-muted-foreground">{fila.proyecto}</TableCell>
+                      <TableCell className="max-w-[10rem] whitespace-normal break-words">{fila.etapa}</TableCell>
                       <TableCell>
                         <StatusBadge status={j.status} />
                       </TableCell>
@@ -375,7 +403,7 @@ function Historial() {
           <ul className="flex flex-col gap-3 md:hidden">
             {list.data.items.map((j) => {
               const a = primaryAction(j.id, j.status, j.templateId);
-              const fila = filaOperacion(j);
+              const fila = filaOperacion(j, etapas);
               return (
                 <li key={j.id}>
                   <Card className="py-0">
@@ -389,6 +417,7 @@ function Historial() {
                           <p className="mt-1 text-xs break-words text-muted-foreground">
                             {fila.mutuaria} · {fila.proyecto}
                           </p>
+                          {etapas.length ? <p className="mt-1 text-xs break-words">Etapa: {fila.etapa}</p> : null}
                           <p className="mt-1 text-xs text-muted-foreground">
                             {j.templateName} · {formatDateTime(j.updatedAt)}
                             {j.pendingConfirmations > 0 ? <span className="font-medium text-warning"> · {j.pendingConfirmations} por confirmar</span> : null}

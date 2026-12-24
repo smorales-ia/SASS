@@ -18,7 +18,9 @@ import { ProcessTimeline } from "@/components/app/process-timeline";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
+import { SIN_DATO, tiempoPorEtapa } from "@/lib/etapas";
 import { errorMessage, formatDateTime, splitPath } from "@/lib/format";
+import { estadoInformeFinal } from "@/lib/informe-final";
 import { primaryAction } from "@/lib/status";
 import { useJob } from "@/lib/use-job";
 import { useResource } from "@/lib/use-resource";
@@ -61,6 +63,7 @@ export default function OperacionPage() {
         }
       />
       {job.status === "generando" ? <GeneratingProgress job={job} /> : outputs.length ? <Result job={job} onJob={setData} /> : <NotGenerated job={job} />}
+      <TiempoEtapas job={job} />
     </div>
   );
 }
@@ -132,13 +135,61 @@ function DownloadMenu({ job, out, label, className }: { job: Job; out: Generated
   );
 }
 
+function InformeDownloads({ job, out }: { job: Job; out: GeneratedOutput }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button asChild size="sm" variant="outline">
+        <a href={api.outputUrl(job.id, out.id, "docx")} download>
+          <ArrowDownToLine data-icon="inline-start" aria-hidden /> Word
+        </a>
+      </Button>
+      <Button asChild size="sm" variant="outline">
+        <a href={api.outputUrl(job.id, out.id, "pdf")} download>
+          <ArrowDownToLine data-icon="inline-start" aria-hidden /> PDF
+        </a>
+      </Button>
+    </div>
+  );
+}
+
+/** #66 RF-67: tiempo en cada etapa, sumando las veces que la operación estuvo en ella */
+function TiempoEtapas({ job }: { job: Job }) {
+  const { pack } = useSession();
+  const etapas = pack.stages ?? [];
+  if (!etapas.length) return null;
+  const filas = tiempoPorEtapa(etapas, job.stageHistory, new Date());
+  return (
+    <Card className="py-0">
+      <CardHeader className="p-5 pb-2">
+        <CardTitle className="flex items-center gap-2 text-base font-bold text-primary">
+          <Clock3 className="size-4 text-link" aria-hidden /> Tiempo en cada etapa
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-5 pt-2">
+        {filas.length ? (
+          <ul className="space-y-1 text-sm">
+            {filas.map((f) => (
+              <li key={f} className="break-words text-primary">
+                {f}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">{SIN_DATO}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
   const { pack, canEdit } = useSession();
   const noun = outputNoun(job);
   const outputs = job.outputs.filter((o) => o.templateId === job.templateId);
-  const informes = job.outputs.filter((o) => o.templateId === "informe-final");
+  // #66 RF-71: el informe final se cierra en la misma operación; el definitivo reemplaza al borrador
+  // (una operación aparte de informe final no tiene cierre: su propio documento ya es el informe)
+  const informe = pack.templates.find((t) => t.id === job.templateId)?.closing ? estadoInformeFinal(job) : { definitivo: null, borrador: null };
   const latest = outputs[outputs.length - 1];
-  const informe = informes[informes.length - 1];
   const [selectedId, setSelectedId] = useState(latest.id);
   const selected = outputs.find((o) => o.id === selectedId) ?? latest;
   const blocks = useResource(() => api.outputBlocks(job.id, selected.id), [job.id, selected.id]);
@@ -274,7 +325,23 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
           </CardContent>
         </Card>
 
-        {informe ? (
+        {informe.definitivo ? (
+          <Card className="py-0">
+            <CardHeader className="p-5 pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-primary">
+                <FileCheck2 className="size-4 text-link" aria-hidden /> Informe final
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">Reemplazó al borrador en la carpeta. El borrador sigue en el historial.</p>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 p-5 pt-2">
+              <span className="inline-flex w-fit items-center rounded-md bg-brand/10 px-2.5 py-1 text-xs font-semibold text-primary">Definitivo</span>
+              <InformeDownloads job={job} out={informe.definitivo} />
+              <Button asChild size="sm" variant="ghost" className="w-fit text-link hover:text-link">
+                <Link href={`/operaciones/${job.id}/informe-final`}>Ir al informe final</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : informe.borrador ? (
           <Card className="py-0">
             <CardHeader className="p-5 pb-2">
               <CardTitle className="flex items-center gap-2 text-base font-bold text-primary">
@@ -284,19 +351,11 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
             </CardHeader>
             <CardContent className="flex flex-col gap-3 p-5 pt-2">
               <span className="inline-flex w-fit items-center rounded-md bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">Borrador · pendiente del Conservador</span>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild size="sm" variant="outline">
-                  <a href={api.outputUrl(job.id, informe.id, "docx")} download>
-                    <ArrowDownToLine data-icon="inline-start" aria-hidden /> Word
-                  </a>
-                </Button>
-                <Button asChild size="sm" variant="outline">
-                  <a href={api.outputUrl(job.id, informe.id, "pdf")} download>
-                    <ArrowDownToLine data-icon="inline-start" aria-hidden /> PDF
-                  </a>
-                </Button>
-              </div>
-              <p className="text-xs leading-5 text-muted-foreground">Cuando vuelvan los papeles del Conservador, crea para esta misma operación un trabajo con la plantilla Informe final de la operación.</p>
+              <InformeDownloads job={job} out={informe.borrador} />
+              <p className="text-xs leading-5 text-muted-foreground">Cuando vuelvan los papeles del Conservador, súbelos en Informe final: los datos de la escritura ya están aprobados.</p>
+              <Button asChild size="sm" variant="ghost" className="w-fit text-link hover:text-link">
+                <Link href={`/operaciones/${job.id}/informe-final`}>Ir al informe final</Link>
+              </Button>
             </CardContent>
           </Card>
         ) : null}

@@ -7,12 +7,16 @@ import { useInterval, useResource } from "@/lib/use-resource";
 
 export const BUSY_STATUSES: Job["status"][] = ["extrayendo", "generando"];
 
-/** Operación de la ruta actual; se consulta cada 1,5 s mientras el motor está trabajando. */
+/**
+ * Operación de la ruta actual; se consulta cada 1,5 s mientras el motor está trabajando, también mientras lee o genera su
+ * cierre (#66 RF-71) aunque el documento principal ya esté generado.
+ */
 export function useJob() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const res = useResource(() => api.getJob(id), [id]);
-  const busy = !!res.data && BUSY_STATUSES.includes(res.data.status);
+  const closingBusy = !!res.data?.closing?.status && BUSY_STATUSES.includes(res.data.closing.status);
+  const busy = !!res.data && (BUSY_STATUSES.includes(res.data.status) || closingBusy);
   const inFlight = useRef(false);
   const { setData } = res;
   useInterval(

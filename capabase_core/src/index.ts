@@ -19,6 +19,7 @@ export {
   type ReportarError,
 } from "./util/errores";
 export { displayValue, isFieldActive, normalizeValue, shiftDecimal } from "./engine/values";
+export { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts, responsibleUserId } from "./engine/stages";
 /**
  * Nombre de la cookie de sesión de un SaaS. Es distinto por pack para que dos SaaS en el mismo dominio
  * (localhost en desarrollo no distingue puertos) no se cierren la sesión entre sí.

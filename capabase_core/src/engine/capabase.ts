@@ -12,6 +12,7 @@ import type {
   AuditPage,
   AuditQuery,
   CatalogItem,
+  ClosingDef,
   Cuenta,
   CompareItem,
   CompareResult,
@@ -44,6 +45,7 @@ import type {
   RenderContext,
   Role,
   Session,
+  StageDef,
   Stats,
   StoredFile,
   User,
@@ -102,6 +104,7 @@ import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, 
 import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
+import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts } from "./stages";
 import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
 import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
@@ -380,6 +383,14 @@ export class Capabase {
         x.steps = x.steps.map((s) => (s.status === "en_curso" ? { ...s, status: "error" } : s));
       });
     }
+    // Cierres interrumpidos (#66 RF-71): igual, sin tocar el estado del documento principal
+    for (const o of await this.orgs.find()) for (const j of await this.jobs(o.id).find((j) => j.closing?.status === "extrayendo" || j.closing?.status === "generando")) {
+      await this.jobs(o.id).update(j.id, (x) => {
+        if (!x.closing) return;
+        x.closing.status = x.closing.status === "extrayendo" ? "error_extraccion" : "error_generacion";
+        x.closing.error = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
+      });
+    }
     const demo = this.cfg.demo;
     if (demo && !(await this.users.findOne({ email: demo.email.toLowerCase() }))) {
       await this.createAccount({ orgName: demo.orgName, name: demo.name, email: demo.email, password: demo.password });
@@ -441,8 +452,10 @@ export class Capabase {
         hidden: t.hidden,
         ...(t.matrixBy ? { matrixBy: t.matrixBy } : {}),
         ...(t.intake ? { intake: t.intake } : {}),
+        ...(t.closing ? { closing: t.closing } : {}),
       })),
       compare: p.compare ?? [],
+      stages: p.stages ?? [],
       ai: { provider: this.gateway.provider, configured: this.gateway.configured },
     };
   }
@@ -1047,6 +1060,8 @@ export class Capabase {
       selectionTitles,
       listValues,
       ...(j.archivedAt ? { archivedAt: j.archivedAt } : {}),
+      ...stageOf(j, this.pack.stages ?? []),
+      ...(j.assignee ? { assignee: j.assignee } : {}),
     };
   }
 
@@ -1072,10 +1087,13 @@ export class Capabase {
    */
   async listJobs(
     s: Session,
-    q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; selections?: Record<string, string>; archived?: boolean; page?: number; pageSize?: number } = {},
+    q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; selections?: Record<string, string>; archived?: boolean; stage?: string; page?: number; pageSize?: number } = {},
   ) {
     const search = q.search ? searchKey(q.search) : "";
     const statuses = q.status ? q.status.split(",") : null;
+    // #66 RF-67: `stage=a,b` filtra por la etapa guardada o la calculada
+    const stageIds = q.stage ? q.stage.split(",") : null;
+    const packStages = this.pack.stages ?? [];
     const selections = Object.entries(q.selections ?? {});
     const items = new Map((await this.catalogItems(s.org.id).find()).map((i) => [i.id, i]));
     const titles = new Map<string, Record<string, string>>();
@@ -1083,6 +1101,7 @@ export class Capabase {
     list = list.filter((j) => {
       if (!!q.archived !== !!j.archivedAt) return false;
       if (statuses && !statuses.includes(j.status)) return false;
+      if (stageIds && !stageIds.includes(currentStage(j, packStages) ?? "")) return false;
       if (q.templateId && j.templateId !== q.templateId) return false;
       if (q.from && j.createdAt < q.from) return false;
       if (q.to && j.createdAt.slice(0, 10) > q.to) return false;
@@ -1106,7 +1125,7 @@ export class Capabase {
     // lo archivado no entra al resumen (RF-62); el cupo del mes se cuenta aparte y no cambia
     const list = (await this.jobs(s.org.id).find()).filter((j) => !j.archivedAt);
     const month = new Date().toISOString().slice(0, 7);
-    return {
+    const stats: Stats = {
       total: list.length,
       generated: list.filter((j) => j.status === "generada").length,
       inProgress: list.filter((j) => j.status === "extrayendo" || j.status === "generando").length,
@@ -1114,6 +1133,17 @@ export class Capabase {
       thisMonth: list.filter((j) => j.status === "generada" && (j.finishedAt ?? j.updatedAt).startsWith(month)).length,
       errors: list.filter((j) => j.status.startsWith("error")).length,
     };
+    // conteo por etapa (#66 RF-67), solo con un pack con etapas: cada una con su número, también las vacías
+    const stages = this.pack.stages ?? [];
+    if (stages.length) {
+      const byStage: Record<string, number> = Object.fromEntries(stages.map((st) => [st.id, 0]));
+      for (const j of list) {
+        const st = currentStage(j, stages);
+        if (st && st in byStage) byStage[st]++;
+      }
+      stats.byStage = byStage;
+    }
+    return stats;
   }
 
   async getJob(s: Session, id: string): Promise<Job> {
@@ -1122,10 +1152,18 @@ export class Capabase {
     return j;
   }
 
-  private async patchJob(ref: JobRef, mutate: (j: Job) => void, audit?: Omit<AuditEvent, "at">) {
+  /**
+   * Todo cambio guardado de un trabajo por una ruta o al terminar un proceso. Con un pack con etapas (#66 RF-67), en el mismo
+   * `update` detecta los hechos comparando antes y después (`jobStageFacts`), suma los `facts` explícitos que le pasa quien
+   * los registra y avanza la etapa con su regla (`applyStageFacts`, firmado `"sistema"`)
+   */
+  private async patchJob(ref: JobRef, mutate: (j: Job) => void, audit?: Omit<AuditEvent, "at">, facts: string[] = []) {
+    const stages = this.pack.stages ?? [];
     return this.jobs(ref.orgId).update(ref.id, (j) => {
+      const before = stages.length ? stageSnapshot(j) : null;
       mutate(j);
       if (audit) j.audit.push({ at: nowIso(), ...audit });
+      if (before) applyStageFacts(j, stages, [...jobStageFacts(before, j), ...facts], STAGE_BY_SYSTEM, nowIso());
       j.updatedAt = nowIso();
     });
   }
@@ -1198,10 +1236,15 @@ export class Capabase {
       selections[req.catalog] = itemId;
     }
     const selectionRows = await this.selectionRows(s.org.id, selections, input.selectionRows);
+    const now = nowIso();
+    // #66 RF-67: nace en la primera etapa (si el pack las tiene) y con quien lo creó de responsable
+    const firstStage = this.pack.stages?.[0]?.id;
     const job: Job = {
       id: newId("job_"),
       orgId: s.org.id,
       createdBy: s.user.id,
+      assignee: s.user.id,
+      ...(firstStage ? { stage: firstStage, stageHistory: [{ stage: firstStage, at: now, by: s.user.email }] } : {}),
       name: (input.name ?? "").trim() || `${t.name} — ${new Date().toLocaleDateString("es-CL")}`,
       templateId: t.id,
       status: "borrador",
@@ -1216,9 +1259,9 @@ export class Capabase {
       comparisons: [],
       steps: STEPS.map((x) => ({ ...x, status: "pendiente" })),
       progress: 0,
-      audit: [{ at: nowIso(), by: s.user.email, action: "creado", detail: t.name }],
-      createdAt: nowIso(),
-      updatedAt: nowIso(),
+      audit: [{ at: now, by: s.user.email, action: "creado", detail: t.name }],
+      createdAt: now,
+      updatedAt: now,
     };
     // Si la carpeta de entrega ya existe (otra operación del mismo comprador y proyecto, viva o borrada), esta usa la
     // suya con su identificador (RF-62 · S5)
@@ -1263,7 +1306,11 @@ export class Capabase {
    * cambia nada. Con nombre, mantenedores o plantilla, si la carpeta de entrega nueva ya existe, la operación toma su
    * sufijo (RF-62 · S5)
    */
-  async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean }) {
+  async updateJob(
+    s: Session,
+    id: string,
+    patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean; stage?: string; assignee?: string },
+  ) {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
@@ -1271,10 +1318,26 @@ export class Capabase {
       this.template(patch.templateId);
       if (j.outputs.length) throw new HttpError(409, "Este documento ya se generó; crea uno nuevo para usar otra plantilla");
     }
+    // #66 RF-67: una persona cambia la etapa a cualquiera de la lista, o el responsable a otro miembro de su empresa
+    const stages = this.pack.stages ?? [];
+    const fromStage = currentStage(j, stages);
+    let stage: { from: string | undefined; to: string } | undefined;
+    if (patch.stage !== undefined) {
+      if (typeof patch.stage !== "string" || !stages.some((st) => st.id === patch.stage)) throw new HttpError(400, "Etapa: la opción elegida no existe");
+      if (patch.stage !== fromStage) stage = { from: fromStage, to: patch.stage };
+    }
+    let assignee: User | undefined;
+    if (patch.assignee !== undefined) {
+      // el mismo 400 para un id de otra empresa que para uno inventado: no se revela si existe
+      const u = typeof patch.assignee === "string" ? await this.users.get(patch.assignee) : null;
+      if (!u || u.orgId !== s.org.id) throw new HttpError(400, "Responsable: la opción elegida no existe");
+      if (u.id !== (j.assignee ?? j.createdBy)) assignee = u;
+    }
     const archive = typeof patch.archived === "boolean" && patch.archived !== !!j.archivedAt ? patch.archived : undefined;
     const edits = patch.name !== undefined || patch.params !== undefined || patch.selections !== undefined || patch.templateId !== undefined;
-    // solo `archived`, igual al estado actual: nada cambia (S7)
-    if (!edits && "archived" in patch && archive === undefined) return j;
+    const marks = "archived" in patch || "stage" in patch || "assignee" in patch;
+    // solo `archived`, `stage` o `assignee`, iguales a lo actual: nada cambia (S7)
+    if (!edits && marks && archive === undefined && !stage && !assignee) return j;
     const apply = (x: Job) => {
       if (patch.name !== undefined) x.name = patch.name.trim() || x.name;
       if (patch.params) x.params = { ...x.params, ...patch.params };
@@ -1299,7 +1362,18 @@ export class Capabase {
       if (archive === true) x.archivedAt = nowIso();
       if (archive === false) delete x.archivedAt;
       if (archive !== undefined) x.audit.push({ at: nowIso(), by: s.user.email, action: archive ? "archivada" : "recuperada" });
-    }, edits || !("archived" in patch) ? { by: s.user.email, action: "editado" } : undefined);
+      if (stage) {
+        const at = nowIso();
+        const label = (sid: string | undefined) => stages.find((st) => st.id === sid)?.label ?? sid ?? "";
+        x.stage = stage.to;
+        x.stageHistory = [...(x.stageHistory ?? []), { stage: stage.to, at, by: s.user.email }];
+        x.audit.push({ at, by: s.user.email, action: "etapa", detail: `${label(stage.from)} → ${label(stage.to)}` });
+      }
+      if (assignee) {
+        x.assignee = assignee.id;
+        x.audit.push({ at: nowIso(), by: s.user.email, action: "responsable", detail: assignee.name });
+      }
+    }, edits || !marks ? { by: s.user.email, action: "editado" } : undefined);
     if (destino) await this.storage.ensureDir(destino);
     return updated;
   }
@@ -1361,6 +1435,19 @@ export class Capabase {
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
+    const { added, rejected } = await this.acceptUploads(j, files);
+    const job = await this.patchJob(j, (x) => {
+      x.files.push(...added);
+      if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
+    }, added.length ? { by: s.user.email, action: "archivos agregados", detail: added.map((a) => a.name).join(", ") } : undefined);
+    return { job, rejected };
+  }
+
+  /**
+   * Guarda los archivos subidos que se aceptan (formato, tope y apertura) y deja una copia en la carpeta de entrega; los
+   * demás vuelven con su motivo. No escribe el trabajo: eso lo hace quien llama
+   */
+  private async acceptUploads(j: Job, files: Array<{ name: string; data: Buffer }>): Promise<{ added: StoredFile[]; rejected: Array<{ name: string; reason: string }> }> {
     const rejected: Array<{ name: string; reason: string }> = [];
     const added: StoredFile[] = [];
     const folder = await this.deliveryFolder(j);
@@ -1386,11 +1473,7 @@ export class Capabase {
       if (folder) await this.freeFileName(folder, name).then((free) => this.storage.put(joinRel(folder, free), f.data)).catch(() => undefined);
       added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
     }
-    const job = await this.patchJob(j, (x) => {
-      x.files.push(...added);
-      if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
-    }, added.length ? { by: s.user.email, action: "archivos agregados", detail: added.map((a) => a.name).join(", ") } : undefined);
-    return { job, rejected };
+    return { added, rejected };
   }
 
   async removeFile(s: Session, id: string, fileId: string) {
@@ -1589,7 +1672,8 @@ export class Capabase {
   /** Los textos ya leídos de los archivos, con su tipo actual (sin volver a leer ni llamar a la IA) */
   private async crossDocs(job: Job): Promise<SourceDoc[]> {
     const docs: SourceDoc[] = [];
-    for (const f of job.files) {
+    // los archivos del cierre (#66 RF-71) no entran a los cruces del documento principal
+    for (const f of job.files.filter((x) => !x.closing)) {
       if (f.readStatus === "no_soportado" || this.pack.documentTypes.find((t) => t.id === f.documentType)?.extract === false) continue;
       const cached = await this.readCached(job, f);
       if (cached?.text.trim()) docs.push({ fileId: f.id, name: f.name, documentType: f.documentType, text: cached.text, tables: cached.tables });
@@ -1651,7 +1735,7 @@ export class Capabase {
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") return j;
-    if (!j.files.length) throw new HttpError(400, "Agrega al menos un archivo");
+    if (!j.files.some((f) => !f.closing)) throw new HttpError(400, "Agrega al menos un archivo");
     this.cancelled.delete(j.id);
     const job = await this.patchJob(j, (x) => {
       x.status = "extrayendo";
@@ -1678,7 +1762,8 @@ export class Capabase {
       let job = (await this.jobs(ref.orgId).get(ref.id))!;
       const t = this.template(job.templateId);
       await this.step(ref, "leer", "en_curso", 8);
-      const { docs, vision, files } = await this.readAll(job);
+      // la lectura del documento principal ignora los archivos del cierre (#66 RF-71)
+      const { docs, vision, files } = await this.readAll({ ...job, files: job.files.filter((f) => !f.closing) });
       job = await this.jobs(ref.orgId).update(ref.id, (x) => {
         x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
       });
@@ -1704,8 +1789,11 @@ export class Capabase {
       job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.selectionSnapshots = snapshots));
       const fields = templateFields(this.pack, t);
       const extracted: { fields: Record<string, FieldState>; classification?: Record<string, string> } = fields.length ? await this.extractFields(job, fields, docs, vision) : { fields: {} };
+      // los campos propios del cierre (#66 RF-71) no son del documento principal: volver a leerlo no los borra
+      const closingKeys = this.closingFields(t).map((f) => f.key);
       job = await this.jobs(ref.orgId).update(ref.id, (x) => {
-        x.fields = extracted.fields ?? {};
+        const kept = Object.fromEntries(closingKeys.filter((k) => x.fields[k]).map((k) => [k, x.fields[k]]));
+        x.fields = { ...kept, ...(extracted.fields ?? {}) };
         if (extracted.classification) {
           // un tipo que eligió una persona no lo cambia la IA (RF-63 · b)
           x.files = x.files.map((f) => (extracted.classification![f.name] && !f.documentTypeManual ? { ...f, documentType: extracted.classification![f.name] } : f));
@@ -1823,9 +1911,14 @@ export class Capabase {
     if (!["pendiente_revision", "generada", "error_generacion", "aprobada"].includes(j.status)) throw new HttpError(409, "Este documento no está en revisión");
     const t = this.template(j.templateId);
     const defs = new Map(templateFields(this.pack, t).map((f) => [f.key, f]));
+    // #66 RF-71: con salida principal, también las claves propias del cierre; solas no cambian `job.status`
+    const closingDefs = new Map((this.hasMainOutput(j) ? this.closingFields(t) : []).map((f) => [f.key, f]));
+    const keys = Object.keys(changes);
+    const toClosing = keys.some((k) => closingDefs.has(k));
+    const onlyClosing = toClosing && !keys.some((k) => defs.has(k));
     let job = await this.patchJob(j, (x) => {
       for (const [key, ch] of Object.entries(changes)) {
-        const def = defs.get(key);
+        const def = defs.get(key) ?? closingDefs.get(key);
         if (!def) continue;
         const cur = x.fields[key] ?? { value: null, origin: "user", confidence: 1, requiresConfirmation: !!def.humanReview, confirmed: false, history: [] };
         if (ch.value !== undefined) {
@@ -1845,7 +1938,11 @@ export class Capabase {
         }
         x.fields[key] = cur;
       }
-      if (x.status === "generada" || x.status === "error_generacion") x.status = "pendiente_revision";
+      if (!onlyClosing && (x.status === "generada" || x.status === "error_generacion")) x.status = "pendiente_revision";
+      if (toClosing && t.closing) {
+        x.closing ??= { templateId: t.closing.templateId, status: "borrador", issues: [] };
+        if (x.closing.status === "generada" || x.closing.status === "error_generacion") x.closing.status = "pendiente_revision";
+      }
     }, { by: s.user.email, action: "revisión", detail: Object.keys(changes).join(", ") });
     // Con los valores nuevos cambian los dueños de los documentos y las diferencias; guardar un valor la elige (RF-64)
     const elegidos = Object.keys(changes).filter((k) => defs.has(k) && changes[k]?.value !== undefined);
@@ -1855,9 +1952,11 @@ export class Capabase {
     const ctx = await this.renderContext(job);
     const fields = templateFields(this.pack, t);
     const issues = validate(job, fields, this.pack.validations ?? [], ctx);
+    const closingIssues = job.closing ? await this.closingIssues(job, job.closing.status !== "borrador" && job.closing.status !== "documentos_cargados") : undefined;
     job = await this.jobs(j.orgId).update(j.id, (x) => {
       x.issues = issues;
-      for (const f of fields) {
+      if (x.closing && closingIssues) x.closing.issues = closingIssues;
+      for (const f of [...fields, ...closingDefs.values()]) {
         const st = x.fields[f.key];
         if (!st) continue;
         const active = isFieldActive(f, values);
@@ -1866,6 +1965,206 @@ export class Capabase {
       }
     });
     return job;
+  }
+
+  // ───────────────────────── cierre del trabajo (#66 RF-71) ─────────────────────────
+  /** Campos de la plantilla de cierre que la plantilla principal no tiene; sin cierre declarado, ninguno */
+  private closingFields(t: OutputTemplate): FieldDef[] {
+    if (!t.closing) return [];
+    const own = new Set(t.fields ?? []);
+    return templateFields(this.pack, this.template(t.closing.templateId)).filter((f) => !own.has(f.key));
+  }
+
+  /** El trabajo tiene al menos una salida de su propia plantilla */
+  private hasMainOutput(j: Job): boolean {
+    return j.outputs.some((o) => o.templateId === j.templateId);
+  }
+
+  /**
+   * Avisos del cierre: los de sus campos propios y las validaciones que nombran la plantilla de cierre. Sin `complete`
+   * (antes de leer los archivos del cierre), solo los de un dato que una persona ya escribió: lo que falta se avisa
+   * después de leerlos
+   */
+  private async closingIssues(job: Job, complete: boolean): Promise<Job["issues"]> {
+    const t = this.template(job.templateId);
+    if (!t.closing) return [];
+    const closingId = t.closing.templateId;
+    const rules = (this.pack.validations ?? []).filter((r) => r.templates?.includes(closingId));
+    const ctx = await this.renderContext(job);
+    const issues = validate({ ...job, templateId: closingId, crossChecks: [], files: [] }, this.closingFields(t), rules, ctx);
+    if (complete) return issues;
+    const values = currentValues(job);
+    return issues.filter((i) => i.field && values[i.field] !== null && values[i.field] !== undefined && values[i.field] !== "");
+  }
+
+  /** La plantilla declara cierre (409 si no) y el documento principal está generado y sin correcciones pendientes (409 si no) */
+  private closingOf(j: Job): ClosingDef {
+    const def = this.template(j.templateId).closing;
+    if (!def) throw new HttpError(409, "Este trabajo no tiene cierre.");
+    if (j.status !== "generada" || !this.hasMainOutput(j)) throw new HttpError(409, "Primero aprueba los datos y genera el documento.");
+    return def;
+  }
+
+  /** `POST jobs/:id/closing/files`: los archivos del cierre quedan en el mismo trabajo, marcados con `closing: true` */
+  async addClosingFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const def = this.closingOf(j);
+    if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
+    const { added, rejected } = await this.acceptUploads(j, files);
+    if (!added.length) return { job: j, rejected };
+    const job = await this.patchJob(j, (x) => {
+      x.files.push(...added.map((f) => ({ ...f, closing: true })));
+      x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
+      if (x.closing.status === "borrador") x.closing.status = "documentos_cargados";
+    }, { by: s.user.email, action: "archivos del cierre agregados", detail: added.map((a) => a.name).join(", ") });
+    return { job, rejected };
+  }
+
+  /** `POST jobs/:id/closing/process`: lee solo los archivos del cierre y solo sus campos propios. No bloquea */
+  async processClosing(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const def = this.closingOf(j);
+    if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") return j;
+    if (!j.files.some((f) => f.closing)) throw new HttpError(400, "Agrega al menos un archivo");
+    const job = await this.patchJob(j, (x) => {
+      x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
+      x.closing.status = "extrayendo";
+      x.closing.startedAt = nowIso();
+      delete x.closing.error;
+    }, { by: s.user.email, action: "lectura del cierre iniciada" });
+    this.launch(job, () => this.runClosingExtraction(job));
+    return job;
+  }
+
+  /**
+   * Lee los archivos del cierre y escribe sus campos propios como la lectura principal (sin `patchJob`: un campo leído
+   * no es un hecho de etapa); los compartidos conservan su valor aprobado. Corre el cotejo del cierre con cada archivo
+   */
+  private async runClosingExtraction(ref: JobRef) {
+    try {
+      let job = (await this.jobs(ref.orgId).get(ref.id))!;
+      const t = this.template(job.templateId);
+      const def = t.closing!;
+      const own = this.closingFields(t);
+      const { docs, vision, files } = await this.readAll({ ...job, files: job.files.filter((f) => f.closing) });
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => {
+        x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
+      });
+      const readable = files.filter((f) => f.readStatus === "leido" || f.readStatus === "no_se_lee");
+      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError("No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.");
+      const extracted: { fields: Record<string, FieldState> } = own.length ? await this.extractFields(job, own, docs, vision) : { fields: {} };
+      // un dato opcional del cierre que los archivos no traen lo completa la persona si quiere: no pide confirmación
+      for (const f of own) {
+        const st = extracted.fields[f.key];
+        if (st && st.origin !== "user" && st.value === null && !f.required && !f.humanReview) st.requiresConfirmation = false;
+      }
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => {
+        for (const f of own) if (extracted.fields[f.key]) x.fields[f.key] = extracted.fields[f.key];
+      });
+      const cfg = def.compare ? (this.pack.compare ?? []).find((c) => c.id === def.compare) : undefined;
+      const results: CompareResult[] = [];
+      if (cfg && Object.keys(job.fields).length) {
+        for (const d of docs) results.push(await this.compareRead(job, cfg, d.name, { text: d.text, tables: d.tables }, []));
+      }
+      const issues = await this.closingIssues(job, true);
+      await this.patchJob(ref, (x) => {
+        x.comparisons.push(...results);
+        for (const r of results) x.audit.push({ at: nowIso(), by: STAGE_BY_SYSTEM, action: "cotejo", detail: `${cfg!.name}: ${r.allMatch ? "todo calza" : `${r.items.filter((i) => i.status !== "match").length} diferencias`}` });
+        if (!x.closing) return;
+        x.closing.status = "pendiente_revision";
+        x.closing.issues = issues;
+      }, { by: STAGE_BY_SYSTEM, action: "cierre leído", detail: `${Object.keys(extracted.fields).length} datos, ${issues.length} avisos` });
+    } catch (e) {
+      await this.failClosing(ref, "error_extraccion", e);
+    }
+  }
+
+  /**
+   * Lo que falta para aprobar el cierre: sus campos propios sin confirmar y los errores de todas sus validaciones (también
+   * lo que falta, aunque sus archivos no se hayan leído)
+   */
+  private async pendingClosing(job: Job): Promise<{ unconfirmed: string[]; errors: string[] }> {
+    const own = this.closingFields(this.template(job.templateId));
+    const values = currentValues(job);
+    const unconfirmed = own.filter((f) => isFieldActive(f, values) && job.fields[f.key]?.requiresConfirmation && !job.fields[f.key]?.confirmed).map((f) => f.label);
+    const errors = (await this.closingIssues(job, true)).filter((i) => i.level === "error").map((i) => i.message);
+    return { unconfirmed, errors };
+  }
+
+  /** `POST jobs/:id/closing/approve`: con todo confirmado y sin errores, genera la salida del cierre. No bloquea */
+  async approveClosing(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const def = this.closingOf(j);
+    if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") return j;
+    const pend = await this.pendingClosing(j);
+    if (pend.unconfirmed.length || pend.errors.length) {
+      throw new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+    }
+    const job = await this.patchJob(j, (x) => {
+      x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
+      x.closing.status = "generando";
+      delete x.closing.error;
+    }, { by: s.user.email, action: "cierre aprobado", detail: "Datos aprobados para generar" });
+    this.launch(job, () => this.runClosingGeneration(job, s.user.email));
+    return job;
+  }
+
+  /**
+   * Genera la salida del cierre con todos los datos del trabajo. Quita de la carpeta de entrega la copia del acompañante
+   * que reemplaza, solo si sus bytes son los que dejó la app, y lo marca `replacedBy`: las salidas anteriores siguen en
+   * `job.outputs`. Una falla deja el cierre en `error_generacion` sin tocar el documento principal
+   */
+  private async runClosingGeneration(ref: JobRef, by: string) {
+    try {
+      const job = (await this.jobs(ref.orgId).get(ref.id))!;
+      const def = this.template(job.templateId).closing!;
+      const out = await this.generateOne(job, this.template(def.templateId));
+      const replaced = def.replaces ? job.outputs.filter((o) => o.templateId === def.replaces && !o.replacedBy) : [];
+      let kept = false;
+      for (const o of replaced) if (!(await this.removeDeliveredCopy(job, o))) kept = true;
+      const note = kept ? " · El borrador de la carpeta se modificó fuera de la app y se dejó donde estaba." : "";
+      await this.patchJob(ref, (x) => {
+        x.outputs = x.outputs.map((o) => (replaced.some((r) => r.id === o.id) ? { ...o, replacedBy: out.id } : o));
+        x.outputs.push(out);
+        if (!x.closing) return;
+        x.closing.status = "generada";
+        x.closing.finishedAt = nowIso();
+        delete x.closing.error;
+      }, { by, action: "cierre generado", detail: `${out.name} (v${out.version})${note}` });
+    } catch (e) {
+      await this.failClosing(ref, "error_generacion", e);
+    }
+  }
+
+  /**
+   * Quita de la carpeta de entrega la copia de una salida si sigue igual a la que dejó la app (o si ya no está). Devuelve
+   * `false` si la copia se cambió fuera de la app: se deja donde estaba
+   */
+  private async removeDeliveredCopy(job: Job, o: GeneratedOutput): Promise<boolean> {
+    if (!o.deliveredTo) return true;
+    const rel = joinRel(this.orgFolderRoot(job.orgId), o.deliveredTo);
+    if (!(await this.storage.exists(rel))) return true;
+    const copy = await this.storage.get(rel);
+    const original = o.format === "docx" ? await this.storage.get(o.path) : await blocksToDocx(await this.outputBlocks(job, o), { title: o.name });
+    if (!copy.equals(original)) return false;
+    await this.storage.remove(rel);
+    return true;
+  }
+
+  private async failClosing(ref: JobRef, status: "error_extraccion" | "error_generacion", e: unknown) {
+    const message = e instanceof UserFacingError ? e.message : status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
+    if (!(e instanceof UserFacingError)) console.error(`[capabase] cierre ${status} en ${ref.id}:`, e);
+    await this.patchJob(ref, (x) => {
+      if (!x.closing) return;
+      x.closing.status = status;
+      x.closing.error = message;
+    }, { by: STAGE_BY_SYSTEM, action: `cierre ${status}`, detail: e instanceof Error ? e.message.slice(0, 300) : String(e) }).catch(() => undefined);
   }
 
   pendingApproval(job: Job): { unconfirmed: string[]; errors: string[] } {
@@ -1950,6 +2249,8 @@ export class Capabase {
       await this.step(ref, "redactar", "hecho", 80);
       await this.step(ref, "formato", "en_curso", 85);
       for (const cid of t.companions ?? []) {
+        // el acompañante que un cierre ya reemplazó no vuelve a generarse (#66 RF-71)
+        if (cid === t.closing?.replaces && job.outputs.some((o) => o.templateId === cid && o.replacedBy)) continue;
         const ct = this.template(cid);
         outputs.push(await this.generateOne(job, ct));
       }
@@ -2116,9 +2417,16 @@ export class Capabase {
     const name = safeFileName(file.name);
     if (!isSupported(name)) throw new HttpError(400, "Este formato no está soportado");
     const r = await readDocument(file.data, name);
-    const doc: SourceDoc = { fileId: "cotejo", name, text: r.text, tables: r.tables };
     const vision: VisionDoc[] = r.needsVision && this.gateway.configured ? [{ name, mime: mimeFromName(name), base64: file.data.toString("base64") }] : [];
     if (!r.text.trim() && !vision.length) throw new HttpError(422, "No pudimos leer el documento a cotejar. Si está escaneado, se necesita activar la lectura con IA.");
+    const result = await this.compareRead(j, cfg, name, r, vision);
+    await this.patchJob(j, (x) => void x.comparisons.push(result), { by: s.user.email, action: "cotejo", detail: `${cfg.name}: ${result.allMatch ? "todo calza" : `${result.items.filter((i) => i.status !== "match").length} diferencias`}` });
+    return result;
+  }
+
+  /** Coteja un documento ya leído contra los datos aprobados del trabajo. No escribe nada */
+  private async compareRead(j: Job, cfg: NonNullable<Pack["compare"]>[number], name: string, r: { text: string; tables?: string[][][] }, vision: VisionDoc[]): Promise<CompareResult> {
+    const doc: SourceDoc = { fileId: "cotejo", name, text: r.text, tables: r.tables };
     const defs = new Map(this.pack.fields.map((f) => [f.key, f]));
     const expected = cfg.fields
       .map((k) => ({ def: defs.get(k)!, value: j.fields[k]?.value ?? null }))
@@ -2172,9 +2480,7 @@ export class Capabase {
         }
       } else reply = fixedObservations(mism);
     }
-    const result: CompareResult = { id: newId("cmp_"), configId, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
-    await this.patchJob(j, (x) => void x.comparisons.push(result), { by: s.user.email, action: "cotejo", detail: `${cfg.name}: ${allMatch ? "todo calza" : `${items.filter((i) => i.status !== "match").length} diferencias`}` });
-    return result;
+    return { id: newId("cmp_"), configId: cfg.id, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
   }
 
   // ───────────────────────── plantillas Word propias de cada organización ─────────────────────────
@@ -2375,6 +2681,21 @@ export class Capabase {
 
 type JobRef = Pick<Job, "id" | "orgId">;
 class CancelError extends Error {}
+
+/** `{ stage }` de un resumen (#66 RF-67): la guardada o la calculada; vacío sin etapas en el pack */
+function stageOf(j: Job, stages: StageDef[]): { stage?: string } {
+  const stage = currentStage(j, stages);
+  return stage ? { stage } : {};
+}
+
+/** Lo que `jobStageFacts` compara (#66 RF-67): estado, valor de cada campo y estado del cierre, antes de guardar un cambio */
+function stageSnapshot(j: Job): Job {
+  return {
+    ...j,
+    fields: Object.fromEntries(Object.entries(j.fields).map(([k, f]) => [k, { ...f }])),
+    closing: j.closing ? { ...j.closing } : undefined,
+  };
+}
 export class UserFacingError extends Error {}
 
 function leeme(org: Org, by: string, at: string, filesCount: number, product: string): string {

@@ -123,6 +123,8 @@ export interface JobListQuery {
   selections?: Record<string, string>;
   /** `true`: solo las archivadas (RF-62); sin él o `false`, solo las activas */
   archived?: boolean;
+  /** Etapa o etapas separadas por coma (#66 RF-67): viaja como `stage` */
+  stage?: string;
 }
 
 export const api = {
@@ -206,8 +208,12 @@ export const api = {
   /** `selectionRows` (RF-61): la fila elegida de un campo `rows` del ítem elegido, `{ "<catálogo>.<campo>": "<primera columna>" }` */
   createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; selectionRows?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
   getJob: (id: string) => request<Job>(`/jobs/${id}`),
-  /** `archived` (RF-62): `true` archiva y `false` recupera la operación */
-  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
+  /**
+   * `archived` (RF-62): `true` archiva y `false` recupera la operación. `stage` y `assignee` (#66 RF-67): una persona
+   * cambia la etapa o el responsable (id de un miembro de su empresa)
+   */
+  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean; stage?: string; assignee?: string }) =>
+    request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
   deleteJob: (id: string) => request<{ ok: true }>(`/jobs/${id}`, { method: "DELETE" }),
 
   uploadFiles: (id: string, files: File[] | FileList) => {
@@ -264,6 +270,15 @@ export const api = {
     if (configId) fd.append("configId", configId);
     return request<CompareResult>(`/jobs/${id}/compare`, { method: "POST", body: fd });
   },
+
+  // cierre dentro del mismo trabajo (#66 RF-71): un archivo por petición
+  uploadClosingFile: (id: string, file: File) => {
+    const fd = new FormData();
+    fd.append("files", file);
+    return request<{ job: Job; rejected: Array<{ name: string; reason: string }> }>(`/jobs/${id}/closing/files`, { method: "POST", body: fd });
+  },
+  processClosing: (id: string) => request<Job>(`/jobs/${id}/closing/process`, { method: "POST" }),
+  approveClosing: (id: string) => request<Job>(`/jobs/${id}/closing/approve`, { method: "POST" }),
 
   // plantillas Word propias
   listTemplates: () => request<Array<{ id: string; name: string; hidden: boolean; editable: boolean; custom: boolean }>>("/templates"),

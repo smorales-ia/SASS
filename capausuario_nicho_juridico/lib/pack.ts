@@ -12,6 +12,7 @@ import path from "node:path";
 import type { DocBlock, FieldDef, Issue, Pack, TemplateData } from "@capabase/core";
 import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
 import { TEXTOS_LEGALES } from "./legal";
+import { enlaceSeguro } from "./informe-final";
 
 const UF = { type: "money" as const, unit: "UF", decimals: 2 };
 
@@ -200,6 +201,10 @@ const informeFields: FieldDef[] = [
   { key: "informe.observaciones", label: "Observaciones del informe", type: "longtext", group: "Informe final", humanReview: true, defaultValue: "La garantía se constituyó conforme a Derecho." },
   { key: "informe.lugar", label: "Lugar de emisión del informe", type: "text", group: "Informe final", hint: "Ciudad donde firma el abogado" },
   { key: "abogado.nombre", label: "Abogado que firma el informe", type: "text", group: "Informe final", required: true },
+  // #66 RF-71: la carátula del Conservador y su enlace los anota la persona (sin alias: no se leen de los papeles) y no
+  // bloquean la aprobación; no salen en el documento del informe
+  { key: "conservador.caratula", label: "Número de carátula del Conservador", type: "text", group: "Carátula del Conservador" },
+  { key: "conservador.enlaceSeguimiento", label: "Enlace de seguimiento de la carátula", type: "text", group: "Carátula del Conservador" },
 ];
 
 const INFORME_CIERRE_FIELDS = [
@@ -664,6 +669,9 @@ export const pack: Pack = {
       fileName: (d) => `Compraventa ${fileNameComprador(d)}`,
       deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? "Mutuaria", ctx.catalogs.proyectos?.nombre ?? "Proyecto", "Operaciones individuales", ctx.job.name].join("/"),
       companions: ["informe-final"],
+      // #66 RF-71: el informe final se cierra en la misma operación con los papeles del Conservador; reemplaza al borrador
+      // en la carpeta y coteja cada papel con la escritura
+      closing: { templateId: "informe-final-cierre", replaces: "informe-final", compare: "inscripciones-cbr" },
     },
     {
       id: "informe-final",
@@ -681,13 +689,15 @@ export const pack: Pack = {
     {
       id: "informe-final-cierre",
       name: "Informe final de la operación",
-      description: "Informe final completo con las inscripciones del Conservador de Bienes Raíces (dominio, hipoteca y prohibiciones). Se crea para la misma operación con la ODE u hoja resumen y el certificado del Conservador. Plantilla fija: la IA solo lee los datos.",
+      description: "Informe final completo con las inscripciones del Conservador de Bienes Raíces (dominio, hipoteca y prohibiciones). Se cierra en la misma operación de la escritura, con sus datos ya aprobados y los papeles del Conservador. Plantilla fija: la IA solo lee los datos.",
       category: "Informes",
       icon: "FileCheck",
       inputHint: "ODE u hoja resumen y certificado o copia de inscripción del Conservador",
       outputHint: "Informe final en Word listo para firmar",
       mode: "fixed",
       review: "required",
+      // #66 RF-71: ya no se crea aparte desde la galería; las operaciones aparte ya creadas siguen abriendo y generando
+      hidden: true,
       documentTypes: ["ode", "hoja-resumen", "inscripcion-cbr", "certificado"],
       fields: INFORME_CIERRE_FIELDS,
       requires: [
@@ -763,6 +773,34 @@ export const pack: Pack = {
         }
         return out;
       },
+    },
+    {
+      id: "enlace-seguimiento",
+      description: "El enlace de seguimiento de la carátula empieza con http:// o https://",
+      templates: ["informe-final-cierre"],
+      check: (v) => {
+        const enlace = v["conservador.enlaceSeguimiento"]?.trim();
+        return enlace && !enlaceSeguro(enlace)
+          ? [{ level: "error", field: "conservador.enlaceSeguimiento", code: "enlace-seguimiento", message: "El enlace de seguimiento debe empezar con https:// o http://" }]
+          : [];
+      },
+    },
+  ],
+  // #66 RF-67: etapas de la operación, en orden; avanzan solas por estos hechos y una persona siempre puede corregirlas
+  // (Respuesta INT-1 · P1). Los hechos del correo cotejado y de la respuesta enviada los registra el bloque del correo
+  stages: [
+    { id: "en_preparacion", label: "En preparación", next: "por_revisar" },
+    { id: "por_revisar", label: "Por revisar", next: "escritura_lista", enters: [{ on: "status:pendiente_revision" }] },
+    { id: "escritura_lista", label: "Escritura lista", next: "en_visto_bueno", enters: [{ on: "status:generada", templates: ["escritura"] }] },
+    { id: "en_visto_bueno", label: "En visto bueno", next: "visto_bueno_dado", enters: [{ on: "compare-inbound:visto-bueno", from: ["con_reparos"] }] },
+    { id: "con_reparos", label: "Con reparos", next: "en_visto_bueno", enters: [{ on: "reply-objected:visto-bueno" }] },
+    { id: "visto_bueno_dado", label: "Visto bueno dado", next: "en_conservador", enters: [{ on: "reply-approved:visto-bueno" }] },
+    { id: "en_conservador", label: "En el Conservador", next: "informe_final_listo", enters: [{ on: "field:conservador.caratula" }] },
+    {
+      id: "informe_final_listo",
+      label: "Informe final listo",
+      // el informe final aparte ya creado (`informe-final-cierre`) también llega aquí al generarse
+      enters: [{ on: "closing:generada" }, { on: "status:generada", templates: ["informe-final-cierre"] }],
     },
   ],
   // Trabajo de muestra (RF-32): la escritura con los documentos ficticios de `muestras/`; el borrador de notaría (cotejo)

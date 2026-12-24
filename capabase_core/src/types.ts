@@ -222,6 +222,30 @@ export interface OutputTemplate {
   companions?: string[];
   /** Oculta la plantilla de la galería (solo se genera como acompañante) */
   hidden?: boolean;
+  /**
+   * Cierre del trabajo (#66 RF-71): una plantilla que se completa dentro del mismo trabajo después de generar el documento
+   * principal. `replaces` = el acompañante que reemplaza en la carpeta de entrega; `compare` = el cotejo que se corre con
+   * cada archivo del cierre
+   */
+  closing?: ClosingDef;
+}
+
+/** Declaración del cierre de una plantilla (#66 RF-71) */
+export interface ClosingDef {
+  templateId: string;
+  replaces?: string;
+  compare?: string;
+}
+
+/** Estado del cierre de un trabajo (#66 RF-71), separado de `Job.status` y de `Job.issues` */
+export interface JobClosing {
+  templateId: string;
+  /** Usa los valores de `JobStatus` */
+  status: JobStatus;
+  issues: Issue[];
+  error?: string;
+  startedAt?: string;
+  finishedAt?: string;
 }
 
 export type TemplateData = Record<string, unknown>;
@@ -397,6 +421,35 @@ export interface Pack {
   searchFields?: string[];
   /** Campos cuyo valor viaja en `JobSummary.listValues` para mostrarlos en la lista (RF-62). No sale en `PackInfo` */
   listFields?: string[];
+  /**
+   * Etapas del trabajo (#66 RF-67), en orden: la primera es la de partida. Sin este campo, el trabajo no tiene etapa
+   */
+  stages?: StageDef[];
+}
+
+/**
+ * Disparador de una etapa (#66 RF-67): el hecho `on` («<clase>:<argumento>») lleva a la etapa que lo declara si está más
+ * adelante que la actual o si la actual está en `from`; con `templates`, solo en trabajos de esas plantillas
+ */
+export interface StageTrigger {
+  on: string;
+  templates?: string[];
+  from?: string[];
+}
+
+/** Etapa de un trabajo (#66 RF-67): `next` = la etapa que sigue (el próximo paso); `enters` = sus disparadores */
+export interface StageDef {
+  id: string;
+  label: string;
+  next?: string;
+  enters?: StageTrigger[];
+}
+
+/** Entrada de la historia de etapas de un trabajo (#66 RF-67): `by` = correo de la persona o `"sistema"` */
+export interface StageHistoryEntry {
+  stage: string;
+  at: string;
+  by: string;
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -427,9 +480,12 @@ export interface PackInfo {
       | "hidden"
       | "matrixBy"
       | "intake"
+      | "closing"
     >
   >;
   compare: CompareConfig[];
+  /** Etapas del pack (#66 RF-67); `[]` sin etapas */
+  stages: StageDef[];
   ai: { provider: string; configured: boolean };
 }
 
@@ -497,6 +553,8 @@ export interface StoredFile {
   identityValue?: string;
   /** Una persona confirmó que el archivo corresponde aunque su RUT no sea de la operación (RF-64) */
   identityConfirmed?: { reason: string; by: string; at: string };
+  /** Archivo del cierre (#66 RF-71): la lectura del documento principal lo ignora */
+  closing?: boolean;
 }
 
 export interface GeneratedOutput {
@@ -516,6 +574,8 @@ export interface GeneratedOutput {
   hash: string;
   /** Matriz Word con que se generó (RF-58), solo en plantillas con `matrixBy`; el modelo de ejemplo es `id: "ejemplo"`, `version: 0` */
   matrix?: { id: string; version: number; hash: string };
+  /** Id de la salida del cierre que la reemplazó en la carpeta de entrega (#66 RF-71); sigue en el historial */
+  replacedBy?: string;
 }
 
 // ───────────────────────── Matrices (RF-58) ─────────────────────────
@@ -633,6 +693,14 @@ export interface Job {
   finishedAt?: string;
   createdAt: string;
   updatedAt: string;
+  /** Etapa actual (#66 RF-67), solo con un pack con etapas; sin el campo, se calcula al leer */
+  stage?: string;
+  /** Historia de etapas (#66 RF-67) */
+  stageHistory?: StageHistoryEntry[];
+  /** Responsable asignado (#66 RF-67): id de un usuario de la empresa; por omisión, quien lo creó */
+  assignee?: string;
+  /** Cierre del trabajo (#66 RF-71) */
+  closing?: JobClosing;
 }
 
 /** Versión liviana para listados */
@@ -658,6 +726,10 @@ export interface JobSummary {
   listValues: Record<string, string>;
   /** Solo en una operación archivada */
   archivedAt?: string;
+  /** Etapa (#66 RF-67): la guardada o la calculada; solo con un pack con etapas */
+  stage?: string;
+  /** Responsable asignado (#66 RF-67); falta si no hay */
+  assignee?: string;
 }
 
 // ───────────────────────── Organizaciones y usuarios ─────────────────────────
@@ -1076,4 +1148,6 @@ export interface Stats {
   pendingReview: number;
   thisMonth: number;
   errors: number;
+  /** Conteo por etapa sin lo archivado (#66 RF-67), solo con un pack con etapas */
+  byStage?: Record<string, number>;
 }

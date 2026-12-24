@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { api } from "@capabase/core/client";
 import { ListaBienvenida } from "@capabase/estructura/marco";
-import { AlertTriangle, ArrowRight, ClipboardCheck, Clock3, FileCheck2, FileText, Plus, Scale, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, ClipboardCheck, Clock3, FileCheck2, FileText, Landmark, MailCheck, Plus, Scale, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +12,7 @@ import { EmptyState, ErrorState } from "@/components/app/states";
 import { StatusBadge } from "@/components/app/status-badge";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
+import { gruposInicio } from "@/lib/etapas";
 import { formatDateTime } from "@/lib/format";
 import { filaOperacion } from "@/lib/lista-operaciones";
 import { primaryAction } from "@/lib/status";
@@ -24,11 +25,13 @@ export default function InicioPage() {
   const recent = useResource(() => api.listJobs({ pageSize: 5 }));
 
   const firstName = session.user.name.split(" ")[0];
-  const cards = [
+  const cards: Array<{ label: string; value: number | undefined; icon: typeof ClipboardCheck; note?: string; href: string }> = [
     { label: "Por revisar", value: stats.data?.pendingReview, icon: ClipboardCheck, note: "Esperan tu confirmación", href: "/operaciones?estado=pendiente_revision,aprobada" },
     { label: "En proceso", value: stats.data?.inProgress, icon: Clock3, note: "Leyendo o generando", href: "/operaciones?estado=extrayendo,generando" },
     { label: "Listas este mes", value: stats.data?.thisMonth, icon: FileCheck2, note: "Escrituras e informes generados", href: "/operaciones?estado=generada" },
     { label: "Con error", value: stats.data?.errors, icon: AlertTriangle, note: "Para revisar y reintentar", href: "/operaciones?estado=error_extraccion,error_generacion" },
+    // #66 RF-67: los dos grupos por etapa, solo con rótulo y conteo (S8)
+    ...gruposInicio(stats.data?.byStage).map((g, i) => ({ label: g.rotulo, value: stats.data ? g.total : undefined, icon: i === 0 ? MailCheck : Landmark, href: g.href })),
   ];
 
   return (
@@ -50,7 +53,7 @@ export default function InicioPage() {
 
       <ListaBienvenida hrefNuevoTrabajo="/operaciones/nueva" />
 
-      <section aria-label="Resumen de actividad" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section aria-label="Resumen de actividad" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         {stats.error ? (
           <ErrorState className="col-span-full" title="No pudimos cargar el resumen" error={stats.error} onRetry={() => void stats.reload()} />
         ) : (
@@ -65,7 +68,7 @@ export default function InicioPage() {
                     ) : (
                       <p className="mt-2 text-3xl font-extrabold text-primary tabular-nums">{c.value ?? 0}</p>
                     )}
-                    <p className="mt-1 text-xs text-muted-foreground">{c.note}</p>
+                    {c.note ? <p className="mt-1 text-xs text-muted-foreground">{c.note}</p> : null}
                   </div>
                   <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary">
                     <c.icon className="size-5" aria-hidden />

@@ -580,6 +580,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
           to: q.get("to") ?? undefined,
           selections,
           archived: q.get("archived") === "1" || q.get("archived") === "true",
+          // #66 RF-67: `stage=a,b` filtra por etapa
+          stage: q.get("stage") ?? undefined,
           page: Number(q.get("page") ?? 1),
           pageSize: Number(q.get("pageSize") ?? 20),
         }),
@@ -624,6 +626,20 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const fb = await body<{ rating: "up" | "down"; comment?: string }>(req);
       return json(await app.feedback(s, p.id, fb.rating === "down" ? "down" : "up", fb.comment));
     },
+    // #66 RF-71: cierre dentro del mismo trabajo (editor con la cuenta activa; un archivo por petición, como los insumos)
+    "POST jobs/:id/closing/files": async ({ req, s, p }) => {
+      const form = await formularioConTope(req, app.maxFileBytes);
+      const files = await Promise.all(
+        form
+          .getAll("files")
+          .filter((f): f is File => typeof f !== "string")
+          .map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })),
+      );
+      if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
+      return json(await app.addClosingFiles(s, p.id, files));
+    },
+    "POST jobs/:id/closing/process": async ({ s, p }) => json(await app.processClosing(s, p.id)),
+    "POST jobs/:id/closing/approve": async ({ s, p }) => json(await app.approveClosing(s, p.id)),
     "POST jobs/:id/compare": async ({ req, s, p }) => {
       const form = await formularioConTope(req, app.maxFileBytes);
       const f = form.get("file");

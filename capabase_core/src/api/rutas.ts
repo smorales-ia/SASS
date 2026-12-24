@@ -129,6 +129,10 @@ export const RUTAS: Ruta[] = [
   emp("POST", "jobs/:id/cancel"),
   emp("POST", "jobs/:id/feedback"),
   emp("POST", "jobs/:id/compare"),
+  // cierre dentro del mismo trabajo (#66 RF-71): editor con la cuenta activa
+  emp("POST", "jobs/:id/closing/files"),
+  emp("POST", "jobs/:id/closing/process"),
+  emp("POST", "jobs/:id/closing/approve"),
   emp("GET", "jobs/:id/outputs/:salida"),
   // del operador de la plataforma (RF-14): sin sesión, el alta y la entrada en dos pasos; con su sesión, el resto
   opr("GET", "plataforma/auth/setup/:token", false),
