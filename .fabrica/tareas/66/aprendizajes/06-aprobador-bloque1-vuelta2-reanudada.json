@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T20:00:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 2 (reapertura)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "seccion": "LEIDO 30 · EmptyState 50-62", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El gate probó el mismo código que llega a la aprobación: entre el sha del gate (f01fa99) y HEAD solo cambiaron informes de .fabrica, así que el gate verde vale para esta decisión.",
+      "sintoma": "Tras la vuelta 2 hubo dos commits chore (gate y revisión); había que descartar que trajeran código no probado.",
+      "solucion": "git diff f01fa99 HEAD -- . ':(exclude).fabrica' sin salida; decisión listo con el gate de f01fa99.",
+      "firma": "factory/sha-del-gate-igual-al-codigo-aprobado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/04-gate.json", "linea": 3, "extracto": "\"sha\": \"f01fa9947258d85eae941d510ce3e085bd23231f\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff f01fa99 HEAD --stat -- . ':(exclude).fabrica'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "La media de rev-ui por el botón de 32 px del estado vacío se descarta por tercera vez con la misma razón: la skill stack-app no fija un mínimo táctil y el patrón ya existe en dev. Un revisor que repite un hallazgo ya descartado sin cambio de código cuesta una lectura por vuelta.",
+      "sintoma": "05-rev-ui.json vuelve a subir como media el h-8 de informe-final/page.tsx:57, ya descartado en dos aprobaciones previas.",
+      "solucion": "Descarte con razón en 06-aprobacion.json; deuda para una tarea de tamaños táctiles.",
+      "prevencion": "Si el proyecto quiere un mínimo táctil de 44 px, que lo escriba en la skill stack-app §Móvil; si no, el revisor-ui lo informa como baja.",
+      "firma": "proyecto/minimo-tactil-no-escrito-en-stack-app",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 57, "extracto": "<Button asChild variant=\"brand\">" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '44' .claude/skills/stack-app/SKILL.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
