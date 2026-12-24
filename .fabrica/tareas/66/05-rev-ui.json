@@ -6,14 +6,14 @@
       "severidad": "media",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
       "linea": 57,
-      "detalle": "Pantalla nueva: en el estado vacío «Aún no hay informe final», la única acción, «Ir a la revisión», queda en la altura por defecto de Button (h-8, 32 px), bajo 44 px a 375 px. No se informó en la vuelta 2 ni estaba entre los pendientes. El mismo patrón ya existe en la rama de integración (visto-bueno/page.tsx línea 49), así que el aprobador puede descartarlo con esa razón.",
-      "sugerencia": "`className=\"h-11 sm:h-8\"` en ese Button."
+      "detalle": "En el estado vacío «Aún no hay informe final», la única acción, «Ir a la revisión», queda en la altura por defecto de Button (h-8, 32 px), bajo 44 px a 375 px. El aprobador ya lo descartó en la vuelta 3 del intento anterior (stack-app §Móvil no fija un mínimo de 44 px, la spec no lo pide y visto-bueno/page.tsx ya tiene el mismo patrón en la rama de integración). El código no cambió; se informa para que el descarte quede registrado en esta vuelta.",
+      "sugerencia": "Descartar con la misma razón, o `className=\"h-11 sm:h-8\"` en ese Button."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
       "linea": 432,
-      "detalle": "Con una sola diferencia se lee «1 diferencias» (sigue de la vuelta 2; el mismo texto ya existe en visto-bueno/page.tsx).",
+      "detalle": "Con una sola diferencia se lee «1 diferencias». El mismo texto ya existe en visto-bueno/page.tsx línea 204.",
       "sugerencia": "Singular «1 diferencia»."
     }
   ]
