@@ -1,0 +1,10 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/tareas.test.ts:211 — en «C3 · la primera corrida corre todo y deja el candado» sumar \"resumen_mensual:2026-11-20\" al arreglo de candados esperados (la LISTA del mismo archivo, línea 45, y la línea 402 ya la traen; RF-74 · C11 exige que la tarea corra y deje su candado) — verifica: cd capabase_core && pnpm exec vitest run test/tareas.test.ts en verde",
+    "[probador-rojo] capabase_core/test/s3-storage.test.ts:466 — la prueba (sin cambios en la rama) afirma que la copia de deliveredTo sigue en la carpeta tras deleteJob, lo contrario de RF-75 · C6 y S5 de la spec: cambiar a .toBe(false) y ajustar el comentario de la línea 461 («borrar el trabajo borra su carpeta y lo que la app dejó en la carpeta de entrega»); el director suma el archivo a §4 de 01-spec.md para CE1 — verifica: cd capabase_core && pnpm exec vitest run test/s3-storage.test.ts en verde y pnpm --filter @capabase/core test sin fallos",
+    "[gate] capabase_core — tras los dos ajustes, repetir el gate completo con TZ=UTC: 1252/1252 en verde; sin cambios de código del constructor (los dos fallos son de pruebas que contradicen la spec, no del motor) — verifica: 04-gate.json con ok: true"
+  ],
+  "descartes": []
+}
