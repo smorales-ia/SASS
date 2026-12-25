@@ -5,16 +5,16 @@
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1682,
-      "detalle": "borrarCarpetasVacias da por vacía una carpeta cuando storage.list(dir) no devuelve nada, pero list omite las entradas cuyo nombre empieza con «.» (storage.ts:90; s3-storage.ts:323 y 330) y remove es recursivo (storage.ts:102 rm recursive; s3-storage.ts:346-353 borra key y key/*). Una carpeta de la carpeta de entrega que solo contenga archivos ocultos (.keep, .DS_Store u otro que dejó la persona) se borra con ellos tras la baja, la purga o la anonimización: un archivo que la app no creó (RF-77). Caso límite: la interfaz tampoco muestra esos archivos y el borrado no sale de orgs/<org>/carpeta (el while exige dir.startsWith(root + \"/\")).",
-      "sugerencia": "Antes de remove(dir) comprobar que la carpeta no tiene ninguna entrada, ocultas incluidas (un método del Storage que liste sin filtrar o un removeDir no recursivo que falle si no está vacía), o documentar en PRIVACIDAD.md §4 que una carpeta con solo archivos ocultos se considera vacía. Fuera de este bloque si el aprobador lo decide; no frena."
+      "linea": 1645,
+      "detalle": "limpiarTrabajo borra cada ruta de copiasRegistradas(j) (salidas en deliveredTo, copias folderCopy y, desde la vuelta 3, Job.copiasSueltas de insumos quitados) con storage.remove apenas existe (líneas 1645-1650), sin comparar bytes; en cambio la rama de los insumos antiguos (1653-1661) y removeDeliveredCopy (2482-2491) sí comparan antes de borrar. Con copiasSueltas la ruta queda anotada en removeFile (1794) y puede vivir meses hasta la baja o la purga: si en ese lapso la persona borró la copia de su carpeta y dejó ahí un archivo propio con el mismo nombre (freeFileName solo evita pisar al subir), la baja o la purga lo borran, contra RF-77 «nunca borra un archivo que no creó». Es lo que fija RF-75 · S5 (las copias registradas se borran sin más), así que no frena; lo ajeno no se alcanza: joinRel(root, rel) rechaza «..» (storage.ts:33) y rel nace en acceptUploads (1771-1778) bajo orgs/<org>/carpeta.",
+      "sugerencia": "En limpiarTrabajo, para las rutas de copiasSueltas (y, si se quiere, para folderCopy) comparar los bytes con el insumo original cuando aún existe o guardar junto a la ruta el sha256 de lo que se copió (StoredFile ya tiene size; sha256 está en util/misc) y borrar solo si calza; si no calza, dejar el archivo. Puede ir en una tarea aparte: la purga en dev no toca datos reales."
     },
     {
       "severidad": "baja",
-      "archivo": "capabase_core/docs/PRIVACIDAD.md",
-      "linea": 83,
-      "detalle": "La fila «Bitácora de la organización» dice «365 días, salvo las líneas de acceso a un documento, que viven y mueren con su trabajo», pero purgeExpired sigue borrando toda línea de org_audit anterior a ORG_AUDIT_RETENTION_DAYS sin excluir las que traen jobId (capabase.ts, el for sobre orgAudit(o.id).find((x) => x.at < auditLimit) al inicio del ciclo por empresa). Las líneas de acceso mueren con el trabajo o a los 365 días, lo primero que ocurra. Es conservador (se borra antes, no después) y no expone datos; solo el texto promete más de lo que el código hace (skill reglas-proyecto §Mensajes, aplicado a un documento del núcleo).",
-      "sugerencia": "Cambiar el «salvo» por «y las líneas de acceso a un documento, además, mueren con su trabajo (lo primero que ocurra)». Sin cambio de código."
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1682,
+      "detalle": "Sigue igual que en la vuelta 2: borrarCarpetasVacias da por vacía una carpeta cuando storage.list(dir) no devuelve nada, pero list omite las entradas cuyo nombre empieza con «.» (storage.ts:90; s3-storage.ts:323 y 330) y remove es recursivo (storage.ts:102; s3-storage.ts:349 borra key y key/*). Una carpeta de la carpeta de entrega que solo contenga archivos ocultos que dejó la persona se borra con ellos tras la baja, la purga o la anonimización (RF-77). No sale de orgs/<org>/carpeta (el while exige dir.startsWith(root + \"/\")).",
+      "sugerencia": "Antes de remove(dir) comprobar que no queda ninguna entrada, ocultas incluidas (un listado sin filtro o un removeDir no recursivo que falle si no está vacía), o documentar en PRIVACIDAD.md §4 que una carpeta con solo archivos ocultos se considera vacía. Fuera de este bloque si el aprobador lo decide; no frena."
     }
   ]
 }

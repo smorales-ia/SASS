@@ -1,41 +1,27 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
-      "linea": 44,
-      "detalle": "El campo «Mes» no se puede corregir escribiendo en un navegador sin selector de mes (Firefox y Safari de computador muestran type=month como texto). onChange manda a mesInicial cualquier texto no vacío, y un texto a medias como «2027-0» devuelve el mes actual: lo que la persona escribe se reemplaza o se revierte en cada tecla. Visto en el código, sin fotos ni prueba en navegador.",
-      "sugerencia": "Guardar lo escrito en un estado propio para el input y cambiar `mes` (el que pide el reporte) solo cuando calza con AAAA-MM."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
-      "linea": 88,
-      "detalle": "Los dos selectores de retención («Qué hacer con las operaciones», línea 72, y «Plazo», nuevo, línea 88) quedan en 32 px de alto a 375 px, bajo 44 px. Los selectores de Operaciones y de la cabecera de la operación usan h-11 en celular. Visto en el código, sin fotos.",
-      "sugerencia": "En los dos SelectTrigger: className=\"w-full data-[size=default]:h-11 sm:data-[size=default]:h-8\", como en operaciones/page.tsx."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
-      "linea": 80,
+      "linea": 76,
       "detalle": "Los campos, «Filtrar», «Anterior» y «Siguiente» miden 40 px (h-10) a 375 px, bajo 44 px. Es el alto de Campo y de los botones del paquete. Visto en el código, sin fotos.",
       "sugerencia": "Verlo en una tarea de tamaños táctiles para todo el paquete."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
-      "linea": 62,
+      "linea": 69,
       "detalle": "A 1280 px la tabla lleva 10 columnas sin salto de línea (mutuaria, total y 8 etapas) y por estimación no cabe junto al menú: las últimas etapas quedan tras el desplazamiento propio de la tabla. La página no se mueve. Sin fotos ni medición.",
       "sugerencia": "Permitir salto de línea en los encabezados y en el nombre de la mutuaria (whitespace-normal)."
     },
     {
       "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/lib/reportes.ts",
-      "linea": 9,
-      "detalle": "Vuelve a declarar SIN_DATO = «Sin dato», que lib/etapas.ts ya exporta y que reportes/page.tsx importa de ahí.",
-      "sugerencia": "Importar SIN_DATO de ./etapas."
+      "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
+      "linea": 77,
+      "detalle": "Las opciones desplegadas de los dos selectores de retención (líneas 77 y 93) conservan el alto de la primitiva compartida, bajo 44 px a 375 px; los disparadores ya quedaron en h-11. Lo mismo pasa en las opciones de los selectores vecinos de Operaciones (Mutuaria, Proyecto, Tipo, Estado). Visto en el código, sin fotos.",
+      "sugerencia": "Resolverlo en la misma tarea de tamaños táctiles, idealmente en components/ui/select (min-h-11 en celular), o con min-h-11 sm:min-h-0 como el selector de Etapa."
     }
   ]
 }
