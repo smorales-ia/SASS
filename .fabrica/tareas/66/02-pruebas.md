@@ -45,6 +45,15 @@ Núcleo = `capabase_core/test/integracion-cierre4.test.ts` · Nicho = `capausuar
 - C18: los dos `git diff` (con el `grep -niE` de términos del rubro): sin salida.
 - C19: el `git diff --stat`: sin salida.
 
+## Vuelta 2 (pendiente del aprobador)
+En `capausuario_nicho_juridico/tests/cierre4-integracion.test.ts`, solo tipos, sin cambiar casos ni aserciones: el
+genérico por defecto de `ok` pasa de `Record<string, any>` a `Record<string, unknown>`, y la llamada que lee
+`preparada.asuntos` declara `<{ asuntos: Record<string, string> }>` (con solo el primer cambio, `tsc` daba TS18046).
+
+- `pnpm --filter capausuario_nicho_juridico lint`: 0 errores, 5 avisos.
+- `pnpm typecheck`: los 4 paquetes `Done`.
+- `pnpm exec vitest run tests/cierre4-integracion.test.ts` (en `capausuario_nicho_juridico`): 13 pasados, 0 fallidos.
+
 ## Sin caso de vitest
 - **C16:** ocho comandos (suites, typecheck y `pnpm build`). Aquí solo se corrió el typecheck; el resto es del gate.
 - **C18 y C19:** se miden con `git diff`, según la spec.

@@ -132,7 +132,7 @@ async function armar() {
     });
     return (h as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>)[metodo](req, { params: Promise.resolve({ path: ruta.split("?")[0].split("/") }) });
   };
-  const ok = async <T = Record<string, any>>(metodo: string, ruta: string, init: Llamada = {}, estado = 200): Promise<T> => {
+  const ok = async <T = Record<string, unknown>>(metodo: string, ruta: string, init: Llamada = {}, estado = 200): Promise<T> => {
     const res = await llamar(metodo, ruta, init);
     const texto = await res.text();
     expect(res.status, `${metodo} ${ruta}: ${texto.slice(0, 300)}`).toBe(estado);
@@ -320,7 +320,7 @@ describe("INT-1 · cierre 4 · la operación M de punta a punta", () => {
     expect(cs[1].items.find((i) => i.key === "credito.monto")?.status).not.toBe("match");
     const ruta2 = `jobs/${M}/compare/${cs[1].id}/reply`;
     const asunto = `${VB} · Camila Rojas Muñoz`;
-    const preparada = await m.ok("GET", ruta2, { cookie: m.editora });
+    const preparada = await m.ok<{ asuntos: Record<string, string> }>("GET", ruta2, { cookie: m.editora });
     expect(preparada).toMatchObject({ para: "vb@mutuaria.prueba", enCadena: false });
     expect(preparada.asuntos.conforme).toBe(asunto);
 
