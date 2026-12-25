@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T19:29:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Un blanco de toque bajo 44 px es media en un proyecto cuya skill stack-app no fija ese mínimo?", "donde_busco": [".claude/skills/stack-app §Móvil", ".claude/skills/fabrica/referencia.md §Escala de severidad"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "El revisor-ui marca como media el toque bajo 44 px y el aprobador lo descartó porque stack-app no fija ese mínimo",
+      "firma": "ui/toque-estado-vacio",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 57, "extracto": "<Button asChild variant=\"brand\">" },
+        { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "extracto": "la regla no aplica como innegociable: skill stack-app §Móvil exige que a 375 px nada se desborde en horizontal y que las tablas pasen a tarjetas, no un mínimo de 44 px" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

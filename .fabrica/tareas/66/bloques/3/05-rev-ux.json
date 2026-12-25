@@ -1,0 +1,55 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 183,
+      "detalle": "La media de la vuelta 2 quedó resuelta: cambiar la búsqueda limpia la elección. Queda una ventana estrecha: entre que se escribe y llega la lista nueva (300 ms más la respuesta del servidor) el selector sigue ofreciendo la lista anterior; si se elige ahí y la operación no viene en la nueva, `jobId` queda oculto con el botón habilitado. Deducido del código; no ejecutado.",
+      "sugerencia": "Limpiar `jobId` también cuando llega la lista nueva y no contiene la operación elegida, o no ofrecer opciones mientras `operaciones.loading`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 193,
+      "detalle": "Una búsqueda sin resultados, o todavía en curso, abre un selector vacío sin ningún texto.",
+      "sugerencia": "Mostrar bajo el selector «Buscando…» mientras carga y «No encontramos operaciones con esa búsqueda.» si la lista llega vacía."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 172,
+      "detalle": "Al descartar con éxito, el diálogo se cierra y la tarjeta desaparece sin aviso (asociar sin adjunto sí avisa).",
+      "sugerencia": "`toast.success(\"Correo descartado.\")` antes de `onQuitar()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 428,
+      "detalle": "Los diálogos «Enviar respuesta» y «¿Descartar este correo?» (por-asociar/page.tsx:217) se abren con un Button fuera de `AlertDialogTrigger`: al cancelar o cerrar con Escape el foco no vuelve al botón. El mismo patrón ya existe en insumos.",
+      "sugerencia": "Envolver cada botón en `<AlertDialogTrigger asChild>`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 413,
+      "detalle": "Si `api.getJob` falla después de un envío que salió, la tarjeta no muestra «Enviada el …» (solo el aviso temporal) y el botón invita a enviar otra vez algo irreversible.",
+      "sugerencia": "Usar el cotejo que devuelve `api.sendCompareReply` (trae `envios`) para mostrar el último envío sin depender de la relectura."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/entrada/correo-entrada.ts",
+      "linea": 305,
+      "detalle": "Con una sola coincidencia pero un borrador que no se puede leer, la tarjeta dice «No encontramos la operación a la que corresponde.», que no es lo que pasó. La spec solo define tres motivos.",
+      "sugerencia": "Sumar un motivo propio con el texto «No pudimos leer el borrador adjunto. Súbelo en el cotejo de la operación.» (lo decide el responsable)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 109,
+      "detalle": "Un correo sin asunto deja la tarjeta con el título en blanco.",
+      "sugerencia": "`{item.subject || \"Sin asunto\"}`"
+    }
+  ]
+}

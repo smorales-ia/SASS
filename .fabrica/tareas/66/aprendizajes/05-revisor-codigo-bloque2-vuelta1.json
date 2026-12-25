@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T20:25:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo de mantenedor de tipo text que guarda una lista de claves se corta en 300 caracteres sin aviso",
+      "sintoma": "Con las 25 claves marcadas (383 caracteres) se pierden las últimas cinco al guardar",
+      "causa_raiz": "normalizeValue corta todo texto en 300; la spec y el constructor no miraron quién escribe el valor (cleanCatalogData)",
+      "solucion": "Tratar aparte en cleanCatalogData el campo que declara fieldsBy",
+      "prevencion": "Probar guardando la elección máxima por la ruta real antes de elegir el tipo de un campo que guarda una lista",
+      "firma": "api/texto-cortado-al-guardar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-68"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 48, "extracto": "return s.slice(0, 300);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1003, "extracto": "out[f.key] = String(normalizeValue(campo, v) ?? String(v));" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba que guarda todas las claves del cotejo en el mantenedor y compara las claves cotejadas",
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El lector por rótulo reintroduce coincidencias parciales de RUT y opciones que la regla de completo rechazó",
+      "causa_raiz": "normalizeValue extrae un RUT sin límites y acepta opciones por inclusión; las pruebas usan campos sin alias",
+      "solucion": "No dar match desde findField para rut y enum",
+      "prevencion": "Probar la regla de coincidencia también con campos con alias, como los del pack real",
+      "firma": "tests/caso-sin-alias-no-cubre-lector",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-68"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cotejo.ts", "linea": 42, "extracto": "return { found, quote: f.quote, status: sameExpected(def, raw, found) ? \"match\" : \"mismatch\" };" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Casos de compareItem con aliases: RUT con un dígito de más y opción escrita a medias",
+      "severidad": "alta",
+      "confianza": "inferida"
+    }
+  ]
+}

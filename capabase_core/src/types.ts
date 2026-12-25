@@ -51,6 +51,11 @@ export interface FieldDef {
   defaultValue?: string;
   /** Mostrar solo si se cumple: otra clave tiene ese valor ("true" para booleanos) */
   showIf?: { key: string; equals: string | string[] };
+  /**
+   * Lo escribe la persona; no se lee de los archivos: la lectura no lo envía a leer ni le crea estado, y vacío no pide
+   * confirmación (salvo que sea `required` o `humanReview`)
+   */
+  manual?: boolean;
 }
 
 /** Valores canónicos: siempre string (números con punto decimal, fechas ISO, booleanos "true"/"false"). */
@@ -222,6 +227,30 @@ export interface OutputTemplate {
   companions?: string[];
   /** Oculta la plantilla de la galería (solo se genera como acompañante) */
   hidden?: boolean;
+  /**
+   * Cierre del trabajo (#66 RF-71): una plantilla que se completa dentro del mismo trabajo después de generar el documento
+   * principal. `replaces` = el acompañante que reemplaza en la carpeta de entrega; `compare` = el cotejo que se corre con
+   * cada archivo del cierre
+   */
+  closing?: ClosingDef;
+}
+
+/** Declaración del cierre de una plantilla (#66 RF-71) */
+export interface ClosingDef {
+  templateId: string;
+  replaces?: string;
+  compare?: string;
+}
+
+/** Estado del cierre de un trabajo (#66 RF-71), separado de `Job.status` y de `Job.issues` */
+export interface JobClosing {
+  templateId: string;
+  /** Usa los valores de `JobStatus` */
+  status: JobStatus;
+  issues: Issue[];
+  error?: string;
+  startedAt?: string;
+  finishedAt?: string;
 }
 
 export type TemplateData = Record<string, unknown>;
@@ -275,10 +304,41 @@ export interface CompareConfig {
   description?: string;
   /** Campos del trabajo que se buscan en el documento a cotejar */
   fields: string[];
+  /**
+   * Quién elige qué campos se cotejan (#66 RF-68): el ítem del mantenedor `catalog` elegido en el trabajo, en su versión
+   * actual, guarda en su campo `field` las claves separadas por coma. Solo cuentan las de `fields`; sin elección, todas
+   */
+  fieldsBy?: { catalog: string; field: string };
   /** Texto de respuesta cuando todo calza */
   approvalText: string;
   /** Instrucción para redactar observaciones cuando algo no calza */
   observationsPrompt?: string;
+  /**
+   * A quién se responde (#66 RF-70) cuando el cotejo no viene de un correo, o lo reenvió un miembro de la empresa:
+   * `"<catálogo>.<campo>"`, leído de `job.selectionSnapshots`
+   */
+  destinatario?: string;
+}
+
+/**
+ * Las claves guardadas en el campo de `fieldsBy` (#66 RF-68): separadas por coma, sin vacíos. Vive aquí, y no en
+ * `engine/cotejo.ts` (que la reexporta), porque el SDK del navegador no puede cargar el lector por rótulo de ese módulo
+ */
+export function compareFieldList(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Las claves que se cotejan con la elección `value` (#66 RF-68): las de `cfg.fields` que la elección nombra, en el orden
+ * de `cfg.fields`. Una clave fuera de `cfg.fields` se ignora; sin ninguna válida se cotejan todas
+ */
+export function compareFieldsFor(cfg: CompareConfig, value: string | undefined): string[] {
+  const elegidas = new Set(compareFieldList(value));
+  const fields = cfg.fields.filter((k) => elegidas.has(k));
+  return fields.length ? fields : [...cfg.fields];
 }
 
 export type CompareStatus = "match" | "mismatch" | "unreadable";
@@ -302,6 +362,81 @@ export interface CompareResult {
   /** Borrador de respuesta (siempre requiere confirmación humana) */
   reply: string;
   replyMode: "fixed" | "dynamic";
+  /** Id del correo de entrada del que nació el cotejo (#66 RF-69) */
+  mailId?: string;
+  /** Datos del correo de origen (#66 RF-69 los llena; RF-70 los lee para responder) */
+  correo?: CompareMailOrigin;
+  /** Respuestas enviadas desde la app, en orden de envío (#66 RF-70) */
+  envios?: ReplySend[];
+}
+
+/**
+ * Datos del correo del que nació un cotejo (#66 RF-69): `messageId`, `asunto` y `de` tal como llegan; `deMiembro: true`
+ * solo si el remitente autorizado fue un miembro de la empresa (sin él, `responderA` es el `ReplyTo` recibido);
+ * `referencias`, la cabecera `References` partida por espacios
+ */
+export interface CompareMailOrigin {
+  messageId: string;
+  asunto: string;
+  de: string;
+  responderA?: string;
+  referencias?: string[];
+  deMiembro?: true;
+}
+
+/** Tipo de respuesta que confirma la persona (#66 RF-70): todo conforme o con observaciones */
+export type ReplyKind = "conforme" | "observaciones";
+
+/** Un envío confirmado de la respuesta de un cotejo (#66 RF-70): quién, cuándo, a quién, el texto exacto y su tipo */
+export interface ReplySend {
+  por: string;
+  en: string;
+  para: string;
+  cc: string;
+  asunto: string;
+  texto: string;
+  tipo: ReplyKind;
+}
+
+/** `GET jobs/:id/compare/:cotejo/reply` (#66 RF-70): la respuesta lista para confirmar; `tipo` es solo el sugerido */
+export interface PreparedReply {
+  enviable: boolean;
+  motivo: "sin_destinatario" | "sin_correo" | null;
+  para: string | null;
+  cc: string;
+  responderA: string;
+  remitente: string;
+  tipo: ReplyKind;
+  asunto: string;
+  asuntos: Record<ReplyKind, string>;
+  enCadena: boolean;
+}
+
+/**
+ * Correo de entrada (#66 RF-69): el cotejo que corre (`compareId`), las plantillas cuyos trabajos se pueden asociar, el
+ * mantenedor y el campo con el correo autorizado, las claves de campo que identifican el trabajo y la ruta de la pantalla
+ * del cotejo (`{id}` = id del trabajo)
+ */
+export interface InboundMailConfig {
+  compareId: string;
+  templates: string[];
+  senderCatalog: string;
+  senderField: string;
+  matchFields: string[];
+  reviewPath: string;
+}
+
+/** Por qué un correo de entrada quedó sin asociar (#66 RF-69) */
+export type InboxReason = "sin_adjunto" | "sin_coincidencia" | "varias";
+
+/** Un correo «Por asociar» en `GET inbox` (#66 RF-69) */
+export interface InboxItem {
+  id: string;
+  from: string;
+  subject: string;
+  receivedAt: string;
+  attachmentName: string | null;
+  reason: InboxReason;
 }
 
 // ───────────────────────── Pack de nicho ─────────────────────────
@@ -397,6 +532,141 @@ export interface Pack {
   searchFields?: string[];
   /** Campos cuyo valor viaja en `JobSummary.listValues` para mostrarlos en la lista (RF-62). No sale en `PackInfo` */
   listFields?: string[];
+  /**
+   * Etapas del trabajo (#66 RF-67), en orden: la primera es la de partida. Sin este campo, el trabajo no tiene etapa
+   */
+  stages?: StageDef[];
+  /**
+   * Correo de entrada (#66 RF-69): sin este campo, o sin `CORREO_ENTRADA_DOMINIO` y `CORREO_ENTRADA_SECRETO`, sus rutas
+   * responden 404. No sale en `PackInfo`
+   */
+  inbound?: InboundMailConfig;
+  /**
+   * Fechas con vencimiento de cada trabajo (#66 RF-72): los tipos del rubro y la ruta de la app a la que lleva su aviso.
+   * Sin este campo no hay plazos ni avisos de vencimiento
+   */
+  plazos?: PackPlazos;
+  /**
+   * Reportes (#66 RF-74): la exportación a Excel de la lista (`columns`, en orden), el mantenedor por el que agrupa la vista
+   * mensual (`groupBy`) y la ruta de esa vista en la app (`path`, la del enlace del resumen del día 1). Sin este campo,
+   * `GET jobs/export` y `GET reports/monthly` responden 404 y la tarea `resumen_mensual` no avisa. No sale en `PackInfo`
+   */
+  reports?: { groupBy: string; path: string; columns: ReportColumn[] };
+  /** Plazo de retención, en días, de una empresa nueva (#66 RF-75); sin el campo, 90. Las empresas existentes conservan el suyo */
+  defaultRetentionDays?: number;
+  /** Mantenedores (ids) que la anonimización conserva con su título (#66 RF-75); sin el campo, ninguno */
+  anonymizeKeeps?: string[];
+}
+
+/** Una columna del Excel de la lista (#66 RF-74): su encabezado y su valor, calculado sobre el resumen de cada trabajo */
+export interface ReportColumn {
+  header: string;
+  value: (j: JobSummary) => string;
+}
+
+/**
+ * Vista mensual (#66 RF-74, `GET reports/monthly`): los trabajos creados en ese mes de America/Santiago, archivados
+ * incluidos. `byGroup`: por ítem del mantenedor `reports.groupBy` (su título; `null` sin ítem), de mayor a menor total,
+ * luego por nombre y el `null` al final, con el conteo de cada etapa del pack (también en 0). `stageTimes`: en el orden de
+ * `pack.stages`, el promedio en días (un decimal) entre los trabajos que estuvieron en la etapa; `null` si ninguno.
+ * `corrections`: campos con al menos un trabajo en que una persona cambió un valor que ya había, de más a menos trabajos
+ */
+export interface MonthlyReport {
+  month: string;
+  total: number;
+  byGroup: { group: string | null; total: number; counts: Record<string, number> }[];
+  stageTimes: { stage: string; averageDays: number | null; jobs: number }[];
+  corrections: { field: string; label: string; jobs: number }[];
+}
+
+/** Qué pasa con un trabajo al vencer la retención (#66 RF-75): sin la clave guardada, `borrar` */
+export type RetentionMode = "borrar" | "anonimizar";
+
+/** Un tipo de fecha con vencimiento que declara el pack (#66 RF-72); el núcleo solo conoce su id y su nombre */
+export interface PlazoTipo {
+  id: string;
+  nombre: string;
+}
+
+/** Plazos del pack (#66 RF-72): `enlace` = ruta de la app (p. ej. `/inicio`) del aviso `vencimiento_proximo` */
+export interface PackPlazos {
+  tipos: PlazoTipo[];
+  enlace: string;
+}
+
+/**
+ * Una fecha con vencimiento de un trabajo (#66 RF-72). Con `tipo`, la de un tipo del pack (`id` = el del tipo); sin él,
+ * una que agregó la persona. `fecha` AAAA-MM-DD o `null`: nunca se propone ni se calcula desde los documentos
+ */
+export interface PlazoOperacion {
+  id: string;
+  tipo?: string;
+  nombre: string;
+  fecha: string | null;
+}
+
+/** Una fecha que vence en los próximos 14 días (#66 RF-72, `GET plazos/proximos`); `dias` = 0 si vence hoy */
+export interface VencimientoProximo {
+  jobId: string;
+  trabajo: string;
+  plazoId: string;
+  nombre: string;
+  fecha: string;
+  dias: number;
+}
+
+/** Un enlace de seguimiento vigente de un trabajo (#66 RF-73, `GET jobs/:id/seguimiento`): sin el token ni su hash */
+export interface TrackingLink {
+  id: string;
+  creado: string;
+  vence: string;
+}
+
+/** El enlace recién creado (`POST jobs/:id/seguimiento`): la única vez que sale su `url` con el token */
+export interface NewTrackingLink extends TrackingLink {
+  url: string;
+}
+
+/**
+ * Lo que ve quien abre un enlace de seguimiento (`GET seguimiento/:token`): la empresa, el código del trabajo, la etapa,
+ * el próximo paso y sus fechas. Nada más del trabajo (ni nombre, datos, archivos, montos ni contactos)
+ */
+export interface TrackingView {
+  empresa: string;
+  /** Código del trabajo (`jobCode`) */
+  operacion: string;
+  etapa: string | null;
+  proximoPaso: string | null;
+  /** Creación del trabajo */
+  inicio: string;
+  /** Cada etapa de la historia con el instante en que entró */
+  etapas: { etapa: string; desde: string }[];
+  vence: string;
+}
+
+/**
+ * Disparador de una etapa (#66 RF-67): el hecho `on` («<clase>:<argumento>») lleva a la etapa que lo declara si está más
+ * adelante que la actual o si la actual está en `from`; con `templates`, solo en trabajos de esas plantillas
+ */
+export interface StageTrigger {
+  on: string;
+  templates?: string[];
+  from?: string[];
+}
+
+/** Etapa de un trabajo (#66 RF-67): `next` = la etapa que sigue (el próximo paso); `enters` = sus disparadores */
+export interface StageDef {
+  id: string;
+  label: string;
+  next?: string;
+  enters?: StageTrigger[];
+}
+
+/** Entrada de la historia de etapas de un trabajo (#66 RF-67): `by` = correo de la persona o `"sistema"` */
+export interface StageHistoryEntry {
+  stage: string;
+  at: string;
+  by: string;
 }
 
 /** Versión serializable del pack (lo que recibe la interfaz) */
@@ -427,9 +697,14 @@ export interface PackInfo {
       | "hidden"
       | "matrixBy"
       | "intake"
+      | "closing"
     >
   >;
   compare: CompareConfig[];
+  /** Etapas del pack (#66 RF-67); `[]` sin etapas */
+  stages: StageDef[];
+  /** Plazos del pack (#66 RF-72); falta si el pack no los declara */
+  plazos?: PackPlazos;
   ai: { provider: string; configured: boolean };
 }
 
@@ -497,6 +772,13 @@ export interface StoredFile {
   identityValue?: string;
   /** Una persona confirmó que el archivo corresponde aunque su RUT no sea de la operación (RF-64) */
   identityConfirmed?: { reason: string; by: string; at: string };
+  /** Archivo del cierre (#66 RF-71): la lectura del documento principal lo ignora */
+  closing?: boolean;
+  /**
+   * Ruta de la copia que la app dejó en la carpeta de entrega al subirlo (#66 RF-75), relativa a la raíz de la carpeta
+   * como `GeneratedOutput.deliveredTo`; la baja y la retención la borran. Sin el campo, no se copió o se subió antes
+   */
+  folderCopy?: string;
 }
 
 export interface GeneratedOutput {
@@ -516,6 +798,8 @@ export interface GeneratedOutput {
   hash: string;
   /** Matriz Word con que se generó (RF-58), solo en plantillas con `matrixBy`; el modelo de ejemplo es `id: "ejemplo"`, `version: 0` */
   matrix?: { id: string; version: number; hash: string };
+  /** Id de la salida del cierre que la reemplazó en la carpeta de entrega (#66 RF-71); sigue en el historial */
+  replacedBy?: string;
 }
 
 // ───────────────────────── Matrices (RF-58) ─────────────────────────
@@ -564,6 +848,13 @@ export interface AuditEvent {
 export interface OrgAuditEvent extends AuditEvent {
   id: string;
   orgId: string;
+  /**
+   * Trabajo de una línea de acceso a un documento (#66 RF-75: «documento visto» o «documento descargado»); la línea vive y
+   * muere con el trabajo
+   */
+  jobId?: string;
+  /** Id del insumo o de la salida de una línea de acceso (#66 RF-75) */
+  docId?: string;
 }
 
 /** Entrada de la bitácora unificada: eventos de la organización y de sus trabajos */
@@ -582,6 +873,8 @@ export interface AuditQuery {
   limit?: number;
   /** Página, desde 1 */
   page?: number;
+  /** Texto (#66 RF-75), sin distinguir mayúsculas, sobre la persona, la acción, el detalle y el nombre del trabajo */
+  q?: string;
 }
 
 export interface AuditPage {
@@ -633,6 +926,23 @@ export interface Job {
   finishedAt?: string;
   createdAt: string;
   updatedAt: string;
+  /** Etapa actual (#66 RF-67), solo con un pack con etapas; sin el campo, se calcula al leer */
+  stage?: string;
+  /** Historia de etapas (#66 RF-67) */
+  stageHistory?: StageHistoryEntry[];
+  /** Responsable asignado (#66 RF-67): id de un usuario de la empresa; por omisión, quien lo creó */
+  assignee?: string;
+  /** Cierre del trabajo (#66 RF-71) */
+  closing?: JobClosing;
+  /** Fechas con vencimiento (#66 RF-72), solo con un pack con `plazos`; las escribe una persona (`PUT jobs/:id/plazos`) */
+  plazos?: PlazoOperacion[];
+  /** Anonimizado por la retención (#66 RF-75): solo conserva fechas, los mantenedores de `pack.anonymizeKeeps` y sus etapas */
+  anonymizedAt?: string;
+  /**
+   * Copias en la carpeta de entrega (rutas relativas a su raíz) de insumos ya quitados (#66 RF-75 · S5): quitar un insumo
+   * no borra su copia, pero la baja y la retención sí
+   */
+  copiasSueltas?: string[];
 }
 
 /** Versión liviana para listados */
@@ -658,6 +968,10 @@ export interface JobSummary {
   listValues: Record<string, string>;
   /** Solo en una operación archivada */
   archivedAt?: string;
+  /** Etapa (#66 RF-67): la guardada o la calculada; solo con un pack con etapas */
+  stage?: string;
+  /** Responsable asignado (#66 RF-67); falta si no hay */
+  assignee?: string;
 }
 
 // ───────────────────────── Organizaciones y usuarios ─────────────────────────
@@ -684,8 +998,10 @@ export interface OrgSettings {
   defaultFormat: OutputFormat;
   defaultLevel: ProcessingLevel;
   notifyByEmail: boolean;
-  /** Días de retención de documentos; 0 = indefinido */
+  /** Días de retención de documentos, contados desde la última modificación de cada trabajo; 0 = indefinido */
   retentionDays: number;
+  /** Qué pasa al vencer la retención (#66 RF-75); sin la clave, `borrar`. Solo un admin */
+  retentionMode?: RetentionMode;
   /**
    * Minutos sin uso que cierran una sesión de usuario (RF-52): 30, 60, 480 o 0 (nunca). Una empresa nueva nace con 480;
    * una que no tiene la clave guardada vale 480
@@ -693,6 +1009,30 @@ export interface OrgSettings {
   inactividadMinutos?: number;
   /** Segundo factor obligatorio para toda la empresa (RF-51): quien no lo tiene lo inscribe al entrar. Solo un admin */
   exigirSegundoFactor?: boolean;
+  /**
+   * Días antes de cada vencimiento en que se avisa al responsable (#66 RF-72): de 1 a 4 enteros distintos entre 1 y 90,
+   * de mayor a menor. Solo un admin; sin la clave guardada vale `[7, 1]`
+   */
+  diasAvisoVencimiento?: number[];
+}
+
+/** Días de aviso de vencimientos de una empresa sin la clave guardada (#66 RF-72) */
+export const DIAS_AVISO_VENCIMIENTO_OMISION: readonly number[] = [7, 1];
+
+/**
+ * Días de aviso válidos (#66 RF-72, respuesta RF-72 · P2): de 1 a 4 enteros distintos entre 1 y 90, devueltos de mayor
+ * a menor; `null` si el valor no cumple. La usan el servidor al guardar y la pantalla antes de enviar
+ */
+export function normalizarDiasAviso(v: unknown): number[] | null {
+  if (!Array.isArray(v) || v.length < 1 || v.length > 4) return null;
+  if (!v.every((d) => typeof d === "number" && Number.isInteger(d) && d >= 1 && d <= 90)) return null;
+  if (new Set(v).size !== v.length) return null;
+  return [...(v as number[])].sort((a, b) => b - a);
+}
+
+/** Días de aviso de vencimientos de una empresa; sin un valor válido, `[7, 1]` (#66 RF-72) */
+export function diasAvisoVencimiento(settings: Partial<OrgSettings> | null | undefined): number[] {
+  return normalizarDiasAviso(settings?.diasAvisoVencimiento) ?? [...DIAS_AVISO_VENCIMIENTO_OMISION];
 }
 
 /** Plazos de inactividad que una empresa puede elegir (RF-52), en minutos; `0` = nunca */
@@ -705,6 +1045,9 @@ export const CODIGO_SESION_INACTIVA = "sesion_inactiva";
 
 /** 400 de crear cuenta o aceptar una invitación sin aceptar los términos del pack y error de la casilla sin marcar (RF-55, respuesta RF-55 · P2) */
 export const ACEPTAR_TERMINOS = "Para crear la cuenta debes aceptar los términos y la política de privacidad.";
+
+/** Texto del 409 al abrir o aprobar el cierre sin el documento generado y del aviso de su pantalla (RF-71): una sola fuente para el servidor y la pantalla */
+export const DOCUMENTO_SIN_GENERAR = "Primero aprueba los datos y genera el documento.";
 
 /** Minutos de inactividad que cierran una sesión según los ajustes de la empresa; sin un valor válido, 480 (RF-52) */
 export function plazoInactividad(settings: Partial<OrgSettings> | null | undefined): number {
@@ -1076,4 +1419,6 @@ export interface Stats {
   pendingReview: number;
   thisMonth: number;
   errors: number;
+  /** Conteo por etapa sin lo archivado (#66 RF-67), solo con un pack con etapas */
+  byStage?: Record<string, number>;
 }

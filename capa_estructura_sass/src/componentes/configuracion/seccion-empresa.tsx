@@ -3,7 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import type { PerfilFacturacion } from "@capabase/core/client";
+import { DIAS_AVISO_VENCIMIENTO_OMISION, normalizarDiasAviso, type PerfilFacturacion } from "@capabase/core/client";
 import { ListaCargando, ListaError } from "../../comun/estados-lista";
 import { BotonAccion, Campo, MensajeError } from "../../comun/piezas";
 import { TarjetaSeccion } from "../../comun/tarjeta-seccion";
@@ -25,6 +25,10 @@ export interface SeccionEmpresaProps {
   onReintentarFacturacion?: () => Promise<void>;
   /** Solo hace falta si `puedeEditar`: sin permiso no se muestra la tarjeta de facturación. */
   onGuardarFacturacion?: (datos: PerfilFacturacion) => Promise<void>;
+  /** Días de aviso de vencimientos de la empresa (#66 RF-72), de mayor a menor. */
+  diasAviso?: number[];
+  /** Solo para un administrador con un pack que declara plazos (#66 RF-72): sin él no se muestra «Avisos de vencimiento». */
+  onGuardarDiasAviso?: (dias: number[]) => Promise<void>;
 }
 
 const CLASE_SOLO_LECTURA = "read-only:bg-muted read-only:text-foreground read-only:shadow-none read-only:focus-visible:ring-0";
@@ -35,6 +39,9 @@ export function SeccionEmpresa(props: SeccionEmpresaProps) {
     <div className="flex flex-col gap-6">
       {!props.puedeEditar ? <AvisoSoloAdmin /> : null}
       <BloqueNombre {...props} />
+      {props.puedeEditar && props.onGuardarDiasAviso ? (
+        <BloqueDiasAviso dias={props.diasAviso ?? [...DIAS_AVISO_VENCIMIENTO_OMISION]} onGuardar={props.onGuardarDiasAviso} />
+      ) : null}
       {props.puedeEditar && props.onGuardarFacturacion ? <BloqueFacturacion {...props} onGuardarFacturacion={props.onGuardarFacturacion} /> : null}
     </div>
   );
@@ -89,6 +96,68 @@ function BloqueNombre({ productName, puedeEditar, nombreEmpresa, onGuardarNombre
             className={cn(!puedeEditar && CLASE_SOLO_LECTURA)}
             autoComplete="organization"
             maxLength={80}
+          />
+        </div>
+      </TarjetaSeccion>
+    </form>
+  );
+}
+
+/** «10, 3» → [10, 3]; `null` si no son de uno a cuatro enteros distintos entre 1 y 90 (la regla del núcleo) */
+function leerDiasAviso(texto: string): number[] | null {
+  const partes = texto.split(",").map((p) => p.trim());
+  if (!partes.every((p) => /^\d{1,3}$/.test(p))) return null;
+  return normalizarDiasAviso(partes.map(Number));
+}
+
+/** Avisos de vencimiento (#66 RF-72): cuántos días antes de cada vencimiento se avisa. Solo un administrador. */
+function BloqueDiasAviso({ dias, onGuardar }: { dias: number[]; onGuardar: (dias: number[]) => Promise<void> }) {
+  const [texto, setTexto] = React.useState(dias.join(", "));
+  const [referencia, setReferencia] = React.useState(dias.join(", "));
+  const [errorCampo, setErrorCampo] = React.useState<string | undefined>();
+  const guardar = useAccion<number[]>(onGuardar);
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    const leidos = leerDiasAviso(texto);
+    if (!leidos) {
+      setErrorCampo("Escribe de uno a cuatro números entre 1 y 90, separados por coma.");
+      return;
+    }
+    setErrorCampo(undefined);
+    if (await guardar.ejecutar(leidos)) {
+      setReferencia(leidos.join(", "));
+      toast.success("Días de aviso guardados");
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} noValidate>
+      <TarjetaSeccion
+        titulo="Avisos de vencimiento"
+        descripcion="Cuántos días antes de cada vencimiento avisamos al responsable de la operación."
+        pie={
+          <>
+            <MensajeError mensaje={guardar.error} className="sm:mr-auto" />
+            <BotonAccion type="submit" className="w-full sm:w-auto" pendiente={guardar.pendiente} textoPendiente="Guardando…" disabled={texto.trim() === referencia}>
+              Guardar
+            </BotonAccion>
+          </>
+        }
+      >
+        <div className="sm:max-w-md">
+          <Campo
+            id="empresa-dias-aviso"
+            etiqueta="Días de aviso"
+            ayuda="Separados por coma, por ejemplo 7, 1."
+            error={errorCampo}
+            value={texto}
+            onChange={(e) => {
+              setTexto(e.target.value);
+              if (errorCampo) setErrorCampo(undefined);
+            }}
+            autoComplete="off"
+            maxLength={20}
           />
         </div>
       </TarjetaSeccion>

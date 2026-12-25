@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T18:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "§Respuestas (RF-69 · S2, INT-1 · P1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/tanda.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "seccion": "versión anterior (con reenviado)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "seccion": "§2, §3 SÍ «Datos de origen en el cotejo», §3 NO, S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§5 Forma fijada, C9, C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-68.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 líneas 200-206", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "CompareConfig y CompareResult 272-305", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "125, 255, 1125", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "seccion": "80, 185, 227, 316-338", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Al rehacer las specs de un mismo bloque en pasadas sucesivas, el nombre de un campo compartido osciló (deMiembro → reenviado → deMiembro): cada spec se alineaba con la versión anterior de la otra. Se cerró adoptando el nombre que hoy fija la spec que llena el dato (RF-69) y quitando la cláusula condicional en RF-70 S4",
+      "sintoma": "RF-69 rehecha dice correo.deMiembro y atribuye el nombre a RF-70; la RF-70 previa decía correo.reenviado y lo atribuía a RF-69.",
+      "solucion": "Regla para el dueño del dato: el nombre de un campo compartido lo fija la spec que lo escribe; la que lo lee lo copia sin condicionarlo.",
+      "firma": "spec/tanda-nombres-cruzados-en-bucle",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "linea": 121, "extracto": "correo = { messageId, asunto, de, responderA?, referencias?, deMiembro? }" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "linea": 460, "extracto": "Si RF-70 construido nombra distinto los campos de `correo`, se usan los suyos" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La respuesta RF-69 · S2 manda la respuesta de un reenvío manual a la mutuaria, pero no dice si va en una cadena; se supuso fuera de la cadena y con el asunto sin «Re:» (S3)",
+      "sintoma": "El Message-ID que llega es el del reenvío del miembro, que la mutuaria nunca vio; RF-70 pide «las cabeceras de la misma cadena».",
+      "solucion": "Supuesto más simple (issue.md:16): sin In-Reply-To/References; recuperar el Message-ID original queda en «Fuera de la Spec».",
+      "firma": "spec/rf70-reenvio-fuera-de-cadena",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-69", "RF-70"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 205, "extracto": "las cabeceras de la misma cadena" },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 21 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec RF-70 dice «nombre del estudio» (término del rubro) y RF-69 «remitentes autorizados por mutuaria»; las Respuestas amplían a miembros. La Spec no recoge aún la respuesta RF-69 · S2",
+      "sintoma": "El texto de §1.14 RF-69 no menciona miembros de la empresa como remitentes; RF-70 depende de esa ampliación para su destinatario.",
+      "solucion": "Se aplica la Respuesta (manda, DF-047) y se anota; conviene actualizar la Spec.",
+      "firma": "spec/rf69-remitente-miembro-no-en-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-69", "RF-70"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 204, "extracto": "acepta solo remitentes autorizados por mutuaria" },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 21 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: solo-lectura.test.ts fija 29 mutaciones a mano; la ruta POST nueva lo cambia y quedó en §4",
+      "firma": "tests/conteo-rutas-fijo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 222, "extracto": "expect(claves).toHaveLength(29);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'toHaveLength\\(29\\)' capabase_core/test/solo-lectura.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

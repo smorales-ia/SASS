@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T20:12:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§3, §4, §5 C1-C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "compareRead, variantsOf, sameValue", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "seccion": "InsumosExigidosField", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Qué módulos del núcleo puede cargar el SDK del navegador (client.ts) sin romper el build de Next?", "donde_busco": "capabase_core/src/client.ts, skill stack-app, spec §4" }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-b2v1-01",
+      "tipo": "leccion",
+      "resumen": "Un módulo del núcleo que el SDK del navegador reexporta no puede importar, ni de forma transitiva, util/misc.ts (node:crypto): ai/heuristic.ts lo hace por normalizeText. El build de Next lo rechaza aunque typecheck y vitest pasen",
+      "sintoma": "pnpm --filter capausuario_nicho_juridico build: UnhandledSchemeError: Reading from \"node:crypto\" is not handled by plugins",
+      "causa_raiz": "La spec pidió poner en engine/cotejo.ts las puras del SDK junto a compareItem, que necesita findField (ai/heuristic.ts → util/misc.ts → node:crypto)",
+      "solucion": "Las dos puras del SDK quedaron en types.ts (precedente: plazoInactividad) y cotejo.ts las reexporta; client.ts las toma de types.ts",
+      "prevencion": "Antes de reexportar algo nuevo desde client.ts, revisar la cadena de imports del módulo hasta util/misc.ts o node:*, y correr el build de un nicho, no solo typecheck",
+      "firma": "proyecto/sdk-navegador-arrastra-node-crypto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico build", "extracto": "Import trace: node:crypto ← util/misc.ts ← ai/heuristic.ts ← engine/cotejo.ts ← client.ts" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b2v1-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el grupo de casillas de datosCotejo reutiliza el marcado de InsumosExigidosField como un CasillasField común, en vez de copiarlo",
+      "sintoma": "C16 pide el mismo marcado que insumosExigidos",
+      "causa_raiz": "Dos campos de mantenedor con la misma forma (lista de ids por coma con casillas)",
+      "solucion": "CasillasField(options, selected, onChange) usado por InsumosExigidosField y DatosCotejoField",
+      "firma": "proyecto/casillas-de-mantenedor-compartidas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "rg -n 'CasillasField' capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "extracto": "3 usos: definición, InsumosExigidosField y DatosCotejoField" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b2v1-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128 y CE1: el arreglo del build se hizo dentro de los archivos de §4 (types.ts) en vez de tocar ai/heuristic.ts, y la alternativa quedó escrita como nota en 03-construccion.md",
+      "sintoma": "La salida más corta (cambiar un import en heuristic.ts) dejaba un archivo fuera de §4",
+      "causa_raiz": "La spec no previó que el SDK del navegador no puede cargar el lector por rótulo",
+      "solucion": "Mover las dos puras a types.ts y reexportarlas desde cotejo.ts; alcance.mjs verificar 66 → CE1 OK",
+      "firma": "factory/arreglo-dentro-de-alcance-antes-que-fuera",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 OK · 105 archivos, todos en la spec o en .fabrica/tareas/66/" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

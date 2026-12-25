@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T17:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/tanda.md", "seccion": "Preguntas", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§3 SÍ y NO, §5 forma fijada, C6, C8, C17, C31, §6 S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "líneas 86-88, S3", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-68.md", "seccion": "líneas 218 y 242", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "listJobs, patchJob, updateJob, generación", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/informe-final.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-71 no dice qué hacer con un borrador ya editado en la carpeta del cliente ni si el cotejo del Conservador bloquea aprobar; siguen los supuestos S5 y S10 (las respuestas no los tocaron).",
+      "firma": "spec/rf71-reemplazo-borrador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-71", "RF-77", "ADR-010"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 206, "extracto": "se genera el informe definitivo, que reemplaza el borrador en la carpeta y conserva ambos en el historial" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Al rehacer en paralelo dos specs del mismo bloque, las dos inventaron una forma distinta para el mismo hecho (RF-71 { field } / { closing }; RF-67 { on: \"field:…\" }). La spec que es dueña del mecanismo fija la forma y la otra solo exige escribir por el camino que la detecta; conviene que el director rehaga primero la spec dueña y después la que la usa.",
+      "firma": "spec/tanda-forma-de-hecho-duplicada",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047", "DF-063", "DF-041"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "linea": 123, "extracto": "interface StageTrigger { on: string; templates?: string[]; from?: string[] }" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "linea": 329, "extracto": "RF-71 (este bloque) escribir `closing.status` y la carátula por `patchJob`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "Respuesta INT-1 · P1 en RF-71: sin forma propia; el cierre escribe closing.status y los campos guardados por patchJob para que RF-67 detecte field:/closing:, y la lectura del cierre no cuenta como field: (C36 y C37). Los enters del pack son de RF-67 · C17.",
+      "firma": "spec/rf71-hechos-de-etapa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-67", "RF-71", "ADR-045"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 33, "extracto": "carátula guardada, «En el Conservador»; informe definitivo generado, «Informe final listo»" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cierre.test.ts C36 y capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts C37",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

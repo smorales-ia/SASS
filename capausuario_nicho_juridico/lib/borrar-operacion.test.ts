@@ -4,7 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { descripcionBorrarOperacion } from "./borrar-operacion";
 
-const BASE = "Se borran de la app sus insumos, datos revisados, versiones y cotejos. Esta acción no se puede deshacer. Los archivos que ya están en tu carpeta se mantienen.";
+// #66 RF-75 · C22: el texto cuenta lo que la baja borra
+const BASE =
+  "Se borran de la app sus insumos, datos revisados, versiones, cotejos, correos asociados y enlaces de seguimiento, y los archivos que la app guardó en su carpeta. Esta acción no se puede deshacer.";
 
 describe("RF-56 · diálogo de borrar", () => {
   it("C19 · el diálogo avisa el cupo solo si la operación se procesó", () => {

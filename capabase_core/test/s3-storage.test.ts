@@ -458,11 +458,15 @@ describe("motor completo con archivos en S3 (MemoryStore, modo local sin IA)", (
     expect(imported.files.map((f) => f.via)).toEqual(["folder"]);
     expect((await app.fileContent(s, otro.id, imported.files[0].id)).data.toString()).toBe(text);
 
-    // borrar el trabajo borra su carpeta completa del bucket, no la carpeta de entrega
+    // borrar el trabajo borra su carpeta y lo que la app dejó en la carpeta de entrega (RF-75 · C6, S5)
     const jobPrefix = `${prefix}/orgs/${s.org.id}/trabajos/${job.id}/`;
     expect([...s3.objects.keys()].some((k) => k.startsWith(jobPrefix))).toBe(true);
     await app.deleteJob(s, job.id);
     expect([...s3.objects.keys()].some((k) => k.startsWith(jobPrefix))).toBe(false);
-    expect(s3.objects.has(`${prefix}/orgs/${s.org.id}/carpeta/${delivered}`)).toBe(true);
+    const folderPrefix = `${prefix}/orgs/${s.org.id}/carpeta/`;
+    expect(s3.objects.has(`${folderPrefix}${delivered}`)).toBe(false);
+    expect(s3.objects.has(`${folderPrefix}Clientes/Rojas Muñoz/Año 2026/informe ñandú.txt`)).toBe(false);
+    // lo que la persona dejó en la carpeta no se toca
+    expect(s3.objects.has(`${folderPrefix}Clientes/Rojas Muñoz/Año 2026/Resolución subsidio ejemplo - Rojas Muñoz.txt`)).toBe(true);
   });
 });

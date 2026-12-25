@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T16:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas RF-73 · P1 y P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-75.md", "seccion": "§3 SÍ, §5 forma COLECCIONES_DE_TRABAJO, C8 y C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§2 costuras medidas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "forma, C10, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "seccion": "§3 NO, forma de plazos", "util": "si" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "util": "si" },
+      { "ruta": "capabase_core/src/datos/cobros-plataforma.ts", "util": "si" },
+      { "ruta": "capabase_core/src/datos/todas-las-colecciones.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA, aperturasFueraDeDatos, PUBLICAS_PERMITIDAS, CON_SESION", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "líneas 208-234", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "deleteJob, deleteOrg", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, revisarRecursivo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Las Respuestas RF-73 · P1 y P2 cerraron las dos preguntas de la versión anterior: textos aprobados en una tabla de §5 y plazos de RF-72 fuera de la vista pública (C3 lo prueba con un plazo inventado guardado en el trabajo).",
+      "firma": "spec/respuestas-aplicadas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 25, "extracto": "RF-73 · P1: sí, los textos quedan así." },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 26, "extracto": "RF-73 · P2: no. El enlace no muestra los plazos de RF-72." }
+      ],
+      "reglas_relacionadas": ["RF-73", "RF-72"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Dos specs hermanas de la misma tanda fijaron formas incompatibles para el mismo dato (RF-73 colección global; RF-75 COLECCIONES_DE_TRABAJO por empresa). Al reescribir, la de RF-73 pasó a colección por empresa con la lectura por hash en datos/, el patrón de cobros-plataforma.ts.",
+      "firma": "spec/coleccion-global-vs-por-empresa",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "linea": 54, "extracto": "01-spec-RF-73.md §3 SÍ guarda los enlaces en una colección global" },
+        { "ruta": "capabase_core/src/datos/cobros-plataforma.ts", "linea": 2, "extracto": "Es la única lectura de la colección por empresa `cobros` que cruza empresas y vive aquí, en `datos/`" }
+      ],
+      "reglas_relacionadas": ["RF-73", "RF-75", "RF-03"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una ruta de mutación nueva del grupo jobs rompe la cuenta fija de solo-lectura.test.ts (toHaveLength); la spec de cada bloque que agrega una debe listar ese test en §4, no dejarlo a la integración.",
+      "firma": "spec/solo-lectura-cuenta-fija",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 222, "extracto": "expect(claves).toHaveLength(29);" }
+      ],
+      "reglas_relacionadas": ["RF-13", "RF-73"],
+      "destino_sugerido": "brain_proyecto",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "criteriosCiegos marca un grep -r cuyas rutas aún no existen (archivos que el bloque va a crear) como búsqueda que abarca .fabrica; en el criterio hay que añadir --exclude-dir=.fabrica aunque la carpeta buscada no contenga .fabrica.",
+      "firma": "factory/ceguera-grep-ruta-inexistente",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 203, "extracto": "if (rutas.length > 0 && !rutas.some((t) => contieneCiego(resolve(cwd, t), raiz))) continue" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor sigue sin herramienta Edit: corregir un solo comando de un criterio obligó a reescribir la spec entera con Write.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-73.md", "extracto": "reescrita entera para agregar --exclude-dir=.fabrica en C11" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

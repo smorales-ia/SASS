@@ -106,8 +106,8 @@ function otherLabel(field: FieldDef, others: FieldDef[]): (text: string) => bool
   };
 }
 
-/** RUT escritos en el texto, en su forma limpia («12.345.678-5» y «12345678-5» → «123456785») */
-function rutsInText(text: string): Set<string> {
+/** RUT escritos en el texto, en su forma limpia («12.345.678-5» y «12345678-5» → «123456785»); también lo usa el correo de entrada */
+export function rutsInText(text: string): Set<string> {
   const out = new Set<string>();
   for (const m of text.matchAll(/(?<![\dA-Za-z.])(\d{1,2}(?:\.\d{3}){2}|\d{7,8})\s*-\s*([\dkK])(?![\dA-Za-z])/g)) out.add(cleanRut(`${m[1]}${m[2]}`));
   return out;

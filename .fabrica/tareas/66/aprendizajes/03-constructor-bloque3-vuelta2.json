@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T21:30:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2 · pendientes de la aprobación, Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "seccion": "paso test", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Vueltas, Tanda, Candado por agente", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b3v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de tocar código se midió la premisa de la vuelta 2; los dos pendientes eran del probador-rojo, ya estaban en la rama y el código de la vuelta 1 pasaba sin cambios",
+      "sintoma": "La vuelta 2 llegó con pendientes solo para el probador-rojo (espía de correo sin limpiar y listas de rutas públicas)",
+      "causa_raiz": "Los 13 rojos del gate eran de las pruebas, no del código",
+      "solucion": "Correr las pruebas del bloque y la suite completa del núcleo sobre bd793b8 antes de decidir cambios; sin cambios de código",
+      "prevencion": "En una vuelta cuyos pendientes son todos de otro agente, primero verificar en verde y solo entonces decidir si hay algo que construir",
+      "firma": "factory/vuelta-con-pendientes-ajenos-se-verifica-antes-de-tocar",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-111"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 97 passed (97) · Tests 1196 passed (1196)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b3v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: el constructor no editó respuesta.test.ts ni las integracion-*.test.ts aunque en la vuelta 1 conocía el arreglo; lo propuso en «Tests que creo mal» y lo aplicó el probador-rojo",
+      "sintoma": "El arreglo de las pruebas era de una línea y el constructor ya lo había probado en una copia temporal",
+      "causa_raiz": "Los tests listados en 02-pruebas.md son del candado; decide el aprobador",
+      "solucion": "git status de esta vuelta muestra solo los informes de la carpeta de la tarea",
+      "firma": "factory/constructor-no-toca-tests-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66 --sin-brain", "extracto": "CE1 OK · 155 archivos, todos en la spec o en .fabrica/tareas/66/ · Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

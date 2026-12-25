@@ -45,6 +45,10 @@ export const RUTAS: Ruta[] = [
   pub("POST", "auth/google/cuenta"),
   // mensaje desde la página de contacto (RF-54): mismo origen, tope de cuerpo y 5 por hora por IP
   pub("POST", "contacto"),
+  // aviso del proveedor de correo de entrada (#66 RF-69): el secreto va en la ruta; sin las variables o sin `inbound`, 404
+  pub("POST", "entrada/correo/:secreto"),
+  // vista de un enlace de seguimiento (#66 RF-73): el token va en la ruta; solo lee, con `X-Robots-Tag` noindex
+  pub("GET", "seguimiento/:token"),
   // con sesión de empresa
   emp("GET", "auth/me"),
   emp("GET", "account"),
@@ -110,10 +114,21 @@ export const RUTAS: Ruta[] = [
   emp("PUT", "catalogs/:catalogo/:id"),
   emp("DELETE", "catalogs/:catalogo/:id"),
   emp("GET", "jobs"),
+  // reportes (#66 RF-74): la lista filtrada en Excel (editor o admin) y la vista mensual (todo rol); sin `reports`, 404
+  emp("GET", "jobs/export"),
+  emp("GET", "reports/monthly"),
   emp("POST", "jobs"),
   emp("GET", "jobs/:id"),
   emp("PATCH", "jobs/:id"),
   emp("DELETE", "jobs/:id"),
+  // plazos de un trabajo y próximos vencimientos (#66 RF-72): leer, todo rol; guardar, editor con la cuenta activa
+  emp("GET", "jobs/:id/plazos"),
+  emp("PUT", "jobs/:id/plazos"),
+  emp("GET", "plazos/proximos"),
+  // enlaces de seguimiento de un trabajo (#66 RF-73): listar, todo rol; crear y anular, editor con la cuenta activa
+  emp("GET", "jobs/:id/seguimiento"),
+  emp("POST", "jobs/:id/seguimiento"),
+  emp("DELETE", "jobs/:id/seguimiento/:enlace"),
   emp("POST", "jobs/:id/files"),
   emp("GET", "jobs/:id/files/:archivo"),
   emp("GET", "jobs/:id/files/:archivo/text"),
@@ -129,6 +144,17 @@ export const RUTAS: Ruta[] = [
   emp("POST", "jobs/:id/cancel"),
   emp("POST", "jobs/:id/feedback"),
   emp("POST", "jobs/:id/compare"),
+  // respuesta de un cotejo (#66 RF-70): preparar (todo rol) y enviar (editor con la cuenta activa)
+  emp("GET", "jobs/:id/compare/:cotejo/reply"),
+  emp("POST", "jobs/:id/compare/:cotejo/reply"),
+  // correo de entrada «Por asociar» (#66 RF-69): listar (todo rol); asociar y descartar (editor con la cuenta activa)
+  emp("GET", "inbox"),
+  emp("POST", "inbox/:id/associate"),
+  emp("DELETE", "inbox/:id"),
+  // cierre dentro del mismo trabajo (#66 RF-71): editor con la cuenta activa
+  emp("POST", "jobs/:id/closing/files"),
+  emp("POST", "jobs/:id/closing/process"),
+  emp("POST", "jobs/:id/closing/approve"),
   emp("GET", "jobs/:id/outputs/:salida"),
   // del operador de la plataforma (RF-14): sin sesión, el alta y la entrada en dos pasos; con su sesión, el resto
   opr("GET", "plataforma/auth/setup/:token", false),

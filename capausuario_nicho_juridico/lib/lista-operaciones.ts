@@ -12,19 +12,23 @@ export interface FilaOperacion {
   comprador: string;
   mutuaria: string;
   proyecto: string;
+  /** Rótulo de la etapa (#66 RF-67) */
+  etapa: string;
 }
 
 /**
  * La fila de una operación (RF-62 · S1–S3): su identificador corto, el comprador que se escribió al crearla (con el
- * segundo comprador confirmado, «{comprador} y {segundo comprador}») y la mutuaria y el proyecto elegidos.
+ * segundo comprador confirmado, «{comprador} y {segundo comprador}»), la mutuaria y el proyecto elegidos y su etapa
+ * (#66 RF-67, con las etapas del pack: `pack.stages`).
  */
-export function filaOperacion(j: JobSummary): FilaOperacion {
+export function filaOperacion(j: JobSummary, etapas: Array<{ id: string; label: string }> = []): FilaOperacion {
   const segundo = j.listValues?.["comprador2.tiene"] === "true" ? j.listValues?.["comprador2.nombre"]?.trim() : "";
   return {
     identificador: j.code,
     comprador: segundo ? `${j.name} y ${segundo}` : j.name,
     mutuaria: j.selectionTitles?.mutuarias || SIN_DATO,
     proyecto: j.selectionTitles?.proyectos || SIN_DATO,
+    etapa: etapas.find((e) => e.id === j.stage)?.label ?? SIN_DATO,
   };
 }
 
@@ -39,6 +43,8 @@ export interface FiltrosOperaciones {
   to: string;
   page: number;
   ver: "activas" | "archivadas";
+  /** Etapa (#66 RF-67); «todas» o sin el campo no filtra */
+  etapa?: string;
 }
 
 /** La consulta de `api.listJobs` que arman los filtros: «todos» y «todas» no filtran */
@@ -56,6 +62,7 @@ export function consultaOperaciones(f: FiltrosOperaciones): JobListQuery {
     pageSize: PAGE_SIZE,
     ...(Object.keys(selections).length ? { selections } : {}),
     ...(f.ver === "archivadas" ? { archived: true } : {}),
+    ...(f.etapa && f.etapa !== "todas" ? { stage: f.etapa } : {}),
   };
 }
 

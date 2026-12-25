@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 129,
+      "detalle": "Sigue de la vuelta 2 (no era pendiente): al guardar «3, 10», la referencia queda en «10, 3» y el campo sigue mostrando «3, 10», así que «Guardar» queda habilitado justo después de guardar.",
+      "sugerencia": "Tras el éxito, llamar además `setTexto(leidos.join(\", \"))`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/vencimientos.ts",
+      "linea": 30,
+      "detalle": "Sigue de la vuelta 2 (no era pendiente): el comentario dice que devuelve cuántas fechas avisó y que una ya avisada no se repite, pero `avisados` (línea 66) se suma en cada `emitir` que no lanza, también cuando la clave de RF-25 descarta el aviso repetido.",
+      "sugerencia": "Cambiar el comentario a «devuelve cuántas fechas estaban en un día de aviso (las ya avisadas cuentan, sin repetir el aviso)»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/66/01-spec-RF-72.md",
+      "linea": 1,
+      "detalle": "CE1: `capabase_core/test/avisos-textos.test.ts`, `registro-errores.test.ts` y `respaldo.test.ts` están en el diff y no en la §4 (declarado en 02-pruebas.md §Fuera de §4; el aprobador lo descartó para el constructor en las vueltas 1 y 2).",
+      "sugerencia": "No es del constructor: el director o el redactor-spec agrega las tres filas a la §4 de 01-spec-RF-72.md (y al 01-spec.md compuesto) antes de la auditoría de la tanda."
+    }
+  ]
+}

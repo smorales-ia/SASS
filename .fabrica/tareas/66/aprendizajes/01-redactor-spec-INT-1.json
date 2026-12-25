@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T18:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 (198-211)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-68.md", "seccion": "§3, C10-C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-71.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-73.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-74.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-75.md", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "líneas 210-222", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "seccion": "1-130", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "799-809", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "En una tanda rehecha con Respuestas, RF-72 · C5 y su §4 siguen fijando la cuenta absoluta de solo-lectura.test.ts (29 → 30) aunque los bloques 1 a 3 la suben antes (a 35); RF-69, RF-70 y RF-73 ya la fijan relativa. Una cuenta exhaustiva de una prueba compartida debe escribirse relativa a lo que deja el bloque anterior, nunca como número absoluto de la rama de integración.",
+      "firma": "factory/tanda-cuenta-absoluta-en-prueba-compartida",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "linea": 162, "extracto": "La prueba de cuenta suspendida de RF-13 incluye `PUT jobs/:id/plazos` y cuenta 30 mutaciones." },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-73.md", "linea": 298, "extracto": "el número fijado en `toHaveLength` sube en exactamente 2 respecto del que tenía la rama al empezar este bloque" },
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 222, "extracto": "expect(claves).toHaveLength(29);" }
+      ],
+      "reglas_relacionadas": ["RO-99", "DF-041"],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Con las Respuestas, la regla «INT-1 no agrega comportamiento» se cumple si cada hermana absorbe en su SÍ lo que la respuesta de INT-1 decide (RF-67, RF-69, RF-70 y RF-71 tomaron los hechos de etapa de INT-1 · P1). Así INT-1 vuelve a ser solo pruebas y la fila condicional queda en una sola prueba compartida.",
+      "firma": "factory/tanda-respuesta-int1-la-absorben-los-bloques",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "linea": 126, "extracto": "**Hecho de la etapa** (**Respuesta:** INT-1 · P1; lo deja `01-spec-RF-67.md` §3 NO)" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-68.md", "linea": 128, "extracto": "Mover la etapa de la operación cuando un correo se coteja o se responde (→ #66 INT-1" }
+      ],
+      "reglas_relacionadas": ["DF-043", "DF-047", "DF-063"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-73 muestra «la fecha en que entró a cada etapa» y RF-67 permite volver a una etapa (de «Con reparos» a «En visto bueno»): la Spec no dice si la vista pública lista cada entrada o una por etapa. INT-1 · C8 no fija el largo (S9).",
+      "firma": "spec/seguimiento-etapas-repetidas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 208, "extracto": "un enlace de solo lectura con etapa, fechas y próximo paso" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-73.md", "linea": 130, "extracto": "etapas: { etapa: string; desde: string }[]" }
+      ],
+      "reglas_relacionadas": ["RF-73", "RF-67"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

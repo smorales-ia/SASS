@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts",
+      "linea": 532,
+      "detalle": "INT-1 · C9 afirma que las copias `folderCopy` ya no existen, pero la prueba de presencia previa (`presentes.length > 1`) la pueden cumplir solo las salidas (`deliveredTo`). Si no hubiera copias de insumos, esa parte del criterio pasaría sin medir nada (FA-97).",
+      "sugerencia": "[probador-rojo] Antes del DELETE, tomar `j.files.map((f) => f.folderCopy).filter(Boolean)`, afirmar que hay al menos una y que existe en `orgs/<org>/carpeta/`. El cast `(f as { folderCopy?: string })` de la línea 526 sobra: `folderCopy` ya está en el tipo del núcleo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cierre4.test.ts",
+      "linea": 329,
+      "detalle": "RO-99 (docs/brain/reglas/tests.md): C17 fija a mano la lista completa de rutas sin sesión (líneas 302-324) y que `resumen_mensual` es la última tarea; la próxima ruta pública o tarea nueva rompe esta prueba. Queda en baja porque INT-1 · C17 pide literalmente «exactamente» y «el último elemento es», y otras pruebas de integración del núcleo ya fijan la lista pública igual (integracion-acceso-venta, integracion-cobro, integracion-cuentas).",
+      "sugerencia": "No pide otra vuelta: cambiarlo dejaría C17 sin cumplir. Para la próxima spec de integración, redactar el criterio como «contiene» más el orden relativo, y dejar la lista exacta de rutas públicas en una sola prueba."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts",
+      "linea": 44,
+      "detalle": "`JobE` vuelve a declarar a mano `stage`, `stageHistory`, `assignee`, `plazos`, `closing` y `anonymizedAt`, que `Job` de `@capabase/core` ya trae (con `plazos` más débil, `unknown`). Lo mismo `JobE` en la prueba del núcleo (línea 22). Un cambio de esos tipos no lo vería el typecheck.",
+      "sugerencia": "[probador-rojo] Si se vuelve a tocar el archivo, usar `Job` directamente y borrar el alias."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts",
+      "linea": 605,
+      "detalle": "C10 reescribe el cálculo del identificador (`N.slice(-8).toUpperCase()`), que ya vive en `jobCode` del núcleo (capabase_core/src/util/misc.ts:56).",
+      "sugerencia": "[probador-rojo] Antes de la purga, leer el `code` de N desde `GET jobs` y comparar `j.name` con ese valor, como pide el criterio («name = code de N»)."
+    }
+  ]
+}

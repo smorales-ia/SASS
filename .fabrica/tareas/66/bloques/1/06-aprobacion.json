@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ui",
+      "hallazgo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx:57 — «Ir a la revisión» del estado vacío queda en h-8 (32 px), bajo 44 px a 375 px",
+      "razon": "la regla no aplica como innegociable: la skill stack-app §Móvil pide que a 375 px nada se desborde en horizontal y que las tablas pasen a tarjetas, no un mínimo de 44 px, y la spec del bloque no lo pide; además el mismo EmptyState con «Ir a la revisión» y el Button de altura por defecto ya existe en origin/dev (operaciones/[id]/visto-bueno/page.tsx:49-51). Mismo descarte que en la vuelta 1 de esta reapertura y en la vuelta 3 del intento anterior; la línea no cambió. Queda como deuda para la tarea de tamaños táctiles"
+    }
+  ]
+}

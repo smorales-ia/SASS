@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T16:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-67 y RF-71", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Firmas que fijan los tests", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Un campo nuevo en el objeto que devuelve una función del nicho rompe toEqual en pruebas que no están en la spec ni en el candado",
+      "sintoma": "tests/cierre3-integracion.test.ts:313 falla con «+ etapa: Sin dato» al sumar `etapa` a filaOperacion (RF-67 · C25)",
+      "causa_raiz": "El probador ajustó solo el test de RF-62 que conocía; la spec no buscó los demás llamados con toEqual a la función que cambia de forma",
+      "prevencion": "Cuando un criterio agrega un campo al valor de una función existente, la spec o el probador buscan con Grep todos los toEqual sobre esa función y los suman a §4",
+      "firma": "spec/forma-cambiada-sin-buscar-usos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts", "linea": 313, "extracto": "expect(filaOperacion(item), q).toEqual({ identificador: item.code, comprador: ..., mutuaria: MUTUARIA, proyecto: PROYECTO })" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico test", "extracto": "Tests  1 failed | 126 passed (127)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'filaOperacion\\(' --glob '*.test.ts' antes de cerrar la spec",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El grep de ADR-045 también atrapa «escritura» en su sentido común en comentarios del núcleo",
+      "sintoma": "Dos comentarios nuevos de capabase.ts y stages.ts decían «una escritura del trabajo» y daban 2 coincidencias en el criterio C31",
+      "causa_raiz": "C31 mide palabras, no intención: «escritura» es término del rubro jurídico y también la palabra para guardar",
+      "solucion": "Reescribir los comentarios con «cambio guardado»",
+      "prevencion": "Correr el grep de C31 sobre el diff y los archivos nuevos antes de cerrar",
+      "firma": "spec/adr045-grep-en-comentarios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045"],
+      "evidencia": [
+        { "comando": "git diff -U0 -- capabase_core/src | grep '^+' | grep -icE 'escritura|conservador|...'", "extracto": "2 → 0 tras reescribir los comentarios" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: node_modules presente pero incompleto; el typecheck del jurídico solo pasó tras pnpm install --frozen-lockfile",
+      "sintoma": "TS2307 Cannot find module '@sentry/nextjs' en 4 archivos que el bloque no toca",
+      "causa_raiz": "Instalación anterior a la dependencia",
+      "solucion": "pnpm install --frozen-lockfile antes del typecheck",
+      "firma": "entorno/node-modules-incompleto",
+      "alcance": "plataforma:pnpm",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: lib/errores.ts(1,25): error TS2307" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "decision_tomada",
+      "resumen": "Los avisos del cierre antes de leer los papeles solo cubren datos ya escritos; aprobar usa siempre la validación completa",
+      "sintoma": "RF-71 · C20 pide closing.issues vacío tras guardar solo la carátula, y las validaciones del cierre darían «Falta …» por las inscripciones",
+      "solucion": "closingIssues(job, complete): sin leer, filtra a avisos de campos con valor; pendingClosing valida completo",
+      "firma": "api/cierre-avisos-antes-de-leer",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-71", "ADR-010"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/03-construccion.md", "extracto": "Desvíos: Avisos del cierre antes de leer los papeles" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

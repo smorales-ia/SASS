@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T17:00:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Carril · Escala de severidad", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/SKILL.md", "seccion": "4 → 5 · gate rojo · 6 · aprobación", "util": "si" },
+      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "CE1 fueraDeSpec (unión de §4 en una tanda)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Quién suma a §4 una prueba existente fuera del bloque que el cambio rompe por diseño, cuando el probador-rojo no escribe specs y el constructor no puede tocarla por CE1",
+        "donde_busco": [".claude/skills/fabrica/SKILL.md", ".claude/skills/fabrica/referencia.md"],
+        "respuesta_hallada_en": "sin respuesta escrita; el pendiente lo deja al director antes de relanzar la etapa 2"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La spec agregó un campo a la fila de la lista sin listar en §4 una prueba de integración ya existente que compara la fila entera; el gate quedó rojo.",
+      "sintoma": "Gate `test` 1567/1568: cierre3-integracion.test.ts C10 recibe `etapa: \"Sin dato\"` de más. El constructor no lo pudo arreglar (fuera de §4 y CE1) y la revisión se omitió.",
+      "causa_raiz": "El redactor-spec de RF-67 buscó los usos de filaOperacion solo en lib/lista-operaciones.test.ts; no buscó quién más compara su salida con toEqual (tests/ del nicho).",
+      "solucion": "Pendiente [probador-rojo] para la línea 313 y fila nueva en §4 de 01-spec-RF-67.md.",
+      "prevencion": "Cuando una spec agrega un campo al valor que devuelve una función, §4 lista todos los tests que la llaman con toEqual (grep del nombre de la función en todos los *.test.*).",
+      "firma": "spec/campo-nuevo-rompe-toequal-ajeno",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts", "linea": 313, "comando": "grep -rn \"filaOperacion(\" capausuario_nicho_juridico", "extracto": "expect(filaOperacion(item), q).toEqual({ identificador: item.code, comprador: …, mutuaria: MUTUARIA, proyecto: PROYECTO })" },
+        { "ruta": ".fabrica/tareas/66/04-gate.json", "extracto": "test: 1567/1568 (TZ=UTC); falla C10 · el segundo comprador se busca y se muestra en la lista" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"<funcion>(\" --include=*.test.* y comparar con la tabla §4",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -41,6 +41,8 @@ const LISTA = [
   { nombre: "avisos", frecuencia: "horaria" },
   { nombre: "limpieza", frecuencia: "diaria" },
   { nombre: "respaldo", frecuencia: "diaria" }, // #64 RF-49
+  { nombre: "vencimientos", frecuencia: "diaria" }, // #66 RF-72
+  { nombre: "resumen_mensual", frecuencia: "diaria" }, // #66 RF-74
 ] as const;
 const NOMBRES: string[] = LISTA.map((t) => t.nombre);
 const DIARIAS: string[] = LISTA.filter((t) => t.frecuencia === "diaria").map((t) => t.nombre);
@@ -207,7 +209,7 @@ describe("RF-28 · lista y candado", () => {
     for (const [i, t] of r.tareas.entries()) expect(t).toMatchObject({ tarea: LISTA[i].nombre, frecuencia: LISTA[i].frecuencia, estado: "corrida" });
     const regs = await corridas(store);
     expect(regs.map((x) => x.id).sort()).toEqual(
-      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20"].sort(),
+      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20", "vencimientos:2026-11-20", "resumen_mensual:2026-11-20"].sort(),
     );
     for (const x of regs) {
       expect(x.resultado, x.id).toBe("ok");
@@ -397,7 +399,7 @@ describe("RF-28 · arranque", () => {
     vi.spyOn(Capabase.prototype, "purgeExpired").mockRejectedValue(new Error("falla de arranque 456"));
     const store = new MemoryStore();
     const w = await crear(X, store);
-    expect(await idsCorridas(store)).toEqual(["prueba", "cobros", "morosidad", "cuota", "bienvenida", "limpieza", "respaldo"].map((n) => `${n}:2026-11-20`).sort());
+    expect(await idsCorridas(store)).toEqual(["prueba", "cobros", "morosidad", "cuota", "bienvenida", "limpieza", "respaldo", "vencimientos", "resumen_mensual"].map((n) => `${n}:2026-11-20`).sort());
     expect(err.mock.calls.some((c) => c.map(String).join(" ").includes("purga"))).toBe(true);
     expect((await llamar(w.h, "GET", "health")).status).toBe(200);
   });

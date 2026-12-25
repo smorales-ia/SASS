@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 30,
+      "detalle": "Vuelta 2: el pendiente del aprobador quedó aplicado (con «generando» las tarjetas siguen montadas, los datos en solo lectura y el botón deshabilitado con «Generando…»; `useJob` sigue consultando). `LEIDO` repite la lista de estados de `puedeGenerarInforme` (lib/informe-final.ts:53) más «generando», y ninguna prueba cubre la constante.",
+      "sugerencia": "Opcional, en una tarea posterior: exportar la lista desde lib/informe-final.ts y derivar `LEIDO` sumando «generando», con su caso de prueba."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/cierre.test.ts",
+      "linea": 528,
+      "detalle": "Desvío de la regla del candado, para que el aprobador lo vea: este archivo está en el candado y lo tocó b88e898, un commit `fix(...)` del desbloqueo y no un `test(<scope>)` de la etapa 2. Por la letra de la escala sería `alta`. Queda en `baja` porque no lo hizo el constructor de esta vuelta (f01fa99 no toca tests), agrega casos sin cambiar aserciones anteriores y son los 3 casos que pedía el pendiente. No se midió que fallen contra el código anterior (lo dice 02-pruebas.md).",
+      "sugerencia": "No reescribir la historia. Anotarlo en «Pendientes» del PR: tres pruebas del candado llegaron con el commit del desbloqueo (b88e898)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/types.ts",
+      "linea": 56,
+      "detalle": "Sigue abierto: el comentario de `manual` dice que vacío no pide confirmación «salvo que sea `required` o `humanReview`», pero tras la lectura un campo `manual` sin valor previo no tiene estado, así que `humanReview` tampoco la pide.",
+      "sugerencia": "Cambiar a: «sin valor no tiene estado y no pide confirmación; si es `required`, la validación avisa que falta»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 111,
+      "detalle": "Sigue abierto: `Caratula` toma el valor guardado solo al montarse. Si el trabajo cambia después, muestra lo viejo y «Guardar carátula» lo vuelve a escribir.",
+      "sugerencia": "Montar `<Caratula>` con una `key` hecha de los dos valores guardados."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/operation-header.tsx",
+      "linea": 83,
+      "detalle": "Sigue abierto: los cotejos del cierre entran a `job.comparisons`, así que un calce de inscripciones marca el paso «Cotejo» como hecho; la tarjeta del cierre (informe-final/page.tsx:417) filtra los cotejos solo por nombre de archivo.",
+      "sugerencia": "Filtrar por `configId` contra `template.closing?.compare`: excluirlo en el `done` del paso y usarlo en la tarjeta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/lista-operaciones.ts",
+      "linea": 7,
+      "detalle": "Sigue abierto: `SIN_DATO` tiene dos definiciones (aquí y en `lib/etapas.ts:8`); las claves de carátula y enlace (informe-final/page.tsx:27-28) y los ids de plantilla de `lib/informe-final.ts` repiten lo de `lib/pack.ts`.",
+      "sugerencia": "Importar `SIN_DATO` de `./etapas`; exportar las claves de carátula y enlace desde `lib/informe-final.ts`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 431,
+      "detalle": "Sigue abierto: los archivos del cierre (`closing: true`) se listan y cuentan como documentos incluidos de la escritura, aunque su lectura principal no los usa.",
+      "sugerencia": "Filtrar con `job.files.filter((f) => !f.closing)` en la lista y en su conteo."
+    }
+  ]
+}

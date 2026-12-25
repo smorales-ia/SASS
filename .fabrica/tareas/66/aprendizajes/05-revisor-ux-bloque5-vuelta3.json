@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T00:36:13Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "Tanda · Escala de severidad",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/66/01-spec.md",
+        "seccion": "§3 a §5",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/66/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/66/04-gate.json",
+        "util": "parcial"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sigue abierto en la vuelta 3: AlertDialog controlado sin AlertDialogTrigger; al cerrar, el foco no vuelve al botón.",
+      "firma": "ui/dialogo-sin-trigger-pierde-foco",
+      "alcance": "plataforma:radix",
+      "severidad": "baja",
+      "confianza": "inferida",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de archivos con <AlertDialog open= y sin AlertDialogTrigger.",
+      "destino_sugerido": "bitacora",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx",
+          "linea": 162
+        }
+      ]
+    }
+  ]
+}

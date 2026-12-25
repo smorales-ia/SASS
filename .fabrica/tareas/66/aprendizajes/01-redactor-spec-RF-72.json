@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T17:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "§Respuestas RF-72 · P1-P3, INT-1 · P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§2 Costuras, §6 Reparto entre hermanas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§4, §5 Forma fijada (responsibleUserId)", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "210-222", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "29-39", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "seccion": "26", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-72 no fija textos del aviso de vencimiento ni de pantalla (RF-29 exige texto fijo de RF-30); el responsable los aprobó en Respuestas RF-72 · P1. La Spec sigue sin ellos.",
+      "firma": "spec/textos-aviso-sin-literal",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 207, "extracto": "La tarea diaria `vencimientos` avisa en la app y por correo al responsable" },
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 22, "extracto": "RF-72 · P1: sí, los textos quedan así." }
+      ],
+      "reglas_relacionadas": ["RF-72", "RF-29", "RF-30"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-72 no dice qué documento da cada vencimiento; la spec deja las fechas a mano (S2). Topes y regla de aviso (solo antes del vencimiento) los fijaron las Respuestas P2 y P3, no la Spec.",
+      "firma": "spec/vencimientos-desde-documentos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 207, "extracto": "Una fecha que no está en los documentos queda vacía." }
+      ],
+      "reglas_relacionadas": ["RF-72"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda en serie, una spec de bloque que fija un conteo absoluto medido en la rama base (toHaveLength(29) → 30) choca con los bloques anteriores que suben el mismo conteo; el criterio debe decir 'sube exactamente N sobre lo que trae la rama' y citar la cifra esperada en serie.",
+      "firma": "factory/tanda-conteos-absolutos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "linea": 495, "extracto": "`01-spec-RF-72.md` · C5 y su §4 fijan «cuenta 30 mutaciones» (29 → 30). Pero los bloques van en serie" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:45:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Candado por agente · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "seccion": "historial y tanda.bloques[6]", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "INT-1 · C1, C6, C7, C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "seccion": "120-160, 440-455", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "832-840", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El gate del bloque de integración sale rojo solo por lint: un `any` explícito en el test del probador-rojo, que el constructor no puede tocar por el candado.",
+      "sintoma": "04-gate.json: lint con 1 error en tests/cierre4-integracion.test.ts:135:40 (no-explicit-any); el resto de los pasos en verde; revisión omitida.",
+      "causa_raiz": "El probador-rojo escribió el helper `ok` con `<T = Record<string, any>>` y cerró la etapa 2 corriendo vitest y typecheck, pero no lint; el bloque no tenía código para el constructor, así que nadie volvió a pasar el linter antes del gate.",
+      "solucion": "Pendiente con prefijo [probador-rojo]: cambiar el default a `Record<string, unknown>` y verificar lint, typecheck y la suite del archivo.",
+      "prevencion": "El probador-rojo corre `pnpm --filter <paquete> lint` (o `pnpm exec eslint <archivo>`) sobre cada test que escribe antes de cerrar la etapa 2: sus archivos quedan bajo candado y un error de lint ahí cuesta una vuelta entera.",
+      "firma": "probador-rojo/test-sin-lint-antes-del-candado",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "linea": 135, "comando": "pnpm exec eslint tests/cierre4-integracion.test.ts", "extracto": "135:40  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any" },
+        { "comando": "git log --format='%h %s' -- capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "extracto": "e585ba9 test(fabrica-saas-documental): pruebas en rojo de #66 · bloque 7/7" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter capausuario_nicho_juridico lint con 0 errores",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "La captura del probador-gate atribuye el test al constructor; es del probador-rojo (commit e585ba9) y el constructor no cambió archivos en este bloque.",
+      "sintoma": "04-probador-gate-bloque7-vuelta1.json: «El test de integración escrito por el constructor…» y «lo corrige el constructor en la siguiente vuelta».",
+      "causa_raiz": "El gate infiere el autor del archivo sin mirar el git log ni la lista «Candado» de 02-pruebas.md; seguir su sugerencia mandaría al constructor contra el candado.",
+      "prevencion": "Cuando el paso rojo cae en un archivo de la lista «Candado» de 02-pruebas.md, el gate lo dice en su resumen («test del candado: lo arregla el probador-rojo»).",
+      "firma": "probador-gate/autor-del-test-sin-mirar-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/02-pruebas.md", "extracto": "## Candado · capausuario_nicho_juridico/tests/cierre4-integracion.test.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "Los desvíos del probador en C1 y C6 de INT-1 se aceptan: la spec chocaba con otras RF y con su propio C7, y las pruebas siguen la intención del criterio.",
+      "sintoma": "C1 pide que nada vaya al editor como `para`, pero el editor recibe sus avisos trabajo_listo (INT-1 · P3); C6 pide «CAMILA ANDREA ROJAS MUÑOZ» en Comprador, pero esa columna es filaOperacion (RF-74 · C18) y C7 de la misma spec usa «Camila Rojas Muñoz».",
+      "causa_raiz": "La spec de integración se redactó sin consola (su §7 lo dice) y mezcló el dato leído del documento con el nombre de la operación.",
+      "prevencion": "En una spec de integración, cada literal de una columna o un destinatario se contrasta con la función que lo produce (rg del header en pack.ts) antes de fijarlo.",
+      "firma": "spec/integracion-literal-sin-contrastar-con-la-funcion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-74", "FA-48"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 839, "extracto": "{ header: \"Comprador\", value: (j) => filaOperacion(j).comprador }," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de «Camila Rojas Muñoz» en C7 de 01-spec-INT-1.md y del header Comprador en pack.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

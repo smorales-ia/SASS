@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T17:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "Tanda · Escala de severidad",
+        "util": "si"
+      },
+      {
+        "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+        "seccion": "cola de guardado",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una pantalla nueva reutilizó FieldRow sin la cola de guardado de la revisión: sin «Guardando…» y con generar activo durante un guardado.",
+      "firma": "ui/autoguardado-sin-feedback",
+      "alcance": "proyecto",
+      "severidad": "alta",
+      "confianza": "inferida",
+      "verificable_con_codigo": false,
+      "destino_sugerido": "claude_carpeta",
+      "reglas_relacionadas": [
+        "RF-71"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+          "linea": 296,
+          "extracto": "async function save(changes, after) { try { onJob(await api.reviewFields(job.id, changes)); } ..."
+        }
+      ]
+    }
+  ]
+}

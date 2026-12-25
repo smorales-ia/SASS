@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T22:45:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-72 C8, C12, C13, C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Listas fijas · Fuera de §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Desvíos · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "C3 (líneas 200-215) y arranque (401)", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C7 (424-453)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/bienvenida/textos.ts", "seccion": "textosTrabajo (jobNoun sin género)", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/7/06-aprobacion.json", "seccion": "descarte CE1 de un test fuera de §4", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El probador-rojo sumó la tarea y el evento nuevos a parte de las listas exactas de un mismo archivo y dejó otras sin sumar: gate rojo en 2 casos.",
+      "sintoma": "Gate rojo: tareas.test.ts:211 sin «vencimientos:2026-11-20» e integracion-cuentas.test.ts:435 sin «vencimiento_proximo» en apagables.",
+      "causa_raiz": "Al agregar una tarea (TAREAS) y un evento (catalogoAvisos), el probador-rojo editó las listas escritas a mano que encontró (LISTA y arranque en tareas.test.ts; preferencias en integracion-cuentas.test.ts línea 452) pero no buscó todas las del archivo; otras quedaron a mano, contra RO-99.",
+      "solucion": "Pendientes [probador-rojo]: sumar el valor a las dos listas que faltan (o derivarlas de LISTA y del catálogo).",
+      "prevencion": "Antes de cerrar el rojo de un bloque que agrega una tarea o un evento, Grep de un vecino de la lista (p. ej. «respaldo:2026» o «bienvenida_recordatorio») en capabase_core/test/ y ajustar cada coincidencia, o derivar la lista (RO-99).",
+      "firma": "tests/listas-exactas-incompletas-al-sumar-tarea",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-72"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 211, "extracto": "[\"purga:2026-11-20\", … \"limpieza:2026-11-20\", \"respaldo:2026-11-20\"].sort()" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 435, "extracto": "expect(apagables).toEqual([\"bienvenida\", \"bienvenida_recordatorio\", \"cuota_100\", \"cuota_80\", \"prueba_por_terminar\", \"trabajo_listo\"]);" },
+        { "comando": "pnpm run test (04-gate.json)", "extracto": "capabase_core 1207/1209 (2 rojos)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep del nombre de una tarea vecina en capabase_core/test/ tras sumar una a TAREAS; cada coincidencia de lista escrita a mano trae la nueva.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "Literales aprobados por el responsable con «operación» en pantallas comunes chocan con la skill stack-app (sin términos de rubro en lo común, jobNoun).",
+      "sintoma": "plazos-operacion.tsx:28 y seccion-empresa.tsx:138 escriben «operación» a mano; las pruebas del candado fijan ese texto.",
+      "causa_raiz": "La spec de RF-72 fijó textos del nicho jurídico para componentes de capa_estructura_sass y la Respuesta RF-72 · P1 los aprobó; ni el redactor-spec ni la recepción contrastaron con ADR-045/jobNoun.",
+      "solucion": "Descartado en esta vuelta con razón (no llega a otro nicho: solo el jurídico declara pack.plazos); se reporta para que el responsable decida si pasa a jobNoun o a textos del pack.",
+      "prevencion": "El redactor-spec que fija un texto de una pantalla de capa_estructura_sass que nombra el trabajo lo escribe con jobNoun sin artículo con género (patrón de bienvenida/textos.ts) antes de preguntarlo.",
+      "firma": "spec/rubro-en-pantalla-comun",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.tsx", "linea": 28, "extracto": "const DESCRIPCION = \"Fechas con vencimiento de esta operación. Una fecha que no está en los documentos queda vacía.\";" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx", "linea": 138, "extracto": "descripcion=\"Cuántos días antes de cada vencimiento avisamos al responsable de la operación.\"" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep -i «operaci» en capa_estructura_sass/src/**/*.tsx fuera de *.test.tsx: vacío.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

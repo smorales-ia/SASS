@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T00:17:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Botones y campo nuevos quedan bajo 44 px a 375 px porque el alto por defecto de Button es h-8 y hay que subirlo a mano en cada uso",
+      "firma": "ui/toque-bajo-44px-por-alto-por-defecto",
+      "alcance": "proyecto",
+      "prevencion": "En pantallas de teléfono, cada botón o campo nuevo lleva h-11 sm:h-8",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "linea": 84 },
+        { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "linea": 100 }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

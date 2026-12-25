@@ -46,4 +46,12 @@ describe("RF-35 · middleware del nicho jurídico", () => {
     expect(destino.searchParams.get("volver")).toBe("/configuracion/plan?pago=confirmando");
     expect([...destino.searchParams.keys()]).toEqual(["volver"]);
   });
+
+  it("C16 · el seguimiento por enlace es público", () => {
+    // #66 RF-73: quien abre el enlace no tiene cuenta
+    expect(intercepta("/seguimiento/abc"), "no debe interceptar /seguimiento/abc").toBe(false);
+    for (const r of ["/operaciones/abc", "/inicio", "/seguimientos"]) expect(intercepta(r), `debe interceptar ${r}`).toBe(true);
+    const publicas = ["/", "/entrar", "/crear-cuenta", "/acceso/restablecer", "/precios", "/contacto", "/terminos", "/privacidad", "/plataforma", "/api/health"];
+    for (const r of publicas) expect(intercepta(r), `no debe interceptar ${r}`).toBe(false);
+  });
 });

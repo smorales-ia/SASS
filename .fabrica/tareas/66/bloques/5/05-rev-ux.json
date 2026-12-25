@@ -1,0 +1,41 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx",
+      "linea": 162,
+      "detalle": "Vuelta 3 (gate 0e1cf24): sigue abierto. El diálogo «¿Anular este enlace?» se abre con un Button fuera de `AlertDialogTrigger`; al cancelar o cerrar con Escape el foco no vuelve al botón «Anular». La vuelta solo cambió clases de alto táctil, sin cambios de textos ni de flujo.",
+      "sugerencia": "Envolver el botón en `<AlertDialogTrigger asChild>`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx",
+      "linea": 119,
+      "detalle": "Con varios enlaces, todos los botones se llaman «Anular»: un lector de pantalla no distingue cuál anula.",
+      "sugerencia": "Dar un id al texto de la fila y ponerlo en `aria-describedby` del botón (sin texto nuevo)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx",
+      "linea": 143,
+      "detalle": "Si el enlace ya fue anulado desde otra sesión o venció, el error queda en el diálogo y la fila sigue en la lista hasta recargar la página.",
+      "sugerencia": "Ante un 404, llamar además a `enlaces.reload()` al cerrar el diálogo; el texto aprobado no cambia."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/seguimiento-publico.tsx",
+      "linea": 26,
+      "detalle": "«Reintentar» solo sale sin conexión. Ante un error del servidor (5xx) la página pública pide intentarlo de nuevo y no ofrece cómo hacerlo.",
+      "sugerencia": "Ofrecer «Reintentar» para todo error salvo el 410: `!(vista.error instanceof ApiError && vista.error.status === 410)`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx",
+      "linea": 29,
+      "detalle": "«No pudimos copiar. Selecciona el texto y cópialo a mano.» está escrito en tres pantallas (también visto-bueno y por-asociar).",
+      "sugerencia": "Exportar la constante desde un solo lugar de `lib/` e importarla en las tres pantallas."
+    }
+  ]
+}

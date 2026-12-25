@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T17:20:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes (13)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "cola de guardado (encolar/saving) y SourceViewer en Sheet", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v3-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la cola de guardado, el indicador «Guardando…» y el visor de la fuente del informe final se copiaron del patrón que ya tenía la revisión (encolar + contador saving, SourceViewer en Sheet) y las descargas pasaron a un componente compartido, en vez de inventar otra forma",
+      "sintoma": "La vuelta 2 tenía guardados en paralelo sin feedback, un botón «Leído de …» muerto y dos copias de las descargas que ya divergían en altura",
+      "causa_raiz": "La pantalla nueva se armó sin reusar las piezas de la pantalla hermana",
+      "solucion": "Leer revision/page.tsx:102-228 antes de escribir y reproducir encolar/saving y el Sheet con SourceViewer; mover InformeDownloads a components/app",
+      "prevencion": "Antes de una pantalla que edita campos, buscar la pantalla hermana que ya los edita y reusar su cola y su visor",
+      "firma": "ui/pantalla-hermana-no-reusada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "rg -n 'InformeDownloads' capausuario_nicho_juridico", "extracto": "definición solo en components/app/informe-downloads.tsx; usos en operaciones/[id]/page.tsx y informe-final/page.tsx" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v3-02",
+      "tipo": "regla_aplicada",
+      "resumen": "CE1 antes que un test extra: un test nuevo del núcleo fuera de §4 haría fallar CE1 y los de §4 están en el candado; la conducta nueva se comprobó con una prueba temporal creada, corrida y borrada, y la prueba permanente quedó como nota para el probador-rojo",
+      "sintoma": "El revisor de código espera prueba del núcleo para cada cambio de capabase_core, pero el constructor no puede agregarla sin salir de §4",
+      "causa_raiz": "Los pendientes de vuelta 3 cambian conducta del núcleo sin que el aprobador sume un test a §4",
+      "solucion": "Prueba temporal en capabase_core/test/ (borrada antes de cerrar) y nota FA-128 en 03-construccion.md",
+      "prevencion": "Cuando un pendiente cambia conducta del núcleo, el aprobador puede pedir a la vez el caso al probador-rojo o la fila en §4",
+      "firma": "vuelta/pendiente-de-nucleo-sin-test-en-alcance",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128", "FA-48"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 OK · 74 archivos, todos en la spec o en .fabrica/tareas/66/" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/zz-tmp-vuelta3.test.ts", "extracto": "Tests 1 passed (1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v3-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: con node_modules presente, typecheck, las dos suites y eslint corren sin instalar; núcleo 1137/1137 y jurídico 127/127",
+      "firma": "entorno/node-modules-antes-de-vitest",
+      "alcance": "plataforma:pnpm",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

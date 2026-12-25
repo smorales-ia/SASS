@@ -1,0 +1,130 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T03:20:00.000Z",
+  "paso": "auditoria-tanda",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado, §Carril", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "seccion": "clases de integración, tercera línea", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo, gate, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§5 C1–C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-74.md", "seccion": "§3 NO (capa_estructura_sass)", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Estructura, §Mensajes, §Regla D", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "parcial" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Innegociables, §Móvil", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué hace el auditor cuando un archivo fuera de §4 está justificado por una skill de proyecto (reutilizar una pieza en vez de duplicarla) pero la spec lo excluye en su NO?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/skills/fabrica/auditor-tanda.md", ".fabrica/brain/reglas.md"],
+        "respuesta_hallada_en": "Se aplicó la regla literal: CE1 en FALLA es FAIL; la justificación se anota para el responsable."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "CE1 falla en la tanda: 7 archivos del diff no están en la unión de las tablas §4 (helper compartido y pruebas que fijan listas).",
+      "sintoma": "node scripts/fabrica/alcance.mjs verificar 66 → CE1 FALLA con guardar-archivo.ts, configuracion-plan.tsx, purga-y-copias.test.ts, avisos-textos.test.ts, registro-errores.test.ts, respaldo.test.ts, s3-storage.test.ts.",
+      "causa_raiz": "Los bloques 4 a 6 adaptaron pruebas existentes que fijan listas (tareas, eventos de aviso, borrado en S3) y extrajeron un helper de capa_estructura_sass sin agregar la fila a §4 de su spec ni avisarlo (FA-128); el gate de cada bloque no mide CE1 sobre la unión.",
+      "solucion": "Agregar las filas a §4 de RF-72/RF-74/RF-75 (o revertir el helper) y re-correr alcance.mjs verificar 66 antes de cerrar la tanda.",
+      "prevencion": "Que el probador-gate o el aprobador de cada bloque corra alcance.mjs verificar <id> y trate CE1 en FALLA como pendiente del bloque, no dejarlo para el auditor al final de la tanda.",
+      "firma": "factory/alcance-tanda-ce1",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda): capa_estructura_sass/src/comun/guardar-archivo.ts, capa_estructura_sass/src/contenedores/configuracion-plan.tsx, capabase_core/test/avisos-textos.test.ts, capabase_core/test/purga-y-copias.test.ts, capabase_core/test/registro-errores.test.ts, capabase_core/test/respaldo.test.ts, capabase_core/test/s3-storage.test.ts" },
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-74.md", "linea": 88, "extracto": "NO: tocar el nicho genérico o `capa_estructura_sass/` más allá del rótulo de avisos" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": ".claude/agents/probador-gate.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En el gate de cada bloque: node scripts/fabrica/alcance.mjs verificar <id> y exigir CE1 OK.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill reglas-proyecto pide exportar una pieza hermana en vez de reescribirla, pero RF-74 §3 NO prohíbe tocar capa_estructura_sass; el código siguió la skill y la spec no se actualizó.",
+      "sintoma": "guardarArchivo salió de configuracion-plan.tsx a comun/guardar-archivo.ts y se exporta desde marco/index.ts para la exportación a Excel del jurídico; CE1 lo marca fuera de alcance.",
+      "causa_raiz": "La spec de RF-74 no previó que descargar un Blob ya existía en el paquete; al construir, reutilizar obligaba a tocar el paquete.",
+      "solucion": "Cuando una skill obliga a tocar un archivo que la spec excluye, el constructor lo avisa (FA-128) y el director agrega la fila a §4 antes del gate.",
+      "prevencion": "El redactor-spec busca piezas reutilizables (descargar Blob, copiar al portapapeles) en capa_estructura_sass antes de cerrar §4.",
+      "firma": "spec/reuso-cruza-paquetes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-74", "ADR-002"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/guardar-archivo.ts", "linea": 2, "extracto": "export function guardarArchivo(blob: Blob, nombre: string)" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 9, "extracto": "import { guardarArchivo } from \"@capabase/estructura/marco\";" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep cuyo patrón nombra al asistente aunque solo busque texto; hay que buscar nombres de proveedores de IA sin esa palabra.",
+      "sintoma": "Un grep -iE 'openai|gpt|claude|…' sobre el diff fue bloqueado: «una sesión no lanza otra sesión de Claude» (ADR-060).",
+      "causa_raiz": "El guardia detecta la palabra en el texto del comando, no la intención.",
+      "solucion": "Buscar 'openai|gpt-|anthropic|gemini|mistral' y omitir la palabra bloqueada.",
+      "prevencion": "Anotarlo en la definición del auditor o del revisor-ux que miden «la interfaz no nombra modelos».",
+      "firma": "comandos/guardia-nombre-asistente",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- … | grep -iE 'openai|gpt|<nombre del asistente>|anthropic'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): una sesión no lanza otra sesión… (ADR-060)." }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "leccion",
+      "resumen": "brain:check avisa [tamano] .claude/agents/revisor-ux.md con 61 líneas (máximo 60) y CE3 sigue OK; el aviso no es de esta tanda.",
+      "sintoma": "Salida de alcance.mjs verificar 66: «CE3 OK · brain:check sin errores: [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)».",
+      "causa_raiz": "El agente ya supera el tope en origin/dev; brain:check lo trata como aviso.",
+      "solucion": "Recortar una línea de revisor-ux.md en la próxima actualización de la fábrica.",
+      "firma": "brain/agente-sobre-tope",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm brain:check sin avisos [tamano].",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138 y d. de la definición: el gate completo (test, typecheck, lint, build) se midió sobre la cabeza de la tanda y salió verde; node_modules ya estaba.",
+      "firma": "factory/gate-medido-por-auditor",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm test; pnpm typecheck; pnpm lint; pnpm build", "extracto": "core 106 archivos/1258 pruebas · estructura 56/302 · generico 6/14 · juridico 38/162 · EXIT test=0 · EXIT typecheck=0 · EXIT lint=0 (5 warnings) · EXIT build=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

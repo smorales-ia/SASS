@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T03:02:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cierre4.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un criterio de integración que pide lista «exacta» y «el último elemento» obliga a escribir una prueba que choca con RO-99",
+      "causa_raiz": "La spec de integración fija como exactos la lista de rutas sin sesión y la última tarea, y la prueba los copia a mano.",
+      "prevencion": "Al redactar un criterio que cuenta rutas, tareas o avisos, contrastarlo con RO-99 y pedir «contiene» más el orden relativo; la lista exacta de rutas públicas, en una sola prueba.",
+      "firma": "spec/criterio-exacto-choca-con-ro-99",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cierre4.test.ts", "linea": 329, "extracto": "expect(TAREAS.at(-1)).toEqual({ nombre: \"resumen_mensual\", frecuencia: \"diaria\" });" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una ausencia sobre varias clases de archivo con una sola cuenta de presencia puede pasar sin medir una de ellas",
+      "causa_raiz": "C9 junta salidas y copias de insumos en una lista y solo afirma que más de una existe antes de borrar.",
+      "prevencion": "En una prueba de borrado, afirmar la presencia previa de cada clase de archivo por separado.",
+      "firma": "tests/presencia-previa-por-clase",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "linea": 532, "extracto": "expect(presentes.length).toBeGreaterThan(1);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:10:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2 y Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "seccion": "§4 filas 188-190", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b5v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una tanda, CE1 mira la tabla «Archivos a tocar» de las 11 specs juntas, no solo la de 01-spec.md: un pendiente de sumar filas a §4 puede estar ya cubierto por la spec de otra RF; se mide con alcance.mjs verificar antes de darlo por abierto",
+      "sintoma": "El aprobador pedía sumar las filas de los tres integracion-*.test.ts a 01-spec.md §4, pero alcance.mjs verificar 66 no los marcaba en CE1 aunque 01-spec.md no los trae",
+      "causa_raiz": "01-spec-RF-69.md:188-190 ya lista esos tres archivos (filas del bloque 3) y CE1 suma las tablas de toda la tanda",
+      "solucion": "Correr alcance.mjs verificar, ubicar la fila con grep en las specs de la tanda y dejarlo escrito en el informe en vez de pedir una edición que no cambia CE1",
+      "prevencion": "Antes de reportar un archivo fuera de §4 en una tanda, grep de su ruta en .fabrica/tareas/<id>/01-spec*.md y bloques/*/01-spec.md",
+      "firma": "factory/ce1-tanda-suma-todas-las-specs",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02", "FA-111", "FA-172"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda): capabase_core/test/avisos-textos.test.ts, capabase_core/test/registro-errores.test.ts, capabase_core/test/respaldo.test.ts" },
+        { "comando": "grep -ln integracion-cobro.test.ts .fabrica/tareas/66/01-spec*.md", "extracto": ".fabrica/tareas/66/01-spec-RF-69.md" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b5v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Si una vuelta trae solo pendientes del probador-rojo y del director, el constructor no cambia código: repite las suites completas y lo informa con la salida literal",
+      "sintoma": "Los cuatro pendientes de la vuelta 1 eran de listas fijas de tests (probador, ya en f7ecfc9) y de filas de la spec (director)",
+      "causa_raiz": "El código de la vuelta 1 ya cumplía; solo fallaban tres pruebas de tandas anteriores",
+      "solucion": "pnpm --filter @capabase/core test (1222/1222), pnpm --filter capausuario_nicho_juridico test (141/141), pnpm typecheck sin errores; sin tocar código",
+      "prevencion": "Leer de quién es cada pendiente (prefijo [rol]) antes de abrir un archivo de código",
+      "firma": "factory/vuelta-sin-codigo-solo-repite-suites",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128", "FA-172"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 100 passed (100) · Tests 1222 passed (1222)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

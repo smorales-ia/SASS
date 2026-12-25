@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T21:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La idempotencia de un aviso entrante con lectura previa no cubre un reintento mientras la primera entrega sigue en curso.",
+      "firma": "api/webhook-reintento-concurrente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [{ "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 238 }],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba con dos POST iguales en Promise.all y fetch demorado: un solo efecto.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El extractor de RUT se reescribio en el modulo nuevo aunque ya existe en ingreso/propuesta.ts.",
+      "firma": "metodo/reescribir-pieza-existente",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 94 }, { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 110 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un selector con busqueda remota debe limpiar la seleccion al cambiar la busqueda, o se actua sobre un item que no se ve.",
+      "firma": "ui/seleccion-oculta-tras-busqueda",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx", "linea": 183 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

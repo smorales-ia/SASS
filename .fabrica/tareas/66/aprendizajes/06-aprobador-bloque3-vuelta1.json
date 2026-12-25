@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T21:35:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-69 §4 · RF-70 §4 y C1-C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Notas fuera de alcance · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/test/respuesta.test.ts", "seccion": "armar() 70-120", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "register 541-552", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/bloques/7/06-aprobacion.json", "seccion": "descarte CE1 de integracion-consola.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La prueba de RF-70 registra la empresa por auth/register con el correo espiado y no limpia el espía: mide los 2 correos del registro y no la respuesta.",
+      "sintoma": "Gate rojo: 10 casos de respuesta.test.ts fallan con «called 2 times», «got 3 times» y mock.calls[0].para = admin@prueba.test.",
+      "causa_raiz": "El probador-rojo preparó el caso con auth/register (que llama verificacion.enviar y avisarBienvenida por el mismo correo inyectado) y midió el espía sin limpiarlo, contra RO-99.",
+      "solucion": "Pendiente [probador-rojo]: enviar.mockClear() al final de armar(), sin tocar aserciones.",
+      "prevencion": "El probador-rojo que inyecta un correo espiado y registra la cuenta por la API limpia el espía antes de medir; RO-99 ya lo dice, falta aplicarlo al escribir el rojo.",
+      "firma": "tests/espia-de-correo-sin-limpiar-tras-registro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 548, "extracto": "await this.verificacion.enviar(user);" },
+        { "ruta": "capabase_core/test/respuesta.test.ts", "linea": 101, "extracto": "const { session } = await app.login(\"editora@prueba.test\", \"secreta123\");" },
+        { "comando": "npx vitest run test/respuesta.test.ts", "extracto": "C1 AssertionError: expected \"vi.fn()\" to not be called at all, but actually been called 2 times" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest run test/respuesta.test.ts en verde tras el mockClear",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una ruta pública nueva rompe tres pruebas de integración viejas que fijan a mano la lista de RUTAS, y la spec no las listó en §4 (RO-99).",
+      "sintoma": "Gate rojo: integracion-acceso-venta C9, integracion-cobro C8 e integracion-cuentas C10 fallan con 19 rutas contra 18 esperadas.",
+      "causa_raiz": "El redactor-spec de RF-69 agregó pub POST entrada/correo/:secreto sin buscar con grep las pruebas que cuentan las rutas públicas; esas pruebas de tandas cerradas fijan la lista final.",
+      "solucion": "Pendiente [probador-rojo] para sumar la ruta a las tres listas y fila en §4 a cargo del director para CE1.",
+      "prevencion": "Al agregar una fila a RUTAS, la spec corre rg -l 'RUTAS' capabase_core/test y lista en §4 cada prueba que fija la lista final.",
+      "firma": "spec/ruta-nueva-sin-listar-pruebas-de-rutas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 621, "extracto": "it(\"C8 · RUTAS final y rutas de máquina\"" },
+        { "comando": "npx vitest run test/integracion-*.test.ts", "extracto": "AssertionError: expected [ 'GET auth/google', …(19) ] to deeply equal [ 'GET auth/google', …(18) ]" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar 66 con CE1 OK y las tres pruebas en verde",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "El candado del aprobador niega un enlace simbólico a node_modules en temporales: la prueba corregida del constructor no se pudo repetir y se decide con la causa medida en el código.",
+      "solucion": "La causa (register envía 2 correos por el mismo enviar) se comprobó en capabase.ts:548-550 y en la salida de vitest; el verde lo comprobará el gate de la vuelta 2.",
+      "firma": "factory/aprobador-sin-copia-temporal-de-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "ln -sfn …/capabase_core/node_modules node_modules", "extracto": "Bloqueado por el candado de aprobador: es una carpeta con archivos que aprobador no puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

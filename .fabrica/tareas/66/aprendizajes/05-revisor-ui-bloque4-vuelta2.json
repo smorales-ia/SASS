@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T22:58:21Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "La spec fija textos con «operación» en pantallas comunes y la skill stack-app pide no usar términos de un rubro en lo común",
+      "firma": "ui/termino-de-rubro-en-pantalla-comun",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045", "RF-72"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.tsx", "linea": 28 },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx", "linea": 138 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

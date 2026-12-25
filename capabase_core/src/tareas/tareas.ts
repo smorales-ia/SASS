@@ -6,8 +6,8 @@
  * desde cualquier IP: es la única ruta `plataforma/…` fuera de `CAPABASE_OPERADOR_IPS`).
  *
  * - La lista de RF-28, en su orden: `purga`, `prueba`, `cobros`, `morosidad`, `cuota`, `bienvenida` (diarias), `avisos`
- *   (horaria) y `limpieza` (diaria); después, `respaldo` (diaria, RF-49). Los cuerpos los conecta el motor
- *   (`engine/capabase.ts`).
+ *   (horaria) y `limpieza` (diaria); después, `respaldo` (diaria, RF-49), `vencimientos` (diaria, #66 RF-72) y
+ *   `resumen_mensual` (diaria, #66 RF-74: solo avisa el día 1). Los cuerpos los conecta el motor (`engine/capabase.ts`).
  * - Candado en la colección global `tareas_corridas`: id `<tarea>:<AAAA-MM-DD>` (diaria) o `<tarea>:<AAAA-MM-DD>T<HH>`
  *   (horaria), con el día y la hora de America/Santiago de `ahora`. Tomarlo es insertar ese id: si ya existe (terminado
  *   o en curso aquí o en otro servidor, con o sin `fin`), la tarea se salta hasta el período siguiente.
@@ -23,9 +23,12 @@ import { HttpError } from "../util/misc";
 import { type ReportarError, avisarError } from "../util/errores";
 
 export type Frecuencia = "diaria" | "horaria";
-export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza" | "respaldo";
+export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza" | "respaldo" | "vencimientos" | "resumen_mensual";
 
-/** Las 8 tareas de RF-28, en su orden y con su frecuencia, y el respaldo diario de RF-49 */
+/**
+ * Las 8 tareas de RF-28, en su orden y con su frecuencia, el respaldo diario de RF-49, los vencimientos de #66 RF-72 y el
+ * resumen mensual de #66 RF-74
+ */
 export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia }> = [
   { nombre: "purga", frecuencia: "diaria" },
   { nombre: "prueba", frecuencia: "diaria" },
@@ -36,6 +39,8 @@ export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia
   { nombre: "avisos", frecuencia: "horaria" },
   { nombre: "limpieza", frecuencia: "diaria" },
   { nombre: "respaldo", frecuencia: "diaria" },
+  { nombre: "vencimientos", frecuencia: "diaria" },
+  { nombre: "resumen_mensual", frecuencia: "diaria" },
 ];
 
 /** El 401 de `POST plataforma/tareas` sin el Bearer del secreto (respuesta RF-28 · P2): el único lugar de este texto */

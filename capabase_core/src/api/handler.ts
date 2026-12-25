@@ -6,8 +6,9 @@
  *   import { handlers } from "@/lib/capabase";
  *   export const { GET, POST, PATCH, PUT, DELETE } = handlers;
  */
-import type { Capabase } from "../engine/capabase";
+import type { Capabase, FiltrosLista } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
+import { XLSX_MIME } from "../reportes/exportar";
 import { HttpError, textoTope } from "../util/misc";
 import { avisarError } from "../util/errores";
 import { FILE_SECURITY_HEADERS, detectFileType, isInlineMime } from "../util/file-type";
@@ -20,6 +21,7 @@ import { type AccionEmpresa, PANTALLA_PLAN, enlaceApp } from "../plataforma/acci
 import { SOPORTE_COOKIE_S } from "../plataforma/soporte";
 import { facturaDe, historialDe } from "../cobro/historial";
 import { exigirSecretoCron } from "../tareas/tareas";
+import { leerAviso } from "../entrada/brevo";
 import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado";
 import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 import { Intentos } from "../auth/intentos";
@@ -166,11 +168,17 @@ async function bytesConTope(req: Request, tope: number, error: () => HttpError):
  * El cuerpo de una notificación de pasarela con su tope (#63 · RO-110): con `content-length` mayor, 413 sin leer nada;
  * sin esa cabecera (o con una falsa) se lee por trozos y, apenas se pasa del tope, se corta el flujo y 413.
  */
-async function textoNotificacion(req: Request): Promise<string> {
+async function textoNotificacion(req: Request, tope = TOPE_NOTIFICACION): Promise<string> {
   const largo = Number(req.headers.get("content-length"));
-  if (Number.isFinite(largo) && largo > TOPE_NOTIFICACION) throw new HttpError(413, NOTIFICACION_GRANDE);
-  return new TextDecoder().decode(await bytesConTope(req, TOPE_NOTIFICACION, () => new HttpError(413, NOTIFICACION_GRANDE))); // como `req.text()`
+  if (Number.isFinite(largo) && largo > tope) throw new HttpError(413, NOTIFICACION_GRANDE);
+  return new TextDecoder().decode(await bytesConTope(req, tope, () => new HttpError(413, NOTIFICACION_GRANDE))); // como `req.text()`
 }
+
+/**
+ * Tope del aviso de correo de entrada (#66 RF-69 · S10): trae el cuerpo del correo (con su historial) pero no los
+ * adjuntos, que se bajan aparte con su tope
+ */
+const TOPE_AVISO_CORREO = 1024 * 1024;
 
 /**
  * Corte previo de una ruta de archivo: si `content-length` viene y supera el tope de un archivo más el sobre, 413 con el
@@ -210,6 +218,26 @@ async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
   } catch {
     return {} as T;
   }
+}
+
+/**
+ * Los filtros de la lista de trabajos en la URL, los mismos en `GET jobs` y `GET jobs/export` (#66 RF-74). RF-62:
+ * `sel.<catálogo>=<itemId>` filtra por el ítem elegido de cada mantenedor y `archived=1`, solo lo archivado; #66 RF-67:
+ * `stage=a,b` filtra por etapa
+ */
+function filtrosDeLista(q: URLSearchParams): FiltrosLista {
+  const selections: Record<string, string> = {};
+  for (const [k, v] of q) if (k.startsWith("sel.") && k.length > 4 && v) selections[k.slice(4)] = v;
+  return {
+    search: q.get("q") ?? undefined,
+    status: q.get("status") ?? undefined,
+    templateId: q.get("template") ?? undefined,
+    from: q.get("from") ?? undefined,
+    to: q.get("to") ?? undefined,
+    selections,
+    archived: q.get("archived") === "1" || q.get("archived") === "true",
+    stage: q.get("stage") ?? undefined,
+  };
 }
 
 function contentDisposition(fileName: string, inline: boolean) {
@@ -439,8 +467,27 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       await app.cobro.aplicar(proveedor.id, eventos);
       return json({ ok: true });
     },
+    // Aviso de correo de entrada (#66 RF-69), en este orden y antes de escribir: secreto (404), tope de 1 MB (413) y JSON
+    // con `items` (400). Lo que no pasa por correo se ignora sin escribir; una descarga fallida sale 500 para que reintente
+    "POST entrada/correo/:secreto": async ({ req, p }) => {
+      app.correoEntrada.exigirSecreto(p.secreto);
+      const cuerpo = await textoNotificacion(req, TOPE_AVISO_CORREO);
+      let datos: unknown;
+      try {
+        datos = JSON.parse(cuerpo);
+      } catch {
+        throw new HttpError(400, ALGO_NO_SALIO);
+      }
+      const correos = leerAviso(datos);
+      if (!correos) throw new HttpError(400, ALGO_NO_SALIO);
+      await app.correoEntrada.recibir(correos);
+      return json({ ok: true });
+    },
     "GET cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
     "POST cobro/:proveedor/vuelta": ({ p, url }) => vueltaDePago(p.proveedor, url),
+    // Vista de un enlace de seguimiento (#66 RF-73): sin sesión y sin escribir; que no la indexen ni la guarden.
+    // Vencido, anulado, inexistente o de una operación borrada: 410 con un solo mensaje
+    "GET seguimiento/:token": async ({ p }) => json(await app.trackingView(p.token), 200, { "X-Robots-Tag": "noindex, nofollow" }),
   };
 
   const subirPlantilla: Accion<ConSesion> = async ({ req, s, p }) => {
@@ -524,8 +571,15 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "GET audit": async ({ url, s }) => {
       const q = url.searchParams;
-      return json(await app.audit(s, { from: q.get("from") ?? undefined, to: q.get("to") ?? undefined, limit: Number(q.get("limit") ?? 100), page: Number(q.get("page") ?? 1) }));
+      // #66 RF-75: `q` busca en la persona, la acción, el detalle y el nombre del trabajo
+      return json(await app.audit(s, { from: q.get("from") ?? undefined, to: q.get("to") ?? undefined, q: q.get("q") ?? undefined, limit: Number(q.get("limit") ?? 100), page: Number(q.get("page") ?? 1) }));
     },
+    // #66 RF-74: la lista filtrada en Excel (editor o admin, también con la cuenta suspendida) y la vista mensual (todo rol)
+    "GET jobs/export": async ({ url, s }) => {
+      const ex = await app.exportJobs(s, filtrosDeLista(url.searchParams));
+      return conArchivo(new Uint8Array(ex.data), { mime: XLSX_MIME, fileName: ex.fileName, inline: false }, { "Cache-Control": "private, no-store" });
+    },
+    "GET reports/monthly": async ({ url, s }) => json(await app.monthlyReport(s, url.searchParams.get("month") || undefined)),
     "GET settings": ({ s }) => json(s.org),
     "PATCH settings": async ({ req, s }) => json(await app.updateSettings(s, await body(req))),
     "GET templates": async ({ s }) => json(await app.listTemplates(s)),
@@ -568,27 +622,20 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "DELETE catalogs/:catalogo/:id": async ({ s, p }) => (await app.deleteCatalogItem(s, p.catalogo, p.id), json({ ok: true })),
     "GET jobs": async ({ url, s }) => {
       const q = url.searchParams;
-      // RF-62: `sel.<catálogo>=<itemId>` filtra por el ítem elegido de cada mantenedor; `archived=1`, solo lo archivado
-      const selections: Record<string, string> = {};
-      for (const [k, v] of q) if (k.startsWith("sel.") && k.length > 4 && v) selections[k.slice(4)] = v;
-      return json(
-        await app.listJobs(s, {
-          search: q.get("q") ?? undefined,
-          status: q.get("status") ?? undefined,
-          templateId: q.get("template") ?? undefined,
-          from: q.get("from") ?? undefined,
-          to: q.get("to") ?? undefined,
-          selections,
-          archived: q.get("archived") === "1" || q.get("archived") === "true",
-          page: Number(q.get("page") ?? 1),
-          pageSize: Number(q.get("pageSize") ?? 20),
-        }),
-      );
+      return json(await app.listJobs(s, { ...filtrosDeLista(q), page: Number(q.get("page") ?? 1), pageSize: Number(q.get("pageSize") ?? 20) }));
     },
     "POST jobs": async ({ req, s }) => json(await app.createJob(s, await body(req)), 201),
     "GET jobs/:id": async ({ s, p }) => json(await app.getJob(s, p.id)),
     "PATCH jobs/:id": async ({ req, s, p }) => json(await app.updateJob(s, p.id, await body(req))),
     "DELETE jobs/:id": async ({ s, p }) => (await app.deleteJob(s, p.id), json({ ok: true })),
+    // #66 RF-72: plazos de un trabajo (leer, todo rol; guardar, editor con la cuenta activa antes de buscar) y próximos 14 días
+    "GET jobs/:id/plazos": async ({ s, p }) => json(await app.jobPlazos(s, p.id)),
+    "PUT jobs/:id/plazos": async ({ req, s, p }) => json(await app.saveJobPlazos(s, p.id, (await body<{ plazos?: unknown }>(req)).plazos)),
+    "GET plazos/proximos": async ({ s }) => json(await app.proximosVencimientos(s)),
+    // #66 RF-73: enlaces de seguimiento (listar, todo rol; crear y anular, editor con la cuenta activa antes de buscar)
+    "GET jobs/:id/seguimiento": async ({ s, p }) => json(await app.trackingLinks(s, p.id)),
+    "POST jobs/:id/seguimiento": async ({ s, p }) => json(await app.createTrackingLink(s, p.id), 201),
+    "DELETE jobs/:id/seguimiento/:enlace": async ({ s, p }) => json(await app.revokeTrackingLink(s, p.id, p.enlace)),
     "POST jobs/:id/files": async ({ req, s, p }) => {
       // un archivo por petición: el tope es el de un archivo más el sobre, aunque vengan varios (#63 RF-22 · P1)
       const form = await formularioConTope(req, app.maxFileBytes);
@@ -601,12 +648,19 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
       return json(await app.addFiles(s, p.id, files));
     },
-    "GET jobs/:id/files/:archivo/text": async ({ s, p }) => json(await app.fileText(s, p.id, p.archivo)),
+    // #66 RF-75: servir un insumo o una salida deja su línea de acceso (visto en línea, como texto o en bloques; descargado
+    // como adjunto), después de encontrarlo: lo que no existe o es ajeno responde 404 sin registro
+    "GET jobs/:id/files/:archivo/text": async ({ s, p }) => {
+      const r = await app.fileText(s, p.id, p.archivo);
+      await app.registrarAcceso(s, p.id, p.archivo, "visto");
+      return json(r);
+    },
     "GET jobs/:id/files/:archivo": async ({ url, s, p }) => {
       // el tipo se decide al servir con los bytes guardados, nunca con el registrado (vale para lo ya subido, RF-45)
       const { file, data } = await app.fileContent(s, p.id, p.archivo);
       const tipo = detectFileType(file.name, data);
       const inline = tipo.inline && url.searchParams.get("download") !== "1";
+      await app.registrarAcceso(s, p.id, file.id, inline ? "visto" : "descargado", file.name);
       return conArchivo(new Uint8Array(data), { mime: tipo.mime, fileName: file.name, inline }, { "Cache-Control": "private, no-store" });
     },
     "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
@@ -624,6 +678,20 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const fb = await body<{ rating: "up" | "down"; comment?: string }>(req);
       return json(await app.feedback(s, p.id, fb.rating === "down" ? "down" : "up", fb.comment));
     },
+    // #66 RF-71: cierre dentro del mismo trabajo (editor con la cuenta activa; un archivo por petición, como los insumos)
+    "POST jobs/:id/closing/files": async ({ req, s, p }) => {
+      const form = await formularioConTope(req, app.maxFileBytes);
+      const files = await Promise.all(
+        form
+          .getAll("files")
+          .filter((f): f is File => typeof f !== "string")
+          .map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })),
+      );
+      if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
+      return json(await app.addClosingFiles(s, p.id, files));
+    },
+    "POST jobs/:id/closing/process": async ({ s, p }) => json(await app.processClosing(s, p.id)),
+    "POST jobs/:id/closing/approve": async ({ s, p }) => json(await app.approveClosing(s, p.id)),
     "POST jobs/:id/compare": async ({ req, s, p }) => {
       const form = await formularioConTope(req, app.maxFileBytes);
       const f = form.get("file");
@@ -631,13 +699,24 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const configId = String(form.get("configId") ?? app.pack.compare?.[0]?.id ?? "");
       return json(await app.compare(s, p.id, configId, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }));
     },
+    // #66 RF-70: la respuesta de un cotejo; enviar exige cuenta activa y rol editor antes de buscar el trabajo
+    "GET jobs/:id/compare/:cotejo/reply": async ({ s, p }) => json(await app.prepareCompareReply(s, p.id, p.cotejo)),
+    "POST jobs/:id/compare/:cotejo/reply": async ({ req, s, p }) => json(await app.sendCompareReply(s, p.id, p.cotejo, await body<{ texto?: unknown; tipo?: unknown }>(req))),
+    // #66 RF-69: correo de entrada «Por asociar»; asociar y descartar exigen cuenta activa y rol editor antes de buscar
+    "GET inbox": async ({ s }) => json(await app.inbox(s)),
+    "POST inbox/:id/associate": async ({ req, s, p }) => json(await app.associateInboxMail(s, p.id, (await body<{ jobId?: unknown }>(req)).jobId)),
+    "DELETE inbox/:id": async ({ s, p }) => (await app.discardInboxMail(s, p.id), json({ ok: true })),
     "GET jobs/:id/outputs/:salida": async ({ url, s, p }) => {
       const fmt = (url.searchParams.get("format") ?? "docx") as OutputFormat | "blocks";
       if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");
       const out = await app.renderOutput(s, p.id, p.salida, fmt);
-      if (fmt === "blocks") return json(out.data);
+      if (fmt === "blocks") {
+        await app.registrarAcceso(s, p.id, out.outputId, "visto", out.fileName);
+        return json(out.data);
+      }
       // solo los tipos que RF-45 deja en línea (hoy, el PDF); md, html y docx se descargan
       const inline = isInlineMime(out.mime) && url.searchParams.get("download") !== "1";
+      await app.registrarAcceso(s, p.id, out.outputId, inline ? "visto" : "descargado", out.fileName);
       const payload = typeof out.data === "string" ? out.data : new Uint8Array(out.data as Buffer);
       return conArchivo(payload, { mime: out.mime, fileName: out.fileName, inline }, { "Cache-Control": "private, no-store" });
     },

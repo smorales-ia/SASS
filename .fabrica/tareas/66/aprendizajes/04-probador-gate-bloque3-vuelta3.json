@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-24T22:00:06Z",
+  "paso": "gate",
+  "vuelta": 3,
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Valores, §FA, §Tanda, §Carril, §Dónde se compila", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate y secretos", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "bloque 3 · RF-69 y RF-70", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

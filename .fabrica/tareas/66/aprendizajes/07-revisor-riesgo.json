@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§6 Riesgos y supuestos (INT-1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/tanda.md", "seccion": "Bloques", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/1/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/4/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla de patrones alto · globARegex", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La regla «middleware.ts» de riesgo.mjs está anclada a la raíz: el middleware de autenticación de un nicho (capausuario_nicho_*/middleware.ts) no sale alto",
+      "sintoma": "#66 abre /seguimiento sin sesión en capausuario_nicho_juridico/middleware.ts y el script no lo lista entre sus motivos (sale alto solo por engine/api/avisos/tareas)",
+      "causa_raiz": "globARegex compila el patrón «middleware.ts» como ^middleware\\.ts$; en un monorepo el middleware vive dentro de cada app",
+      "prevencion": "usar «**/middleware.ts» y «**/proxy.ts» en la tabla, como ya se hace con **/package.json y **/.gitignore",
+      "firma": "factory/riesgo-middleware-anclado-raiz",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 113, "extracto": "['alto', 'middleware.ts', `middleware de autenticación (${CFG.plataformas.app.autenticacion})`]" },
+        { "ruta": "capausuario_nicho_juridico/middleware.ts", "linea": 25, "extracto": "(?:entrar|crear-cuenta|acceso|precios|contacto|terminos|privacidad|plataforma|seguimiento)(?:/|$)" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "16 motivos; ninguno para capausuario_nicho_juridico/middleware.ts" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en REGLAS de scripts/fabrica/riesgo.mjs: ['alto', '**/middleware.ts', ...] y ['alto', '**/proxy.ts', ...]; check: reglaDeRuta('capausuario_nicho_juridico/middleware.ts').nivel === 'alto'",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "riesgo.reglas_proyecto no cubre capabase_core/src/entrada/**: una ruta pública con secreto compartido que escribe y borra en la base",
+      "sintoma": "POST entrada/correo/:secreto (rutas.ts:49) recibe el aviso del proveedor, inserta correos_entrada, mueve etapas y borra adjuntos; el script no marca correo-entrada.ts ni brevo.ts",
+      "causa_raiz": "la lista de reglas_proyecto se escribió antes de las carpetas nuevas del núcleo (entrada, seguimiento, plazos, reportes)",
+      "prevencion": "sumar capabase_core/src/entrada/** como alto (ruta pública que escribe la base de todos los SaaS)",
+      "firma": "api/nucleo-carpeta-nueva-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 49, "extracto": "pub(\"POST\", \"entrada/correo/:secreto\")," },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 309, "extracto": "await this.correos(orgId).insert(r);" },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 352, "extracto": "await this.d.storage.remove(joinRel(\"orgs\", orgId, \"correos\", r.id))" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en factory.config.json riesgo.reglas_proyecto: { nivel: alto, patron: 'capabase_core/src/entrada/**', motivo: 'correo de entrada: ruta pública con secreto que escribe y borra en la base de todos los SaaS', excepto_tests: true }",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "riesgo.reglas_proyecto no cubre capabase_core/src/seguimiento/**: acceso sin sesión por token a datos de una operación",
+      "sintoma": "GET seguimiento/:token (rutas.ts:51) entrega la vista pública de un trabajo; el script solo marca datos/enlaces-seguimiento.ts, no el módulo que emite y valida los tokens",
+      "causa_raiz": "la autenticación por token fuera de src/auth/** no tiene regla",
+      "prevencion": "sumar capabase_core/src/seguimiento/** como alto (autenticación por token, datos de la empresa sin sesión)",
+      "firma": "api/token-publico-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 51, "extracto": "pub(\"GET\", \"seguimiento/:token\")," },
+        { "ruta": "capabase_core/src/seguimiento/enlaces.ts", "linea": 5, "extracto": "Un token son 32 bytes aleatorios en base64url (43 caracteres)... Solo se guarda su SHA-256" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en factory.config.json riesgo.reglas_proyecto: { nivel: alto, patron: 'capabase_core/src/seguimiento/**', motivo: 'enlaces públicos por token: datos de una empresa sin sesión', excepto_tests: true }",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

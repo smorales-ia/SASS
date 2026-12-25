@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T17:45:00Z",
+  "paso": "aprobacion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 3 · pendientes 1-13 · notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "failClosing 2181-2190 · runClosingExtraction 2083-2090 · closingOf 2024 · failJob 2399", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Móvil", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente del aprobador que pide mostrar un literal del núcleo, sin decir que se exporte del SDK, produjo en la vuelta 3 una media nueva por duplicarlo.",
+      "sintoma": "rev-codigo (media, vuelta 3): «Primero aprueba los datos y genera el documento.» escrito en informe-final/page.tsx:473 y en capabase.ts:2024; el constructor lo copió porque el núcleo no lo exporta.",
+      "causa_raiz": "El pendiente de la vuelta 2 decía «mostrar el literal del núcleo» y no nombraba de dónde importarlo; la skill reglas-proyecto §Estructura pide importarlo del SDK.",
+      "solucion": "Constante en types.ts, reexportada en client.ts, usada en el núcleo y en la pantalla.",
+      "prevencion": "Todo pendiente que pide reusar un texto o una constante existente nombra el archivo que la exporta o, si no se exporta, pide exportarla en el mismo pendiente.",
+      "firma": "factory/pendiente-literal-sin-ruta-de-import",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 473, "extracto": "<span>Primero aprueba los datos y genera el documento.</span>" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2024, "extracto": "throw new HttpError(409, \"Primero aprueba los datos y genera el documento.\");" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg de cada literal de un pendiente del aprobador sobre el diff: debe aparecer una sola vez fuera de los tests",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Revisores que reportan en la vuelta 3 medias de líneas que ya estaban en la vuelta 2 dejan un bloque base bloqueado sin vuelta para arreglarlas.",
+      "sintoma": "rev-ux (bitácora «Cierre error_extraccion», «No la reporté en la vuelta 2») y rev-ui (botón del estado vacío, «No se informó en la vuelta 2») sobre código sin cambios desde la vuelta 1; en la vuelta 3 no hay otra_vuelta y el bloque 1 (base) detiene la tanda.",
+      "causa_raiz": "En las vueltas 2 y 3 los revisores miran sobre todo lo que cambió y los pendientes, no el diff completo del bloque.",
+      "solucion": "Bloqueado en la vuelta 3 con los tres pendientes accionables para quien retome.",
+      "prevencion": "En la vuelta 1 cada revisor recorre el diff entero del bloque; en las vueltas siguientes, además de lo nuevo, un hallazgo sobre una línea sin cambios desde la vuelta 1 se marca como «tardío» para que el director lo vea.",
+      "firma": "factory/hallazgo-tardio-en-ultima-vuelta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "extracto": "failJob de origin/dev ya pinta «Error_extraccion» con el mismo patrón, pero la línea del cierre es nueva de este bloque. No la reporté en la vuelta 2." },
+        { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "extracto": "No se informó en la vuelta 2 ni estaba entre los pendientes." }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-ux.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 1 (base) bloqueado en la vuelta 3: tres medias nuevas abiertas (código interno en la bitácora, literal duplicado, arreglos del núcleo sin prueba); un descarte de 44 px.",
+      "solucion": "06-aprobacion.json decision bloqueado; el primer pendiente es la causa.",
+      "firma": "factory/bloqueo-vuelta-3-bloque-base",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2189, "extracto": "{ by: STAGE_BY_SYSTEM, action: `cierre ${status}`, detail: message }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'action: `cierre \\$\\{status\\}`' capabase_core/src/engine/capabase.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

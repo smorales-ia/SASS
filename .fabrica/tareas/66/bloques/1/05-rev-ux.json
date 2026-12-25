@@ -1,0 +1,41 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 352,
+      "detalle": "Si falla el guardado de un dato, el aviso sale como toast pero el indicador de la tarjeta queda en «Cambios guardados». La pantalla de revisión hace lo mismo (ya existe en origin/dev).",
+      "sugerencia": "Tras un error, no mostrar «Cambios guardados» hasta el siguiente guardado correcto, en las dos pantallas y en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 432,
+      "detalle": "Con una sola diferencia se lee «1 diferencias» (visto-bueno ya lo hace igual).",
+      "sugerencia": "«1 diferencia» en singular y «{n} diferencias» en plural."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 151,
+      "detalle": "Con un enlace no válido, el texto del error bajo «Enlace de seguimiento» no está asociado al campo.",
+      "sugerencia": "Dar id al párrafo y enlazarlo desde el input con aria-describedby."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 319,
+      "detalle": "«Reemplazó al borrador en la carpeta.» se muestra siempre que hay definitivo, también cuando la copia del borrador se había editado fuera de la app y se dejó en la carpeta (S5); en ese caso solo la Bitácora dice lo contrario. El texto es el literal de RF-71 · C34.",
+      "sugerencia": "En una tarea aparte, usar para ese caso «El borrador de la carpeta se modificó fuera de la app y se dejó donde estaba.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2134,
+      "detalle": "La Bitácora muestra «Cierre aprobado», «Cierre leído» y «Cierre generado», pero en la pantalla y en la Spec eso se llama «Informe final»; «cierre» es el nombre del mecanismo en el código. El núcleo no puede escribir «informe final» (ADR-045).",
+      "sugerencia": "Opcional, en una tarea aparte: que la plantilla de cierre aporte su nombre y la Bitácora muestre ese nombre en vez de «cierre»."
+    }
+  ]
+}

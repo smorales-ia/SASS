@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatNumber, formatRut, isValidRut } from "@capabase/core";
-import { api, type CatalogItem, type PackInfo } from "@capabase/core/client";
+import { api, compareFieldList, type CatalogItem, type PackInfo } from "@capabase/core/client";
 import { BookOpenCheck, Info, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -213,6 +213,7 @@ function ItemDialog({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef
 }
 
 function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; item: CatalogItem | null; readOnly: boolean; onClose: () => void; onSaved: () => void }) {
+  const { pack } = useSession();
   const [data, setData] = useState<Record<string, string>>(() => {
     const d: Record<string, string> = {};
     for (const f of def.fields) {
@@ -272,7 +273,9 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
           const id = `cat-${f.key}`;
           const problem = touched ? problems[f.key] : undefined;
           const insumos = f.key === CAMPO_INSUMOS_EXIGIDOS;
-          const wide = f.type === "longtext" || f.type === "refs" || f.type === "rows" || insumos || f.key === def.titleField;
+          // #66 RF-68: el campo que un cotejo declara en `fieldsBy` elige sus datos, solo dentro de su lista
+          const cotejo = pack.compare.find((c) => c.fieldsBy?.catalog === def.id && c.fieldsBy.field === f.key);
+          const wide = f.type === "longtext" || f.type === "refs" || f.type === "rows" || insumos || !!cotejo || f.key === def.titleField;
           const set = (v: string) => setData((d) => ({ ...d, [f.key]: v }));
           return (
             <div key={f.key} className={wide ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
@@ -282,6 +285,8 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
               </Label>
               {insumos ? (
                 <InsumosExigidosField id={id} field={f} value={data[f.key]} onChange={set} disabled={readOnly} />
+              ) : cotejo ? (
+                <DatosCotejoField id={id} field={f} keys={cotejo.fields} value={data[f.key]} onChange={set} disabled={readOnly} />
               ) : f.type === "refs" ? (
                 <RefsField id={id} field={f} value={data[f.key]} onChange={set} disabled={readOnly} />
               ) : f.type === "rows" ? (
@@ -335,22 +340,50 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
  */
 function InsumosExigidosField({ id, field, value, onChange, disabled }: { id: string; field: CatalogField; value: string | undefined; onChange: (v: string) => void; disabled: boolean }) {
   const { pack } = useSession();
-  const elegidos = leerInsumosExigidos(value);
+  return (
+    <CasillasField
+      id={id}
+      field={field}
+      options={pack.documentTypes.map((t) => ({ id: t.id, label: t.name }))}
+      selected={leerInsumosExigidos(value)}
+      onChange={(ids) => onChange(escribirInsumosExigidos(ids))}
+      disabled={disabled}
+    />
+  );
+}
+
+/**
+ * Datos que se cotejan (#66 RF-68): una casilla por clave de la lista del cotejo que declara este campo en `fieldsBy`,
+ * con la etiqueta del dato; no hay forma de escribir otra clave. Viaja como las claves separadas por coma, en el orden de
+ * la lista; sin ninguna marcada se cotejan todas. Marcar no llama al servidor: se guarda con el formulario.
+ */
+function DatosCotejoField({ id, field, keys, value, onChange, disabled }: { id: string; field: CatalogField; keys: string[]; value: string | undefined; onChange: (v: string) => void; disabled: boolean }) {
+  const { pack } = useSession();
+  const labels = new Map(pack.fields.map((f) => [f.key, f.label]));
+  return (
+    <CasillasField
+      id={id}
+      field={field}
+      options={keys.map((k) => ({ id: k, label: labels.get(k) ?? k }))}
+      selected={compareFieldList(value)}
+      onChange={(ids) => onChange(keys.filter((k) => ids.includes(k)).join(","))}
+      disabled={disabled}
+    />
+  );
+}
+
+/** Grupo de casillas de un campo de mantenedor que guarda una lista de ids (RF-63 y #66 RF-68); a 375 px no desborda */
+function CasillasField({ id, field, options, selected, onChange, disabled }: { id: string; field: CatalogField; options: Array<{ id: string; label: string }>; selected: string[]; onChange: (ids: string[]) => void; disabled: boolean }) {
   return (
     <div className="space-y-2">
       <div id={id} role="group" aria-label={field.label} className="grid gap-2 sm:grid-cols-2">
-        {pack.documentTypes.map((t) => {
-          const cid = `${id}-${t.id}`;
+        {options.map((o) => {
+          const cid = `${id}-${o.id}`;
           return (
-            <div key={t.id} className="flex min-w-0 items-center gap-2">
-              <Checkbox
-                id={cid}
-                checked={elegidos.includes(t.id)}
-                disabled={disabled}
-                onCheckedChange={(c) => onChange(escribirInsumosExigidos(c ? [...elegidos, t.id] : elegidos.filter((x) => x !== t.id)))}
-              />
+            <div key={o.id} className="flex min-w-0 items-center gap-2">
+              <Checkbox id={cid} checked={selected.includes(o.id)} disabled={disabled} onCheckedChange={(c) => onChange(c ? [...selected, o.id] : selected.filter((x) => x !== o.id))} />
               <Label htmlFor={cid} className="flex-1 min-h-11 sm:min-h-0 font-normal break-words">
-                {t.name}
+                {o.label}
               </Label>
             </div>
           );

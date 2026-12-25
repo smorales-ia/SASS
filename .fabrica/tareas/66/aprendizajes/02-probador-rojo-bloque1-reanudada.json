@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T19:16:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente y §Tanda", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué hace la etapa de pruebas cuando un bloque desbloqueado se reabre con el código ya construido",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Al reabrir un bloque desbloqueado vuelve a la etapa de pruebas en rojo con el código ya construido: no puede haber rojo",
+      "sintoma": "El probador-rojo se lanza en la vuelta 0 del bloque 1 y todos los tests del bloque pasan",
+      "causa_raiz": "El desbloqueo reabre el bloque desde pruebas aunque los pendientes ya quedaron arreglados y probados en la rama",
+      "prevencion": "Al reabrir un bloque ya construido, seguir desde el gate, o decir en el prompt que se trata de confirmar verde",
+      "firma": "factory/reapertura-de-bloque-construido",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/etapas.test.ts test/cierre.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts", "extracto": "Test Files 4 passed (4) · Tests 65 passed (65)" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico exec vitest run lib/etapas.test.ts lib/informe-final.test.ts lib/lista-operaciones.test.ts tests/informe-final-misma-operacion.test.ts tests/cierre3-integracion.test.ts", "extracto": "Test Files 5 passed (5) · Tests 34 passed (34)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

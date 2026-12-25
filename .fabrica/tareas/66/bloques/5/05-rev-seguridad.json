@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/datos/enlaces-seguimiento.ts",
+      "linea": 12,
+      "detalle": "Sigue igual que en la vuelta 2 (el archivo no cambió desde 065f759). La ruta pública `GET seguimiento/:token` (rutas.ts:51, handler.ts:469) resuelve cada petición con `findOne({ hash })` sobre toda la colección `enlaces_seguimiento`, y el `PostgresStore` solo tiene índices de expresión para `orgId` y `email` (postgres-store.ts:85-86): en Postgres es un recorrido secuencial filtrado por `collection`. Sin límite por IP para esta ruta (decisión S7 de la spec: el token de 32 bytes no se adivina), una ráfaga de tokens inventados cuesta un recorrido completo por petición. No es una fuga ni una escritura: la consulta es parametrizada (`data->>$n = $m`, postgres-store.ts:166) y el 410 es uniforme (C5 verde en el gate 0e1cf24).",
+      "sugerencia": "Fuera de este bloque (INT-1 o tarea aparte): sumar en `PostgresStore` un índice de expresión `(collection, (data->>'hash'))` junto a los de `orgId` y `email`, o acotar la ruta con el mismo limitador por IP que RF-47 aplica a las rutas públicas de `auth/`. Ninguna de las dos cambia la respuesta."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ui",
+      "hallazgo": "capa_estructura_sass/src/marco/plazos-operacion.tsx:28 y componentes/configuracion/seccion-empresa.tsx:138 — «operación» escrito a mano en pantallas comunes (skill stack-app §Innegociables, ADR-045)",
+      "razon": "Mismo descarte de las vueltas 1 y 2. Son literales de RF-72 · C13 y C19 que el responsable aprobó tal cual (01-spec.md:45, issue.md §Respuestas RF-72 · P1 «sí, los textos quedan así») y que fijan las pruebas del candado (plazos-operacion.test.tsx, pagina-empresa.test.tsx). Hoy solo se muestran con pack.plazos, y ese pack solo lo declara el jurídico (jobNoun «operación»). Pasarlos a jobNoun cambia literales aprobados, así que decide el responsable. Queda como choque entre la skill y la spec: deuda media y pregunta para el informe final de la tanda. Si el responsable pide jobNoun, va en una tarea aparte. El propio revisor sugiere este descarte."
+    },
+    {
+      "origen": "alcance",
+      "hallazgo": "CE1 — capabase_core/test/avisos-textos.test.ts, registro-errores.test.ts y respaldo.test.ts están en el diff y no en la §4 de RF-72 (rev-codigo, baja)",
+      "razon": "No es del constructor: son listas exactas que el probador-rojo puso al día porque RF-72 · C8 y C12 suman una tarea y un evento (02-pruebas.md §Fuera de §4). Grep de los tres nombres en 01-spec-RF-72.md y en 01-spec.md: sin filas en la §4 todavía. Esas filas las agrega el director o el redactor-spec antes de la auditoría de la tanda; si no, el auditor marcará CE1."
+    }
+  ]
+}

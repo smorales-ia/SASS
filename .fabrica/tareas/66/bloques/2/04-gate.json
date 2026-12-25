@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "e3eada824afe2efb57e60815c987716ce5e499ed",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0; los paquetes terminan en Done sin errores de tsc." },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; 0 errores, 2 avisos de deuda conocida en capausuario_nicho_juridico (no-unused-vars, '_d2' en linea 293; no cuentan)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC exit 0. capabase_core 1150/1150 (95 archivos); capa_estructura_sass 291/291 (53); nicho generico 14/14 (6); nicho juridico 131/131 (31)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test exit 0: 1049 pruebas, 1022 pass, 0 fail, 27 skipped." },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0. ERRORES (0). AVISOS (195, no cuentan): tamano de agentes y hooks, entre otros." },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0. 126 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0; next build de los nichos sin errores. Sin variables de gate.entorno para este paso." }
+  ],
+  "fecha": "2026-12-24T20:41:57Z"
+}

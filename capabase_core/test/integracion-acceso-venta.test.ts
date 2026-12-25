@@ -575,6 +575,8 @@ describe("#64 INT-1 · permisos, archivos, correos, cobro y avisos", () => {
         "POST auth/google/cuenta",
         "POST auth/login/totp",
         "POST contacto",
+        "POST entrada/correo/:secreto",
+        "GET seguimiento/:token",
       ].sort(),
     );
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(clave);

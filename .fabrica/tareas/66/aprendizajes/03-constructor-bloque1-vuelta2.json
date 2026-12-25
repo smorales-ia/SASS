@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T16:50:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea y §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Cambios a pruebas que ya existían y Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "seccion": "paso test", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: el pendiente dirigido al probador-rojo se contrastó con el disco (commit f34d963 y §4) antes de actuar; el constructor no tocó el test del candado",
+      "sintoma": "06-aprobacion.json pedía sumar `etapa: \"Sin dato\"` en tests/cierre3-integracion.test.ts:313, archivo que ahora está en el candado de 02-pruebas.md",
+      "causa_raiz": "El pendiente era de otra etapa y ya estaba hecho; repetirlo habría violado el candado",
+      "solucion": "Verificar con git show f34d963, Grep de §4 y la suite del jurídico; registrar el pendiente como atendido por el probador",
+      "prevencion": "En la vuelta 2 o 3, leer el prefijo [agente] de cada pendiente y medirlo en el disco antes de cambiar nada",
+      "firma": "vuelta/pendiente-de-otra-etapa",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111", "FA-48"],
+      "evidencia": [
+        { "comando": "git diff --stat 0bbd41b HEAD -- ':(exclude).fabrica'", "extracto": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts | 2 +-" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico test", "extracto": "Test Files 30 passed (30) · Tests 127 passed (127)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: instalar dependencias si faltan antes de vitest y typecheck; con node_modules presente, typecheck de los 5 proyectos sin errores",
+      "firma": "entorno/node-modules-antes-de-vitest",
+      "alcance": "plataforma:pnpm",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done · salida 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

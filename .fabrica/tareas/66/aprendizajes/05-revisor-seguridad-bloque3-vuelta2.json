@@ -1,0 +1,124 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T21:55:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-69 §3 SÍ (ruta pública en orden) · §6 Riesgo de seguridad · RF-70 §6 Seguridad y S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 2 sin cambios de código; lista de archivos de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (solo del probador-rojo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas RF-69 · S2", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "orden públicas → sesión → soporte → CSRF (780-835) · textoNotificacion con tope", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "extras · htmlCorreo escapa · enmascarar", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "exigirSecretoCron (secreto en Authorization)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde quedan escritas las URL completas de las peticiones en Railway y Next.js (logs de acceso), para saber si un secreto en la ruta se expone fuera del código?",
+        "donde_busco": ["docs/brain/despliegue.md", ".claude/skills/stack-app/SKILL.md §Railway", "docs/brain/reglas/capa-servidor.md"],
+        "respuesta_hallada_en": "no se encontró; el hallazgo baja 6 del informe lo deja como nota para el responsable"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La ruta pública del aviso de correo cumple el orden secreto → tope → JSON antes de escribir, con el secreto comparado en tiempo constante y nunca en el log ni en Sentry",
+      "solucion": "`exigirSecreto` compara huellas SHA-256 con `timingSafeEqual` y responde 404 sin pista; `textoNotificacion(req, 1 MB)` reutiliza `bytesConTope` (RO-110); el 500 y `avisarError` llevan `ruta.ruta.patron` (`entrada/correo/:secreto`), y C9 lo prueba con `console.error`, `console.info` y `reportarError` espiados.",
+      "prevencion": "Una ruta pública nueva que recibe un aviso de un proveedor se revisa en este orden fijo (secreto, tope, forma del cuerpo) y con una prueba que busque el valor del secreto en los tres sumideros de log.",
+      "firma": "api/aviso-publico-secreto-tope-json",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118", "RF-69"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 148, "extracto": "if (!timingSafeEqual(huella(dado ?? \"\"), huella(cfg.secreto))) throw new HttpError(404, NO_HAY_RUTA);" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 452, "extracto": "app.correoEntrada.exigirSecreto(p.secreto); const cuerpo = await textoNotificacion(req, TOPE_AVISO_CORREO);" },
+        { "ruta": "capabase_core/test/correo-entrada.test.ts", "linea": 496, "extracto": "for (const [, contexto] of reportarError.mock.calls) expect(contexto).toMatchObject({ ruta: \"entrada/correo/:secreto\" });" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'timingSafeEqual' capabase_core/src/entrada/correo-entrada.ts capabase_core/src/tareas/tareas.ts y rg -n 'rutaAviso = ruta.ruta.patron' capabase_core/src/api/handler.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La respuesta de un cotejo nacido de un correo va al ReplyTo del aviso sin contrastarlo con el remitente autorizado: un From falsificado con ReplyTo ajeno desvía la respuesta (mitigado: dirección secreta y persona confirma con «Para» a la vista)",
+      "sintoma": "`replyRecipient` devuelve `responderA || de` cuando `deMiembro` no es `true`; `responderA` sale de `ReplyTo.Address` del aviso, que controla quien envía el correo.",
+      "causa_raiz": "La spec RF-70 · S1 decidió responder «en la cadena» al `ReplyTo` o al `de`; la autorización del remitente (RF-69 paso 5) mira solo `From`, y la respuesta se envía a otra dirección que no se autorizó.",
+      "solucion": "Sin cambio exigido: la dirección de entrada son 16 bytes aleatorios que solo conoce la empresa, y el envío pasa por un diálogo con «Para» visible (RF-70 C24). Queda como baja en el informe para que el responsable decida si endurece la regla.",
+      "prevencion": "Cuando una respuesta automática usa una dirección tomada de un mensaje entrante (ReplyTo, Return-Path), la spec debe decir contra qué se contrasta (dominio del From autorizado, catálogo) o declarar explícitamente que no se contrasta y por qué.",
+      "firma": "api/respuesta-a-replyto-sin-contrastar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-69", "RF-70", "ADR-010"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/respuesta.ts", "linea": 37, "extracto": "const origen = cotejo.correo!.responderA || cotejo.correo!.de;" },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 258, "extracto": "...(tipo !== \"miembro\" && c.responderA ? { replyTo: c.responderA } : {})," },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 190, "extracto": "if (items.some((i) => String(i.data?.[inbound.senderField] ?? \"\").trim().toLowerCase() === correo)) return \"mantenedor\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'responderA \\|\\| ' capabase_core/src/engine/respuesta.ts y comprobar si hay una comparación de dominio o de catálogo en las líneas siguientes",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un adjunto que se guarda en el almacenamiento antes de insertar su registro queda huérfano si el tramo intermedio lanza; las limpiezas recorren la colección y no la carpeta",
+      "sintoma": "`storage.put` en la línea 273 y `insert` en la 287; entre medio `cotejar` relanza lo que no es `HttpError` (282).",
+      "causa_raiz": "Orden natural «guardar archivo, cotejar, registrar» sin compensación en el `catch`.",
+      "solucion": "Hallazgo baja: borrar la carpeta `orgs/<org>/correos/<id>` al relanzar, o hacer que `borrarDeEmpresa` borre la carpeta `orgs/<org>/correos` entera.",
+      "prevencion": "Cuando una ruta escribe en dos lugares (almacenamiento y base), el revisor busca qué pasa con el primero si el segundo falla y qué limpieza lo alcanza.",
+      "firma": "api/archivo-huerfano-sin-registro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 273, "extracto": "await this.d.storage.put(r.attachmentPath, archivo.data);" },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 282, "extracto": "if (!(e instanceof HttpError)) throw e;" },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 350, "extracto": "for (const r of await this.correos(orgId).find()) await this.borrar(orgId, r);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'storage\\.put|\\.insert\\(r\\)' capabase_core/src/entrada/correo-entrada.ts y comprobar que hay un try/catch que borre la carpeta entre ambos",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 3 sin secretos ni datos reales: las variables de prueba son cadenas repetidas, los correos terminan en .prueba/.test/ejemplo.cl y los RUT son los inventados de siempre; nada de .env, .data, idea_base, .claude, .github ni railway.json en el PR",
+      "solucion": "Barrido de los archivos de la tanda (`git diff --name-only origin/dev...HEAD`) y de los tests nuevos del bloque: `\"s\".repeat(40)`, `\"k\".repeat(20)`, `clave-falsa-de-prueba`, `secreta123` (clave de prueba ya en el repo); RUT 12.345.678-5, 11.111.111-1, 22.222.222-2, 99.999.999-9; sin `api-key` con valor, `Bearer`, `xkeysib`, `dangerouslySetInnerHTML` ni `process.env` en las pantallas. `htmlCorreo` escapa el texto de la persona antes de mandarlo en HTML.",
+      "firma": "secretos/barrido-diff-sin-hallazgos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -v '^.fabrica/' | sort", "extracto": "50 archivos: capabase_core/{docs,src,test}, capausuario_nicho_juridico/{app,components,lib,tests}; ninguno de .env, .data, idea_base, .claude, .github, railway.json, middleware, package.json" },
+        { "comando": "rg -n -i 'api-key|xkeysib|Bearer |@gmail|@hotmail|password' capabase_core/test/{correo-entrada,respuesta,correo}.test.ts", "extracto": "solo `password: \"secreta123\"` (clave de prueba) y `expect(...get(\"api-key\")).toBe(CLAVE)` con CLAVE = \"k\".repeat(20)" },
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 162, "extracto": ".map((l) => `<p>${escapar(l)}</p>`);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
