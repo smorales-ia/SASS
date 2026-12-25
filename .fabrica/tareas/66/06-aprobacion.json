@@ -1,11 +1,8 @@
 {
   "decision": "otra_vuelta",
-  "vuelta": 1,
+  "vuelta": 2,
   "pendientes": [
-    "[probador-rojo] capabase_core/test/integracion-acceso-venta.test.ts:557 — sumar \"GET seguimiento/:token\" a la lista fija de rutas públicas de «C9 · RUTAS final de la tanda» (la spec pide esa ruta pública: 01-spec.md §3 SÍ línea 80 y C12; rutas.ts:51), sin tocar otra aserción — verifica: pnpm --filter @capabase/core exec vitest run test/integracion-acceso-venta.test.ts en verde",
-    "[probador-rojo] capabase_core/test/integracion-cobro.test.ts:626 — sumar \"GET seguimiento/:token\" a la lista fija de rutas públicas de «C8 · RUTAS final y rutas de máquina», sin tocar otra aserción — verifica: pnpm --filter @capabase/core exec vitest run test/integracion-cobro.test.ts en verde",
-    "[probador-rojo] capabase_core/test/integracion-cuentas.test.ts:504 — sumar \"GET seguimiento/:token\" a la lista fija de rutas públicas de «C10 · RUTAS trae las rutas de toda la tanda con su marca», sin tocar otra aserción — verifica: pnpm --filter @capabase/core exec vitest run test/integracion-cuentas.test.ts en verde",
-    "[C21] .fabrica/tareas/66/01-spec.md §4 — el director suma las filas de los tres archivos integracion-*.test.ts («fila sumada tras la aprobación del bloque 5 (CE1): la lista fija de rutas públicas suma GET seguimiento/:token»), igual que en bloques/3/01-spec.md:199-201; después el constructor repite el gate sin cambiar código — verifica: pnpm --filter @capabase/core test sin failed y node scripts/fabrica/alcance.mjs verificar 66 sin esas tres rutas en CE1"
+    "[rev-ui] capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx:84,99,100,176,177 — sumar className \"h-11 sm:h-8\" a «Crear enlace» (Button línea 84, hoy h-8 por defecto), al Input «Enlace» y a «Copiar enlace» (líneas 99-100: reemplazar h-10 por h-11 sm:h-8) y a AlertDialogCancel «Cancelar» y AlertDialogAction «Anular enlace» (líneas 176-177), igual que «Anular» en la línea 162; sin cambiar textos ni lógica — verifica: grep -c \"h-11 sm:h-8\" capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx = 6, grep -c \"h-10\" en el mismo archivo = 0, los grep de C17 y C18 de 01-spec.md siguen cumpliéndose y pnpm --filter capausuario_nicho_juridico test sin failed"
   ],
   "descartes": []
 }
