@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T01:30:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Vueltas, Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2, Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 1, Tests que creo mal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b6v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una vuelta cuyos pendientes son todos de otro agente (probador-rojo, gate) no pide cambios de código: el constructor verifica en verde con las pruebas corregidas, reescribe 03-construccion.md para la vuelta y no toca nada más",
+      "sintoma": "Los tres pendientes de 06-aprobacion.json llevaban la etiqueta [probador-rojo] o [gate] y el aprobador anotó «sin cambios de código del constructor»",
+      "causa_raiz": "Los dos fallos de la vuelta 1 eran pruebas que contradecían la spec, no del motor",
+      "solucion": "Correr las pruebas del bloque y la suite del core con TZ=UTC (1252/1252), typecheck y base-vigente revisar; informe con Estado: LISTA y sin archivos de código",
+      "prevencion": "Leer la etiqueta [agente] de cada pendiente antes de editar: lo que no lleva [constructor] no es tuyo (FA-128)",
+      "firma": "factory/vuelta-sin-pendientes-del-constructor",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128", "FA-111", "FA-172"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run", "extracto": "Test Files 104 passed (104) · Tests 1252 passed (1252)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
