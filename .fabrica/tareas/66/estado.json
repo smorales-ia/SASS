@@ -2,8 +2,8 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -511,6 +511,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-25T00:38:34.112Z",
       "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T00:39:33.722Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/7 «reportes, registro y eliminación»: empieza",
+      "fecha": "2026-12-25T00:39:33.745Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
     }
   ],
   "tanda": {
@@ -527,7 +539,7 @@
       "RF-75",
       "INT-1"
     ],
-    "bloque_actual": 5,
+    "bloque_actual": 6,
     "bloques": [
       {
         "k": 1,
@@ -702,8 +714,8 @@
           "RF-73"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -716,6 +728,9 @@
           "capabase_core/src/seguimiento/enlaces.ts",
           "capabase_core/src/types.ts",
           "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/integracion-acceso-venta.test.ts",
+          "capabase_core/test/integracion-cobro.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
           "capabase_core/test/seguimiento.test.ts",
           "capabase_core/test/solo-lectura.test.ts",
           "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
@@ -736,12 +751,51 @@
           "RF-75"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+          "capa_estructura_sass/src/marco/bitacora-privacidad.test.tsx",
+          "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
+          "capa_estructura_sass/src/marco/index.ts",
+          "capabase_core/docs/PRIVACIDAD.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/engine/retencion.ts",
+          "capabase_core/src/reportes/exportar.ts",
+          "capabase_core/src/reportes/mensual.ts",
+          "capabase_core/src/tareas/resumen-mensual.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/client-reportes.test.ts",
+          "capabase_core/test/registro-eliminacion.test.ts",
+          "capabase_core/test/reportes.test.ts",
+          "capabase_core/test/tareas-hora.test.ts",
+          "capabase_core/test/tareas-resumen-mensual.test.ts",
+          "capabase_core/test/tareas.test.ts",
+          "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
+          "capausuario_nicho_juridico/components/app/app-sidebar.tsx",
+          "capausuario_nicho_juridico/components/app/privacidad.tsx",
+          "capausuario_nicho_juridico/lib/borrar-operacion.test.ts",
+          "capausuario_nicho_juridico/lib/borrar-operacion.ts",
+          "capausuario_nicho_juridico/lib/legal.ts",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/lib/reportes.test.ts",
+          "capausuario_nicho_juridico/lib/reportes.ts",
+          "capausuario_nicho_juridico/lib/retencion.test.ts",
+          "capausuario_nicho_juridico/lib/retencion.ts"
+        ]
       },
       {
         "k": 7,
