@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 7/7 «integración»
+- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 7/7 «integración»
 - **Bloques:** 7 · listos 6 · parciales 0 · bloqueados 0 · por hacer 1
 
 ## Bloques
@@ -14,7 +14,7 @@
 | 4 | plazos y vencimientos | RF-72 | no | cerrada | listo | 3 | — |
 | 5 | seguimiento por enlace | RF-73 | no | cerrada | listo | 3 | — |
 | 6 | reportes, registro y eliminación | RF-74, RF-75 | no | cerrada | listo | 3 | — |
-| 7 | integración | INT-1 | no | aprobacion | — | 1 | — |
+| 7 | integración | INT-1 | no | construccion | — | 2 | — |
 
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |

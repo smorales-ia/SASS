@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capausuario_nicho_juridico/tests/cierre4-integracion.test.ts:135 — el default genérico de `ok` usa `any` y rompe el paso lint del gate (@typescript-eslint/no-explicit-any); cambiar `<T = Record<string, any>>` por `<T = Record<string, unknown>>` (las 7 llamadas sin genérico descartan el resultado, las 5 con genérico no cambian) sin tocar ningún caso ni aserción. El archivo es del candado de la etapa 2 (commit e585ba9): el constructor no puede editarlo — verifica: `pnpm --filter capausuario_nicho_juridico lint` con 0 errores, `pnpm --filter capausuario_nicho_juridico typecheck` en verde y `pnpm exec vitest run tests/cierre4-integracion.test.ts` (en capausuario_nicho_juridico) con 13 pasados"
+  ],
+  "descartes": []
+}
