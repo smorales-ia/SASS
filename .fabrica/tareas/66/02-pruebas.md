@@ -61,7 +61,27 @@ ejecutado todavía.
   `grep -riE --exclude-dir=.fabrica "conservador|subsidio|personer|escritura|mutuaria|inmobiliaria|comprador|visto bueno" capabase_core/src/seguimiento/ capabase_core/src/datos/enlaces-seguimiento.ts`
   (salida vacía).
 
+## Vuelta 2 · pendientes [probador-rojo] de `06-aprobacion.json`
+
+La lista fija de rutas públicas de tres tests de integración de bloques anteriores suma `GET seguimiento/:token`
+(spec §3 SÍ y C12; `capabase_core/src/api/rutas.ts:51`). No cambia ninguna otra aserción. No son casos nuevos en rojo:
+la ruta ya está construida y quedan en verde.
+
+| Cn | Archivo de test | Nombre del caso | Fallaba en el gate porque |
+|---|---|---|---|
+| C21 | `capabase_core/test/integracion-acceso-venta.test.ts` | C9 · RUTAS final de la tanda | la lista fija no traía la ruta nueva |
+| C21 | `capabase_core/test/integracion-cobro.test.ts` | C8 · RUTAS final y rutas de máquina | ídem |
+| C21 | `capabase_core/test/integracion-cuentas.test.ts` | C10 · RUTAS trae las rutas de toda la tanda con su marca | ídem |
+
+- `cd capabase_core && pnpm exec vitest run test/integracion-acceso-venta.test.ts test/integracion-cobro.test.ts test/integracion-cuentas.test.ts`
+  → 3 archivos pasados · 38 pasados / 0 fallidos.
+- `pnpm typecheck` → los cuatro paquetes sin errores.
+- Fuera de este rol: el pendiente [C21] (filas de estos tres archivos en `01-spec.md` §4) es del director.
+
 ## Candado (el constructor no puede editarlos)
+- `capabase_core/test/integracion-acceso-venta.test.ts` (vuelta 2)
+- `capabase_core/test/integracion-cobro.test.ts` (vuelta 2)
+- `capabase_core/test/integracion-cuentas.test.ts` (vuelta 2)
 - `capabase_core/test/seguimiento.test.ts` (nuevo)
 - `capabase_core/test/aislamiento.test.ts`
 - `capabase_core/test/solo-lectura.test.ts`

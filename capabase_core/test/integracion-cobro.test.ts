@@ -645,6 +645,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
         "POST auth/google/cuenta",
         "POST contacto",
         "POST entrada/correo/:secreto",
+        "GET seguimiento/:token",
       ].sort(),
     );
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(clave);
