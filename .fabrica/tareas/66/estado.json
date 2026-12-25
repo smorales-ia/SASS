@@ -2,8 +2,8 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -595,6 +595,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-25T02:19:33.780Z",
       "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T02:20:47.319Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/7 «integración»: empieza",
+      "fecha": "2026-12-25T02:20:47.342Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
     }
   ],
   "tanda": {
@@ -611,7 +623,7 @@
       "RF-75",
       "INT-1"
     ],
-    "bloque_actual": 6,
+    "bloque_actual": 7,
     "bloques": [
       {
         "k": 1,
@@ -823,13 +835,15 @@
           "RF-75"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
         "archivos": [
           "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+          "capa_estructura_sass/src/comun/guardar-archivo.ts",
+          "capa_estructura_sass/src/contenedores/configuracion-plan.tsx",
           "capa_estructura_sass/src/marco/bitacora-privacidad.test.tsx",
           "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
           "capa_estructura_sass/src/marco/index.ts",
@@ -849,9 +863,15 @@
           "capabase_core/test/aislamiento.test.ts",
           "capabase_core/test/avisos-catalogo.test.ts",
           "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
           "capabase_core/test/client-reportes.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/purga-y-copias.test.ts",
           "capabase_core/test/registro-eliminacion.test.ts",
+          "capabase_core/test/registro-errores.test.ts",
           "capabase_core/test/reportes.test.ts",
+          "capabase_core/test/respaldo.test.ts",
+          "capabase_core/test/s3-storage.test.ts",
           "capabase_core/test/tareas-hora.test.ts",
           "capabase_core/test/tareas-resumen-mensual.test.ts",
           "capabase_core/test/tareas.test.ts",
@@ -876,12 +896,16 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/test/integracion-cierre4.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts"
+        ]
       }
     ]
   },
