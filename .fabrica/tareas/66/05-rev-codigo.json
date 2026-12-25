@@ -1,47 +1,49 @@
 {
   "revisor": "codigo",
   "veredicto": "aprobado",
+  "vuelta": 3,
+  "sha": "0e1cf24ab1e2a906cbff6fb379a5693d9849226e",
   "hallazgos": [
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/datos/enlaces-seguimiento.ts",
       "linea": 12,
-      "detalle": "El nombre de la colección \"enlaces_seguimiento\" queda escrito dos veces en el código nuevo: aquí como literal y en capabase_core/src/seguimiento/enlaces.ts:39 como COLECCION. El bloque 6 (RF-75) lo necesitará otra vez para COLECCIONES_DE_TRABAJO.",
+      "detalle": "Sigue abierto en la vuelta 3: el nombre de la colección \"enlaces_seguimiento\" queda escrito dos veces en el código nuevo, aquí como literal y en capabase_core/src/seguimiento/enlaces.ts:39 como COLECCION. El bloque 6 (RF-75) lo necesitará otra vez para COLECCIONES_DE_TRABAJO.",
       "sugerencia": "Exportar la constante desde datos/enlaces-seguimiento.ts, usarla en findOne e importarla en seguimiento/enlaces.ts."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/seguimiento/[token]/page.tsx",
       "linea": 6,
-      "detalle": "El rótulo «Seguimiento de la operación» tiene dos fuentes: metadata.title y vistaPublica en capausuario_nicho_juridico/lib/seguimiento.ts:57.",
+      "detalle": "Sigue abierto en la vuelta 3: el rótulo «Seguimiento de la operación» tiene dos fuentes, metadata.title y vistaPublica en capausuario_nicho_juridico/lib/seguimiento.ts:57.",
       "sugerencia": "Agregar TEXTOS.publicoTitulo en lib/seguimiento.ts y usarlo en vistaPublica y en metadata.title."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx",
       "linea": 29,
-      "detalle": "NO_SE_COPIO repite un literal que ya está escrito en operaciones/[id]/visto-bueno/page.tsx, operaciones/por-asociar/page.tsx y capa_estructura_sass/src/plataforma/comunes.tsx; ninguno lo exporta. La repetición ya existía antes de este bloque.",
+      "detalle": "Sigue abierto en la vuelta 3: NO_SE_COPIO repite un literal que ya está escrito en operaciones/[id]/visto-bueno/page.tsx, operaciones/por-asociar/page.tsx y capa_estructura_sass/src/plataforma/comunes.tsx; ninguno lo exporta. La repetición ya existía antes de este bloque.",
       "sugerencia": "Exportar el texto una vez desde un módulo de lib/ del nicho e importarlo aquí; cambiar las otras pantallas queda fuera de la lista de archivos de este bloque."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/seguimiento-publico.tsx",
       "linea": 17,
-      "detalle": "Solo se ofrece «Reintentar» con status 0. Con un 500 u otra falla pasajera la persona se queda sin reintento, y el comentario de la línea 16 justifica esa regla únicamente con el caso de enlace vencido o anulado.",
+      "detalle": "Sigue abierto en la vuelta 3: solo se ofrece «Reintentar» con status 0. Con un 500 u otra falla pasajera la persona se queda sin reintento, y el comentario de la línea 16 justifica esa regla únicamente con el caso de enlace vencido o anulado.",
       "sugerencia": "Ofrecer el reintento salvo en el 410: onRetry indefinido solo si vista.error es ApiError con status 410; ajustar el comentario."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/seguimiento/enlaces.ts",
       "linea": 136,
-      "detalle": "Si la etapa guardada o una de la historia ya no está en el pack, etiqueta() devuelve el id interno y sale así en la vista pública. Las pantallas del nicho usan «Sin dato» en ese caso (lib/etapas.ts:17).",
+      "detalle": "Sigue abierto en la vuelta 3: si la etapa guardada o una de la historia ya no está en el pack, etiqueta() devuelve el id interno y sale así en la vista pública. Las pantallas del nicho usan «Sin dato» en ese caso (lib/etapas.ts:17).",
       "sugerencia": "En la vista pública, omitir de etapas las entradas sin definición en el pack y devolver etapa null si la actual no existe."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/test/integracion-acceso-venta.test.ts",
       "linea": 579,
-      "detalle": "La vuelta 2 (commit test f7ecfc9) suma la ruta a tres listas fijas de rutas públicas (también integracion-cobro.test.ts:648 e integracion-cuentas.test.ts:510), patrón que RO-99 (docs/brain/reglas/tests.md) pide evitar y que ya existía. Los tres archivos no están en 01-spec.md §4 (sí en 01-spec-RF-69.md:188-190, por el bloque 3). No es del constructor.",
+      "detalle": "La vuelta 2 (commit test f7ecfc9) suma la ruta a tres listas fijas de rutas públicas (también integracion-cobro.test.ts:648 e integracion-cuentas.test.ts:510), patrón que RO-99 (docs/brain/reglas/tests.md) pide evitar y que ya existía. Los tres archivos no están en 01-spec.md §4 (sí en 01-spec-RF-69.md, por el bloque 3). No es del constructor y la vuelta 3 no tocó tests.",
       "sugerencia": "Director: dejar la fila de CE1 en la spec del bloque 5. En INT-1, evaluar que las tres pruebas deriven la lista de una sola constante compartida."
     }
   ]
