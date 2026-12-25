@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenCheck, FileStack, FolderTree, Home, Inbox, ListChecks, Plus, Settings, ShieldCheck } from "lucide-react";
+import { BookOpenCheck, ChartColumn, FileStack, FolderTree, Home, Inbox, ListChecks, Plus, Settings, ShieldCheck } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -27,6 +27,8 @@ export const WORK_LINKS = [
   // #66 RF-69: correos de visto bueno que llegaron y no se asociaron solos a una operación
   { href: "/operaciones/por-asociar", label: "Por asociar", icon: Inbox },
   { href: "/carpeta", label: "Mi carpeta", icon: FolderTree },
+  // #66 RF-74: la vista mensual, para cualquier rol
+  { href: "/reportes", label: "Reportes", icon: ChartColumn },
 ];
 export const STUDIO_LINKS = [
   { href: "/mantenedores", label: "Mantenedores", icon: BookOpenCheck },

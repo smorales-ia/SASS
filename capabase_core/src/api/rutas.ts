@@ -114,6 +114,9 @@ export const RUTAS: Ruta[] = [
   emp("PUT", "catalogs/:catalogo/:id"),
   emp("DELETE", "catalogs/:catalogo/:id"),
   emp("GET", "jobs"),
+  // reportes (#66 RF-74): la lista filtrada en Excel (editor o admin) y la vista mensual (todo rol); sin `reports`, 404
+  emp("GET", "jobs/export"),
+  emp("GET", "reports/monthly"),
   emp("POST", "jobs"),
   emp("GET", "jobs/:id"),
   emp("PATCH", "jobs/:id"),

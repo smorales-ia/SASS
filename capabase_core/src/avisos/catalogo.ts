@@ -39,7 +39,7 @@ const entrada = (evento: EventoAviso, reglas: Pick<EntradaCatalogo, "destinatari
  * Los 17 eventos, en el orden de la tabla de RF-30, `operador_pago_sin_plan` (#63, respuesta RF-18 · P1),
  * `operador_pago_devuelto` (#63, respuesta RF-23 · P1), los tres del segundo factor (#64, RF-51): solo a la persona,
  * por correo y sin poder apagarlos, `operador_respaldo_atrasado` (#64, RF-49 · P3): a los operadores, solo correo, y
- * `vencimiento_proximo` (#66, RF-72)
+ * `vencimiento_proximo` (#66, RF-72) y `resumen_mensual` (#66, RF-74)
  */
 export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   bienvenida: entrada("bienvenida", { destinatarios: "usuario", canales: APP_Y_CORREO, apagable: true }),
@@ -68,4 +68,6 @@ export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   operador_respaldo_atrasado: entrada("operador_respaldo_atrasado", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
   // #66 RF-72: al responsable del trabajo (`datos.uid`), por la app y por correo; no es de seguridad ni de cobro (RF-27)
   vencimiento_proximo: entrada("vencimiento_proximo", { destinatarios: "usuario", canales: APP_Y_CORREO, apagable: true }),
+  // #66 RF-74 (respuesta RF-74 · P3): a los admins, solo por correo, activo por omisión y cada admin lo puede apagar
+  resumen_mensual: entrada("resumen_mensual", { destinatarios: "admins", canales: SOLO_CORREO, apagable: true }),
 };

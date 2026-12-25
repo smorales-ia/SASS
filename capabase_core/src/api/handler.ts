@@ -6,8 +6,9 @@
  *   import { handlers } from "@/lib/capabase";
  *   export const { GET, POST, PATCH, PUT, DELETE } = handlers;
  */
-import type { Capabase } from "../engine/capabase";
+import type { Capabase, FiltrosLista } from "../engine/capabase";
 import type { OutputFormat, Role, Session } from "../types";
+import { XLSX_MIME } from "../reportes/exportar";
 import { HttpError, textoTope } from "../util/misc";
 import { avisarError } from "../util/errores";
 import { FILE_SECURITY_HEADERS, detectFileType, isInlineMime } from "../util/file-type";
@@ -217,6 +218,26 @@ async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
   } catch {
     return {} as T;
   }
+}
+
+/**
+ * Los filtros de la lista de trabajos en la URL, los mismos en `GET jobs` y `GET jobs/export` (#66 RF-74). RF-62:
+ * `sel.<catálogo>=<itemId>` filtra por el ítem elegido de cada mantenedor y `archived=1`, solo lo archivado; #66 RF-67:
+ * `stage=a,b` filtra por etapa
+ */
+function filtrosDeLista(q: URLSearchParams): FiltrosLista {
+  const selections: Record<string, string> = {};
+  for (const [k, v] of q) if (k.startsWith("sel.") && k.length > 4 && v) selections[k.slice(4)] = v;
+  return {
+    search: q.get("q") ?? undefined,
+    status: q.get("status") ?? undefined,
+    templateId: q.get("template") ?? undefined,
+    from: q.get("from") ?? undefined,
+    to: q.get("to") ?? undefined,
+    selections,
+    archived: q.get("archived") === "1" || q.get("archived") === "true",
+    stage: q.get("stage") ?? undefined,
+  };
 }
 
 function contentDisposition(fileName: string, inline: boolean) {
@@ -550,8 +571,15 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     },
     "GET audit": async ({ url, s }) => {
       const q = url.searchParams;
-      return json(await app.audit(s, { from: q.get("from") ?? undefined, to: q.get("to") ?? undefined, limit: Number(q.get("limit") ?? 100), page: Number(q.get("page") ?? 1) }));
+      // #66 RF-75: `q` busca en la persona, la acción, el detalle y el nombre del trabajo
+      return json(await app.audit(s, { from: q.get("from") ?? undefined, to: q.get("to") ?? undefined, q: q.get("q") ?? undefined, limit: Number(q.get("limit") ?? 100), page: Number(q.get("page") ?? 1) }));
     },
+    // #66 RF-74: la lista filtrada en Excel (editor o admin, también con la cuenta suspendida) y la vista mensual (todo rol)
+    "GET jobs/export": async ({ url, s }) => {
+      const ex = await app.exportJobs(s, filtrosDeLista(url.searchParams));
+      return conArchivo(new Uint8Array(ex.data), { mime: XLSX_MIME, fileName: ex.fileName, inline: false }, { "Cache-Control": "private, no-store" });
+    },
+    "GET reports/monthly": async ({ url, s }) => json(await app.monthlyReport(s, url.searchParams.get("month") || undefined)),
     "GET settings": ({ s }) => json(s.org),
     "PATCH settings": async ({ req, s }) => json(await app.updateSettings(s, await body(req))),
     "GET templates": async ({ s }) => json(await app.listTemplates(s)),
@@ -594,24 +622,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "DELETE catalogs/:catalogo/:id": async ({ s, p }) => (await app.deleteCatalogItem(s, p.catalogo, p.id), json({ ok: true })),
     "GET jobs": async ({ url, s }) => {
       const q = url.searchParams;
-      // RF-62: `sel.<catálogo>=<itemId>` filtra por el ítem elegido de cada mantenedor; `archived=1`, solo lo archivado
-      const selections: Record<string, string> = {};
-      for (const [k, v] of q) if (k.startsWith("sel.") && k.length > 4 && v) selections[k.slice(4)] = v;
-      return json(
-        await app.listJobs(s, {
-          search: q.get("q") ?? undefined,
-          status: q.get("status") ?? undefined,
-          templateId: q.get("template") ?? undefined,
-          from: q.get("from") ?? undefined,
-          to: q.get("to") ?? undefined,
-          selections,
-          archived: q.get("archived") === "1" || q.get("archived") === "true",
-          // #66 RF-67: `stage=a,b` filtra por etapa
-          stage: q.get("stage") ?? undefined,
-          page: Number(q.get("page") ?? 1),
-          pageSize: Number(q.get("pageSize") ?? 20),
-        }),
-      );
+      return json(await app.listJobs(s, { ...filtrosDeLista(q), page: Number(q.get("page") ?? 1), pageSize: Number(q.get("pageSize") ?? 20) }));
     },
     "POST jobs": async ({ req, s }) => json(await app.createJob(s, await body(req)), 201),
     "GET jobs/:id": async ({ s, p }) => json(await app.getJob(s, p.id)),
@@ -637,12 +648,19 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (!files.length) throw new HttpError(400, "No llegó ningún archivo");
       return json(await app.addFiles(s, p.id, files));
     },
-    "GET jobs/:id/files/:archivo/text": async ({ s, p }) => json(await app.fileText(s, p.id, p.archivo)),
+    // #66 RF-75: servir un insumo o una salida deja su línea de acceso (visto en línea, como texto o en bloques; descargado
+    // como adjunto), después de encontrarlo: lo que no existe o es ajeno responde 404 sin registro
+    "GET jobs/:id/files/:archivo/text": async ({ s, p }) => {
+      const r = await app.fileText(s, p.id, p.archivo);
+      await app.registrarAcceso(s, p.id, p.archivo, "visto");
+      return json(r);
+    },
     "GET jobs/:id/files/:archivo": async ({ url, s, p }) => {
       // el tipo se decide al servir con los bytes guardados, nunca con el registrado (vale para lo ya subido, RF-45)
       const { file, data } = await app.fileContent(s, p.id, p.archivo);
       const tipo = detectFileType(file.name, data);
       const inline = tipo.inline && url.searchParams.get("download") !== "1";
+      await app.registrarAcceso(s, p.id, file.id, inline ? "visto" : "descargado", file.name);
       return conArchivo(new Uint8Array(data), { mime: tipo.mime, fileName: file.name, inline }, { "Cache-Control": "private, no-store" });
     },
     "DELETE jobs/:id/files/:archivo": async ({ s, p }) => json(await app.removeFile(s, p.id, p.archivo)),
@@ -692,9 +710,13 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const fmt = (url.searchParams.get("format") ?? "docx") as OutputFormat | "blocks";
       if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");
       const out = await app.renderOutput(s, p.id, p.salida, fmt);
-      if (fmt === "blocks") return json(out.data);
+      if (fmt === "blocks") {
+        await app.registrarAcceso(s, p.id, out.outputId, "visto", out.fileName);
+        return json(out.data);
+      }
       // solo los tipos que RF-45 deja en línea (hoy, el PDF); md, html y docx se descargan
       const inline = isInlineMime(out.mime) && url.searchParams.get("download") !== "1";
+      await app.registrarAcceso(s, p.id, out.outputId, inline ? "visto" : "descargado", out.fileName);
       const payload = typeof out.data === "string" ? out.data : new Uint8Array(out.data as Buffer);
       return conArchivo(payload, { mime: out.mime, fileName: out.fileName, inline }, { "Cache-Control": "private, no-store" });
     },

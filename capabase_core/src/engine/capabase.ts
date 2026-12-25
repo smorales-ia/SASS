@@ -31,6 +31,7 @@ import type {
   Matrix,
   JobStep,
   JobSummary,
+  MonthlyReport,
   NewTrackingLink,
   Org,
   OrgAuditEvent,
@@ -105,8 +106,11 @@ import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/se
 import { limpiar } from "../tareas/limpieza";
 import { carpetaArchivos, carpetaBase, estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
 import { tareaVencimientos } from "../tareas/vencimientos";
+import { tareaResumenMensual } from "../tareas/resumen-mensual";
+import { libroExcel } from "../reportes/exportar";
+import { mesValido, reporteMensual } from "../reportes/mensual";
 import { PLAZOS_NO_VALIDOS, aplicarPlazos, cambiosPlazos, proximosPlazos, vistaPlazos } from "../plazos/plazos";
-import { santiagoDay } from "../util/chile";
+import { santiagoDay, santiagoMonth } from "../util/chile";
 import type { ReportarError } from "../util/errores";
 import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { detectFileType } from "../util/file-type";
@@ -121,6 +125,17 @@ import { buildIntakeProposal } from "../ingreso/propuesta";
 import { CorreoEntrada } from "../entrada/correo-entrada";
 import { ACCION_ENLACE_ANULADO, ACCION_ENLACE_CREADO, EnlacesSeguimiento, enlaceSeguimientoVencido, vistaSeguimiento } from "../seguimiento/enlaces";
 import { REPLY_KINDS, prepareReply, replyAuditDetail, replyFact, replyMessage } from "./respuesta";
+import {
+  ACCION_DOCUMENTO_DESCARGADO,
+  ACCION_DOCUMENTO_VISTO,
+  COLECCIONES_DE_TRABAJO,
+  VENTANA_VISTA_MS,
+  anonimizarTrabajo,
+  copiasRegistradas,
+  insumosSinCopiaRegistrada,
+  modoRetencionValido,
+  plazoRetencionValido,
+} from "./retencion";
 import { enlaceApp } from "../plataforma/acciones";
 
 export interface CapabaseConfig {
@@ -150,6 +165,18 @@ export interface CobroMotor {
   proveedorPara(plan: Plan): ProveedorCobro;
   /** Devuelve cuántos eventos eran nuevos */
   aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number>;
+}
+
+/** Filtros de `GET jobs` (RF-62, #66 RF-67) y de `GET jobs/export` (#66 RF-74) */
+export interface FiltrosLista {
+  search?: string;
+  status?: string;
+  templateId?: string;
+  from?: string;
+  to?: string;
+  selections?: Record<string, string>;
+  archived?: boolean;
+  stage?: string;
 }
 
 const DEFAULT_SETTINGS: OrgSettings = {
@@ -193,6 +220,7 @@ const SETTING_LABELS: Record<string, string> = {
   defaultLevel: "nivel por defecto",
   notifyByEmail: "avisos por correo",
   retentionDays: "días de retención",
+  retentionMode: "al vencer la retención",
   inactividadMinutos: "cierre por inactividad",
   exigirSegundoFactor: "segundo factor obligatorio",
   diasAvisoVencimiento: "días de aviso de vencimientos",
@@ -351,6 +379,8 @@ export class Capabase {
         respaldo: (ahora) => tareaRespaldo({ store: this.store, storage: this.storage, avisos: this.avisos }, ahora),
         // el aviso de cada fecha con vencimiento a su responsable (#66 RF-72); sin `pack.plazos` no hace nada
         vencimientos: (ahora) => tareaVencimientos({ store: this.store, avisos: this.avisos, plazos: this.pack.plazos }, ahora),
+        // el día 1, el resumen del mes anterior a los admins (#66 RF-74); sin `pack.reports` no hace nada
+        resumen_mensual: (ahora) => tareaResumenMensual({ store: this.store, avisos: this.avisos, reports: this.pack.reports, unidad: unidadCupo(this.pack) }, ahora),
       },
       reportarError: cfg.reportarError,
     });
@@ -382,10 +412,14 @@ export class Capabase {
     return this.store.paraEmpresa(orgId).collection<OrgAuditEvent>("org_audit");
   }
 
-  /** Registra un evento en la bitácora de la organización. Nunca recibe contraseñas ni tokens. */
-  private async logOrg(orgId: string, by: string, action: string, detail?: string) {
+  /**
+   * Registra un evento en la bitácora de la organización. Nunca recibe contraseñas ni tokens. `doc`: el trabajo y el
+   * documento de una línea de acceso (#66 RF-75)
+   */
+  private async logOrg(orgId: string, by: string, action: string, detail?: string, doc?: { jobId: string; docId: string }) {
     const ev: OrgAuditEvent = { id: newId("aud_"), orgId, at: nowIso(), by, action };
     if (detail) ev.detail = detail.slice(0, 500);
+    if (doc) Object.assign(ev, { jobId: doc.jobId, docId: doc.docId });
     await this.orgAudit(orgId).insert(ev);
   }
 
@@ -576,7 +610,9 @@ export class Capabase {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if (!google && (input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
-    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
+    // el plazo de retención de una empresa nueva es el del pack (#66 RF-75); las existentes conservan el suyo
+    const retentionDays = plazoRetencionValido(this.pack.defaultRetentionDays) ? this.pack.defaultRetentionDays : DEFAULT_SETTINGS.retentionDays;
+    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS, retentionDays }, createdAt: nowIso() };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
     const user: User = {
@@ -961,6 +997,11 @@ export class Capabase {
     }
     // RF-51: la exigencia del segundo factor es un sí o un no
     if (patch && Object.prototype.hasOwnProperty.call(patch, "exigirSegundoFactor")) patch.exigirSegundoFactor = patch.exigirSegundoFactor === true;
+    // #66 RF-75: el plazo es un entero de 0 (indefinida) a 3650 días y el modo, borrar o anonimizar; otro valor no cambia nada
+    const tiene = (k: string) => !!patch && Object.prototype.hasOwnProperty.call(patch, k);
+    if ((tiene("retentionDays") && !plazoRetencionValido(patch.retentionDays)) || (tiene("retentionMode") && !modoRetencionValido(patch.retentionMode))) {
+      throw new HttpError(400, "Retención no válida");
+    }
     // #66 RF-72: de 1 a 4 días distintos entre 1 y 90, guardados de mayor a menor; otro valor no cambia nada
     if (patch && Object.prototype.hasOwnProperty.call(patch, "diasAvisoVencimiento")) {
       const dias = normalizarDiasAviso(patch.diasAvisoVencimiento);
@@ -1144,10 +1185,15 @@ export class Capabase {
    * los títulos de los mantenedores elegidos y los campos de `pack.searchFields`, sin distinguir mayúsculas, tildes,
    * puntos, guiones ni espacios
    */
-  async listJobs(
-    s: Session,
-    q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; selections?: Record<string, string>; archived?: boolean; stage?: string; page?: number; pageSize?: number } = {},
-  ) {
+  async listJobs(s: Session, q: FiltrosLista & { page?: number; pageSize?: number } = {}) {
+    const { list, titles } = await this.filteredJobs(s, q);
+    const pageSize = Math.min(100, Math.max(1, q.pageSize ?? 20));
+    const page = Math.max(1, q.page ?? 1);
+    return { items: list.slice((page - 1) * pageSize, page * pageSize).map((j) => this.summary(j, titles.get(j.id) ?? {})), total: list.length, page, pageSize };
+  }
+
+  /** Los trabajos de la empresa que pasan los filtros de `GET jobs`, en su orden, con los títulos de sus mantenedores */
+  private async filteredJobs(s: Session, q: FiltrosLista): Promise<{ list: Job[]; titles: Map<string, Record<string, string>> }> {
     const search = q.search ? searchKey(q.search) : "";
     const statuses = q.status ? q.status.split(",") : null;
     // #66 RF-67: `stage=a,b` filtra por la etapa guardada o la calculada
@@ -1175,9 +1221,57 @@ export class Capabase {
       return true;
     });
     list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const pageSize = Math.min(100, Math.max(1, q.pageSize ?? 20));
-    const page = Math.max(1, q.page ?? 1);
-    return { items: list.slice((page - 1) * pageSize, page * pageSize).map((j) => this.summary(j, titles.get(j.id) ?? {})), total: list.length, page, pageSize };
+    return { list, titles };
+  }
+
+  /** Los reportes del pack (#66 RF-74); sin ellos sus rutas no existen */
+  private reportes(): NonNullable<Pack["reports"]> {
+    if (!this.pack.reports) throw new HttpError(404, "Ruta no encontrada");
+    return this.pack.reports;
+  }
+
+  /**
+   * `GET jobs/export` (#66 RF-74): rol editor antes de leer (RO-118; el lector y la sesión de soporte, 403), también con la
+   * cuenta suspendida. Lo filtrado como en `GET jobs`, sin paginar y en el mismo orden: las columnas del pack, «Etapa»,
+   * «Creada» y una por etapa del pack con el día en que el trabajo entró por primera vez a ella (días de Santiago). Cada
+   * exportación deja una línea «lista exportada» en la bitácora de la empresa
+   */
+  async exportJobs(s: Session, q: FiltrosLista = {}): Promise<{ data: Buffer; fileName: string }> {
+    const reports = this.reportes();
+    this.requireRole(s, "editor");
+    const { list, titles } = await this.filteredJobs(s, q);
+    const stages = this.pack.stages ?? [];
+    const dia = (at: string | undefined) => (at ? (santiagoDay(at) ?? "") : "");
+    const encabezados = [...reports.columns.map((c) => c.header), "Etapa", "Creada", ...stages.map((st) => st.label)];
+    const filas = list.map((j) => {
+      const resumen = this.summary(j, titles.get(j.id) ?? {});
+      const etapa = stages.find((st) => st.id === resumen.stage)?.label ?? "";
+      const entradas = stages.map((st) => dia((j.stageHistory ?? []).find((h) => h.stage === st.id)?.at));
+      return [...reports.columns.map((c) => String(c.value(resumen) ?? "")), etapa, dia(j.createdAt), ...entradas];
+    });
+    const plural = this.pack.branding.jobNoun?.plural?.trim() || "trabajos";
+    const data = await libroExcel(plural.charAt(0).toUpperCase() + plural.slice(1), encabezados, filas);
+    await this.logOrg(s.org.id, s.user.email, "lista exportada", filas.length === 1 ? "1 fila" : `${filas.length} filas`);
+    return { data, fileName: `${safeFileName(plural.toLowerCase())}-${santiagoDay(new Date())}.xlsx` };
+  }
+
+  /**
+   * `GET reports/monthly` (#66 RF-74): todo rol, también la sesión de soporte. Sin `month`, el mes actual de Santiago; un
+   * mes que no es «AAAA-MM», 400 «Mes no válido»
+   */
+  async monthlyReport(s: Session, month?: string): Promise<MonthlyReport> {
+    const reports = this.reportes();
+    const mes = month ?? santiagoMonth(new Date()) ?? "";
+    if (!mesValido(mes)) throw new HttpError(400, "Mes no válido");
+    const items = new Map((await this.catalogItems(s.org.id).find()).map((i) => [i.id, i]));
+    return reporteMensual({
+      jobs: await this.jobs(s.org.id).find(),
+      month: mes,
+      stages: this.pack.stages ?? [],
+      fields: this.pack.fields,
+      grupoDe: (j) => this.selectionTitles(j, items)[reports.groupBy] ?? null,
+      ahora: new Date(),
+    });
   }
 
   async stats(s: Session): Promise<Stats> {
@@ -1531,12 +1625,65 @@ export class Capabase {
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
-    await this.storage.remove(this.jobDir(j));
     // una operación ya procesada sigue contando en el cupo de su mes (RF-56): la marca va antes de borrar el registro
     await marcarSiProcesada(this.store, j);
+    // sus archivos, lo que la app dejó en la carpeta, sus correos, sus enlaces de seguimiento y sus accesos (#66 RF-75)
+    await this.limpiarTrabajo(j);
     await this.jobs(j.orgId).remove(j.id);
-    // sus enlaces de seguimiento (#66 RF-73): sin el trabajo ya respondían 410; aquí dejan de existir
-    await this.enlacesSeguimiento.borrarDeTrabajo(j.orgId, j.id);
+  }
+
+  /**
+   * Limpieza común de un trabajo para la baja, la purga y la anonimización (#66 RF-75): borra lo que la app escribió en la
+   * carpeta de entrega (las salidas entregadas y las copias de los insumos con `folderCopy`; de lo subido antes, solo un
+   * archivo de la carpeta actual con el mismo nombre y los mismos bytes), cada carpeta que quede vacía, la carpeta interna
+   * del trabajo, sus registros de `COLECCIONES_DE_TRABAJO` con sus archivos y sus líneas de acceso en la bitácora. No toca
+   * el registro del trabajo: eso lo decide quien llama
+   */
+  private async limpiarTrabajo(j: Job): Promise<void> {
+    const root = this.orgFolderRoot(j.orgId);
+    const borrados: string[] = [];
+    for (const rel of copiasRegistradas(j)) {
+      const ruta = joinRel(root, rel);
+      if (!(await this.storage.exists(ruta))) continue;
+      await this.storage.remove(ruta);
+      borrados.push(ruta);
+    }
+    const antiguos = insumosSinCopiaRegistrada(j);
+    const folder = antiguos.length ? await this.deliveryFolder(j).catch(() => null) : null;
+    for (const f of folder ? antiguos : []) {
+      const ruta = joinRel(folder!, f.name);
+      if (borrados.includes(ruta) || !(await this.storage.exists(ruta))) continue;
+      const copia = await this.storage.get(ruta).catch(() => null);
+      const original = await this.storage.get(f.path).catch(() => null);
+      if (!copia || !original || !copia.equals(original)) continue;
+      await this.storage.remove(ruta);
+      borrados.push(ruta);
+    }
+    await this.storage.remove(this.jobDir(j)).catch(() => undefined);
+    await this.borrarCarpetasVacias(root, borrados);
+    for (const { coleccion, rutas } of COLECCIONES_DE_TRABAJO) {
+      const col = this.store.paraEmpresa(j.orgId).collection<RegistroDeTrabajo>(coleccion);
+      for (const r of await col.find({ jobId: j.id })) {
+        for (const campo of rutas) {
+          const ruta = r[campo];
+          if (typeof ruta === "string" && ruta) await this.storage.remove(ruta).catch(() => undefined);
+        }
+        await col.remove(r.id);
+      }
+    }
+    for (const e of await this.orgAudit(j.orgId).find({ jobId: j.id })) await this.orgAudit(j.orgId).remove(e.id);
+  }
+
+  /** Borra, de abajo hacia arriba, cada carpeta de esos archivos que quedó vacía, sin llegar a la raíz de la carpeta */
+  private async borrarCarpetasVacias(root: string, archivos: string[]): Promise<void> {
+    const carpetas = [...new Set(archivos.map((a) => a.slice(0, a.lastIndexOf("/"))))].sort((a, b) => b.length - a.length);
+    for (let dir of carpetas) {
+      while (dir.startsWith(`${root}/`)) {
+        if ((await this.storage.list(dir)).length) break;
+        await this.storage.remove(dir);
+        dir = dir.slice(0, dir.lastIndexOf("/"));
+      }
+    }
   }
 
   private jobDir(j: Pick<Job, "orgId" | "id">) {
@@ -1620,8 +1767,16 @@ export class Capabase {
       const fileId = newId("fil_");
       const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(rel, f.data);
-      if (folder) await this.freeFileName(folder, name).then((free) => this.storage.put(joinRel(folder, free), f.data)).catch(() => undefined);
-      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
+      // la copia de la carpeta de entrega queda registrada: la baja y la retención la borran (#66 RF-75)
+      const copia = folder
+        ? await this.freeFileName(folder, name)
+            .then(async (free) => {
+              await this.storage.put(joinRel(folder, free), f.data);
+              return joinRel(folder, free).slice(this.orgFolderRoot(j.orgId).length + 1);
+            })
+            .catch(() => undefined)
+        : undefined;
+      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso(), ...(copia ? { folderCopy: copia } : {}) });
     }
     return { added, rejected };
   }
@@ -1687,6 +1842,24 @@ export class Capabase {
     const f = j.files.find((x) => x.id === fileId);
     if (!f) throw new HttpError(404, "El archivo no existe");
     return { file: f, data: await this.storage.get(f.path) };
+  }
+
+  /**
+   * Línea de acceso a un documento servido (#66 RF-75): «documento visto» (en línea, como texto o en bloques) o «documento
+   * descargado» (como adjunto) en la bitácora de la empresa, con el trabajo y el documento, sin tocar el registro del
+   * trabajo (no cambia su `updatedAt`). Una vista no deja línea si la misma persona vio el mismo documento de ese trabajo
+   * hace menos de 10 minutos; las descargas siempre la dejan. Sin `detail`, el nombre del insumo. La llama la ruta
+   * después de haber encontrado el documento: lo que no existe o es ajeno ya respondió 404
+   */
+  async registrarAcceso(s: Session, jobId: string, docId: string, tipo: "visto" | "descargado", detail?: string): Promise<void> {
+    const nombre = detail ?? (await this.getJob(s, jobId)).files.find((f) => f.id === docId)?.name;
+    const by = s.user.email;
+    if (tipo === "visto") {
+      const desde = new Date(Date.now() - VENTANA_VISTA_MS).toISOString();
+      const reciente = await this.orgAudit(s.org.id).findOne({ jobId, docId }, (e) => e.by === by && e.action === ACCION_DOCUMENTO_VISTO && e.at > desde);
+      if (reciente) return;
+    }
+    await this.logOrg(s.org.id, by, tipo === "visto" ? ACCION_DOCUMENTO_VISTO : ACCION_DOCUMENTO_DESCARGADO, nombre, { jobId, docId });
   }
 
   async fileText(s: Session, id: string, fileId: string): Promise<{ text: string; status: StoredFile["readStatus"] }> {
@@ -2542,20 +2715,21 @@ export class Capabase {
     return out.format === "docx" ? docxToBlocks(buf) : (JSON.parse(buf.toString("utf8")) as DocBlock[]);
   }
 
-  async renderOutput(s: Session, id: string, outputId: string, format: OutputFormat | "blocks"): Promise<{ data: Buffer | string | DocBlock[]; mime: string; fileName: string }> {
+  /** `outputId` de la respuesta: el id real de la salida servida (también con `latest`), para su línea de acceso (#66 RF-75) */
+  async renderOutput(s: Session, id: string, outputId: string, format: OutputFormat | "blocks"): Promise<{ data: Buffer | string | DocBlock[]; mime: string; fileName: string; outputId: string }> {
     const j = await this.getJob(s, id);
     const out = outputId === "latest" ? j.outputs.filter((o) => o.templateId === j.templateId).at(-1) : j.outputs.find((o) => o.id === outputId);
     if (!out) throw new HttpError(404, "El documento generado no existe");
     const serif = out.mode === "fixed";
     if (format === "docx") {
       const data = out.format === "docx" ? await this.storage.get(out.path) : await blocksToDocx(await this.outputBlocks(j, out), { title: out.name, serif });
-      return { data, mime: mimeFromName("x.docx"), fileName: `${out.name}.docx` };
+      return { data, mime: mimeFromName("x.docx"), fileName: `${out.name}.docx`, outputId: out.id };
     }
     const blocks = await this.outputBlocks(j, out);
-    if (format === "blocks") return { data: blocks, mime: "application/json", fileName: `${out.name}.json` };
-    if (format === "pdf") return { data: await blocksToPdf(blocks, { title: out.name, serif }), mime: "application/pdf", fileName: `${out.name}.pdf` };
-    if (format === "md") return { data: blocksToMarkdown(blocks), mime: "text/markdown; charset=utf-8", fileName: `${out.name}.md` };
-    return { data: blocksToHtml(blocks), mime: "text/html; charset=utf-8", fileName: `${out.name}.html` };
+    if (format === "blocks") return { data: blocks, mime: "application/json", fileName: `${out.name}.json`, outputId: out.id };
+    if (format === "pdf") return { data: await blocksToPdf(blocks, { title: out.name, serif }), mime: "application/pdf", fileName: `${out.name}.pdf`, outputId: out.id };
+    if (format === "md") return { data: blocksToMarkdown(blocks), mime: "text/markdown; charset=utf-8", fileName: `${out.name}.md`, outputId: out.id };
+    return { data: blocksToHtml(blocks), mime: "text/html; charset=utf-8", fileName: `${out.name}.html`, outputId: out.id };
   }
 
   async feedback(s: Session, id: string, rating: "up" | "down", comment?: string) {
@@ -2809,15 +2983,24 @@ export class Capabase {
       if (q.to && (q.to.length === 10 ? at.slice(0, 10) > q.to : at > q.to)) return false;
       return true;
     };
+    // #66 RF-75: el texto busca, sin distinguir mayúsculas, en la persona, la acción, el detalle y el nombre del trabajo
+    const texto = (q.q ?? "").trim().toLowerCase();
+    const calza = (e: AuditEntry) => !texto || [e.by, e.action, e.detail ?? "", e.jobName ?? ""].some((v) => v.toLowerCase().includes(texto));
+    const jobs = await this.jobs(s.org.id).find();
+    const nombres = new Map(jobs.map((j) => [j.id, j.name]));
     const all: AuditEntry[] = [];
     for (const e of await this.orgAudit(s.org.id).find()) {
       if (!inRange(e.at)) continue;
-      all.push({ at: e.at, by: e.by, action: e.action, ...(e.detail ? { detail: e.detail } : {}), source: "organizacion" });
+      // una línea de acceso (#66 RF-75) sale con su trabajo y el nombre actual de este
+      const deTrabajo = e.jobId ? { jobId: e.jobId, ...(nombres.has(e.jobId) ? { jobName: nombres.get(e.jobId) } : {}) } : {};
+      const entrada: AuditEntry = { at: e.at, by: e.by, action: e.action, ...(e.detail ? { detail: e.detail } : {}), source: "organizacion", ...deTrabajo };
+      if (calza(entrada)) all.push(entrada);
     }
-    for (const j of await this.jobs(s.org.id).find()) {
+    for (const j of jobs) {
       for (const e of j.audit) {
         if (!inRange(e.at)) continue;
-        all.push({ ...e, source: "trabajo", jobId: j.id, jobName: j.name });
+        const entrada: AuditEntry = { ...e, source: "trabajo", jobId: j.id, jobName: j.name };
+        if (calza(entrada)) all.push(entrada);
       }
     }
     // Orden estable: ante el mismo instante, primero el que se registró después
@@ -2918,15 +3101,31 @@ export class Capabase {
       for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit)) await this.orgAudit(o.id).remove(e.id);
       if (!o.settings.retentionDays) continue;
       const limit = new Date(Date.now() - o.settings.retentionDays * 86_400_000).toISOString();
+      // #66 RF-75: con «anonimizar» lo vencido se reduce a fechas, mantenedores conservados y etapas (lo ya anonimizado se
+      // salta); con «borrar» (o sin la clave) se borra, también lo anonimizado. Las dos usan la limpieza de la baja
+      const anonimizar = o.settings.retentionMode === "anonimizar";
       for (const j of await this.jobs(o.id).find((x) => x.updatedAt < limit && x.status !== "extrayendo" && x.status !== "generando")) {
-        await this.storage.remove(this.jobDir(j)).catch(() => undefined);
-        await this.jobs(o.id).remove(j.id);
+        if (anonimizar && j.anonymizedAt) continue;
+        try {
+          await this.limpiarTrabajo(j);
+          if (anonimizar) await this.jobs(o.id).update(j.id, () => anonimizarTrabajo(j, this.conservadosAlAnonimizar(), nowIso()));
+          else await this.jobs(o.id).remove(j.id);
+        } catch (e) {
+          console.error(`[capabase] purga: el trabajo ${j.id} no se pudo ${anonimizar ? "anonimizar" : "borrar"}: ${e instanceof Error ? e.message : e}`);
+        }
       }
     }
+  }
+
+  /** Los mantenedores que la anonimización conserva (`pack.anonymizeKeeps`), con el campo de su título (#66 RF-75) */
+  private conservadosAlAnonimizar(): Array<{ id: string; titleField: string }> {
+    return (this.pack.anonymizeKeeps ?? []).map((id) => ({ id, titleField: this.pack.catalogs?.find((c) => c.id === id)?.titleField ?? "nombre" }));
   }
 }
 
 type JobRef = Pick<Job, "id" | "orgId">;
+/** Un registro de una colección de `COLECCIONES_DE_TRABAJO` (#66 RF-75) */
+type RegistroDeTrabajo = { id: string; jobId?: string } & Record<string, unknown>;
 class CancelError extends Error {}
 
 /** `{ stage }` de un resumen (#66 RF-67): la guardada o la calculada; vacío sin etapas en el pack */

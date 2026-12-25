@@ -546,7 +546,41 @@ export interface Pack {
    * Sin este campo no hay plazos ni avisos de vencimiento
    */
   plazos?: PackPlazos;
+  /**
+   * Reportes (#66 RF-74): la exportación a Excel de la lista (`columns`, en orden), el mantenedor por el que agrupa la vista
+   * mensual (`groupBy`) y la ruta de esa vista en la app (`path`, la del enlace del resumen del día 1). Sin este campo,
+   * `GET jobs/export` y `GET reports/monthly` responden 404 y la tarea `resumen_mensual` no avisa. No sale en `PackInfo`
+   */
+  reports?: { groupBy: string; path: string; columns: ReportColumn[] };
+  /** Plazo de retención, en días, de una empresa nueva (#66 RF-75); sin el campo, 90. Las empresas existentes conservan el suyo */
+  defaultRetentionDays?: number;
+  /** Mantenedores (ids) que la anonimización conserva con su título (#66 RF-75); sin el campo, ninguno */
+  anonymizeKeeps?: string[];
 }
+
+/** Una columna del Excel de la lista (#66 RF-74): su encabezado y su valor, calculado sobre el resumen de cada trabajo */
+export interface ReportColumn {
+  header: string;
+  value: (j: JobSummary) => string;
+}
+
+/**
+ * Vista mensual (#66 RF-74, `GET reports/monthly`): los trabajos creados en ese mes de America/Santiago, archivados
+ * incluidos. `byGroup`: por ítem del mantenedor `reports.groupBy` (su título; `null` sin ítem), de mayor a menor total,
+ * luego por nombre y el `null` al final, con el conteo de cada etapa del pack (también en 0). `stageTimes`: en el orden de
+ * `pack.stages`, el promedio en días (un decimal) entre los trabajos que estuvieron en la etapa; `null` si ninguno.
+ * `corrections`: campos con al menos un trabajo en que una persona cambió un valor que ya había, de más a menos trabajos
+ */
+export interface MonthlyReport {
+  month: string;
+  total: number;
+  byGroup: { group: string | null; total: number; counts: Record<string, number> }[];
+  stageTimes: { stage: string; averageDays: number | null; jobs: number }[];
+  corrections: { field: string; label: string; jobs: number }[];
+}
+
+/** Qué pasa con un trabajo al vencer la retención (#66 RF-75): sin la clave guardada, `borrar` */
+export type RetentionMode = "borrar" | "anonimizar";
 
 /** Un tipo de fecha con vencimiento que declara el pack (#66 RF-72); el núcleo solo conoce su id y su nombre */
 export interface PlazoTipo {
@@ -740,6 +774,11 @@ export interface StoredFile {
   identityConfirmed?: { reason: string; by: string; at: string };
   /** Archivo del cierre (#66 RF-71): la lectura del documento principal lo ignora */
   closing?: boolean;
+  /**
+   * Ruta de la copia que la app dejó en la carpeta de entrega al subirlo (#66 RF-75), relativa a la raíz de la carpeta
+   * como `GeneratedOutput.deliveredTo`; la baja y la retención la borran. Sin el campo, no se copió o se subió antes
+   */
+  folderCopy?: string;
 }
 
 export interface GeneratedOutput {
@@ -809,6 +848,13 @@ export interface AuditEvent {
 export interface OrgAuditEvent extends AuditEvent {
   id: string;
   orgId: string;
+  /**
+   * Trabajo de una línea de acceso a un documento (#66 RF-75: «documento visto» o «documento descargado»); la línea vive y
+   * muere con el trabajo
+   */
+  jobId?: string;
+  /** Id del insumo o de la salida de una línea de acceso (#66 RF-75) */
+  docId?: string;
 }
 
 /** Entrada de la bitácora unificada: eventos de la organización y de sus trabajos */
@@ -827,6 +873,8 @@ export interface AuditQuery {
   limit?: number;
   /** Página, desde 1 */
   page?: number;
+  /** Texto (#66 RF-75), sin distinguir mayúsculas, sobre la persona, la acción, el detalle y el nombre del trabajo */
+  q?: string;
 }
 
 export interface AuditPage {
@@ -888,6 +936,8 @@ export interface Job {
   closing?: JobClosing;
   /** Fechas con vencimiento (#66 RF-72), solo con un pack con `plazos`; las escribe una persona (`PUT jobs/:id/plazos`) */
   plazos?: PlazoOperacion[];
+  /** Anonimizado por la retención (#66 RF-75): solo conserva fechas, los mantenedores de `pack.anonymizeKeeps` y sus etapas */
+  anonymizedAt?: string;
 }
 
 /** Versión liviana para listados */
@@ -943,8 +993,10 @@ export interface OrgSettings {
   defaultFormat: OutputFormat;
   defaultLevel: ProcessingLevel;
   notifyByEmail: boolean;
-  /** Días de retención de documentos; 0 = indefinido */
+  /** Días de retención de documentos, contados desde la última modificación de cada trabajo; 0 = indefinido */
   retentionDays: number;
+  /** Qué pasa al vencer la retención (#66 RF-75); sin la clave, `borrar`. Solo un admin */
+  retentionMode?: RetentionMode;
   /**
    * Minutos sin uso que cierran una sesión de usuario (RF-52): 30, 60, 480 o 0 (nunca). Una empresa nueva nace con 480;
    * una que no tiene la clave guardada vale 480

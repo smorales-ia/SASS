@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, type JobSummary } from "@capabase/core/client";
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, ClipboardCheck, Eye, FileText, Loader2, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, ClipboardCheck, Eye, FileSpreadsheet, FileText, Loader2, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -32,6 +32,7 @@ import { descripcionBorrarOperacion } from "@/lib/borrar-operacion";
 import { errorMessage, formatDate, formatDateTime } from "@/lib/format";
 import { opcionesEtapa } from "@/lib/etapas";
 import { accionArchivo, consultaOperaciones, filaOperacion, PAGE_SIZE } from "@/lib/lista-operaciones";
+import { consultaExportacion, enCursoExportar, nombreExportacion, textoExportar } from "@/lib/reportes";
 import { primaryAction, STATUS_FILTERS } from "@/lib/status";
 import { useResource } from "@/lib/use-resource";
 
@@ -123,6 +124,29 @@ function Historial() {
     }
   }
 
+  // #66 RF-74: lo filtrado a Excel (editor o admin); en vuelo el botón queda deshabilitado y el error va junto a él
+  const [exportando, setExportando] = useState(false);
+  const [errorExportar, setErrorExportar] = useState<string | null>(null);
+  async function exportar() {
+    setExportando(true);
+    setErrorExportar(null);
+    try {
+      const blob = await api.exportJobs(consultaExportacion({ q: debounced, status, template, mutuaria, proyecto, from, to, page, ver, etapa }));
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = nombreExportacion(new Date());
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErrorExportar(errorMessage(e));
+    } finally {
+      setExportando(false);
+    }
+  }
+
   async function remove(j: JobSummary) {
     try {
       await api.deleteJob(j.id);
@@ -140,11 +164,22 @@ function Historial() {
         description="Encuentra, revisa y administra las operaciones del estudio, de la más reciente a la más antigua."
         actions={
           canEdit ? (
-            <Button asChild variant="brand" className="h-11">
-              <Link href="/operaciones/nueva">
-                <Plus data-icon="inline-start" aria-hidden /> Nueva operación
-              </Link>
-            </Button>
+            <>
+              <Button type="button" variant="outline" className="h-11" disabled={exportando} aria-busy={exportando || undefined} onClick={() => void exportar()}>
+                {exportando ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <FileSpreadsheet data-icon="inline-start" aria-hidden />}
+                {exportando ? enCursoExportar : textoExportar}
+              </Button>
+              <Button asChild variant="brand" className="h-11">
+                <Link href="/operaciones/nueva">
+                  <Plus data-icon="inline-start" aria-hidden /> Nueva operación
+                </Link>
+              </Button>
+              {errorExportar ? (
+                <p role="alert" className="w-full text-sm text-destructive sm:text-right">
+                  {errorExportar}
+                </p>
+              ) : null}
+            </>
           ) : null
         }
       />

@@ -25,7 +25,8 @@ const CUOTA: TextoAviso = {
 
 /**
  * Los 17 eventos de la tabla, en su orden, `operador_pago_sin_plan` y `operador_pago_devuelto` (#63), los tres del
- * segundo factor (#64, RF-51), `operador_respaldo_atrasado` (#64, RF-49) y `vencimiento_proximo` (#66, RF-72)
+ * segundo factor (#64, RF-51), `operador_respaldo_atrasado` (#64, RF-49), `vencimiento_proximo` (#66, RF-72) y
+ * `resumen_mensual` (#66, RF-74)
  */
 export const TEXTOS_AVISOS = {
   bienvenida: {
@@ -122,6 +123,11 @@ export const TEXTOS_AVISOS = {
   vencimiento_proximo: {
     asunto: "Una fecha de vencimiento se acerca",
     cuerpo: "La fecha «{plazo}» de «{trabajo}» vence el {fecha}, en {dias} días. Revisa los próximos vencimientos en {enlace}.",
+  },
+  // #66 RF-74 (respuesta RF-74 · P1): `{periodo}` = el mes en palabras («febrero de 2027»), `{unidad}` como en la cuota
+  resumen_mensual: {
+    asunto: "Tu resumen mensual",
+    cuerpo: "Este es el resumen de {periodo} de {empresa}. Total de {unidad} del mes: {total}. Revisa el detalle en {enlace}.",
   },
 } satisfies Record<string, TextoAviso>;
 

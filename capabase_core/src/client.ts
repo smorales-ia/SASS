@@ -33,6 +33,7 @@ import type {
   JobParams,
   JobSummary,
   Matrix,
+  MonthlyReport,
   NewTrackingLink,
   Org,
   OperadorActual,
@@ -143,6 +144,16 @@ export interface JobListQuery {
   stage?: string;
 }
 
+/** Los filtros de la lista en la URL (RF-62): `selections` viaja como `sel.<catálogo>` y `archived` como `archived=1` */
+function paramsDeLista(q: JobListQuery): URLSearchParams {
+  const { selections, archived, ...rest } = q;
+  const p = new URLSearchParams();
+  Object.entries(rest).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+  Object.entries(selections ?? {}).forEach(([cat, itemId]) => itemId && p.set(`sel.${cat}`, itemId));
+  if (archived) p.set("archived", "1");
+  return p;
+}
+
 export const api = {
   // sesión
   health: () => request<{ ok: boolean; pack: string; ai: string }>("/health"),
@@ -213,14 +224,14 @@ export const api = {
   stats: () => request<Stats>("/stats"),
 
   // trabajos
-  listJobs: (q: JobListQuery = {}) => {
-    const { selections, archived, ...rest } = q;
-    const p = new URLSearchParams();
-    Object.entries(rest).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
-    Object.entries(selections ?? {}).forEach(([cat, itemId]) => itemId && p.set(`sel.${cat}`, itemId));
-    if (archived) p.set("archived", "1");
-    return request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${p}`);
+  listJobs: (q: JobListQuery = {}) => request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${paramsDeLista(q)}`),
+  /** La lista filtrada en Excel (#66 RF-74): los mismos filtros de `listJobs`, sin paginar; solo editor o admin */
+  exportJobs: async (q: Omit<JobListQuery, "page" | "pageSize"> = {}) => {
+    const { page: _p, pageSize: _s, ...filtros } = q as JobListQuery;
+    return (await send(`/jobs/export?${paramsDeLista(filtros)}`)).blob();
   },
+  /** La vista mensual (#66 RF-74) de `month` («AAAA-MM»); sin él, la del mes actual */
+  monthlyReport: (month?: string) => request<MonthlyReport>(`/reports/monthly${month ? `?${new URLSearchParams({ month })}` : ""}`),
   /** `selectionRows` (RF-61): la fila elegida de un campo `rows` del ítem elegido, `{ "<catálogo>.<campo>": "<primera columna>" }` */
   createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; selectionRows?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
   getJob: (id: string) => request<Job>(`/jobs/${id}`),

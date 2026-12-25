@@ -13,6 +13,7 @@ import type { DocBlock, FieldDef, Issue, Pack, TemplateData } from "@capabase/co
 import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
 import { TEXTOS_LEGALES } from "./legal";
 import { enlaceSeguro } from "./informe-final";
+import { filaOperacion } from "./lista-operaciones";
 
 const UF = { type: "money" as const, unit: "UF", decimals: 2 };
 
@@ -484,7 +485,10 @@ export const pack: Pack = {
         titulo: "Tus datos, resguardados",
         items: [
           { titulo: "Cada estudio en su espacio", texto: "Los documentos y los datos de tu estudio nunca se muestran a otro estudio." },
-          { titulo: "Tú decides cuánto se guardan", texto: "El administrador elige por cuántos días se conservan las operaciones; al vencer el plazo se borran. Las copias de la carpeta de entrega se mantienen mientras exista la cuenta." },
+          {
+            titulo: "Tú decides cuánto se guardan",
+            texto: "El administrador elige por cuánto tiempo se conservan las operaciones; al vencer el plazo se borran con los archivos que la app guardó en tu carpeta, o se anonimizan.",
+          },
           { titulo: "Exporta o da de baja cuando quieras", texto: "Descargas todos los datos de tu estudio en un archivo y, si te vas, la baja los borra." },
         ],
       },
@@ -825,6 +829,22 @@ export const pack: Pack = {
     ],
     enlace: "/inicio",
   },
+  // #66 RF-74: el Excel de Operaciones trae los mismos datos que la lista (`filaOperacion`) y la vista mensual agrupa por
+  // mutuaria; el resumen del día 1 lleva a `/reportes`
+  reports: {
+    groupBy: "mutuarias",
+    path: "/reportes",
+    columns: [
+      { header: "Identificador", value: (j) => filaOperacion(j).identificador },
+      { header: "Comprador", value: (j) => filaOperacion(j).comprador },
+      { header: "Mutuaria", value: (j) => filaOperacion(j).mutuaria },
+      { header: "Proyecto", value: (j) => filaOperacion(j).proyecto },
+    ],
+  },
+  // #66 RF-75: 24 meses para las empresas nuevas (las existentes conservan su plazo) y, al anonimizar, se conservan la
+  // mutuaria y el proyecto de cada operación
+  defaultRetentionDays: 730,
+  anonymizeKeeps: ["mutuarias", "proyectos"],
   // Trabajo de muestra (RF-32): la escritura con los documentos ficticios de `muestras/`; el borrador de notaría (cotejo)
   // y las inscripciones del Conservador (informe final) quedan fuera
   muestras: {
