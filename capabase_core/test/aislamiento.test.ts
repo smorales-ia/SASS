@@ -127,6 +127,9 @@ const casosBase: Caso[] = [
   { clave: "GET org/export", tipo: "propio", lectura: true, peticion: () => ({ path: "org/export" }) },
   { clave: "DELETE org", tipo: "propio", ultimo: true, peticion: ({ B }) => ({ path: "org", body: { confirmacion: B.orgName } }) },
   { clave: "GET audit", tipo: "propio", lectura: true, peticion: () => ({ path: "audit" }) },
+  // #66 RF-74: exportación a Excel y vista mensual
+  { clave: "GET jobs/export", tipo: "propio", lectura: true, peticion: () => ({ path: "jobs/export" }) },
+  { clave: "GET reports/monthly", tipo: "propio", lectura: true, peticion: () => ({ path: "reports/monthly" }) },
   { clave: "GET settings", tipo: "propio", lectura: true, peticion: () => ({ path: "settings" }) },
   { clave: "PATCH settings", tipo: "propio", peticion: () => ({ path: "settings", body: { retentionDays: 30 } }) },
   { clave: "GET templates", tipo: "propio", lectura: true, peticion: () => ({ path: "templates" }) },
@@ -247,6 +250,7 @@ function packPrueba(): Pack {
         matrixBy: { catalog: "proyectos" },
       },
     ],
+    ...{ reports: { groupBy: "proyectos", path: "/reportes", columns: [{ header: "Nombre", value: (j: { name: string }) => j.name }] } },
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
     ...{ inbound: { compareId: "vb", templates: ["escritura"], senderCatalog: "proyectos", senderField: "nombre", matchFields: ["cliente.nombre"], reviewPath: "/x/{id}" } },
   };
@@ -383,7 +387,8 @@ function marcadoresDeA(A: Datos): string[] {
 async function textoDe(res: Response): Promise<string> {
   const buf = Buffer.from(await res.arrayBuffer());
   const tipo = res.headers.get("content-type") ?? "";
-  if (!tipo.includes("zip")) return buf.toString("utf8");
+  // un .xlsx también es un zip: se abre para que las marcas de A se puedan ver
+  if (!tipo.includes("zip") && !tipo.includes("spreadsheetml")) return buf.toString("utf8");
   const partes: string[] = [];
   const zip = new PizZip(buf);
   for (const nombre of Object.keys(zip.files)) {
@@ -446,6 +451,7 @@ const CON_SESION = [
   "GET jobs/:id/compare/:cotejo/reply", "POST jobs/:id/compare/:cotejo/reply", "GET inbox", "POST inbox/:id/associate", "DELETE inbox/:id",
   "GET jobs/:id/plazos", "PUT jobs/:id/plazos", "GET plazos/proximos",
   "GET jobs/:id/seguimiento", "POST jobs/:id/seguimiento", "DELETE jobs/:id/seguimiento/:enlace",
+  "GET jobs/export", "GET reports/monthly",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {

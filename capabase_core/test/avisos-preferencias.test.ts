@@ -36,9 +36,10 @@ const ITEMS_19 = [
   "segundo_factor_desactivado",
   "codigos_respaldo_nuevos",
   "vencimiento_proximo",
+  "resumen_mensual",
 ];
 const BLOQUEADOS = ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"];
-const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "vencimiento_proximo"];
+const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "vencimiento_proximo", "resumen_mensual"];
 
 const pack: Pack = {
   id: "demo",
@@ -124,7 +125,9 @@ describe("RF-27 · preferencias de avisos", () => {
       expect(i.bloqueado, i.evento).toBe(!catalogoAvisos[i.evento].apagable);
     }
     expect(items.filter((i) => i.bloqueado)).toHaveLength(13);
-    expect(items.filter((i) => !i.bloqueado)).toHaveLength(7);
+    expect(items.filter((i) => !i.bloqueado)).toHaveLength(8);
+    // C14 de #66 RF-74: llega por omisión y cada admin puede apagarlo
+    expect(items.find((i) => i.evento === "resumen_mensual")).toEqual({ evento: "resumen_mensual", correo: true, bloqueado: false });
     expect(items.some((i) => i.evento === "operador_pago_manual")).toBe(false);
   });
 
@@ -224,7 +227,7 @@ describe("RF-27 · preferencias de avisos", () => {
   });
 
   it("C14 · apagable de cada evento según la regla única", () => {
-    expect(Object.keys(catalogoAvisos)).toHaveLength(24); // #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor y el de respaldo; #66, vencimiento_proximo
+    expect(Object.keys(catalogoAvisos)).toHaveLength(25); // #66 RF-74, resumen_mensual; #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor y el de respaldo; #66, vencimiento_proximo
     for (const e of Object.keys(catalogoAvisos)) expect(catalogoAvisos[e].apagable, e).toBe(APAGABLES.includes(e));
     expect(Object.keys(catalogoAvisos).filter((e) => catalogoAvisos[e].apagable).sort()).toEqual([...APAGABLES].sort());
   });

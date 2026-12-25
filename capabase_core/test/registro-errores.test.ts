@@ -282,7 +282,7 @@ describe("#64 RF-48 · aviso de la API y de las tareas", () => {
   it("C12 · una tarea en error se avisa y el resumen no cambia", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const falla = new Error("falla de prueba");
-    const nombres = ["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo", "vencimientos"];
+    const nombres = ["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo", "vencimientos", "resumen_mensual"];
     const cuerpos = Object.fromEntries(nombres.map((n) => [n, async () => undefined])) as Record<string, () => Promise<unknown>>;
     cuerpos.cuota = async () => {
       throw falla;
