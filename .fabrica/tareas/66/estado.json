@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 7/7 «integración»",
+    "desde": "2026-12-25T02:20:54.797Z",
+    "ultima": "2026-12-25T02:20:54.797Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -607,6 +611,12 @@
       "resultado": "bloque 7/7 «integración»: empieza",
       "fecha": "2026-12-25T02:20:47.342Z",
       "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 7/7 «integración»",
+      "fecha": "2026-12-25T02:20:54.797Z",
+      "sesion": "cse_012gisQMdmNde4zUhn4K6ZCe"
     }
   ],
   "tanda": {
@@ -839,7 +849,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "2644c36423a7100dfbd7921d4488fd3adbd46a96",
         "archivos": [
           "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
           "capa_estructura_sass/src/comun/guardar-archivo.ts",
