@@ -81,7 +81,7 @@ export function SeguimientoEnlaces({ jobId }: { jobId: string }) {
       <CardContent className="flex flex-col gap-4 p-5 pt-2">
         {canEdit ? (
           <div className="flex flex-col gap-3">
-            <Button variant="brand" className="w-fit" onClick={() => void crear()} disabled={creando}>
+            <Button variant="brand" className="h-11 sm:h-8 w-fit" onClick={() => void crear()} disabled={creando}>
               {creando ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <Link2 data-icon="inline-start" aria-hidden />}
               {creando ? TEXTOS.creando : TEXTOS.crear}
             </Button>
@@ -96,8 +96,8 @@ export function SeguimientoEnlaces({ jobId }: { jobId: string }) {
                   {TEXTOS.etiqueta}
                 </Label>
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input id={`enlace-${nuevo.id}`} readOnly value={nuevo.url} onFocus={(e) => e.currentTarget.select()} className="h-10 min-w-0 font-mono text-xs" />
-                  <Button variant="outline" className="h-10 shrink-0" onClick={() => void copiar(nuevo.url)}>
+                  <Input id={`enlace-${nuevo.id}`} readOnly value={nuevo.url} onFocus={(e) => e.currentTarget.select()} className="h-11 sm:h-8 min-w-0 font-mono text-xs" />
+                  <Button variant="outline" className="h-11 sm:h-8 shrink-0" onClick={() => void copiar(nuevo.url)}>
                     <Copy data-icon="inline-start" aria-hidden /> {TEXTOS.copiar}
                   </Button>
                 </div>
@@ -173,9 +173,12 @@ function Anular({ jobId, enlace, onAnulado }: { jobId: string; enlace: TrackingL
           </Alert>
         ) : null}
         <AlertDialogFooter className="flex-wrap">
-          <AlertDialogCancel disabled={anulando}>{TEXTOS.cancelar}</AlertDialogCancel>
+          <AlertDialogCancel className="h-11 sm:h-8" disabled={anulando}>
+            {TEXTOS.cancelar}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
+            className="h-11 sm:h-8"
             disabled={anulando}
             onClick={(e) => {
               e.preventDefault();

@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:30:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "seccion": "hallazgos", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/alert-dialog.tsx", "seccion": "AlertDialogAction, AlertDialogCancel", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/button.tsx", "seccion": "buttonVariants size", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b5v3-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando el aprobador fija un grep -c literal como verificación, la clase se escribe con ese orden exacto de tokens: «h-11 w-fit sm:h-8» no cuenta para grep \"h-11 sm:h-8\"",
+      "sintoma": "La primera edición de «Crear enlace» quedó «h-11 w-fit sm:h-8» y el conteo pedido (6) habría salido 5",
+      "causa_raiz": "El orden de las clases de Tailwind no cambia el estilo, pero el grep del pendiente es literal",
+      "solucion": "Reordenar a «h-11 sm:h-8 w-fit» y medir el conteo antes de cerrar",
+      "prevencion": "Correr el comando de verificación del pendiente tal cual, no leerlo",
+      "firma": "factory/verificacion-grep-literal-orden-de-clases",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02", "FA-172"],
+      "evidencia": [
+        { "comando": "grep -c 'h-11 sm:h-8' capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "extracto": "6" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b5v3-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Con Button asChild de shadcn, la clase del hijo de Radix se fusiona con la del botón sin tailwind-merge (quedan h-8 y h-11 juntas): manda el orden del CSS generado, que en Tailwind 4 pone h-11 después de h-8 y las variantes sm: al final",
+      "sintoma": "AlertDialogCancel y AlertDialogAction pasan className al primitivo y no a cn(buttonVariants(...)), así que tailwind-merge no quita el h-8 por defecto",
+      "causa_raiz": "Slot de radix-ui concatena className del slot y del hijo",
+      "solucion": "Compilar las utilidades con el tailwindcss del nicho y comparar su posición en el CSS antes de dar por cumplido el alto táctil",
+      "prevencion": "En un componente que envuelve con asChild, comprobar el orden del CSS o pasar la clase donde la toma cn",
+      "firma": "plataforma/tailwind4-asChild-clases-duplicadas",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": ["FA-04", "FA-125"],
+      "evidencia": [
+        { "comando": "node scratchpad/orden.mjs (compile de tailwindcss 4.3.5 con h-7, h-8, h-11, sm:h-8)", "extracto": "{ h7: 4641, h8: 4692, h11: 4743, smh8: 4826 }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

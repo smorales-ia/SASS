@@ -1,39 +1,36 @@
-# Construcción · tarea 66 · bloque 5/7 (RF-73 · seguimiento por enlace) · vuelta 2
+# Construcción · tarea 66 · bloque 5/7 (RF-73 · seguimiento por enlace) · vuelta 3
 Estado: LISTA
 
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
-| (ningún archivo de código) | — | los cuatro pendientes de la vuelta 1 no piden cambiar código: tres son del probador-rojo (ya hechos en f7ecfc9) y uno es del director más repetir las suites. El código es el mismo de bbdec62 |
+| `capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx` | M | pendiente [rev-ui]: alto táctil `h-11 sm:h-8` (44 px en el teléfono, 32 px desde `sm`) en «Crear enlace», el campo «Enlace», «Copiar enlace» (antes `h-10`), «Cancelar» y «Anular enlace» del diálogo, igual que «Anular» y las pantallas vecinas del nicho. Sin cambios de textos ni de lógica |
 
 ## Criterios → test que lo cubre
-- Igual que en la vuelta 1: C1–C11 → `capabase_core/test/seguimiento.test.ts`; C12 → `capabase_core/test/aislamiento.test.ts`;
+- Igual que en las vueltas 1 y 2: C1–C11 → `capabase_core/test/seguimiento.test.ts`; C12 → `capabase_core/test/aislamiento.test.ts`;
   C13–C15 → `capausuario_nicho_juridico/lib/seguimiento.test.ts`; C16 → `capausuario_nicho_juridico/middleware.test.ts`;
-  C22 → `capabase_core/test/solo-lectura.test.ts`; C17–C20 → los `grep` de la spec (sin cambios desde la vuelta 1).
-- C21, medido en esta vuelta:
-  - `pnpm --filter @capabase/core test` → 100 archivos pasados, **1222 pasados / 0 fallidos** (antes 3 fallidos).
-  - `pnpm --filter capausuario_nicho_juridico test` → 35 archivos pasados, 141 pasados / 0 fallidos.
+  C22 → `capabase_core/test/solo-lectura.test.ts`; C19–C20 → los `grep` de la spec (archivos sin cambios en esta vuelta).
+- C17 y C18 (el único archivo cambiado), `grep -c` de la spec medidos en esta vuelta: `api.createTrackingLink` 1 ·
+  `canEdit` 3 · `disabled` 3 · `errorMessage` 3 · `navigator.clipboard` 1 · `<Label` 1 · `<table` 0 · `AlertDialog` 22 ·
+  `api.revokeTrackingLink` 1. Los textos viven en `lib/seguimiento.ts`, que no cambió.
+- C21: `pnpm --filter capausuario_nicho_juridico test` → 35 archivos, **141 pasados / 0 fallidos**. El núcleo no cambió
+  en esta vuelta (en la vuelta 2: 1222 pasados / 0 fallidos); la suite completa la repite el gate.
 - `pnpm typecheck` → los cuatro paquetes sin errores.
 - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/66/01-spec.md` → «SIN PLANTILLAS», salida 0.
 
 ## Pendientes del aprobador (vuelta 2 o 3)
-- [probador-rojo] `integracion-acceso-venta.test.ts:557` suma `GET seguimiento/:token` → hecho por el probador-rojo en
-  f7ecfc9. Verde en la suite completa del núcleo.
-- [probador-rojo] `integracion-cobro.test.ts:626` → ídem.
-- [probador-rojo] `integracion-cuentas.test.ts:504` → ídem.
-- [C21] filas de §4 (director) y después repetir el gate sin cambiar código → repetí las suites y no cambié código
-  (resultados arriba). La parte del director **no está hecha**: `01-spec.md` §4 no trae filas de los tres
-  `integracion-*.test.ts` (Grep `integracion-` en `01-spec.md` sin resultados). Igual, `node scripts/fabrica/alcance.mjs verificar 66`
-  **no los marca** en CE1: ya figuran en `01-spec-RF-69.md:188-190`, una de las 11 specs de la tanda que mira CE1
-  (filas del bloque 3). Si el director quiere dejar escrito el motivo del bloque 5, puede sumar las filas o cambiar el
-  motivo de esas tres en `01-spec-RF-69.md`. No me toca editar esa spec.
+- [rev-ui] `seguimiento-enlaces.tsx:84,99,100,176,177` → `h-11 sm:h-8` en los cinco controles. Verificación pedida:
+  `grep -c "h-11 sm:h-8"` = **6** · `grep -c "h-10"` = **0** · greps de C17 y C18 cumplidos (arriba) · suite del
+  jurídico sin `failed`.
+  - En «Cancelar» y «Anular enlace» la clase va al primitivo de Radix, que `Button asChild` fusiona con su `h-8` por
+    defecto sin `tailwind-merge`: quedan las dos clases. Comprobé con el compilador de Tailwind 4.3.5 del nicho que en
+    el CSS `.h-11` sale después de `.h-8` y `.sm:h-8` después de ambas, así que manda 44 px en el teléfono y 32 px desde `sm`.
 
 ## Desvíos
-- Ninguno en código.
-- `alcance.mjs verificar 66` sigue en CE1 FALLA, pero solo por `capabase_core/test/avisos-textos.test.ts`,
-  `registro-errores.test.ts` y `respaldo.test.ts`. Esos tres los cambió el commit 8a08b4f (bloque 4), no este bloque;
-  ya lo anoté en la vuelta 1. Le toca al director o a la spec del bloque 4 sumar sus filas. CE3 muestra un aviso, no un error:
-  `.claude/agents/revisor-ux.md` tiene 61 líneas (máximo 60). Esta rama no cambia ese archivo y queda fuera de alcance.
+- Ninguno. Los dos hallazgos `baja` de rev-ui (foco al cerrar el diálogo sin `AlertDialogTrigger`; `aria-describedby`
+  por fila) no están en `pendientes` y no los toqué.
+- Sigue lo anotado en la vuelta 2 y fuera de este bloque: `alcance.mjs verificar 66` CE1 por tres tests del bloque 4
+  (`avisos-textos`, `registro-errores`, `respaldo`) y el aviso de CE3 por `.claude/agents/revisor-ux.md` (61 líneas).
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
 - Ninguno.
