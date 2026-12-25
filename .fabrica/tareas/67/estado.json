@@ -1,0 +1,24 @@
+{
+  "id": "67",
+  "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
+  "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-25T12:46:54.318Z",
+      "sesion": "cse_012gisQNWweNAGpCe5usaGtC"
+    }
+  ],
+  "tanda": {
+    "fase": "specs",
+    "rfs": [],
+    "bloque_actual": 1,
+    "bloques": []
+  }
+}
