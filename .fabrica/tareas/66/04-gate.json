@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "b444fa28e0943eb454d72f5f402ecc167a570f91",
+  "ok": true,
+  "sha": "a1cb0ea266bfb8de1a13430c7ccaa95ddda1f09c",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 4 avisos de no-unused-vars en capausuario_nicho_juridico/lib/reportes.test.ts:45 y lib/segundo-comprador.test.ts:292-293 (deuda conocida)" },
-    { "nombre": "test", "ok": false, "resumen": "1250/1252 tests (TZ=UTC); 2 fallan: capabase_core/test/s3-storage.test.ts:466 (expected false to be true, carpeta de entrega) y capabase_core/test/tareas.test.ts:211 (la lista suma resumen_mensual:2026-11-20 y el test espera 9 tareas)" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pass, 0 fail, 27 skipped" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 11 avisos de tamaño (agentes de .claude/agents con 61-62 líneas, máximo 60)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build sin errores (exit 0)" }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck (pnpm -r typecheck) sin errores; exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 4 avisos (no-unused-vars en lib/reportes.test.ts y lib/segundo-comprador.test.ts: deuda conocida, no cuentan); exit 0" },
+    { "nombre": "test", "ok": true, "resumen": "con TZ=UTC: core 104/104 archivos, 1252/1252 pruebas; estructura 56/56, 302/302; generico 6/6, 14/14; juridico 37/37, 149/149; todo en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pasan, 0 fallan, 27 omitidas (skipped); exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "126 archivos revisados; ERRORES (0); AVISOS (195) van al resumen; exit 0" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos; exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: capabase_core tsc sin errores; next build de generico y juridico (Next 15.5.29) Compiled successfully; exit 0" }
   ],
-  "fecha": "2026-12-25T12:00:00Z"
+  "fecha": "2026-12-25T01:40:00Z"
 }
