@@ -19,6 +19,9 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Especificación (capítulos por interfaz) | [Especificación](../_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md) · mapa: [spec-mapa.md](spec-mapa.md) |
 | Núcleo: API, pack, variables | [capabase_core/README.md](../../capabase_core/README.md) |
 | Núcleo por carpeta: estados de la cuenta (los cambia `src/plataforma/suscripciones.ts`; `cuenta.ts` solo los lee), planes, cobros de la consola (`src/plataforma/cobros.ts`), proveedores de cobro (`src/cobro/`), almacenes (`src/store/`), rutas (`src/api/rutas.ts`) | [capabase_core/src/](../../capabase_core/src/index.ts) |
+| Núcleo tras generar (tanda #66): etapas y visto bueno (`src/engine/stages.ts`, `respuesta.ts`), correo de entrada (`src/entrada/`), seguimiento público por token (`src/seguimiento/`), plazos (`src/plazos/`), informe mensual y exportar (`src/reportes/`), retención (`src/engine/retencion.ts`) | [capabase_core/src/](../../capabase_core/src/index.ts) |
+| Tareas programadas (vencimientos, resumen mensual, limpieza, respaldo): las corre el motor del núcleo, no una plataforma de automatización | [src/tareas/tareas.ts](../../capabase_core/src/tareas/tareas.ts) |
+| SDK del navegador: solo reexporta módulos puros; nada que importe, ni de forma transitiva, `src/util/misc.ts` (usa `node:crypto`); lo puro va en `src/engine/values.ts` o `src/types.ts` | [client.ts](../../capabase_core/src/client.ts) |
 | Variables de entorno nuevas del núcleo y dónde se anota un secreto nuevo | [diseño §15](../../capa_estructura_sass/01-diseno-construccion.md) · su valor solo en Doppler (skill `stack-app`) |
 | Pantallas comunes ya construidas (paquete `@capabase/estructura`) | [capa_estructura_sass/src/](../../capa_estructura_sass/src/index.ts) |
 | Contrato para construir o reemplazar una interfaz (endpoints, flujo, estados, errores) | [CONTRATO-UI.md](../../capabase_core/docs/CONTRATO-UI.md) |
