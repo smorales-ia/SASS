@@ -1,38 +1,36 @@
-# Bibliotecario · tarea #66 (borrador para el barrido, no decisión) · 2026-12-24
-Bloqueada en bloque base 1/7 tras 3 vueltas · gate 2 verdes / 1 rojo · revisión 1 aprobado, 7 cambios (`recolectar-senales.mjs tarea 66`). Copia (`es_fabrica: false`): lo de alcance factory/plataforma va al buzón, sin propuesta.
+# Bibliotecario · tarea #66 (borrador para el barrido, no decisión) · 2026-12-25 · reemplaza el del bloqueo
+Cerrada en etapa `pr`, aprobador «listo» · gate 15 verdes / 6 rojos · revisión 38 aprobado, 22 cambios · aprobador 13 «otra vuelta» · 297 ítems, 258 firmas, 20 con fuga · auditoría FALLA solo por CE1 (`recolectar-senales.mjs tarea 66`, 09-director-cierre). Copia: alcance factory/plataforma va al buzón si trae síntoma, causa y prevención. Sin números RO libres (comandos.md:6-7): «RO nueva» = bitácora hasta que la fábrica los separe.
+Rutas de captura abreviadas (en `aprendizajes/`, sin `.json`). Agrupado por tema; el barrido reparte las firmas restantes una a una.
 
-| ítem (captura) | firma | ¿existe? | destino propuesto | evidencia |
+| ítem (firmas) | firma destino | ¿existe? (alias de) | destino propuesto | evidencia |
 |---|---|---|---|---|
-| campo nuevo rompe `toEqual` ajeno (06-aprob-v1, 03-constr-v1, 02-rojo-v2, 04-gate-v1) | tests/prueba-previa-fragil-ante-cambio-aditivo | alias · RO-99 regla | ocurrencia + **fuga** (costó la vuelta 1) | cierre3-integracion.test.ts:313, :424 |
-| conteo fijo de `solo-lectura.test.ts` (RF-70, RF-73, RF-72, INT-1) | spec/tanda-conteos-compartidos | alias (captura) · RF-70 cita RO-99 | ocurrencia 2.ª tarea (#64, #66); buzón si ya trae síntoma/causa/prevención | solo-lectura.test.ts:222; 01-spec-RF-72.md:162 |
-| ruta con otro primer tramo no entra a GRUPOS (RF-69) | tests/solo-lectura-grupos | nueva | bitácora; candidata a check (issue `aprendizaje-a-codigo`) | solo-lectura.test.ts:210 |
-| `mensajeDeError` no exportado por el paquete (RF-67, rev-seg v2/v3) | brain/skill-mensaje-de-error-ruta-falsa | nueva (`dato_brain_falso`, 3 capturas) | **[.claude]** corregir skill `reglas-proyecto` §Mensajes, carril reglas | SKILL.md:31; capa_estructura_sass/package.json:9-15 (sin `./comun`); lib/format.ts:4 |
-| error crudo / código interno en la bitácora de la operación (rev-seg v2/v3, rev-ux v3, aprob v3) | ui/mensaje-tecnico-al-usuario | alias (bitácora, issue AA7) | ocurrencia + fuga; costo alto (motivo del bloqueo) ⇒ RO | capabase.ts:2167, :2189, :2399 |
-| literal del núcleo reescrito en la pantalla (rev-cod v3, aprob v3) | datos/constante-con-dos-fuentes-asuntos | alias (bitácora + propuesta skill) | ocurrencia + fuga (la skill ya lo dice §Estructura) | informe-final/page.tsx:473; capabase.ts:2024 |
-| copiar en vez de reusar/exportar pieza hermana (rev-cod v2, constr v3 FA-125) | reutilizacion/fila-aviso-duplicada | alias (bitácora) | ocurrencia + fuga | capabase.ts (rev-cod v2); constr-v3 cita FA-125 |
-| reusar `FieldRow` sin su cola de guardado ni su acción (aprob v2, rev-ux v2, rev-ui v2) | ui/componente-reusado-sin-su-contexto | nueva (3 capturas, 1 vuelta) | bitácora; RO candidata (costó vuelta 3) | informe-final/page.tsx:296, :352 |
-| botón de EmptyState a 32 px en teléfono (rev-ui v3) | ui/toque-menor-44-revision-parcial | alias (enviada) | solo ocurrencia | informe-final/page.tsx:57 |
-| campo "lo escribe la persona" leído por la IA (aprob v2, rev-cod v2, rev-seg v3) | spec/campo-manual-sin-aliases-lo-lee-la-ia | nueva | bitácora + RO (vuelta del aprobador); `manual` en `FieldDef` como guarda | capabase.ts:1831; types.ts:58 |
-| lectura en segundo plano pisa lo guardado (aprob v2, rev-cod v2) | api/lectura-en-segundo-plano-pisa-cambio-humano | nueva | bitácora + RO (vuelta del aprobador) | capabase.ts:2066 |
-| arreglo del núcleo sin prueba permanente (rev-cod v3, constr v3) | factory/pendiente-seguridad-sin-test | alias (enviada) | solo ocurrencia | capabase.ts:2087 (motivo de bloqueo) |
-| medias nuevas en la vuelta 3 (aprob v3, director) | factory/tanda-hallazgo-diferido-se-pierde | alias? (enviada) — confirmar en barrido | ocurrencia o firma nueva de fábrica → buzón | 05-rev-ux.json; estado.json bloqueo |
-| pendiente que pide un literal sin decir "exportar del SDK" (aprob v3) | factory/pendiente-literal-sin-ruta-de-import | nueva | buzón (factory) | informe-final/page.tsx:473 |
-| re-spec en paralelo rompe costuras/nombres entre hermanas (RF-67/69/70/71/73/74/75, director) | tanda/specs-paralelas-se-contradicen | alias (enviada) · también `factory/tanda-respec-orden` | solo ocurrencia (7 capturas) | 01-spec-RF-67.md:73, :123; 01-spec-RF-69.md:121; 01-spec-INT-1.md:52-54 |
-| cita CN equivocada a hermana (RF-75) | spec/tanda-citas-cruzadas-a-sn-cn | alias (captura) | ocurrencia | 01-spec-RF-69.md:162 |
-| §4 editada a mitad de bloque sin dueño (director, no_enc aprob v1) | factory/probador-rojo-fuera-de-tabla-4 | alias (enviada) | solo ocurrencia | 06-aprobador-bloque1-vuelta1.json (no_encontrado) |
-| `node_modules` incompleto (02-rojo, constr v1-v3 FA-138) | entorno/node-modules-desfasado | alias (enviada) | ocurrencia; FA-138 aplicada = cita | 03-constructor-bloque1-vuelta1.json |
-| grep a ruta que aún no existe marcado como ciego (RF-73) | factory/ceguera-bloquea-rg-acotado | alias (enviada) | solo ocurrencia | .claude/hooks/ceguera.mjs:203 |
-| redactor sin Edit (RF-73) | factory/redactor-sin-edit | existe (captura) | ocurrencia; buzón si ya hay síntoma/causa/prevención | 01-spec-RF-73.md |
-| firma de función de pantalla sin fijar (02-rojo) | spec/ayudantes-y-literales-fijados | alias (captura) | ocurrencia | 02-pruebas.md |
-| decisiones de producto solo en issue.md (RF-67/68/69/70/71/72/74/75, INT-1: 12 ítems) | spec/respuestas-sin-volver-a-la-spec | alias (issue AA7 decision-de-producto) | solo ocurrencia; listar RF en el pedido | issue.md:16-33; Spec v0_3_0.md:202-210 |
-| promesa pública sobre carpeta de entrega (RF-75) | texto-legal/promesa-que-el-nucleo-no-cumple | alias (bitácora) | ocurrencia | lib/legal.ts:90 |
-| issue vs skill de mensajes literales (RF-75) | spec/issue-contra-mensajes-literales | nueva (ganó la skill) | bitácora | issue.md:16 |
-| `normalizeText` pierde saltos de línea (RF-68) | spec/normalizar-pierde-lineas | nueva | bitácora | capabase_core/src/util/text.ts:7 |
-| citas `regla_aplicada`: RO-118 (rutas), ADR-045 grep, enlace http(s) | api/capa-servidor-sesion-y-rol · comun/sin-terminos-del-rubro-en-comentarios · ui/enlace-con-texto-del-usuario-codificado | alias | solo cita | rutas.ts:133; lib/informe-final.ts:58 |
+| listas/conteos fijos de rutas, tareas, eventos y espía de correo (`tests/lista-fija-*`, `conteo-*`, `spec/ruta-nueva-*`, `solo-lectura-cuenta-fija`, ~14) | tests/prueba-previa-fragil-ante-cambio-aditivo | RO-99 (ya 57 ocurrencias) | ocurrencia + **fuga**; issue `aprendizaje-a-codigo` (check en el gate) | 06-aprobador-bloque6-vuelta1: tareas.test.ts:45 |
+| toque < 44 px (`ui/toque-*`, `select-opciones-bajo-44px`, `proyecto/minimo-tactil-*`) | ui/toque-menor-44-revision-parcial | alias (enviada) · ui/select-toque-menor-44 | **[.claude]** skill `stack-app` §Móvil: fijar el mínimo (se descartó 3 veces) | 05-revisor-ui-bloque1-vuelta1: informe-final/page.tsx:57 |
+| diálogos: alto máximo, foco sin Trigger | ui/dialogo-sin-alto-maximo · ui/dialogo-sin-trigger-pierde-foco | existen (bitácora) | ocurrencia en 2.ª tarea; candidata a check | 05-revisor-ui-bloque5-vuelta3: seguimiento-enlaces.tsx:162 |
+| selector con búsqueda conserva el valor oculto (`ui/select*`, `seleccion-oculta-*`) | ui/seleccion-oculta-tras-buscar | nueva (5 alias) | bitácora (1 vuelta) | 05-revisor-ux-bloque3-vuelta2: por-asociar/page.tsx:189 |
+| reescribir en vez de exportar (`metodo/reutiliz*`, `ui/constante-del-nucleo-*`, `pieza-existente-*`, `literal-con-dos-fuentes`, `extractor-rut-*`) | metodo/reutilizar-antes-de-crear | alias (captura); la skill ya lo dice §Estructura | ocurrencia + fuga (FA-125) | 06-aprobador-bloque6-vuelta2: lib/reportes.ts:25 |
+| error crudo / código interno en la bitácora de la operación | ui/mensaje-tecnico-al-usuario | alias (registro a confirmar) | ocurrencia; costó el bloqueo | 05-revisor-seguridad-bloque1-vuelta1: capabase.ts:2189 |
+| `mensajeDeError` no exportado por el paquete | brain/skill-mensaje-de-error-ruta-falsa | nueva (`dato_brain_falso`) | **[.claude]** corregir `reglas-proyecto` §Mensajes | 05-revisor-seguridad-bloque1-vuelta2: lib/format.ts:4 |
+| lectura tardía pisa lo guardado; campo manual leído por la IA | api/lectura-en-segundo-plano-pisa-cambio-humano · spec/campo-manual-sin-aliases-lo-lee-la-ia | nuevas (alta) | bitácora (RO pendiente de número) | 06-aprobador-bloque1-vuelta2: capabase.ts:2066, :1831 |
+| corte a 300 caracteres y saltos perdidos (`api/texto-cortado-al-guardar`, `spec/lista-en-campo-text-*`) | api/texto-cortado-al-guardar | nueva (alta) | bitácora + guarda en test (`proyecto`, FA-48 fuga) | 05-revisor-codigo-bloque2-vuelta1: values.ts:48 |
+| copias y adjuntos huérfanos o mal borrados; purga contra RF-75 · S4 | api/borrado-deja-copia-huerfana | nueva | bitácora; fuga FA-51 | 06-aprobador-bloque6-vuelta2: capabase.ts:1792, :3101 |
+| webhook: reintento concurrente, réplicas | store/contrato-unico-insert-duplicado | alias · RO-106 | ocurrencia | 06-aprobador-bloque3-vuelta2: correo-entrada.ts:238 |
+| rol/tope de cuerpo en rutas de archivo | api/cuerpo-sin-tope · api/capa-servidor-sesion-y-rol | RO-110 · RO-118 | cita/ocurrencia; aclarar el orden rol/cuerpo | 05-revisor-seguridad-bloque1-vuelta1: handler.ts:631 |
+| carpetas nuevas `entrada/`, `seguimiento/` sin regla de riesgo | factory/riesgo-avisos-sin-regla | alias (código) | **[.claude]** `riesgo.reglas_proyecto` en la config, carril reglas | 07-revisor-riesgo: rutas.ts:49, :51 |
+| `middleware.ts` anclado a la raíz (alta) | factory/riesgo-patrones-anclados-raiz | alias (enviada) | solo ocurrencia | 07-revisor-riesgo: riesgo.mjs:113 |
+| specs paralelas se contradicen (`spec/tanda-*`, `costura-*`, `hermanas-*`, `coleccion-global-*`) | tanda/specs-paralelas-se-contradicen | alias (enviada) | solo ocurrencia; `respec-orden` → buzón | 09-director; 01-redactor-spec-RF-71 |
+| alcance §4/CE1 en tanda (`factory/ce1-*`, `alcance-*`, `fuera-de-seccion4-*`, `tanda/ce1-*`) | factory/alcance-tanda | alias (captura) · tanda/ce1-sin-freno-al-cerrar-bloque | buzón (tumbó la auditoría) | 09-director-cierre; 08-auditor-ciego |
+| revisión omitida o sin rastro | factory/revision-omitida-gate-rojo | alias (enviada) | ocurrencia; «sin informes» → buzón | 05-revisor-seguridad-bloque5-vuelta2: `git show 214f7aa` |
+| candado/guardia bloquea lecturas (`factory/candado-*`, `guardia-*`, `ceguera-*`) | factory/candado-regex-con-angulos y vecinas | varias enviadas | ocurrencia; formas nuevas → buzón | 05-revisor-seguridad-bloque6-vuelta2 |
+| `any` en test del candado; lint sin correr | tests/lint-no-explicit-any-en-test-del-candado | existe (enviada), **fuga** | solo ocurrencia | 06-aprobador-bloque7-vuelta1: cierre4-integracion.test.ts:135 |
+| `node_modules` atrasado | entorno/node-modules-desfasado | alias (enviada) | solo ocurrencia | 04-probador-gate-vuelta1 |
+| textos públicos prometen de más (retención, carpeta) | texto-legal/promesa-que-el-nucleo-no-cumple | bitácora | ocurrencia | 01-redactor-spec-RF-75: lib/legal.ts:90 |
+| decisiones de producto fuera de la Spec (`spec/rf6x-7x-*`, `respuestas-*`, `etapas-*`, `textos-*`) | spec/respuestas-sin-volver-a-la-spec | alias (issue AA7 `decision-de-producto`) | ocurrencia; listar las RF en el pedido | 01-redactor-spec-RF-67: issue.md:33 |
+| reglas aplicadas: RO-118 (19), FA-125 (12), RN-12 (9), FA-48 (8), FA-111/128 (7), RO-86 (6) | — | existen | solo cita | ítems `regla_aplicada` |
 
-Inválidas: ninguna (todas parsean); sin `sintoma` en las de 01-redactor-spec-INT-1 (no viajan al buzón todavía).
-`lecturas.no_encontrado` (→ índice/tema + pregunta para la batería, carril reglas):
-- 00-recepcion: fila del INDICE para correo de entrada / visto bueno; motor de la tarea diaria de vencimientos (skill `plataforma-automatizacion` vacía).
-- RF-67: nombre del hecho de RF-69/70 para la etapa · RF-68: «en su contexto» · RF-74: texto de bitácora de exportación.
-- rev-seg v2: ¿`job.audit` es superficie de usuario? · rev-seg v3: cómo se marca un dato manual para que no viaje a la IA.
-- aprob v1: quién suma a §4 una prueba existente rota por diseño.
+**Capturas inválidas (3, para saltar o corregir):** 03-constructor-bloque4-vuelta1 (ítem 1: firma mal formada) · 03-constructor-bloque5-vuelta3 (ítem 2: mayúsculas en la firma) · 04-probador-gate-bloque4-vuelta2 (falta `issue`).
+**`lecturas.no_encontrado` (21 → índice/tema y batería, carril reglas):**
+- Producto/índice: INDICE sin fila para correo de entrada y visto bueno; motor de vencimientos (00-recepcion) · hechos de etapa, «en su contexto», texto de bitácora al exportar (RF-67/68/74).
+- Código/seguridad: qué carga el SDK del navegador (constr-b2) · pruebas con lista de rutas (constr-b3) · rol antes o después del multipart, `job.audit` como superficie, dato manual hacia la IA, URL en logs de Railway (rev-seguridad b1, b3).
+- UI: mínimo de 44 px (rev-ui b1, aprob b5).
+- Fábrica (buzón): bloque reabierto ya construido y nombre de sus capturas (rojo, constr, rev-seg, rev-ui, gate b7) · quién toca tests del candado y suma filas a §4 (rev-codigo b1, aprob b1) · archivo fuera de §4 justificado por una skill (auditor).
