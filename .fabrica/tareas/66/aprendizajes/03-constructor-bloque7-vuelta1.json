@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:35:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Candado por agente, FA-48", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§3, §4, C16-C19, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Resultado, Desvíos, Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "toHaveLength y tabla de mutaciones", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una fila condicional de §4 («solo si no dice X») se mide con grep antes de decidir; si ya se cumple, el bloque de integración cierra sin cambios de código",
+      "sintoma": "El bloque 7 llegaba sin rojo y con una fila condicional sobre solo-lectura.test.ts",
+      "causa_raiz": "Los bloques 1 a 6 ya dejaron la cuenta en 38 y las 9 mutaciones en la tabla",
+      "solucion": "grep de toHaveLength(38) y de cada mutación de C17; con todas presentes no se tocó el archivo",
+      "prevencion": "Medir la premisa de la fila condicional antes de editar (FA-48) para no tocar una prueba de otro bloque sin necesidad",
+      "firma": "metodo/fila-condicional-medida-antes",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -n \"toHaveLength(38)\" capabase_core/test/solo-lectura.test.ts", "extracto": "239:    expect(claves).toHaveLength(38);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c \"toHaveLength(38)\" capabase_core/test/solo-lectura.test.ts imprime 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los git diff de verificación (C18, C19) se corren cada uno en su propia llamada, como pide la spec y FA-137",
+      "firma": "comandos/git-diff-en-llamada-propia",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --stat -- capausuario_nicho_generico ':(exclude).fabrica'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
