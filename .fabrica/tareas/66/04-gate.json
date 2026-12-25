@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "b762fdfb9a40c2ee376dea300864bfd02ead7f28",
+  "ok": true,
+  "sha": "3a2099cfc11700642b071fb969855f12ffb4aaaf",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: 4 proyectos con tsc --noEmit sin errores" },
-    { "nombre": "lint", "ok": false, "resumen": "1 error: capausuario_nicho_juridico/tests/cierre4-integracion.test.ts:135:40 Unexpected any (no-explicit-any). 5 avisos (deuda conocida, no cuentan)" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1258/1258 (106 archivos); capa_estructura_sass 302/302; generico 14/14; juridico 162/162 (38 archivos)" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 0 fallan, 27 omitidas" },
-    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: 0 errores; 195 avisos (no cuentan)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: capabase_core, capa_estructura_sass y los dos nichos sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 5 avisos (no-unused-vars en tests: lib/reportes.test.ts, lib/segundo-comprador.test.ts, tests/cierre4-integracion.test.ts:116 `_m`); avisos no cuentan" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1258/1258 (106 archivos); capa_estructura_sass 302/302; juridico 162/162 (38 archivos); generico 14/14" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail, 27 skipped; exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: 0 errores; 195 avisos (van al resumen)" },
     { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: tsc de capabase_core y next build de genérico y jurídico sin errores" }
+    { "nombre": "build", "ok": true, "resumen": "tsc --noEmit de capabase_core; next build de generico y juridico (Next 15.5.29) sin errores" }
   ],
-  "fecha": "2026-12-25T02:39:12Z"
+  "fecha": "2026-12-25T02:57:56Z"
 }
