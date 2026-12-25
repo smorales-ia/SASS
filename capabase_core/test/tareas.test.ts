@@ -209,7 +209,7 @@ describe("RF-28 · lista y candado", () => {
     for (const [i, t] of r.tareas.entries()) expect(t).toMatchObject({ tarea: LISTA[i].nombre, frecuencia: LISTA[i].frecuencia, estado: "corrida" });
     const regs = await corridas(store);
     expect(regs.map((x) => x.id).sort()).toEqual(
-      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20", "vencimientos:2026-11-20"].sort(),
+      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20", "vencimientos:2026-11-20", "resumen_mensual:2026-11-20"].sort(),
     );
     for (const x of regs) {
       expect(x.resultado, x.id).toBe("ok");

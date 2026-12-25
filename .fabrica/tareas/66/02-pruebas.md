@@ -97,7 +97,21 @@ Los casos que se detienen en el primer 404 no han ejecutado aún sus aserciones 
 - C3 de RF-74: al leer un `.xlsx` el retorno de carro llega como salto de línea (medido con `exceljs`); la prueba los
   iguala y sigue exigiendo el apóstrofo.
 
+## Vuelta 2 · pendientes [probador-rojo] de 06-aprobacion.json
+No hay rojo nuevo: eran dos pruebas que contradecían la spec; el código del constructor ya cumple y ambas pasan.
+
+| Cn | Archivo de test | Nombre del caso | Cambio |
+|---|---|---|---|
+| RF-74 · C11 | `capabase_core/test/tareas.test.ts` | C3 · la primera corrida corre todo y deja el candado | suma `resumen_mensual:2026-11-20` |
+| RF-75 · C6, S5 | `capabase_core/test/s3-storage.test.ts` | cuenta, trabajo, subir .txt, … y borrar | la copia de `deliveredTo` y la del insumo ya no existen; el archivo que dejó la persona sigue |
+
+- `cd capabase_core && TZ=UTC pnpm exec vitest run test/tareas.test.ts test/s3-storage.test.ts` → 41 pasados / 0 fallidos.
+- `cd capabase_core && TZ=UTC pnpm test` → 104 archivos, 1252 pasados / 0 fallidos.
+- `pnpm typecheck` → sin errores (4 paquetes).
+- Pendiente del director: sumar `capabase_core/test/s3-storage.test.ts` a §4 de `01-spec.md` (CE1).
+
 ## Candado (el constructor no puede editarlos)
+- `capabase_core/test/s3-storage.test.ts`
 - `capabase_core/test/reportes.test.ts` (nuevo)
 - `capabase_core/test/tareas-resumen-mensual.test.ts` (nuevo)
 - `capabase_core/test/client-reportes.test.ts` (nuevo)
