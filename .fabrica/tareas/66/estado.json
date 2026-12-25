@@ -2,7 +2,7 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -684,6 +684,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2026-12-25T03:05:03.082Z",
+      "sesion": "cse_012gisQNoqP8MkiafR9dxdzk"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "FALLA",
+      "fecha": "2026-12-25T03:13:46.354Z",
       "sesion": "cse_012gisQNoqP8MkiafR9dxdzk"
     }
   ],
