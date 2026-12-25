@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3101,
+      "detalle": "La purga borra a los 365 días toda línea de org_audit, también las de acceso («documento visto» y «documento descargado»), aunque su trabajo siga vivo (con los 730 días del nicho o con retención indefinida). La spec RF-75 S4 dice que viven y mueren con su operación, y capabase_core/docs/PRIVACIDAD.md §4, escrito en este bloque, promete «salvo las líneas de acceso a un documento, que viven y mueren con su trabajo». El código no lo cumple (reglas-proyecto §Mensajes).",
+      "sugerencia": "En el borrado por antigüedad usar `.find((x) => x.at < auditLimit && !x.jobId)`; limpiarTrabajo y deleteOrg ya borran las líneas con jobId."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1790,
+      "detalle": "removeFile saca el insumo de job.files y con él su folderCopy, pero no borra la copia de la carpeta de entrega. Al borrar, purgar o anonimizar después el trabajo, copiasRegistradas ya no la conoce y la copia queda para siempre. Contradice RF-75 §3 SÍ y S5 (borra lo que la app escribió) y los textos nuevos del diálogo, de legal.ts, de pack.ts y de PRIVACIDAD.md.",
+      "sugerencia": "Sin cambiar lo que hace quitar un insumo: en removeFile, si f.folderCopy existe, anotarlo en un campo nuevo `Job.copiasSueltas?: string[]` (types.ts, dentro del mismo patchJob) e incluirlo en copiasRegistradas (engine/retencion.ts). anonimizarTrabajo ya lo descarta porque arma el registro de cero. Los tres archivos están en §4."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3113,
+      "detalle": "El try/catch nuevo de la purga solo hace console.error: si no se puede borrar o anonimizar un trabajo vencido, la tarea `purga` queda como corrida y el error no llega a Sentry. Antes, un fallo de jobs.remove subía a la tarea, que lo avisa con reportarError (stack-app §Sentry, revisor de código).",
+      "sugerencia": "Después del console.error llamar `avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea purga\" })`, importando avisarError de \"../util/errores\" (sin id en la ruta)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/reportes.ts",
+      "linea": 24,
+      "detalle": "mesInicial y nombreExportacion (líneas 24 a 37) reescriben con Intl el mes y el día de America/Santiago que el núcleo ya da en santiagoMonth y santiagoDay, publicados en `@capabase/core/chile` (util/chile.ts no importa nada, sirve en el navegador). reglas-proyecto §Estructura: lo que el núcleo define se importa, no se reescribe.",
+      "sugerencia": "`import { santiagoDay, santiagoMonth } from \"@capabase/core/chile\"`; mesInicial devuelve `santiagoMonth(ahora) ?? \"\"` y nombreExportacion usa `santiagoDay(ahora)`. Borrar mesSantiago y el Intl local."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/reportes.ts",
+      "linea": 9,
+      "detalle": "Declara otra constante SIN_DATO = \"Sin dato\" cuando lib/etapas.ts ya la exporta, y app/(app)/reportes/page.tsx la importa de ahí: la misma vista usa dos fuentes del mismo rótulo (FA-05, FA-55).",
+      "sugerencia": "`import { SIN_DATO } from \"./etapas\";` y borrar la constante local."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 135,
+      "detalle": "La descarga del Blob (createObjectURL, enlace, click, revoke) copia línea por línea guardarArchivo de capa_estructura_sass/src/contenedores/configuracion-plan.tsx:49. reglas-proyecto §Estructura: una pieza de una pantalla hermana se exporta, nunca se reescribe. Choque: la spec RF-74 §3 NO limita capa_estructura_sass al rótulo de avisos; gana la skill.",
+      "sugerencia": "Mover guardarArchivo a capa_estructura_sass/src/comun/guardar-archivo.ts, exportarlo desde marco/index.ts (ya en §4) e importarlo aquí y en configuracion-plan.tsx. El director suma a §4 el archivo nuevo y configuracion-plan.tsx antes (CE1)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/reportes.ts",
+      "linea": 36,
+      "detalle": "El nombre del archivo se arma dos veces: el servidor lo calcula con el plural del pack (Content-Disposition) y la pantalla fija «operaciones-» aparte. Si cambia jobNoun, difieren (FA-55).",
+      "sugerencia": "Pasar a nombreExportacion el plural de `pack.branding.jobNoun` que ya trae la sesión, o dejar anotado en el comentario que replica el nombre del servidor."
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
+      "linea": 44,
+      "detalle": "El campo «Mes» es un input controlado type=month que solo guarda un valor completo y válido. Firefox y Safari de escritorio no tienen selector de mes y lo muestran como campo de texto: al borrar un carácter («2027-0») mesInicial devuelve el mes actual y pisa lo escrito, y al vaciarlo React repone el valor anterior. La persona no puede escribir otro mes, salvo reemplazando una selección, y el campo no dice el formato. Deducido del código, no probado en esos navegadores.",
+      "sugerencia": "Separar lo escrito de lo consultado: estado `texto` para el input (`value={texto}`, `onChange={(e) => { setTexto(e.target.value); if (/^\\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) setMes(e.target.value); }}`) y agregar `placeholder=\"AAAA-MM\"` con la ayuda «Formato AAAA-MM.» asociada por aria-describedby."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
+      "linea": 30,
+      "detalle": "«Guardar» aplica sin confirmación un cambio de retención que la purga ejecuta después sin vuelta atrás (pasar de «Conservarlas indefinidamente» a borrar o anonimizar, o acortar el plazo). Desde este bloque la purga también borra correos, enlaces y los archivos de la carpeta, o anonimiza las operaciones. reglas-proyecto §Regla D y ADR-010 piden confirmación antes de lo que no se puede deshacer; el guardado ya existía sin diálogo, pero ahora alcanza mucho más.",
+      "sugerencia": "Cuando el cambio acorta el plazo, deja «indefinida» o pasa a anonimizar, abrir un AlertDialog (con AlertDialogTrigger) antes de api.updateSettings. Título «¿Cambiar la retención?», descripción: la ayuda de la opción elegida más «Las operaciones que ya cumplieron el plazo se procesarán y no se puede deshacer.», botones «Cancelar» y «Guardar cambios»; confirmar con «Guardando…». Son textos nuevos: anotarlos como supuesto para el responsable."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/retencion.ts",
+      "linea": 33,
+      "detalle": "La ayuda de «Anonimizarlas después del plazo» dice «se borra todo eso», pero solo se ve la ayuda de la opción elegida: no hay nada a lo que «eso» se refiera, y no dice desde cuándo se cuenta el plazo. El literal lo fija C19 (respuesta RF-75 · P1), por eso es baja.",
+      "sugerencia": "Para el responsable: «Al vencer el plazo, contado desde la última modificación, se borran los insumos, documentos, correos, enlaces y los archivos que la app guardó en tu carpeta, y se conservan solo fechas, mutuaria, proyecto y tiempos de cada etapa.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/retencion.ts",
+      "linea": 86,
+      "detalle": "Una operación anonimizada queda en «Archivadas» sin insumos ni datos y ninguna pantalla dice por qué está vacía (anonymizedAt no se usa en la interfaz). La spec no pide el indicador.",
+      "sugerencia": "Para el responsable o una tarea aparte: mostrar en la operación «Operación anonimizada por la retención de tu estudio.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
+      "linea": 140,
+      "detalle": "Sin correcciones en el mes, «Datos corregidos por campo» muestra «Sin dato», que se lee como información faltante y no como que no hubo correcciones.",
+      "sugerencia": "«No hay datos corregidos en este mes.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/client.ts",
+      "linea": 231,
+      "detalle": "Si la conexión se corta mientras baja el cuerpo del Excel, `.blob()` rechaza con un TypeError del navegador y errorMessage muestra su texto en inglés junto al botón. Es un caso de borde; paymentInvoice ya tiene el mismo patrón.",
+      "sugerencia": "Envolver `.blob()` en try/catch y lanzar ApiError(0, \"No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.\")."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
+      "linea": 73,
+      "detalle": "La lista muestra la hora de Chile, pero «Desde» y «Hasta» filtran por el día UTC (capabase.ts, inRange): un evento del 31 de marzo en la noche no sale con «Hasta» 31 de marzo. El filtro del servidor ya existía; esta pantalla lo deja a la vista.",
+      "sugerencia": "Comparar en el servidor con santiagoDay(at) cuando from o to vienen como AAAA-MM-DD."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
+      "linea": 82,
+      "detalle": "Al cambiar de página, el esqueleto reemplaza la lista y los botones «Anterior» y «Siguiente»: quien usa teclado pierde el foco.",
+      "sugerencia": "Mantener la paginación montada mientras carga, con los botones marcados como aria-disabled."
+    }
+  ]
+}
