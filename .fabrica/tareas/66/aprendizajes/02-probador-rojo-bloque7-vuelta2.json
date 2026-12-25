@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T02:43:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una prueba de la etapa 2 con `any` puso en rojo el lint del gate: se habían corrido vitest y typecheck, no el lint",
+      "firma": "tests/lint-de-pruebas-sin-correr",
+      "alcance": "factory",
+      "causa_raiz": "Las instrucciones del probador-rojo piden vitest y typecheck; el gate además corre lint, y el constructor no puede editar una prueba bajo candado.",
+      "prevencion": "El probador-rojo corre el lint de la app sobre sus archivos de prueba antes de entregar.",
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico lint", "extracto": "Tras el cambio: 5 problems (0 errors, 5 warnings). El error previo era @typescript-eslint/no-explicit-any en la línea 135" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico typecheck", "extracto": "Con solo el cambio a unknown: tests/cierre4-integracion.test.ts(325,12): error TS18046: 'preparada.asuntos' is of type 'unknown'. Con el genérico en esa llamada: Done" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr eslint sobre los archivos del candado al cerrar la etapa de pruebas",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

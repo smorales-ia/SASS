@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T16:45:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente y §Tanda", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Sumar un campo a una fila rompió una aserción de objeto completo en la integración de otra tarea, fuera de la §4 y de los tests corridos en rojo",
+      "sintoma": "El gate falló 1567/1568 en C10 de cierre3-integracion.test.ts: la fila recibida traía etapa «Sin dato»",
+      "causa_raiz": "La spec y el probador no buscaron los llamados a filaOperacion en todo el nicho; solo se ajustó el test co-ubicado",
+      "prevencion": "Al sumar un campo a lo que devuelve una función, buscar sus llamados en todos los tests y sumar esos archivos a la §4",
+      "firma": "tests/asercion-de-objeto-completo-en-otra-tarea",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rn \"filaOperacion(\" --include=*.test.ts* capausuario_nicho_juridico", "extracto": "tests/cierre3-integracion.test.ts:313 y lib/lista-operaciones.test.ts:78-81,133-134" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico exec vitest run tests/cierre3-integracion.test.ts lib/lista-operaciones.test.ts", "extracto": "Test Files 2 passed (2) · Tests 17 passed (17)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -12,6 +12,8 @@ import path from "node:path";
 import type { DocBlock, FieldDef, Issue, Pack, TemplateData } from "@capabase/core";
 import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
 import { TEXTOS_LEGALES } from "./legal";
+import { enlaceSeguro } from "./informe-final";
+import { filaOperacion } from "./lista-operaciones";
 
 const UF = { type: "money" as const, unit: "UF", decimals: 2 };
 
@@ -200,6 +202,10 @@ const informeFields: FieldDef[] = [
   { key: "informe.observaciones", label: "Observaciones del informe", type: "longtext", group: "Informe final", humanReview: true, defaultValue: "La garantía se constituyó conforme a Derecho." },
   { key: "informe.lugar", label: "Lugar de emisión del informe", type: "text", group: "Informe final", hint: "Ciudad donde firma el abogado" },
   { key: "abogado.nombre", label: "Abogado que firma el informe", type: "text", group: "Informe final", required: true },
+  // #66 RF-71: la carátula del Conservador y su enlace los anota la persona (sin alias: no se leen de los papeles) y no
+  // bloquean la aprobación (`manual`: la lectura no los toca); no salen en el documento del informe
+  { key: "conservador.caratula", label: "Número de carátula del Conservador", type: "text", group: "Carátula del Conservador", manual: true },
+  { key: "conservador.enlaceSeguimiento", label: "Enlace de seguimiento de la carátula", type: "text", group: "Carátula del Conservador", manual: true },
 ];
 
 const INFORME_CIERRE_FIELDS = [
@@ -479,7 +485,10 @@ export const pack: Pack = {
         titulo: "Tus datos, resguardados",
         items: [
           { titulo: "Cada estudio en su espacio", texto: "Los documentos y los datos de tu estudio nunca se muestran a otro estudio." },
-          { titulo: "Tú decides cuánto se guardan", texto: "El administrador elige por cuántos días se conservan las operaciones; al vencer el plazo se borran. Las copias de la carpeta de entrega se mantienen mientras exista la cuenta." },
+          {
+            titulo: "Tú decides cuánto se guardan",
+            texto: "El administrador elige por cuánto tiempo se conservan las operaciones; al vencer el plazo se borran con los archivos que la app guardó en tu carpeta, o se anonimizan.",
+          },
           { titulo: "Exporta o da de baja cuando quieras", texto: "Descargas todos los datos de tu estudio en un archivo y, si te vas, la baja los borra." },
         ],
       },
@@ -547,6 +556,8 @@ export const pack: Pack = {
         { key: "representanteRut", label: "RUT del representante", type: "rut" },
         { key: "personeria", label: "Personería del representante", type: "longtext", hint: "Escritura pública donde consta la personería" },
         { key: "correoVistoBueno", label: "Correo desde el que piden el visto bueno", type: "email" },
+        // #66 RF-68: claves del cotejo «visto-bueno» separadas por coma, solo de su lista; se edita con una casilla por dato
+        { key: "datosCotejo", label: "Datos que se cotejan", type: "text", hint: "Si no marcas ninguno, se cotejan todos los de la lista." },
         // RF-63: ids de los tipos de documento separados por coma; se edita con una casilla por tipo (lib/insumos.ts)
         { key: "insumosExigidos", label: "Insumos exigidos", type: "text", hint: "Si no marcas ninguno, se exige la ODE." },
       ],
@@ -664,6 +675,9 @@ export const pack: Pack = {
       fileName: (d) => `Compraventa ${fileNameComprador(d)}`,
       deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? "Mutuaria", ctx.catalogs.proyectos?.nombre ?? "Proyecto", "Operaciones individuales", ctx.job.name].join("/"),
       companions: ["informe-final"],
+      // #66 RF-71: el informe final se cierra en la misma operación con los papeles del Conservador; reemplaza al borrador
+      // en la carpeta y coteja cada papel con la escritura
+      closing: { templateId: "informe-final-cierre", replaces: "informe-final", compare: "inscripciones-cbr" },
     },
     {
       id: "informe-final",
@@ -681,13 +695,15 @@ export const pack: Pack = {
     {
       id: "informe-final-cierre",
       name: "Informe final de la operación",
-      description: "Informe final completo con las inscripciones del Conservador de Bienes Raíces (dominio, hipoteca y prohibiciones). Se crea para la misma operación con la ODE u hoja resumen y el certificado del Conservador. Plantilla fija: la IA solo lee los datos.",
+      description: "Informe final completo con las inscripciones del Conservador de Bienes Raíces (dominio, hipoteca y prohibiciones). Se cierra en la misma operación de la escritura, con sus datos ya aprobados y los papeles del Conservador. Plantilla fija: la IA solo lee los datos.",
       category: "Informes",
       icon: "FileCheck",
       inputHint: "ODE u hoja resumen y certificado o copia de inscripción del Conservador",
       outputHint: "Informe final en Word listo para firmar",
       mode: "fixed",
       review: "required",
+      // #66 RF-71: ya no se crea aparte desde la galería; las operaciones aparte ya creadas siguen abriendo y generando
+      hidden: true,
       documentTypes: ["ode", "hoja-resumen", "inscripcion-cbr", "certificado"],
       fields: INFORME_CIERRE_FIELDS,
       requires: [
@@ -764,7 +780,71 @@ export const pack: Pack = {
         return out;
       },
     },
+    {
+      id: "enlace-seguimiento",
+      description: "El enlace de seguimiento de la carátula empieza con http:// o https://",
+      templates: ["informe-final-cierre"],
+      check: (v) => {
+        const enlace = v["conservador.enlaceSeguimiento"]?.trim();
+        return enlace && !enlaceSeguro(enlace)
+          ? [{ level: "error", field: "conservador.enlaceSeguimiento", code: "enlace-seguimiento", message: "El enlace de seguimiento debe empezar con https:// o http://" }]
+          : [];
+      },
+    },
   ],
+  // #66 RF-67: etapas de la operación, en orden; avanzan solas por estos hechos y una persona siempre puede corregirlas
+  // (Respuesta INT-1 · P1). Los hechos del correo cotejado y de la respuesta enviada los registra el bloque del correo
+  stages: [
+    { id: "en_preparacion", label: "En preparación", next: "por_revisar" },
+    { id: "por_revisar", label: "Por revisar", next: "escritura_lista", enters: [{ on: "status:pendiente_revision" }] },
+    { id: "escritura_lista", label: "Escritura lista", next: "en_visto_bueno", enters: [{ on: "status:generada", templates: ["escritura"] }] },
+    { id: "en_visto_bueno", label: "En visto bueno", next: "visto_bueno_dado", enters: [{ on: "compare-inbound:visto-bueno", from: ["con_reparos"] }] },
+    { id: "con_reparos", label: "Con reparos", next: "en_visto_bueno", enters: [{ on: "reply-objected:visto-bueno" }] },
+    { id: "visto_bueno_dado", label: "Visto bueno dado", next: "en_conservador", enters: [{ on: "reply-approved:visto-bueno" }] },
+    { id: "en_conservador", label: "En el Conservador", next: "informe_final_listo", enters: [{ on: "field:conservador.caratula" }] },
+    {
+      id: "informe_final_listo",
+      label: "Informe final listo",
+      // el informe final aparte ya creado (`informe-final-cierre`) también llega aquí al generarse
+      enters: [{ on: "closing:generada" }, { on: "status:generada", templates: ["informe-final-cierre"] }],
+    },
+  ],
+  // #66 RF-69: el borrador de notaría que se reenvía a la dirección de la empresa se coteja solo en su operación de escritura;
+  // remitentes autorizados: el correo de visto bueno de cada mutuaria (o un editor o admin de la empresa que reenvía)
+  inbound: {
+    compareId: "visto-bueno",
+    templates: ["escritura"],
+    senderCatalog: "mutuarias",
+    senderField: "correoVistoBueno",
+    matchFields: ["comprador.rut", "comprador.nombre"],
+    reviewPath: "/operaciones/{id}/visto-bueno",
+  },
+  // #66 RF-72: las fechas con vencimiento que RF-72 nombra; las escribe el abogado (ningún campo las lee de los documentos)
+  // y el aviso al responsable lleva a Inicio, donde están los próximos 14 días
+  plazos: {
+    tipos: [
+      { id: "certificados-conservador", nombre: "Certificados del Conservador" },
+      { id: "resolucion-subsidio", nombre: "Resolución del subsidio" },
+      { id: "personerias", nombre: "Personerías" },
+    ],
+    enlace: "/inicio",
+  },
+  // #66 RF-74: el Excel de Operaciones trae los mismos datos que la lista (`filaOperacion`) y la vista mensual agrupa por
+  // mutuaria; el resumen del día 1 lleva a `/reportes`
+  reports: {
+    groupBy: "mutuarias",
+    path: "/reportes",
+    columns: [
+      { header: "Identificador", value: (j) => filaOperacion(j).identificador },
+      { header: "Comprador", value: (j) => filaOperacion(j).comprador },
+      { header: "Mutuaria", value: (j) => filaOperacion(j).mutuaria },
+      { header: "Proyecto", value: (j) => filaOperacion(j).proyecto },
+    ],
+  },
+  // #66 RF-75: 24 meses para las empresas nuevas (las existentes conservan su plazo) y, al anonimizar, se conservan la
+  // mutuaria y el proyecto de cada operación
+  defaultRetentionDays: 730,
+  anonymizeKeeps: ["mutuarias", "proyectos"],
   // Trabajo de muestra (RF-32): la escritura con los documentos ficticios de `muestras/`; el borrador de notaría (cotejo)
   // y las inscripciones del Conservador (informe final) quedan fuera
   muestras: {
@@ -799,7 +879,14 @@ export const pack: Pack = {
       id: "visto-bueno",
       name: "Visto bueno del borrador de notaría",
       description: "Coteja el borrador que devuelve la notaría contra los datos aprobados de la operación.",
-      fields: ["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "comprador2.nombre", "comprador2.rut", "comprador2.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
+      // #66 RF-68: la lista por omisión (Respuesta RF-68 · P2); cada mutuaria elige dentro de ella en `datosCotejo`
+      fields: [
+        ...["comprador.nombre", "comprador.rut", "comprador.estadoCivil", "comprador2.nombre", "comprador2.rut", "comprador2.estadoCivil", "vendedor.rut", "inmueble.rol", "precio", "ahorro", "subsidio.total", "credito.monto", "credito.plazo", "credito.tasa", "credito.dividendo", "resolucion.numero"],
+        ...["credito.cae", "comprador.regimen", "comprador2.regimen", "fiador.nombre", "fiador.rut", "fiador.estadoCivil", "fiador.regimen", "resolucion.fecha", "resolucion.region"],
+      ],
+      fieldsBy: { catalog: "mutuarias", field: "datosCotejo" },
+      // #66 RF-70: sin correo de origen, o reenviado por un miembro, la respuesta va al correo de la mutuaria de la operación
+      destinatario: "mutuarias.correoVistoBueno",
       approvalText: "Estimados:\n\nRevisado el borrador de escritura, se da visto bueno.\n\nSaludos cordiales.",
       observationsPrompt: "Redacta la respuesta del abogado a la mutuaria, en la misma cadena de correo, indicando que no se puede dar visto bueno todavía y enumerando las observaciones para que la notaría las corrija.",
     },

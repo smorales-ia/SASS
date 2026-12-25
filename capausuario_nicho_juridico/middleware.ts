@@ -19,9 +19,9 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Todo menos la portada (/), las públicas (entrar, crear-cuenta, acceso, precios, contacto, terminos, privacidad), la
-  // consola /plataforma (otra sesión), la API, los recursos de Next y los archivos estáticos
+  // Todo menos la portada (/), las públicas (entrar, crear-cuenta, acceso, precios, contacto, terminos, privacidad,
+  // seguimiento por enlace), la consola /plataforma (otra sesión), la API, los recursos de Next y los archivos estáticos
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|(?:entrar|crear-cuenta|acceso|precios|contacto|terminos|privacidad|plataforma)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|woff2?)$).+)",
+    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|(?:entrar|crear-cuenta|acceso|precios|contacto|terminos|privacidad|plataforma|seguimiento)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|woff2?)$).+)",
   ],
 };

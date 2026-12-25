@@ -102,7 +102,7 @@ describe("RF-63 · campo del mantenedor", () => {
 
   it("C19 · Mutuarias trae el campo de insumos exigidos", () => {
     const campos = pack.catalogs?.find((c) => c.id === "mutuarias")?.fields ?? [];
-    expect(campos.map((f) => f.key)).toEqual(["nombre", "rut", "domicilio", "representante", "representanteRut", "personeria", "correoVistoBueno", "insumosExigidos"]);
+    expect(campos.map((f) => f.key)).toEqual(["nombre", "rut", "domicilio", "representante", "representanteRut", "personeria", "correoVistoBueno", "datosCotejo", "insumosExigidos"]);
     expect(campos.at(-1)).toEqual({ key: "insumosExigidos", label: "Insumos exigidos", type: "text", hint: "Si no marcas ninguno, se exige la ODE." });
   });
 });

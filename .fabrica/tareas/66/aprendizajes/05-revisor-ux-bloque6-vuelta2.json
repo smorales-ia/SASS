@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T01:42:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-74 §3 a §6 · RF-75 §3 a §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un input type=month controlado que solo acepta valores válidos no deja escribir donde el navegador lo muestra como texto.",
+      "sintoma": "En Firefox y Safari de escritorio, lo que se escribe en «Mes» se repone al valor anterior o al mes actual.",
+      "causa_raiz": "El estado de la consulta se usa como valor del input y cada tecla pasa por mesInicial.",
+      "solucion": "Separar el texto escrito del mes consultado y mostrar el formato AAAA-MM.",
+      "firma": "ui/input-controlado-sin-borrador",
+      "alcance": "plataforma:react",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx", "linea": 44, "extracto": "onChange={(e) => e.target.value && setMes(mesInicial(e.target.value, new Date()))}" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba de componente: cambiar el valor a «2027-0» y afirmar que el input lo conserva.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ux-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La retención pasó a borrar más datos y a anonimizar, y la spec no pidió confirmación al guardar el ajuste.",
+      "causa_raiz": "La spec trata la purga como irreversible en los riesgos, pero no fija un criterio de confirmación para el ajuste que la dispara.",
+      "solucion": "Diálogo de confirmación cuando el cambio puede hacer que la purga borre o anonimice antes.",
+      "prevencion": "El redactor de spec fija la confirmación cuando un ajuste dispara un borrado diferido.",
+      "firma": "ui/ajuste-irreversible-sin-confirmar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010", "RF-75"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/privacidad.tsx", "linea": 34, "extracto": "await api.updateSettings(ajustesDeOpcion({ modo, plazo: Number(plazo) }));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

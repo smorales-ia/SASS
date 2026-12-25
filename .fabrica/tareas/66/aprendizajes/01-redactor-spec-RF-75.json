@@ -1,0 +1,106 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T21:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "§Respuestas (líneas 18-35)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-73.md", "seccion": "§3 SÍ y NO, §4, S6 (colección por empresa)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "seccion": "§2 y §3 (attachmentPath, citas a RF-75)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "seccion": "§5 forma fijada (stage, stageHistory, assignee)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-71.md", "seccion": "notas a RF-75", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§2 costuras (versión fase specs)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 RF-75 (línea 210)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "604-643", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "audit 2254, exportOrg 2280, deleteOrg 2330, purgeExpired 2362", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Una hermana rehecha en la misma pasada cambió un dato que esta spec daba por fijo (RF-73: enlaces de global a por empresa) y le dejó una tarea nueva (sumarlos a COLECCIONES_DE_TRABAJO); sin releer las hermanas, C9 habría exigido excluirlos.",
+      "solucion": "C9 fija el contenido exacto de COLECCIONES_DE_TRABAJO (correos_entrada con attachmentPath y enlaces_seguimiento) y S6 lo explica.",
+      "prevencion": "Al rehacer con Respuestas, Grep '→ #<T> <RF>' y el nombre de cada colección o campo compartido en todas las 01-spec-*.md antes de dar por buena la versión anterior.",
+      "firma": "factory/tanda-respuestas-releer-hermanas",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-73.md", "linea": 91, "extracto": "Agregar `enlaces_seguimiento` a `COLECCIONES_DE_TRABAJO` ni crear `capabase_core/src/engine/retencion.ts` (→ #66 RF-75" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'COLECCIONES_DE_TRABAJO' en .fabrica/tareas/66/01-spec-*.md y comparar con la forma fijada de 01-spec-RF-75.md",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "01-spec-RF-69.md cita «C9 y C10 de 01-spec-RF-75.md» (líneas 64 y 162) para el borrado de correos, pero en RF-75 son C8 (borrado) y C9 (colecciones); C10 es de permisos.",
+      "solucion": "RF-75 conserva su numeración (la citan RF-74 e INT-1); la cita de RF-69 la corrige quien rehaga esa spec o INT-1.",
+      "prevencion": "Una cita «<RF> · Cn» a otra spec se comprueba contra el título del Cn en esa spec antes de entregar.",
+      "firma": "factory/tanda-citas-cn-entre-specs",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/01-spec-RF-69.md", "linea": 162, "extracto": "está en el SÍ y en C9 y C10 de `01-spec-RF-75.md`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'de `01-spec-RF-75.md`' en .fabrica/tareas/66/01-spec-*.md y comparar cada Cn citado con su título en 01-spec-RF-75.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "La política de privacidad y la portada del jurídico prometen que las copias de la carpeta de entrega se mantienen; con RF-75 deja de ser cierto.",
+      "firma": "spec/textos-publicos-carpeta-entrega",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 90, "extracto": "Las copias que quedan en la carpeta de entrega se mantienen mientras exista la cuenta." },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 482, "extracto": "Las copias de la carpeta de entrega se mantienen mientras exista la cuenta." }
+      ],
+      "reglas_relacionadas": ["RF-75"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'se mantienen mientras exista la cuenta' capausuario_nicho_juridico/lib → sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los textos públicos nuevos sobre retención (política y portada) no los fija la Spec ni la Respuesta RF-75 · P1: van como S11 y P1, Bloquea: no.",
+      "firma": "spec/retencion-textos-publicos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 210, "extracto": "La empresa elige la retención: por plazo (24 meses por omisión en el nicho jurídico), indefinida o anonimizar, que conserva solo fechas, mutuaria, proyecto y tiempos." }
+      ],
+      "reglas_relacionadas": ["RF-75"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_contradictoria",
+      "resumen": "El issue pide no dejar preguntas de producto y la skill reglas-proyecto prohíbe inventar textos; ganó la skill para los dos textos públicos (P1, Bloquea: no).",
+      "firma": "spec/issue-contra-mensajes-literales",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 16, "extracto": "no dejes preguntas de producto salvo que cambien el alcance" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

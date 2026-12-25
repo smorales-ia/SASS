@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:10:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Estructura (constante del núcleo se importa del SDK)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-72 §4, C17, C18, C19, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": "capabase_core/src/plazos/plazos.ts", "seccion": "líneas 15-21", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "exportaciones 68-75", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La pantalla común reescribió los topes y el plazo de 14 días que el núcleo ya define (plazos.ts) en vez de importarlos del SDK.",
+      "sintoma": "plazos-operacion.tsx:31 `MAX_AGREGADAS = 20` y :120 `maxLength={80}`; proximos-vencimientos.tsx:22 y :40 con «14» literal; el núcleo tiene MAX_PLAZOS_AGREGADOS, MAX_NOMBRE_PLAZO y DIAS_PROXIMOS y el SDK no los exporta.",
+      "causa_raiz": "El constructor creó las constantes en plazos.ts para el servidor y no las sumó a client.ts junto a las de días de aviso que sí exportó (client.ts:75); la pantalla tomó los números de la spec.",
+      "solucion": "Exportar las tres constantes en client.ts e importarlas en las dos pantallas; los textos visibles quedan iguales.",
+      "prevencion": "Al crear en el núcleo una constante que una pantalla muestra o usa como tope, exportarla en client.ts en el mismo commit y Grep del número literal en capa_estructura_sass/src antes de cerrar la construcción.",
+      "firma": "ui/constante-del-nucleo-reescrita-en-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-72"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.tsx", "linea": 31, "extracto": "const MAX_AGREGADAS = 20;" },
+        { "ruta": "capa_estructura_sass/src/marco/proximos-vencimientos.tsx", "linea": 22, "extracto": "const DESCRIPCION = \"Fechas que vencen en los próximos 14 días.\";" },
+        { "ruta": "capabase_core/src/plazos/plazos.ts", "linea": 16, "extracto": "export const MAX_PLAZOS_AGREGADOS = 20; export const MAX_NOMBRE_PLAZO = 80; export const DIAS_PROXIMOS = 14;" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Por cada `export const` nuevo de capabase_core/src/**, Grep de su valor literal en capa_estructura_sass/src/**/*.tsx fuera de tests: sin coincidencias.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Campo de varios números separados por coma con inputMode numeric: en el teléfono el teclado no trae la coma.",
+      "sintoma": "seccion-empresa.tsx:159 `inputMode=\"numeric\"` en «Días de aviso», cuya ayuda dice «Separados por coma, por ejemplo 7, 1.».",
+      "causa_raiz": "Se eligió el teclado por el tipo de dato (números) sin mirar el separador que pide el formato.",
+      "solucion": "Quitar inputMode numeric (teclado de texto).",
+      "prevencion": "inputMode=\"numeric\" solo en un campo de un único número entero; una lista separada por coma o un decimal usa el teclado de texto o decimal.",
+      "firma": "ui/inputmode-numeric-sin-coma",
+      "alcance": "plataforma:react",
+      "reglas_relacionadas": ["RF-72"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx", "linea": 159, "extracto": "inputMode=\"numeric\"" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de inputMode=\"numeric\" junto a una ayuda que nombra «coma» en el mismo campo.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQNoqP8MkiafR9dxdzk",
+  "fecha": "2026-12-25T03:14:41Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 54,
+    "relanzados": [
+      { "agente": "probador-rojo", "motivo": "bloque 7, vuelta 2: pendiente [probador-rojo] del aprobador; el gate de la vuelta 1 salió rojo por lint (no-explicit-any) en la prueba de integración bajo candado" }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "En el bloque de integración las pruebas nacen en verde (los bloques anteriores ya cumplen) y el constructor no escribe código; lo único que puede romper el gate es el lint de las pruebas del probador-rojo, que quedan bajo candado y obligan a gastar una vuelta para corregirlas.",
+      "firma": "tanda/int1-lint-pruebas-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs ver 66", "extracto": "bloque 7/7 «integración»: gate rojo (lint) en la vuelta 1, listo en la vuelta 2" }],
+      "destino_sugerido": "agente:probador-rojo",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "La auditoría de la tanda falló solo por CE1: archivos cambiados en bloques anteriores (un ayudante reutilizado y pruebas existentes ajustadas) que ninguna tabla §4 declaraba; el gate y los revisores por bloque no lo detectan, solo alcance.mjs verificar al final.",
+      "firma": "tanda/ce1-archivos-no-declarados",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "fuga": true,
+      "evidencia": [{ "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda): 7 archivos" }],
+      "destino_sugerido": "agente:revisor-codigo",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

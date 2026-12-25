@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T20:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente y §Tanda", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "seccion": "C25", "util": "si" },
+      { "ruta": "capabase_core/test/insumos.test.ts", "seccion": "pack de prueba y mundo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "pnpm typecheck desde la raíz se detiene en el primer paquete con errores: con el rojo en el núcleo, los tipos de los tests del nicho quedan sin revisar",
+      "sintoma": "pnpm typecheck mostró solo capabase_core typecheck: Failed; el jurídico tenía 2 errores TS2551 que se vieron al correrlo aparte",
+      "causa_raiz": "La corrida recursiva de pnpm corta en el primer fallo",
+      "prevencion": "En la etapa de pruebas, correr el typecheck de cada paquete tocado por separado con pnpm --filter <paquete> typecheck",
+      "firma": "pruebas/typecheck-recursivo-corta-en-el-primero",
+      "alcance": "plataforma:pnpm",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/02-pruebas.md", "extracto": "`pnpm typecheck` se detiene en el núcleo, por eso el jurídico se corrió aparte" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

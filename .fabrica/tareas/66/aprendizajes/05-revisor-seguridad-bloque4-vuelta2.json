@@ -1,0 +1,146 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T23:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-72 §3 SÍ/NO · §4 · C1–C12, C22 · §6 Riesgo seguridad y datos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 2 sin cambios de código; desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (solo probador-rojo) y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas RF-72 · P1–P3, INT-1 · P3", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/plazos/plazos.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/vencimientos.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "jobs() 368 · requireRole 786 · updateSettings 948-975 · getJob/patchJob 1201-1222 · plazos 1433-1476", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "bodyAcotado 82 · exigirMismoOrigen 111 · body 213 · rutas 616-620 · despacho 790-840", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir 137-180 · crear 183-191 · destinatarios 195-215 · enviarRegistro 227-241", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "escapar 150 · htmlCorreo 157-178", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "valor/armarTexto 150-164", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "seccion": "enlaceApp 26", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/proximos-vencimientos.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/test/plazos.test.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/test/tareas-vencimientos.test.ts", "seccion": "archivo entero", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 en las 3 rutas de plazos: cuenta activa, rol y pack antes de buscar; lo ajeno 404; fila en RUTAS, aislamiento y solo-lectura",
+      "solucion": "`saveJobPlazos`: `exigirCuentaActiva` (1447) → `requireRole(editor)` (1448) → 404 sin `pack.plazos` (1450) → `getJob` con 404 de ajeno (1451, 1203); sin cambios no escribe (1456). Las lecturas usan `this.jobs(s.org.id)` (1436, 1467). Filas `emp` en rutas.ts:120-122; casos en aislamiento.test.ts:171-173 y solo-lectura.test.ts:214.",
+      "prevencion": "Para cada ruta nueva con sesión, leer en orden: cuenta activa, rol, existencia del recurso de la propia empresa, validación, escritura; y comprobar que la prueba de solo lectura y la de aislamiento la suman en la misma vuelta.",
+      "firma": "api/ro-118-orden-cuenta-rol-busqueda",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-72"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1447, "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); const tipos = this.pack.plazos?.tipos; if (!tipos) throw new HttpError(404, \"Ruta no encontrada\"); const j = await this.getJob(s, id);" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 120, "extracto": "emp(\"GET\", \"jobs/:id/plazos\"), emp(\"PUT\", \"jobs/:id/plazos\"), emp(\"GET\", \"plazos/proximos\")" },
+        { "ruta": "capabase_core/test/plazos.test.ts", "linea": 216, "extracto": "C5 · rol, empresa ajena y cuenta suspendida: 403 lector y soporte, 404 editor de otra empresa (igual que id inexistente), 402 cuenta_suspendida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'async saveJobPlazos' -A 6 capabase_core/src/engine/capabase.ts (exigirCuentaActiva y requireRole antes de getJob) y rg -n 'jobs/:id/plazos' capabase_core/test/aislamiento.test.ts capabase_core/test/solo-lectura.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un texto que escribe la persona (nombre de un plazo agregado) llega a un correo: se comprobó que el HTML lo escapa y que el destinatario se verifica dos veces contra la empresa",
+      "solucion": "`vencimientos.ts:60` pasa `plazo: p.nombre` (hasta 80 caracteres, escritos por un editor) al aviso; `htmlCorreo` escapa cada línea (`correo.ts:150, 162`) y el texto plano no se interpreta. El destinatario sale de `responsibleUserId(job)` y la tarea exige `persona.orgId === org.id` (vencimientos.ts:51); `Avisos.destinatarios` lo vuelve a exigir para `usuario` (avisos.ts:208).",
+      "prevencion": "Cuando un aviso nuevo lleva una variable que escribe una persona, seguirla hasta el HTML del correo y comprobar el escape; y cuando el destinatario sale de un campo del registro (asignado, creador), comprobar que se verifica su empresa antes de emitir.",
+      "firma": "api/texto-de-persona-en-correo-escapado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-72", "RF-25", "RO-106"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 162, "extracto": ".map((l) => `<p>${escapar(l)}</p>`)" },
+        { "ruta": "capabase_core/src/tareas/vencimientos.ts", "linea": 51, "extracto": "if (!persona || persona.orgId !== org.id) { console.error(`[capabase] tarea vencimientos: el trabajo ${job.id} no tiene responsable en su empresa; no se avisa`); continue; }" },
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 208, "extracto": "if (!u || u.orgId !== orgId) throw new Error(\"La persona del aviso no es de esa empresa\");" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'escapar\\(l\\)' capabase_core/src/avisos/correo.ts y rg -n 'orgId !== org.id' capabase_core/src/tareas/vencimientos.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Las rutas con sesión siguen leyendo el JSON con `body()` sin tope aunque `bodyAcotado` ya existe: la nueva PUT heredó la convención, queda como deuda compartida de RO-110",
+      "sintoma": "`PUT jobs/:id/plazos` (handler.ts:619) parsea el cuerpo antes del rol, como las otras 42 llamadas a `body()`; `bodyAcotado` (handler.ts:82, 16 KB) solo lo usan dos rutas públicas.",
+      "causa_raiz": "RO-110 cerró archivos y avisos de proveedor y dejó las rutas JSON como «resto conocido»; una ruta nueva copia la vecina.",
+      "solucion": "Hallazgo baja sin acción en el bloque; la sugerencia es usar `bodyAcotado` en las rutas con sesión cuando se cierre el resto de RO-110.",
+      "prevencion": "Al revisar una ruta JSON nueva, mirar si ya existe un lector acotado en el handler y, si la convención vecina no lo usa, dejarlo como deuda en la fila de RO-110 en vez de pedirlo a un solo bloque.",
+      "firma": "api/json-con-sesion-sin-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 619, "extracto": "\"PUT jobs/:id/plazos\": async ({ req, s, p }) => json(await app.saveJobPlazos(s, p.id, (await body<{ plazos?: unknown }>(req)).plazos))," },
+        { "comando": "grep -c 'await body(' capabase_core/src/api/handler.ts; grep -c 'await body<' capabase_core/src/api/handler.ts; grep -n 'bodyAcotado' capabase_core/src/api/handler.ts", "extracto": "17 · 26 · 82 (definición), 364 y 387 (auth/login/totp y auth/google/cuenta)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'await body\\(' capabase_core/src/api/handler.ts | wc -l (baja cuando las rutas con sesión pasen a bodyAcotado)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 4 sin secretos ni datos reales: barrido de toda la tanda sin coincidencias; solo valores de prueba evidentes y correos @example.com; nada de .env, .data, idea_base, .claude ni .github",
+      "solucion": "Diff de toda la tanda (`origin/dev...HEAD`, sin `.fabrica`) sin Bearer con valor, xkeysib, api-key, password largo, AKIA, ghp_, BEGIN, postgres:// ni DSN. En el bloque 4: `cron-prueba-0000-0000`, `secreta123` y `secret: \"s\"` en tests, `vi.stubEnv` con `https://app.ejemplo.test`; correos 12 `@example.com`, 1 `@prueba.test`, 1 `@ejemplo.cl`; sin RUT ni teléfonos. Pantallas sin `process.env`, `dangerouslySetInnerHTML`, `fetch` directo ni `@capabase/core/server`.",
+      "firma": "secretos/barrido-diff-sin-hallazgos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '\\.env|\\.data/|idea_base|^\\.claude/|^\\.github/|railway|middleware|package\\.json|lock|adjuntos|doppler|sentry|instrumentation|\\.gitignore'", "extracto": "(sin resultados)" },
+        { "comando": "git diff 5d82afd..HEAD -- . ':(exclude).fabrica' | grep '^+' | grep -oE '@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' | sort | uniq -c", "extracto": "12 @example.com · 1 @prueba.test · 1 @ejemplo.cl" },
+        { "comando": "git diff 5d82afd..HEAD -- capa_estructura_sass capausuario_nicho_juridico/app | grep '^+' | grep -nE 'process\\.env|dangerouslySetInnerHTML|fetch\\(|localStorage|NEXT_PUBLIC'", "extracto": "(sin resultados)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "leccion",
+      "resumen": "La vuelta 1 del bloque 4 no dejó informe ni captura del revisor de seguridad en la carpeta: el aprobador decidió sin ese rastro",
+      "sintoma": "En `.fabrica/tareas/66/` no hay `05-rev-*.json` ni `aprendizajes/05-revisor-*-bloque4-vuelta1.json`; el commit 946a136 «revision de la vuelta 1 de #66 · bloque 4/7» solo cambia `estado.json` y `tanda.md`; `06-aprobacion.json` de la vuelta 1 no cita a ningún revisor en sus pendientes.",
+      "causa_raiz": "No se puede medir desde aquí si los revisores no corrieron, no escribieron o sus archivos se borraron antes del commit; el estado dejó avanzar la etapa igual.",
+      "solucion": "Se anota en `05-rev-seguridad.json` (`nota_proceso`) y aquí, para que el director o el bibliotecario lo contrasten con el historial de `estado.json`.",
+      "prevencion": "La regla de §Vueltas («un 05-rev igual vale solo con su captura nueva») supone que existe la captura de la vuelta anterior; conviene que `estado.mjs` rechace la aprobación de una vuelta cuyos 4 revisores no dejaron captura con el bloque y la vuelta en el nombre.",
+      "firma": "factory/revision-sin-rastro-en-vuelta",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "ls .fabrica/tareas/66/ | grep '05-rev'; ls .fabrica/tareas/66/aprendizajes/ | grep 'bloque4-vuelta1'", "extracto": "(sin 05-rev-*.json) · 03-constructor-bloque4-vuelta1.json (ningún 05-revisor-*-bloque4-vuelta1.json)" },
+        { "comando": "git show --stat --oneline 946a136", "extracto": ".fabrica/tareas/66/estado.json | 10 ++++++++-- · .fabrica/tareas/66/tanda.md | 4 ++-- · 2 files changed" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ls .fabrica/tareas/<id>/aprendizajes/ | grep -c '05-revisor-.*-bloque<k>-vuelta<K>' ≥ número de revisores del carril antes de aceptar 06-aprobacion.json",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

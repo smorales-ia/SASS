@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 196,
+      "detalle": "Si la búsqueda de operación no encuentra nada, el desplegable se abre vacío sin decirlo. Es el resto del hallazgo de la vuelta 2; la parte que dejaba asociar una operación fuera de la vista quedó resuelta (línea 183). Visto en el código, sin fotos.",
+      "sugerencia": "Mostrar un texto bajo el selector cuando la lista llega vacía."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 205,
+      "detalle": "Los botones y el selector nuevos de «Por asociar» y de «Enviar respuesta» quedan en 32 px de alto. El aprobador ya lo descartó en los bloques 1 y 3 (stack-app §Móvil no fija un mínimo y las pantallas vecinas usan el Button por defecto); queda anotado como deuda, no se reabre.",
+      "sugerencia": "Verlo en la tarea de tamaños táctiles."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 183,
+      "detalle": "El campo «Buscar la operación» mide 40 px (h-10) y el selector contiguo 32 px: desde sm quedan lado a lado con distinto alto.",
+      "sugerencia": "Igualar el alto de los dos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 428,
+      "detalle": "Cuando se puede enviar desde la app, «Enviar respuesta» usa la variante por defecto y «Abrir en mi correo» sigue en «brand»: el botón más destacado de la tarjeta es la vía secundaria.",
+      "sugerencia": "Con lista.enviable, dar «brand» a «Enviar respuesta» y «outline» a «Abrir en mi correo»."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "f01fa9947258d85eae941d510ce3e085bd23231f",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0: capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico sin errores de tipos." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (no-unused-vars)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: capabase_core 1140/1140 (94 archivos); capa_estructura_sass 291/291 (53); capausuario_nicho_juridico 127/127 (30); capausuario_nicho_generico 14/14. Incluye etapas.test.ts y cierre.test.ts del nucleo." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 ok, 0 fallos, 27 omitidos de 1049 (node --test)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Avisos van al resumen: [tamano] en agentes y hooks; [excepcion-nucleo] por citas de ADR-107 y ADR-011 en .claude/hooks y .claude/agents." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 en los nichos; Next.js compila y genera las rutas sin errores." }
+  ],
+  "fecha": "2026-12-24T19:47:24Z"
+}

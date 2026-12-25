@@ -12,6 +12,7 @@ import { api, type CobroHistorial, type Cuenta, type PerfilFacturacion, type Pla
 
 import { AvisoSoloAdmin } from "../componentes/configuracion/configuracion-marco";
 import { ListaError, useCarga } from "../comun/estados-lista";
+import { guardarArchivo } from "../comun/guardar-archivo";
 import { mensajeDeError } from "../comun/use-accion";
 import {
   AvisoVueltaPago,
@@ -43,18 +44,6 @@ function perfilCompleto(perfil: PerfilFacturacion): boolean {
   return [perfil.razonSocial, perfil.rut, perfil.giro, perfil.direccion, perfil.comuna, perfil.correoFacturacion].every(
     (campo) => typeof campo === "string" && campo.trim() !== "",
   );
-}
-
-/** Baja un archivo recibido como `Blob` sin dejar la pantalla. */
-function guardarArchivo(blob: Blob, nombre: string) {
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  enlace.download = nombre;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  URL.revokeObjectURL(url);
 }
 
 /** La pantalla mientras se lee la cuenta. */

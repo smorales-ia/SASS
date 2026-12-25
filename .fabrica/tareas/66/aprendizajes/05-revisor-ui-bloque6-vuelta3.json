@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T02:16:30Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las opciones de un Select quedan bajo 44 px en celular aunque el disparador se suba a h-11: la primitiva compartida no trae alto táctil",
+      "firma": "ui/select-opciones-bajo-44px",
+      "alcance": "proyecto",
+      "prevencion": "Poner el alto mínimo táctil en la primitiva compartida y no pantalla por pantalla",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/privacidad.tsx", "linea": 77 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

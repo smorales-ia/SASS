@@ -4,7 +4,7 @@
  * candado del probador solo deja escribir `*.test.ts`; los bloques siguientes pueden sumar los suyos en
  * `capabase_core/test/aislamiento/casos-*.ts` (se descubren solos).
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -38,7 +38,7 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
 }
 
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices"];
+const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento"];
 
 /** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
 export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
@@ -73,6 +73,11 @@ interface Datos {
   outputId: string;
   /** Matriz propia (RF-58); la de B no se siembra */
   matrizId: string;
+  /** #66 RF-70: cotejo hecho sobre el trabajo; #66 RF-69: correo «Por asociar» de A (B no los tiene) */
+  cotejoId: string;
+  correoId: string;
+  /** #66 RF-73: enlace de seguimiento del trabajo de A (B no tiene) */
+  enlaceId: string;
 }
 interface Ctx {
   A: Datos;
@@ -122,6 +127,9 @@ const casosBase: Caso[] = [
   { clave: "GET org/export", tipo: "propio", lectura: true, peticion: () => ({ path: "org/export" }) },
   { clave: "DELETE org", tipo: "propio", ultimo: true, peticion: ({ B }) => ({ path: "org", body: { confirmacion: B.orgName } }) },
   { clave: "GET audit", tipo: "propio", lectura: true, peticion: () => ({ path: "audit" }) },
+  // #66 RF-74: exportación a Excel y vista mensual
+  { clave: "GET jobs/export", tipo: "propio", lectura: true, peticion: () => ({ path: "jobs/export" }) },
+  { clave: "GET reports/monthly", tipo: "propio", lectura: true, peticion: () => ({ path: "reports/monthly" }) },
   { clave: "GET settings", tipo: "propio", lectura: true, peticion: () => ({ path: "settings" }) },
   { clave: "PATCH settings", tipo: "propio", peticion: () => ({ path: "settings", body: { retentionDays: 30 } }) },
   { clave: "GET templates", tipo: "propio", lectura: true, peticion: () => ({ path: "templates" }) },
@@ -159,7 +167,26 @@ const casosBase: Caso[] = [
   { clave: "POST jobs/:id/cancel", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/cancel`, body: {} }) },
   { clave: "POST jobs/:id/feedback", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/feedback`, body: { rating: "down", comment: "intruso" } }) },
   { clave: "POST jobs/:id/compare", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare`, form: formArchivo("file", "borrador.txt", "Nombre: Persona Inventada", { configId: "vb" }) }) },
+  // #66 RF-71: cierre dentro del mismo trabajo
+  { clave: "POST jobs/:id/closing/files", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/files`, form: formArchivo("files", "intruso.txt", "texto inventado") }) },
+  { clave: "POST jobs/:id/closing/process", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/process`, body: {} }) },
+  { clave: "POST jobs/:id/closing/approve", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/approve`, body: {} }) },
   { clave: "GET jobs/:id/outputs/:salida", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/outputs/${A.outputId}?format=md` }) },
+  // #66 RF-72 · C22: plazos de una operación y próximos vencimientos
+  { clave: "GET jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos` }) },
+  { clave: "PUT jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos`, body: { plazos: [] } }) },
+  { clave: "GET plazos/proximos", tipo: "propio", lectura: true, peticion: () => ({ path: "plazos/proximos" }) },
+  // #66 RF-73: enlaces de seguimiento de una operación
+  { clave: "GET jobs/:id/seguimiento", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento` }) },
+  { clave: "POST jobs/:id/seguimiento", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento`, body: {} }) },
+  { clave: "DELETE jobs/:id/seguimiento/:enlace", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento/${A.enlaceId}` }) },
+  // #66 RF-70: preparar y enviar la respuesta de un cotejo
+  { clave: "GET jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply` }) },
+  { clave: "POST jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply`, body: { texto: "Texto intruso.", tipo: "conforme" } }) },
+  // #66 RF-69: correo de entrada («Por asociar»)
+  { clave: "GET inbox", tipo: "propio", lectura: true, peticion: () => ({ path: "inbox" }) },
+  { clave: "POST inbox/:id/associate", tipo: "ajeno", peticion: ({ A, B }) => ({ path: `inbox/${A.correoId}/associate`, body: { jobId: B.jobId } }) },
+  { clave: "DELETE inbox/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `inbox/${A.correoId}` }) },
 ];
 
 /** Casos de los bloques siguientes: `capabase_core/test/aislamiento/casos-*.ts` (cada uno exporta `casos`, y opcional `sembrar` y `fotoA`) */
@@ -223,7 +250,9 @@ function packPrueba(): Pack {
         matrixBy: { catalog: "proyectos" },
       },
     ],
+    ...{ reports: { groupBy: "proyectos", path: "/reportes", columns: [{ header: "Nombre", value: (j: { name: string }) => j.name }] } },
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
+    ...{ inbound: { compareId: "vb", templates: ["escritura"], senderCatalog: "proyectos", senderField: "nombre", matchFields: ["cliente.nombre"], reviewPath: "/x/{id}" } },
   };
 }
 
@@ -312,6 +341,9 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
       fileId: job.files[0].id,
       outputId: job.outputs[0].id,
       matrizId: "mtz_sin_sembrar",
+      cotejoId: (await app.compare(s, job.id, "vb", { name: "borrador.txt", data: Buffer.from(`Nombre: Persona Inventada ${etiqueta}`) })).id,
+      correoId: "cin_sin_sembrar",
+      enlaceId: "enl_sin_sembrar",
     };
   };
   const A = await sembrar(a.session, "A", "editor-a@ejemplo.cl");
@@ -324,6 +356,21 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
   const alta = await llamar(h, "POST", "templates/con-matriz/matrices", { cookie: a.cookie, form: matriz });
   if (alta.status === 201) A.matrizId = ((await alta.json()) as { id: string }).id;
 
+  // correo «Por asociar» de A: lo reenvía su admin (verificado) sin adjunto, por la ruta pública; si no existe aún,
+  // «C22 · el correo de A está sembrado» lo dice sin romper el resto
+  const deA = await llamar(h, "GET", "inbox", { cookie: a.cookie });
+  if (deA.status === 200) {
+    const { address } = (await deA.json()) as { address: string };
+    const aviso = { items: [{ MessageId: "<intruso-1@ejemplo.cl>", From: { Address: "admin-a@ejemplo.cl" }, Recipients: [address], Subject: "Asunto reservado de A" }] };
+    await llamar(h, "POST", `entrada/correo/${"s".repeat(40)}`, { body: aviso });
+    const items = ((await (await llamar(h, "GET", "inbox", { cookie: a.cookie })).json()) as { items: Array<{ id: string }> }).items;
+    if (items[0]) A.correoId = items[0].id;
+  }
+
+  // enlace de seguimiento de A (#66 RF-73); si la ruta no existe aún, «C12 · el enlace de A está sembrado» lo dice
+  const enlace = await llamar(h, "POST", `jobs/${A.jobId}/seguimiento`, { cookie: a.cookie, body: {} });
+  if (enlace.status === 201) A.enlaceId = ((await enlace.json()) as { id: string }).id;
+
   const ctx: Ctx = { A, B, docx: await docxCon("COMPRAVENTA B") };
   const siembra: CtxSiembra = { ...ctx, app, store, sA: a.session, sB: b.session };
   const modulos = await cargarModulos();
@@ -333,14 +380,15 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
 }
 
 function marcadoresDeA(A: Datos): string[] {
-  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
+  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, A.enlaceId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
 }
 
 /** Texto completo de una respuesta; un zip se lee entrada por entrada (y los .docx de adentro) con pizzip */
 async function textoDe(res: Response): Promise<string> {
   const buf = Buffer.from(await res.arrayBuffer());
   const tipo = res.headers.get("content-type") ?? "";
-  if (!tipo.includes("zip")) return buf.toString("utf8");
+  // un .xlsx también es un zip: se abre para que las marcas de A se puedan ver
+  if (!tipo.includes("zip") && !tipo.includes("spreadsheetml")) return buf.toString("utf8");
   const partes: string[] = [];
   const zip = new PizZip(buf);
   for (const nombre of Object.keys(zip.files)) {
@@ -366,6 +414,8 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
     items: await col<{ id: string; orgId: string }>("catalog_items").find((i) => i.orgId === A.orgId),
     bitacora: await col<{ id: string; orgId: string }>("org_audit").find((e) => e.orgId === A.orgId),
     matrices: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("matrices").find(),
+    correos: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("correos_entrada").find(),
+    enlaces: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("enlaces_seguimiento").find(),
     word: { custom: word.custom, base64: word.data.toString("base64") },
     extras,
   };
@@ -381,6 +431,10 @@ const PUBLICAS_PERMITIDAS = [
   "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
   // contacto (RF-54)
   "POST contacto",
+  // #66 RF-69: aviso del proveedor de correo, con su secreto en la ruta
+  "POST entrada/correo/:secreto",
+  // #66 RF-73: vista pública de un enlace de seguimiento (solo lee)
+  "GET seguimiento/:token",
 ];
 
 const CON_SESION = [
@@ -393,6 +447,11 @@ const CON_SESION = [
   "POST jobs/:id/cancel", "POST jobs/:id/feedback", "POST jobs/:id/compare", "GET jobs/:id/outputs/:salida",
   "POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp",
   "GET templates/:id/matrices", "POST templates/:id/matrices", "PATCH templates/:id/matrices/:matriz",
+  "POST jobs/:id/closing/files", "POST jobs/:id/closing/process", "POST jobs/:id/closing/approve",
+  "GET jobs/:id/compare/:cotejo/reply", "POST jobs/:id/compare/:cotejo/reply", "GET inbox", "POST inbox/:id/associate", "DELETE inbox/:id",
+  "GET jobs/:id/plazos", "PUT jobs/:id/plazos", "GET plazos/proximos",
+  "GET jobs/:id/seguimiento", "POST jobs/:id/seguimiento", "DELETE jobs/:id/seguimiento/:enlace",
+  "GET jobs/export", "GET reports/monthly",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
@@ -420,10 +479,29 @@ const stores: Array<{ nombre: string; crear: () => Promise<{ store: Store; cerra
 describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
   let m: Mundo;
   beforeAll(async () => {
+    vi.stubEnv("CORREO_ENTRADA_DOMINIO", "entrada.prueba");
+    vi.stubEnv("CORREO_ENTRADA_SECRETO", "s".repeat(40));
     m = await armarMundo(crear);
   }, 120_000);
   afterAll(async () => {
     await m?.limpiar();
+    vi.unstubAllEnvs();
+  });
+
+  it("C22 · el correo de A está sembrado y solo A lo lista", async () => {
+    expect(m.ctx.A.correoId).not.toBe("cin_sin_sembrar");
+    const deA = await llamar(m.h, "GET", "inbox", { cookie: m.cookieA });
+    expect(await deA.text()).toContain(m.ctx.A.correoId);
+    const deB = await llamar(m.h, "GET", "inbox", { cookie: m.cookieB });
+    expect(deB.status).toBe(200);
+    expect(await deB.text()).not.toContain(m.ctx.A.correoId);
+  });
+
+  it("C12 · el enlace de A está sembrado y solo A lo lista", async () => {
+    expect(m.ctx.A.enlaceId).not.toBe("enl_sin_sembrar");
+    const deA = await llamar(m.h, "GET", `jobs/${m.ctx.A.jobId}/seguimiento`, { cookie: m.cookieA });
+    expect(deA.status).toBe(200);
+    expect(await deA.text()).toContain(m.ctx.A.enlaceId);
   });
 
   it("C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera de la lista", async () => {

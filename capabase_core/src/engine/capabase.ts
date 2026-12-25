@@ -12,6 +12,7 @@ import type {
   AuditPage,
   AuditQuery,
   CatalogItem,
+  ClosingDef,
   Cuenta,
   CompareItem,
   CompareResult,
@@ -30,6 +31,8 @@ import type {
   Matrix,
   JobStep,
   JobSummary,
+  MonthlyReport,
+  NewTrackingLink,
   Org,
   OrgAuditEvent,
   OrgSettings,
@@ -40,15 +43,20 @@ import type {
   PasoSegundoFactor,
   PerfilFacturacion,
   Plan,
+  PlazoOperacion,
   PublicUser,
   RenderContext,
   Role,
   Session,
+  StageDef,
   Stats,
   StoredFile,
+  TrackingLink,
+  TrackingView,
   User,
+  VencimientoProximo,
 } from "../types";
-import { ACEPTAR_TERMINOS } from "../types";
+import { ACEPTAR_TERMINOS, DOCUMENTO_SIN_GENERAR, diasAvisoVencimiento, normalizarDiasAviso } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
@@ -97,16 +105,38 @@ import { NOMBRE_POR_OMISION } from "../bienvenida/estado";
 import { avisarBienvenida, tareaBienvenida, tareaPrueba } from "../bienvenida/secuencia";
 import { limpiar } from "../tareas/limpieza";
 import { carpetaArchivos, carpetaBase, estadoRespaldo, tareaRespaldo } from "../tareas/respaldo";
-import type { ReportarError } from "../util/errores";
+import { tareaVencimientos } from "../tareas/vencimientos";
+import { tareaResumenMensual } from "../tareas/resumen-mensual";
+import { libroExcel } from "../reportes/exportar";
+import { mesValido, reporteMensual } from "../reportes/mensual";
+import { PLAZOS_NO_VALIDOS, aplicarPlazos, cambiosPlazos, proximosPlazos, vistaPlazos } from "../plazos/plazos";
+import { santiagoDay, santiagoMonth } from "../util/chile";
+import { type ReportarError, avisarError } from "../util/errores";
 import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
-import { cleanRut, equalDecimals, formatNumber, formatRut, parseNumber } from "../util/chile";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
+import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts, responsibleUserId } from "./stages";
 import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
+import { compareFieldList, compareFieldsFor, compareItem } from "./cotejo";
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
 import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 import { buildIntakeProposal } from "../ingreso/propuesta";
+import { CorreoEntrada } from "../entrada/correo-entrada";
+import { ACCION_ENLACE_ANULADO, ACCION_ENLACE_CREADO, EnlacesSeguimiento, enlaceSeguimientoVencido, vistaSeguimiento } from "../seguimiento/enlaces";
+import { REPLY_KINDS, prepareReply, replyAuditDetail, replyFact, replyMessage } from "./respuesta";
+import {
+  ACCION_DOCUMENTO_DESCARGADO,
+  ACCION_DOCUMENTO_VISTO,
+  COLECCIONES_DE_TRABAJO,
+  VENTANA_VISTA_MS,
+  anonimizarTrabajo,
+  copiasRegistradas,
+  insumosSinCopiaRegistrada,
+  modoRetencionValido,
+  plazoRetencionValido,
+} from "./retencion";
+import { enlaceApp } from "../plataforma/acciones";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -137,6 +167,18 @@ export interface CobroMotor {
   aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number>;
 }
 
+/** Filtros de `GET jobs` (RF-62, #66 RF-67) y de `GET jobs/export` (#66 RF-74) */
+export interface FiltrosLista {
+  search?: string;
+  status?: string;
+  templateId?: string;
+  from?: string;
+  to?: string;
+  selections?: Record<string, string>;
+  archived?: boolean;
+  stage?: string;
+}
+
 const DEFAULT_SETTINGS: OrgSettings = {
   language: "es",
   defaultFormat: "docx",
@@ -159,14 +201,29 @@ export const ORG_AUDIT_RETENTION_DAYS = 365;
 const DELETE_WAIT_MS = 20_000;
 /** Cada cuánto el proceso revisa las tareas programadas (RF-28, tarea 63): una hora */
 const TASK_REVIEW_MS = 3_600_000;
+/** Un proceso que un reinicio cortó (documento principal o cierre) */
+const PROCESO_INTERRUMPIDO = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
+/** Ningún archivo se pudo leer (lectura principal o del cierre) */
+const NINGUN_ARCHIVO_LEIDO = "No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.";
+/** Mensaje de una falla para la pantalla: el de un `UserFacingError` o uno fijo; nunca el error crudo */
+function mensajeDeFalla(status: JobStatus, e: unknown): string {
+  if (e instanceof UserFacingError) return e.message;
+  return status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
+}
+/** El 409 `revision_incompleta` de aprobar (documento principal o cierre) */
+function revisionIncompleta(pend: { unconfirmed: string[]; errors: string[] }): HttpError {
+  return new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+}
 const SETTING_LABELS: Record<string, string> = {
   language: "idioma",
   defaultFormat: "formato por defecto",
   defaultLevel: "nivel por defecto",
   notifyByEmail: "avisos por correo",
   retentionDays: "días de retención",
+  retentionMode: "al vencer la retención",
   inactividadMinutos: "cierre por inactividad",
   exigirSegundoFactor: "segundo factor obligatorio",
+  diasAvisoVencimiento: "días de aviso de vencimientos",
 };
 
 /** Resultado de la vuelta de Google en el motor (RF-50): a dónde lleva la pantalla y, si entró, el token de su sesión */
@@ -234,6 +291,10 @@ export class Capabase {
   readonly reportarError?: ReportarError;
   /** Matrices Word por ítem de mantenedor de las plantillas con `matrixBy` (`plantillas/matrices.ts`, RF-58) */
   private matrices: Matrices;
+  /** Correo de entrada por empresa (`entrada/correo-entrada.ts`, #66 RF-69) */
+  readonly correoEntrada: CorreoEntrada;
+  /** Enlaces de seguimiento de los trabajos (`seguimiento/enlaces.ts`, #66 RF-73) */
+  private enlacesSeguimiento: EnlacesSeguimiento;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -264,6 +325,15 @@ export class Capabase {
     this.cobrosPlataforma = new CobrosPlataforma({ store: this.store, storage: this.storage, bitacora: this.bitacoraPlataforma, maxFileBytes: this.maxFileBytes });
     this.reportarError = cfg.reportarError;
     this.matrices = new Matrices({ store: this.store, storage: this.storage, pack: this.pack });
+    this.correoEntrada = new CorreoEntrada({
+      store: this.store,
+      storage: this.storage,
+      pack: this.pack,
+      maxFileBytes: this.maxFileBytes,
+      cuentaActiva: async (orgId) => !!(await this.orgs.get(orgId)) && (await this.suscripciones.deEmpresa(orgId)).estado !== "suspendida",
+      cotejar: (job, archivo, origen, por) => this.compareInbound(job, archivo, origen, por),
+    });
+    this.enlacesSeguimiento = new EnlacesSeguimiento(this.store);
     this.consola = new Consola({
       store: this.store,
       suscripciones: this.suscripciones,
@@ -301,10 +371,16 @@ export class Capabase {
         limpieza: async (ahora) => {
           const detalle = await limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora);
           await this.contactos.borrarViejos(ahora);
+          // los correos de entrada sin asociar de más de 30 días (#66 RF-69), con su adjunto
+          await this.correoEntrada.borrarViejos(ahora);
           return detalle;
         },
         // todas las colecciones a `respaldos/` del almacenamiento y el aviso de 48 horas a los operadores (RF-49)
         respaldo: (ahora) => tareaRespaldo({ store: this.store, storage: this.storage, avisos: this.avisos }, ahora),
+        // el aviso de cada fecha con vencimiento a su responsable (#66 RF-72); sin `pack.plazos` no hace nada
+        vencimientos: (ahora) => tareaVencimientos({ store: this.store, avisos: this.avisos, plazos: this.pack.plazos }, ahora),
+        // el día 1, el resumen del mes anterior a los admins (#66 RF-74); sin `pack.reports` no hace nada
+        resumen_mensual: (ahora) => tareaResumenMensual({ store: this.store, avisos: this.avisos, reports: this.pack.reports, unidad: unidadCupo(this.pack) }, ahora),
       },
       reportarError: cfg.reportarError,
     });
@@ -336,10 +412,14 @@ export class Capabase {
     return this.store.paraEmpresa(orgId).collection<OrgAuditEvent>("org_audit");
   }
 
-  /** Registra un evento en la bitácora de la organización. Nunca recibe contraseñas ni tokens. */
-  private async logOrg(orgId: string, by: string, action: string, detail?: string) {
+  /**
+   * Registra un evento en la bitácora de la organización. Nunca recibe contraseñas ni tokens. `doc`: el trabajo y el
+   * documento de una línea de acceso (#66 RF-75)
+   */
+  private async logOrg(orgId: string, by: string, action: string, detail?: string, doc?: { jobId: string; docId: string }) {
     const ev: OrgAuditEvent = { id: newId("aud_"), orgId, at: nowIso(), by, action };
     if (detail) ev.detail = detail.slice(0, 500);
+    if (doc) Object.assign(ev, { jobId: doc.jobId, docId: doc.docId });
     await this.orgAudit(orgId).insert(ev);
   }
 
@@ -376,8 +456,16 @@ export class Capabase {
     for (const o of await this.orgs.find()) for (const j of await this.jobs(o.id).find((j) => j.status === "extrayendo" || j.status === "generando")) {
       await this.jobs(o.id).update(j.id, (x) => {
         x.status = x.status === "extrayendo" ? "error_extraccion" : "error_generacion";
-        x.error = "El proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.";
+        x.error = PROCESO_INTERRUMPIDO;
         x.steps = x.steps.map((s) => (s.status === "en_curso" ? { ...s, status: "error" } : s));
+      });
+    }
+    // Cierres interrumpidos (#66 RF-71): igual, sin tocar el estado del documento principal
+    for (const o of await this.orgs.find()) for (const j of await this.jobs(o.id).find((j) => j.closing?.status === "extrayendo" || j.closing?.status === "generando")) {
+      await this.jobs(o.id).update(j.id, (x) => {
+        if (!x.closing) return;
+        x.closing.status = x.closing.status === "extrayendo" ? "error_extraccion" : "error_generacion";
+        x.closing.error = PROCESO_INTERRUMPIDO;
       });
     }
     const demo = this.cfg.demo;
@@ -441,8 +529,11 @@ export class Capabase {
         hidden: t.hidden,
         ...(t.matrixBy ? { matrixBy: t.matrixBy } : {}),
         ...(t.intake ? { intake: t.intake } : {}),
+        ...(t.closing ? { closing: t.closing } : {}),
       })),
       compare: p.compare ?? [],
+      stages: p.stages ?? [],
+      ...(p.plazos ? { plazos: p.plazos } : {}),
       ai: { provider: this.gateway.provider, configured: this.gateway.configured },
     };
   }
@@ -519,7 +610,9 @@ export class Capabase {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if (!google && (input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
-    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS }, createdAt: nowIso() };
+    // el plazo de retención de una empresa nueva es el del pack (#66 RF-75); las existentes conservan el suyo
+    const retentionDays = plazoRetencionValido(this.pack.defaultRetentionDays) ? this.pack.defaultRetentionDays : DEFAULT_SETTINGS.retentionDays;
+    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS, retentionDays }, createdAt: nowIso() };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
     const user: User = {
@@ -904,6 +997,17 @@ export class Capabase {
     }
     // RF-51: la exigencia del segundo factor es un sí o un no
     if (patch && Object.prototype.hasOwnProperty.call(patch, "exigirSegundoFactor")) patch.exigirSegundoFactor = patch.exigirSegundoFactor === true;
+    // #66 RF-75: el plazo es un entero de 0 (indefinida) a 3650 días y el modo, borrar o anonimizar; otro valor no cambia nada
+    const tiene = (k: string) => !!patch && Object.prototype.hasOwnProperty.call(patch, k);
+    if ((tiene("retentionDays") && !plazoRetencionValido(patch.retentionDays)) || (tiene("retentionMode") && !modoRetencionValido(patch.retentionMode))) {
+      throw new HttpError(400, "Retención no válida");
+    }
+    // #66 RF-72: de 1 a 4 días distintos entre 1 y 90, guardados de mayor a menor; otro valor no cambia nada
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "diasAvisoVencimiento")) {
+      const dias = normalizarDiasAviso(patch.diasAvisoVencimiento);
+      if (!dias) throw new HttpError(400, "Días de aviso no válidos");
+      patch.diasAvisoVencimiento = dias;
+    }
     const before = await this.orgs.get(s.org.id);
     const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();
@@ -913,10 +1017,11 @@ export class Capabase {
     const changes: string[] = [];
     if (before && before.name !== org.name) changes.push(`nombre: ${before.name} → ${org.name}`);
     for (const k of Object.keys(org.settings) as Array<keyof OrgSettings>) {
-      // una empresa sin el plazo guardado vale 480 (RF-52)
-      const a = k === "inactividadMinutos" ? plazoInactividad(before?.settings) : before?.settings[k];
+      // una empresa sin el plazo guardado vale 480 (RF-52); sin los días de aviso, 7 y 1 (#66 RF-72)
+      const a = k === "inactividadMinutos" ? plazoInactividad(before?.settings) : k === "diasAvisoVencimiento" ? diasAvisoVencimiento(before?.settings) : before?.settings[k];
       const b = org.settings[k];
-      if (a !== b) changes.push(`${SETTING_LABELS[k] ?? k}: ${a ?? "—"} → ${b}`);
+      const texto = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v);
+      if (texto(a) !== texto(b)) changes.push(`${SETTING_LABELS[k] ?? k}: ${texto(a) ?? "—"} → ${texto(b)}`);
     }
     if (changes.length) await this.logOrg(s.org.id, s.user.email, "ajustes cambiados", changes.join("; "));
     return sinPerfil(org);
@@ -971,6 +1076,14 @@ export class Capabase {
         const { rows, missing } = rowsFrom(f.columns ?? [], v);
         if (missing) throw new HttpError(400, `Falta completar: ${missing.label}`);
         if (rows.length) out[f.key] = JSON.stringify(rows);
+        continue;
+      }
+      // RF-68: la elección de datos de un cotejo guarda solo claves de su lista, en su orden y enteras (sin el corte de texto)
+      const cotejo = this.pack.compare?.find((c) => c.fieldsBy?.catalog === catalogId && c.fieldsBy.field === f.key);
+      if (cotejo) {
+        const elegidas = new Set(compareFieldList(String(v)));
+        const claves = cotejo.fields.filter((k) => elegidas.has(k));
+        if (claves.length) out[f.key] = claves.join(",");
         continue;
       }
       const campo = f as FieldDef;
@@ -1047,6 +1160,8 @@ export class Capabase {
       selectionTitles,
       listValues,
       ...(j.archivedAt ? { archivedAt: j.archivedAt } : {}),
+      ...stageOf(j, this.pack.stages ?? []),
+      ...(j.assignee ? { assignee: j.assignee } : {}),
     };
   }
 
@@ -1070,12 +1185,20 @@ export class Capabase {
    * los títulos de los mantenedores elegidos y los campos de `pack.searchFields`, sin distinguir mayúsculas, tildes,
    * puntos, guiones ni espacios
    */
-  async listJobs(
-    s: Session,
-    q: { search?: string; status?: string; templateId?: string; from?: string; to?: string; selections?: Record<string, string>; archived?: boolean; page?: number; pageSize?: number } = {},
-  ) {
+  async listJobs(s: Session, q: FiltrosLista & { page?: number; pageSize?: number } = {}) {
+    const { list, titles } = await this.filteredJobs(s, q);
+    const pageSize = Math.min(100, Math.max(1, q.pageSize ?? 20));
+    const page = Math.max(1, q.page ?? 1);
+    return { items: list.slice((page - 1) * pageSize, page * pageSize).map((j) => this.summary(j, titles.get(j.id) ?? {})), total: list.length, page, pageSize };
+  }
+
+  /** Los trabajos de la empresa que pasan los filtros de `GET jobs`, en su orden, con los títulos de sus mantenedores */
+  private async filteredJobs(s: Session, q: FiltrosLista): Promise<{ list: Job[]; titles: Map<string, Record<string, string>> }> {
     const search = q.search ? searchKey(q.search) : "";
     const statuses = q.status ? q.status.split(",") : null;
+    // #66 RF-67: `stage=a,b` filtra por la etapa guardada o la calculada
+    const stageIds = q.stage ? q.stage.split(",") : null;
+    const packStages = this.pack.stages ?? [];
     const selections = Object.entries(q.selections ?? {});
     const items = new Map((await this.catalogItems(s.org.id).find()).map((i) => [i.id, i]));
     const titles = new Map<string, Record<string, string>>();
@@ -1083,6 +1206,7 @@ export class Capabase {
     list = list.filter((j) => {
       if (!!q.archived !== !!j.archivedAt) return false;
       if (statuses && !statuses.includes(j.status)) return false;
+      if (stageIds && !stageIds.includes(currentStage(j, packStages) ?? "")) return false;
       if (q.templateId && j.templateId !== q.templateId) return false;
       if (q.from && j.createdAt < q.from) return false;
       if (q.to && j.createdAt.slice(0, 10) > q.to) return false;
@@ -1097,16 +1221,64 @@ export class Capabase {
       return true;
     });
     list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const pageSize = Math.min(100, Math.max(1, q.pageSize ?? 20));
-    const page = Math.max(1, q.page ?? 1);
-    return { items: list.slice((page - 1) * pageSize, page * pageSize).map((j) => this.summary(j, titles.get(j.id) ?? {})), total: list.length, page, pageSize };
+    return { list, titles };
+  }
+
+  /** Los reportes del pack (#66 RF-74); sin ellos sus rutas no existen */
+  private reportes(): NonNullable<Pack["reports"]> {
+    if (!this.pack.reports) throw new HttpError(404, "Ruta no encontrada");
+    return this.pack.reports;
+  }
+
+  /**
+   * `GET jobs/export` (#66 RF-74): rol editor antes de leer (RO-118; el lector y la sesión de soporte, 403), también con la
+   * cuenta suspendida. Lo filtrado como en `GET jobs`, sin paginar y en el mismo orden: las columnas del pack, «Etapa»,
+   * «Creada» y una por etapa del pack con el día en que el trabajo entró por primera vez a ella (días de Santiago). Cada
+   * exportación deja una línea «lista exportada» en la bitácora de la empresa
+   */
+  async exportJobs(s: Session, q: FiltrosLista = {}): Promise<{ data: Buffer; fileName: string }> {
+    const reports = this.reportes();
+    this.requireRole(s, "editor");
+    const { list, titles } = await this.filteredJobs(s, q);
+    const stages = this.pack.stages ?? [];
+    const dia = (at: string | undefined) => (at ? (santiagoDay(at) ?? "") : "");
+    const encabezados = [...reports.columns.map((c) => c.header), "Etapa", "Creada", ...stages.map((st) => st.label)];
+    const filas = list.map((j) => {
+      const resumen = this.summary(j, titles.get(j.id) ?? {});
+      const etapa = stages.find((st) => st.id === resumen.stage)?.label ?? "";
+      const entradas = stages.map((st) => dia((j.stageHistory ?? []).find((h) => h.stage === st.id)?.at));
+      return [...reports.columns.map((c) => String(c.value(resumen) ?? "")), etapa, dia(j.createdAt), ...entradas];
+    });
+    const plural = this.pack.branding.jobNoun?.plural?.trim() || "trabajos";
+    const data = await libroExcel(plural.charAt(0).toUpperCase() + plural.slice(1), encabezados, filas);
+    await this.logOrg(s.org.id, s.user.email, "lista exportada", filas.length === 1 ? "1 fila" : `${filas.length} filas`);
+    return { data, fileName: `${safeFileName(plural.toLowerCase())}-${santiagoDay(new Date())}.xlsx` };
+  }
+
+  /**
+   * `GET reports/monthly` (#66 RF-74): todo rol, también la sesión de soporte. Sin `month`, el mes actual de Santiago; un
+   * mes que no es «AAAA-MM», 400 «Mes no válido»
+   */
+  async monthlyReport(s: Session, month?: string): Promise<MonthlyReport> {
+    const reports = this.reportes();
+    const mes = month ?? santiagoMonth(new Date()) ?? "";
+    if (!mesValido(mes)) throw new HttpError(400, "Mes no válido");
+    const items = new Map((await this.catalogItems(s.org.id).find()).map((i) => [i.id, i]));
+    return reporteMensual({
+      jobs: await this.jobs(s.org.id).find(),
+      month: mes,
+      stages: this.pack.stages ?? [],
+      fields: this.pack.fields,
+      grupoDe: (j) => this.selectionTitles(j, items)[reports.groupBy] ?? null,
+      ahora: new Date(),
+    });
   }
 
   async stats(s: Session): Promise<Stats> {
     // lo archivado no entra al resumen (RF-62); el cupo del mes se cuenta aparte y no cambia
     const list = (await this.jobs(s.org.id).find()).filter((j) => !j.archivedAt);
     const month = new Date().toISOString().slice(0, 7);
-    return {
+    const stats: Stats = {
       total: list.length,
       generated: list.filter((j) => j.status === "generada").length,
       inProgress: list.filter((j) => j.status === "extrayendo" || j.status === "generando").length,
@@ -1114,6 +1286,17 @@ export class Capabase {
       thisMonth: list.filter((j) => j.status === "generada" && (j.finishedAt ?? j.updatedAt).startsWith(month)).length,
       errors: list.filter((j) => j.status.startsWith("error")).length,
     };
+    // conteo por etapa (#66 RF-67), solo con un pack con etapas: cada una con su número, también las vacías
+    const stages = this.pack.stages ?? [];
+    if (stages.length) {
+      const byStage: Record<string, number> = Object.fromEntries(stages.map((st) => [st.id, 0]));
+      for (const j of list) {
+        const st = currentStage(j, stages);
+        if (st && st in byStage) byStage[st]++;
+      }
+      stats.byStage = byStage;
+    }
+    return stats;
   }
 
   async getJob(s: Session, id: string): Promise<Job> {
@@ -1122,10 +1305,18 @@ export class Capabase {
     return j;
   }
 
-  private async patchJob(ref: JobRef, mutate: (j: Job) => void, audit?: Omit<AuditEvent, "at">) {
+  /**
+   * Todo cambio guardado de un trabajo por una ruta o al terminar un proceso. Con un pack con etapas (#66 RF-67), en el mismo
+   * `update` detecta los hechos comparando antes y después (`jobStageFacts`), suma los `facts` explícitos que le pasa quien
+   * los registra y avanza la etapa con su regla (`applyStageFacts`, firmado `"sistema"`)
+   */
+  private async patchJob(ref: JobRef, mutate: (j: Job) => void, audit?: Omit<AuditEvent, "at">, facts: string[] = []) {
+    const stages = this.pack.stages ?? [];
     return this.jobs(ref.orgId).update(ref.id, (j) => {
+      const before = stages.length ? stageSnapshot(j) : null;
       mutate(j);
       if (audit) j.audit.push({ at: nowIso(), ...audit });
+      if (before) applyStageFacts(j, stages, [...jobStageFacts(before, j), ...facts], STAGE_BY_SYSTEM, nowIso());
       j.updatedAt = nowIso();
     });
   }
@@ -1198,10 +1389,15 @@ export class Capabase {
       selections[req.catalog] = itemId;
     }
     const selectionRows = await this.selectionRows(s.org.id, selections, input.selectionRows);
+    const now = nowIso();
+    // #66 RF-67: nace en la primera etapa (si el pack las tiene) y con quien lo creó de responsable
+    const firstStage = this.pack.stages?.[0]?.id;
     const job: Job = {
       id: newId("job_"),
       orgId: s.org.id,
       createdBy: s.user.id,
+      assignee: s.user.id,
+      ...(firstStage ? { stage: firstStage, stageHistory: [{ stage: firstStage, at: now, by: s.user.email }] } : {}),
       name: (input.name ?? "").trim() || `${t.name} — ${new Date().toLocaleDateString("es-CL")}`,
       templateId: t.id,
       status: "borrador",
@@ -1216,9 +1412,9 @@ export class Capabase {
       comparisons: [],
       steps: STEPS.map((x) => ({ ...x, status: "pendiente" })),
       progress: 0,
-      audit: [{ at: nowIso(), by: s.user.email, action: "creado", detail: t.name }],
-      createdAt: nowIso(),
-      updatedAt: nowIso(),
+      audit: [{ at: now, by: s.user.email, action: "creado", detail: t.name }],
+      createdAt: now,
+      updatedAt: now,
     };
     // Si la carpeta de entrega ya existe (otra operación del mismo comprador y proyecto, viva o borrada), esta usa la
     // suya con su identificador (RF-62 · S5)
@@ -1263,7 +1459,11 @@ export class Capabase {
    * cambia nada. Con nombre, mantenedores o plantilla, si la carpeta de entrega nueva ya existe, la operación toma su
    * sufijo (RF-62 · S5)
    */
-  async updateJob(s: Session, id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean }) {
+  async updateJob(
+    s: Session,
+    id: string,
+    patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean; stage?: string; assignee?: string },
+  ) {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
@@ -1271,10 +1471,26 @@ export class Capabase {
       this.template(patch.templateId);
       if (j.outputs.length) throw new HttpError(409, "Este documento ya se generó; crea uno nuevo para usar otra plantilla");
     }
+    // #66 RF-67: una persona cambia la etapa a cualquiera de la lista, o el responsable a otro miembro de su empresa
+    const stages = this.pack.stages ?? [];
+    const fromStage = currentStage(j, stages);
+    let stage: { from: string | undefined; to: string } | undefined;
+    if (patch.stage !== undefined) {
+      if (typeof patch.stage !== "string" || !stages.some((st) => st.id === patch.stage)) throw new HttpError(400, "Etapa: la opción elegida no existe");
+      if (patch.stage !== fromStage) stage = { from: fromStage, to: patch.stage };
+    }
+    let assignee: User | undefined;
+    if (patch.assignee !== undefined) {
+      // el mismo 400 para un id de otra empresa que para uno inventado: no se revela si existe
+      const u = typeof patch.assignee === "string" ? await this.users.get(patch.assignee) : null;
+      if (!u || u.orgId !== s.org.id) throw new HttpError(400, "Responsable: la opción elegida no existe");
+      if (u.id !== (j.assignee ?? j.createdBy)) assignee = u;
+    }
     const archive = typeof patch.archived === "boolean" && patch.archived !== !!j.archivedAt ? patch.archived : undefined;
     const edits = patch.name !== undefined || patch.params !== undefined || patch.selections !== undefined || patch.templateId !== undefined;
-    // solo `archived`, igual al estado actual: nada cambia (S7)
-    if (!edits && "archived" in patch && archive === undefined) return j;
+    const marks = "archived" in patch || "stage" in patch || "assignee" in patch;
+    // solo `archived`, `stage` o `assignee`, iguales a lo actual: nada cambia (S7)
+    if (!edits && marks && archive === undefined && !stage && !assignee) return j;
     const apply = (x: Job) => {
       if (patch.name !== undefined) x.name = patch.name.trim() || x.name;
       if (patch.params) x.params = { ...x.params, ...patch.params };
@@ -1299,9 +1515,109 @@ export class Capabase {
       if (archive === true) x.archivedAt = nowIso();
       if (archive === false) delete x.archivedAt;
       if (archive !== undefined) x.audit.push({ at: nowIso(), by: s.user.email, action: archive ? "archivada" : "recuperada" });
-    }, edits || !("archived" in patch) ? { by: s.user.email, action: "editado" } : undefined);
+      if (stage) {
+        const at = nowIso();
+        const label = (sid: string | undefined) => stages.find((st) => st.id === sid)?.label ?? sid ?? "";
+        x.stage = stage.to;
+        x.stageHistory = [...(x.stageHistory ?? []), { stage: stage.to, at, by: s.user.email }];
+        x.audit.push({ at, by: s.user.email, action: "etapa", detail: `${label(stage.from)} → ${label(stage.to)}` });
+      }
+      if (assignee) {
+        x.assignee = assignee.id;
+        x.audit.push({ at: nowIso(), by: s.user.email, action: "responsable", detail: assignee.name });
+      }
+    }, edits || !marks ? { by: s.user.email, action: "editado" } : undefined);
     if (destino) await this.storage.ensureDir(destino);
     return updated;
+  }
+
+  // ───────────────────────── plazos y vencimientos (#66 RF-72) ─────────────────────────
+  /** `GET jobs/:id/plazos` (todo rol): los tipos del pack con su fecha o vacía y las agregadas; sin `pack.plazos`, `[]` */
+  async jobPlazos(s: Session, id: string): Promise<{ plazos: PlazoOperacion[] }> {
+    const j = await this.getJob(s, id);
+    const tipos = this.pack.plazos?.tipos;
+    return { plazos: tipos ? vistaPlazos(tipos, j.plazos) : [] };
+  }
+
+  /**
+   * `PUT jobs/:id/plazos`: cuenta activa y rol editor antes de buscar el trabajo (RO-118); reemplaza la lista entera y
+   * deja «plazos editados» en la historia con cada cambio. Sin cambios no escribe nada; un cuerpo no válido, 400 sin
+   * escribir. Sin `pack.plazos` la ruta no existe
+   */
+  async saveJobPlazos(s: Session, id: string, entrada: unknown): Promise<{ plazos: PlazoOperacion[] }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const tipos = this.pack.plazos?.tipos;
+    if (!tipos) throw new HttpError(404, "Ruta no encontrada");
+    const j = await this.getJob(s, id);
+    const antes = vistaPlazos(tipos, j.plazos);
+    const lista = aplicarPlazos(tipos, antes, entrada, () => newId("plz_"));
+    if (!lista) throw new HttpError(400, PLAZOS_NO_VALIDOS);
+    const cambios = cambiosPlazos(antes, lista);
+    if (!cambios.length) return { plazos: antes };
+    const updated = await this.patchJob(j, (x) => void (x.plazos = lista), { by: s.user.email, action: "plazos editados", detail: cambios.join("; ") });
+    return { plazos: vistaPlazos(tipos, updated.plazos) };
+  }
+
+  /** `GET plazos/proximos` (todo rol): las fechas de los trabajos no archivados de la empresa que vencen en 14 días, por fecha */
+  async proximosVencimientos(s: Session, ahora: Date = new Date()): Promise<{ items: VencimientoProximo[] }> {
+    const tipos = this.pack.plazos?.tipos;
+    const hoy = santiagoDay(ahora);
+    if (!tipos || !hoy) return { items: [] };
+    const items: VencimientoProximo[] = [];
+    for (const j of await this.jobs(s.org.id).find()) {
+      if (j.archivedAt) continue;
+      for (const { plazo, dias } of proximosPlazos(vistaPlazos(tipos, j.plazos), hoy)) {
+        items.push({ jobId: j.id, trabajo: j.name, plazoId: plazo.id, nombre: plazo.nombre, fecha: plazo.fecha, dias });
+      }
+    }
+    items.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.trabajo.localeCompare(b.trabajo) || a.nombre.localeCompare(b.nombre));
+    return { items };
+  }
+
+  // ───────────────────────── enlaces de seguimiento (#66 RF-73) ─────────────────────────
+  /** `GET jobs/:id/seguimiento` (todo rol): los enlaces vigentes del trabajo, del más nuevo al más antiguo, sin token */
+  async trackingLinks(s: Session, id: string): Promise<{ items: TrackingLink[] }> {
+    const j = await this.getJob(s, id);
+    return { items: await this.enlacesSeguimiento.vigentes(j.orgId, j.id) };
+  }
+
+  /**
+   * `POST jobs/:id/seguimiento`: cuenta activa y rol editor antes de buscar el trabajo (RO-118). Crea el enlace, deja
+   * «enlace de seguimiento creado» en la historia y devuelve su `url`: la única vez que sale el token
+   */
+  async createTrackingLink(s: Session, id: string): Promise<NewTrackingLink> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const { enlace, token } = await this.enlacesSeguimiento.crear(j.orgId, j.id, s.user.id);
+    await this.patchJob(j, () => undefined, { by: s.user.email, action: ACCION_ENLACE_CREADO });
+    return { ...enlace, url: enlaceApp(`/seguimiento/${token}`) };
+  }
+
+  /**
+   * `DELETE jobs/:id/seguimiento/:enlace`: cuenta activa y rol editor antes de buscar (RO-118). Anula un enlace vigente
+   * del trabajo y deja «enlace de seguimiento anulado» en la historia; uno que no está vigente en ese trabajo, 404
+   */
+  async revokeTrackingLink(s: Session, id: string, enlaceId: string): Promise<{ ok: true }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    await this.enlacesSeguimiento.anular(j.orgId, j.id, enlaceId, s.user.id);
+    await this.patchJob(j, () => undefined, { by: s.user.email, action: ACCION_ENLACE_ANULADO });
+    return { ok: true };
+  }
+
+  /**
+   * `GET seguimiento/:token` (pública): la vista de un enlace vigente de un trabajo que existe. No escribe nada.
+   * Vencido, anulado, inexistente o de un trabajo o empresa que ya no existe: el mismo 410
+   */
+  async trackingView(token: unknown): Promise<TrackingView> {
+    const enlace = await this.enlacesSeguimiento.buscarVigente(token);
+    const job = await this.jobs(enlace.orgId).get(enlace.jobId);
+    const org = await this.orgs.get(enlace.orgId);
+    if (!job || !org) throw enlaceSeguimientoVencido();
+    return vistaSeguimiento(enlace, job, org.name, this.pack.stages ?? []);
   }
 
   async deleteJob(s: Session, id: string) {
@@ -1309,10 +1625,65 @@ export class Capabase {
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
-    await this.storage.remove(this.jobDir(j));
     // una operación ya procesada sigue contando en el cupo de su mes (RF-56): la marca va antes de borrar el registro
     await marcarSiProcesada(this.store, j);
+    // sus archivos, lo que la app dejó en la carpeta, sus correos, sus enlaces de seguimiento y sus accesos (#66 RF-75)
+    await this.limpiarTrabajo(j);
     await this.jobs(j.orgId).remove(j.id);
+  }
+
+  /**
+   * Limpieza común de un trabajo para la baja, la purga y la anonimización (#66 RF-75): borra lo que la app escribió en la
+   * carpeta de entrega (las salidas entregadas y las copias de los insumos con `folderCopy`; de lo subido antes, solo un
+   * archivo de la carpeta actual con el mismo nombre y los mismos bytes), cada carpeta que quede vacía, la carpeta interna
+   * del trabajo, sus registros de `COLECCIONES_DE_TRABAJO` con sus archivos y sus líneas de acceso en la bitácora. No toca
+   * el registro del trabajo: eso lo decide quien llama
+   */
+  private async limpiarTrabajo(j: Job): Promise<void> {
+    const root = this.orgFolderRoot(j.orgId);
+    const borrados: string[] = [];
+    for (const rel of copiasRegistradas(j)) {
+      const ruta = joinRel(root, rel);
+      if (!(await this.storage.exists(ruta))) continue;
+      await this.storage.remove(ruta);
+      borrados.push(ruta);
+    }
+    const antiguos = insumosSinCopiaRegistrada(j);
+    const folder = antiguos.length ? await this.deliveryFolder(j).catch(() => null) : null;
+    for (const f of folder ? antiguos : []) {
+      const ruta = joinRel(folder!, f.name);
+      if (borrados.includes(ruta) || !(await this.storage.exists(ruta))) continue;
+      const copia = await this.storage.get(ruta).catch(() => null);
+      const original = await this.storage.get(f.path).catch(() => null);
+      if (!copia || !original || !copia.equals(original)) continue;
+      await this.storage.remove(ruta);
+      borrados.push(ruta);
+    }
+    await this.storage.remove(this.jobDir(j)).catch(() => undefined);
+    await this.borrarCarpetasVacias(root, borrados);
+    for (const { coleccion, rutas } of COLECCIONES_DE_TRABAJO) {
+      const col = this.store.paraEmpresa(j.orgId).collection<RegistroDeTrabajo>(coleccion);
+      for (const r of await col.find({ jobId: j.id })) {
+        for (const campo of rutas) {
+          const ruta = r[campo];
+          if (typeof ruta === "string" && ruta) await this.storage.remove(ruta).catch(() => undefined);
+        }
+        await col.remove(r.id);
+      }
+    }
+    for (const e of await this.orgAudit(j.orgId).find({ jobId: j.id })) await this.orgAudit(j.orgId).remove(e.id);
+  }
+
+  /** Borra, de abajo hacia arriba, cada carpeta de esos archivos que quedó vacía, sin llegar a la raíz de la carpeta */
+  private async borrarCarpetasVacias(root: string, archivos: string[]): Promise<void> {
+    const carpetas = [...new Set(archivos.map((a) => a.slice(0, a.lastIndexOf("/"))))].sort((a, b) => b.length - a.length);
+    for (let dir of carpetas) {
+      while (dir.startsWith(`${root}/`)) {
+        if ((await this.storage.list(dir)).length) break;
+        await this.storage.remove(dir);
+        dir = dir.slice(0, dir.lastIndexOf("/"));
+      }
+    }
   }
 
   private jobDir(j: Pick<Job, "orgId" | "id">) {
@@ -1361,6 +1732,19 @@ export class Capabase {
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
+    const { added, rejected } = await this.acceptUploads(j, files);
+    const job = await this.patchJob(j, (x) => {
+      x.files.push(...added);
+      if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
+    }, added.length ? { by: s.user.email, action: "archivos agregados", detail: added.map((a) => a.name).join(", ") } : undefined);
+    return { job, rejected };
+  }
+
+  /**
+   * Guarda los archivos subidos que se aceptan (formato, tope y apertura) y deja una copia en la carpeta de entrega; los
+   * demás vuelven con su motivo. No escribe el trabajo: eso lo hace quien llama
+   */
+  private async acceptUploads(j: Job, files: Array<{ name: string; data: Buffer }>): Promise<{ added: StoredFile[]; rejected: Array<{ name: string; reason: string }> }> {
     const rejected: Array<{ name: string; reason: string }> = [];
     const added: StoredFile[] = [];
     const folder = await this.deliveryFolder(j);
@@ -1383,14 +1767,18 @@ export class Capabase {
       const fileId = newId("fil_");
       const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(rel, f.data);
-      if (folder) await this.freeFileName(folder, name).then((free) => this.storage.put(joinRel(folder, free), f.data)).catch(() => undefined);
-      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso() });
+      // la copia de la carpeta de entrega queda registrada: la baja y la retención la borran (#66 RF-75)
+      const copia = folder
+        ? await this.freeFileName(folder, name)
+            .then(async (free) => {
+              await this.storage.put(joinRel(folder, free), f.data);
+              return joinRel(folder, free).slice(this.orgFolderRoot(j.orgId).length + 1);
+            })
+            .catch(() => undefined)
+        : undefined;
+      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso(), ...(copia ? { folderCopy: copia } : {}) });
     }
-    const job = await this.patchJob(j, (x) => {
-      x.files.push(...added);
-      if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
-    }, added.length ? { by: s.user.email, action: "archivos agregados", detail: added.map((a) => a.name).join(", ") } : undefined);
-    return { job, rejected };
+    return { added, rejected };
   }
 
   async removeFile(s: Session, id: string, fileId: string) {
@@ -1402,6 +1790,8 @@ export class Capabase {
     if (f.via === "upload") await this.storage.remove(f.path).catch(() => undefined);
     const job = await this.patchJob(j, (x) => {
       x.files = x.files.filter((y) => y.id !== fileId);
+      // su copia en la carpeta de entrega se queda, pero la baja y la retención la siguen borrando (#66 RF-75 · S5)
+      if (f.folderCopy) x.copiasSueltas = [...new Set([...(x.copiasSueltas ?? []), f.folderCopy])];
       if (!x.files.length && x.status === "documentos_cargados") x.status = "borrador";
     }, { by: s.user.email, action: "archivo quitado", detail: f.name });
     // sin ese archivo cambian las diferencias y los insumos de otra persona (RF-64)
@@ -1454,6 +1844,24 @@ export class Capabase {
     const f = j.files.find((x) => x.id === fileId);
     if (!f) throw new HttpError(404, "El archivo no existe");
     return { file: f, data: await this.storage.get(f.path) };
+  }
+
+  /**
+   * Línea de acceso a un documento servido (#66 RF-75): «documento visto» (en línea, como texto o en bloques) o «documento
+   * descargado» (como adjunto) en la bitácora de la empresa, con el trabajo y el documento, sin tocar el registro del
+   * trabajo (no cambia su `updatedAt`). Una vista no deja línea si la misma persona vio el mismo documento de ese trabajo
+   * hace menos de 10 minutos; las descargas siempre la dejan. Sin `detail`, el nombre del insumo. La llama la ruta
+   * después de haber encontrado el documento: lo que no existe o es ajeno ya respondió 404
+   */
+  async registrarAcceso(s: Session, jobId: string, docId: string, tipo: "visto" | "descargado", detail?: string): Promise<void> {
+    const nombre = detail ?? (await this.getJob(s, jobId)).files.find((f) => f.id === docId)?.name;
+    const by = s.user.email;
+    if (tipo === "visto") {
+      const desde = new Date(Date.now() - VENTANA_VISTA_MS).toISOString();
+      const reciente = await this.orgAudit(s.org.id).findOne({ jobId, docId }, (e) => e.by === by && e.action === ACCION_DOCUMENTO_VISTO && e.at > desde);
+      if (reciente) return;
+    }
+    await this.logOrg(s.org.id, by, tipo === "visto" ? ACCION_DOCUMENTO_VISTO : ACCION_DOCUMENTO_DESCARGADO, nombre, { jobId, docId });
   }
 
   async fileText(s: Session, id: string, fileId: string): Promise<{ text: string; status: StoredFile["readStatus"] }> {
@@ -1589,7 +1997,8 @@ export class Capabase {
   /** Los textos ya leídos de los archivos, con su tipo actual (sin volver a leer ni llamar a la IA) */
   private async crossDocs(job: Job): Promise<SourceDoc[]> {
     const docs: SourceDoc[] = [];
-    for (const f of job.files) {
+    // los archivos del cierre (#66 RF-71) no entran a los cruces del documento principal
+    for (const f of job.files.filter((x) => !x.closing)) {
       if (f.readStatus === "no_soportado" || this.pack.documentTypes.find((t) => t.id === f.documentType)?.extract === false) continue;
       const cached = await this.readCached(job, f);
       if (cached?.text.trim()) docs.push({ fileId: f.id, name: f.name, documentType: f.documentType, text: cached.text, tables: cached.tables });
@@ -1651,7 +2060,7 @@ export class Capabase {
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") return j;
-    if (!j.files.length) throw new HttpError(400, "Agrega al menos un archivo");
+    if (!j.files.some((f) => !f.closing)) throw new HttpError(400, "Agrega al menos un archivo");
     this.cancelled.delete(j.id);
     const job = await this.patchJob(j, (x) => {
       x.status = "extrayendo";
@@ -1678,12 +2087,13 @@ export class Capabase {
       let job = (await this.jobs(ref.orgId).get(ref.id))!;
       const t = this.template(job.templateId);
       await this.step(ref, "leer", "en_curso", 8);
-      const { docs, vision, files } = await this.readAll(job);
+      // la lectura del documento principal ignora los archivos del cierre (#66 RF-71)
+      const { docs, vision, files } = await this.readAll({ ...job, files: job.files.filter((f) => !f.closing) });
       job = await this.jobs(ref.orgId).update(ref.id, (x) => {
         x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
       });
       const readable = files.filter((f) => f.readStatus === "leido" || f.readStatus === "no_se_lee");
-      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError("No pudimos leer ninguno de los archivos. Revisa que no estén dañados o protegidos.");
+      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError(NINGUN_ARCHIVO_LEIDO);
       await this.step(ref, "leer", "hecho", 25);
 
       await this.step(ref, "analizar", "en_curso", 30);
@@ -1704,8 +2114,11 @@ export class Capabase {
       job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.selectionSnapshots = snapshots));
       const fields = templateFields(this.pack, t);
       const extracted: { fields: Record<string, FieldState>; classification?: Record<string, string> } = fields.length ? await this.extractFields(job, fields, docs, vision) : { fields: {} };
+      // los campos propios del cierre (#66 RF-71) no son del documento principal: volver a leerlo no los borra
+      const closingKeys = this.closingFields(t).map((f) => f.key);
       job = await this.jobs(ref.orgId).update(ref.id, (x) => {
-        x.fields = extracted.fields ?? {};
+        const kept = Object.fromEntries(closingKeys.filter((k) => x.fields[k]).map((k) => [k, x.fields[k]]));
+        x.fields = { ...kept, ...(extracted.fields ?? {}) };
         if (extracted.classification) {
           // un tipo que eligió una persona no lo cambia la IA (RF-63 · b)
           x.files = x.files.map((f) => (extracted.classification![f.name] && !f.documentTypeManual ? { ...f, documentType: extracted.classification![f.name] } : f));
@@ -1740,7 +2153,8 @@ export class Capabase {
     let aiValues: Record<string, { value: string | null; source?: string | null; quote?: string | null; confidence?: number; note?: string | null }> | null = null;
     let aiNote: string | undefined;
     // Con `readIfMissing` (RF-61) el campo también se lee: si el mantenedor no lo trae, vale lo leído
-    const toExtract = fields.filter((f) => !f.fromCatalog || f.fromCatalog.readIfMissing);
+    // Un campo `manual` lo escribe la persona: no se envía a leer
+    const toExtract = fields.filter((f) => !f.manual && (!f.fromCatalog || f.fromCatalog.readIfMissing));
     if (this.gateway.configured && toExtract.length && (docs.length || vision.length)) {
       try {
         const raw = await this.gateway.chat(
@@ -1757,6 +2171,11 @@ export class Capabase {
     const snapshots = job.selectionSnapshots ?? {};
     const prev = job.fields;
     for (const f of fields) {
+      // Un campo `manual` no recibe estado leído: conserva el que la persona dejó, si hay
+      if (f.manual) {
+        if (prev[f.key]) result[f.key] = { ...prev[f.key] };
+        continue;
+      }
       let state: FieldState = { value: null, origin: "heuristic", confidence: 0, requiresConfirmation: false, confirmed: false, history: [] };
       const delMantenedor = f.fromCatalog ? snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field] : undefined;
       if (f.fromCatalog && (delMantenedor || !f.fromCatalog.readIfMissing)) {
@@ -1786,6 +2205,7 @@ export class Capabase {
     const values = Object.fromEntries(Object.entries(result).map(([k, v]) => [k, v.value]));
     for (const f of fields) {
       const st = result[f.key];
+      if (!st) continue;
       const active = isFieldActive(f, values);
       // Un dato leído de nivel bajo pide confirmación aunque su confianza sea 0,7 o más (RF-65 · P2)
       const dudoso = st.origin !== "user" && st.origin !== "catalog" && (st.confidence < 0.7 || st.level === "bajo");
@@ -1823,9 +2243,14 @@ export class Capabase {
     if (!["pendiente_revision", "generada", "error_generacion", "aprobada"].includes(j.status)) throw new HttpError(409, "Este documento no está en revisión");
     const t = this.template(j.templateId);
     const defs = new Map(templateFields(this.pack, t).map((f) => [f.key, f]));
+    // #66 RF-71: con salida principal, también las claves propias del cierre; solas no cambian `job.status`
+    const closingDefs = new Map((this.hasMainOutput(j) ? this.closingFields(t) : []).map((f) => [f.key, f]));
+    const keys = Object.keys(changes);
+    const toClosing = keys.some((k) => closingDefs.has(k));
+    const onlyClosing = toClosing && !keys.some((k) => defs.has(k));
     let job = await this.patchJob(j, (x) => {
       for (const [key, ch] of Object.entries(changes)) {
-        const def = defs.get(key);
+        const def = defs.get(key) ?? closingDefs.get(key);
         if (!def) continue;
         const cur = x.fields[key] ?? { value: null, origin: "user", confidence: 1, requiresConfirmation: !!def.humanReview, confirmed: false, history: [] };
         if (ch.value !== undefined) {
@@ -1845,7 +2270,11 @@ export class Capabase {
         }
         x.fields[key] = cur;
       }
-      if (x.status === "generada" || x.status === "error_generacion") x.status = "pendiente_revision";
+      if (!onlyClosing && (x.status === "generada" || x.status === "error_generacion")) x.status = "pendiente_revision";
+      if (toClosing && t.closing) {
+        x.closing ??= { templateId: t.closing.templateId, status: "borrador", issues: [] };
+        if (x.closing.status === "generada" || x.closing.status === "error_generacion") x.closing.status = "pendiente_revision";
+      }
     }, { by: s.user.email, action: "revisión", detail: Object.keys(changes).join(", ") });
     // Con los valores nuevos cambian los dueños de los documentos y las diferencias; guardar un valor la elige (RF-64)
     const elegidos = Object.keys(changes).filter((k) => defs.has(k) && changes[k]?.value !== undefined);
@@ -1855,9 +2284,11 @@ export class Capabase {
     const ctx = await this.renderContext(job);
     const fields = templateFields(this.pack, t);
     const issues = validate(job, fields, this.pack.validations ?? [], ctx);
+    const closingIssues = job.closing ? await this.closingIssues(job, job.closing.status !== "borrador" && job.closing.status !== "documentos_cargados") : undefined;
     job = await this.jobs(j.orgId).update(j.id, (x) => {
       x.issues = issues;
-      for (const f of fields) {
+      if (x.closing && closingIssues) x.closing.issues = closingIssues;
+      for (const f of [...fields, ...closingDefs.values()]) {
         const st = x.fields[f.key];
         if (!st) continue;
         const active = isFieldActive(f, values);
@@ -1866,6 +2297,208 @@ export class Capabase {
       }
     });
     return job;
+  }
+
+  // ───────────────────────── cierre del trabajo (#66 RF-71) ─────────────────────────
+  /** Campos de la plantilla de cierre que la plantilla principal no tiene; sin cierre declarado, ninguno */
+  private closingFields(t: OutputTemplate): FieldDef[] {
+    if (!t.closing) return [];
+    const own = new Set(t.fields ?? []);
+    return templateFields(this.pack, this.template(t.closing.templateId)).filter((f) => !own.has(f.key));
+  }
+
+  /** El trabajo tiene al menos una salida de su propia plantilla */
+  private hasMainOutput(j: Job): boolean {
+    return j.outputs.some((o) => o.templateId === j.templateId);
+  }
+
+  /**
+   * Avisos del cierre: los de sus campos propios y las validaciones que nombran la plantilla de cierre. Sin `complete`
+   * (antes de leer los archivos del cierre), solo los de un dato que una persona ya escribió: lo que falta se avisa
+   * después de leerlos
+   */
+  private async closingIssues(job: Job, complete: boolean): Promise<Job["issues"]> {
+    const t = this.template(job.templateId);
+    if (!t.closing) return [];
+    const closingId = t.closing.templateId;
+    const rules = (this.pack.validations ?? []).filter((r) => r.templates?.includes(closingId));
+    const ctx = await this.renderContext(job);
+    const issues = validate({ ...job, templateId: closingId, crossChecks: [], files: [] }, this.closingFields(t), rules, ctx);
+    if (complete) return issues;
+    const values = currentValues(job);
+    return issues.filter((i) => i.field && values[i.field] !== null && values[i.field] !== undefined && values[i.field] !== "");
+  }
+
+  /** La plantilla declara cierre (409 si no) y el documento principal está generado y sin correcciones pendientes (409 si no) */
+  private closingOf(j: Job): ClosingDef {
+    const def = this.template(j.templateId).closing;
+    if (!def) throw new HttpError(409, "Este trabajo no tiene cierre.");
+    if (j.status !== "generada" || !this.hasMainOutput(j)) throw new HttpError(409, DOCUMENTO_SIN_GENERAR);
+    return def;
+  }
+
+  /** `POST jobs/:id/closing/files`: los archivos del cierre quedan en el mismo trabajo, marcados con `closing: true` */
+  async addClosingFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const def = this.closingOf(j);
+    if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
+    const { added, rejected } = await this.acceptUploads(j, files);
+    if (!added.length) return { job: j, rejected };
+    const job = await this.patchJob(j, (x) => {
+      x.files.push(...added.map((f) => ({ ...f, closing: true })));
+      x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
+      if (x.closing.status === "borrador") x.closing.status = "documentos_cargados";
+    }, { by: s.user.email, action: "archivos del cierre agregados", detail: added.map((a) => a.name).join(", ") });
+    return { job, rejected };
+  }
+
+  /** `POST jobs/:id/closing/process`: lee solo los archivos del cierre y solo sus campos propios. No bloquea */
+  async processClosing(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const def = this.closingOf(j);
+    if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") return j;
+    if (!j.files.some((f) => f.closing)) throw new HttpError(400, "Agrega al menos un archivo");
+    const job = await this.patchJob(j, (x) => {
+      x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
+      x.closing.status = "extrayendo";
+      x.closing.startedAt = nowIso();
+      delete x.closing.error;
+    }, { by: s.user.email, action: "lectura del cierre iniciada" });
+    this.launch(job, () => this.runClosingExtraction(job));
+    return job;
+  }
+
+  /**
+   * Lee los archivos del cierre y escribe sus campos propios como la lectura principal (sin `patchJob`: un campo leído
+   * no es un hecho de etapa); los compartidos conservan su valor aprobado. Corre el cotejo del cierre con cada archivo
+   */
+  private async runClosingExtraction(ref: JobRef) {
+    try {
+      let job = (await this.jobs(ref.orgId).get(ref.id))!;
+      const t = this.template(job.templateId);
+      const def = t.closing!;
+      const own = this.closingFields(t);
+      const { docs, vision, files } = await this.readAll({ ...job, files: job.files.filter((f) => f.closing) });
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => {
+        x.files = x.files.map((f) => files.find((nf) => nf.id === f.id) ?? f);
+      });
+      const readable = files.filter((f) => f.readStatus === "leido" || f.readStatus === "no_se_lee");
+      if (!docs.length && !vision.length && !readable.length) throw new UserFacingError(NINGUN_ARCHIVO_LEIDO);
+      const extracted: { fields: Record<string, FieldState> } = own.length ? await this.extractFields(job, own, docs, vision) : { fields: {} };
+      // un dato opcional del cierre que los archivos no traen lo completa la persona si quiere: no pide confirmación
+      for (const f of own) {
+        const st = extracted.fields[f.key];
+        if (st && st.origin !== "user" && st.value === null && !f.required && !f.humanReview) st.requiresConfirmation = false;
+      }
+      // lo que una persona guardó mientras se leía (`reviewFields`) prevalece sobre lo leído
+      job = await this.jobs(ref.orgId).update(ref.id, (x) => {
+        for (const f of own) if (extracted.fields[f.key] && x.fields[f.key]?.origin !== "user") x.fields[f.key] = extracted.fields[f.key];
+      });
+      const cfg = def.compare ? (this.pack.compare ?? []).find((c) => c.id === def.compare) : undefined;
+      const results: CompareResult[] = [];
+      if (cfg && Object.keys(job.fields).length) {
+        for (const d of docs) results.push(await this.compareRead(job, cfg, d.name, { text: d.text, tables: d.tables }, []));
+      }
+      const issues = await this.closingIssues(job, true);
+      await this.patchJob(ref, (x) => {
+        x.comparisons.push(...results);
+        for (const r of results) x.audit.push({ at: nowIso(), by: STAGE_BY_SYSTEM, action: "cotejo", detail: `${cfg!.name}: ${r.allMatch ? "todo calza" : `${r.items.filter((i) => i.status !== "match").length} diferencias`}` });
+        if (!x.closing) return;
+        x.closing.status = "pendiente_revision";
+        x.closing.issues = issues;
+      }, { by: STAGE_BY_SYSTEM, action: "cierre leído", detail: `${Object.keys(extracted.fields).length} datos, ${issues.length} avisos` });
+    } catch (e) {
+      await this.failClosing(ref, "error_extraccion", e);
+    }
+  }
+
+  /**
+   * Lo que falta para aprobar el cierre: sus campos propios sin confirmar y los errores de todas sus validaciones (también
+   * lo que falta, aunque sus archivos no se hayan leído)
+   */
+  private async pendingClosing(job: Job): Promise<{ unconfirmed: string[]; errors: string[] }> {
+    const own = this.closingFields(this.template(job.templateId));
+    const values = currentValues(job);
+    const unconfirmed = own.filter((f) => isFieldActive(f, values) && job.fields[f.key]?.requiresConfirmation && !job.fields[f.key]?.confirmed).map((f) => f.label);
+    const errors = (await this.closingIssues(job, true)).filter((i) => i.level === "error").map((i) => i.message);
+    return { unconfirmed, errors };
+  }
+
+  /** `POST jobs/:id/closing/approve`: con todo confirmado y sin errores, genera la salida del cierre. No bloquea */
+  async approveClosing(s: Session, id: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const def = this.closingOf(j);
+    if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") return j;
+    const pend = await this.pendingClosing(j);
+    if (pend.unconfirmed.length || pend.errors.length) {
+      throw revisionIncompleta(pend);
+    }
+    const job = await this.patchJob(j, (x) => {
+      x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
+      x.closing.status = "generando";
+      delete x.closing.error;
+    }, { by: s.user.email, action: "cierre aprobado", detail: "Datos aprobados para generar" });
+    this.launch(job, () => this.runClosingGeneration(job, s.user.email));
+    return job;
+  }
+
+  /**
+   * Genera la salida del cierre con todos los datos del trabajo. Quita de la carpeta de entrega la copia del acompañante
+   * que reemplaza, solo si sus bytes son los que dejó la app, y lo marca `replacedBy`: las salidas anteriores siguen en
+   * `job.outputs`. Una falla deja el cierre en `error_generacion` sin tocar el documento principal
+   */
+  private async runClosingGeneration(ref: JobRef, by: string) {
+    try {
+      const job = (await this.jobs(ref.orgId).get(ref.id))!;
+      const def = this.template(job.templateId).closing!;
+      const out = await this.generateOne(job, this.template(def.templateId));
+      const replaced = def.replaces ? job.outputs.filter((o) => o.templateId === def.replaces && !o.replacedBy) : [];
+      let kept = false;
+      for (const o of replaced) if (!(await this.removeDeliveredCopy(job, o))) kept = true;
+      const note = kept ? " · El borrador de la carpeta se modificó fuera de la app y se dejó donde estaba." : "";
+      await this.patchJob(ref, (x) => {
+        x.outputs = x.outputs.map((o) => (replaced.some((r) => r.id === o.id) ? { ...o, replacedBy: out.id } : o));
+        x.outputs.push(out);
+        if (!x.closing) return;
+        x.closing.status = "generada";
+        x.closing.finishedAt = nowIso();
+        delete x.closing.error;
+      }, { by, action: "cierre generado", detail: `${out.name} (v${out.version})${note}` });
+    } catch (e) {
+      await this.failClosing(ref, "error_generacion", e);
+    }
+  }
+
+  /**
+   * Quita de la carpeta de entrega la copia de una salida si sigue igual a la que dejó la app (o si ya no está). Devuelve
+   * `false` si la copia se cambió fuera de la app: se deja donde estaba
+   */
+  private async removeDeliveredCopy(job: Job, o: GeneratedOutput): Promise<boolean> {
+    if (!o.deliveredTo) return true;
+    const rel = joinRel(this.orgFolderRoot(job.orgId), o.deliveredTo);
+    if (!(await this.storage.exists(rel))) return true;
+    const copy = await this.storage.get(rel);
+    const original = o.format === "docx" ? await this.storage.get(o.path) : await blocksToDocx(await this.outputBlocks(job, o), { title: o.name });
+    if (!copy.equals(original)) return false;
+    await this.storage.remove(rel);
+    return true;
+  }
+
+  private async failClosing(ref: JobRef, status: "error_extraccion" | "error_generacion", e: unknown) {
+    const message = mensajeDeFalla(status, e);
+    if (!(e instanceof UserFacingError)) console.error(`[capabase] cierre ${status} en ${ref.id}:`, e);
+    // la bitácora la pinta la pantalla: lleva el mensaje saneado; el error crudo queda solo en el log
+    await this.patchJob(ref, (x) => {
+      if (!x.closing) return;
+      x.closing.status = status;
+      x.closing.error = message;
+    }, { by: STAGE_BY_SYSTEM, action: status === "error_extraccion" ? "cierre no leído" : "cierre no generado", detail: message }).catch(() => undefined);
   }
 
   pendingApproval(job: Job): { unconfirmed: string[]; errors: string[] } {
@@ -1887,7 +2520,7 @@ export class Capabase {
     if (t.review === "required" && !["pendiente_revision", "error_generacion", "generada", "aprobada"].includes(j.status)) throw new HttpError(409, "Primero hay que leer y revisar los datos");
     const pend = this.pendingApproval(j);
     if (pend.unconfirmed.length || pend.errors.length) {
-      throw new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+      throw revisionIncompleta(pend);
     }
     this.cancelled.delete(j.id);
     const job = await this.patchJob(j, (x) => {
@@ -1950,6 +2583,8 @@ export class Capabase {
       await this.step(ref, "redactar", "hecho", 80);
       await this.step(ref, "formato", "en_curso", 85);
       for (const cid of t.companions ?? []) {
+        // el acompañante que un cierre ya reemplazó no vuelve a generarse (#66 RF-71)
+        if (cid === t.closing?.replaces && job.outputs.some((o) => o.templateId === cid && o.replacedBy)) continue;
         const ct = this.template(cid);
         outputs.push(await this.generateOne(job, ct));
       }
@@ -2067,7 +2702,7 @@ export class Capabase {
 
   private async failJob(ref: JobRef, status: JobStatus, e: unknown) {
     if (e instanceof CancelError) return;
-    const message = e instanceof UserFacingError ? e.message : status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
+    const message = mensajeDeFalla(status, e);
     if (!(e instanceof UserFacingError)) console.error(`[capabase] ${status} en ${ref.id}:`, e);
     await this.patchJob(ref, (x) => {
       x.status = status;
@@ -2082,20 +2717,21 @@ export class Capabase {
     return out.format === "docx" ? docxToBlocks(buf) : (JSON.parse(buf.toString("utf8")) as DocBlock[]);
   }
 
-  async renderOutput(s: Session, id: string, outputId: string, format: OutputFormat | "blocks"): Promise<{ data: Buffer | string | DocBlock[]; mime: string; fileName: string }> {
+  /** `outputId` de la respuesta: el id real de la salida servida (también con `latest`), para su línea de acceso (#66 RF-75) */
+  async renderOutput(s: Session, id: string, outputId: string, format: OutputFormat | "blocks"): Promise<{ data: Buffer | string | DocBlock[]; mime: string; fileName: string; outputId: string }> {
     const j = await this.getJob(s, id);
     const out = outputId === "latest" ? j.outputs.filter((o) => o.templateId === j.templateId).at(-1) : j.outputs.find((o) => o.id === outputId);
     if (!out) throw new HttpError(404, "El documento generado no existe");
     const serif = out.mode === "fixed";
     if (format === "docx") {
       const data = out.format === "docx" ? await this.storage.get(out.path) : await blocksToDocx(await this.outputBlocks(j, out), { title: out.name, serif });
-      return { data, mime: mimeFromName("x.docx"), fileName: `${out.name}.docx` };
+      return { data, mime: mimeFromName("x.docx"), fileName: `${out.name}.docx`, outputId: out.id };
     }
     const blocks = await this.outputBlocks(j, out);
-    if (format === "blocks") return { data: blocks, mime: "application/json", fileName: `${out.name}.json` };
-    if (format === "pdf") return { data: await blocksToPdf(blocks, { title: out.name, serif }), mime: "application/pdf", fileName: `${out.name}.pdf` };
-    if (format === "md") return { data: blocksToMarkdown(blocks), mime: "text/markdown; charset=utf-8", fileName: `${out.name}.md` };
-    return { data: blocksToHtml(blocks), mime: "text/html; charset=utf-8", fileName: `${out.name}.html` };
+    if (format === "blocks") return { data: blocks, mime: "application/json", fileName: `${out.name}.json`, outputId: out.id };
+    if (format === "pdf") return { data: await blocksToPdf(blocks, { title: out.name, serif }), mime: "application/pdf", fileName: `${out.name}.pdf`, outputId: out.id };
+    if (format === "md") return { data: blocksToMarkdown(blocks), mime: "text/markdown; charset=utf-8", fileName: `${out.name}.md`, outputId: out.id };
+    return { data: blocksToHtml(blocks), mime: "text/html; charset=utf-8", fileName: `${out.name}.html`, outputId: out.id };
   }
 
   async feedback(s: Session, id: string, rating: "up" | "down", comment?: string) {
@@ -2110,17 +2746,130 @@ export class Capabase {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
+    return this.compareFile(j, configId, file, s.user.email);
+  }
+
+  /**
+   * El cotejo de un archivo en un trabajo ya autorizado, firmado por `by` en la bitácora. Si nace de un correo de entrada
+   * (#66 RF-69), lleva sus datos de origen y el hecho de etapa en el mismo `patchJob`
+   */
+  private async compareFile(j: Job, configId: string, file: { name: string; data: Buffer }, by: string, origen?: Pick<CompareResult, "mailId" | "correo">, facts: string[] = []): Promise<CompareResult> {
     const cfg = (this.pack.compare ?? []).find((c) => c.id === configId);
     if (!cfg) throw new HttpError(404, "El tipo de cotejo no existe");
     if (!Object.keys(j.fields).length) throw new HttpError(409, "Este trabajo todavía no tiene datos aprobados para cotejar");
     const name = safeFileName(file.name);
     if (!isSupported(name)) throw new HttpError(400, "Este formato no está soportado");
     const r = await readDocument(file.data, name);
-    const doc: SourceDoc = { fileId: "cotejo", name, text: r.text, tables: r.tables };
     const vision: VisionDoc[] = r.needsVision && this.gateway.configured ? [{ name, mime: mimeFromName(name), base64: file.data.toString("base64") }] : [];
     if (!r.text.trim() && !vision.length) throw new HttpError(422, "No pudimos leer el documento a cotejar. Si está escaneado, se necesita activar la lectura con IA.");
+    const result: CompareResult = { ...(await this.compareRead(j, cfg, name, r, vision)), ...(origen ?? {}) };
+    await this.patchJob(j, (x) => void x.comparisons.push(result), { by, action: "cotejo", detail: `${cfg.name}: ${result.allMatch ? "todo calza" : `${result.items.filter((i) => i.status !== "match").length} diferencias`}` }, facts);
+    return result;
+  }
+
+  /**
+   * Cotejo de un correo de entrada (#66 RF-69): con `pack.inbound.compareId`, sus datos de origen y el hecho
+   * `compare-inbound:<cotejo>` (la etapa la mueve la regla de `stages.ts`). `por` = la persona que lo asocia a mano; sin
+   * ella, el cotejo nace solo del correo, se firma «correo de entrada» y se avisa al responsable del trabajo
+   */
+  private async compareInbound(job: Job, archivo: { name: string; data: Buffer }, origen: { mailId: string; correo: CompareResult["correo"] }, por: string | null): Promise<CompareResult> {
+    const inbound = this.pack.inbound;
+    if (!inbound) throw new HttpError(404, "Ruta no encontrada");
+    const result = await this.compareFile(job, inbound.compareId, archivo, por ?? "correo de entrada", origen, [`compare-inbound:${inbound.compareId}`]);
+    if (!por) {
+      const enlace = enlaceApp(inbound.reviewPath.replace("{id}", job.id));
+      // un aviso que no se pudo crear no deshace el cotejo: queda en el log, sin datos del correo
+      await this.avisos
+        .emitir("trabajo_listo", { orgId: job.orgId, uid: responsibleUserId(job), periodo: origen.mailId, trabajo: job.name, enlace })
+        .catch((e: unknown) => console.error(`[capabase] el aviso del correo de entrada no se creó en ${job.id}: ${e instanceof Error ? e.message : e}`));
+    }
+    return result;
+  }
+
+  // ───────────────────────── correo de entrada (#66 RF-69) ─────────────────────────
+  /** `GET inbox`: todo rol; sin el correo de entrada configurado, 404 */
+  async inbox(s: Session) {
+    return this.correoEntrada.listar(s.org.id);
+  }
+
+  /** `POST inbox/:id/associate`: cuenta activa y rol editor antes de buscar el correo (RO-118) */
+  async associateInboxMail(s: Session, id: string, jobId: unknown) {
+    this.correoEntrada.exigirConfig();
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    return this.correoEntrada.asociar(s.org.id, id, jobId, s.user.email);
+  }
+
+  /** `DELETE inbox/:id`: cuenta activa y rol editor antes de buscar el correo (RO-118) */
+  async discardInboxMail(s: Session, id: string): Promise<void> {
+    this.correoEntrada.exigirConfig();
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    await this.correoEntrada.descartar(s.org.id, id);
+  }
+
+  // ───────────────────────── respuesta de un cotejo (#66 RF-70) ─────────────────────────
+  /** El cotejo `cmpId` del trabajo y su configuración; uno que no existe (o con un tipo retirado del pack), 404 */
+  private compareOf(j: Job, cmpId: string) {
+    const index = j.comparisons.findIndex((c) => c.id === cmpId);
+    const cotejo = j.comparisons[index];
+    const cfg = cotejo && (this.pack.compare ?? []).find((c) => c.id === cotejo.configId);
+    if (!cotejo || !cfg) throw new HttpError(404, "El cotejo no existe");
+    return { index, cotejo, cfg };
+  }
+
+  /** `GET jobs/:id/compare/:cotejo/reply`: la respuesta lista para confirmar; todo rol (muestra lo que ya ve del trabajo) */
+  async prepareCompareReply(s: Session, id: string, cmpId: string) {
+    const j = await this.getJob(s, id);
+    const { cotejo, cfg } = this.compareOf(j, cmpId);
+    return prepareReply({ job: j, cfg, cotejo, quien: s.user.email, remitente: s.org.name, conCorreo: this.correo.proveedor !== "consola" });
+  }
+
+  /**
+   * `POST jobs/:id/compare/:cotejo/reply`: cuenta activa y rol editor antes de buscar el trabajo (RO-118). Envía un solo
+   * correo con el texto exacto que confirmó la persona y, solo si salió, registra el envío, la bitácora y el hecho de
+   * etapa en un `patchJob`. Nunca se reintenta solo
+   */
+  async sendCompareReply(s: Session, id: string, cmpId: string, input: { texto?: unknown; tipo?: unknown }): Promise<CompareResult> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const { index, cotejo, cfg } = this.compareOf(j, cmpId);
+    const texto = typeof input.texto === "string" ? input.texto : "";
+    if (!texto.trim()) throw new HttpError(400, "Escribe el texto de la respuesta.");
+    const tipo = REPLY_KINDS.find((k) => k === input.tipo);
+    if (!tipo) throw new HttpError(400, "Elige el tipo de respuesta.");
+    const lista = prepareReply({ job: j, cfg, cotejo, quien: s.user.email, remitente: s.org.name, conCorreo: this.correo.proveedor !== "consola" });
+    const para = lista.para;
+    if (!lista.enviable || !para) throw new HttpError(409, "No se puede enviar desde la app: copia la respuesta o ábrela en tu programa de correo.");
+    const mensaje = replyMessage({ ...lista, para }, cotejo, tipo, texto);
+    try {
+      await this.correo.enviar(mensaje);
+    } catch (e) {
+      console.error(`[capabase] la respuesta del cotejo no se envió en ${j.id}: ${e instanceof Error ? e.message : "error inesperado"}`);
+      throw new HttpError(502, "No pudimos enviar la respuesta. Vuelve a intentar en unos minutos.");
+    }
+    const envio = { por: s.user.email, en: nowIso(), para, cc: lista.cc, asunto: mensaje.asunto, texto, tipo };
+    const job = await this.patchJob(
+      j,
+      (x) => {
+        const c = x.comparisons.find((y) => y.id === cmpId) ?? x.comparisons[index];
+        c.envios = [...(c.envios ?? []), envio];
+      },
+      { by: s.user.email, action: "respuesta enviada", detail: replyAuditDetail(cfg, tipo) },
+      [replyFact(cfg.id, tipo)],
+    );
+    return job.comparisons.find((c) => c.id === cmpId)!;
+  }
+
+  /** Coteja un documento ya leído contra los datos aprobados del trabajo. No escribe nada */
+  private async compareRead(j: Job, cfg: NonNullable<Pack["compare"]>[number], name: string, r: { text: string; tables?: string[][][] }, vision: VisionDoc[]): Promise<CompareResult> {
+    const doc: SourceDoc = { fileId: "cotejo", name, text: r.text, tables: r.tables };
     const defs = new Map(this.pack.fields.map((f) => [f.key, f]));
-    const expected = cfg.fields
+    // RF-68: el ítem elegido del mantenedor de `fieldsBy`, en su versión actual, dice qué datos se cotejan (S3)
+    const by = cfg.fieldsBy;
+    const chosen = by && j.selections[by.catalog] ? await this.catalogItems(j.orgId).get(j.selections[by.catalog]) : null;
+    const expected = compareFieldsFor(cfg, by ? chosen?.data[by.field] : undefined)
       .map((k) => ({ def: defs.get(k)!, value: j.fields[k]?.value ?? null }))
       .filter((x) => x.def && x.value)
       .map((x) => ({ key: x.def.key, label: x.def.label, expected: displayValue(x.def, x.value), raw: x.value!, def: x.def }));
@@ -2133,29 +2882,9 @@ export class Capabase {
         aiFound = null;
       }
     }
-    const ntext = normalizeText(r.text);
+    // RF-68: «calza» solo con el dato completo en el documento; lo no comprobado queda `unreadable` (regla única del núcleo)
     const items: CompareItem[] = expected.map((e) => {
-      let found: string | null = null;
-      let quote: string | undefined;
-      if (aiFound) {
-        found = aiFound[e.key]?.found ?? null;
-        quote = aiFound[e.key]?.quote ?? undefined;
-      } else {
-        const hit = variantsOf(e.def, e.raw).find((v) => v && ntext.includes(normalizeText(v)));
-        if (hit) {
-          const idx = ntext.indexOf(normalizeText(hit));
-          // para enums, se muestra la palabra completa del documento ("soltera")
-          found = e.def.type === "enum" ? (ntext.slice(idx).match(/^[a-z]+/)?.[0] ?? hit) : hit;
-          quote = r.text.replace(/\s+/g, " ").slice(Math.max(0, idx - 60), idx + hit.length + 60);
-        } else {
-          const f = findField(e.def, [doc]);
-          if (f) {
-            found = displayValue(e.def, f.value);
-            quote = f.quote;
-          }
-        }
-      }
-      const status: CompareItem["status"] = found === null ? "unreadable" : sameValue(e.def, e.raw, found) ? "match" : "mismatch";
+      const { found, quote, status } = compareItem(e.def, e.raw, r.text, aiFound ? (aiFound[e.key] ?? { found: null }) : null);
       return { key: e.key, label: e.label, expected: e.expected, found, quote, status };
     });
     const allMatch = items.length > 0 && items.every((i) => i.status === "match");
@@ -2172,9 +2901,7 @@ export class Capabase {
         }
       } else reply = fixedObservations(mism);
     }
-    const result: CompareResult = { id: newId("cmp_"), configId, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
-    await this.patchJob(j, (x) => void x.comparisons.push(result), { by: s.user.email, action: "cotejo", detail: `${cfg.name}: ${allMatch ? "todo calza" : `${items.filter((i) => i.status !== "match").length} diferencias`}` });
-    return result;
+    return { id: newId("cmp_"), configId: cfg.id, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
   }
 
   // ───────────────────────── plantillas Word propias de cada organización ─────────────────────────
@@ -2258,15 +2985,24 @@ export class Capabase {
       if (q.to && (q.to.length === 10 ? at.slice(0, 10) > q.to : at > q.to)) return false;
       return true;
     };
+    // #66 RF-75: el texto busca, sin distinguir mayúsculas, en la persona, la acción, el detalle y el nombre del trabajo
+    const texto = (q.q ?? "").trim().toLowerCase();
+    const calza = (e: AuditEntry) => !texto || [e.by, e.action, e.detail ?? "", e.jobName ?? ""].some((v) => v.toLowerCase().includes(texto));
+    const jobs = await this.jobs(s.org.id).find();
+    const nombres = new Map(jobs.map((j) => [j.id, j.name]));
     const all: AuditEntry[] = [];
     for (const e of await this.orgAudit(s.org.id).find()) {
       if (!inRange(e.at)) continue;
-      all.push({ at: e.at, by: e.by, action: e.action, ...(e.detail ? { detail: e.detail } : {}), source: "organizacion" });
+      // una línea de acceso (#66 RF-75) sale con su trabajo y el nombre actual de este
+      const deTrabajo = e.jobId ? { jobId: e.jobId, ...(nombres.has(e.jobId) ? { jobName: nombres.get(e.jobId) } : {}) } : {};
+      const entrada: AuditEntry = { at: e.at, by: e.by, action: e.action, ...(e.detail ? { detail: e.detail } : {}), source: "organizacion", ...deTrabajo };
+      if (calza(entrada)) all.push(entrada);
     }
-    for (const j of await this.jobs(s.org.id).find()) {
+    for (const j of jobs) {
       for (const e of j.audit) {
         if (!inRange(e.at)) continue;
-        all.push({ ...e, source: "trabajo", jobId: j.id, jobName: j.name });
+        const entrada: AuditEntry = { ...e, source: "trabajo", jobId: j.id, jobName: j.name };
+        if (calza(entrada)) all.push(entrada);
       }
     }
     // Orden estable: ante el mismo instante, primero el que se registró después
@@ -2324,7 +3060,7 @@ export class Capabase {
 
   /**
    * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, matrices (RF-58), bitácora, personas y sus sesiones, sus enlaces de un
-   * solo uso e invitaciones, su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
+   * solo uso e invitaciones, sus enlaces de seguimiento (#66 RF-73), su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
    * como confirmación.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
@@ -2348,6 +3084,8 @@ export class Capabase {
     await this.matrices.borrarDeEmpresa(org.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
     await this.avisos.borrarDeEmpresa(org.id);
+    await this.correoEntrada.borrarDeEmpresa(org.id);
+    await this.enlacesSeguimiento.borrarDeEmpresa(org.id);
     await this.suscripciones.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);
@@ -2362,19 +3100,54 @@ export class Capabase {
   async purgeExpired() {
     const auditLimit = new Date(Date.now() - ORG_AUDIT_RETENTION_DAYS * 86_400_000).toISOString();
     for (const o of await this.orgs.find()) {
-      for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit)) await this.orgAudit(o.id).remove(e.id);
+      // las líneas de acceso viven y mueren con su trabajo (#66 RF-75 · S4): a los 365 días salen solo las que no tienen
+      // trabajo o cuyo trabajo ya no existe
+      const vivos = new Set((await this.jobs(o.id).find()).map((j) => j.id));
+      for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit && !(x.jobId && vivos.has(x.jobId)))) await this.orgAudit(o.id).remove(e.id);
       if (!o.settings.retentionDays) continue;
       const limit = new Date(Date.now() - o.settings.retentionDays * 86_400_000).toISOString();
+      // #66 RF-75: con «anonimizar» lo vencido se reduce a fechas, mantenedores conservados y etapas (lo ya anonimizado se
+      // salta); con «borrar» (o sin la clave) se borra, también lo anonimizado. Las dos usan la limpieza de la baja
+      const anonimizar = o.settings.retentionMode === "anonimizar";
       for (const j of await this.jobs(o.id).find((x) => x.updatedAt < limit && x.status !== "extrayendo" && x.status !== "generando")) {
-        await this.storage.remove(this.jobDir(j)).catch(() => undefined);
-        await this.jobs(o.id).remove(j.id);
+        if (anonimizar && j.anonymizedAt) continue;
+        try {
+          await this.limpiarTrabajo(j);
+          if (anonimizar) await this.jobs(o.id).update(j.id, () => anonimizarTrabajo(j, this.conservadosAlAnonimizar(), nowIso()));
+          else await this.jobs(o.id).remove(j.id);
+        } catch (e) {
+          console.error(`[capabase] purga: el trabajo ${j.id} no se pudo ${anonimizar ? "anonimizar" : "borrar"}: ${e instanceof Error ? e.message : e}`);
+          avisarError(this.reportarError, e, { origen: "tarea", ruta: "tarea purga" });
+        }
       }
     }
+  }
+
+  /** Los mantenedores que la anonimización conserva (`pack.anonymizeKeeps`), con el campo de su título (#66 RF-75) */
+  private conservadosAlAnonimizar(): Array<{ id: string; titleField: string }> {
+    return (this.pack.anonymizeKeeps ?? []).map((id) => ({ id, titleField: this.pack.catalogs?.find((c) => c.id === id)?.titleField ?? "nombre" }));
   }
 }
 
 type JobRef = Pick<Job, "id" | "orgId">;
+/** Un registro de una colección de `COLECCIONES_DE_TRABAJO` (#66 RF-75) */
+type RegistroDeTrabajo = { id: string; jobId?: string } & Record<string, unknown>;
 class CancelError extends Error {}
+
+/** `{ stage }` de un resumen (#66 RF-67): la guardada o la calculada; vacío sin etapas en el pack */
+function stageOf(j: Job, stages: StageDef[]): { stage?: string } {
+  const stage = currentStage(j, stages);
+  return stage ? { stage } : {};
+}
+
+/** Lo que `jobStageFacts` compara (#66 RF-67): estado, valor de cada campo y estado del cierre, antes de guardar un cambio */
+function stageSnapshot(j: Job): Job {
+  return {
+    ...j,
+    fields: Object.fromEntries(Object.entries(j.fields).map(([k, f]) => [k, { ...f }])),
+    closing: j.closing ? { ...j.closing } : undefined,
+  };
+}
 export class UserFacingError extends Error {}
 
 function leeme(org: Org, by: string, at: string, filesCount: number, product: string): string {
@@ -2406,51 +3179,6 @@ function leeme(org: Org, by: string, at: string, filesCount: number, product: st
     "Los archivos JSON usan codificación UTF-8 y fechas en formato ISO 8601 (hora UTC).",
     "Los montos se guardan como texto con su precisión decimal exacta.",
   ].join("\r\n");
-}
-
-function variantsOf(def: FieldDef, raw: string): string[] {
-  switch (def.type) {
-    case "money":
-    case "number":
-    case "percent": {
-      const n = parseNumber(raw);
-      if (!n) return [raw];
-      const dec = (n.split(".")[1] ?? "").length;
-      return [formatNumber(n, def.decimals), formatNumber(n), formatNumber(n, Math.max(2, dec)), n.replace(".", ","), n];
-    }
-    case "rut":
-      return [formatRut(raw), cleanRut(raw).replace(/(.)$/, "-$1")];
-    case "enum":
-      // "Soltero(a)" aparece en prosa como "soltera" o "soltero": se busca la raíz
-      return [displayValue(def, raw), raw, enumStem(raw)].filter((x) => x.length >= 4);
-    default:
-      return [displayValue(def, raw), raw];
-  }
-}
-
-function enumStem(v: string): string {
-  const n = normalizeText(v).replace(/\((a|o|as|os)\)/g, "").trim();
-  return n.length > 5 ? n.slice(0, -1) : n;
-}
-
-function sameValue(def: FieldDef, expectedRaw: string, found: string): boolean {
-  switch (def.type) {
-    case "money":
-    case "number":
-    case "percent":
-      return equalDecimals(expectedRaw, parseNumber(found));
-    case "rut":
-      return cleanRut(expectedRaw) === cleanRut(found);
-    case "enum": {
-      const stem = enumStem(expectedRaw);
-      return normalizeText(found).includes(stem) || normalizeText(displayValue(def, expectedRaw)) === normalizeText(found);
-    }
-    default: {
-      const a = normalizeText(displayValue(def, expectedRaw));
-      const b = normalizeText(found);
-      return a === b || (a.length > 4 && (b.includes(a) || a.includes(b)));
-    }
-  }
 }
 
 function fixedObservations(mism: Array<{ label: string; expected: string; found: string | null }>) {

@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:30:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "C17-C22", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".claude/agents/revisor-ui.md", "seccion": "línea 39 (toque < 44 px = media)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "seccion": "84-185", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/button.tsx", "seccion": "tamaños 25-28", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde dice una skill de proyecto que un toque a 375 px mide al menos 44 px?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md §Móvil", ".claude/skills/reglas-proyecto/SKILL.md", "docs/brain/reglas/"],
+        "respuesta_hallada_en": ".claude/agents/revisor-ui.md:39 (solo en el agente revisor; ni el redactor-spec ni el constructor lo ven)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una pantalla nueva del nicho deja botones y campo en h-8 y h-10 a 375 px (toque < 44 px), cuando la misma tarjeta y las pantallas vecinas ya usan h-11 sm:h-8.",
+      "sintoma": "05-rev-ui.json media: «Crear enlace» (32 px), campo «Enlace» y «Copiar enlace» (40 px) y los dos botones del diálogo (32 px) en seguimiento-enlaces.tsx.",
+      "causa_raiz": "La regla de 44 px vive solo en el agente revisor-ui; stack-app §Móvil no la nombra, así que el constructor la aplicó a un botón («Anular», línea 162) y no al resto.",
+      "solucion": "Pendiente [rev-ui] para sumar h-11 sm:h-8 a los cinco controles.",
+      "prevencion": "Llevar a stack-app §Móvil la línea «a 375 px todo toque mide al menos 44 px (h-11 sm:h-8 sobre las primitivas del nicho, que traen h-7/h-8 por defecto)».",
+      "firma": "ui/toque-44px-movil",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34", "RF-73"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "linea": 84, "extracto": "<Button variant=\"brand\" className=\"w-fit\" onClick={() => void crear()} disabled={creando}>" },
+        { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "linea": 100, "extracto": "<Button variant=\"outline\" className=\"h-10 shrink-0\"" },
+        { "ruta": "capausuario_nicho_juridico/components/ui/button.tsx", "linea": 25, "extracto": "\"h-8 gap-1.5 px-2.5 ..." }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de Button/Input/AlertDialogAction sin h-11 en los .tsx nuevos del nicho de una tarea con pantalla",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El pendiente [C21] de la vuelta 1 (filas de §4 a cargo del director) no se hizo, pero alcance.mjs verificar ya no marca esos tres tests: los cubre 01-spec-RF-69.md.",
+      "sintoma": "grep integracion- en 01-spec.md sin salida; alcance.mjs verificar 66 → CE1 FALLA solo por avisos-textos, registro-errores y respaldo (bloque 4).",
+      "causa_raiz": "CE1 de una tanda junta las 11 specs: una fila de otro bloque ya autoriza el archivo; el pendiente del aprobador pedía algo que CE1 no necesitaba.",
+      "solucion": "No se repite como pendiente del constructor; se avisa al director que CE1 sigue fallando por tres tests del bloque 4.",
+      "prevencion": "Antes de pedir filas de §4 en una tanda, el aprobador corre alcance.mjs verificar y pide solo las que CE1 marca, y a nombre del director, no del constructor.",
+      "firma": "factory/ce1-tanda-filas-de-otro-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 FALLA · ... capabase_core/test/avisos-textos.test.ts, capabase_core/test/registro-errores.test.ts, capabase_core/test/respaldo.test.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 66 con CE1 OK tras sumar las filas del bloque 4",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

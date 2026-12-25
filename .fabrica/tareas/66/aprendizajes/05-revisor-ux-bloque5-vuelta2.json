@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T00:16:54Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§3 a §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Vuelve a salir un AlertDialog controlado sin AlertDialogTrigger (bloque 3 y bloque 5): al cerrar, el foco no vuelve al botón.",
+      "firma": "ui/dialogo-sin-trigger-pierde-foco",
+      "alcance": "plataforma:radix",
+      "severidad": "baja",
+      "confianza": "medida",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de archivos con <AlertDialog open= y sin AlertDialogTrigger.",
+      "destino_sugerido": "bitacora",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "linea": 162 },
+        { "comando": "grep -n onCloseAutoFocus -A2 en @radix-ui/react-dialog 1.3.1 dist/index.mjs", "extracto": "context.triggerRef.current?.focus();" }
+      ]
+    }
+  ]
+}

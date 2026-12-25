@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T22:10:00Z",
+  "paso": "aprobacion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "seccion": "120-135, 205-215 y 225-260", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": "rutsInText 110", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El proceso único por MessageId (enCurso) en el correo de entrada cerró la carrera, pero quedó sin prueba de regresión en la rama.",
+      "sintoma": "rev-codigo (baja): quitar enCurso dejaría la suite en verde; C7 solo prueba el aviso repetido en serie. El constructor lo midió con una prueba descartable fuera del repo porque un test nuevo no estaba en la §4.",
+      "causa_raiz": "El pendiente de la vuelta 2 pidió el arreglo pero no la prueba concurrente, y el constructor no puede sumar tests (candado) ni archivos fuera de §4.",
+      "solucion": "Se aprueba con la baja como deuda: la prueba la puede sumar el probador-rojo en capabase_core/test/correo-entrada.test.ts (descarga del adjunto detenida, dos recibir() a la vez, cotejar una vez).",
+      "prevencion": "Cuando el aprobador pide un arreglo de concurrencia en la vuelta 2, el pendiente lleva también un [probador-rojo] con la prueba concurrente, para que la vuelta 3 no cierre sin regresión.",
+      "firma": "tests/concurrencia-sin-regresion",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 243, "extracto": "const previo = this.enCurso.get(id);" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'enCurso' capabase_core/test/correo-entrada.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

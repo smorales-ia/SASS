@@ -1,7 +1,8 @@
 import type { JobSummary } from "@capabase/core/client";
 
+// #66 RF-75: la baja borra también sus correos, sus enlaces y los archivos que la app dejó en su carpeta
 const DESCRIPCION =
-  "Se borran de la app sus insumos, datos revisados, versiones y cotejos. Esta acción no se puede deshacer. Los archivos que ya están en tu carpeta se mantienen.";
+  "Se borran de la app sus insumos, datos revisados, versiones, cotejos, correos asociados y enlaces de seguimiento, y los archivos que la app guardó en su carpeta. Esta acción no se puede deshacer.";
 
 /**
  * Texto del diálogo de borrar una operación. Si ya se procesó (`startedAt`, el mismo dato con que el núcleo deja la marca

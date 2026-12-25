@@ -1,0 +1,133 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T02:40:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141 · FA-172", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-74 §3, §4, §6 Riesgo seguridad · RF-75 §3, §4, C6–C8, C13, C14, §6 Riesgo de datos, S4, S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 3: archivos, pendientes 1–8, desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "seccion": "sha 9529a22, 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "vuelta 2: 8 pendientes y 2 descartes (uno de seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "seccion": "vuelta 2: 2 bajas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque6-vuelta2.json", "seccion": "método del barrido y hallazgos abiertos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "seccion": "historial del bloque 6 (revisión de la vuelta 2 corrió: «aprobado 0 · cambios 4»)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto · herramientas.secretos", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "archivo entero (3194 líneas): 1623-1694 limpieza, 1784-1800 removeFile, 1856-1865 registrarAcceso, 2981-3013 audit, 3100-3124 purgeExpired", "util": "si" },
+      { "ruta": "capabase_core/src/engine/retencion.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "820-1000 (OrgAuditEvent, Job, JobSummary)", "util": "si" },
+      { "ruta": "capabase_core/src/util/errores.ts", "seccion": "archivo entero (avisarError, filtrarEvento)", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "archivo entero (santiagoMonth, santiagoDay)", "util": "si" },
+      { "ruta": "capabase_core/test/purga-y-copias.test.ts", "seccion": "archivo entero (diff)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/guardar-archivo.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/index.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/reportes.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/privacidad.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "línea 83 (bitácora de la organización)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 3 del bloque 6 sin secretos ni archivos de la fábrica: el delta de la vuelta (11 archivos) se barrió entero y los tocados se leyeron completos",
+      "solucion": "El diff de la vuelta es `git diff 0404099..HEAD` sin .fabrica (177 líneas agregadas en 11 archivos). Barrido de las líneas agregadas con los patrones de claves, tokens, webhooks, URL de ambiente y correos: la única coincidencia es `secret: \"s\"` del motor de prueba y el correo `editora.purga@prueba.test` (fixtures). `git diff origin/dev...HEAD --stat` sobre .claude, .github, scripts/fabrica, .env*, .gitignore, package.json, lockfile y railway.json: solo `capausuario_nicho_juridico/middleware.ts` (bloque 5, revisado entonces). Sin idea_base/ ni .data/ en el diff; sin <T>/adjuntos/ ni 00-adjuntos.md. El sha del gate (9529a22) es ancestro de HEAD y después de él solo cambió .fabrica/. Sin rutas nuevas en api/ en esta vuelta. En el código: `purgeExpired` ya respeta las líneas con jobId de un trabajo vivo (capabase.ts:3105-3106); `copiasSueltas` se anota en el mismo patchJob de removeFile (1794) y `anonimizarTrabajo` no la copia (retencion.ts:65-91); el aviso de la purga va con ruta fija «tarea purga» sin el id (3120) y el nicho filtra el mensaje (errores.ts:48-58); `guardarArchivo` revoca el blob URL; `MES.test` en la pantalla y `mesValido` en el servidor (1265).",
+      "prevencion": "En la vuelta K de un bloque el revisor barre el delta desde el commit de aprobación de la vuelta K-1 y lee enteros los archivos que ese delta toca; los hallazgos de la vuelta anterior se recomprueban en el disco (FA-111), no en el informe del constructor.",
+      "firma": "secretos/barrido-vuelta-sin-hallazgos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-86", "RF-74", "RF-75"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 0404099..HEAD -- . ':(exclude).fabrica' | grep '^+' | grep -iE 'sk_live|xkeysib|eyJ[A-Za-z0-9_-]{10,}|AKIA|hooks\\.slack|api[_-]?key|x-api-key|Bearer [A-Za-z0-9._-]{16,}|password\\s*[:=]|secret\\s*[:=]|token\\s*[:=]|DOPPLER_TOKEN|postgres://|up\\.railway\\.app|supabase\\.co'", "extracto": "+  const app = new Capabase({ pack: pack(), dataDir: dir, store, storage, gateway: new LocalGateway(), secret: \"s\", correo, demo: false, reportarError });" },
+        { "comando": "git diff origin/dev...HEAD --stat -- .claude .github scripts/fabrica '*.env*' .gitignore package.json pnpm-lock.yaml railway.json doppler.yaml 'sentry.*.config.ts' 'instrumentation*.ts' '*/middleware.ts'", "extracto": "capausuario_nicho_juridico/middleware.ts | 6 +++---" },
+        { "comando": "git merge-base --is-ancestor 9529a22 HEAD && git diff --name-only 9529a22..HEAD | grep -v '^.fabrica/'", "extracto": "ancestro: si\n(nada fuera de .fabrica)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3105, "extracto": "const vivos = new Set((await this.jobs(o.id).find()).map((j) => j.id));\n      for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit && !(x.jobId && vivos.has(x.jobId)))) await this.orgAudit(o.id).remove(e.id);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las copias registradas de la carpeta de entrega (ahora también copiasSueltas) se borran sin comparar bytes: un archivo propio que la persona dejó en esa ruta se va con la baja o la purga",
+      "sintoma": "limpiarTrabajo (capabase.ts:1645-1650) hace `if (!(await this.storage.exists(ruta))) continue; await this.storage.remove(ruta);` para cada ruta de copiasRegistradas(j); la rama de insumos antiguos (1653-1661) y removeDeliveredCopy (2482-2491) sí comparan `copia.equals(original)` antes de borrar. Con `Job.copiasSueltas` (removeFile, 1794) la ruta sobrevive meses al insumo quitado.",
+      "causa_raiz": "RF-75 · S5 fija que lo registrado se borra sin más; el registro guarda la ruta pero no una huella de lo copiado, así que no hay con qué comprobar que lo que hay ahí sigue siendo lo que la app escribió.",
+      "solucion": "Hallazgo `baja` en 05-rev-seguridad.json: comparar bytes con el insumo original cuando existe o guardar el sha256 de la copia junto a la ruta y borrar solo si calza. Spec-conforme, no frena; lo ajeno no se alcanza (joinRel rechaza «..»).",
+      "prevencion": "Cuando una limpieza borra por «ruta registrada», registrar también la huella (sha256) de lo que se escribió y borrar solo si calza; una ruta sola no prueba que el archivo siga siendo el de la app (RF-77).",
+      "firma": "api/copia-registrada-sin-huella-borrado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75", "RF-77"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1645, "extracto": "for (const rel of copiasRegistradas(j)) {\n      const ruta = joinRel(root, rel);\n      if (!(await this.storage.exists(ruta))) continue;\n      await this.storage.remove(ruta);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1658, "extracto": "if (!copia || !original || !copia.equals(original)) continue;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1794, "extracto": "if (f.folderCopy) x.copiasSueltas = [...new Set([...(x.copiasSueltas ?? []), f.folderCopy])];" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: subir acta.txt, quitarlo, reemplazar la copia de la carpeta por otro contenido con el mismo nombre y borrar la operación: el archivo debe seguir",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sigue abierto (baja, vuelta 2): borrarCarpetasVacias borra como vacía una carpeta con solo archivos ocultos porque list los omite y remove es recursivo",
+      "sintoma": "capabase.ts:1678-1687 sin cambios en la vuelta 3; storage.ts:90 salta los nombres con «.» y storage.ts:102 hace rm recursivo; s3-storage.ts:323, 330 y 349 igual.",
+      "solucion": "Se repite el hallazgo `baja` en 05-rev-seguridad.json; el aprobador no lo puso como pendiente de la vuelta 3 (solo bajas).",
+      "prevencion": "La condición de «carpeta vacía» debe mirar lo mismo que el borrado va a tocar, ocultos incluidos.",
+      "firma": "api/carpeta-vacia-ocultos-borrado-recursivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75", "RF-77"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1682, "extracto": "if ((await this.storage.list(dir)).length) break;\n        await this.storage.remove(dir);" },
+        { "comando": "grep -n 'startsWith(\"\\.\")\\|recursive: true' capabase_core/src/storage/storage.ts", "extracto": "90:      if (e.name.startsWith(\".\")) continue;\n102:    await fs.rm(this.abs(rel), { force: true, recursive: true });" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/registro-eliminacion.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: carpeta Entregas/<A> con acta.txt (copia registrada) y .nota.txt; tras deleteJob, .nota.txt y la carpeta siguen",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El hallazgo de texto de la vuelta 2 (PRIVACIDAD.md:83 prometía más que la purga) se cerró por el código, como dijo el descarte del aprobador: se verificó en el disco y se retiró del informe",
+      "solucion": "El descarte de 06-aprobacion.json («se resuelve por el código, no por el texto») se contrastó en esta vuelta: purgeExpired (capabase.ts:3105-3106) ya excluye las líneas con jobId de un trabajo que existe, y el caso S4 de purga-y-copias.test.ts lo mide; la frase de PRIVACIDAD.md:83 queda cierta y el hallazgo no se repite.",
+      "prevencion": "Un descarte del aprobador que dice «lo arregla otro pendiente» se cierra en la vuelta siguiente leyendo el código del pendiente, no el informe del constructor (FA-111); si el código no lo cumpliera, el hallazgo vuelve con la misma firma.",
+      "firma": "metodo/descarte-de-aprobador-se-verifica-en-disco",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "linea": 22, "extracto": "\"hallazgo\": \"capabase_core/docs/PRIVACIDAD.md:83 — el texto promete que las líneas de acceso viven con su trabajo y la purga las borra a los 365 días (baja)\",\n      \"razon\": \"se resuelve por el código, no por el texto: el primer pendiente hace que la purga cumpla RF-75 S4\"" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 83, "extracto": "| Bitácora de la organización | 365 días (`ORG_AUDIT_RETENTION_DAYS`), salvo las líneas de acceso a un documento, que viven y mueren con su trabajo |" },
+        { "ruta": "capabase_core/test/purga-y-copias.test.ts", "linea": 76, "extracto": "it(\"S4 · a los 365 días la purga no borra las líneas de un trabajo que sigue existiendo\"" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

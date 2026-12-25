@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T13:00:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-75 §3 SÍ/NO, S4, S5, S11", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "removeFile 1784-1797 · purgeExpired 3098-3118", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/reportes.ts", "seccion": "1-45", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La purga de la bitácora a 365 días no respeta RF-75 S4 (líneas de acceso viven con su operación) que el propio PRIVACIDAD.md del bloque promete.",
+      "sintoma": "rev-codigo y rev-seguridad marcan que purgeExpired borra toda línea de org_audit vieja, también las de acceso con jobId de un trabajo vivo.",
+      "causa_raiz": "El constructor sumó el borrado de líneas de acceso en la limpieza común, pero no excluyó esas líneas del borrado por antigüedad que ya existía.",
+      "solucion": "Pendiente: filtrar las líneas con jobId de un trabajo vivo y probarlo en un archivo nuevo.",
+      "prevencion": "Cuando una spec dice que un registro «vive y muere con» otro, el constructor busca cada borrado previo de esa colección (rg de su nombre con remove) y comprueba que ninguno lo contradice.",
+      "firma": "metodo/regla-de-vida-sin-revisar-borrados-previos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3101, "extracto": "for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit)) await this.orgAudit(o.id).remove(e.id);" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 83, "extracto": "salvo las líneas de acceso a un documento, que viven y mueren con su trabajo" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de `vivos.has(x.jobId)` en purgeExpired y prueba en capabase_core/test/purga-y-copias.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Quitar un insumo pierde su folderCopy y la copia de la carpeta sobrevive a la baja, contra los textos públicos nuevos del bloque.",
+      "sintoma": "removeFile filtra job.files y con él f.folderCopy; copiasRegistradas ya no conoce esa copia.",
+      "causa_raiz": "La spec registró folderCopy en addFiles y lo leyó en la baja, pero no siguió el dato por todas las rutas que sacan un insumo de job.files (FA-51 al revés: quién borra el dato).",
+      "solucion": "Pendiente: Job.copiasSueltas e incluirlo en copiasRegistradas.",
+      "prevencion": "Al agregar un campo que la baja lee, la spec lista cada función que quita el registro que lo contiene (rg `files = .*filter`) y dice qué pasa con el campo.",
+      "firma": "spec/campo-nuevo-sin-seguir-rutas-que-lo-borran",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75", "FA-51"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1792, "extracto": "x.files = x.files.filter((y) => y.id !== fileId);" },
+        { "ruta": "capabase_core/src/engine/retencion.ts", "linea": 41, "extracto": "...(job.files ?? []).map((f) => f.folderCopy)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de copiasSueltas en types.ts, capabase.ts y retencion.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Duplicados de lo que ya existe (santiagoMonth/santiagoDay del núcleo, SIN_DATO de etapas.ts, guardarArchivo del paquete) y try/catch de la purga sin avisar a Sentry.",
+      "sintoma": "rev-codigo: cuatro medias de reutilización y manejo de errores en lib/reportes.ts, operaciones/page.tsx y purgeExpired.",
+      "causa_raiz": "El constructor no buscó antes de escribir (FA-125) en @capabase/core/chile, lib/etapas.ts ni capa_estructura_sass; al envolver la purga en try/catch no repuso el aviso que antes hacía la tarea.",
+      "solucion": "Pendientes accionables por archivo y línea.",
+      "prevencion": "Antes de escribir Intl con America/Santiago, una constante de rótulo o una descarga de Blob, rg en capabase_core/src/util/chile.ts, lib/*.ts y capa_estructura_sass/src; un catch nuevo en una tarea llama avisarError.",
+      "firma": "metodo/reutilizar-antes-de-escribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/reportes.ts", "linea": 25, "extracto": "const mesSantiago = new Intl.DateTimeFormat(\"en-CA\", { timeZone: \"America/Santiago\", ... })" },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 49, "extracto": "function guardarArchivo(blob: Blob, nombre: string) {" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep sin America/Santiago en lib/reportes.ts; createObjectURL solo en comun/guardar-archivo.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "¿Guardar un cambio de retención que acorta el plazo o pasa a anonimizar pide confirmación con diálogo? Hoy no, y sus textos no están en la Spec.",
+      "sintoma": "rev-ux pide un AlertDialog antes de api.updateSettings; el guardado sin diálogo ya existía en dev.",
+      "causa_raiz": "ADR-010 pide confirmar lo irreversible, pero la acción es un ajuste que la purga ejecuta después; la Spec no lo decide y los textos serían inventados.",
+      "solucion": "Descartado en esta vuelta con razón; pregunta para el responsable.",
+      "firma": "spec/confirmacion-de-ajuste-con-efecto-diferido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/privacidad.tsx", "linea": 30, "extracto": "async function save(e: React.FormEvent) {" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-05",
+      "tipo": "leccion",
+      "resumen": "§4 sigue sin s3-storage.test.ts ni las cuatro pruebas de listas fijas que tocó el rojo; CE1 fallará en la auditoría si el director no las suma.",
+      "sintoma": "grep de s3-storage.test, avisos-textos.test, registro-errores.test y respaldo.test en 01-spec.md sin salida.",
+      "causa_raiz": "Los pendientes que piden al director sumar filas a §4 no tienen un paso que los compruebe antes de la vuelta siguiente.",
+      "prevencion": "Antes de relanzar al constructor, el director corre alcance.mjs verificar <id> y suma a §4 lo que el aprobador o el rojo le pidieron.",
+      "firma": "factory/ce1-filas-de-pruebas-tras-cierre-de-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -n 's3-storage.test' .fabrica/tareas/66/01-spec.md", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 66 con CE1 OK",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

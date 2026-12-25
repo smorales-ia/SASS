@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T03:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§4 · §5 C1, C8, C11 · §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Desvíos · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/6/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cierre4.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "seccion": "exigirSecreto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "C11 del bloque de integración prueba RO-118 sobre las 12 rutas nuevas de la tanda: 403, 404 ajeno y 401 sin escribir nada.",
+      "causa_raiz": "La regla pide rol antes de buscar o escribir y 404 para lo ajeno; la prueba de integración lo mide junto y comprueba que updatedAt, stage, assignee, plazos y el largo de job.audit no cambian tras los rechazos.",
+      "prevencion": "En cada tanda con rutas nuevas, el bloque de integración repite esta tabla (lector, admin de otra empresa, sin cookie) y mide que el trabajo no cambió.",
+      "firma": "api/rol-antes-de-escribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "linea": 643, "extracto": "const rechazos: Fila[] = [ … 12 filas con lector 403, ajeno 404 … ]; sin cookie → 401 «Tu sesión terminó. Vuelve a entrar.»" },
+        { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "linea": 683, "extracto": "expect(igual.updatedAt).toBe(antes.updatedAt); … expect(igual.audit).toHaveLength(antes.audit.length);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter capausuario_nicho_juridico exec vitest run tests/cierre4-integracion.test.ts -t \"C11\"",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El secreto de la ruta pública de correo de entrada se compara en tiempo constante y la prueba fija que no vuelve en ninguna respuesta.",
+      "causa_raiz": "Una ruta cuyo secreto viaja en la URL puede filtrarlo en un error o en un eco del cuerpo; C1 guarda todos los cuerpos de respuesta y afirma que ninguno contiene el valor.",
+      "prevencion": "Para toda ruta pública con secreto en la URL o en una cabecera: comparación con timingSafeEqual sobre una huella y una prueba que recorra los cuerpos de respuesta buscando el valor.",
+      "firma": "secretos/secreto-de-ruta-no-vuelve",
+      "alcance": "plataforma:brevo",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 151, "extracto": "if (!timingSafeEqual(huella(dado ?? \"\"), huella(cfg.secreto))) throw new HttpError(404, NO_HAY_RUTA);" },
+        { "ruta": "capabase_core/test/integracion-cierre4.test.ts", "linea": 241, "extracto": "for (const c of m.cuerpos) expect(c).not.toContain(SECRETO);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"not.toContain(SECRETO)\" capabase_core/test/integracion-cierre4.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los datos personales de las pruebas de integración salen de muestras/ (ficticias, generar-muestras.mjs) y de dominios reservados .prueba/.test; nada de idea_base/.",
+      "causa_raiz": "CLAUDE.md y RO-86 prohíben leer idea_base/ para fixtures; las pruebas usan el comprador ficticio de scripts/generar-muestras.mjs:26 y RUT de forma obvia (12.345.678-5, 99.999.999-9).",
+      "firma": "tests/datos-ficticios-de-muestras",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -n \"CAMILA ANDREA ROJAS\" capausuario_nicho_juridico/scripts/generar-muestras.mjs", "extracto": "26:  comprador: { nombre: \"CAMILA ANDREA ROJAS MUÑOZ\", rut: rut(15678234), …" },
+        { "comando": "grep -nE \"idea_base|adjuntos|\\.data/|\\.env\" capabase_core/test/integracion-cierre4.test.ts capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "extracto": "solo el Map local «adjuntos» del fetch doble; ninguna ruta a idea_base/, .data/ ni .env" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD --name-only | grep -E \"idea_base|\\.data/|\\.env\" (debe estar vacío)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Con el gate rojo, la etapa de revisión queda «omitida»: el revisor de la vuelta siguiente no debe buscar un 05-rev ni una captura de la vuelta anterior.",
+      "sintoma": "En el bloque 7 no existía 05-rev-seguridad.json de la vuelta 1 ni 05-revisor-seguridad-bloque7-vuelta1.json; el 05-rev-seguridad.json de la carpeta era el del bloque 6 cerrado.",
+      "causa_raiz": "El historial de estado.json registra «revision · omitida» tras «gate · rojo» (02:39:46Z) y el aprobador decidió otra_vuelta solo con el gate.",
+      "prevencion": "Antes de comparar con la vuelta anterior, mirar el historial de estado.json: si la revisión fue «omitida», el 05-rev-* que hay en la carpeta es de un bloque anterior y no se compara con él.",
+      "firma": "factory/revision-omitida-gate-rojo",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/estado.json", "extracto": "{'etapa': 'gate', 'resultado': 'rojo', 'fecha': '2026-12-25T02:39:46.904Z'} → {'etapa': 'revision', 'resultado': 'omitida', 'fecha': '2026-12-25T02:39:46.964Z'}" },
+        { "comando": "git log --oneline -1 -- .fabrica/tareas/66/05-rev-seguridad.json", "extracto": "2644c36 feat(fabrica-saas-documental): cierra el bloque 6/7 de #66" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

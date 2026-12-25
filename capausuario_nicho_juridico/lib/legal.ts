@@ -87,7 +87,7 @@ export const TEXTOS_LEGALES: PackLegal = {
     {
       titulo: "Cuánto tiempo los guardamos",
       parrafos: [
-        "Las operaciones, con sus documentos, se conservan los días que elige el administrador de tu estudio y después se borran. Las copias que quedan en la carpeta de entrega se mantienen mientras exista la cuenta.",
+        "Las operaciones, con sus documentos, se conservan el plazo que elige el administrador de tu estudio; al vencer, se borran con los archivos que la app guardó en tu carpeta o, si así lo elige, se anonimizan y se conservan solo fechas, mutuaria, proyecto y tiempos de cada etapa.",
         "Los mensajes de contacto se borran a los doce meses. Los cobros y sus facturas se guardan el tiempo que exige la ley tributaria.",
       ],
     },

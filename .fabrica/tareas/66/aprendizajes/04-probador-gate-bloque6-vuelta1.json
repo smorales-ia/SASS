@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Dónde se compila", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "Gate de la tarea 66: test rojo, 2 de 1252 tests fallan (s3-storage y tareas).",
+      "sintoma": "pnpm run test en capabase_core termina con ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL; vitest reporta 2 failed.",
+      "causa_raiz": "s3-storage.test.ts:466 espera que la copia de entrega se borre con la operación (RF-75 bloque 6 aún no cubre ese caso en el código); tareas.test.ts:211 no incluye resumen_mensual en la lista de tareas que agregó el bloque 6. Lo que decide es el código del bloque 6 frente a sus pruebas.",
+      "solucion": "Constructor: alinear tareas.test.ts con la lista de TAREAS (sumar resumen_mensual) y revisar la limpieza de deleteJob en s3-storage. El probador no edita.",
+      "prevencion": "Correr pnpm run test con TZ=UTC antes de cerrar el bloque y revisar que cada test de lista de tareas se actualice con TAREAS.",
+      "firma": "tests/gate-vitest",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-75", "RF-28"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 211, "comando": "TZ=UTC pnpm run test", "extracto": "AssertionError: expected [ 'avisos:2026-11-20T12', …(10) ] to deeply equal [ 'avisos:2026-11-20T12', …(9) ]; + \"resumen_mensual:2026-11-20\"" },
+        { "ruta": "capabase_core/test/s3-storage.test.ts", "linea": 466, "comando": "TZ=UTC pnpm run test", "extracto": "AssertionError: expected false to be true // Object.is equality; FAIL test/s3-storage.test.ts > motor completo con archivos en S3 > cuenta, trabajo, subir .txt, procesar, generar, descargar, tomar de la carpeta y borrar" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "alta"
+    }
+  ]
+}

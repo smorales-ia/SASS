@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T01:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-74 y RF-75", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La purga por antigüedad borra las líneas de acceso que la spec y PRIVACIDAD.md dicen que viven con su trabajo.",
+      "causa_raiz": "Un supuesto de la spec (S4) sin criterio propio: ninguna prueba cubre la purga de 365 días sobre líneas con jobId.",
+      "firma": "spec/supuesto-sin-criterio-ni-prueba",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-75"],
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3101, "extracto": "this.orgAudit(o.id).find((x) => x.at < auditLimit)" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: purgeExpired a 400 días con retención 0 conserva la línea «documento visto».",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Quitar un insumo pierde el registro de su copia en la carpeta de entrega y la baja ya no la borra.",
+      "causa_raiz": "La ruta de la copia vive en el registro del insumo, que removeFile elimina.",
+      "firma": "api/borrado-deja-copia-huerfana",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75"],
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1790, "extracto": "if (f.via === \"upload\") await this.storage.remove(f.path)" }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: subir, quitar el insumo y borrar el trabajo deja la carpeta sin la copia.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El nicho reescribió fecha de Santiago, SIN_DATO y la descarga de un Blob que ya existían.",
+      "causa_raiz": "La spec fija funciones puras nuevas en el nicho sin nombrar las piezas existentes que debían usar.",
+      "firma": "ui/pieza-existente-reescrita",
+      "alcance": "proyecto",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/reportes.ts", "linea": 9 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "linea": 135 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de «America/Santiago|createObjectURL|const SIN_DATO» en las apps.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

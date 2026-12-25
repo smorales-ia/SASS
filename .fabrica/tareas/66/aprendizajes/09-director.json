@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQMVu7RYSeptuxui7bm",
+  "fecha": "2026-12-24T23:00:00Z",
+  "paso": "aprobacion",
+  "operacion": {
+    "minutos": 450,
+    "relanzados": [
+      { "agente": "redactor-spec", "motivo": "RF-71, RF-69 y RF-70 se rehicieron en paralelo con RF-67 y usaron su versión vieja (otra forma de disparador de etapa); se relanzaron con la RF-67 rehecha ya en disco" },
+      { "agente": "redactor-spec", "motivo": "RF-69 y RF-70 se cedían el nombre del campo de reenvío en bucle (deMiembro / reenviado); se relanzó RF-70 sola para adoptar el de RF-69" },
+      { "agente": "redactor-spec", "motivo": "RF-75 seguía con la colección global de enlaces que RF-73 ya había pasado a por empresa; se relanzó dos veces" },
+      { "agente": "redactor-spec", "motivo": "RF-72 fijaba el conteo absoluto 29→30 de solo-lectura.test.ts, que rompe el gate del bloque 4 construido en serie; se relanzó tras INT-1" },
+      { "agente": "probador-rojo", "motivo": "vuelta 2 del bloque 1: pendiente [probador-rojo] por cierre3-integracion.test.ts:313 fuera de §4" }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "En la re-spec de una tanda (RESPEC), lanzar todas las RF en paralelo deja costuras rotas entre hermanas: la dueña de un mecanismo (RF-67) debe rehacerse antes que las que lo usan, y las que comparten un dato (RF-69/RF-70, RF-73/RF-75) en serie.",
+      "firma": "tanda/respec-orden-por-dependencia",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047"],
+      "fuga": false,
+      "evidencia": [{ "comando": "grep -c deMiembro 01-spec-RF-69.md 01-spec-RF-70.md", "extracto": "13 / 0 tras la primera pasada paralela" }],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Cuando el aprobador pide sumar una ruta a §4 de una spec a mitad de bloque, ninguna regla dice quién la edita; el director agregó la fila en 01-spec-<RF>.md y en 01-spec.md a mano (dos veces en el bloque 1).",
+      "firma": "tanda/spec-seccion4-a-mitad-de-bloque",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "06-aprobacion.json vuelta 1 y 2 del bloque 1", "extracto": "Esto lo tienes que hacer tú: el probador-rojo no escribe specs y ninguna regla escrita dice quién lo hace" }],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-03",
+      "tipo": "leccion",
+      "resumen": "Los revisores hallaron mediales nuevos en la vuelta 3 que no vieron en la 2 (código interno en bitácora, literal duplicado provocado por el propio pendiente del aprobador): un bloque base quedó bloqueado por medias, no por altas.",
+      "firma": "tanda/medias-nuevas-en-ultima-vuelta",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "06-aprobacion.json vuelta 3 bloque 1", "extracto": "bloqueado: tres medias nuevas de este bloque que no se pueden descartar" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

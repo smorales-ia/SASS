@@ -1,0 +1,22 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 619,
+      "detalle": "Sin cambios desde la vuelta 2 (confirmado en disco): `PUT jobs/:id/plazos` lee el cuerpo con `body()` (handler.ts:213, `req.json()` sin tope) antes de que `saveJobPlazos` exija cuenta activa y rol editor (capabase.ts:1447-1448). Es la misma convención de las demás rutas JSON con sesión y el «resto conocido» de RO-110; la sesión de soporte y el origen se comprueban antes y `aplicarPlazos` rechaza todo lo que no sea una lista de hasta 20 agregadas con nombres de 80 caracteres (plazos.ts:65-91). El riesgo que queda es un cuerpo enorme de una persona ya autenticada.",
+      "sugerencia": "Sin acción en este bloque. Cuando RO-110 cierre el resto de las rutas JSON, `bodyAcotado` (handler.ts:82, 16 KB) sirve para esta ruta y las demás con sesión; deuda compartida anotada en la fila de RO-110."
+    }
+  ],
+  "verificado": {
+    "alcance_vuelta_3": "Diff 545897f..0f61c8b fuera de `.fabrica`: `capabase_core/src/client.ts` (+2: re-exporta `DIAS_PROXIMOS`, `MAX_NOMBRE_PLAZO`, `MAX_PLAZOS_AGREGADOS` de `./plazos/plazos`), `capa_estructura_sass/src/marco/plazos-operacion.tsx` (topes del SDK en `maxLength` y en «Agregar fecha»), `capa_estructura_sass/src/marco/proximos-vencimientos.tsx` (textos con `DIAS_PROXIMOS`) y `capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx` (quita `inputMode=\"numeric\"`). Ningún archivo de `capabase_core/src/api/**`, `engine/**`, `tareas/**` ni `avisos/**` cambió en esta vuelta. Los commits posteriores al `sha` del gate (0f61c8b) solo tocan `.fabrica/tareas/66/`.",
+    "cliente": "`plazos/plazos.ts` solo importa tipos (`import type { PlazoOperacion, PlazoTipo } from \"../types\"`, línea 13) y no usa `process`, `fs`, `fetch` ni red: su entrada al bundle de `@capabase/core/client` (package.json exports `./client` → `src/client.ts`) no arrastra código de servidor. `client.ts` no importa nada de `store/`, `api/`, `auth/`, `avisos/`, `tareas/`, `plataforma/`, `cobro/`, `datos/`, `cuentas/` ni `entrada/`. En las líneas agregadas del bloque 4 en pantallas: sin `process.env`, `dangerouslySetInnerHTML`, `fetch(` directo, `localStorage`, `NEXT_PUBLIC` ni `@capabase/core/server`.",
+    "validacion_en_el_servidor": "Los topes que la pantalla usa ahora desde el SDK son solo ayuda visual: el servidor sigue validando igual (`aplicarPlazos`, plazos.ts:80 nombre 1–80 y fecha real, :90 ≤ 20 agregadas; `updateSettings`, capabase.ts:958-961 `normalizarDiasAviso` → 400 «Días de aviso no válidos»). RO-118 («la pantalla no decide permisos») intacta: `saveJobPlazos` exige `exigirCuentaActiva` → `requireRole(editor)` → 404 sin `pack.plazos` → `getJob` (capabase.ts:1447-1451); filas `emp` en rutas.ts:120-122.",
+    "secretos": "Líneas agregadas de la vuelta 3 (sin `.fabrica`): sin Bearer, xkeysib, api-key, password, secret, token, AKIA, ghp_, BEGIN PRIVATE, postgres://, DSN ni webhook. Toda la tanda (`origin/dev...HEAD`): las únicas coincidencias de `secret: \"…\"` son `secreto-de-prueba` en 5 tests de bloques anteriores (valor de prueba evidente); sin AKIA, ghp_, claves privadas ni cadenas de conexión.",
+    "datos_reales": "Correos en líneas agregadas de toda la tanda: solo dominios de prueba (`@example.com`, `@prueba.test`, `@ejemplo.cl`, `@ejemplo.test`, `@emisor.prueba`, `@mutuaria.test`, `@mutuaria.prueba`, `@entrada.prueba`, `@ajeno.prueba`). RUT presentes solo en tests de bloques anteriores y con patrones evidentes de prueba (12.345.678-5, 22.222.222-2, 11.111.111-1, 99.999.999-9) junto a «Persona Prueba», «Juan Prueba», «Persona Ficticia». Sin teléfonos +56. En `.fabrica/tareas/66` desde 545897f: sin correos, RUT ni teléfonos. Sin `adjuntos/` ni `00-adjuntos.md` (el pedido no trae adjuntos).",
+    "archivos_prohibidos": "`git diff --name-only origin/dev...HEAD` sin `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, `railway.*`, `middleware`, `package.json`, lockfile, `doppler`, `sentry`, `instrumentation`, `.gitignore`, `*.check.mjs`, `scripts/fabrica/**` ni `scripts/brain/**`; en `.fabrica/` solo `tareas/66/`.",
+    "factory": "Sin cambios en `.claude/`, `.github/`, hooks ni guardia; sin ampliación de permisos."
+  }
+}

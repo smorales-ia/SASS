@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:30:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-75 · C23", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente del aprobador que crea o mueve un archivo deja CE1 en FALLA hasta que el director suma la ruta a §4: anotarlo no basta, hay que comprobarlo antes de la auditoría.",
+      "sintoma": "Tras la vuelta 3, alcance.mjs verificar 66 da CE1 FALLA con 7 rutas que pidieron las pruebas y los pendientes (guardar-archivo.ts, configuracion-plan.tsx, purga-y-copias.test.ts y otros tests del núcleo).",
+      "causa_raiz": "Los pendientes de la vuelta 2 decían «el director lo suma a §4 antes de la vuelta», pero §4 no cambió entre vueltas.",
+      "solucion": "El aprobador aprueba (no es del constructor) y avisa al director que corrija §4 antes del auditor.",
+      "prevencion": "Que estado.mjs, al registrar una otra_vuelta, corra alcance.mjs verificar y avise si CE1 falla por rutas que nombra 06-aprobacion.json.",
+      "firma": "factory/ce1-rutas-de-pendientes",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda): capa_estructura_sass/src/comun/guardar-archivo.ts, capa_estructura_sass/src/contenedores/configuracion-plan.tsx, capabase_core/test/avisos-textos.test.ts, capabase_core/test/purga-y-copias.test.ts, capabase_core/test/registro-errores.test.ts, capabase_core/test/respaldo.test.ts, capabase_core/test/s3-storage.test.ts" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar <id> tras cada otra_vuelta que nombre rutas nuevas",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Un comando de verificación «rg … → sin salida» sobre una carpeta con tests encuentra la frase en la aserción not.toContain del propio test: la spec debe excluir *.test.*.",
+      "sintoma": "rg de RF-75 · C23 sobre capausuario_nicho_juridico/lib devuelve lib/retencion.test.ts:78; el código no tiene la frase.",
+      "causa_raiz": "El redactor escribió el rg sin -g '!*.test.*' y el probador puso la misma frase en la aserción negativa.",
+      "solucion": "No es pendiente del constructor; el auditor debe leer la coincidencia como la aserción del test.",
+      "prevencion": "skill spec-factory: todo «rg … → sin salida» sobre una carpeta con tests lleva -g '!*.test.*'.",
+      "firma": "spec/rg-sin-salida-excluye-tests",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "rg -n -g '!.fabrica' 'se mantienen mientras exista la cuenta' capausuario_nicho_juridico/lib", "extracto": "capausuario_nicho_juridico/lib/retencion.test.ts:78:      expect(texto).not.toContain(\"se mantienen mientras exista la cuenta\");" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep en las specs de rg con «sin salida» sin el glob que excluye tests",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

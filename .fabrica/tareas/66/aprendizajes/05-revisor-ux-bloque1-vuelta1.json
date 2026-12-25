@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T19:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-71 · C27–C34", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La lista de estados que muestra una sección omitía el estado en curso: el botón con «Generando…» se desmontaba al responder la mutación.",
+      "sintoma": "Tras generar, la tarjeta del botón y los datos desaparecen y no hay aviso de progreso hasta que termina.",
+      "causa_raiz": "La ruta responde de inmediato con el estado en curso y la condición de montaje no lo incluye; los rg de la spec solo comprueban que el texto exista en el archivo, y tres vueltas de revisión previas no lo vieron.",
+      "firma": "ui/progreso-desmontado-en-vuelo",
+      "alcance": "factory",
+      "severidad": "alta",
+      "confianza": "inferida",
+      "verificable_con_codigo": false,
+      "prevencion": "En una mutación que responde antes de terminar, revisar que el control con gerundio siga montado en el estado en curso; un criterio verificado con rg no prueba que se vea.",
+      "destino_sugerido": "ampliar_regla",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 30 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2132 }
+      ]
+    }
+  ]
+}

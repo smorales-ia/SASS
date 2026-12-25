@@ -24,6 +24,7 @@ import type {
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
+  InboxItem,
   IntakeProposal,
   Invitacion,
   InvitacionOperador,
@@ -32,6 +33,8 @@ import type {
   JobParams,
   JobSummary,
   Matrix,
+  MonthlyReport,
+  NewTrackingLink,
   Org,
   OperadorActual,
   OperadorPlataforma,
@@ -40,14 +43,20 @@ import type {
   PackInfo,
   PerfilFacturacion,
   Plan,
+  PlazoOperacion,
   PreferenciaAviso,
+  PreparedReply,
   PublicUser,
+  ReplyKind,
   ResumenPlataforma,
   Role,
   SesionActiva,
   Session,
   Stats,
   TerminosPendientes,
+  TrackingLink,
+  TrackingView,
+  VencimientoProximo,
 } from "./client-types";
 import type { EstadoBienvenida, IdPaso } from "./bienvenida/estado";
 import { CODIGO_SESION_INACTIVA } from "./types";
@@ -58,10 +67,18 @@ export type { EstadoBienvenida, IdPaso as IdPasoBienvenida, PasoBienvenida } fro
 export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, SESION_INACTIVA, plazoInactividad } from "./types";
 /** Texto del 400 sin aceptar los términos y del error de la casilla sin marcar (RF-55), la misma fuente que usa el servidor */
 export { ACEPTAR_TERMINOS } from "./types";
+/** Texto del 409 del cierre sin el documento generado (RF-71), la misma fuente que usa el servidor */
+export { DOCUMENTO_SIN_GENERAR } from "./types";
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
 export { listFrom } from "./engine/values";
 /** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
 export { isImageName, pageSpans } from "./engine/values";
+/** Qué datos se cotejan según la elección del mantenedor (#66 RF-68), la misma fuente que usa el servidor */
+export { compareFieldList, compareFieldsFor } from "./types";
+/** Días de aviso de vencimientos (#66 RF-72): los de omisión, los de una empresa y su validación, la misma fuente que usa el servidor */
+export { DIAS_AVISO_VENCIMIENTO_OMISION, diasAvisoVencimiento, normalizarDiasAviso } from "./types";
+/** Topes de las fechas agregadas y días que muestra «Próximos vencimientos» (#66 RF-72), la misma fuente que usa el servidor */
+export { DIAS_PROXIMOS, MAX_NOMBRE_PLAZO, MAX_PLAZOS_AGREGADOS } from "./plazos/plazos";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -123,6 +140,18 @@ export interface JobListQuery {
   selections?: Record<string, string>;
   /** `true`: solo las archivadas (RF-62); sin él o `false`, solo las activas */
   archived?: boolean;
+  /** Etapa o etapas separadas por coma (#66 RF-67): viaja como `stage` */
+  stage?: string;
+}
+
+/** Los filtros de la lista en la URL (RF-62): `selections` viaja como `sel.<catálogo>` y `archived` como `archived=1` */
+function paramsDeLista(q: JobListQuery): URLSearchParams {
+  const { selections, archived, ...rest } = q;
+  const p = new URLSearchParams();
+  Object.entries(rest).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
+  Object.entries(selections ?? {}).forEach(([cat, itemId]) => itemId && p.set(`sel.${cat}`, itemId));
+  if (archived) p.set("archived", "1");
+  return p;
 }
 
 export const api = {
@@ -195,19 +224,23 @@ export const api = {
   stats: () => request<Stats>("/stats"),
 
   // trabajos
-  listJobs: (q: JobListQuery = {}) => {
-    const { selections, archived, ...rest } = q;
-    const p = new URLSearchParams();
-    Object.entries(rest).forEach(([k, v]) => v !== undefined && v !== "" && p.set(k, String(v)));
-    Object.entries(selections ?? {}).forEach(([cat, itemId]) => itemId && p.set(`sel.${cat}`, itemId));
-    if (archived) p.set("archived", "1");
-    return request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${p}`);
+  listJobs: (q: JobListQuery = {}) => request<{ items: JobSummary[]; total: number; page: number; pageSize: number }>(`/jobs?${paramsDeLista(q)}`),
+  /** La lista filtrada en Excel (#66 RF-74): los mismos filtros de `listJobs`, sin paginar; solo editor o admin */
+  exportJobs: async (q: Omit<JobListQuery, "page" | "pageSize"> = {}) => {
+    const { page: _p, pageSize: _s, ...filtros } = q as JobListQuery;
+    return (await send(`/jobs/export?${paramsDeLista(filtros)}`)).blob();
   },
+  /** La vista mensual (#66 RF-74) de `month` («AAAA-MM»); sin él, la del mes actual */
+  monthlyReport: (month?: string) => request<MonthlyReport>(`/reports/monthly${month ? `?${new URLSearchParams({ month })}` : ""}`),
   /** `selectionRows` (RF-61): la fila elegida de un campo `rows` del ítem elegido, `{ "<catálogo>.<campo>": "<primera columna>" }` */
   createJob: (input: { templateId: string; name?: string; selections?: Record<string, string>; selectionRows?: Record<string, string>; params?: JobParams }) => request<Job>("/jobs", { method: "POST", body: jsonBody(input) }),
   getJob: (id: string) => request<Job>(`/jobs/${id}`),
-  /** `archived` (RF-62): `true` archiva y `false` recupera la operación */
-  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean }) => request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
+  /**
+   * `archived` (RF-62): `true` archiva y `false` recupera la operación. `stage` y `assignee` (#66 RF-67): una persona
+   * cambia la etapa o el responsable (id de un miembro de su empresa)
+   */
+  updateJob: (id: string, patch: { name?: string; params?: JobParams; selections?: Record<string, string>; templateId?: string; archived?: boolean; stage?: string; assignee?: string }) =>
+    request<Job>(`/jobs/${id}`, { method: "PATCH", body: jsonBody(patch) }),
   deleteJob: (id: string) => request<{ ok: true }>(`/jobs/${id}`, { method: "DELETE" }),
 
   uploadFiles: (id: string, files: File[] | FileList) => {
@@ -255,6 +288,25 @@ export const api = {
   cancel: (id: string) => request<Job>(`/jobs/${id}/cancel`, { method: "POST" }),
   feedback: (id: string, rating: "up" | "down", comment?: string) => request<Job>(`/jobs/${id}/feedback`, { method: "POST", body: jsonBody({ rating, comment }) }),
 
+  // plazos y vencimientos (#66 RF-72): sin `plazos` en el pack, la lista llega vacía y guardar responde 404
+  /** Los tipos del pack con su fecha (o `null`) y las fechas agregadas */
+  jobPlazos: (id: string) => request<{ plazos: PlazoOperacion[] }>(`/jobs/${id}/plazos`),
+  /** Reemplaza la lista entera: un tipo `{ tipo, fecha }`, una agregada `{ id?, nombre, fecha }` (sin `id`, nueva) */
+  saveJobPlazos: (id: string, plazos: Array<{ tipo?: string; id?: string; nombre?: string; fecha: string | null }>) =>
+    request<{ plazos: PlazoOperacion[] }>(`/jobs/${id}/plazos`, { method: "PUT", body: jsonBody({ plazos }) }),
+  /** Lo que vence en los próximos 14 días en los trabajos no archivados de la empresa, por fecha */
+  proximosVencimientos: () => request<{ items: VencimientoProximo[] }>("/plazos/proximos"),
+
+  // enlaces de seguimiento (#66 RF-73): listar, todo rol; crear y anular, editor o admin con la cuenta activa
+  /** Los enlaces vigentes del trabajo, del más nuevo al más antiguo, sin token */
+  trackingLinks: (id: string) => request<{ items: TrackingLink[] }>(`/jobs/${id}/seguimiento`),
+  /** Crea un enlace: su `url` (con el token) sale solo en esta respuesta */
+  createTrackingLink: (id: string) => request<NewTrackingLink>(`/jobs/${id}/seguimiento`, { method: "POST", body: jsonBody({}) }),
+  /** Anula un enlace vigente del trabajo */
+  revokeTrackingLink: (id: string, enlaceId: string) => request<{ ok: true }>(`/jobs/${id}/seguimiento/${encodeURIComponent(enlaceId)}`, { method: "DELETE" }),
+  /** Vista pública de un enlace (sin sesión); vencido o anulado, 410 con su mensaje */
+  trackingView: (token: string) => request<TrackingView>(`/seguimiento/${encodeURIComponent(token)}`),
+
   outputUrl: (id: string, outputId: string, format: OutputFormat, download = true) => `${BASE}/jobs/${id}/outputs/${outputId}?format=${format}${download ? "&download=1" : ""}`,
   outputBlocks: (id: string, outputId: string) => request<DocBlock[]>(`/jobs/${id}/outputs/${outputId}?format=blocks`),
 
@@ -264,6 +316,28 @@ export const api = {
     if (configId) fd.append("configId", configId);
     return request<CompareResult>(`/jobs/${id}/compare`, { method: "POST", body: fd });
   },
+  /** #66 RF-70: la respuesta de un cotejo lista para confirmar (destinatarios a la vista; `tipo` es el sugerido) */
+  compareReply: (id: string, compareId: string) => request<PreparedReply>(`/jobs/${id}/compare/${encodeURIComponent(compareId)}/reply`),
+  /** #66 RF-70: envía la respuesta con el texto exacto y el tipo que confirmó la persona; devuelve el cotejo con su envío */
+  sendCompareReply: (id: string, compareId: string, input: { texto: string; tipo: ReplyKind }) =>
+    request<CompareResult>(`/jobs/${id}/compare/${encodeURIComponent(compareId)}/reply`, { method: "POST", body: jsonBody(input) }),
+
+  // correo de entrada «Por asociar» (#66 RF-69): sin el correo de entrada configurado, las tres responden 404
+  inbox: () => request<{ address: string; items: InboxItem[] }>("/inbox"),
+  /** Con adjunto coteja como la persona (`comparison`); sin adjunto solo asocia (`comparison: null`) */
+  associateInboxMail: (id: string, jobId: string) =>
+    request<{ jobId: string; comparison: CompareResult | null }>(`/inbox/${encodeURIComponent(id)}/associate`, { method: "POST", body: jsonBody({ jobId }) }),
+  /** Borra el correo y su adjunto, sin vuelta atrás */
+  discardInboxMail: (id: string) => request<{ ok: true }>(`/inbox/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // cierre dentro del mismo trabajo (#66 RF-71): un archivo por petición
+  uploadClosingFile: (id: string, file: File) => {
+    const fd = new FormData();
+    fd.append("files", file);
+    return request<{ job: Job; rejected: Array<{ name: string; reason: string }> }>(`/jobs/${id}/closing/files`, { method: "POST", body: fd });
+  },
+  processClosing: (id: string) => request<Job>(`/jobs/${id}/closing/process`, { method: "POST" }),
+  approveClosing: (id: string) => request<Job>(`/jobs/${id}/closing/approve`, { method: "POST" }),
 
   // plantillas Word propias
   listTemplates: () => request<Array<{ id: string; name: string; hidden: boolean; editable: boolean; custom: boolean }>>("/templates"),

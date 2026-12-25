@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T19:25:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Carpeta de una tarea (Vueltas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "§Reanudación y Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes (3) del intento bloqueado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "seccion": "historial y tanda.bloques[0]", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué escribe el constructor cuando un bloque desbloqueado se reabre en la vuelta 1 con el código ya construido y los pendientes cerrados por el commit del desbloqueo, y con qué nombre guarda su captura si ya existe la de esa vuelta",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda", ".claude/skills/fabrica/referencia.md §Carpeta de una tarea"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-b1v1r-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de construir medí la premisa; el bloque reabierto ya estaba construido y los 3 pendientes cerrados en b88e898, así que la vuelta no tocó código y el informe solo verifica cada pendiente con su comando",
+      "sintoma": "El bloque 1 vuelve a construcción vuelta 1 tras el desbloqueo, con 06-aprobacion.json de la vuelta 3 anterior y suites en verde",
+      "causa_raiz": "El desbloqueo reabre el bloque desde pruebas aunque el arreglo ya está en la rama",
+      "solucion": "Correr los tests del bloque, las suites, typecheck, alcance y base-vigente; contrastar cada pendiente con rg y git show b88e898",
+      "prevencion": "Al reabrir un bloque, el constructor mide primero y documenta «sin cambios de código» si todo está en verde",
+      "firma": "factory/reapertura-de-bloque-construido",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-111"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 94 passed (94) · Tests 1140 passed (1140)" },
+        { "comando": "rg -n 'Primero aprueba los datos y genera el documento' capabase_core/src capausuario_nicho_juridico/app", "extracto": "capabase_core/src/types.ts:787 (una sola línea)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b1v1r-02",
+      "tipo": "leccion",
+      "resumen": "Al reabrir un bloque, la vuelta vuelve a 1 y el nombre de captura -vuelta1 ya existe y está commiteado: escribirlo pisa la lección del intento anterior",
+      "sintoma": "El Write de aprendizajes/03-constructor-bloque1-vuelta1.json respondió «updated» en vez de «created»; se restauró desde git show HEAD y la captura nueva va con sufijo -reanudada",
+      "causa_raiz": "El contador de vueltas del bloque se reinicia al desbloquear y la convención de nombres no prevé un segundo intento de la misma vuelta",
+      "prevencion": "Antes de escribir la captura, comprobar si el nombre ya existe (Glob); si existe, usar un sufijo (-reanudada) como el probador-rojo",
+      "firma": "factory/captura-pisada-al-reabrir-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git log --oneline -2 -- .fabrica/tareas/66/aprendizajes/03-constructor-bloque1-vuelta1.json", "extracto": "0bbd41b feat(fabrica-saas-documental): etapas de la operación e informe final (#66) · bloque 1/7" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T23:40:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-131", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-72 §3 · §4 · C4, C5, C7, C13, C19 · §6 Riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 3: 4 archivos, pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "seccion": "sha 0f61c8b", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "seccion": "vuelta 2: hallazgo baja handler.ts:619", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 2 (rev-codigo ×2, rev-ux ×1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26 · RO-45 · RO-86", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/plazos/plazos.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/proximos-vencimientos.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "82 · 213 · 618-620 (confirmación en disco)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "956-977 · 1435-1462 (confirmación en disco)", "util": "si" },
+      { "ruta": "capabase_core/package.json", "seccion": "exports ./client", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una re-exportación nueva en el SDK de navegador se revisa por los imports del módulo de origen: plazos/plazos.ts solo importa tipos y no arrastra servidor al cliente",
+      "solucion": "`client.ts:77` re-exporta tres constantes de `./plazos/plazos`; ese módulo tiene una sola importación, `import type` de `../types` (plazos.ts:13), y no usa `process`, `fs`, `fetch` ni red. `client.ts` no importa nada de `store/`, `api/`, `auth/`, `avisos/`, `tareas/`, `plataforma/`, `cobro/`, `datos/`, `cuentas/` ni `entrada/`. El bundle de `@capabase/core/client` (package.json `exports` → `src/client.ts`) queda sin código de servidor.",
+      "prevencion": "Cada vez que `client.ts` sume un `export … from \"./<módulo>\"`, leer las importaciones de ese módulo (deben ser `import type` o módulos puros) antes de aprobar: es la puerta por la que un cliente de la base o una variable de servidor llegaría al navegador.",
+      "firma": "ui/sdk-cliente-reexporta-modulo-puro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-72", "ADR-002"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 77, "extracto": "export { DIAS_PROXIMOS, MAX_NOMBRE_PLAZO, MAX_PLAZOS_AGREGADOS } from \"./plazos/plazos\";" },
+        { "ruta": "capabase_core/src/plazos/plazos.ts", "linea": 13, "extracto": "import type { PlazoOperacion, PlazoTipo } from \"../types\";" },
+        { "comando": "grep -nE 'from \"\\./(store|api|auth|avisos|tareas|plataforma|cobro|datos|cuentas|entrada)/' capabase_core/src/client.ts; grep -nE 'process\\.|require\\(|import .*(fs|path|node:)' capabase_core/src/plazos/plazos.ts", "extracto": "(sin resultados en los dos)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada `from \"./x\"` en capabase_core/src/client.ts: `grep -nE '^import (?!type)' capabase_core/src/x.ts` debe dar solo módulos de la lista blanca (types, client-types, util, engine/values, plazos, bienvenida/estado)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Mover los topes de la pantalla al SDK no mueve la validación: el servidor sigue validando plazos y días de aviso igual (RO-118, «la pantalla no decide»)",
+      "solucion": "`maxLength={MAX_NOMBRE_PLAZO}` y `disabled={agregadas >= MAX_PLAZOS_AGREGADOS}` en plazos-operacion.tsx:118 y :135 son ayuda visual; `aplicarPlazos` sigue rechazando nombre vacío o > 80 y > 20 agregadas (plazos.ts:80, :90) y `updateSettings` sigue pasando `diasAvisoVencimiento` por `normalizarDiasAviso` con 400 (capabase.ts:958-961). Quitar `inputMode=\"numeric\"` (seccion-empresa.tsx) no cambia ninguna validación.",
+      "prevencion": "Cuando una vuelta «unifica fuentes» entre pantalla y núcleo, confirmar que el cambio es solo de lectura de constantes y que la función del servidor que valida no se tocó (diff del motor vacío en la vuelta).",
+      "firma": "api/topes-compartidos-servidor-sigue-validando",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-72"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plazos/plazos.ts", "linea": 80, "extracto": "if (!limpio || limpio.length > MAX_NOMBRE_PLAZO || !esFechaValida(fecha)) return null;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 959, "extracto": "const dias = normalizarDiasAviso(patch.diasAvisoVencimiento); if (!dias) throw new HttpError(400, \"Días de aviso no válidos\");" },
+        { "comando": "git diff --stat 545897f..0f61c8b -- capabase_core/src/api capabase_core/src/engine capabase_core/src/tareas capabase_core/src/avisos", "extracto": "(vacío: la vuelta 3 no tocó la capa de servidor)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat <base-vuelta>..<fin-vuelta> -- capabase_core/src/api capabase_core/src/engine vacío cuando la vuelta solo cambia pantallas",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 3 del bloque 4 sin secretos, datos reales ni archivos prohibidos; el hallazgo baja de la vuelta 2 (body() sin tope) se arrastra tras confirmarlo en disco (FA-111)",
+      "solucion": "Barrido de las líneas agregadas de la vuelta 3 y de toda la tanda: sin Bearer, xkeysib, api-key, AKIA, ghp_, claves privadas ni cadenas de conexión; las 5 coincidencias de `secret:` son `secreto-de-prueba` en tests de bloques anteriores. Correos solo de dominios de prueba; RUT solo patrones evidentes (12.345.678-5, 22.222.222-2…) en tests anteriores. handler.ts:619 sigue con `body()` sin tope: mismo hallazgo baja que la vuelta 2.",
+      "prevencion": "El patrón `secret\\s*[:=]\\s*\"…{16,}\"` da falsos positivos con la clave de firma de los tests del núcleo (`secreto-de-prueba`): se lee la coincidencia, no se cuenta.",
+      "firma": "secretos/barrido-vuelta-sin-hallazgos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12", "RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 545897f..0f61c8b -- . ':(exclude).fabrica' | grep '^+' | grep -niE 'bearer|xkeysib|api[-_]?key|password|secret|token|AKIA|ghp_|BEGIN (RSA|PRIVATE)|postgres://|webhook'", "extracto": "(sin resultados)" },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '\\.env|\\.data/|idea_base|^\\.claude/|^\\.github/|railway|middleware|package\\.json|pnpm-lock|adjuntos|doppler|sentry|instrumentation|\\.gitignore|\\.check\\.mjs|scripts/fabrica|scripts/brain'", "extracto": "(sin resultados)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 619, "extracto": "\"PUT jobs/:id/plazos\": async ({ req, s, p }) => json(await app.saveJobPlazos(s, p.id, (await body<{ plazos?: unknown }>(req)).plazos))," }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

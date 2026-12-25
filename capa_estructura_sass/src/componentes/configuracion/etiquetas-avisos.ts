@@ -26,6 +26,10 @@ const ASUNTOS: Record<string, (v: ValoresRotulo) => string> = {
   trabajo_listo: () => "Un documento espera tu revisión",
   soporte_ingreso: () => "Ingreso de soporte en tu cuenta",
   operador_pago_manual: () => "Pedido de plan con pago manual",
+  // #66 RF-72 (respuesta RF-72 · P1): el asunto del aviso
+  vencimiento_proximo: () => "Una fecha de vencimiento se acerca",
+  // #66 RF-74 (respuesta RF-74 · P1): el asunto del resumen del día 1
+  resumen_mensual: () => "Tu resumen mensual",
 };
 
 /** El rótulo del evento; uno que no está en la tabla sale con su nombre legible («evento_nuevo» → «Evento nuevo»). */

@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T20:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 Seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas RF-68", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "seccion": "get · update", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/1/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "compareRead toma el ítem de mantenedor por id de job.selections sin repetir la comprobación de catalogId; createJob y paraEmpresa lo cubren hoy",
+      "sintoma": "Lectura nueva en el núcleo que confía en que `job.selections[catalog]` apunte al mantenedor correcto.",
+      "causa_raiz": "La validación de `selections` vive solo en `createJob` (capabase.ts:1247-1248); las lecturas posteriores no la repiten.",
+      "solucion": "Baja, sin cambio exigido: el aislamiento por empresa lo da `paraEmpresa.get` y `compareFieldsFor` filtra contra `cfg.fields`, así que un valor ajeno o inconsistente no agrega datos.",
+      "prevencion": "Cuando una lectura nueva tome un ítem por un id guardado en el trabajo, comprobar también `catalogId` como hacen `updateCatalogItem` y `deleteCatalogItem`.",
+      "firma": "api/lectura-por-id-sin-recomprobar-catalogo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-01", "RF-68"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2455, "extracto": "const chosen = by && j.selections[by.catalog] ? await this.catalogItems(j.orgId).get(j.selections[by.catalog]) : null;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1248, "extracto": "if (!item || item.orgId !== s.org.id || item.catalogId !== req.catalog) throw new HttpError(400, ...)" },
+        { "ruta": "capabase_core/src/datos/para-empresa.ts", "linea": 28, "extracto": "get: async (id) => deLaEmpresa(await raw.get(id))," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'catalogItems\\(.*\\)\\.get\\(' capabase_core/src/engine/capabase.ts y comprobar que cada uso va seguido de una comprobación de catalogId o viene de un id ya validado",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El desvío del constructor (puras del SDK en types.ts, no en engine/cotejo.ts) mantuvo fuera del navegador un módulo que arrastra node:crypto",
+      "sintoma": "El build del nicho falló con `Reading from node:crypto` cuando `client.ts` reexportaba desde `engine/cotejo.ts` (ai/heuristic.ts → util/misc.ts).",
+      "solucion": "`compareFieldList` y `compareFieldsFor` viven en `types.ts` (sin imports) y `client.ts` las toma de allí; `engine/cotejo.ts` solo las reexporta para el servidor.",
+      "prevencion": "Una pura que el SDK del navegador reexporta no puede vivir en un módulo que importe `ai/heuristic.ts` ni `util/misc.ts`; `types.ts` y `engine/values.ts` son los lugares que `client.ts` ya usa.",
+      "firma": "ui/sdk-navegador-sin-modulos-de-node",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-002"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 68, "extracto": "export { compareFieldList, compareFieldsFor } from \"./types\";" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 7, "extracto": "import { normalizeText } from \"../util/misc\";" },
+        { "ruta": ".fabrica/tareas/66/03-construccion.md", "linea": 48, "extracto": "`compareFieldList` y `compareFieldsFor` viven en `capabase_core/src/types.ts`, no en `engine/cotejo.ts`" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": "capabase_core/CLAUDE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n \"from \\\"./engine/\" capabase_core/src/client.ts debe listar solo módulos sin imports de node:* ni de util/misc",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos ni datos reales en el bloque: todos los valores de las pruebas son inventados (RUT 1.111.111-1, correos .test/.example, muestras/ ficticias)",
+      "solucion": "Barrido de las líneas agregadas del bloque 2 y del PR entero: ningún token, URL de webhook, cabecera con valor, `process.env`, `.env*`, `.data/`, `idea_base/`, `.claude/` ni `.github/`.",
+      "firma": "secretos/barrido-diff-sin-hallazgos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -iE 'bearer |x-api-key|sk-[a-z0-9]{10,}|eyJ[A-Za-z0-9_-]{20,}|ghp_|AKIA|-----BEGIN'", "extracto": "exit=1 (sin coincidencias)" },
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -Ei '\\.env|\\.data/|idea_base|\\.claude/|\\.github/|adjuntos/'", "extracto": "exit=1 (sin coincidencias)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

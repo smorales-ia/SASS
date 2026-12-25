@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T16:05:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente y §Tanda", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "mundo y tabla de rutas", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "seccion": "C25", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec fija funciones de pantalla por su comportamiento pero no por su firma: el probador tuvo que inventar nombres que el constructor queda obligado a usar",
+      "sintoma": "RF-67 C19 a C23 y C25 no dicen nombre ni parámetros de las funciones de lib/etapas.ts ni de dónde filaOperacion saca el rótulo de la etapa",
+      "causa_raiz": "La forma fijada de la spec cubre el núcleo y no las funciones puras del nicho",
+      "prevencion": "La spec fija nombre y firma de cada función pura que un criterio de test vaya a llamar",
+      "firma": "spec/firma-de-funcion-sin-fijar",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/02-pruebas.md", "extracto": "Firmas que fijan los tests (la spec no las nombra o no las cierra)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "node_modules presente no basta: el typecheck del nicho jurídico falla por una dependencia sin instalar",
+      "sintoma": "TS2307 Cannot find module '@sentry/nextjs' en 4 archivos de la app",
+      "causa_raiz": "La condición test -d node_modules no detecta una instalación anterior a la última dependencia",
+      "prevencion": "Antes del typecheck, pnpm install --frozen-lockfile si falta un módulo declarado",
+      "firma": "entorno/dependencias-atrasadas",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: lib/errores.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

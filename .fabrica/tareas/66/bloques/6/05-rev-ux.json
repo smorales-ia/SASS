@@ -1,0 +1,62 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
+      "linea": 30,
+      "detalle": "«Guardar» aplica sin confirmación un cambio de retención que la purga ejecuta después sin vuelta atrás, y con este bloque alcanza más datos. El aprobador lo descartó en la vuelta 2 (ya existía en dev; la Spec no pide diálogo ni trae sus textos). Se deja como pregunta para el responsable, no como pendiente.",
+      "sugerencia": "Para el responsable: diálogo al acortar el plazo, dejar «indefinida» o pasar a anonimizar. Título «¿Cambiar la retención?», descripción «Las operaciones que ya cumplieron el plazo se procesarán y no se puede deshacer.», botones «Cancelar» y «Guardar cambios»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
+      "linea": 37,
+      "detalle": "Mientras el campo «Mes» está vacío o incompleto, la vista sigue mostrando el último mes válido sin nombrarlo. Lo que se escribe ya no se revierte (pendiente de la vuelta 2 atendido).",
+      "sugerencia": "Para una tarea aparte: mostrar sobre las tarjetas el mes consultado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/retencion.ts",
+      "linea": 33,
+      "detalle": "La ayuda de «Anonimizarlas después del plazo» dice «se borra todo eso», pero solo se ve la ayuda de la opción elegida: «eso» no se refiere a nada visible. El literal lo fija C19 (respuesta RF-75 · P1).",
+      "sugerencia": "Para el responsable: «Al vencer el plazo, contado desde la última modificación, se borran los insumos, documentos, correos, enlaces y los archivos que la app guardó en tu carpeta, y se conservan solo fechas, mutuaria, proyecto y tiempos de cada etapa.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/retencion.ts",
+      "linea": 86,
+      "detalle": "Una operación anonimizada queda sin insumos ni datos y ninguna pantalla dice por qué está vacía (anonymizedAt no se usa en la interfaz). La spec no pide el indicador.",
+      "sugerencia": "Para una tarea aparte: «Operación anonimizada por la retención de tu estudio.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
+      "linea": 147,
+      "detalle": "Sin correcciones en el mes, «Datos corregidos por campo» muestra «Sin dato», que se lee como información faltante.",
+      "sugerencia": "«No hay datos corregidos en este mes.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/client.ts",
+      "linea": 231,
+      "detalle": "Si la conexión se corta mientras baja el cuerpo del Excel, `.blob()` rechaza con un TypeError del navegador y su texto en inglés puede verse junto al botón. Caso de borde; paymentInvoice tiene el mismo patrón.",
+      "sugerencia": "Envolver `.blob()` en try/catch y lanzar ApiError(0, \"No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.\")."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
+      "linea": 73,
+      "detalle": "La lista muestra la hora de Chile, pero «Desde» y «Hasta» filtran por el día UTC en el servidor: un evento del 31 de marzo en la noche no sale con «Hasta» 31 de marzo.",
+      "sugerencia": "Comparar en el servidor con santiagoDay(at) cuando from o to vienen como AAAA-MM-DD."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
+      "linea": 82,
+      "detalle": "Al cambiar de página, el esqueleto reemplaza la lista y los botones «Anterior» y «Siguiente»: quien usa teclado pierde el foco.",
+      "sugerencia": "Mantener la paginación montada mientras carga, con los botones marcados como aria-disabled."
+    }
+  ]
+}

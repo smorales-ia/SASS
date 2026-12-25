@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:45:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado y firmas de lib/seguimiento.ts", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "createToken, buscarVigente", "util": "si" },
+      { "ruta": "capabase_core/src/datos/cobros-plataforma.ts", "seccion": "lectura que cruza empresas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/3/01-spec.md", "seccion": "filas sumadas de las listas fijas de rutas públicas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b5v1-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una ruta pública nueva rompe las listas fijas de rutas públicas de las pruebas de integración de tandas anteriores (integracion-acceso-venta, integracion-cobro, integracion-cuentas); el constructor no las toca y las anota para el probador y la spec",
+      "sintoma": "pnpm --filter @capabase/core test: 3 fallidos con «+ GET seguimiento/:token» aunque los tests del bloque y aislamiento.test.ts estaban en verde",
+      "causa_raiz": "La spec del bloque nombra aislamiento.test.ts (PUBLICAS_PERMITIDAS) pero no las otras tres pruebas que fijan la misma lista; ya había pasado con POST entrada/correo/:secreto en el bloque 3",
+      "solucion": "Correr la suite completa del núcleo antes de cerrar, ubicar el patrón en bloques/3/01-spec.md y dejarlo en «Tests que creo mal» con las líneas exactas",
+      "prevencion": "Una spec que agrega una ruta pública lista en §4 todas las pruebas que fijan RUTAS públicas: Grep «entrada/correo/:secreto» en capabase_core/test/ da la lista",
+      "firma": "proyecto/rutas-publicas-fijas-en-varias-pruebas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "FA-128"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run", "extracto": "Test Files 3 failed | 97 passed (100) · AssertionError: expected [ 'GET auth/google', …(20) ] to deeply equal [ …(19) ] + \"GET seguimiento/:token\"" },
+        { "comando": "grep -n \"entrada/correo\" capabase_core/test/integracion-*.test.ts", "extracto": "integracion-cobro.test.ts:647 · integracion-acceso-venta.test.ts:578 · integracion-cuentas.test.ts:510" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b5v1-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los textos con «…» que una spec verifica con grep -cF van con el carácter U+2026 literal en el código, no con el escape \\u2026: el test de vitest pasa igual, pero el grep da 0",
+      "sintoma": "grep -cF «Cargando el seguimiento…» lib/seguimiento.ts daba 0 con el texto escrito como \"Cargando el seguimiento\\u2026\"",
+      "causa_raiz": "El escape solo se resuelve al ejecutar; el criterio C20 se mide sobre el texto fuente",
+      "solucion": "Escribir el carácter literal en TEXTOS (creando, anulando, publicoCargando)",
+      "prevencion": "Antes de cerrar, correr los grep de los criterios de pantallas tal como los escribe la spec",
+      "firma": "plataforma/grep-cf-con-escape-unicode",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "comando": "grep -cF \"Cargando el seguimiento…\" capausuario_nicho_juridico/lib/seguimiento.ts", "extracto": "0 antes, 1 después" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b5v1-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: en crear y anular el enlace, cuenta activa y rol editor antes de getJob (mismo orden que saveJobPlazos); así el lector recibe 403 también con un id inexistente y lo ajeno responde 404",
+      "sintoma": "C8 pide 403 del lector con job_no_existe y C9 pide 404 «No encontramos este documento» a otra empresa",
+      "causa_raiz": "Buscar el trabajo antes del rol revelaría si existe y respondería 404 al lector",
+      "solucion": "exigirCuentaActiva → requireRole(s, \"editor\") → getJob en createTrackingLink y revokeTrackingLink",
+      "prevencion": "Copiar el orden del método hermano más reciente del motor (saveJobPlazos) en cada mutación nueva por trabajo",
+      "firma": "proyecto/rol-antes-de-buscar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "FA-125"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/seguimiento.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts", "extracto": "Test Files 3 passed (3) · Tests 44 passed (44)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

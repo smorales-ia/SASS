@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T19:45:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Carpeta de una tarea (Vueltas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendiente [rev-ux] LEIDO", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "seccion": "hallazgo alta línea 30", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-71.md", "seccion": "C32", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b1v2r-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 y FA-111: antes de aplicar el pendiente comprobé en el disco que approveClosing deja el cierre en «generando» y que useJob sondea ese estado del cierre; así el cambio de una línea basta y el botón no queda en «Generando…» para siempre",
+      "sintoma": "El pendiente pedía sumar «generando» a LEIDO; sin sondeo del cierre, el botón quedaría deshabilitado sin fin",
+      "causa_raiz": "Una lista de estados en la pantalla que no incluía el estado intermedio de la mutación desmontaba el feedback de Regla D",
+      "solucion": "Leer capabase.ts approveClosing y lib/use-job.ts BUSY_STATUSES antes de editar; aplicar solo la línea pedida",
+      "prevencion": "Cuando una pantalla filtra por estados, el estado en vuelo de la mutación debe dejar visible el botón con su gerundio",
+      "firma": "proyecto/estado-en-vuelo-desmonta-feedback",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-48", "FA-111"],
+      "evidencia": [
+        { "comando": "grep -n generando capausuario_nicho_juridico/lib/use-job.ts", "extracto": "8: export const BUSY_STATUSES: Job[\"status\"][] = [\"extrayendo\", \"generando\"];" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico test", "extracto": "Test Files 30 passed (30) · Tests 127 passed (127)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b1v2r-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Captura con sufijo -reanudada porque 03-constructor-bloque1-vuelta2.json ya existe del intento anterior al desbloqueo (lección de la vuelta 1 reanudada)",
+      "sintoma": "El nombre de captura de la vuelta 2 del bloque 1 ya estaba commiteado",
+      "causa_raiz": "El desbloqueo reinicia el contador de vueltas del bloque",
+      "prevencion": "Comprobar si el nombre existe antes de escribir la captura",
+      "firma": "factory/captura-pisada-al-reabrir-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "ls .fabrica/tareas/66/aprendizajes/", "extracto": "03-constructor-bloque1-vuelta2.json (19:13, intento anterior)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

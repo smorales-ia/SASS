@@ -79,11 +79,11 @@ para todos los servidores que usan la misma base.
 
 | Dato | Plazo |
 |---|---|
-| Trabajos, con sus archivos originales, texto leído y documentos generados | los días de retención que fija el admin en **Ajustes** (30, 90 por defecto, o indefinido), contados desde la última modificación de cada trabajo; la purga (`purgeExpired`) corre al iniciar el servicio y como tarea diaria `purga` |
-| Bitácora de la organización | 365 días (`ORG_AUDIT_RETENTION_DAYS`) |
+| Trabajos, con sus archivos originales, texto leído y documentos generados | el plazo de retención que fija el admin (`retentionDays`: un entero de 0 a 3650 días; 0 = indefinido), contado desde la última modificación de cada trabajo. Una empresa nueva parte con el plazo del pack (`defaultRetentionDays`; sin él, 90); las existentes conservan el suyo. Al vencer, según `retentionMode`: **borrar** (por omisión) el trabajo con la limpieza de «Borrar un trabajo» (abajo), o **anonimizar**: se aplica la misma limpieza y el registro queda reducido a sus fechas, los mantenedores que el pack conserva (`anonymizeKeeps`, con su título) y su historia de etapas sin personas, archivado; la purga salta lo ya anonimizado y, si el admin cambia luego a borrar, lo borra. Con plazo indefinido no se purga nada. La purga (`purgeExpired`) corre al iniciar el servicio y como tarea diaria `purga` |
+| Bitácora de la organización | 365 días (`ORG_AUDIT_RETENTION_DAYS`), salvo las líneas de acceso a un documento, que viven y mueren con su trabajo |
 | Bitácora de un trabajo | lo mismo que el trabajo |
 | Personas, mantenedores, ajustes y plantillas Word | mientras la organización exista o hasta que un admin los quite |
-| Carpeta de entrega | mientras la organización exista: es la carpeta del cliente y la retención de trabajos no la toca |
+| Carpeta de entrega | mientras la organización exista: es la carpeta del cliente. Lo que la app escribió ahí para un trabajo (sus documentos generados y las copias de sus insumos subidos) se borra con el trabajo, por baja o por retención; lo demás no se toca |
 | Cobros y sus facturas | mientras dure la obligación tributaria de guardar los respaldos, hasta 6 años; un cobro no se borra por la aplicación, se anula |
 | Sesiones | hasta 30 días después de su vencimiento, revocadas o no; después las borra la tarea diaria `limpieza` |
 | Enlaces de un solo uso | hasta su vencimiento (usados, anulados o sin usar); después los borra la tarea diaria `limpieza` |
@@ -93,23 +93,36 @@ para todos los servidores que usan la misma base.
 | Respaldos de la base | la tarea diaria `respaldo` guarda todas las colecciones en `respaldos/` del almacenamiento privado; quedan los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes con respaldo; los demás los borra la misma tarea después de cada respaldo exitoso |
 | Todo lo demás de la organización | se borra completo con la baja (§7) |
 
-Borrar un trabajo elimina su registro y sus archivos (`fuentes`, `textos`, `salidas`), pero no las copias que ya se
-dejaron en la carpeta de entrega.
+Borrar un trabajo elimina su registro y sus archivos (`fuentes`, `textos`, `salidas`) y, con la misma limpieza que usan
+la purga y la anonimización: los archivos que la app escribió en la carpeta de entrega (cada documento generado, en
+`deliveredTo`, y la copia de cada insumo subido, en `folderCopy`; de un insumo subido antes de registrar su copia, solo
+el archivo de la carpeta actual con su nombre y los mismos bytes), cada carpeta que quede vacía, los correos recibidos
+asociados al trabajo con su adjunto, sus enlaces de seguimiento y sus líneas de acceso de la bitácora. Lo que no está
+asociado a un trabajo (un correo «Por asociar») y lo que la app no escribió no se toca.
 
 ## 5. Bitácora
 
-Un admin la consulta en `GET /api/audit?from&to&limit&page` (SDK: `api.audit(q)`). Une los eventos de la
-organización y los de cada trabajo (con el nombre del trabajo), del más reciente al más antiguo y paginados (hasta 500
-por página). `from` y `to` aceptan una fecha `AAAA-MM-DD` (día incluido) o un instante ISO.
+Un admin la consulta en `GET /api/audit?from&to&q=&limit&page` (SDK: `api.audit(q)`) y en Privacidad, con los filtros
+Desde, Hasta y Buscar. Une los eventos de la organización y los de cada trabajo (con el nombre del trabajo), del más
+reciente al más antiguo y paginados (hasta 500 por página). `from` y `to` aceptan una fecha `AAAA-MM-DD` (día incluido)
+o un instante ISO; `q=` busca un texto, sin distinguir mayúsculas, en la persona, la acción, el detalle y el nombre del
+trabajo, y se combina con las fechas.
 
 Cada evento guarda `{ id, orgId, at, by, action, detail }`: cuándo, quién (correo de la persona o `sistema`), qué y un
-detalle breve sin datos sensibles.
+detalle breve sin datos sensibles. Una línea de acceso guarda además `jobId` y `docId` (el insumo o la salida) y sale con
+el nombre actual del trabajo.
+
+- **Accesos a documentos:** servir un insumo o un documento generado deja «documento visto» (en línea, como texto o en la
+  vista de bloques) o «documento descargado» (como adjunto), con el nombre del archivo, sin tocar el trabajo. Las vistas
+  repetidas del mismo documento por la misma persona en menos de 10 minutos dejan una sola línea (`VENTANA_VISTA_MS`);
+  las descargas y las exportaciones se registran siempre. Lo que no existe o es de otra empresa responde 404 sin
+  registro.
 
 - **De la organización:** organización creada, inicio de sesión, inicio de sesión fallido (cuando el correo existe),
   contraseña cambiada, persona invitada (correo y rol), rol cambiado (de y a), acceso restablecido, persona quitada,
   segundo factor quitado (por un admin, con el correo de la persona), segundo factor desactivado y códigos de respaldo
   nuevos (por la propia persona), ajustes cambiados (valor anterior y nuevo), alta, edición (campos cambiados) y baja de mantenedores, plantilla Word
-  subida o restaurada, y datos exportados.
+  subida o restaurada, datos exportados y lista exportada (la exportación a Excel de la lista, con «{n} filas»).
 - **De un trabajo:** creación, archivos agregados o quitados, proceso iniciado, datos leídos, revisión (qué campos),
   aprobación, generación, cancelación, cotejo, valoración y errores. El historial de cada dato corregido (valor
   anterior, nuevo, quién y cuándo) queda en el propio trabajo.

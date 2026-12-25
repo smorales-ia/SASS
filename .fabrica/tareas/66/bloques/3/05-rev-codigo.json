@@ -1,0 +1,69 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/entrada/correo-entrada.ts",
+      "linea": 243,
+      "detalle": "El arreglo de la vuelta 3 (`enCurso`, un solo proceso por correo mientras la primera entrega sigue en curso) no quedó con prueba de regresión en la rama: C7 solo cubre el aviso repetido en serie. El constructor la midió con una prueba descartable fuera del repo. Quitar `enCurso` dejaría la suite en verde.",
+      "sugerencia": "Opcional, por el probador-rojo en `capabase_core/test/correo-entrada.test.ts` (no por el constructor): descarga del adjunto detenida con una promesa, dos `recibir()` del mismo `MessageId` a la vez y `cotejar` una sola vez."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 183,
+      "detalle": "La selección se limpia al teclear, que era lo pedido. Queda un borde: mientras la búsqueda nueva carga (300 ms más la petición), `useResource` conserva la lista anterior; si la persona elige de ella y luego llega la lista nueva sin esa operación, el selector vuelve a quedar en blanco con el botón habilitado.",
+      "sugerencia": "Habilitar «Asociar» solo si la elegida sigue en la lista: `const visible = (operaciones.data ?? []).some((j) => j.id === jobId)` y `disabled={!visible || ocupado}`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/entrada/correo-entrada.ts",
+      "linea": 326,
+      "detalle": "`asociar` no tiene la misma protección que `recibir`: dos personas (o dos pestañas) que asocian a la vez el mismo correo pasan las dos `porAsociar` y cotejan dos veces.",
+      "sugerencia": "Opcional: un conjunto por id de correo en curso en `asociar` y responder 409 al segundo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 293,
+      "detalle": "`cuentaActiva` escribe de nuevo la regla de solo lectura (`estado !== \"suspendida\"`), que `plataforma/solo-lectura.ts` declara como su único lugar.",
+      "sugerencia": "Reutilizar `exigirCuentaActiva(this.suscripciones, { org })` y traducir su 402 a `false`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/respuesta.ts",
+      "linea": 14,
+      "detalle": "Otra copia de la expresión de correo válido (ya estaba repetida en la rama de integración); `huella` de `entrada/correo-entrada.ts:91` repite la de `tareas/tareas.ts:73`.",
+      "sugerencia": "Mover una sola versión a `util/` en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx",
+      "linea": 243,
+      "detalle": "Si `GET .../reply` falla, «Enviar respuesta» desaparece sin mensaje ni reintento; la persona no distingue un correo no configurado de una carga fallida.",
+      "sugerencia": "Con `preparada.error`, mostrar `errorMessage(preparada.error)` y un botón «Reintentar» que llame a `preparada.reload()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2559,
+      "detalle": "Un proveedor de correo caído en el envío de la respuesta queda solo en `console.error`; `stack-app` §Sentry pide avisar un servicio externo caído. Los otros envíos del núcleo tampoco lo hacen.",
+      "sugerencia": "Después del `console.error`, `avisarError(this.reportarError, e, { origen: \"api\", metodo: \"POST\", ruta: \"jobs/:id/compare/:cotejo/reply\" })`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2566,
+      "detalle": "La alternativa `?? x.comparisons[index]` es código muerto: los cotejos solo se agregan.",
+      "sugerencia": "Dejar `x.comparisons.find((y) => y.id === cmpId)!` y quitar `index` de `compareOf`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx",
+      "linea": 138,
+      "detalle": "El filtro `template: \"escritura\"` es una segunda fuente de `pack.inbound.templates` de `lib/pack.ts` (FA-55).",
+      "sugerencia": "Declarar la lista una vez y usarla en los dos lugares."
+    }
+  ]
+}

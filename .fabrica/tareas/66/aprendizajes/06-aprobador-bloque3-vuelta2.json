@@ -1,0 +1,103 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T21:50:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-69 C7-C8 · RF-70 C29", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/bloques/1/06-aprobacion.json", "seccion": "descarte de 44 px", "util": "si" },
+      { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "seccion": "80-110 y 225-300", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": "rutsInText 110", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx", "seccion": "125-200", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El correo de entrada reescribió el extractor de RUT (rutsDe) en vez de exportar rutsInText de ingreso/propuesta.ts.",
+      "sintoma": "Dos expresiones distintas para reconocer un RUT en el núcleo: correo-entrada.ts:94 y propuesta.ts:110.",
+      "causa_raiz": "El constructor no buscó un extractor existente antes de escribir (FA-125) y la spec no listó propuesta.ts en §4, así que exportarlo parecía fuera de alcance.",
+      "solucion": "Pendiente [rev-codigo]: exportar rutsInText, usarlo y borrar rutsDe; el director suma la fila de propuesta.ts en §4.",
+      "prevencion": "Una spec que pide reconocer RUT, nombres o fechas en un texto busca con rg el extractor del ingreso y lo pone en §4 para exportarlo.",
+      "firma": "metodo/extractor-rut-reescrito",
+      "alcance": "proyecto",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 94, "extracto": "const rutsDe = (t: string) => [...t.matchAll(/(?<![\\d.])\\d{1,2}(?:\\.?\\d{3}){2}\\s*-\\s*[\\dkK](?![\\dkK])/g)]" },
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 110, "extracto": "function rutsInText(text: string): Set<string> {" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'rutsDe' capabase_core/src sin resultados",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un webhook que tarda (descarga del adjunto y cotejo) deduplica con leer y confirmar: un reintento en paralelo coteja dos veces.",
+      "sintoma": "correo-entrada.ts lee get(id) en 238 e inserta en 287, con la descarga y el cotejo en medio; MemoryStore no rechaza el segundo insert.",
+      "causa_raiz": "RO-106 pide idempotencia probada en los tres almacenes, pero la prueba C7 manda el mismo aviso en serie y no cubre la entrega concurrente.",
+      "solucion": "Pendiente [rev-codigo]: mapa enCurso por id de registro, como Tareas.enCurso.",
+      "prevencion": "Un receptor de avisos externos cuyo trabajo tarda más que el plazo de reintento del proveedor reserva el id en proceso antes de trabajar.",
+      "firma": "api/webhook-lento-sin-reserva-en-curso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 238, "extracto": "if (await this.correos(orgId).get(id)) continue;" },
+        { "ruta": "capabase_core/src/tareas/tareas.ts", "linea": 99, "extracto": "private enCurso = new Set<string>();" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "lectura de recibir(): el id se reserva en enCurso antes del get",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un selector que depende de una búsqueda conserva la elección vieja y un diálogo nuevo sin max-h: dos medias de pantalla que el patrón vecino ya resolvía.",
+      "sintoma": "por-asociar/page.tsx deja jobId al cambiar la búsqueda; visto-bueno/page.tsx:431 AlertDialogContent sin max-h ni overflow-y-auto.",
+      "causa_raiz": "El constructor no copió el patrón de los diálogos vecinos (max-h-[90svh] overflow-y-auto) ni limpió el estado dependiente de la búsqueda.",
+      "solucion": "Pendientes [rev-ux] y [rev-ui]: setJobId(\"\") en el onChange y la clase en el diálogo.",
+      "prevencion": "Todo diálogo nuevo con más de tres filas lleva max-h-[90svh] overflow-y-auto; todo valor elegido de una lista filtrada se limpia al cambiar el filtro.",
+      "firma": "ui/dialogo-sin-alto-maximo-y-seleccion-huerfana",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "linea": 431, "extracto": "<AlertDialogContent>" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 208, "extracto": "<DialogContent className=\"max-h-[90svh] overflow-y-auto sm:max-w-2xl\">" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '<AlertDialogContent>' en las pantallas nuevas sin resultados",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "leccion",
+      "resumen": "El candado del aprobador lee un asterisco dentro de un sed como comodín de rutas y lo bloquea: corregir un informe propio se hace reescribiéndolo con Write.",
+      "firma": "factory/candado-sed-con-asterisco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "sed -i 's#test/correo-entrada.test.ts test/propuesta\\*.test.ts#…#' .fabrica/tareas/66/06-aprobacion.json", "extracto": "Bloqueado por el candado de aprobador: el comodín «test/propuesta\\*.test.ts#…» alcanza archivos fuera de lo que aprobador puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

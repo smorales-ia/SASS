@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T00:01:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una ruta pública nueva rompe las listas fijas de rutas de tres tests de integración que la primera pasada no sumó",
+      "causa_raiz": "La lista de rutas públicas está repetida en varios tests; en la primera pasada no se buscó en el resto de la carpeta de tests",
+      "solucion": "Se sumó GET seguimiento/:token a las tres listas",
+      "prevencion": "Si la spec agrega una ruta, buscar en los tests un literal de una ruta vecina y actualizar cada lista fija",
+      "firma": "tests/lista-fija-de-rutas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/integracion-acceso-venta.test.ts test/integracion-cobro.test.ts test/integracion-cuentas.test.ts", "extracto": "Test Files 3 passed (3) / Tests 38 passed (38)" },
+        { "comando": "pnpm typecheck", "extracto": "capabase_core, capa_estructura_sass y los dos nichos: Done" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -122,9 +122,15 @@ describe("escritura de compraventa — flujo completo", () => {
     // cotejo del borrador de notaría: detecta la única diferencia
     const borrador = await fs.readFile(path.join(MUESTRAS, "Borrador notaría con diferencia - Rojas Muñoz.pdf"));
     const cmp = await app.compare(s, job.id, "visto-bueno", { name: "borrador.pdf", data: borrador });
-    const bad = cmp.items.filter((i) => i.status !== "match");
+    // RF-68: de los 16 datos de siempre solo difiere el crédito; los 9 que se suman, si no están, quedan sin comprobar
+    const nuevos = ["credito.cae", "comprador.regimen", "comprador2.regimen", "fiador.nombre", "fiador.rut", "fiador.estadoCivil", "fiador.regimen", "resolucion.fecha", "resolucion.region"];
+    const bad = cmp.items.filter((i) => i.status !== "match" && !nuevos.includes(i.key));
     expect(bad.map((i) => i.key)).toEqual(["credito.monto"]);
     expect(["mismatch", "unreadable"]).toContain(bad[0].status);
+    expect(cmp.items.filter((i) => i.status !== "match" && nuevos.includes(i.key) && i.status !== "unreadable")).toEqual([]);
+    // el borrador no trae la fecha ni la región de la resolución: se cotejan y quedan «unreadable»
+    expect(cmp.items.find((i) => i.key === "resolucion.fecha")?.status).toBe("unreadable");
+    expect(cmp.items.find((i) => i.key === "resolucion.region")?.status).toBe("unreadable");
     expect(cmp.reply).toContain('debe decir "1.650,00"');
   }, 60_000);
 });

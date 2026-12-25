@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:00:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Vueltas, Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "santiagoMonth, santiagoDay", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de dar por cumplido un «grep solo en X» de un pendiente, se mira en origin/dev si las otras coincidencias ya existían: se informan como nota FA-128 en vez de tocar archivos fuera de §4",
+      "sintoma": "Los greps de verificación de dos pendientes (`const SIN_DATO`, `createObjectURL`) daban coincidencias en lista-operaciones.ts, legal.ts y alta-operador.tsx, que no son del bloque",
+      "causa_raiz": "El aprobador escribió la verificación mirando solo los archivos del hallazgo; las otras copias ya estaban en la rama de integración",
+      "solucion": "git show origin/dev:<ruta> | grep para probar que existían; se dejan como están y van en «Notas fuera de alcance» de 03-construccion.md",
+      "prevencion": "Contrastar cada grep de verificación con origin/<integración> antes de ampliar el cambio (FA-128, FA-111)",
+      "firma": "factory/grep-de-verificacion-con-coincidencias-previas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-75"],
+      "evidencia": [
+        { "comando": "git show origin/dev:capa_estructura_sass/src/plataforma/alta-operador.tsx | grep -n createObjectURL", "extracto": "35:  const url = URL.createObjectURL(new Blob([contenido], ...))" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un cálculo de mes o día de America/Santiago en un nicho se importa de @capabase/core/chile (santiagoMonth, santiagoDay), que no depende de Node y sirve en el navegador; nunca un Intl.DateTimeFormat local",
+      "sintoma": "lib/reportes.ts del jurídico tenía dos Intl.DateTimeFormat con timeZone America/Santiago",
+      "causa_raiz": "No se buscó en el núcleo antes de escribir la función de fecha",
+      "solucion": "Importar santiagoMonth y santiagoDay de @capabase/core/chile; las pruebas de lib/reportes.test.ts siguen en verde",
+      "prevencion": "Grep de «America/Santiago» en capabase_core/src/util/chile.ts antes de formatear una fecha chilena (reglas-proyecto §Estructura)",
+      "firma": "api/fecha-santiago-del-nucleo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-74"],
+      "evidencia": [
+        { "comando": "cd capausuario_nicho_juridico && pnpm exec vitest run", "extracto": "Test Files 37 passed (37) · Tests 149 passed (149)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un catch del motor que antes dejaba subir el error a la tarea (que lo avisa a Sentry) debe avisar él mismo con avisarError y la ruta como patrón, o el fallo se pierde",
+      "sintoma": "La purga atrapaba el error de cada trabajo con solo console.error",
+      "causa_raiz": "Al mover el try/catch al bucle por trabajo, el error dejó de llegar a tareas.ts, que era quien llamaba a avisarError",
+      "solucion": "avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea purga\" }) tras el console.error, con un caso que mide la llamada y que la ruta no lleva el id",
+      "prevencion": "Al agregar un catch que no relanza, buscar quién avisaba el error antes (stack-app §Sentry)",
+      "firma": "sentry/catch-que-corta-el-aviso",
+      "alcance": "plataforma:sentry",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run", "extracto": "Test Files 105 passed (105) · Tests 1255 passed (1255)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
