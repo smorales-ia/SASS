@@ -230,6 +230,24 @@
         "patron": "capabase_core/src/plantillas/**",
         "motivo": "matrices y plantillas propias: escribe la base y el almacenamiento de todos los SaaS",
         "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/entrada/**",
+        "motivo": "correo de entrada: ruta pública con secreto que escribe y borra en la base de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/seguimiento/**",
+        "motivo": "enlaces públicos por token: datos de una empresa sin sesión",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capausuario_nicho_*/middleware.ts",
+        "motivo": "qué rutas del nicho abren sin sesión",
+        "excepto_tests": false
       }
     ]
   },
