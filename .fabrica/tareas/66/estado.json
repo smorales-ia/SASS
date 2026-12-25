@@ -2,7 +2,7 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "aprobacion",
+  "etapa": "riesgo",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -667,10 +667,22 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-25T03:01:42.764Z",
       "sesion": "cse_012gisQNoqP8MkiafR9dxdzk"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T03:02:46.519Z",
+      "sesion": "cse_012gisQNoqP8MkiafR9dxdzk"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-25T03:02:46.532Z",
+      "sesion": "cse_012gisQNoqP8MkiafR9dxdzk"
     }
   ],
   "tanda": {
-    "fase": "construccion",
+    "fase": "integracion",
     "rfs": [
       "RF-67",
       "RF-71",
@@ -956,8 +968,8 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,

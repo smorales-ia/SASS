@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T03:10:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "seccion": "historial y tanda.bloques[6]", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "INT-1 · C16 a C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque7-vuelta1.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente con prefijo [probador-rojo] cerró la vuelta sin tocar el candado del constructor: el probador cambió solo tipos (any → unknown y un genérico explícito) y el gate salió verde con los 7 pasos.",
+      "sintoma": "Vuelta 1: lint rojo por no-explicit-any en un test del candado; vuelta 2: 645c2a6 cambia 2 líneas del test, 3a2099c sin código y gate ok en ese sha.",
+      "solucion": "Ruta [probador-rojo] del aprobador para un test del candado que rompe el gate.",
+      "firma": "aprobador/pendiente-probador-rojo-para-test-del-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show --stat 645c2a6 3a2099c", "extracto": "tests/cierre4-integracion.test.ts | 4 +-- ; 3a2099c solo .fabrica/" },
+        { "ruta": ".fabrica/tareas/66/04-gate.json", "extracto": "\"ok\": true, \"sha\": \"3a2099cfc11700642b071fb969855f12ffb4aaaf\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff 3a2099c HEAD --stat: solo archivos de .fabrica/tareas/66/",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Las 4 bajas del revisor de código (C9 sin medir copias folderCopy, lista exacta de rutas públicas en C17, alias JobE que duplica Job, código de C10 recalculado a mano) quedan como deuda del test de integración; ninguna cambia un criterio.",
+      "firma": "aprobador/bajas-de-test-de-integracion-como-deuda",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "extracto": "veredicto aprobado; 4 hallazgos baja (líneas 532, 329, 44, 605)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
