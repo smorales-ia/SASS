@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 66,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T02:39:12Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-137, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "bloque 7/7 · INT-1 · carril completo", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate, pasos de gate.completo y entorno", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno (TZ=UTC en test)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "lint falla por un «any» explícito en el test de integración del bloque 7",
+      "sintoma": "pnpm run lint termina en rojo: 1 error y 5 avisos; el error está en capausuario_nicho_juridico/tests/cierre4-integracion.test.ts:135:40.",
+      "causa_raiz": "El test de integración escrito por el constructor usa un tipo any explícito que la regla no-explicit-any de eslint no admite.",
+      "solucion": "Tipar el valor en la línea 135 con un tipo concreto (lo corrige el constructor en la siguiente vuelta; el probador no edita tests).",
+      "prevencion": "Correr pnpm run lint sobre el paquete del nicho antes de cerrar el bloque; los avisos de no-unused-vars son deuda conocida y no bloquean.",
+      "firma": "tests/lint-no-explicit-any",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts",
+          "linea": 135,
+          "comando": "pnpm run lint",
+          "extracto": "capausuario_nicho_juridico lint: 135:40 error Unexpected any. Specify a different type @typescript-eslint/no-explicit-any · ✖ 6 problems (1 error, 5 warnings) · ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run lint sin errores en capausuario_nicho_juridico/tests/",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
