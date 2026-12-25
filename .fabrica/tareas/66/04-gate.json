@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "bbdec62c4c9cbbef888201a9850f46183389cbc9",
+  "ok": true,
+  "sha": "f3585648116b9c9b26f7f761085a1cf9e97a4745",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck sin errores (exit 0)." },
-    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint (exit 0); los avisos de deuda conocida no cuentan." },
-    { "nombre": "test", "ok": false, "resumen": "1219/1222 pasan, 3 fallan (C9, C8, C10 de INT-1: RUTAS tiene 20 rutas y el test espera 19). capabase_core/test/integracion-acceso-venta.test.ts:557:22; integracion-cobro.test.ts:626:22; integracion-cuentas.test.ts:504:22" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "exit 0; 27 skipped, 0 todo (423 s)." },
-    { "nombre": "brain:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos (exit 0)." },
-    { "nombre": "spec:check", "ok": true, "resumen": "exit 0." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0; el tramo final del log es capausuario_nicho_juridico (Done)." }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0; 4 paquetes con tsc --noEmit sin errores." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0; 0 errores, 2 avisos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts (292:25, 293:25; deuda conocida, no cuentan)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC pnpm run test exit 0: core 1222/1222 (100 archivos), capa_estructura_sass 299/299 (55), nicho_generico 14/14 (6), nicho_juridico 141/141 (35)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0: 1049 tests, 1022 pass, 0 fail, 27 skipped." },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check exit 0: ERRORES (0); AVISOS (195), todos de tamaño y excepciones de la fábrica." },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0: docs/brain/spec-mapa.md al día; 126 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 sin variables extra: juridico compiló (15.4s, 30/30 páginas) y generico (8.7s, 24/24)." }
   ],
-  "fecha": "2026-12-24T16:30:00Z"
+  "fecha": "2026-12-25T00:15:30Z"
 }
