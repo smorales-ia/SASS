@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "b444fa28e0943eb454d72f5f402ecc167a570f91",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 4 avisos de no-unused-vars en capausuario_nicho_juridico/lib/reportes.test.ts:45 y lib/segundo-comprador.test.ts:292-293 (deuda conocida)" },
+    { "nombre": "test", "ok": false, "resumen": "1250/1252 tests (TZ=UTC); 2 fallan: capabase_core/test/s3-storage.test.ts:466 (expected false to be true, carpeta de entrega) y capabase_core/test/tareas.test.ts:211 (la lista suma resumen_mensual:2026-11-20 y el test espera 9 tareas)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 11 avisos de tamaño (agentes de .claude/agents con 61-62 líneas, máximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build sin errores (exit 0)" }
+  ],
+  "fecha": "2026-12-25T12:00:00Z"
+}
