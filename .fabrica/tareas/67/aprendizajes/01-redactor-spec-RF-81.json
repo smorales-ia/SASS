@@ -1,0 +1,103 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T14:00:00Z",
+  "paso": "spec",
+  "issue": 67,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Notas (línea 16)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13-§1.15 líneas 178-223", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "línea 116 (Notarías a RF-81)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/respuesta.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "505-539, 2513-2600, 2721-2735, 2811-2863", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "544-716", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/mantenedores-completos.test.ts", "seccion": "C10, C22", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "178-239", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "114-204, 440-455", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué campos tiene el mantenedor Notarías que nombra RF-81?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "docs/brain/spec-mapa.md", "capausuario_nicho_juridico/lib/pack.ts"],
+        "respuesta_hallada_en": "En ninguna parte: supuesto S1 de la spec (nombre y correo)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-81 nombra el «mantenedor Notarías», pero la Spec no lo define (RF-61 no lo lista); se supuso con solo nombre y correo, sin semilla",
+      "sintoma": "La única mención de Notarías en la Spec es RF-81; RF-61 enumera Bancos alzantes y Apoderados, y su spec deja Notarías a RF-81.",
+      "solucion": "Supuesto S1 de 01-spec-RF-81.md; conviene que la Spec fije los campos del mantenedor.",
+      "firma": "spec/rf81-mantenedor-notarias-sin-campos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-81", "RF-61"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 221, "extracto": "contacto guardado en el mantenedor Notarías" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191, "extracto": "Se agregan Bancos alzantes (...) y Apoderados" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-81 no dice el texto fijo, el formato del adjunto (Word o PDF) ni si se elige la notaría por operación; se supuso texto propio, Word y elección en el diálogo",
+      "sintoma": "«con texto fijo editable y confirmación» sin literal; «enviarla por correo» sin formato.",
+      "solucion": "Supuestos S2, S4 y S5; preguntas P1 y P2 que no bloquean.",
+      "firma": "spec/rf81-texto-y-formato-sin-definir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-81", "RN-11"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 221 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: un mantenedor nuevo rompe la lista exacta de mantenedores-completos.test.ts:50 y una ruta POST nueva el conteo de solo-lectura.test.ts:239; ambas pruebas quedaron en §4",
+      "firma": "tests/conteo-rutas-fijo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/mantenedores-completos.test.ts", "linea": 50, "extracto": "toEqual([\"mutuarias\", \"proyectos\", \"bancos-alzantes\", \"apoderados\"])" },
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 239, "extracto": "expect(claves).toHaveLength(38);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'toHaveLength\\(38\\)' capabase_core/test/solo-lectura.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor solo tiene Write (sin Edit): un defecto menor tras escribir la spec exige reescribirla entera; conviene escribir el borrador más temprano y revisarlo antes del primer Write",
+      "sintoma": "Quedó un «· **Respuesta:** —» suelto en C5 de 01-spec-RF-81.md, sin respuesta en el issue, y el coordinador pidió entregar ya.",
+      "solucion": "Reportado al director; se corrige en la reescritura con respuestas o a mano.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-81.md", "extracto": "· **Respuesta:** — · **Verifica:** capabase_core/test/envio-documento.test.ts › «C5" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

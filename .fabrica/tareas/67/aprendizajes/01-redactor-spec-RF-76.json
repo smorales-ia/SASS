@@ -1,0 +1,99 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 67,
+  "fecha": "2026-12-25T14:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-76, §1.15", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13–§1.15", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "generateOne, acceptUploads, cuerpos de tareas", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/storage/storage.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.test.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cada cuánto reintenta sola la app el guardado en la carpeta (RF-76)?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.15", "capa_estructura_sass/06-plan-cierre-tandas.md", "docs/brain/decisiones/ADR-050-cierre-del-producto.md"],
+        "respuesta_hallada_en": "no está; supuesto S2: la revisión horaria de RF-28 (capabase.ts:393-395)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-76 no fija la cadencia ni si «hasta 5 veces» cuenta el primer intento; se tomó: 5 reintentos, uno por revisión horaria.",
+      "firma": "spec/reintento-carpeta-cadencia",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 216, "extracto": "la app reintenta sola hasta 5 veces" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-76", "RF-28"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-76 dice que la falla al copiar un insumo «se informa» sin decir dónde ni si se reintenta; se tomó: campo, bitácora y lista de insumos, sin reintento.",
+      "firma": "spec/copia-insumo-carpeta",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 216, "extracto": "Una falla al copiar un insumo también se informa." },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1777, "extracto": ".catch(() => undefined)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-76"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Sumar una tarea a TAREAS rompe cinco pruebas viejas que fijan la lista a mano (RO-99); una tarea periódica nueva va dentro de un cuerpo existente o arregla esas pruebas.",
+      "firma": "tests/lista-tareas-fija",
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 45 },
+        { "ruta": "capabase_core/test/integracion-cierre4.test.ts", "linea": 329, "extracto": "expect(TAREAS.at(-1)).toEqual({ nombre: \"resumen_mensual\", frecuencia: \"diaria\" })" },
+        { "ruta": "capabase_core/test/registro-errores.test.ts", "linea": 285 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep '\"resumen_mensual\"' capabase_core/test: cada lista literal de TAREAS es una fuga de RO-99",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Hoy una falla al escribir en la carpeta de entrega tumba la generación entera (generateOne lanza y queda error_generacion): RF-76 lo invierte.",
+      "firma": "api/carpeta-tumba-generacion",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2670, "extracto": "await this.storage.put(joinRel(folder, fname), buf);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-76"]
+    }
+  ]
+}

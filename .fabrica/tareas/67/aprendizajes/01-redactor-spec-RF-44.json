@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T15:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-43, RF-44, RF-18, RN-05, RF-57", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.1 RN, §1.6, §1.10, §1.12 RF-57", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "fila 5", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/iva.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-contrato.test.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿En qué moneda queda el cobro de un pago de Lemon Squeezy (USD) si RN-05 y la batería de RF-18 solo admiten CLP con IVA?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.1 §1.6 §1.10 §1.12", "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "capa_estructura_sass/06-plan-cierre-tandas.md", "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-44 cobra en USD y debe pasar la batería de RF-18, pero la batería (RN-05 y RF-57) exige CLP con IVA: la Spec se contradice; RF-44 queda BLOQUEADO",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 149, "extracto": "para clientes fuera de Chile que pagan en dólares: el plan guarda el id de su variante y `precioUsd` (solo para mostrar) ... Pasa la batería de contrato de RF-18." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 30, "extracto": "RN-05 | Los montos son CLP en texto canónico sin decimales" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 176, "extracto": "Al proveedor de cobro se le pide el total: neto más `CAPABASE_IVA` por ciento" },
+        { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "linea": 116, "extracto": "exigir(pago.moneda === \"CLP\" && MONTO_CLP.test(pago.monto), \"el monto debe ser CLP en texto canónico\");" },
+        { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "linea": 97, "extracto": "exigir(pidioTotal(), \"iniciar debe pedir al proveedor el total con IVA del plan\");" }
+      ],
+      "firma": "spec/moneda-lemonsqueezy",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-44", "RF-18", "RF-57", "RN-05", "ADR-034"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-44 dice que el perfil pide país y nombre legal en vez de RUT, pero no si giro y comuna siguen obligatorios para un cliente extranjero",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 149, "extracto": "Para estos clientes el perfil de facturación pide país y nombre legal en vez de RUT." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 78, "extracto": "razón social, RUT (...), giro, dirección, comuna y correo de facturación; obligatorios para contratar" }
+      ],
+      "firma": "spec/perfil-facturacion-extranjero",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-44", "RF-19"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "La batería de contrato de cobro quedó atada a CLP con IVA (RF-57 la amplió): un requisito que la cita para un proveedor en otra moneda se mide contra el kit antes de escribir criterios",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "linea": 86, "extracto": "// RF-57: al contratar y al cambiar de plan se pide el total con IVA del precio neto del plan, nunca el neto" }
+      ],
+      "firma": "spec/bateria-cobro-solo-clp",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-57"],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'CLP' en capabase_core/src/cobro/contrato.test-kit.ts: los casos 1, 3 y 5 exigen CLP",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

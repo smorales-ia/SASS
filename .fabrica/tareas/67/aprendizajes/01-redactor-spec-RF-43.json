@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T15:00:00Z",
+  "paso": "spec",
+  "issue": 67,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Notas (línea 16)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 líneas 73-83, §1.10 líneas 139-150", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§7.1, §9.1, §9.4 (líneas 196-205, 277-377)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "143-236", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "279-300, 458-487", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/01-spec-RF-24.md", "seccion": "S7 (líneas 341-346)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-44.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se reanuda con Flow una suscripción cancelada con at_period_end=1?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "capa_estructura_sass/referencias/flow-api-suscripciones.md", "capa_estructura_sass/01-diseno-construccion.md", ".fabrica/tareas/22/01-spec-RF-24.md"],
+        "respuesta_hallada_en": "En ninguna parte: la spec queda BLOQUEADA con opciones A-D"
+      },
+      {
+        "pregunta": "¿Cómo une Flow un pago (payment/getStatus) con su suscripción y su empresa?",
+        "donde_busco": ["capa_estructura_sass/referencias/flow-api-suscripciones.md"],
+        "respuesta_hallada_en": "No está en la referencia: supuesto S5 y tabla «por confirmar»"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-43 cancela con subscription/cancel at_period_end=1 y no dice cómo reanudar; RF-24 y la batería de RF-18 exigen reanudar llamando al proveedor",
+      "sintoma": "La referencia de Flow no trae un servicio que deshaga la cancelación; crear otra suscripción no calza con la única suscripcionExterna que guarda el núcleo.",
+      "causa_raiz": "La spec de RF-24 (#22, S7) supuso que Flow no necesitaba nada al cierre por at_period_end=1 sin revisar reanudar.",
+      "solucion": "01-spec-RF-43.md BLOQUEADO con opciones A (núcleo adopta la suscripción nueva), B (cancelar al cierre), C (409 sin reanudar), D (sacar RF-43).",
+      "firma": "spec/rf43-flow-reanudar-sin-servicio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-43", "RF-24", "RF-18"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 148, "extracto": "cancelación con `subscription/cancel` (`at_period_end=1`)" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 83, "extracto": "`POST account/resume` la deshace antes de que venza" },
+        { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "linea": 133, "extracto": "caso(\"cambiar, cancelar y reanudar llaman al proveedor\"" },
+        { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "linea": 49, "extracto": "`subscription/cancel` | POST | `subscriptionId`, `at_period_end` (**1** al final del período vigente, 0 inmediata)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-43 fija external_subscription_id = id de la empresa, pero la referencia de Flow lo dice único por comercio: volver a contratar podría fallar",
+      "firma": "spec/rf43-external-subscription-id-unico",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-43", "RF-21"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "linea": 46, "extracto": "`external_subscription_id` (único por comercio, máx. 100)" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 148, "extracto": "`external_subscription_id` = id de la empresa" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "El diseño §9.4 crea la suscripción de Flow en la vuelta, pero la vuelta llega por POST con token en el cuerpo y el handler solo lee la query; además el núcleo une pago y plan por el id de iniciar",
+      "firma": "spec/flow-vuelta-post-sin-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-43", "RF-18"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 369, "extracto": "Flow hace POST con `token` → `GET customer/getRegisterStatus` | `status \"1\"` = registrada → crear la suscripción" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 294, "extracto": "proveedor.procesarVuelta(Object.fromEntries(url.searchParams))" },
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 66, "extracto": "if (inicio.tipo === \"redirigir\" && inicio.idExterno) {" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "capa_estructura_sass/01-diseno-construccion.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'url.searchParams' capabase_core/src/api/handler.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una batería de contrato compartida fija comportamiento de todos los adaptadores futuros: al redactarla conviene contrastar cada caso con la API de cada proveedor previsto",
+      "sintoma": "RF-43 y RF-44 quedan bloqueados en la misma tanda porque la batería de RF-18 exige algo que Flow (reanudar) y Lemon Squeezy (CLP con IVA) no pueden dar.",
+      "prevencion": "Cuando una spec crea una batería «para adaptadores futuros», listar en sus riesgos qué caso podría no cumplir cada proveedor nombrado por la Spec.",
+      "firma": "spec/bateria-contrato-sin-contrastar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-43", "RF-44"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-44.md", "linea": 1 },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-43.md", "linea": 1 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

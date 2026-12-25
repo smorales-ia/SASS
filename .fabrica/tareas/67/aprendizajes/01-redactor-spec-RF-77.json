@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T13:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.15, RF-76..RF-79, RN-11", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.7 RF-25..RF-30, §1.13, §1.15", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4, §5 B", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/onedrive.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§15", "util": "parcial" },
+      { "ruta": "capabase_core/README.md", "seccion": "§Variables de entorno", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué nombres llevan las variables de los conectores OneDrive y Google Drive?",
+        "donde_busco": ["capa_estructura_sass/06-plan-cierre-tandas.md §5 B", "capa_estructura_sass/01-diseno-construccion.md §15", "capabase_core/README.md"],
+        "respuesta_hallada_en": "ninguna fuente: el plan dice «las que defina la tanda 5»; la spec las fija como supuesto S1"
+      },
+      {
+        "pregunta": "¿Qué texto lleva el aviso de acceso vencido a la carpeta (RF-77 «avisa»)?",
+        "donde_busco": ["Spec §1.7 tabla Textos de avisos (RF-30)", "capabase_core/src/avisos/textos.ts"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-77 pide avisar cuando vence el acceso a la carpeta, pero la tabla de RF-30 no trae ese evento ni su texto; la pantalla de conexión tampoco tiene textos",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 217, "extracto": "Si el acceso vence, avisa y sigue guardando en la interna." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 96, "extracto": "Textos de avisos (RF-30): sin evento de carpeta" }
+      ],
+      "firma": "spec/textos-aviso-carpeta-vencida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-77", "RF-30", "RN-06"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-75 borra los archivos de la operación «en la carpeta de la app» y RF-71 reemplaza el borrador, pero RF-77 no dice si eso alcanza a OneDrive o Google Drive",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 210, "extracto": "Eliminar una operación borra además sus archivos en la carpeta de la app" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 217, "extracto": "nunca borra ni pisa un archivo que no creó" }
+      ],
+      "firma": "spec/carpeta-externa-borrado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75", "RF-71", "RF-77"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-11 dice «ningún documento» llega a la carpeta sin aprobación, pero RF-76 copia insumos a la carpeta: falta decir si la regla cubre los insumos",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 183, "extracto": "Ningún documento llega a la carpeta del cliente ni sale de la app sin la aprobación" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 216, "extracto": "Una falla al copiar un insumo también se informa." }
+      ],
+      "firma": "spec/rn11-copias-insumos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-11", "RF-76", "RF-77"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "El diseño §15 dice que las variables nuevas se documentan en el README del núcleo, pero CORREO_ENTRADA_* (#66) no aparece en ningún .md fuera de la Spec y las specs",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 608, "extracto": "Se documentan en capabase_core/README.md y en docs/brain/despliegue.md." },
+        { "comando": "Grep CORREO_ENTRADA_DOMINIO glob *.md", "extracto": "solo spec-mapa, la Spec, el plan y specs de #66" }
+      ],
+      "firma": "brain/variables-sin-documentar",
+      "alcance": "proyecto",
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "capabase_core/README.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de cada variable leída por process.env en capabase_core/src contra capabase_core/README.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: §4 lista las pruebas que enumeran eventos de avisos, rutas con sesión y colecciones por empresa, porque el agregado de RF-77 las rompería",
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "linea": 230, "extracto": "expect(Object.keys(catalogoAvisos)).toHaveLength(25)" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 41, "extracto": "const POR_EMPRESA = [...]" }
+      ],
+      "firma": "tests/agregado-rompe-listas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Bash: no pudo correr antes el comando git diff de C26, como pide la skill spec-factory §Criterios",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "extracto": "C26 · git diff origin/dev...HEAD -- ... ':(exclude).fabrica' (no ejecutado)" }
+      ],
+      "firma": "factory/redactor-sin-bash-verifica",
+      "alcance": "factory",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
