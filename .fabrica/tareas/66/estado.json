@@ -2,9 +2,9 @@
   "id": "66",
   "titulo": "Tanda: cierre 4 · visto bueno, informe final y seguimiento",
   "rama": "fabrica/66-cierre-4-visto-bueno-informe",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 2,
-  "riesgo": null,
+  "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -679,6 +679,12 @@
       "resultado": "tanda: bloques terminados, empieza la integración",
       "fecha": "2026-12-25T03:02:46.532Z",
       "sesion": "cse_012gisQNoqP8MkiafR9dxdzk"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-25T03:05:03.082Z",
+      "sesion": "cse_012gisQNoqP8MkiafR9dxdzk"
     }
   ],
   "tanda": {
@@ -972,7 +978,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "889f0d324ad9f179f04bee31baa542a3e2bf4f10",
         "archivos": [
           "capabase_core/test/integracion-cierre4.test.ts",
           "capabase_core/test/solo-lectura.test.ts",
