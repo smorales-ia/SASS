@@ -938,6 +938,11 @@ export interface Job {
   plazos?: PlazoOperacion[];
   /** Anonimizado por la retención (#66 RF-75): solo conserva fechas, los mantenedores de `pack.anonymizeKeeps` y sus etapas */
   anonymizedAt?: string;
+  /**
+   * Copias en la carpeta de entrega (rutas relativas a su raíz) de insumos ya quitados (#66 RF-75 · S5): quitar un insumo
+   * no borra su copia, pero la baja y la retención sí
+   */
+  copiasSueltas?: string[];
 }
 
 /** Versión liviana para listados */

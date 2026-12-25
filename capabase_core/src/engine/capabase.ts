@@ -111,7 +111,7 @@ import { libroExcel } from "../reportes/exportar";
 import { mesValido, reporteMensual } from "../reportes/mensual";
 import { PLAZOS_NO_VALIDOS, aplicarPlazos, cambiosPlazos, proximosPlazos, vistaPlazos } from "../plazos/plazos";
 import { santiagoDay, santiagoMonth } from "../util/chile";
-import type { ReportarError } from "../util/errores";
+import { type ReportarError, avisarError } from "../util/errores";
 import { HttpError, createLimiter, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
@@ -1790,6 +1790,8 @@ export class Capabase {
     if (f.via === "upload") await this.storage.remove(f.path).catch(() => undefined);
     const job = await this.patchJob(j, (x) => {
       x.files = x.files.filter((y) => y.id !== fileId);
+      // su copia en la carpeta de entrega se queda, pero la baja y la retención la siguen borrando (#66 RF-75 · S5)
+      if (f.folderCopy) x.copiasSueltas = [...new Set([...(x.copiasSueltas ?? []), f.folderCopy])];
       if (!x.files.length && x.status === "documentos_cargados") x.status = "borrador";
     }, { by: s.user.email, action: "archivo quitado", detail: f.name });
     // sin ese archivo cambian las diferencias y los insumos de otra persona (RF-64)
@@ -3098,7 +3100,10 @@ export class Capabase {
   async purgeExpired() {
     const auditLimit = new Date(Date.now() - ORG_AUDIT_RETENTION_DAYS * 86_400_000).toISOString();
     for (const o of await this.orgs.find()) {
-      for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit)) await this.orgAudit(o.id).remove(e.id);
+      // las líneas de acceso viven y mueren con su trabajo (#66 RF-75 · S4): a los 365 días salen solo las que no tienen
+      // trabajo o cuyo trabajo ya no existe
+      const vivos = new Set((await this.jobs(o.id).find()).map((j) => j.id));
+      for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit && !(x.jobId && vivos.has(x.jobId)))) await this.orgAudit(o.id).remove(e.id);
       if (!o.settings.retentionDays) continue;
       const limit = new Date(Date.now() - o.settings.retentionDays * 86_400_000).toISOString();
       // #66 RF-75: con «anonimizar» lo vencido se reduce a fechas, mantenedores conservados y etapas (lo ya anonimizado se
@@ -3112,6 +3117,7 @@ export class Capabase {
           else await this.jobs(o.id).remove(j.id);
         } catch (e) {
           console.error(`[capabase] purga: el trabajo ${j.id} no se pudo ${anonimizar ? "anonimizar" : "borrar"}: ${e instanceof Error ? e.message : e}`);
+          avisarError(this.reportarError, e, { origen: "tarea", ruta: "tarea purga" });
         }
       }
     }

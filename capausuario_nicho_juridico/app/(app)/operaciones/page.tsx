@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { api, type JobSummary } from "@capabase/core/client";
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, ClipboardCheck, Eye, FileSpreadsheet, FileText, Loader2, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { guardarArchivo } from "@capabase/estructura/marco";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -132,14 +133,7 @@ function Historial() {
     setErrorExportar(null);
     try {
       const blob = await api.exportJobs(consultaExportacion({ q: debounced, status, template, mutuaria, proyecto, from, to, page, ver, etapa }));
-      const url = URL.createObjectURL(blob);
-      const enlace = document.createElement("a");
-      enlace.href = url;
-      enlace.download = nombreExportacion(new Date());
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-      URL.revokeObjectURL(url);
+      guardarArchivo(blob, nombreExportacion(new Date()));
     } catch (e) {
       setErrorExportar(errorMessage(e));
     } finally {

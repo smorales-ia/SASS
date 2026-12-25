@@ -69,7 +69,7 @@ export function Privacidad() {
             <div className="flex flex-col gap-2">
               <Label htmlFor="pref-ret-modo">{ETIQUETA_MODO}</Label>
               <Select value={modo} onValueChange={(v) => setModo(v as ModoRetencion)} disabled={!isAdmin}>
-                <SelectTrigger id="pref-ret-modo" className="w-full">
+                <SelectTrigger id="pref-ret-modo" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -85,7 +85,7 @@ export function Privacidad() {
               <div className="flex flex-col gap-2">
                 <Label htmlFor="pref-ret-plazo">{ETIQUETA_PLAZO}</Label>
                 <Select value={plazo} onValueChange={setPlazo} disabled={!isAdmin}>
-                  <SelectTrigger id="pref-ret-plazo" className="w-full">
+                  <SelectTrigger id="pref-ret-plazo" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent position="popper">

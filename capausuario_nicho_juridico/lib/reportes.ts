@@ -2,11 +2,10 @@
  * Reportes del nicho (#66 RF-74): funciones puras de la exportación a Excel de Operaciones y de la vista mensual
  * (`/reportes`). Las pantallas no importan `lib/pack.ts` (usa `node:path`): las etapas llegan por `api.pack()`.
  */
+import { santiagoDay, santiagoMonth } from "@capabase/core/chile";
 import type { JobListQuery, MonthlyReport } from "@capabase/core/client";
+import { SIN_DATO } from "./etapas";
 import { consultaOperaciones, type FiltrosOperaciones } from "./lista-operaciones";
-
-/** Lo que falta se muestra igual que en la lista */
-const SIN_DATO = "Sin dato";
 
 /** Textos del botón de exportar (Regla D: el texto en curso termina en «…») */
 export const textoExportar = "Exportar a Excel";
@@ -20,20 +19,18 @@ export function consultaExportacion(f: FiltrosOperaciones): Omit<JobListQuery, "
   return filtros;
 }
 
-const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
-const mesSantiago = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit" });
+/** Un mes «AAAA-MM» válido (lo usa también el campo de mes de la vista mensual) */
+export const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-/** El mes de la vista: el de `?mes=` si es «AAAA-MM» válido; si no, el mes de America/Santiago de `ahora` */
+/** El mes de la vista: el de `?mes=` si es «AAAA-MM» válido; si no, el mes de Santiago de `ahora` (lo calcula el núcleo) */
 export function mesInicial(mes: string | null | undefined, ahora: Date): string {
   if (mes && MES.test(mes)) return mes;
-  const p = Object.fromEntries(mesSantiago.formatToParts(ahora).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}`;
+  return santiagoMonth(ahora) ?? "";
 }
 
-/** Nombre del archivo descargado: «operaciones-AAAA-MM-DD.xlsx» con el día de America/Santiago de `ahora` */
+/** Nombre del archivo descargado: «operaciones-AAAA-MM-DD.xlsx» con el día de Santiago de `ahora` (lo calcula el núcleo) */
 export function nombreExportacion(ahora: Date): string {
-  const dia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
-  return `operaciones-${dia}.xlsx`;
+  return `operaciones-${santiagoDay(ahora)}.xlsx`;
 }
 
 const unDecimal = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });

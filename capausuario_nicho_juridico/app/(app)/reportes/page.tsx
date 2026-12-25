@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { SIN_DATO } from "@/lib/etapas";
-import { mesInicial, vistaMensual } from "@/lib/reportes";
+import { MES, mesInicial, vistaMensual } from "@/lib/reportes";
 import { useResource } from "@/lib/use-resource";
 
 /** Vista mensual (#66 RF-74): las operaciones creadas en el mes por mutuaria y etapa, el tiempo por etapa y los datos corregidos */
@@ -31,6 +31,13 @@ function Reportes() {
   const { pack } = useSession();
   const etapas = pack.stages ?? [];
   const [mes, setMes] = useState(() => mesInicial(params.get("mes"), new Date()));
+  // lo escrito y lo consultado van aparte: donde el campo de mes es de texto (Firefox y Safari de escritorio), escribir no
+  // se revierte y solo un «AAAA-MM» completo cambia el mes consultado
+  const [texto, setTexto] = useState(mes);
+  const cambiarTexto = (valor: string) => {
+    setTexto(valor);
+    if (MES.test(valor)) setMes(valor);
+  };
   const reporte = useResource(() => api.monthlyReport(mes), [mes]);
   const vista = reporte.data ? vistaMensual(reporte.data, etapas) : null;
 
@@ -41,7 +48,7 @@ function Reportes() {
       <Card className="py-0">
         <CardContent className="flex flex-col gap-1 p-4 sm:max-w-xs">
           <Label htmlFor="reporte-mes">Mes</Label>
-          <Input id="reporte-mes" type="month" value={mes} onChange={(e) => e.target.value && setMes(mesInicial(e.target.value, new Date()))} className="h-11 sm:h-10" />
+          <Input id="reporte-mes" type="month" placeholder="AAAA-MM" value={texto} onChange={(e) => cambiarTexto(e.target.value)} className="h-11 sm:h-10" />
         </CardContent>
       </Card>
 

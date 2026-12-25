@@ -35,10 +35,10 @@ export function modoRetencionValido(v: unknown): v is "borrar" | "anonimizar" {
 
 /**
  * Las rutas (relativas a la raíz de la carpeta de entrega) que la app escribió para un trabajo: las salidas entregadas y
- * las copias de los insumos subidos que guardan `folderCopy`
+ * las copias de los insumos subidos que guardan `folderCopy`, también las de insumos ya quitados (`copiasSueltas`)
  */
-export function copiasRegistradas(job: Pick<Job, "files" | "outputs">): string[] {
-  const rutas = [...(job.outputs ?? []).map((o) => o.deliveredTo), ...(job.files ?? []).map((f) => f.folderCopy)];
+export function copiasRegistradas(job: Pick<Job, "files" | "outputs" | "copiasSueltas">): string[] {
+  const rutas = [...(job.outputs ?? []).map((o) => o.deliveredTo), ...(job.files ?? []).map((f) => f.folderCopy), ...(job.copiasSueltas ?? [])];
   return [...new Set(rutas.filter((r): r is string => !!r))];
 }
 
