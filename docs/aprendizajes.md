@@ -283,3 +283,55 @@ lista y archivo de operaciones, crear desde insumos y en lote, y detalles del co
 **Destino:** 16 lecciones al buzón (135 en total); dos líneas de `stack-app` §Móvil, una de `plataforma-datos`, una de
 `reglas-proyecto`, dos reglas de riesgo en la config y dos filas del índice, al PR de reglas; issues pedidos para los
 casos abiertos de la tanda, el texto genérico de error y el GET que escribe en el almacenamiento.
+
+### 2026-12-25 — Tarea #66 · Tanda cierre 4: visto bueno, informe final y seguimiento
+**Contexto:** tanda de 7 bloques (RF-67 a RF-75 e INT-1), riesgo alto, auditoría FALLA solo por CE1 (PR #79): etapas
+de la operación e informe final, cotejo completo, correo de entrada y respuesta, plazos y vencimientos, seguimiento
+público, informe mensual y retención. El bloque base 1 quedó bloqueado tras 3 vueltas y se desbloqueó con un arreglo.
+**Números:** 1526,7 min (pruebas 857,1, gate 250,8, construcción 166,1, bloqueada 95,9) · gate 15 verdes / 6 rojos ·
+revisión 38 aprobado, 22 cambios, 6 omitidas · otra vuelta del aprobador 13 · retomas 0 · esperas 2 · 5 relanzados ·
+capturas 148 válidas, 3 inválidas (`03-constructor-bloque4-vuelta1` y `03-constructor-bloque5-vuelta3`: firma con forma
+inválida; `04-probador-gate-bloque4-vuelta2`: falta `issue`) · 297 ítems en 106 firmas (60 nuevas) · 21 «no
+encontrado» · 20 fugas.
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 10 fugas): cada ruta pública, tarea o evento nuevo rompió
+  listas fijas en pruebas de integración que la spec no listó; en un mismo archivo se actualizaron dos de tres listas;
+  una prueba vieja afirmaba lo contrario del borrado nuevo de RF-75, y un espía de correo medía también los correos del
+  registro (`06-aprobador-bloque3-vuelta1:aprobador-01`, `06-aprobador-bloque4-vuelta1`, `06-aprobador-bloque5-vuelta1`,
+  `06-aprobador-bloque6-vuelta1:aprobador-01`, `06-aprobador-bloque6-vuelta1:aprobador-02`,
+  `03-constructor-bloque3-vuelta1`, `04-probador-gate-vuelta1`). Gates rojos en los bloques 3, 5 y 6.
+- `ui/select-toque-menor-44` (3.ª tarea): botones a 32 px en el teléfono; el aprobador descartó la media tres veces
+  porque `stack-app` no fija el mínimo, y en el bloque 5 costó la vuelta 3 (`05-revisor-ui-bloque1-vuelta1`,
+  `06-aprobador-bloque1-vuelta2-reanudada`, `06-aprobador-bloque5-vuelta2`). `ui/dialogo-sin-trigger-pierde-foco`
+  (2.ª tarea) quedó abierto en los bloques 3 y 5 (`05-revisor-ux-bloque5-vuelta3`).
+- `reutilizacion/fila-aviso-duplicada` y `datos/constante-con-dos-fuentes-asuntos` (4 fugas): el correo de entrada
+  reescribió el extractor de RUT, el nicho la fecha de Santiago, `SIN_DATO` y la descarga, y la pantalla común los topes
+  y el plazo de 14 días (`06-aprobador-bloque3-vuelta2`, `06-aprobador-bloque6-vuelta2`, `06-aprobador-bloque4-vuelta2`).
+- `ui/mensaje-tecnico-al-usuario`: la bitácora de la operación mostraba «error_extraccion» y el error crudo; junto con un
+  literal duplicado y una prueba faltante bloquearon el bloque base (`05-revisor-ux-bloque1-vuelta3`,
+  `05-revisor-seguridad-bloque1-vuelta2`). `brain/skill-mensaje-de-error-ruta-falsa`: la skill `reglas-proyecto` pide
+  `mensajeDeError` del paquete, que no exporta `comun/*` (`01-redactor-spec-RF-67`, `05-revisor-seguridad-bloque1-vuelta2`).
+- `api/lectura-en-segundo-plano-pisa-cambio-humano` y `spec/campo-manual-sin-aliases-lo-lee-la-ia`: una lectura tardía
+  pisó lo que la persona guardó, y campos «que escribe la persona» igual se pedían a la IA
+  (`06-aprobador-bloque1-vuelta2:aprobador-02`, `06-aprobador-bloque1-vuelta2:aprobador-01`).
+- `api/texto-cortado-al-guardar`: una lista de claves en un campo de texto del mantenedor se cortaba a 300 caracteres y
+  perdía los saltos de línea (`06-aprobador-bloque2-vuelta1`, `05-revisor-codigo-bloque2-vuelta1`).
+- `api/borrado-deja-copia-huerfana` (1 fuga) y `texto-legal/promesa-que-el-nucleo-no-cumple` (1 fuga): quitar un insumo
+  perdía su copia en la carpeta de entrega, y la purga de 365 días borraba líneas de acceso que `PRIVACIDAD.md` dice que
+  viven con su operación (`06-aprobador-bloque6-vuelta2`, `05-revisor-seguridad-bloque6-vuelta2`).
+- `ui/seleccion-oculta-tras-buscar`: un selector con búsqueda conservaba la elección que ya no se ve
+  (`05-revisor-ui-bloque3-vuelta2`, `05-revisor-codigo-bloque3-vuelta3`). `store/contrato-unico-insert-duplicado`: un
+  reintento en paralelo del webhook de correo cotejaba dos veces (`06-aprobador-bloque3-vuelta2`).
+- `ui/termino-de-rubro-en-pantalla-comun` (1 fuga): literales aprobados con «operación» en pantallas comunes chocan con
+  ADR-045 (`06-aprobador-bloque4-vuelta1`, `06-aprobador-bloque4-vuelta3`).
+- `factory/riesgo-avisos-sin-regla`: `capabase_core/src/entrada/` (ruta pública con secreto) y `src/seguimiento/` (acceso
+  por token) no tienen regla de riesgo (`07-revisor-riesgo`).
+- Fábrica (al buzón): CE1 volvió a fallar por pruebas que el rojo tocó fuera de §4 (`tanda/archivo-del-director-fuera-de-spec`,
+  2 fugas; `tanda/ce1-sin-freno-al-cerrar-bloque`), lint sin correr en la prueba del candado
+  (`tests/lint-no-explicit-any-en-test-del-candado`, 1 fuga), reapertura de un bloque ya construido, revisiones sin rastro
+  y medias nuevas en la vuelta 3.
+- Quince huecos de la Especificación (RF-67 a RF-75) quedaron como supuestos o en las Respuestas del issue
+  (`spec/casos-abiertos-tanda-66`).
+**Destino:** 15 lecciones al buzón (150 en total; una retenida por incidente); ampliar RO-99, una línea de `stack-app`
+§Móvil, dos de `reglas-proyecto`, dos reglas de riesgo en la config y filas del índice, al PR de reglas; issue pedido
+para los casos abiertos de la tanda.
