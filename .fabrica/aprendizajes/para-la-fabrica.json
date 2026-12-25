@@ -2264,6 +2264,246 @@
       ],
       "tarea": 65,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/reapertura-de-bloque-construido",
+      "alcance": "factory",
+      "resumen": "Al reabrir un bloque desbloqueado vuelve a la etapa de pruebas en rojo con el código ya construido: no puede haber rojo",
+      "sintoma": "El probador-rojo se lanza en la vuelta 0 del bloque 1 y todos los tests del bloque pasan",
+      "causa_raiz": "El desbloqueo reabre el bloque desde pruebas aunque los pendientes ya quedaron arreglados y probados en la rama",
+      "prevencion": "Al reabrir un bloque ya construido, seguir desde el gate, o decir en el prompt que se trata de confirmar verde",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/02-probador-rojo-bloque1-reanudada.json",
+          "linea": 21
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/firma-de-funcion-sin-fijar",
+      "alcance": "factory",
+      "resumen": "La spec fija funciones de pantalla por su comportamiento pero no por su firma: el probador tuvo que inventar nombres que el constructor queda obligado a usar",
+      "sintoma": "RF-67 C19 a C23 y C25 no dicen nombre ni parámetros de las funciones de lib/etapas.ts ni de dónde filaOperacion saca el rótulo de la etapa",
+      "causa_raiz": "La forma fijada de la spec cubre el núcleo y no las funciones puras del nicho",
+      "prevencion": "La spec fija nombre y firma de cada función pura que un criterio de test vaya a llamar",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/02-probador-rojo-bloque1.json",
+          "linea": 18
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "pruebas/typecheck-recursivo-corta-en-el-primero",
+      "alcance": "plataforma:pnpm",
+      "resumen": "pnpm typecheck desde la raíz se detiene en el primer paquete con errores: con el rojo en el núcleo, los tipos de los tests del nicho quedan sin revisar",
+      "sintoma": "pnpm typecheck mostró solo capabase_core typecheck: Failed; el jurídico tenía 2 errores TS2551 que se vieron al correrlo aparte",
+      "causa_raiz": "La corrida recursiva de pnpm corta en el primer fallo",
+      "prevencion": "En la etapa de pruebas, correr el typecheck de cada paquete tocado por separado con pnpm --filter <paquete> typecheck",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/02-probador-rojo-bloque2.json",
+          "linea": 18
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/captura-pisada-al-reabrir-bloque",
+      "alcance": "factory",
+      "resumen": "Al reabrir un bloque, la vuelta vuelve a 1 y el nombre de captura -vuelta1 ya existe y está commiteado: escribirlo pisa la lección del intento anterior",
+      "sintoma": "El Write de aprendizajes/03-constructor-bloque1-vuelta1.json respondió «updated» en vez de «created»; se restauró desde git show HEAD y la captura nueva va con sufijo -reanudada",
+      "causa_raiz": "El contador de vueltas del bloque se reinicia al desbloquear y la convención de nombres no prevé un segundo intento de la misma vuelta",
+      "prevencion": "Antes de escribir la captura, comprobar si el nombre ya existe (Glob); si existe, usar un sufijo (-reanudada) como el probador-rojo",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/03-constructor-bloque1-vuelta1-reanudada.json",
+          "linea": 45
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/progreso-desmontado-en-vuelo",
+      "alcance": "factory",
+      "resumen": "La lista de estados que muestra una sección omitía el estado en curso: el botón con «Generando…» se desmontaba al responder la mutación.",
+      "sintoma": "Tras generar, la tarjeta del botón y los datos desaparecen y no hay aviso de progreso hasta que termina.",
+      "causa_raiz": "La ruta responde de inmediato con el estado en curso y la condición de montaje no lo incluye; los rg de la spec solo comprueban que el texto exista en el archivo, y tres vueltas de revisión previas no lo vieron.",
+      "prevencion": "En una mutación que responde antes de terminar, revisar que el control con gerundio siga montado en el estado en curso; un criterio verificado con rg no prueba que se vea.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-ux-bloque1-vuelta1.json",
+          "linea": 19
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "api/proceso-unico-vs-replicas",
+      "alcance": "plataforma:railway",
+      "resumen": "Un candado en memoria no alcanza con más de una réplica: el constructor lo dejó dicho (FA-128) y el revisor lo baja a hallazgo baja mientras Railway corra un solo servicio",
+      "sintoma": "Dos avisos del mismo MessageId en réplicas distintas cotejan dos veces; el registro queda uno por el id determinista.",
+      "causa_raiz": "El proceso único vive en el proceso; la unicidad fuerte vive en la base.",
+      "prevencion": "Cuando una spec pide «una sola vez», decir si es por proceso o por sistema, y qué pasa con dos réplicas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque3-vuelta3.json",
+          "linea": 54
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tanda/ce1-sin-freno-al-cerrar-bloque",
+      "alcance": "factory",
+      "resumen": "Si el probador-rojo pone al día pruebas fuera de la §4, nadie suma esas filas a la spec y el descarte de CE1 se repite en cada vuelta.",
+      "sintoma": "CE1 falla en las vueltas 1, 2 y 3 del bloque 4 por avisos-textos, registro-errores y respaldo .test.ts, declarados en 02-pruebas.md §Fuera de §4.",
+      "causa_raiz": "Ningún paso del flujo pasa a la §4 de la spec los archivos que la etapa 2 declara fuera de ella.",
+      "prevencion": "Cuando 02-pruebas.md traiga «Fuera de §4», el director agrega esas filas a la §4 de la spec antes de la construcción.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque4-vuelta3.json",
+          "linea": 46
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "comandos/guardia-patron-env-en-grep",
+      "alcance": "factory",
+      "resumen": "El guardia de comandos bloquea un grep cuyo patrón nombra `.env`, aunque solo busque texto en un diff: el barrido de secretos se hace sin ese literal o con la herramienta Grep",
+      "sintoma": "Un `grep -nE 'idea_base|muestras|readFile|process\\.env|\\.env'` sobre tests quedó bloqueado («leer un archivo .env desde código expone secretos»).",
+      "causa_raiz": "El guardia mira el texto del comando, no su efecto; `.env` dentro de un patrón cuenta igual que una lectura.",
+      "prevencion": "En el barrido de secretos, buscar `.env` solo entre los NOMBRES de archivo del diff (`--name-only`), nunca como patrón de contenido en Bash.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque1-vuelta1.json",
+          "linea": 137
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "metodo/linea-del-diff-no-es-linea-del-archivo",
+      "alcance": "factory",
+      "resumen": "Tres citas de línea corridas entre la vuelta 1 y el borrador de esta (1021 en un archivo de 246 líneas; 796 vacía; 2039 sin el rol): cada `linea` se confirma con grep -n o sed -n antes de escribirla",
+      "sintoma": "El 4.º hallazgo de 05-rev-seguridad.json (vuelta 1, commit 615f83c) citaba operation-header.tsx:1021 (el archivo tiene 246 líneas). El borrador de esta vuelta citó handler.ts:796 (línea vacía; la de soporte es 792) y capabase.ts:2039-2041 para `exigirCuentaActiva`+`requireRole` de `addClosingFiles` (son 2030-2032). Las tres se corrigieron antes de cerrar.",
+      "causa_raiz": "Las líneas se tomaron del número de línea del diff combinado (`grep -n` sobre la salida de `git diff`), de un informe anterior sin volver a medir, o contando a ojo dentro de un tramo de `sed -n`, en vez de un `grep -n` sobre el archivo.",
+      "prevencion": "En un informe de revisor, toda `linea` sale de `grep -n` sobre el archivo y se confirma con `sed -n '<linea>p'` antes de escribirla; nunca del número de línea de un diff, de un informe anterior ni de contar dentro de un tramo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque1-vuelta2-reanudada.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/revision-sin-rastro-en-vuelta",
+      "alcance": "factory",
+      "resumen": "La vuelta 1 del bloque 4 no dejó informe ni captura del revisor de seguridad en la carpeta: el aprobador decidió sin ese rastro",
+      "sintoma": "En `.fabrica/tareas/66/` no hay `05-rev-*.json` ni `aprendizajes/05-revisor-*-bloque4-vuelta1.json`; el commit 946a136 «revision de la vuelta 1 de #66 · bloque 4/7» solo cambia `estado.json` y `tanda.md`; `06-aprobacion.json` de la vuelta 1 no cita a ningún revisor en sus pendientes.",
+      "causa_raiz": "No se puede medir desde aquí si los revisores no corrieron, no escribieron o sus archivos se borraron antes del commit; el estado dejó avanzar la etapa igual.",
+      "prevencion": "La regla de §Vueltas («un 05-rev igual vale solo con su captura nueva») supone que existe la captura de la vuelta anterior; conviene que `estado.mjs` rechace la aprobación de una vuelta cuyos 4 revisores no dejaron captura con el bloque y la vuelta en el nombre.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque4-vuelta2.json",
+          "linea": 124
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/inputmode-numeric-sin-coma",
+      "alcance": "plataforma:react",
+      "resumen": "Campo de varios números separados por coma con inputMode numeric: en el teléfono el teclado no trae la coma.",
+      "sintoma": "seccion-empresa.tsx:159 `inputMode=\"numeric\"` en «Días de aviso», cuya ayuda dice «Separados por coma, por ejemplo 7, 1.».",
+      "causa_raiz": "Se eligió el teclado por el tipo de dato (números) sin mirar el separador que pide el formato.",
+      "prevencion": "inputMode=\"numeric\" solo en un campo de un único número entero; una lista separada por coma o un decimal usa el teclado de texto o decimal.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque4-vuelta2.json",
+          "linea": 50
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/reuso-de-componente-sin-su-contexto",
+      "alcance": "factory",
+      "resumen": "Una pantalla nueva reusó FieldRow de la revisión sin su cola de guardado ni su contador: guardados sin feedback y «Generar» sin esperar.",
+      "sintoma": "rev-ux (alta, Regla D) y rev-ui/rev-ux (media): DatosDelInforme guarda en paralelo sin «Guardando…», Generar no espera los guardados y onShowSource queda en () => undefined.",
+      "causa_raiz": "C32 de la spec pide FieldRow y api.reviewFields pero no lo que FieldRow necesita alrededor (cola, saving, SourceViewer), que vive dentro de revision/page.tsx y no se exporta.",
+      "prevencion": "Cuando una spec reusa un componente de una pantalla hermana, lista también lo que esa pantalla le da por props (callbacks reales, cola de guardado, feedback de Regla D) como criterio, no solo el componente.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque1-vuelta2.json",
+          "linea": 63
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/pendiente-literal-sin-ruta-de-import",
+      "alcance": "factory",
+      "resumen": "Un pendiente del aprobador que pide mostrar un literal del núcleo, sin decir que se exporte del SDK, produjo en la vuelta 3 una media nueva por duplicarlo.",
+      "sintoma": "rev-codigo (media, vuelta 3): «Primero aprueba los datos y genera el documento.» escrito en informe-final/page.tsx:473 y en capabase.ts:2024; el constructor lo copió porque el núcleo no lo exporta.",
+      "causa_raiz": "El pendiente de la vuelta 2 decía «mostrar el literal del núcleo» y no nombraba de dónde importarlo; la skill reglas-proyecto §Estructura pide importarlo del SDK.",
+      "prevencion": "Todo pendiente que pide reusar un texto o una constante existente nombra el archivo que la exporta o, si no se exporta, pide exportarla en el mismo pendiente.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque1-vuelta3.json",
+          "linea": 24
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tanda/medias-nuevas-en-ultima-vuelta",
+      "alcance": "factory",
+      "resumen": "Revisores que reportan en la vuelta 3 medias de líneas que ya estaban en la vuelta 2 dejan un bloque base bloqueado sin vuelta para arreglarlas.",
+      "sintoma": "rev-ux (bitácora «Cierre error_extraccion», «No la reporté en la vuelta 2») y rev-ui (botón del estado vacío, «No se informó en la vuelta 2») sobre código sin cambios desde la vuelta 1; en la vuelta 3 no hay otra_vuelta y el bloque 1 (base) detiene la tanda.",
+      "causa_raiz": "En las vueltas 2 y 3 los revisores miran sobre todo lo que cambió y los pendientes, no el diff completo del bloque.",
+      "prevencion": "En la vuelta 1 cada revisor recorre el diff entero del bloque; en las vueltas siguientes, además de lo nuevo, un hallazgo sobre una línea sin cambios desde la vuelta 1 se marca como «tardío» para que el director lo vea.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque1-vuelta3.json",
+          "linea": 46
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "probador-gate/autor-del-test-sin-mirar-candado",
+      "alcance": "factory",
+      "resumen": "La captura del probador-gate atribuye el test al constructor; es del probador-rojo (commit e585ba9) y el constructor no cambió archivos en este bloque.",
+      "sintoma": "04-probador-gate-bloque7-vuelta1.json: «El test de integración escrito por el constructor…» y «lo corrige el constructor en la siguiente vuelta».",
+      "causa_raiz": "El gate infiere el autor del archivo sin mirar el git log ni la lista «Candado» de 02-pruebas.md; seguir su sugerencia mandaría al constructor contra el candado.",
+      "prevencion": "Cuando el paso rojo cae en un archivo de la lista «Candado» de 02-pruebas.md, el gate lo dice en su resumen («test del candado: lo arregla el probador-rojo»).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/66/aprendizajes/06-aprobador-bloque7-vuelta1.json",
+          "linea": 47
+        }
+      ],
+      "tarea": 66,
+      "version_fabrica": "1.1.15"
     }
   ]
 }
