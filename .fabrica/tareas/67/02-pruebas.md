@@ -1,5 +1,20 @@
-# Pruebas · tarea 67 · bloque 8/8 (INT-1, integración) · vuelta 0
+# Pruebas · tarea 67 · bloque 8/8 (INT-1, integración) · vuelta 2
 
+## Vuelta 2 · pendiente del aprobador
+El gate caía en lint por `Promise<any>` del ayudante `llamar` en
+`capausuario_nicho_juridico/tests/cierre5-integracion.test.ts`. Ahora es genérico, como en
+`cierre4-integracion.test.ts`, y cada lectura declara su tipo. No cambia lo que afirma ningún caso; no hay `any` ni
+`eslint-disable`. No se agregan casos ni hay rojo nuevo: la tabla de abajo sigue igual.
+
+Medido (2026-12-26):
+- En `capausuario_nicho_juridico`: `pnpm exec eslint` → 0 errores, 7 avisos (uno en este archivo, `_m` sin usar, igual que
+  en el precedente).
+- En `capausuario_nicho_juridico`: `pnpm exec vitest run tests/cierre5-integracion.test.ts` → 3 pasados, 0 fallidos.
+- `pnpm typecheck` en la raíz → 0 errores.
+
+El segundo pendiente (repetir el gate y los cuatro revisores) no es de esta etapa.
+
+## Vuelta 1
 **No hay rojo.** Los bloques 1 a 7 ya están construidos y las 22 pruebas nuevas pasan con el código actual. No queda
 nada para que el constructor ponga en verde. Los fallos vistos al escribirlas fueron errores de la propia prueba
 (dato que faltaba, texto del 402, login sin términos) o criterios de la spec que no se pueden cumplir como están

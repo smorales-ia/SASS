@@ -45,7 +45,7 @@ async function mundo() {
   const app = new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, "files")), gateway: new LocalGateway(), secret: "x", correo: { proveedor: "brevo", enviar }, demo: false });
   await app.whenReady();
   const h = createHandlers(app) as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>;
-  const llamar = async (metodo: string, ruta: string, cookie: string, body?: unknown, status = 200): Promise<any> => {
+  const llamar = async <T = Record<string, unknown>>(metodo: string, ruta: string, cookie: string, body?: unknown, status = 200): Promise<T> => {
     const req = new Request(`http://localhost/api/${ruta}`, {
       method: metodo,
       headers: { cookie, origin: "http://localhost", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
@@ -54,7 +54,7 @@ async function mundo() {
     const res = await h[metodo]!(req, { params: Promise.resolve({ path: ruta.split("/") }) });
     const texto = await res.text();
     expect(res.status, `${metodo} ${ruta}: ${texto}`).toBe(status);
-    return JSON.parse(texto);
+    return JSON.parse(texto) as T;
   };
   const alta = await app.register({ orgName: "Empresa Prueba", name: "Admin Prueba", email: "admin@prueba.test", password: "clave-segura" });
   const admin = alta.session;
@@ -130,15 +130,15 @@ describe("#67 INT-1 · nicho jurídico", { timeout: 120_000 }, () => {
     expect(await cola(m)).toEqual([]);
 
     // (2)
-    const { proposals } = await m.llamar("GET", "equivalences", m.cookie);
-    const propuesta = proposals.find((p: { field: string }) => p.field === "comprador.profesion");
+    const { proposals } = await m.llamar<{ proposals: Array<{ id: string; field: string; from: string; to: string }> }>("GET", "equivalences", m.cookie);
+    const propuesta = proposals.find((p) => p.field === "comprador.profesion")!;
     expect(propuesta).toMatchObject({ field: "comprador.profesion", from: "CONDUCTOR", to: "empleada" });
     const numericos = new Set(pack.fields.filter((f) => f.type === "number" || f.type === "percent").map((f) => f.key));
-    for (const p of proposals as Array<{ field: string }>) {
+    for (const p of proposals) {
       expect(["comprador.nombre", "operacion.numero"], p.field).not.toContain(p.field);
       expect(numericos.has(p.field), p.field).toBe(false);
     }
-    const aceptada = await m.llamar("POST", `equivalences/${propuesta.id}/accept`, m.cookie);
+    const aceptada = await m.llamar<{ status: string }>("POST", `equivalences/${propuesta.id}/accept`, m.cookie);
     expect(aceptada.status).toBe("aceptada");
     expect(JSON.stringify(await m.llamar("GET", "equivalences/accepted", m.cookie))).toContain(propuesta.id);
 
@@ -156,7 +156,7 @@ describe("#67 INT-1 · nicho jurídico", { timeout: 120_000 }, () => {
     const notaria = await m.app.createCatalogItem(m.admin, "notarias", { nombre: "Notaría Prueba", correo: "notaria@destino.test" });
     await new Promise((r) => setTimeout(r, 100));
     m.enviar.mockClear();
-    const envio = await m.llamar("GET", `jobs/${g.id}/send`, m.cookie);
+    const envio = await m.llamar<{ texto: string }>("GET", `jobs/${g.id}/send`, m.cookie);
     await m.llamar("POST", `jobs/${g.id}/send`, m.cookie, { destinoId: notaria.id, texto: envio.texto });
     expect(m.enviar).toHaveBeenCalledTimes(1);
     const msg = m.enviar.mock.calls[0]![0] as { para: string; texto: string; adjuntos?: Array<{ nombre: string }> };
@@ -182,7 +182,7 @@ describe("#67 INT-1 · nicho jurídico", { timeout: 120_000 }, () => {
     const ode = pack.documentTypes.find((d) => d.id === "ode");
     expect(ode, "el pack trae el tipo de insumo «ode»").toBeDefined();
 
-    const r = await m.llamar("PUT", "night", m.cookie, { jobIds: [id] });
+    const r = await m.llamar<{ cola: unknown[]; rechazadas: unknown[] }>("PUT", "night", m.cookie, { jobIds: [id] });
 
     expect(r.cola).toEqual([]);
     expect(r.rechazadas).toEqual([{ jobId: id, nombre: "Operación sin insumos", faltan: [ode!.name] }]);
