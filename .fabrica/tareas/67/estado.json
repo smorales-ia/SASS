@@ -2,9 +2,9 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 2,
-  "riesgo": null,
+  "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -703,6 +703,12 @@
       "resultado": "tanda: bloques terminados, empieza la integración",
       "fecha": "2026-12-26T15:41:50.250Z",
       "sesion": "cse_019NUukADJGiXYuEfXpDybgS"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-26T15:44:51.257Z",
+      "sesion": "cse_019NUukADJGiXYuEfXpDybgS"
     }
   ],
   "tanda": {
@@ -1022,7 +1028,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "5493c38e3d310ef6b3075c3a0fecc18a22e13cfd",
         "archivos": [
           "capa_estructura_sass/src/contenedores/cierre5-integracion.test.tsx",
           "capabase_core/test/integracion-cierre5-cobro.test.ts",
