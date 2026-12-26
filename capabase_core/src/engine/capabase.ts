@@ -460,7 +460,19 @@ export class Capabase {
       avisos: this.avisos,
       cuentaActiva: async (orgId) => (await this.suscripciones.deEmpresa(orgId)).estado !== "suspendida",
       catalogos: (job) => this.catalogSnapshots(job),
-      procesarDeNoche: (job, noche, por) => this.procesarDeNoche(job, noche, por),
+      // la lectura de la noche queda registrada por documento, como `lanzar`: la baja de la empresa la espera y, si la
+      // empresa ya no existe al terminar, se borra lo que alcanzó a escribir
+      procesarDeNoche: async (job, noche, por) => {
+        const p = this.procesarDeNoche(job, noche, por).finally(async () => {
+          if (!(await this.orgs.get(job.orgId))) await this.storage.remove(joinRel("orgs", job.orgId)).catch(() => undefined);
+        });
+        this.running.set(job.id, p);
+        try {
+          await p;
+        } finally {
+          if (this.running.get(job.id) === p) this.running.delete(job.id);
+        }
+      },
       procesarDeDia: async (job, por) => void (await this.iniciarLectura(job, por, POR_LA_NOCHE)),
     });
     // Los cuerpos no esperan `whenReady()`: las diarias corren dentro de `init()`

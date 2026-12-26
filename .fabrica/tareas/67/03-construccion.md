@@ -1,91 +1,78 @@
-# Construcción · tarea 67 · bloque 4/8 · RF-80 trabajo nocturno · vuelta 2
+# Construcción · tarea 67 · bloque 4/8 · RF-80 trabajo nocturno · vuelta 3
 Estado: LISTA
 
-Vuelta 2: los 7 pendientes de `06-aprobacion.json` son `[probador-rojo]` y el probador ya los corrigió (`3c67b11`).
-En esta vuelta **no cambié código**: solo verifiqué. La tabla de archivos de abajo es la de la vuelta 1 y sigue vigente.
+Vuelta 3: atiendo los 9 pendientes de `06-aprobacion.json` (vuelta 2) que me tocan; el de `[probador-rojo]` (C23) lo
+corrigió el probador en `5079292` y lo puse en verde con el cambio de `detalle-empresa.tsx`. La tabla de la vuelta 1
+(archivos creados y la forma del núcleo) sigue vigente en el historial de commits; aquí van los de esta vuelta.
 
-### Verificación de la vuelta 2
-- `cd capabase_core && TZ=UTC pnpm exec vitest run` con los 12 archivos de la tarea (`trabajo-nocturno`, `aislamiento`, `tareas`,
-  `tareas-hora`, `registro-errores`, `respaldo`, `integracion-cierre4`, `tareas-resumen-mensual`, `avisos-catalogo`,
-  `avisos-textos`, `avisos-preferencias`, `integracion-cuentas`) → **12 archivos, 159/159 verde**.
-- Suite completa del núcleo (`TZ=UTC pnpm exec vitest run`) → **115 archivos, 1355/1355 verde** (los 7 rojos de la vuelta 1 ya no están).
-- `capa_estructura_sass`: `src/marco/trabajo-nocturno.test.tsx`, `src/plataforma/trabajo-nocturno.test.tsx`,
-  `src/contenedores/configuracion/pagina-avisos.test.tsx` → 3 archivos, 9/9 verde.
-- `capausuario_nicho_juridico`: `lib/pack-noche.test.ts`, `components/app/document-preview.test.tsx` → 2/2 verde.
-- `pnpm typecheck` → sin errores en los 4 paquetes.
-- `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/67/01-spec.md` → 0 («SIN PLANTILLAS»).
-
-## Archivos
+## Archivos (vuelta 3)
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
-| capabase_core/src/noche/noche.ts | A | `TrabajoNocturno`: `estado` (GET night), `guardar` (PUT night: valida ids, 404 ajeno sin escribir, `pack.missingInputs`, conserva `marcadaPor`/`marcadaEn`), `ordenadas`, `correr` (cuerpo de la tarea: de 22 a 05 procesa por empresa y orden; de 06 a 21 pasa lo marcado antes de las 06 a la cola de día y emite `resumen_noche`). Puros: `momentoNoche` (S1), `marcadaAntesDelDia` (S2), `conMarca` (notice al inicio y tras cada `pagebreak`), `quitarMarcasDeNoche` (S4) |
-| capabase_core/src/types.ts | M | Forma fijada: `Org.trabajoNocturno`, `Job.noche`, `Job.nocheResultado`, `Job.vistaPrevia`, `Pack.missingInputs`, `DetalleEmpresa.trabajoNocturno` (opcional en el tipo para no romper fixtures; el núcleo siempre lo envía), `EstadoTrabajoNocturno`, `ListaNocheGuardada`, `ItemNoche`, `EstadoNoche` y `BORRADOR_SIN_REVISAR` |
-| capabase_core/src/engine/capabase.ts | M | `process` → `iniciarLectura` (mismo camino; además saca la operación de la lista; con detalle `trabajo nocturno` para el paso de las 06:00). Métodos `night`, `exigirListaNoche`, `saveNight`, `nightNow`, `nightPreview`. `procesarDeNoche` (toma con `patchJob`, `runExtraction` con `soloLeer`, `failJob` y resultado S3). `guardarVistaPrevia` en `jobDir/vista-previa/` (S8). `llenarPlantilla`: el llenado que `generateOne` ya hacía, extraído para que la vista previa use el mismo (S6) sin entrega ni versión. `approve` borra `vistaPrevia` y su archivo. `updateSettings` ignora `trabajoNocturno`. Cuerpo `noche` de la tarea y `quitarMarcasNoche` para la acción |
-| capabase_core/src/tareas/tareas.ts | M | `noche` horaria al final de `TAREAS` y en `NombreTarea` |
-| capabase_core/src/avisos/catalogo.ts | M | `resumen_noche`: usuario, solo correo, apagable |
-| capabase_core/src/avisos/textos.ts | M | Asunto y cuerpo literales de §5 «Textos» |
-| capabase_core/src/plataforma/acciones.ts | M | `trabajoNocturno(op, orgId, input)`: motivo (400 igual que suspend) → empresa (404) → cambio → al deshabilitar quita marcas → bitácora de plataforma (`accion: "night-work"`) y de la empresa |
-| capabase_core/src/plataforma/consola.ts | M | `trabajoNocturno` en el detalle |
-| capabase_core/src/api/rutas.ts | M | `GET night`, `PUT night`, `POST night/now`, `GET jobs/:id/night-preview` (emp) y `POST plataforma/orgs/:id/night-work` (opr, con sesión) |
-| capabase_core/src/api/handler.ts | M | Casos nuevos; `PUT night` exige cuenta, rol y habilitado antes de leer el cuerpo con `bodyAcotado` (RO-110, RO-118) |
-| capabase_core/src/client.ts | M | `api.night`, `saveNight`, `nightNow`, `nightPreview`, `api.plataforma.nightWork` y reexporta `BORRADOR_SIN_REVISAR` |
-| capa_estructura_sass/src/marco/trabajo-nocturno.tsx | A | `ParaLaNoche`, `BotonParaLaNoche`, `ResultadoNoche`; una lectura compartida en vuelo y un evento de ventana para que las piezas montadas a la vez vean la misma lista |
-| capa_estructura_sass/src/marco/index.ts | M | Exporta las tres piezas |
-| capa_estructura_sass/src/plataforma/detalle-empresa.tsx | M | Ítem del menú «Habilitar/Deshabilitar trabajo nocturno» con `DialogoAccion` (motivo, «Guardando…»), por el SDK; cambia el rótulo tras el éxito |
-| capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts | M | Rótulo «Resultado de la noche» |
-| capausuario_nicho_juridico/lib/pack.ts | M | `missingInputs` con `insumosExigidos` y `estadoInsumos` de `lib/insumos.ts`, con los tipos de la plantilla como en la pantalla de insumos |
-| capausuario_nicho_juridico/components/app/document-preview.tsx | M | Prop `marca` pintada una vez arriba de cada hoja (colores del tema), sin import de valor nuevo |
-| capausuario_nicho_juridico/app/(app)/operaciones/page.tsx | M | `ParaLaNoche` bajo el encabezado y `BotonParaLaNoche` en las acciones de cada fila (editor; no en lo que se está leyendo o generando) |
-| capausuario_nicho_juridico/app/(app)/inicio/page.tsx | M | `ResultadoNoche` antes de «Próximos vencimientos» |
-| capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx | M | `VistaPreviaNoche`: `api.nightPreview` → `DocumentPreview` con `marca={BORRADOR_SIN_REVISAR}`, sin enlaces de descarga; quita los `notice` del núcleo para que la marca salga una vez por hoja; 404 no muestra nada |
+| capa_estructura_sass/src/plataforma/detalle-empresa.tsx | M | Sin `import { api }` (solo tipos); prop `onTrabajoNocturno({ habilitado, motivo })`; el diálogo la espera y solo después cambia el rótulo (si lanza, no cambia) |
+| capa_estructura_sass/src/plataforma/controlador.ts | M | `trabajoNocturno(id, habilitado, motivo)` igual a `accionEmpresa`: `p.nightWork(id, habilitado, motivo.trim())`, `fallo(e)` en error, relee `p.org(id)`; sin `aviso` (la Spec no trae su texto) |
+| capa_estructura_sass/src/plataforma/contenedor.tsx | M | `SeccionEmpresa` pasa `onTrabajoNocturno` con `h.hecho(...)` y actualiza o recarga el detalle (un 401 lleva a entrar; la bitácora muestra la fila nueva) |
+| capabase_core/src/noche/noche.ts | M | `aLaColaDeDia` relee la operación tras `marcadaAntesDelDia` y la salta si ya no está en la lista o se está leyendo/generando; usa la releída en `procesarDeDia` y en el `update` |
+| capabase_core/src/engine/capabase.ts | M | La dependencia `procesarDeNoche` registra la lectura en `this.running` (como `lanzar`): `deleteOrg` la espera y, si la empresa ya no existe al terminar, se borran sus archivos |
+| capa_estructura_sass/src/marco/trabajo-nocturno.tsx | M | Escritura compartida (`escribir` + evento `capabase:noche-escribiendo` + `useSyncExternalStore`): con un `PUT night` o `POST night/now` en vuelo quedan deshabilitados Subir, Bajar, Quitar, «Ahora» y todos los «Para la noche»; los ids se arman al ejecutar con `ultimaCola` (última lista recibida). El evento de la lista lleva las `rechazadas` y el panel pinta una línea `noEntra(...)` por cada una. `ParaLaNoche({ onProcesado })` lo llama tras el éxito de «Ahora». `MensajeError` del botón de fila con `max-w-64 whitespace-normal break-words`. En `ResultadoNoche`, con `hrefOperacion` el `Link` es la tarjeta entera |
+| capa_estructura_sass/src/marco/index.ts | M | Exporta `type ParaLaNocheProps` |
+| capausuario_nicho_juridico/app/(app)/operaciones/page.tsx | M | `<ParaLaNoche onProcesado={() => void list.reload()} />` |
+| capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx | M | La `section` de `VistaPreviaNoche`: `max-h-[60svh] overflow-y-auto rounded-xl border`, `tabIndex={0}` y anillo de foco |
 
 ## Criterios → test que lo cubre
-Comandos: `cd capabase_core && TZ=UTC pnpm exec vitest run test/trabajo-nocturno.test.ts` → **18/18 verde**;
-`cd capa_estructura_sass && pnpm exec vitest run src/marco/trabajo-nocturno.test.tsx src/plataforma/ src/contenedores/configuracion/pagina-avisos.test.tsx` → verde;
-`cd capausuario_nicho_juridico && pnpm exec vitest run lib/pack-noche.test.ts components/app/document-preview.test.tsx` → 2/2 verde.
-- C1 a C17 y C27 → `capabase_core/test/trabajo-nocturno.test.ts` › un caso por Cn (verde)
-- C18 → `capausuario_nicho_juridico/lib/pack-noche.test.ts` › «C18 · insumos exigidos que faltan» (verde)
+- C1 a C17 y C27 → `capabase_core/test/trabajo-nocturno.test.ts` (verde, dentro de la suite completa)
+- C18 → `capausuario_nicho_juridico/lib/pack-noche.test.ts` (verde)
 - C19 a C22 → `capa_estructura_sass/src/marco/trabajo-nocturno.test.tsx` (verde)
-- C23 → `capa_estructura_sass/src/plataforma/trabajo-nocturno.test.tsx` (verde)
+- C23 → `capa_estructura_sass/src/plataforma/trabajo-nocturno.test.tsx` (verde con la prop; antes en rojo por el cambio del probador)
 - C24 → `capausuario_nicho_juridico/components/app/document-preview.test.tsx` (verde)
-- C25 → los cuatro comandos: `2`, `3`, `4` y `0` (los tres primeros ≥ 1; el último 0)
-- C26 → `capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.test.tsx` › «C26 · …» (verde)
-- RO-99 y aislamiento: `aislamiento`, `registro-errores`, `respaldo`, `integracion-cierre4`, `tareas-resumen-mensual`, `avisos-preferencias` e `integracion-cuentas` en verde; desde la vuelta 2 también `tareas`, `tareas-hora`, `avisos-catalogo` y `avisos-textos`.
+- C25 → sin cambios en esta vuelta (los cuatro comandos dan lo mismo que en la vuelta 2)
+- C26 → `capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.test.tsx` (verde)
 
-Suites completas (vuelta 1): núcleo 1348 verde · 7 rojo, hoy **1355/1355 verde**; `capa_estructura_sass` 322/322; jurídico 165/165.
-`pnpm typecheck` verde en los 4 paquetes. `pnpm brain:check` sin errores. `base-vigente.mjs revisar` → 0 (sin plantillas).
-`alcance.mjs verificar 67` → CE1 marca solo `capabase_core/test/tareas-resumen-mensual.test.ts`, que cambió el probador (ya avisado en `02-pruebas.md`); CE2 y CE3 OK.
+Comandos corridos en esta vuelta:
+- `cd capabase_core && TZ=UTC pnpm exec vitest run` → **115 archivos, 1355/1355 verde**.
+- `cd capa_estructura_sass && pnpm exec vitest run` → **60 archivos, 322/322 verde** (el primer intento dio 1 rojo en
+  `paquete.test.ts` › C18: mi comentario decía «Se llama», que calza con el filtro de nombres de modelos; lo cambié).
+- `cd capausuario_nicho_juridico && pnpm exec vitest run` → **40 archivos, 165/165 verde**.
+- `pnpm typecheck` → sin errores en los 4 paquetes.
+- `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/67/01-spec.md` → 0 («SIN PLANTILLAS»).
+- `node scripts/fabrica/alcance.mjs verificar 67` → CE1 marca solo `capabase_core/test/tareas-resumen-mensual.test.ts`
+  (del probador, ya avisado en `02-pruebas.md`); `contenedor.tsx` y `controlador.ts` no salen marcados (están en el §4 de
+  otra spec de la tanda); CE2 y CE3 OK.
 
-## Pendientes del aprobador (vuelta 2 o 3)
-Los siete son del probador-rojo y los atendió él en `3c67b11` (sus tests están en el candado; no los toqué). Comprobé cada uno en verde:
-- `tareas.test.ts:238` (RF-28 · C4) · `noche` corre a las 16:10 con `avisos` → verde.
-- `tareas.test.ts:350` (RF-28 · C11) · «corrida» en las dos horarias → verde.
-- `tareas-hora.test.ts:121` (RF-28 · C5) · `DIARIAS.length + 4` → verde.
-- `tareas-hora.test.ts:130` (RF-28 · C6) · ids con `noche:<día>T<HH>` → verde.
-- `tareas-hora.test.ts:178` (RF-28 · C10) · `noche` en 2 llamadas → verde.
-- `avisos-catalogo.test.ts:80` (RF-29 · C2) · `resumen_noche` en la lista `usuario` → verde.
-- `avisos-textos.test.ts:176` (RF-30 · C2) · `resumen_noche` fuera del recorrido → verde.
+## Pendientes del aprobador (vuelta 2)
+- **[rev-ui] detalle-empresa.tsx:464** → hecho como se pidió en sus tres partes. Verificación: `grep -c 'api\.'
+  detalle-empresa.tsx` = `0`; `grep -n onTrabajoNocturno contenedor.tsx` → línea 328; `vitest run src/plataforma/` verde.
+- **[probador-rojo] trabajo-nocturno.test.tsx:22** → lo corrigió el probador (`5079292`); verde con el código de esta vuelta.
+- **[rev-codigo] noche.ts:260** → relectura con `this.jobs(org.id).get(j.id)`, salto si `!actual?.noche` o
+  `extrayendo`/`generando`, y `actual` en `procesarDeDia` y `update`. `trabajo-nocturno.test.ts` verde (C15 y C16).
+- **[rev-codigo] capabase.ts:463** → la lectura de la noche en `this.running` con limpieza al terminar, como pide el
+  pendiente. `grep -n 'running.set' capabase.ts` → líneas 469 y 615 (2). Suite del núcleo verde.
+- **[rev-ux] trabajo-nocturno.tsx:178** (y rev-ui :178) → un solo «escribiendo» del módulo avisado por evento de ventana;
+  ningún botón que cambia la lista queda habilitado con una escritura en vuelo; el pulsado muestra «Guardando…» o
+  «Procesando…». Los ids se arman dentro de la acción con `idsActuales()` (la última lista recibida por lectura o escritura).
+- **[rev-ux] trabajo-nocturno.tsx:77** → las `rechazadas` de todo `PUT night` viajan en el evento de la lista y el panel
+  pinta una línea por cada una con `noEntra(nombre, faltan)`; sin textos nuevos. El botón de fila sigue mostrando la suya.
+  Si la lista queda vacía pero hubo rechazos, el panel se muestra solo con esas líneas (sin «Ahora»), para no perderlas.
+- **[rev-ux] operaciones/page.tsx:182** (y rev-ui :78) → `onProcesado?: () => void` en `ParaLaNoche`, llamado tras el éxito
+  de «Ahora»; Operaciones pasa `() => void list.reload()`. `grep -n onProcesado` ≥ 1 en los dos archivos.
+- **[rev-ui] trabajo-nocturno.tsx:182** → `MensajeError className="max-w-64 whitespace-normal break-words"` (`MensajeError`
+  ya acepta `className`). `grep -n whitespace-normal` → línea 264.
+- **[rev-ui] trabajo-nocturno.tsx:225** → con `hrefOperacion`, el `Link` envuelve nombre y motivo con `p-3`,
+  `hover:bg-muted` y `focus-visible:ring-2 focus-visible:ring-ring`, como `proximos-vencimientos.tsx`; sin enlace, la tarjeta
+  queda igual. C22 verde.
+- **[rev-ui] revision/page.tsx:101** → `max-h-[60svh] overflow-y-auto rounded-xl border` con `tabIndex={0}` y
+  `focus-visible:ring-2 focus-visible:ring-ring` (más `outline-none`, como las demás piezas con anillo). El grep da línea 105.
 
 ## Desvíos
-- **La corrida nocturna no pasa por la cola de RF-79** (S7 la pide «de a uno por empresa»): la cola solo conoce `leer`/`generar`, y `leer` genera y entrega si la plantilla no exige revisión; `cola/cola.ts` no está en §4. La tarea la corre ella misma, empresa por empresa y en el orden de la lista (de a uno por empresa igual), con la lectura de la cola (`runExtraction` con `soloLeer`) y una toma atómica en el `update`. «Ahora» y el paso de las 06:00 sí van por la cola (`process` / `iniciarLectura`; C7 lo mide con el espía de `cola.encolar`).
-- **Quién marcó, después de la noche:** `nocheResultado` tiene forma fijada (C8, C14 y C15 la miden con `toEqual`) y `noche` se borra al procesar, así que el destinatario del resumen sale de la línea `proceso iniciado` que la noche y el paso de las 06:00 escriben con `by` = correo de quien marcó y `detail: "trabajo nocturno"`. Sin colección nueva.
-- `PUT night` con un cuerpo sin `jobIds` en lista responde 400 con el canónico «Algo no salió bien. Inténtalo de nuevo.» (no vacía la lista por un cuerpo ilegible).
-- `night-work` con `habilitado` distinto de `true` deshabilita (lo conservador), sin texto de error nuevo.
-- `iniciarLectura` (el `process` de siempre) saca la operación de la lista «Para la noche»: una leída de día no se vuelve a leer de noche.
+- **`contenedor.tsx` y `controlador.ts` no están en el §4 de RF-80**: la skill `stack-app` (Innegociables: «componentes por
+  props y contenedores que llaman al SDK») gana sobre §4 y pide que la acción pase por el contenedor; lo pidió el aprobador.
+  `alcance.mjs verificar` no los marca porque otra spec de la tanda los tiene en su §4.
+- Las vueltas 1 y 2 siguen con sus desvíos (la noche no pasa por la cola de RF-79; quién marcó sale de la línea
+  `proceso iniciado`; `PUT night` sin `jobIds` responde 400 canónico; `night-work` con `habilitado` distinto de `true`
+  deshabilita; `iniciarLectura` saca la operación de la lista).
 
 ## Notas fuera de alcance (FA-128)
-- Volver a leer de día una operación que tiene `vistaPrevia` deja la vista previa vieja hasta aprobar o dar de baja; borrarla también ahí sería un cambio fuera del SÍ.
+- Volver a leer de día una operación con `vistaPrevia` deja la vista previa vieja hasta aprobar o dar de baja.
 - `capabase_core/README.md` no lista las rutas nuevas (no está en §4).
-- En Operaciones, «Ahora» no recarga la lista de operaciones (sus estados cambian al volver a la pantalla).
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
-- Vuelta 2: ninguno. Los siete de la vuelta 1 (abajo, como historia) ya los corrigió el probador y están en verde.
-
-Vuelta 1 (resuelto): los siete seguían en rojo con la spec cumplida: el probador sumó `noche`/`resumen_noche` a las listas pero no a estas aserciones, que daban por hecho que `avisos` es la única tarea horaria o no conocían el evento nuevo.
-- `capabase_core/test/tareas.test.ts:238` (C4) · a las 16:10 espera todo «saltada» salvo `avisos`; `noche` es horaria (la misma `LISTA` del test la declara `horaria`, `:46`) y corre cada hora · propongo filtrar por `frecuencia !== "horaria"` y esperar `cuerpos.noche` una vez.
-- `capabase_core/test/tareas.test.ts:350` (C11) · igual: `n === "avisos" ? "corrida" : "saltada"` · propongo `["avisos", "noche"].includes(n)`.
-- `capabase_core/test/tareas-hora.test.ts:121` (C5) · `final` mide `DIARIAS.length + 2` (dos horas de `avisos`); con `noche` son 4 registros horarios · propongo `+ 4` o contar solo los `avisos:*`.
-- `capabase_core/test/tareas-hora.test.ts:130` (C6) · la lista esperada de ids no trae los `noche:<día>T<HH>` · propongo sumar los de `noche` como los de `avisos`.
-- `capabase_core/test/tareas-hora.test.ts:178` (C10) · espera 1 llamada salvo `avisos` · propongo `n === "avisos" || n === "noche" ? 2 : 1`.
-- `capabase_core/test/avisos-catalogo.test.ts:81` (C2) · la lista `usuario` no trae `resumen_noche`, que la spec (C16, Respuesta RF-80 · P2) y `trabajo-nocturno.test.ts:554` fijan `destinatarios: "usuario"` · propongo sumarlo a esa lista.
-- `capabase_core/test/avisos-textos.test.ts:176` (C2) · `ESPERADO` no trae `resumen_noche` · propongo excluirlo como `carpeta_vigilada` (su texto lo mide literal `trabajo-nocturno.test.ts` › C16) o agregar su `ESPERADO`.
+- Ninguno.

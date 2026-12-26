@@ -179,7 +179,7 @@ function Historial() {
       />
 
       {/* #67 RF-80: la lista «Para la noche» (solo con el trabajo nocturno habilitado y algo en la lista) */}
-      {canEdit ? <ParaLaNoche /> : null}
+      {canEdit ? <ParaLaNoche onProcesado={() => void list.reload()} /> : null}
 
       <Card className="py-0">
         <CardContent className="flex flex-col gap-3 p-4">

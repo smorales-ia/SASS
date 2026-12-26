@@ -98,7 +98,12 @@ function VistaPreviaNoche({ jobId, version }: { jobId: string; version: string }
   if (!previa.data) return null;
   const blocks = previa.data.filter((b) => !(b.type === "notice" && b.text === BORRADOR_SIN_REVISAR));
   return (
-    <section aria-label={BORRADOR_SIN_REVISAR}>
+    // alto acotado con desplazamiento propio: los avisos y los datos por confirmar quedan a la vista aunque tenga varias hojas
+    <section
+      aria-label={BORRADOR_SIN_REVISAR}
+      tabIndex={0}
+      className="max-h-[60svh] overflow-y-auto rounded-xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <DocumentPreview blocks={blocks} label={BORRADOR_SIN_REVISAR} marca={BORRADOR_SIN_REVISAR} />
     </section>
   );

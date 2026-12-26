@@ -159,6 +159,16 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
       const detalle = await leer(() => p.org(id));
       return detalle.ok ? { ok: true, aviso, datos: detalle.datos } : { ok: true, aviso };
     },
+    /** #67 RF-80: habilita o deshabilita el trabajo nocturno con motivo; si sale bien, vuelve a leer el detalle. Sin aviso: la Spec no trae su texto. */
+    async trabajoNocturno(id: string, habilitado: boolean, motivo: string): Promise<Resultado<DetalleEmpresa>> {
+      try {
+        await p.nightWork(id, habilitado, motivo.trim());
+      } catch (e) {
+        return fallo(e);
+      }
+      const detalle = await leer(() => p.org(id));
+      return detalle.ok ? { ok: true, datos: detalle.datos } : { ok: true };
+    },
     /** Entrar como soporte (RF-17): la sesión queda como cookie de usuario y se va al inicio del nicho. */
     async entrarComoSoporte(id: string, motivo: string): Promise<Resultado> {
       try {

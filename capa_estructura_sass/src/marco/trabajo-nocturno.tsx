@@ -10,7 +10,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, Moon, Play, X } from "lucide-react";
-import { api, type EstadoTrabajoNocturno, type ItemNoche } from "@capabase/core/client";
+import { api, type EstadoTrabajoNocturno, type ItemNoche, type ListaNocheGuardada } from "@capabase/core/client";
 
 import { ListaError, useCarga } from "../comun/estados-lista";
 import { BotonAccion, MensajeError } from "../comun/piezas";
@@ -24,32 +24,79 @@ const TITULO_RESULTADO = "Resultado de la noche";
 /** Aviso de una operación que no entró por los insumos exigidos que le faltan (respuesta RF-80 · P1) */
 const noEntra = (nombre: string, faltan: string[]) => `${nombre} no entra a la noche. Faltan: ${faltan.join(", ")}.`;
 
-/** Lo que una pieza avisa a las demás cuando la lista cambia */
+type Rechazadas = ListaNocheGuardada["rechazadas"];
+/** Lo que una pieza avisa a las demás cuando la lista cambia: la lista nueva y, tras un `PUT night`, lo que no entró */
 const EVENTO_LISTA = "capabase:noche";
+/** Lo que una pieza avisa a las demás cuando empieza o termina una escritura de la lista */
+const EVENTO_ESCRIBIENDO = "capabase:noche-escribiendo";
 /** Una sola lectura en vuelo para todas las piezas montadas a la vez (las filas de una lista) */
 let enVuelo: Promise<EstadoTrabajoNocturno> | null = null;
+/** La última lista recibida (lectura o escritura): las escrituras arman sus ids con ella al ejecutar, no con la del clic */
+let ultimaCola: ItemNoche[] = [];
+/** Escrituras de la lista en vuelo (`PUT night` o `POST night/now`), compartidas por todas las piezas */
+let escribiendo = 0;
 
 function leerNoche(): Promise<EstadoTrabajoNocturno> {
-  enVuelo ??= api.night().finally(() => {
-    enVuelo = null;
-  });
+  enVuelo ??= api
+    .night()
+    .then((d) => {
+      ultimaCola = d.cola;
+      return d;
+    })
+    .finally(() => {
+      enVuelo = null;
+    });
   return enVuelo;
 }
 
-function avisarLista(cola: ItemNoche[]) {
-  window.dispatchEvent(new CustomEvent<ItemNoche[]>(EVENTO_LISTA, { detail: cola }));
+const idsActuales = () => ultimaCola.map((c) => c.jobId);
+
+function avisarLista(cola: ItemNoche[], rechazadas?: Rechazadas) {
+  ultimaCola = cola;
+  window.dispatchEvent(new CustomEvent<{ cola: ItemNoche[]; rechazadas?: Rechazadas }>(EVENTO_LISTA, { detail: { cola, rechazadas } }));
 }
 
-/** El estado de `GET night` con la lista al día cuando otra pieza la cambia */
+/** Corre una escritura de la lista; mientras dura, ningún botón que cambia la lista queda habilitado en ninguna pieza */
+async function escribir<T>(escritura: () => Promise<T>): Promise<T> {
+  escribiendo += 1;
+  window.dispatchEvent(new Event(EVENTO_ESCRIBIENDO));
+  try {
+    return await escritura();
+  } finally {
+    escribiendo -= 1;
+    window.dispatchEvent(new Event(EVENTO_ESCRIBIENDO));
+  }
+}
+
+function oirEscribiendo(avisar: () => void) {
+  window.addEventListener(EVENTO_ESCRIBIENDO, avisar);
+  return () => window.removeEventListener(EVENTO_ESCRIBIENDO, avisar);
+}
+
+/** Si hay una escritura de la lista en vuelo, de cualquier pieza */
+function useEscribiendo(): boolean {
+  return React.useSyncExternalStore(
+    oirEscribiendo,
+    () => escribiendo > 0,
+    () => false,
+  );
+}
+
+/** El estado de `GET night` con la lista al día cuando otra pieza la cambia, y lo que no entró en el último `PUT night` */
 function useNoche() {
   const carga = useCarga(leerNoche);
   const { actualizar } = carga;
+  const [rechazadas, setRechazadas] = React.useState<Rechazadas>([]);
   React.useEffect(() => {
-    const oir = (e: Event) => actualizar((d) => ({ ...d, cola: (e as CustomEvent<ItemNoche[]>).detail }));
+    const oir = (e: Event) => {
+      const { cola, rechazadas: fuera } = (e as CustomEvent<{ cola: ItemNoche[]; rechazadas?: Rechazadas }>).detail;
+      actualizar((d) => ({ ...d, cola }));
+      if (fuera) setRechazadas(fuera);
+    };
     window.addEventListener(EVENTO_LISTA, oir);
     return () => window.removeEventListener(EVENTO_LISTA, oir);
   }, [actualizar]);
-  return carga;
+  return { ...carga, rechazadas };
 }
 
 type Movimiento = "Subir" | "Bajar" | "Quitar";
@@ -67,16 +114,28 @@ function moverEnLista(ids: string[], jobId: string, mov: Movimiento): string[] {
 
 const ICONO: Record<Movimiento, typeof X> = { Subir: ChevronUp, Bajar: ChevronDown, Quitar: X };
 
+export interface ParaLaNocheProps {
+  /** Corre tras el éxito de «Ahora», para que la pantalla vuelva a leer los estados de sus operaciones */
+  onProcesado?: () => void;
+}
+
 /**
  * El panel «Para la noche»: las operaciones de la lista en su orden, cada una con subir, bajar y quitar, y «Ahora», que
- * las procesa ya por el camino de día. Sin el trabajo nocturno, o con la lista vacía, no pinta nada.
+ * las procesa ya por el camino de día, y lo que no entró en el último cambio de la lista. Sin el trabajo nocturno, o con
+ * la lista vacía y nada rechazado, no pinta nada.
  */
-export function ParaLaNoche() {
-  const { estado, recargar } = useNoche();
+export function ParaLaNoche({ onProcesado }: ParaLaNocheProps = {}) {
+  const { estado, recargar, rechazadas } = useNoche();
   const [fila, setFila] = React.useState<{ jobId: string; mov: Movimiento } | null>(null);
-  const guardar = useAccion<{ ids: string[] }>(async ({ ids }) => avisarLista((await api.saveNight(ids)).cola));
-  const ahora = useAccion<void>(async () => avisarLista((await api.nightNow()).cola));
-  const ocupado = guardar.pendiente || ahora.pendiente;
+  const guardar = useAccion<{ jobId: string; mov: Movimiento }>(async ({ jobId, mov }) => {
+    const r = await escribir(() => api.saveNight(moverEnLista(idsActuales(), jobId, mov)));
+    avisarLista(r.cola, r.rechazadas);
+  });
+  const ahora = useAccion<void>(async () => {
+    avisarLista((await escribir(() => api.nightNow())).cola);
+    onProcesado?.();
+  });
+  const ocupado = useEscribiendo();
 
   if (estado.tipo === "cargando") return null;
   if (estado.tipo === "error") {
@@ -87,59 +146,71 @@ export function ParaLaNoche() {
     );
   }
   const { habilitado, cola } = estado.datos;
-  if (!habilitado || !cola.length) return null;
-  const ids = cola.map((c) => c.jobId);
+  if (!habilitado || (!cola.length && !rechazadas.length)) return null;
 
   function mover(jobId: string, mov: Movimiento) {
     setFila({ jobId, mov });
-    void guardar.ejecutar({ ids: moverEnLista(ids, jobId, mov) });
+    void guardar.ejecutar({ jobId, mov });
   }
 
   return (
     <TarjetaSeccion
       titulo={TITULO_LISTA}
       accionCabecera={
-        <div className="flex flex-col gap-2 sm:items-end">
-          <BotonAccion size="sm" className="h-11 w-full sm:h-8 sm:w-auto" pendiente={ahora.pendiente} textoPendiente="Procesando…" disabled={guardar.pendiente} onClick={() => void ahora.ejecutar()}>
-            <Play aria-hidden="true" />
-            Ahora
-          </BotonAccion>
-          <MensajeError mensaje={ahora.error} />
-        </div>
+        cola.length ? (
+          <div className="flex flex-col gap-2 sm:items-end">
+            <BotonAccion size="sm" className="h-11 w-full sm:h-8 sm:w-auto" pendiente={ahora.pendiente} textoPendiente="Procesando…" disabled={ocupado} onClick={() => void ahora.ejecutar()}>
+              <Play aria-hidden="true" />
+              Ahora
+            </BotonAccion>
+            <MensajeError mensaje={ahora.error} />
+          </div>
+        ) : undefined
       }
     >
-      <ol className="flex flex-col gap-2">
-        {cola.map((c, i) => (
-          <li key={c.jobId} className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="flex min-w-0 items-baseline gap-2 text-sm">
-              <span className="shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
-              <span className="min-w-0 font-medium break-words">{c.nombre}</span>
-            </span>
-            <span className="flex shrink-0 gap-1 self-end sm:self-auto">
-              {(["Subir", "Bajar", "Quitar"] as const).map((mov) => {
-                const Icono = ICONO[mov];
-                const limite = (mov === "Subir" && i === 0) || (mov === "Bajar" && i === cola.length - 1);
-                const esta = guardar.pendiente && fila?.jobId === c.jobId && fila.mov === mov;
-                return (
-                  <BotonAccion
-                    key={mov}
-                    variant="outline"
-                    size="sm"
-                    className="h-11 w-auto min-w-11 sm:h-8 sm:min-w-8"
-                    aria-label={mov}
-                    pendiente={esta}
-                    textoPendiente="Guardando…"
-                    disabled={ocupado || limite}
-                    onClick={() => mover(c.jobId, mov)}
-                  >
-                    <Icono aria-hidden="true" />
-                  </BotonAccion>
-                );
-              })}
-            </span>
-          </li>
-        ))}
-      </ol>
+      {cola.length ? (
+        <ol className="flex flex-col gap-2">
+          {cola.map((c, i) => (
+            <li key={c.jobId} className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex min-w-0 items-baseline gap-2 text-sm">
+                <span className="shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
+                <span className="min-w-0 font-medium break-words">{c.nombre}</span>
+              </span>
+              <span className="flex shrink-0 gap-1 self-end sm:self-auto">
+                {(["Subir", "Bajar", "Quitar"] as const).map((mov) => {
+                  const Icono = ICONO[mov];
+                  const limite = (mov === "Subir" && i === 0) || (mov === "Bajar" && i === cola.length - 1);
+                  const esta = guardar.pendiente && fila?.jobId === c.jobId && fila.mov === mov;
+                  return (
+                    <BotonAccion
+                      key={mov}
+                      variant="outline"
+                      size="sm"
+                      className="h-11 w-auto min-w-11 sm:h-8 sm:min-w-8"
+                      aria-label={mov}
+                      pendiente={esta}
+                      textoPendiente="Guardando…"
+                      disabled={ocupado || limite}
+                      onClick={() => mover(c.jobId, mov)}
+                    >
+                      <Icono aria-hidden="true" />
+                    </BotonAccion>
+                  );
+                })}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {rechazadas.length ? (
+        <ul className="mt-3 flex flex-col gap-1 text-sm leading-relaxed text-destructive">
+          {rechazadas.map((r) => (
+            <li key={r.jobId} className="break-words">
+              {noEntra(r.nombre, r.faltan)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <MensajeError className="mt-3" mensaje={guardar.error} />
     </TarjetaSeccion>
   );
@@ -156,9 +227,11 @@ export interface BotonParaLaNocheProps {
  */
 export function BotonParaLaNoche({ jobId }: BotonParaLaNocheProps) {
   const { estado } = useNoche();
-  const marcar = useAccion<string[]>(async (ids) => {
-    const r = await api.saveNight(ids);
-    avisarLista(r.cola);
+  const escribiendoLista = useEscribiendo();
+  const marcar = useAccion<void>(async () => {
+    const ids = idsActuales();
+    const r = await escribir(() => api.saveNight(ids.includes(jobId) ? ids : [...ids, jobId]));
+    avisarLista(r.cola, r.rechazadas);
     const fuera = r.rechazadas.find((x) => x.jobId === jobId);
     if (fuera) throw new Error(noEntra(fuera.nombre, fuera.faltan));
   });
@@ -175,11 +248,20 @@ export function BotonParaLaNoche({ jobId }: BotonParaLaNocheProps) {
   }
   return (
     <span className="flex flex-col gap-2">
-      <BotonAccion variant="outline" size="sm" className="h-11 w-auto sm:h-7" pendiente={marcar.pendiente} textoPendiente="Guardando…" onClick={() => void marcar.ejecutar([...ids, jobId])}>
+      <BotonAccion
+        variant="outline"
+        size="sm"
+        className="h-11 w-auto sm:h-7"
+        pendiente={marcar.pendiente}
+        textoPendiente="Guardando…"
+        disabled={escribiendoLista}
+        onClick={() => void marcar.ejecutar()}
+      >
         <Moon aria-hidden="true" />
         {TITULO_LISTA}
       </BotonAccion>
-      <MensajeError mensaje={marcar.error} />
+      {/* la celda de la tabla no corta líneas: el rechazo se ajusta a su ancho y no ensancha la tabla */}
+      <MensajeError className="max-w-64 whitespace-normal break-words" mensaje={marcar.error} />
     </span>
   );
 }
@@ -220,15 +302,22 @@ export function ResultadoNoche({ hrefOperacion }: ResultadoNocheProps) {
               <h3 className="text-sm font-semibold">{g.titulo}</h3>
               <ul className="flex flex-col gap-2">
                 {g.items.map((it) => (
-                  <li key={it.jobId} className="flex min-w-0 flex-col gap-0.5 rounded-md border p-3 text-sm">
+                  <li key={it.jobId} className={hrefOperacion ? "min-w-0" : "flex min-w-0 flex-col gap-0.5 rounded-md border p-3 text-sm"}>
                     {hrefOperacion ? (
-                      <Link href={hrefOperacion(it.jobId)} className="font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-                        {it.nombre}
+                      // la tarjeta entera es el enlace, como en «Próximos vencimientos»
+                      <Link
+                        href={hrefOperacion(it.jobId)}
+                        className="flex min-w-0 flex-col gap-0.5 rounded-md border p-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="font-medium break-words">{it.nombre}</span>
+                        {it.motivo ? <span className="break-words text-muted-foreground">{it.motivo}</span> : null}
                       </Link>
                     ) : (
-                      <span className="font-medium break-words">{it.nombre}</span>
+                      <>
+                        <span className="font-medium break-words">{it.nombre}</span>
+                        {it.motivo ? <span className="break-words text-muted-foreground">{it.motivo}</span> : null}
+                      </>
                     )}
-                    {it.motivo ? <span className="break-words text-muted-foreground">{it.motivo}</span> : null}
                   </li>
                 ))}
               </ul>

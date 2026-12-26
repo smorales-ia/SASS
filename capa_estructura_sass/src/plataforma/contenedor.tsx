@@ -325,6 +325,11 @@ function SeccionEmpresa({ h, id, jobNounPlural }: { h: Herramientas; id: string;
         const r = await h.hecho(h.c.entrarComoSoporte(id, motivo));
         if (r.destino) h.ir(r.destino);
       }}
+      onTrabajoNocturno={async ({ habilitado, motivo }) => {
+        const r = await h.hecho(h.c.trabajoNocturno(id, habilitado, motivo));
+        if (r.datos) carga.actualizar(() => r.datos!);
+        else await carga.recargar();
+      }}
     />
   );
 }

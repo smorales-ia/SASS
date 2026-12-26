@@ -8,7 +8,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Ban, CalendarPlus, ChevronDown, CirclePlay, Eye, HandCoins, Moon, RefreshCw, Repeat, type LucideIcon } from "lucide-react";
-import { api, type AuditEvent, type AvisoConsola, type Cobro, type DetalleEmpresa as DatosDetalle, type Plan } from "@capabase/core/client";
+import type { AuditEvent, AvisoConsola, Cobro, DetalleEmpresa as DatosDetalle, Plan } from "@capabase/core/client";
 
 import { ListaVacia } from "../comun/estados-lista";
 import { etiquetaRol } from "../comun/roles";
@@ -47,6 +47,8 @@ export interface DetalleEmpresaProps {
   onRegistrarPago: (d: DatosPagoManual) => Promise<void>;
   onSincronizar: (d: ConMotivo) => Promise<void>;
   onEntrarSoporte: (d: ConMotivo) => Promise<void>;
+  /** #67 RF-80: habilita o deshabilita el trabajo nocturno; si lanza, el rótulo no cambia. */
+  onTrabajoNocturno: (d: ConMotivo & { habilitado: boolean }) => Promise<void>;
   /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
   jobNounPlural?: string;
 }
@@ -144,6 +146,7 @@ export function DetalleEmpresa({
   onRegistrarPago,
   onSincronizar,
   onEntrarSoporte,
+  onTrabajoNocturno,
   jobNounPlural = "trabajos",
 }: DetalleEmpresaProps) {
   const unidad = jobNounPlural.trim() || "trabajos";
@@ -152,8 +155,8 @@ export function DetalleEmpresa({
   const [planId, setPlanId] = React.useState(suscripcion.planId);
   const [dias, setDias] = React.useState("7");
   const [pago, setPago] = React.useState(() => pagoInicial(plan));
-  // #67 RF-80: el trabajo nocturno lo habilita o deshabilita el operador con motivo; la acción va por el SDK y, tras el
-  // éxito, cambia su rótulo sin recargar la página
+  // #67 RF-80: el trabajo nocturno lo habilita o deshabilita el operador con motivo; la acción la hace el contenedor
+  // (`onTrabajoNocturno`) y, tras el éxito, cambia su rótulo sin recargar la página
   const [nocturno, setNocturno] = React.useState(datos.trabajoNocturno === true);
   const [nocheAbierta, setNocheAbierta] = React.useState(false);
   React.useEffect(() => setNocturno(datos.trabajoNocturno === true), [datos.trabajoNocturno]);
@@ -460,9 +463,9 @@ export function DetalleEmpresa({
         textoBoton={accionNoche}
         textoPendiente="Guardando…"
         onEnviar={async (motivo) => {
-          const habilitar = !nocturno;
-          await api.plataforma.nightWork(empresa.id, habilitar, motivo);
-          setNocturno(habilitar);
+          const habilitado = !nocturno;
+          await onTrabajoNocturno({ habilitado, motivo });
+          setNocturno(habilitado);
         }}
       />
     </>

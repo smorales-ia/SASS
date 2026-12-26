@@ -265,19 +265,22 @@ export class TrabajoNocturno {
     let n = 0;
     for (const j of await this.lista(org.id)) {
       if (!marcadaAntesDelDia(j.noche!.marcadaEn, hoy)) continue;
+      // se relee: pudo salir de la lista o empezar a leerse mientras tanto, y entonces no se anota como no procesada
+      const actual = await this.jobs(org.id).get(j.id);
+      if (!actual?.noche || actual.status === "extrayendo" || actual.status === "generando") continue;
       let motivo = PASO_A_COLA_DE_DIA;
       try {
-        await this.d.procesarDeDia(j, await this.correoDe(org.id, j.noche!.marcadaPor));
+        await this.d.procesarDeDia(actual, await this.correoDe(org.id, actual.noche.marcadaPor));
       } catch (e) {
         // lo que el camino de día rechaza con un texto para la persona (sin archivos) queda con ese motivo; otra falla, en
         // la lista: la revisión siguiente lo reintenta
         if (!(e instanceof HttpError) || e.status >= 500) {
-          console.error(`[capabase] tarea noche: la operación ${j.id} no pasó a la cola de día: ${mensaje(e)}`);
+          console.error(`[capabase] tarea noche: la operación ${actual.id} no pasó a la cola de día: ${mensaje(e)}`);
           continue;
         }
         motivo = e.message;
       }
-      await this.jobs(org.id).update(j.id, (x) => {
+      await this.jobs(org.id).update(actual.id, (x) => {
         delete x.noche;
         x.nocheResultado = { noche: anoche, estado: "no_procesada", motivo };
       });
