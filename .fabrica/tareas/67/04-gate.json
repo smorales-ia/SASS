@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "826a5346df3af61d69609cd008f33b432cfe653d",
+  "sha": "337bdd1170ec692a06b389522ff801e963ac3547",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "2 paquetes (capausuario_nicho_generico, capausuario_nicho_juridico) sin errores de tipos" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: 2 apps (generico, juridico) sin errores de tipos; capabase_core y capa_estructura_sass sin salida de error" },
     { "nombre": "lint", "ok": true, "resumen": "0 errores; 6 avisos, todos no-unused-vars en capausuario_nicho_juridico (deuda conocida, no cuenta)" },
-    { "nombre": "test", "ok": true, "resumen": "generico 14/14 en 6 archivos; juridico 169/169 en 42 archivos; 0 fallidos (TZ=UTC)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1446/1446 (121 archivos); capa_estructura_sass 333/333 (63); generico 14/14 (6); juridico 169/169 (42); 0 fallidos" },
     { "nombre": "test:hooks", "ok": true, "resumen": "1049 pruebas: 1022 pass, 0 fail, 27 skipped" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos de tamano y excepcion-nucleo (no cuentan)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos de tamaño (4 agentes de 61-62 líneas) y de rutas no cuentan" },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "Compiled successfully en ambos nichos (generico 10.2 s, juridico 13.6 s); Done" }
+    { "nombre": "build", "ok": true, "resumen": "Compiled successfully en ambos nichos (2 veces); Done; exit 0" }
   ],
-  "fecha": "2026-12-26T13:45:44Z"
+  "fecha": "2026-12-26T14:10:00Z"
 }
