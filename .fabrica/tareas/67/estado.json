@@ -2,7 +2,7 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "aprobacion",
+  "etapa": "riesgo",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -691,10 +691,22 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-26T15:40:12.420Z",
       "sesion": "cse_019NUukADJGiXYuEfXpDybgS"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-26T15:41:50.231Z",
+      "sesion": "cse_019NUukADJGiXYuEfXpDybgS"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-26T15:41:50.250Z",
+      "sesion": "cse_019NUukADJGiXYuEfXpDybgS"
     }
   ],
   "tanda": {
-    "fase": "construccion",
+    "fase": "integracion",
     "rfs": [
       "RF-79",
       "RF-76",
@@ -1006,8 +1018,8 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
