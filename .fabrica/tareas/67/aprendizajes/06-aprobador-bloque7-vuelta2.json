@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T14:00:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Escala de severidad · §Candado por agente",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/estado.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/02-pruebas.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/04-gate.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-codigo.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-seguridad.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-ux.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-ui.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/06-aprobacion.json",
+        "seccion": "vuelta 1",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/test/cobro-usd.test.ts",
+        "seccion": ":117-185 (C13, C14, pagoUsd)",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/src/cobro/proveedor.ts",
+        "seccion": ":54 EventoCobro pago_rechazado",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Otra vuelta en el bloque 7 (Lemon Squeezy) solo por pruebas: los dos arreglos del núcleo de la vuelta 2 (calce de intento ya pagado y aviso de devolución en US$) no tienen prueba y la suite pasaba sin ellos",
+      "sintoma": "Gate verde, ninguna alta, las cuatro medias de la vuelta 1 cerradas en el código. rev-codigo deja una media: suscripciones.ts:194 y aplicar.ts:88 se pueden revertir sin que nada falle. 03-construccion.md dice que C13 y C14 cubren el calce, pero C13 parte de un intento sin pagar",
+      "causa_raiz": "El aprobador de la vuelta 1 pidió arreglos de código en el núcleo sin pedir el caso de prueba que los fija. El constructor no puede tocar cobro-usd.test.ts (candado de la etapa 2) y no quiso abrir un archivo fuera de §4, así que nadie escribió la prueba",
+      "solucion": "Dos pendientes `[probador-rojo]` para cobro-usd.test.ts (en §4): el director relanza la etapa 2 solo para esos casos; el código de producción no cambia",
+      "prevencion": "Cuando un pendiente del aprobador cambia código del núcleo por un caso que ningún Cn prueba, el mismo 06-aprobacion.json lleva un pendiente `[probador-rojo]` con el caso que lo fija (skill reglas-proyecto §Qué mira cada agente: el cambio del núcleo tiene prueba en capabase_core/test/). Así la vuelta siguiente no sale solo para escribir la prueba",
+      "firma": "aprobacion/arreglo-nucleo-sin-pendiente-de-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/05-rev-codigo.json",
+          "linea": 8,
+          "extracto": "Los dos arreglos del núcleo de la vuelta 2 no tienen prueba"
+        },
+        {
+          "ruta": "capabase_core/test/cobro-usd.test.ts",
+          "linea": 143,
+          "extracto": "it(\"C13 · el primer pago calza con el intento y su variante\""
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "costo": {
+        "vueltas_aprobador": 1
+      }
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El prefijo `[probador-rojo]` está definido para un test que está mal, no para un caso que falta en un archivo del candado; aquí se usa para lo segundo",
+      "sintoma": "El caso que falta va en capabase_core/test/cobro-usd.test.ts, que es del candado de la etapa 2. El constructor no lo puede escribir y la única ruta de la referencia que relanza la etapa 2 es `[probador-rojo]`",
+      "causa_raiz": "La referencia del aprobador («Tests que el constructor cree mal») no nombra el caso de un test que falta en un archivo con candado",
+      "solucion": "Se usa `[probador-rojo]` con el caso exacto y se avisa al director en el informe",
+      "prevencion": "Que la definición del aprobador diga que `[probador-rojo]` también sirve para sumar un caso que falta en un archivo de la etapa 2, sin tocar los casos que ya hay",
+      "firma": "aprobacion/probador-rojo-para-caso-faltante",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/02-pruebas.md",
+          "linea": 27,
+          "extracto": "| C13 | `cobro-usd.test.ts` | C13 · el primer pago calza con el intento y su variante |"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
