@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+      "linea": 130,
+      "detalle": "Con el perfil internacional incompleto, el diálogo sigue diciendo «Necesitamos la razón social, el RUT, el giro, la dirección y el correo de facturación para emitir tus facturas.». El formulario de Empresa de ese modo no tiene razón social, RUT ni giro (pide país, nombre legal, dirección y correo, RF-44 · P2), así que la pantalla pide datos que no se pueden ingresar.",
+      "sugerencia": "Pasar al diálogo la marca `internacional` del perfil (configuracion-plan.tsx ya la lee) y, con ella, no mostrar ese párrafo: la descripción «Completa los datos de facturación de tu empresa para contratar.» ya lo dice y no hace falta inventar texto. No depender de `precioEnDolares(plan)`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/plataforma/resumen-plataforma.tsx",
+      "linea": 35,
+      "detalle": "El valor «$49.000 · US$ 49.00» va en `text-2xl` con `break-all` dentro de tarjetas angostas (2 columnas desde 400 px; 4 columnas en computador, unos 200 px útiles a 1280 px con la barra lateral). Por cálculo sobre las clases, sin foto, no cabe en una línea y `break-all` lo parte a media cifra.",
+      "sugerencia": "Que cada monto no se parta y el salto caiga entre monedas: `<span className=\"whitespace-nowrap\">` por moneda con « · » entre ambos (el test C25 lee textContent y no cambia) y, en ese `dd`, `flex flex-wrap gap-x-1` o `break-words` en vez de `break-all`. Lo mismo en «Cobros del mes» (línea 98)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+      "linea": 279,
+      "detalle": "En una empresa con perfil internacional, el panel «Datos de facturación» muestra Razón social, RUT, Giro y Comuna como «______» y deja País y Nombre legal al final.",
+      "sugerencia": "Opcional: si el perfil trae `pais` o `nombreLegal` y los cuatro datos chilenos están vacíos, omitir esas filas y poner País y Nombre legal primero."
+    }
+  ]
+}

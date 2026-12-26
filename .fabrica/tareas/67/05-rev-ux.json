@@ -1,0 +1,41 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+      "linea": 130,
+      "detalle": "Con el perfil internacional incompleto, el diálogo de contratar pide «la razón social, el RUT, el giro, la dirección y el correo de facturación para emitir tus facturas». El botón «Completar datos de la empresa» lleva a un formulario que solo tiene País, Nombre legal, Dirección y Correo de facturación: la persona no puede hacer lo que se le pide, y Lemon Squeezy no emite esas facturas. El flujo es nuevo de este bloque.",
+      "sugerencia": "Pasar `internacional` del perfil desde configuracion-plan.tsx al diálogo (los dos archivos están en §4) y, en ese caso, mostrar: «Necesitamos el país, el nombre legal, la dirección y el correo de facturación para contratar.» Sin `internacional`, el texto de hoy."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 312,
+      "detalle": "En modo internacional la tarjeta sigue diciendo «Los usamos para emitir tus facturas», aunque los cobros en dólares no llevan factura propia (spec §8).",
+      "sugerencia": "Solo con `internacional`: «Son obligatorios para contratar un plan.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-planes.tsx",
+      "linea": 186,
+      "detalle": "El campo «Precio en dólares» borra la coma al escribir («49,00» queda «4900») y el botón de guardar se deshabilita sin decir por qué; el error solo se marca con aria-invalid y la ayuda no cambia.",
+      "sugerencia": "Con valor inválido, mostrar bajo el campo: «El precio en dólares lleva punto y dos decimales, por ejemplo 49.00.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+      "linea": 181,
+      "detalle": "Un plan con variante de Lemon Squeezy y sin precio en dólares (la consola permite guardarlo así) muestra neto, IVA y total en pesos, pero lleva a un pago en dólares. Sigue C21 («sin precioUsd, como hoy»): es para que lo decida el responsable, sin cambio pedido en esta vuelta.",
+      "sugerencia": "Decidir si la consola exige «Precio en dólares» cuando hay id de variante."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 49,
+      "detalle": "El texto de términos dice que los precios son «más IVA», lo que deja de ser cierto al encender Lemon Squeezy (hoy está apagado y el archivo no está en §4 de este bloque).",
+      "sugerencia": "Anotarlo para la etapa de encendido del adaptador: «Los precios de cada plan se muestran en la página de planes, con los impuestos que correspondan.»"
+    }
+  ]
+}

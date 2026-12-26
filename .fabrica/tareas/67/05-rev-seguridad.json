@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/lemonsqueezy.ts",
+      "linea": 278,
+      "detalle": "La empresa a la que se aplica un pago sale solo de `meta.custom_data.org_id` del aviso (líneas 278 y 283) y, en el primer pago, el intento también (279). La firma garantiza que el aviso viene de Lemon Squeezy, no que el comprador no haya cambiado esos datos propios: la tabla `POR_CONFIRMAR_LS` (líneas 44 y 57) confirma que la metadata llega, pero no que el comprador no pueda alterarla desde la URL del checkout alojado (Lemon Squeezy admite `checkout[custom][…]` como parámetro de consulta en sus enlaces). Si pudiera, un aviso firmado con otro `org_id` dejaría un cobro `pagado` en otra empresa (`cobro/aplicar.ts:114` inserta el cobro antes de evaluar `calzo`, línea 133) y un aviso al operador; la cuenta no cambiaría salvo que calzaran el intento al azar y la variante.",
+      "sugerencia": "Agregar a `POR_CONFIRMAR_LS` la fila «`checkout_data.custom` del checkout creado por API no se puede cambiar desde la URL del checkout alojado», para la etapa final con la cuenta real (ADR-050). Opcional: en una renovación (`sincronizar` ya lo hace), comprobar que `suscripcionExterna` del aviso es la de la empresa antes de insertar el cobro."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/facturacion.ts",
+      "linea": 60,
+      "detalle": "`pais` y `nombreLegal` se guardan recortados pero sin tope de largo (líneas 60-63), igual que los seis campos chilenos de la línea 59 (`grep -n -E 'length|maxLength' facturacion.ts` no da ninguna línea). El cuerpo JSON de `PUT account/billing-profile` se lee sin tope (resto conocido de RO-110, issue `api/json-publico-sin-tope`), así que un admin puede dejar un texto de cualquier tamaño en el registro de `orgs`, que después leen la consola y los avisos. Sigue el patrón vigente; no es nuevo de este bloque.",
+      "sugerencia": "Cuando se cierre el tope del JSON (RO-110), poner un largo máximo por campo del perfil (por ejemplo 200 caracteres) con un 400 «Revisa …» del mismo patrón que el RUT y el correo. No bloquea."
+    }
+  ]
+}
