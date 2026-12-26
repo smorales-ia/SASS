@@ -156,3 +156,17 @@ describe("RF-78 · aviso de la carpeta vigilada", () => {
     expect(screen.queryByText("Carpeta vigilada")).toBeNull();
   });
 });
+
+describe("RF-80 · aviso de la noche", () => {
+  it("C26 · rótulo del resultado de la noche", async () => {
+    mock.notificationPreferences.mockResolvedValue({
+      items: [
+        { evento: "trabajo_listo", correo: true, bloqueado: false },
+        { evento: "resumen_noche", correo: true, bloqueado: false },
+      ],
+    });
+    await montar();
+    expect(screen.getByText("Resultado de la noche")).toBeTruthy();
+    expect(screen.queryByText("Resumen noche")).toBeNull();
+  });
+});

@@ -103,7 +103,7 @@ async function armar(pack: Pack = packPrueba()) {
 
 describe("RF-74 · tarea resumen_mensual", () => {
   it("C11 · resumen_mensual es una tarea diaria con candado", async () => {
-    expect(TAREAS[TAREAS.length - 1]).toEqual({ nombre: EVENTO, frecuencia: "diaria" });
+    expect(TAREAS).toContainEqual({ nombre: EVENTO, frecuencia: "diaria" });
 
     const m = await armar();
     vi.setSystemTime(DIA_1);

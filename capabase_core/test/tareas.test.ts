@@ -43,6 +43,7 @@ const LISTA = [
   { nombre: "respaldo", frecuencia: "diaria" }, // #64 RF-49
   { nombre: "vencimientos", frecuencia: "diaria" }, // #66 RF-72
   { nombre: "resumen_mensual", frecuencia: "diaria" }, // #66 RF-74
+  { nombre: "noche", frecuencia: "horaria" }, // #67 RF-80
 ] as const;
 const NOMBRES: string[] = LISTA.map((t) => t.nombre);
 const DIARIAS: string[] = LISTA.filter((t) => t.frecuencia === "diaria").map((t) => t.nombre);
@@ -209,7 +210,7 @@ describe("RF-28 · lista y candado", () => {
     for (const [i, t] of r.tareas.entries()) expect(t).toMatchObject({ tarea: LISTA[i].nombre, frecuencia: LISTA[i].frecuencia, estado: "corrida" });
     const regs = await corridas(store);
     expect(regs.map((x) => x.id).sort()).toEqual(
-      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20", "vencimientos:2026-11-20", "resumen_mensual:2026-11-20"].sort(),
+      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20", "vencimientos:2026-11-20", "resumen_mensual:2026-11-20", "noche:2026-11-20T12"].sort(),
     );
     for (const x of regs) {
       expect(x.resultado, x.id).toBe("ok");

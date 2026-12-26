@@ -194,6 +194,11 @@ const casosBase: Caso[] = [
   { clave: "POST carpeta/conectar", tipo: "propio", peticion: () => ({ path: "carpeta/conectar", body: { proveedor: "onedrive", carpeta: "Carpeta de B" } }) },
   { clave: "GET carpeta/vuelta", tipo: "propio", peticion: () => ({ path: "carpeta/vuelta?code=cod-prueba&state=inventado" }) },
   { clave: "DELETE carpeta", tipo: "propio", peticion: () => ({ path: "carpeta" }) },
+  // #67 RF-80: trabajo nocturno (apagado en A y en B: las mutaciones y la vista previa no existen)
+  { clave: "GET night", tipo: "propio", lectura: true, peticion: () => ({ path: "night" }) },
+  { clave: "PUT night", tipo: "ajeno", peticion: ({ A }) => ({ path: "night", body: { jobIds: [A.jobId] } }) },
+  { clave: "POST night/now", tipo: "propio", peticion: () => ({ path: "night/now" }) },
+  { clave: "GET jobs/:id/night-preview", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/night-preview` }) },
 ];
 
 /** Casos de los bloques siguientes: `capabase_core/test/aislamiento/casos-*.ts` (cada uno exporta `casos`, y opcional `sembrar` y `fotoA`) */

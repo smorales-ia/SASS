@@ -39,9 +39,10 @@ const ITEMS_19 = [
   "resumen_mensual",
   "carpeta_vencida",
   "carpeta_vigilada",
+  "resumen_noche",
 ];
 const BLOQUEADOS = ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"];
-const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "vencimiento_proximo", "resumen_mensual", "carpeta_vencida", "carpeta_vigilada"];
+const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "vencimiento_proximo", "resumen_mensual", "carpeta_vencida", "carpeta_vigilada", "resumen_noche"];
 
 const pack: Pack = {
   id: "demo",
@@ -127,7 +128,7 @@ describe("RF-27 · preferencias de avisos", () => {
       expect(i.bloqueado, i.evento).toBe(!catalogoAvisos[i.evento].apagable);
     }
     expect(items.filter((i) => i.bloqueado)).toHaveLength(13);
-    expect(items.filter((i) => !i.bloqueado)).toHaveLength(10);
+    expect(items.filter((i) => !i.bloqueado)).toHaveLength(11); // #67 RF-80, resumen_noche
     // C14 de #66 RF-74: llega por omisión y cada admin puede apagarlo
     expect(items.find((i) => i.evento === "resumen_mensual")).toEqual({ evento: "resumen_mensual", correo: true, bloqueado: false });
     expect(items.some((i) => i.evento === "operador_pago_manual")).toBe(false);
@@ -229,7 +230,7 @@ describe("RF-27 · preferencias de avisos", () => {
   });
 
   it("C14 · apagable de cada evento según la regla única", () => {
-    expect(Object.keys(catalogoAvisos)).toHaveLength(27); // #67 RF-78, carpeta_vigilada; #67 RF-77, carpeta_vencida; #66 RF-74, resumen_mensual; #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor y el de respaldo; #66, vencimiento_proximo
+    expect(Object.keys(catalogoAvisos)).toHaveLength(28); // #67 RF-80, resumen_noche; #67 RF-78, carpeta_vigilada; #67 RF-77, carpeta_vencida; #66 RF-74, resumen_mensual; #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor y el de respaldo; #66, vencimiento_proximo
     for (const e of Object.keys(catalogoAvisos)) expect(catalogoAvisos[e].apagable, e).toBe(APAGABLES.includes(e));
     expect(Object.keys(catalogoAvisos).filter((e) => catalogoAvisos[e].apagable).sort()).toEqual([...APAGABLES].sort());
   });

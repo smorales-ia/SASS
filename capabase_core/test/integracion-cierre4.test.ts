@@ -326,7 +326,7 @@ describe("INT-1 · cierre 4 · núcleo", () => {
     const nombres = TAREAS.map((t) => t.nombre as string);
     expect(nombres).toContain("respaldo");
     expect(nombres.indexOf("vencimientos")).toBeGreaterThan(nombres.indexOf("respaldo"));
-    expect(TAREAS.at(-1)).toEqual({ nombre: "resumen_mensual", frecuencia: "diaria" });
+    expect(TAREAS).toContainEqual({ nombre: "resumen_mensual", frecuencia: "diaria" });
     expect(Object.keys(catalogoAvisos)).toEqual(expect.arrayContaining(["vencimiento_proximo", "resumen_mensual"]));
   });
 });

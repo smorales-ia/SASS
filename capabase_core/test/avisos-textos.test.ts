@@ -58,6 +58,7 @@ const EVENTOS = [
   "prueba_terminada",
   "recuperar_contrasena",
   "resumen_mensual",
+  "resumen_noche",
   "segundo_factor_desactivado",
   "segundo_factor_quitado",
   "soporte_ingreso",

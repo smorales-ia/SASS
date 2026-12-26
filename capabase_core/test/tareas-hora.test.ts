@@ -20,8 +20,8 @@ const X = "2026-11-20T15:10:00.000Z";
 const H = 3_600_000;
 const GENERICO_500 = '{"error":"Algo no salió bien. Inténtalo de nuevo en unos segundos."}';
 
-const NOMBRES: NombreTarea[] = ["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo" as NombreTarea, "vencimientos" as NombreTarea, "resumen_mensual" as NombreTarea];
-const DIARIAS = NOMBRES.filter((n) => n !== "avisos");
+const NOMBRES: NombreTarea[] = ["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo" as NombreTarea, "vencimientos" as NombreTarea, "resumen_mensual" as NombreTarea, "noche" as NombreTarea];
+const DIARIAS = NOMBRES.filter((n) => n !== "avisos" && n !== ("noche" as NombreTarea));
 const diarios = (dia: string) => DIARIAS.map((n) => `${n}:${dia}`);
 
 const pack: Pack = {
