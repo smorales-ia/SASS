@@ -1,0 +1,76 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 39,
+      "detalle": "Si «Volver a guardar» vuelve a fallar, la ruta responde 200 con `folderError` (RF-76 · C7). El botón pasa de «Guardando…» a su texto normal y no aparece ningún mensaje; con el mismo motivo la pantalla queda idéntica y la persona no sabe si se intentó. C13 solo cubre el rechazo de la petición.",
+      "sugerencia": "Tras `onJob(job)`, si la salida devuelta sigue con `folderError`, lanzar un Error para que `MensajeError` (role=alert) lo muestre junto al botón, con el texto «No se pudo guardar en la carpeta. {motivo}» armado con `NO_SE_PUDO_GUARDAR_EN_CARPETA` y `folderError.reason`. Agregar el caso a carpeta-pendiente.test.tsx."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 276,
+      "detalle": "Con OneDrive o Google Drive conectado, la salida trae `deliveredIn` y no queda en la interna (RF-77 · C16), pero la tarjeta sigue diciendo «Quedó en la carpeta del comprador» con la ruta y el enlace «Ver en Mi carpeta», que abre la interna, donde el documento no está. El NO de la spec deja esta tarjeta y «Mi carpeta» sin cambios; la regla de mensajes pide que el texto diga lo que pasó. Solo se ve cuando un conector externo está encendido.",
+      "sugerencia": "Si `latest.deliveredIn`, no mostrar el enlace «Ver en Mi carpeta» y titular «Quedó en {NOMBRE_PROVEEDOR_CARPETA[latest.deliveredIn]}» (p. ej. «Quedó en OneDrive»), con la misma ruta debajo. Si se descarta por alcance, dejarlo como pendiente del PR antes de encender un conector."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 328,
+      "detalle": "Desde este cambio el definitivo puede quedar generado con `folderError`. La tarjeta «Informe final» igual dice «Reemplazó al borrador en la carpeta», justo bajo el aviso «No se pudo guardar en la carpeta»: los dos textos se contradicen. Además, `runClosingGeneration` (capabase.ts) llama `removeDeliveredCopy` sin mirar `out.folderError`, así que la carpeta puede quedar sin borrador ni definitivo (para revisor-codigo).",
+      "sugerencia": "Si `informe.definitivo.folderError`, mostrar «Reemplazó al borrador. El borrador sigue en el historial.»; si no, el texto de hoy. En el núcleo, evaluar no quitar el borrador de la carpeta mientras el definitivo no se haya guardado."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 136,
+      "detalle": "La ayuda «La app crea esta carpeta en tu unidad y guarda dentro de ella.» no está entre los textos aprobados (RF-77 · P1, C21 a C25) y no siempre es cierta: en OneDrive, si ya hay una carpeta con ese nombre, la app usa la existente (RF-77 · S3, `raizOneDrive`).",
+      "sugerencia": "«La app guarda dentro de una carpeta con este nombre y la crea si hace falta.», o quitar la ayuda."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 27,
+      "detalle": "La descripción de la sección y «La conectó {correo} el {fecha}.» tampoco son literales de la Spec ni de las respuestas. Son correctos en tono y contenido.",
+      "sugerencia": "Dejarlos anotados como textos propuestos para que el responsable los vea en el PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 66,
+      "detalle": "«Desconectar» actúa con un clic y no dice que lo ya guardado fuera deja de borrarse con la baja o la retención mientras siga desconectada. Se puede volver a conectar y C23 no pide confirmación.",
+      "sugerencia": "Evaluar una confirmación: «Los documentos nuevos se guardarán en la carpeta interna. Los que ya están en {proveedor} no se borrarán desde la app mientras esté desconectada.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 69,
+      "detalle": "Con las variables del proveedor apagadas, «Conectar de nuevo» se ofrece igual y respondería «Ruta no encontrada»; una conexión en estado conectada se muestra como «Conectada» aunque se guarde en la interna (S12).",
+      "sugerencia": "Mostrar «Conectar de nuevo» solo si `estado.disponibles` incluye el proveedor."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 48,
+      "detalle": "Con varias salidas pendientes los botones se llaman igual para un lector de pantalla; al guardar con éxito el botón se desmonta y el foco se pierde.",
+      "sugerencia": "Enlazar cada botón con el nombre de su salida por `aria-describedby` y llevar el foco a un elemento estable tras el éxito."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
+      "linea": 109,
+      "detalle": "La sección «Carpeta de entrega» no tiene estado de carga: aparece de golpe bajo el resto.",
+      "sugerencia": "Mostrar `TarjetaSeccion` con `ListaCargando` mientras carga."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 490,
+      "detalle": "La portada dice que al vencer el plazo se borran los archivos que la app guardó en tu carpeta, sin la salvedad de la carpeta externa que sí trae la política. Hoy es cierto porque los conectores están apagados (RF-77, pregunta P2).",
+      "sugerencia": "Antes de encender un conector, sumar «En OneDrive o Google Drive, solo los que nadie cambió.» o confirmar con el responsable que queda así."
+    }
+  ]
+}

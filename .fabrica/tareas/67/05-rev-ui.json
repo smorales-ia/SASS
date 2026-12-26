@@ -1,0 +1,48 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 48,
+      "detalle": "«Volver a guardar», la única acción del aviso, queda con h-9 (36 px) a 375 px: bajo los 44 px de un blanco de toque y bajo el h-10 que usan los demás botones del paquete (BotonAccion). En la misma columna del nicho jurídico, «Descargar» usa h-11.",
+      "sugerencia": "Cambiar la clase a \"h-11 sm:h-9 sm:w-auto\"."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 328,
+      "detalle": "Si el informe definitivo no llega a la carpeta, la generación ahora termina igual (RF-76). La tarjeta «Informe final» sigue afirmando «Reemplazó al borrador en la carpeta» mientras el aviso de arriba dice «No se pudo guardar en la carpeta» de ese mismo documento (runClosingGeneration marca el borrador como reemplazado aunque la entrega haya fallado).",
+      "sugerencia": "Sin textos nuevos: no pintar esa frase cuando informe.definitivo.folderError existe."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 285,
+      "detalle": "Con OneDrive o Google Drive conectado, la salida queda con deliveredTo y deliveredIn, y el bloque «Quedó en la carpeta del comprador» sigue ofreciendo «Ver en Mi carpeta», que lee solo la carpeta interna (spec RF-77, Alcance NO). El enlace lleva a una carpeta donde el documento no está. Hoy es latente: los conectores están apagados sin sus variables.",
+      "sugerencia": "Sin textos nuevos: mostrar el enlace solo si !latest.deliveredIn; la ruta se sigue viendo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 119,
+      "detalle": "«Conectar OneDrive», «Conectar Google Drive», «Desconectar» y «Conectar de nuevo» quedan en 40 px a 375 px. Es el alto por defecto de BotonAccion, igual que en las tarjetas vecinas, pero menor que 44 px.",
+      "sugerencia": "Si se corrige, hacerlo en BotonAccion (h-11 sm:h-10) para todas las pantallas, en un cambio aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 78,
+      "detalle": "El estado «vencida» es un párrafo plano, igual a la vista a «conectada»; el paquete tiene Alerta con tono warning (icono y texto) para este tipo de estado.",
+      "sugerencia": "Envolver el mismo texto en <Alerta tono=\"warning\">."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 48,
+      "detalle": "Si «Volver a guardar» responde 200 y vuelve a fallar con el mismo motivo, la pantalla queda igual que antes del clic, sin señal de que se intentó. Con varias salidas pendientes, además, todos los botones tienen el mismo nombre accesible.",
+      "sugerencia": "Anunciar el intento fallido (por ejemplo, toast.error con el título del SDK) y enlazar cada botón con su salida mediante aria-describedby."
+    }
+  ]
+}

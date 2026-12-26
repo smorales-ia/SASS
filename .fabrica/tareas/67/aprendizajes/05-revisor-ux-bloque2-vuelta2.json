@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T04:28:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un reintento que responde 200 pero sigue fallando deja el botón sin ningún mensaje; los criterios solo cubrían el rechazo",
+      "firma": "ui/reintento-fallido-sin-aviso",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx", "linea": 39 }],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test de componente: la acción resuelve con el recurso aún en error y se espera un role=alert",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ux-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al sumar un destino externo, textos viejos de la pantalla siguieron diciendo que el documento quedó en la carpeta interna",
+      "firma": "ui/texto-viejo-contradice-estado-nuevo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "linea": 276 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "linea": 328 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
