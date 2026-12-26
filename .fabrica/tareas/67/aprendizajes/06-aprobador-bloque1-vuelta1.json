@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T02:50:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-79 §3 SÍ/NO · §5 C1-C19 · §6 S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Desvíos · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/cola/cola.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "encolar/bombear/correrTrabajo/cancel/runGeneration", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo se verifica un pendiente del aprobador que pide una prueba nueva si los únicos tests de §4 están en el candado del constructor y un archivo de test nuevo rompe CE1",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".fabrica/tareas/67/01-spec.md §4"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La cola persistente cerró sus 19 Cn pero dejó 4 medias de revisor-codigo: carrera encolar/terminar, cancel que borra el cierre, copias huérfanas por reintento y una-por-empresa entre servidores",
+      "sintoma": "Gate verde y C1-C19 con test, pero rev-codigo con 4 medias reales contrastadas con el código (cola.ts:81, capabase.ts:2689, capabase.ts:2710, cola.ts:101)",
+      "causa_raiz": "Los tests del candado prueban cada camino por separado; las ventanas entre dos operaciones (estado final escrito antes de terminar, cancel sobre un documento con cierre en curso, falla tras escribir en la carpeta de entrega) no tienen criterio propio en la spec",
+      "solucion": "otra_vuelta con los 4 arreglos acotados a cola.ts y capabase.ts, verificados con los Cn existentes y relectura de revisor-codigo",
+      "prevencion": "Al especificar un reintento automático, la spec agrega un criterio sobre los efectos laterales fuera del registro (archivos entregados) y sobre la ventana entre el estado final y la liberación del trabajo",
+      "firma": "spec/reintento-efectos-laterales",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79", "ADR-050", "RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 82, "extracto": "if (ya) return ya;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2689, "extracto": "await this.cola.quitarDeTrabajo(j.orgId, j.id);" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep `quitarDeTrabajo(` en capabase.ts: la llamada de cancel filtra por tipo",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Un pendiente del aprobador no puede pedir un archivo de test nuevo cuando §4 solo lista tests del candado: rompería CE1; se verifica con los Cn existentes",
+      "sintoma": "Al redactar los pendientes, la verificación natural (prueba nueva) caía fuera de §4 de la spec y del permiso del constructor",
+      "causa_raiz": "§4 fija los archivos de test y el candado impide al constructor editarlos; la referencia no dice cómo verificar un pendiente de revisor que el test de etapa 2 no cubre",
+      "solucion": "Verificación con los Cn ya existentes más relectura del revisor que lo levantó",
+      "prevencion": "Que la referencia del aprobador diga qué verificación usar cuando el hallazgo no tiene test posible dentro de §4 (o que el redactor deje en §4 un archivo de test de apoyo no candado)",
+      "firma": "factory/verificacion-pendiente-fuera-de-candado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/02-pruebas.md", "linea": 44, "extracto": "Candado (el constructor no puede editarlos): cola.test.ts, cola-motor.test.ts" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
