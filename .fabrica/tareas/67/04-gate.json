@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "3ede5fa2de7f3ed163bc8565545c11c2af9aa434",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0 en los 4 paquetes (capabase_core, capa_estructura_sass, capausuario_nicho_generico, capausuario_nicho_juridico); sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 5 avisos, todos en capausuario_nicho_juridico (deuda conocida, no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "1754 pasan, 0 fallan: core 1276 · capa_estructura_sass 302 · generico 14 · juridico 162 (incluye cola.test.ts y cola-motor.test.ts). Con TZ=UTC (gate.entorno)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pasan, 0 fallan, 27 omitidos, 0 cancelados" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; AVISOS 196 (no cuentan): 11 son [tamano] de .claude/agents/*.md (61-62 líneas, máximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos; docs/brain/spec-mapa.md al día" },
+    { "nombre": "build", "ok": true, "resumen": "build de los paquetes termina con exit 0 (Next.js); con las variables de gate.entorno (TZ=UTC)" }
+  ],
+  "fecha": "2026-12-26T02:35:00Z"
+}
