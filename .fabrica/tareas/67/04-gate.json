@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "d1e91e659537c03281ea908dc717782793dde8b1",
+  "sha": "45a5375af12955bca9514da58007edcfaa3c54b2",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "0 errores de tipos en los 4 paquetes (tsc --noEmit)." },
+    { "nombre": "typecheck", "ok": true, "resumen": "0 errores de tipos en los 4 paquetes (pnpm -r typecheck, tsc --noEmit)." },
     { "nombre": "lint", "ok": true, "resumen": "0 errores; 5 avisos, deuda conocida, todos en capausuario_nicho_juridico (no cuentan)." },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1337/1337 · capa_estructura_sass 316/316 · generico 14/14 · juridico 163/163." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1337/1337 · capa_estructura_sass 316/316 · generico 14/14 · juridico 163/163 (114+58+6+38 archivos)." },
     { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 tests, 1022 pass, 0 fail, 27 skipped." },
     { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). AVISOS (196), no cuentan para el gate." },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin errores (salida 0) en los 4 paquetes." }
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin errores (salida 0) en los 4 paquetes; corrido con TZ=UTC." }
   ],
-  "fecha": "2026-12-26T07:00:00Z"
+  "fecha": "2026-12-26T07:27:00Z"
 }
