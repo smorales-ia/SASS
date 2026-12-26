@@ -52,6 +52,7 @@ import type {
   SavedEquivalence,
   PasoSegundoFactor,
   PerfilFacturacion,
+  RespuestaPerfilFacturacion,
   Plan,
   PlazoOperacion,
   PublicUser,
@@ -1169,10 +1170,13 @@ export class Capabase {
     await reanudarPlan(this.cambios, s);
   }
 
-  /** `GET account/billing-profile` (`cuentas/facturacion.ts`): solo un admin, también con la cuenta suspendida */
-  async billingProfile(s: Session): Promise<PerfilFacturacion> {
+  /**
+   * `GET account/billing-profile` (`cuentas/facturacion.ts`): solo un admin, también con la cuenta suspendida. Con una
+   * pasarela en dólares elegida (Lemon Squeezy), el perfil internacional (RF-44 · respuesta P2)
+   */
+  async billingProfile(s: Session): Promise<RespuestaPerfilFacturacion> {
     this.requireRole(s, "admin");
-    return leerPerfil(this.store, s.org.id);
+    return leerPerfil(this.store, s.org.id, { internacional: this.cobro.proveedor.moneda === "USD" });
   }
 
   /** `PUT account/billing-profile` (`cuentas/facturacion.ts`): solo un admin, también con la cuenta suspendida */

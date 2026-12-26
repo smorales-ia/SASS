@@ -157,6 +157,9 @@ export class Suscripciones {
    * - si no, el intento de ese proveedor con esa suscripción y ese monto (anulado o no) deja su plan, queda `pagado` y su
    *   suscripción pasa a ser la pagada;
    * - si nada calza, la suscripción no cambia en nada y `calzo` es `false`.
+   * Con una pasarela cuya suscripción nace al pagar (Lemon Squeezy, RF-44 · S3–S4), el intento se busca por el `intento`
+   * que devolvió `iniciar` y, con `variante`, el intento y la renovación al plan próximo calzan por la variante del plan
+   * (`varianteDe`), no por el monto (en USD incluye los impuestos del país); la pagada pasa a ser la que informa la pasarela.
    * Los montos se comparan con `equalDecimals` (RN-05). Si la suscripción cobrada es la que la pasarela informó cancelada
    * (`suscripcionExternaCancelada`), la cuenta queda además con `cancelarAlFinal` (#63 RF-23); si la que se paga es un
    * intento que reemplaza esa pagada cancelada, la cuenta queda sin `cancelarAlFinal` (#65 RF-23 · S6).
@@ -165,16 +168,30 @@ export class Suscripciones {
     orgId: string,
     proveedorId: string,
     ahora: Date,
-    pagado?: { suscripcionExterna: string; monto: string; precioDe: (planId: string) => string | undefined },
+    pagado?: {
+      suscripcionExterna: string;
+      monto: string;
+      precioDe: (planId: string) => string | undefined;
+      /** El intento que devolvió `iniciar` (Lemon Squeezy, RF-44): la suscripción nace al pagar y el intento lleva un id propio */
+      intento?: string;
+      /** La variante pagada y la de cada plan (RF-44): con ella calzan el intento y la renovación, no con el monto */
+      variante?: string;
+      varianteDe?: (planId: string) => string | undefined;
+    },
   ): Promise<{ sus: Suscripcion; salioDe?: MotivoSuspension; calzo: boolean }> {
     let salioDe: MotivoSuspension | undefined;
     let calzo = true;
     const sus = await this.cambiar(orgId, (x) => {
       if (pagado) {
-        const precio = x.planProximo ? pagado.precioDe(x.planProximo) : undefined;
-        const intento = x.intentos?.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === pagado.suscripcionExterna && equalDecimals(i.monto, pagado.monto));
+        // con la variante pagada, el plan es el de esa variante; si no, el plan cuyo precio se cobró (RN-05)
+        const calzaPlan = (planId: string, monto: string | undefined): boolean => {
+          if (pagado.variante !== undefined) return pagado.varianteDe?.(planId) === pagado.variante;
+          return !!monto && equalDecimals(monto, pagado.monto);
+        };
+        const claveIntento = pagado.intento ?? pagado.suscripcionExterna;
+        const intento = x.intentos?.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === claveIntento && calzaPlan(i.planId, i.monto));
         if (x.suscripcionExterna === pagado.suscripcionExterna) {
-          if (x.planProximo && precio && equalDecimals(precio, pagado.monto)) {
+          if (x.planProximo && calzaPlan(x.planProximo, pagado.precioDe(x.planProximo))) {
             x.planId = x.planProximo;
             delete x.planProximo;
           }
@@ -183,7 +200,8 @@ export class Suscripciones {
           if (canceladaEnPasarela(x)) delete x.cancelarAlFinal;
           x.planId = intento.planId;
           delete x.planProximo;
-          x.suscripcionExterna = intento.suscripcionExterna;
+          // la suscripción pagada es la que informa la pasarela (con Lemon Squeezy, el id real y no el del intento)
+          x.suscripcionExterna = pagado.suscripcionExterna;
           intento.pagado = true;
         } else {
           calzo = false;

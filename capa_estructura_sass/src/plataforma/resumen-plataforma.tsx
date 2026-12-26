@@ -9,7 +9,7 @@ import type { ResumenPlataforma as DatosResumen } from "@capabase/core/client";
 
 import { Alerta } from "../comun/alerta";
 import { ListaError } from "../comun/estados-lista";
-import { formatoCLP, formatoFechaHora, formatoNumero, formatoTamano } from "../lib/formato";
+import { formatoCLP, formatoFechaHora, formatoNumero, formatoTamano, formatoUSD } from "../lib/formato";
 import { Skeleton } from "../ui/skeleton";
 import { EncabezadoSeccion } from "./comunes";
 
@@ -18,6 +18,14 @@ export interface ResumenPlataformaProps {
   cargando?: boolean;
   error?: string | null;
   onReintentar?: () => Promise<void>;
+}
+
+/**
+ * Un monto del resumen con su parte en dólares, si el servidor la trae (RF-44 · respuesta P0): cada moneda sumada aparte,
+ * en el mismo indicador («$49.000 · US$ 49.00»)
+ */
+function dosMonedas(clp: string, usd: string | undefined): string {
+  return usd === undefined ? formatoCLP(clp) : `${formatoCLP(clp)} · ${formatoUSD(usd)}`;
 }
 
 function Indicador({ etiqueta, valor, detalle }: { etiqueta: string; valor: string; detalle?: string }) {
@@ -78,7 +86,7 @@ export function ResumenPlataforma({ resumen, cargando, error, onReintentar }: Re
             />
             <Indicador etiqueta="En prueba" valor={formatoNumero(resumen.porEstado.prueba)} />
             <Indicador etiqueta="Con pago pendiente" valor={formatoNumero(resumen.porEstado.pago_pendiente)} />
-            <Indicador etiqueta="Ingreso mensual recurrente" valor={formatoCLP(resumen.ingresoMensual)} />
+            <Indicador etiqueta="Ingreso mensual recurrente" valor={dosMonedas(resumen.ingresoMensual, resumen.ingresoMensualUsd)} />
           </dl>
           <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2">
             <div className="flex items-baseline justify-between gap-3 bg-card px-4 py-3">
@@ -87,7 +95,7 @@ export function ResumenPlataforma({ resumen, cargando, error, onReintentar }: Re
             </div>
             <div className="flex items-baseline justify-between gap-3 bg-card px-4 py-3">
               <dt className="text-sm text-muted-foreground">Cobros del mes</dt>
-              <dd className="font-semibold break-all tabular-nums">{formatoCLP(resumen.cobrosMes)}</dd>
+              <dd className="font-semibold break-all tabular-nums">{dosMonedas(resumen.cobrosMes, resumen.cobrosMesUsd)}</dd>
             </div>
           </dl>
           {resumen.respaldo ? <UltimoRespaldo respaldo={resumen.respaldo} /> : null}

@@ -8,7 +8,7 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { api, type CobroHistorial, type Cuenta, type PerfilFacturacion, type Plan } from "@capabase/core/client";
+import { api, type CobroHistorial, type Cuenta, type Plan, type RespuestaPerfilFacturacion } from "@capabase/core/client";
 
 import { AvisoSoloAdmin } from "../componentes/configuracion/configuracion-marco";
 import { ListaError, useCarga } from "../comun/estados-lista";
@@ -39,11 +39,15 @@ async function cargar() {
   return { sesion, productName: pack.branding.productName, jobNounPlural, cuenta };
 }
 
-/** Los seis datos de facturación con texto: la misma regla con que el núcleo deja contratar (RF-19). */
-function perfilCompleto(perfil: PerfilFacturacion): boolean {
-  return [perfil.razonSocial, perfil.rut, perfil.giro, perfil.direccion, perfil.comuna, perfil.correoFacturacion].every(
-    (campo) => typeof campo === "string" && campo.trim() !== "",
-  );
+/**
+ * Los datos de facturación con texto: la misma regla con que el núcleo deja contratar (RF-19). Con el perfil
+ * internacional (Lemon Squeezy, RF-44 · respuesta P2), `pais`, `nombreLegal`, dirección y correo; si no, los seis chilenos.
+ */
+function perfilCompleto(perfil: RespuestaPerfilFacturacion): boolean {
+  const exigidos = perfil.internacional
+    ? [perfil.pais, perfil.nombreLegal, perfil.direccion, perfil.correoFacturacion]
+    : [perfil.razonSocial, perfil.rut, perfil.giro, perfil.direccion, perfil.comuna, perfil.correoFacturacion];
+  return exigidos.every((campo) => typeof campo === "string" && campo.trim() !== "");
 }
 
 /** La pantalla mientras se lee la cuenta. */
@@ -108,7 +112,7 @@ function PlanAdmin({
 }) {
   const planes = useCarga<Plan[]>(() => api.plans());
   const cobros = useCarga<CobroHistorial[]>(() => api.payments());
-  const perfil = useCarga<PerfilFacturacion>(() => api.billingProfile());
+  const perfil = useCarga<RespuestaPerfilFacturacion>(() => api.billingProfile());
 
   const [contratar, setContratar] = React.useState<Eleccion>({ open: false, plan: null });
   const [cambiar, setCambiar] = React.useState<Eleccion>({ open: false, plan: null });

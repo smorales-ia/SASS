@@ -8,11 +8,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Ban, CalendarPlus, ChevronDown, CirclePlay, Eye, HandCoins, Moon, RefreshCw, Repeat, type LucideIcon } from "lucide-react";
-import type { AuditEvent, AvisoConsola, Cobro, DetalleEmpresa as DatosDetalle, Plan } from "@capabase/core/client";
+import { ROTULOS_PERFIL_INTERNACIONAL, type AuditEvent, type AvisoConsola, type Cobro, type DetalleEmpresa as DatosDetalle, type Plan } from "@capabase/core/client";
 
 import { ListaVacia } from "../comun/estados-lista";
 import { etiquetaRol } from "../comun/roles";
-import { claveDia, formatoCLP, formatoFecha, formatoFechaHora, formatoFechaLarga, formatoPeriodo } from "../lib/formato";
+import { claveDia, formatoCLP, formatoFecha, formatoFechaHora, formatoFechaLarga, formatoMonto, formatoPeriodo } from "../lib/formato";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Input } from "../ui/input";
@@ -123,7 +123,7 @@ const columnasMiembros: Columna<Miembro>[] = [
 const columnasCobros: Columna<Cobro>[] = [
   { id: "fecha", encabezado: "Fecha", principal: true, celda: (c) => formatoFechaLarga(c.fecha) },
   { id: "periodo", encabezado: "Período", celda: (c) => (c.periodo ? formatoPeriodo(c.periodo) : "Sin período") },
-  { id: "monto", encabezado: "Monto", alinear: "derecha", celda: (c) => formatoCLP(c.monto) },
+  { id: "monto", encabezado: "Monto", alinear: "derecha", celda: (c) => formatoMonto(c.monto, c.moneda) },
   { id: "estado", encabezado: "Estado", celda: (c) => <InsigniaEstadoCobro estado={c.estado} /> },
   { id: "folio", encabezado: "Folio", celda: (c) => c.factura?.folio ?? <span className="text-muted-foreground">Sin factura</span> },
 ];
@@ -286,6 +286,11 @@ export function DetalleEmpresa({
                 <Dato etiqueta="Correo de facturación">
                   <span className="break-all">{facturacion.correoFacturacion || "______"}</span>
                 </Dato>
+                {/* los datos de una empresa de fuera de Chile, si los guardó (RF-44 · respuesta P2) */}
+                {facturacion.pais !== undefined ? <Dato etiqueta={ROTULOS_PERFIL_INTERNACIONAL.pais}>{facturacion.pais || "______"}</Dato> : null}
+                {facturacion.nombreLegal !== undefined ? (
+                  <Dato etiqueta={ROTULOS_PERFIL_INTERNACIONAL.nombreLegal}>{facturacion.nombreLegal || "______"}</Dato>
+                ) : null}
               </dl>
             ) : (
               <p className="text-sm leading-relaxed text-muted-foreground">La empresa todavía no ingresa sus datos de facturación.</p>

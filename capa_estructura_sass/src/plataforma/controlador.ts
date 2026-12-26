@@ -40,6 +40,10 @@ export interface BorradorPlan {
   miembros: string;
   visible: boolean;
   orden: string;
+  /** El id de la variante del plan en Lemon Squeezy, solo dígitos o vacío (RF-44) */
+  idsProveedor?: { lemonsqueezy: string };
+  /** El precio en dólares, solo para mostrar: punto y dos decimales o vacío (RF-44 · respuesta P3) */
+  precioUsd?: string;
 }
 
 /** Los datos de una acción sobre una empresa, como los entrega su diálogo. */
@@ -195,6 +199,9 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
         limites: { trabajosMes: entero(b.trabajosMes), miembros: entero(b.miembros) },
         visible: b.visible,
         orden: entero(b.orden),
+        // la variante y el precio en dólares, si el formulario los trae (RF-44)
+        ...(b.idsProveedor ? { idsProveedor: { lemonsqueezy: b.idsProveedor.lemonsqueezy.trim() } } : {}),
+        ...(b.precioUsd !== undefined ? { precioUsd: b.precioUsd.trim() } : {}),
       };
       try {
         if (b.id) await p.updatePlan(b.id, campos);

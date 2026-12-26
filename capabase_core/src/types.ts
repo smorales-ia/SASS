@@ -1411,6 +1411,16 @@ export interface Plan {
    */
   precioIva?: string;
   precioTotal?: string;
+  /**
+   * El id del plan en cada pasarela que cobra por un producto propio (Lemon Squeezy, RF-44: su variante, solo dígitos;
+   * `""` = sin variante, el plan se cobra a mano). Lo edita la consola; nunca sale en `GET plans` ni en `GET account`
+   */
+  idsProveedor?: { lemonsqueezy?: string };
+  /**
+   * Precio mensual en dólares, solo para mostrar (RF-44 · respuesta P3): texto canónico con punto y dos decimales
+   * («49.00»); `""` = sin precio en dólares. `GET plans` y `GET account` lo entregan solo con Lemon Squeezy elegido
+   */
+  precioUsd?: string;
 }
 
 export type EstadoCuenta = "prueba" | "activa" | "pago_pendiente" | "suspendida";
@@ -1508,12 +1518,16 @@ export interface Cuenta {
 
 // ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────
 
-/** Un cobro de una empresa (colección por empresa `cobros`). `monto`: CLP en texto canónico sin decimales (RN-05) */
+/**
+ * Un cobro de una empresa (colección por empresa `cobros`). `monto`: CLP en texto canónico sin decimales (RN-05), o USD
+ * con punto y dos decimales («49.00») en un cobro de Lemon Squeezy (RF-44 · respuesta P0), que no lleva `neto` ni `iva`.
+ * Un cobro guardado sin `moneda` se lee CLP
+ */
 export interface Cobro {
   id: string;
   orgId: string;
   monto: string;
-  moneda: "CLP";
+  moneda: "CLP" | "USD";
   estado: "pendiente" | "pagado" | "rechazado" | "anulado";
   /** `manual` = registrado a mano desde la consola */
   proveedor: string;
@@ -1538,6 +1552,8 @@ export interface CobroHistorial {
   fecha: string;
   periodo?: string;
   monto: string;
+  /** La moneda del cobro (RF-44): solo si la empresa tiene algún cobro en dólares; sin la clave, CLP */
+  moneda?: Cobro["moneda"];
   estado: Cobro["estado"];
   folio?: string;
 }
@@ -1559,6 +1575,12 @@ export interface ResumenPlataforma {
   altas30: number;
   ingresoMensual: string;
   cobrosMes: string;
+  /**
+   * Lo mismo en dólares, sumado aparte (RF-44 · respuesta P0): `precioUsd` de los planes de las empresas `activa` que pagan
+   * con Lemon Squeezy y los cobros `USD` del mes. Solo si hay alguna de esas empresas o de esos cobros; si no, sin las claves
+   */
+  ingresoMensualUsd?: string;
+  cobrosMesUsd?: string;
   /** El último respaldo de la base y si está atrasado (RF-49) */
   respaldo?: EstadoRespaldo;
 }
@@ -1593,7 +1615,19 @@ export interface PerfilFacturacion {
   direccion: string;
   comuna: string;
   correoFacturacion: string;
+  /**
+   * Los datos de una empresa de fuera de Chile (RF-44 · respuesta P2): con Lemon Squeezy elegido, contratar exige país,
+   * nombre legal, dirección y correo de facturación en vez de los datos chilenos. Solo están si se guardaron
+   */
+  pais?: string;
+  nombreLegal?: string;
 }
+
+/**
+ * `GET account/billing-profile`: el perfil y, con Lemon Squeezy elegido, `internacional: true` (la pantalla pide país y
+ * nombre legal, RF-44 · respuesta P2). Sin la clave con otro proveedor
+ */
+export type RespuestaPerfilFacturacion = PerfilFacturacion & { internacional?: true };
 
 /** Un aviso como lo ve el operador: el registro del envío, nunca su asunto ni su cuerpo */
 export interface AvisoConsola {

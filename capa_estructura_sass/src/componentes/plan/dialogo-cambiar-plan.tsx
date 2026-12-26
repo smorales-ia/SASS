@@ -7,7 +7,7 @@ import type { Plan } from "@capabase/core/client";
 import { Alerta } from "../../comun/alerta";
 import { BotonAccion, MensajeError } from "../../comun/piezas";
 import { useAccion } from "../../comun/use-accion";
-import { formatoCLP, formatoFechaLarga, formatoNumero } from "../../lib/formato";
+import { NOTA_IMPUESTOS_USD, formatoCLP, formatoFechaLarga, formatoNumero, formatoUSD, precioEnDolares } from "../../lib/formato";
 import { Button } from "../../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../ui/dialog";
 import { tienePrecio } from "./etiquetas";
@@ -33,11 +33,16 @@ function ResumenPlan({ etiqueta, plan, unidad }: { etiqueta: string; plan: Plan;
     <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md border border-border p-3">
       <span className="text-xs text-muted-foreground">{etiqueta}</span>
       <span className="font-medium">{plan.nombre}</span>
-      <span className="text-sm tabular-nums">
-        {formatoCLP(plan.precioMensual)}
-        {/* precio neto (RF-57) */}
-        {tienePrecio(plan.precioMensual) ? " + IVA al mes" : ""}
-      </span>
+      {precioEnDolares(plan) ? (
+        // precio en dólares con Lemon Squeezy (RF-44 · respuesta P3); la nota de impuestos va bajo los dos planes
+        <span className="text-sm tabular-nums">{formatoUSD(plan.precioUsd ?? "")} al mes</span>
+      ) : (
+        <span className="text-sm tabular-nums">
+          {formatoCLP(plan.precioMensual)}
+          {/* precio neto (RF-57) */}
+          {tienePrecio(plan.precioMensual) ? " + IVA al mes" : ""}
+        </span>
+      )}
       <span className="text-xs text-muted-foreground">
         {formatoNumero(plan.limites.trabajosMes)} {unidad} · {formatoNumero(plan.limites.miembros)} personas
       </span>
@@ -98,6 +103,9 @@ export function DialogoCambiarPlan({
               ) : null}
               <ResumenPlan etiqueta="Plan nuevo" plan={planNuevo} unidad={unidad} />
             </div>
+            {precioEnDolares(planNuevo) || (planActual && precioEnDolares(planActual)) ? (
+              <p className="text-sm text-muted-foreground">{NOTA_IMPUESTOS_USD}</p>
+            ) : null}
 
             {sobranPersonas ? (
               <Alerta

@@ -8,7 +8,16 @@
  */
 import * as React from "react";
 import { toast } from "sonner";
-import { api, diasAvisoVencimiento, type EstadoCarpeta, type PerfilFacturacion, type Session } from "@capabase/core/client";
+import {
+  ApiError,
+  SIN_CONEXION,
+  api,
+  diasAvisoVencimiento,
+  type EstadoCarpeta,
+  type PerfilFacturacion,
+  type RespuestaPerfilFacturacion,
+  type Session,
+} from "@capabase/core/client";
 
 import { ListaCargando, ListaError, useCarga } from "../../comun/estados-lista";
 import { TarjetaSeccion } from "../../comun/tarjeta-seccion";
@@ -54,7 +63,10 @@ function EmpresaLectura({ sesion, productName }: PropsEmpresa) {
 
 function EmpresaAdmin({ sesion, productName, conPlazos, conIntake }: PropsEmpresa & { conPlazos: boolean; conIntake: boolean }) {
   const nombre = useNombreEmpresa(sesion);
-  const facturacion = useCarga<PerfilFacturacion>(() => api.billingProfile());
+  const facturacion = useCarga<RespuestaPerfilFacturacion>(() => api.billingProfile());
+  // el núcleo marca el perfil internacional (Lemon Squeezy, RF-44 · respuesta P2); la marca no se vuelve a enviar al guardar
+  const perfil = facturacion.estado.tipo === "listo" ? facturacion.estado.datos : undefined;
+  const { internacional, ...datosFacturacion } = perfil ?? ({} as RespuestaPerfilFacturacion);
   // una sola carga del estado de la carpeta: la usan la carpeta de entrega y la vigilada (Google Drive no la activa)
   const carpeta = useCarga<EstadoCarpeta>(() => api.folderConnection());
   const ajusteVigilada = sesion.org.settings?.carpetaVigilada;
@@ -73,12 +85,18 @@ function EmpresaAdmin({ sesion, productName, conPlazos, conIntake }: PropsEmpres
               }
             : undefined
         }
-        facturacion={facturacion.estado.tipo === "listo" ? facturacion.estado.datos : undefined}
+        facturacion={perfil ? (datosFacturacion as PerfilFacturacion) : undefined}
+        internacional={internacional === true}
         cargandoFacturacion={facturacion.estado.tipo === "cargando"}
         errorFacturacion={facturacion.estado.tipo === "error" ? facturacion.estado.mensaje : null}
         onReintentarFacturacion={facturacion.recargar}
         onGuardarFacturacion={async (datos) => {
-          await api.saveBillingProfile(datos);
+          try {
+            await api.saveBillingProfile(datos);
+          } catch (e) {
+            // un corte de la llamada (`TypeError` de fetch) no muestra su texto técnico: el mensaje canónico del SDK
+            throw e instanceof TypeError ? new ApiError(0, SIN_CONEXION) : e;
+          }
         }}
       />
       <CarpetaAdmin carga={carpeta} />

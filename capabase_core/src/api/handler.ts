@@ -463,8 +463,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       await intentos.pedidoPorIp("contacto", ip);
       return json(await app.contactos.recibir(b));
     },
-    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11)
-    "GET plans": async () => json({ items: await planesVisibles(app.store), diasPrueba: diasPrueba() }),
+    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11);
+    // con una pasarela en dólares elegida (Lemon Squeezy), cada uno con su precio en dólares (RF-44 · respuesta P3)
+    "GET plans": async () => json({ items: await planesVisibles(app.store, { usd: app.cobro.proveedor.moneda === "USD" }), diasPrueba: diasPrueba() }),
     // Notificación del proveedor de cobro (RF-18): la valida y consulta su adaptador; lo que confirma se aplica una vez.
     // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
     "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {

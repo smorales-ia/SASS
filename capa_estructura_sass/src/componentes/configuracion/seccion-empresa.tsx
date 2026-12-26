@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   CARPETA_VIGILADA_SIN_GOOGLE,
   DIAS_AVISO_VENCIMIENTO_OMISION,
+  ROTULOS_PERFIL_INTERNACIONAL,
   RUTA_CARPETA_VIGILADA,
   normalizarDiasAviso,
   type PerfilFacturacion,
@@ -28,6 +29,11 @@ export interface SeccionEmpresaProps {
   onGuardarNombre: (nombre: string) => Promise<void>;
   /** Datos de facturación ya cargados; sin ellos se muestra la carga o el error. */
   facturacion?: PerfilFacturacion;
+  /**
+   * El perfil de una empresa que paga en dólares (Lemon Squeezy, RF-44 · respuesta P2): pide `pais`, `nombreLegal`,
+   * dirección y correo de facturación, sin RUT, giro, comuna ni razón social. Lo dice el núcleo (`internacional` del perfil).
+   */
+  internacional?: boolean;
   cargandoFacturacion?: boolean;
   errorFacturacion?: string | null;
   onReintentarFacturacion?: () => Promise<void>;
@@ -262,20 +268,22 @@ export function BloqueCarpetaVigilada({ ajuste, conGoogleDrive, onGuardar }: Blo
 
 type Errores = Partial<Record<keyof PerfilFacturacion, string>>;
 
-/** Solo se revisa el formato de lo escrito: los seis datos son obligatorios para contratar, no para guardar (RF-19). */
+/** Solo se revisa el formato de lo escrito: los datos son obligatorios para contratar, no para guardar (RF-19). */
 function validar(datos: PerfilFacturacion): Errores {
   const errores: Errores = {};
-  if (datos.rut.trim()) {
+  if ((datos.rut ?? "").trim()) {
     const errorRut = validarRut(datos.rut);
     if (errorRut) errores.rut = errorRut;
   }
-  if (datos.correoFacturacion.trim() && !correoValido(datos.correoFacturacion)) {
+  if ((datos.correoFacturacion ?? "").trim() && !correoValido(datos.correoFacturacion)) {
     errores.correoFacturacion = "Escribe un correo válido, por ejemplo facturas@empresa.cl.";
   }
   return errores;
 }
 
-const CAMPOS: { clave: keyof PerfilFacturacion; etiqueta: string; autoComplete?: string; ayuda?: string; ancho?: boolean; tipo?: string }[] = [
+type CampoFacturacion = { clave: keyof PerfilFacturacion; etiqueta: string; autoComplete?: string; ayuda?: string; ancho?: boolean; tipo?: string };
+
+const CAMPOS: CampoFacturacion[] = [
   { clave: "razonSocial", etiqueta: "Razón social", autoComplete: "organization", ancho: true },
   { clave: "rut", etiqueta: "RUT", ayuda: "Formato 12.345.678-9." },
   { clave: "giro", etiqueta: "Giro" },
@@ -284,8 +292,17 @@ const CAMPOS: { clave: keyof PerfilFacturacion; etiqueta: string; autoComplete?:
   { clave: "correoFacturacion", etiqueta: "Correo de facturación", autoComplete: "email", tipo: "email", ayuda: "Enviaremos aquí cada factura." },
 ];
 
+/** Los datos de una empresa de fuera de Chile, que paga en dólares (RF-44 · respuesta P2): sin RUT, giro ni comuna */
+const CAMPOS_INTERNACIONAL: CampoFacturacion[] = [
+  { clave: "pais", etiqueta: ROTULOS_PERFIL_INTERNACIONAL.pais, autoComplete: "country-name" },
+  { clave: "nombreLegal", etiqueta: ROTULOS_PERFIL_INTERNACIONAL.nombreLegal, autoComplete: "organization" },
+  { clave: "direccion", etiqueta: "Dirección", autoComplete: "street-address", ancho: true },
+  { clave: "correoFacturacion", etiqueta: "Correo de facturación", autoComplete: "email", tipo: "email", ancho: true },
+];
+
 function BloqueFacturacion({
   facturacion,
+  internacional,
   cargandoFacturacion,
   errorFacturacion,
   onReintentarFacturacion,
@@ -308,23 +325,29 @@ function BloqueFacturacion({
       </TarjetaSeccion>
     );
   }
-  return <FormFacturacion titulo={titulo} descripcion={descripcion} facturacion={facturacion} onGuardar={onGuardarFacturacion} />;
+  return <FormFacturacion titulo={titulo} descripcion={descripcion} facturacion={facturacion} internacional={internacional === true} onGuardar={onGuardarFacturacion} />;
 }
 
 function FormFacturacion({
   titulo,
   descripcion,
   facturacion,
+  internacional,
   onGuardar,
 }: {
   titulo: string;
   descripcion: string;
   facturacion: PerfilFacturacion;
+  internacional: boolean;
   onGuardar: (datos: PerfilFacturacion) => Promise<void>;
 }) {
-  const [datos, setDatos] = React.useState<PerfilFacturacion>(facturacion);
+  // con el perfil internacional, `pais` y `nombreLegal` parten en «» si no estaban guardados
+  const [datos, setDatos] = React.useState<PerfilFacturacion>(() =>
+    internacional ? { ...facturacion, pais: facturacion.pais ?? "", nombreLegal: facturacion.nombreLegal ?? "" } : facturacion,
+  );
   const [errores, setErrores] = React.useState<Errores>({});
   const guardar = useAccion<PerfilFacturacion>(onGuardar);
+  const campos = internacional ? CAMPOS_INTERNACIONAL : CAMPOS;
 
   function actualizar(clave: keyof PerfilFacturacion, valor: string) {
     setDatos((d) => ({ ...d, [clave]: clave === "rut" ? formatearRut(valor) : valor }));
@@ -335,7 +358,7 @@ function FormFacturacion({
     e.preventDefault();
     const siguientes = validar(datos);
     setErrores(siguientes);
-    const primero = CAMPOS.find((c) => siguientes[c.clave]);
+    const primero = campos.find((c) => siguientes[c.clave]);
     if (primero) {
       document.getElementById(`fact-${primero.clave}`)?.focus();
       return;
@@ -359,7 +382,7 @@ function FormFacturacion({
         }
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          {CAMPOS.map(({ clave, etiqueta, autoComplete, ayuda, ancho, tipo }) => (
+          {campos.map(({ clave, etiqueta, autoComplete, ayuda, ancho, tipo }) => (
             <div key={clave} className={cn("min-w-0", ancho && "sm:col-span-2")}>
               <Campo
                 id={`fact-${clave}`}
@@ -368,7 +391,7 @@ function FormFacturacion({
                 ayuda={ayuda}
                 type={tipo ?? "text"}
                 autoComplete={autoComplete}
-                value={datos[clave]}
+                value={datos[clave] ?? ""}
                 onChange={(e) => actualizar(clave, e.target.value)}
                 onBlur={
                   clave === "rut" && datos.rut

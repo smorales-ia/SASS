@@ -6,7 +6,11 @@
  * `pago_pendiente` no se contrata (409), salvo que la pasarela ya haya cancelado la suscripción pagada: en `pago_pendiente`
  * se contrata de inmediato y en `activa` desde `periodoFin`, con un 409 antes que dice desde qué día (#65 RF-23).
  *
- * El proveedor es el del plan (`app.cobro.proveedorPara`: sin precio, `manual`) y la respuesta es lo que da su `iniciar`,
+ * Con una pasarela en dólares elegida (Lemon Squeezy, RF-44 · respuesta P2) los datos de facturación exigidos son los
+ * internacionales: país, nombre legal, dirección y correo.
+ *
+ * El proveedor es el del plan (`app.cobro.proveedorPara`: sin precio, `manual`; con Lemon Squeezy, también sin variante)
+ * y la respuesta es lo que da su `iniciar`,
  * sin el id de la suscripción de la pasarela. Si el proveedor elegido (`app.cobro.proveedor`) sabe anular, antes de
  * `iniciar` se anulan con él las suscripciones anteriores que quedarían vivas (#63 RF-21), también cuando el plan va por
  * `manual` (#65 RF-21). Solo después de que `iniciar` responde se anota el intento
@@ -47,7 +51,8 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   const plan = planId ? await planPorId(deps.store, planId) : undefined;
   // un plan oculto solo se puede pedir si ya es el de la cuenta (respuesta RF-20 · P3)
   if (!plan || (!plan.visible && plan.id !== sus.planId)) throw new HttpError(400, "El plan no existe");
-  await exigirPerfilCompleto(deps.store, orgId);
+  // con una pasarela en dólares elegida (Lemon Squeezy), el perfil internacional (RF-44 · respuesta P2)
+  await exigirPerfilCompleto(deps.store, orgId, { internacional: deps.proveedorElegido.moneda === "USD" });
   if ((sus.estado === "activa" || sus.estado === "pago_pendiente") && !puedeVolverAContratar(sus, new Date())) {
     // la pasarela canceló la pagada de una cuenta `activa`: se espera hasta `periodoFin` para no cobrar dos veces (#65 RF-23)
     if (sus.estado === "activa" && canceladaEnPasarela(sus)) throw new HttpError(409, canceladaHasta(sus.periodoFin));
@@ -64,8 +69,9 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   if (anular) await anularAnteriores(deps, sus, elegido.id, anular);
   const inicio = await proveedor.iniciar(org, plan);
   if (inicio.tipo === "redirigir" && inicio.idExterno) {
-    // el monto del intento es el total con IVA, el mismo que el adaptador pidió a la pasarela (RF-57)
-    const monto = precioConIva(plan.precioMensual).precioTotal;
+    // el monto del intento es el total con IVA, el mismo que el adaptador pidió a la pasarela (RF-57); una pasarela en
+    // dólares no recibe monto (cobra su variante) y el intento anota el precio en dólares del plan (RF-44)
+    const monto = proveedor.moneda === "USD" ? (plan.precioUsd ?? "") : precioConIva(plan.precioMensual).precioTotal;
     await deps.suscripciones.anotarIntento(orgId, { suscripcionExterna: inicio.idExterno, planId: plan.id, monto, proveedor: proveedor.id, creado: new Date().toISOString() });
   }
   await deps.suscripciones.fijarPlanProximo(orgId, plan.id);

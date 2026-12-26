@@ -7,7 +7,7 @@ import { Building2, Loader2, Lock, Mail } from "lucide-react";
 import type { InicioContratacion, Plan } from "@capabase/core/client";
 import { BotonAccion, MensajeError } from "../../comun/piezas";
 import { useAccion } from "../../comun/use-accion";
-import { formatoCLP, formatoNumero } from "../../lib/formato";
+import { NOTA_IMPUESTOS_USD, formatoCLP, formatoNumero, formatoUSD, precioEnDolares } from "../../lib/formato";
 import { Button } from "../../ui/button";
 import { tienePrecio } from "./etiquetas";
 import {
@@ -105,6 +105,7 @@ export function DialogoContratar({
     if (inicio.tipo === "redirigir") window.location.assign(inicio.url);
   });
   const bloqueado = contratar.pendiente || resultado?.tipo === "redirigir";
+  const enUsd = plan ? precioEnDolares(plan) : false;
 
   function cambiarApertura(abierto: boolean) {
     if (!abierto && bloqueado) return;
@@ -177,19 +178,30 @@ export function DialogoContratar({
                   {formatoNumero(plan.limites.trabajosMes)} {unidad} al mes, hasta {formatoNumero(plan.limites.miembros)} personas
                 </dd>
               </div>
-              <div className="flex justify-between gap-4 p-3">
-                <dt className="text-muted-foreground">Neto mensual</dt>
-                <dd className="text-right tabular-nums">{formatoCLP(plan.precioMensual)}</dd>
-              </div>
-              <div className="flex justify-between gap-4 p-3">
-                <dt className="text-muted-foreground">IVA</dt>
-                <dd className="text-right tabular-nums">{montoDelServidor(plan, plan.precioIva)}</dd>
-              </div>
-              <div className="flex justify-between gap-4 p-3">
-                <dt className="text-muted-foreground">Total mensual</dt>
-                <dd className="text-right font-semibold tabular-nums">{montoDelServidor(plan, plan.precioTotal)}</dd>
-              </div>
+              {enUsd ? (
+                // en dólares con Lemon Squeezy (RF-44 · respuesta P3): sin neto ni IVA chileno
+                <div className="flex justify-between gap-4 p-3">
+                  <dt className="text-muted-foreground">Precio</dt>
+                  <dd className="text-right font-semibold tabular-nums">{formatoUSD(plan.precioUsd ?? "")} al mes</dd>
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between gap-4 p-3">
+                    <dt className="text-muted-foreground">Neto mensual</dt>
+                    <dd className="text-right tabular-nums">{formatoCLP(plan.precioMensual)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4 p-3">
+                    <dt className="text-muted-foreground">IVA</dt>
+                    <dd className="text-right tabular-nums">{montoDelServidor(plan, plan.precioIva)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4 p-3">
+                    <dt className="text-muted-foreground">Total mensual</dt>
+                    <dd className="text-right font-semibold tabular-nums">{montoDelServidor(plan, plan.precioTotal)}</dd>
+                  </div>
+                </>
+              )}
             </dl>
+            {enUsd ? <p className="text-sm text-muted-foreground">{NOTA_IMPUESTOS_USD}</p> : null}
             <p className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
               <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               Pagarás en la página segura de nuestro procesador de pagos, con tarjeta o con tu cuenta en el procesador. No guardamos datos de tu tarjeta.

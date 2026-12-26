@@ -37,7 +37,8 @@ const SIN_PLAN_EN_CURSO = "Tu cuenta no tiene un plan en curso";
 const CANCELACION_PENDIENTE = "Tu plan tiene una cancelación pendiente. Reanúdalo para cambiar de plan.";
 const YA_CANCELADO = "Tu plan ya tiene una cancelación pendiente";
 const SIN_CANCELACION = "Tu plan no tiene una cancelación pendiente";
-const PLAN_A_CONVENIR = "Este plan es a convenir. Escríbenos para coordinar el cambio.";
+/** 409 de cambiar a un plan que la pasarela no cobra (RN-07); Lemon Squeezy usa el mismo para un plan sin variante (RF-44) */
+export const PLAN_A_CONVENIR = "Este plan es a convenir. Escríbenos para coordinar el cambio.";
 /** Los dos 409 de una suscripción que la pasarela ya canceló (#65 RF-23 · S1): viven solo aquí */
 const CANCELADA_EN_PASARELA = "Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar.";
 const VOLVER_A_CONTRATAR = `${CANCELADA_EN_PASARELA} Vuelve a contratar un plan.`;

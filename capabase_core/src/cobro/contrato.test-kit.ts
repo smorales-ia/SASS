@@ -6,7 +6,7 @@
  * Cada caso corre con `globalThis.fetch` cambiado por el simulador del arnés (que anota cada petición en `peticiones`,
  * vaciada antes del caso) y al terminar vuelve el `fetch` anterior. `correr()` rechaza si el adaptador no cumple. Un
  * adaptador que declara `sinReanudar` (Flow, RF-43 · P0) queda exento de la petición de reanudar, pero su `reanudar` debe
- * rechazar con status 409 sin peticiones.
+ * rechazar con status 409 sin peticiones. La moneda del arnés (`moneda`, RF-44 · respuesta P0) dice qué montos se exigen.
  * `probarContrato(titulo, arnes)` registra un `describe` con un `it` por caso.
  */
 import { describe, it } from "vitest";
@@ -27,6 +27,12 @@ export interface PeticionCobro {
 
 /** Lo que trae quien prueba un adaptador: el adaptador armado sobre el simulador y los datos de ejemplo */
 export interface ArnesContrato {
+  /**
+   * La moneda del adaptador (RF-44 · respuesta P0); sin ella, `CLP`. En `CLP` se exige lo de RF-57 (pedir el total con
+   * IVA al contratar y al cambiar, y un pago en CLP canónico); en `USD`, un pago en USD con punto y dos decimales, sin
+   * pedir el total con IVA (la pasarela cobra el precio de su propio producto)
+   */
+  moneda?: "CLP" | "USD";
   adaptador: ProveedorCobro;
   org: Org;
   /** Un plan con precio */
@@ -61,6 +67,8 @@ export interface CasoContrato {
 
 /** CLP en texto canónico sin decimales ni separadores (RN-05) */
 const MONTO_CLP = /^[1-9][0-9]*$/;
+/** USD con punto y dos decimales (RF-44 · respuesta P0) */
+const MONTO_USD = /^(?:0|[1-9][0-9]*)\.[0-9]{2}$/;
 
 function exigir(cumple: unknown, falla: string): asserts cumple {
   if (!cumple) throw new Error(`El adaptador no cumple el contrato: ${falla}`);
@@ -72,6 +80,7 @@ const confirmados = (l: EventoCobro[]) => (Array.isArray(l) ? l : []).filter((e)
 /** Los seis casos, en su orden */
 export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
   const a = arnes.adaptador;
+  const enUsd = arnes.moneda === "USD";
   const conSimulador = (fn: () => Promise<void>) => async () => {
     const anterior = globalThis.fetch;
     arnes.peticiones.length = 0;
@@ -96,7 +105,7 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       exigir(r?.tipo === "redirigir", "iniciar con un plan con precio debe redirigir a la pasarela");
       exigir(typeof r.url === "string" && r.url.startsWith("https://"), "la URL de pago debe empezar con https://");
       exigir(typeof r.idExterno === "string" && r.idExterno.trim() !== "", "iniciar debe informar el id de la suscripción creada (idExterno)");
-      exigir(pidioTotal(), "iniciar debe pedir al proveedor el total con IVA del plan");
+      if (!enUsd) exigir(pidioTotal(), "iniciar debe pedir al proveedor el total con IVA del plan");
     }),
     caso("firma inválida se rechaza sin efectos", async () => {
       let error: unknown;
@@ -115,7 +124,8 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       exigir(arnes.peticiones.length > 0, "la notificación debe confirmarse consultando al proveedor");
       const pago = confirmados(primera)[0];
       exigir(pago, "la notificación válida debe devolver un pago_confirmado");
-      exigir(pago.moneda === "CLP" && MONTO_CLP.test(pago.monto), "el monto debe ser CLP en texto canónico");
+      if (enUsd) exigir(pago.moneda === "USD" && MONTO_USD.test(pago.monto), "el monto debe ser USD con punto y dos decimales");
+      else exigir(pago.moneda === "CLP" && MONTO_CLP.test(pago.monto), "el monto debe ser CLP en texto canónico");
       exigir(equalDecimals(pago.monto, arnes.pagoInformado.monto), "el monto debe ser el que informó el proveedor");
       exigir(pago.suscripcionExterna === arnes.pagoInformado.suscripcionExterna, "el pago confirmado debe decir qué suscripción se pagó (suscripcionExterna)");
       const segunda = await a.procesarNotificacion(arnes.notificaciones.valida);
@@ -167,7 +177,7 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
         // una acción que rechaza sin pedir nada no hizo su petición: se dice eso, no el error del adaptador
         exigir(hizo(arnes.esperadas[metodo]), `${metodo} debe hacer su petición al proveedor`);
         if (fallo) throw error;
-        if (metodo === "cambiarPlan") exigir(pidioTotal(), "cambiarPlan debe pedir al proveedor el total con IVA del plan");
+        if (metodo === "cambiarPlan" && !enUsd) exigir(pidioTotal(), "cambiarPlan debe pedir al proveedor el total con IVA del plan");
       }
     }),
     caso("sincronizar recupera un pago perdido", async () => {

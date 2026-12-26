@@ -13,13 +13,20 @@ import { HttpError } from "../util/misc";
 export const COBRO_NO_EXISTE = "El cobro no existe";
 export const COBRO_SIN_FACTURA = "El cobro no tiene factura";
 
-/** Los cobros de la empresa, del más nuevo al más viejo, con los campos de RF-22 (sin proveedor, medio ni archivo) */
+/**
+ * Los cobros de la empresa, del más nuevo al más viejo, con los campos de RF-22 (sin proveedor, medio ni archivo). Si
+ * alguno es en dólares (Lemon Squeezy, RF-44), cada ítem dice su `moneda` (uno guardado sin moneda es CLP); con todos en
+ * pesos la lista sale como antes, sin la clave
+ */
 export async function historialDe(cobros: Pick<CobrosPlataforma, "deEmpresa">, orgId: string): Promise<CobroHistorial[]> {
-  return (await cobros.deEmpresa(orgId)).map((c) => ({
+  const lista = await cobros.deEmpresa(orgId);
+  const conMoneda = lista.some((c) => c.moneda === "USD");
+  return lista.map((c) => ({
     id: c.id,
     fecha: c.fecha,
     ...(c.periodo !== undefined ? { periodo: c.periodo } : {}),
     monto: c.monto,
+    ...(conMoneda ? { moneda: c.moneda === "USD" ? ("USD" as const) : ("CLP" as const) } : {}),
     estado: c.estado,
     ...(c.factura ? { folio: c.factura.folio } : {}),
   }));

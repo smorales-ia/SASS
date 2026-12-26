@@ -6,7 +6,7 @@ import type { Cuenta, MotivoSuspension } from "@capabase/core/client";
 import { Alerta } from "../../comun/alerta";
 import { BotonAccion, MensajeError } from "../../comun/piezas";
 import { useAccion } from "../../comun/use-accion";
-import { formatoCLP, formatoFechaLarga } from "../../lib/formato";
+import { NOTA_IMPUESTOS_USD, formatoCLP, formatoFechaLarga, formatoUSD, precioEnDolares } from "../../lib/formato";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
@@ -73,7 +73,14 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
             {plan ? plan.descripcion : "Tu plan ya no está en el catálogo de planes."}
           </p>
         </div>
-        {plan ? (
+        {plan && precioEnDolares(plan) ? (
+          <div className="flex flex-wrap items-baseline gap-x-1.5 sm:flex-col sm:items-end sm:gap-0">
+            {/* precio en dólares con Lemon Squeezy (RF-44 · respuesta P3) */}
+            <p className="text-2xl font-semibold tabular-nums">{formatoUSD(plan.precioUsd ?? "")}</p>
+            <p className="text-sm text-muted-foreground">al mes</p>
+            <p className="basis-full text-sm text-muted-foreground sm:text-right">{NOTA_IMPUESTOS_USD}</p>
+          </div>
+        ) : plan ? (
           <div className="flex items-baseline gap-1.5 sm:flex-col sm:items-end sm:gap-0">
             <p className="text-2xl font-semibold tabular-nums">{formatoCLP(plan.precioMensual)}</p>
             {/* precio neto (RF-57) */}

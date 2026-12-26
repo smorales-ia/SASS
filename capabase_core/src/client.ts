@@ -58,6 +58,7 @@ import type {
   PublicUser,
   ReplyKind,
   ResumenPlataforma,
+  RespuestaPerfilFacturacion,
   Role,
   SesionActiva,
   Session,
@@ -103,6 +104,15 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Los rótulos de los dos datos de facturación de una empresa de fuera de Chile (RF-44 · respuesta P2, con las palabras de
+ * RF-44): los usan el formulario de Empresa y el detalle de la consola
+ */
+export const ROTULOS_PERFIL_INTERNACIONAL = { pais: "País", nombreLegal: "Nombre legal" } as const;
+
+/** El mensaje canónico de una llamada que no llegó al servidor (sin red); una pantalla que recibe un corte lo reutiliza */
+export const SIN_CONEXION = "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+
 let BASE = "/api";
 export function setApiBase(base: string) {
   BASE = base.replace(/\/$/, "");
@@ -122,7 +132,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
   try {
     res = await fetch(`${BASE}${path}`, { credentials: "same-origin", ...init, headers: init.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   } catch {
-    throw new ApiError(0, "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.");
+    throw new ApiError(0, SIN_CONEXION);
   }
   if (!res.ok) {
     let msg = "Algo no salió bien. Inténtalo de nuevo.";
@@ -439,8 +449,11 @@ export const api = {
   // cuenta, facturación y avisos por correo
   /** Estado de la cuenta de la empresa: plan, uso y límites (RF-11) */
   account: () => request<Cuenta>("/account"),
-  /** Datos de facturación de la empresa (RF-19, solo admin); campo sin dato: `""` */
-  billingProfile: () => request<PerfilFacturacion>("/account/billing-profile"),
+  /**
+   * Datos de facturación de la empresa (RF-19, solo admin); campo sin dato: `""`. Con Lemon Squeezy elegido trae
+   * `internacional: true`: el formulario pide país y nombre legal (RF-44 · respuesta P2)
+   */
+  billingProfile: () => request<RespuestaPerfilFacturacion>("/account/billing-profile"),
   /** Guarda los datos de facturación (RF-19, solo admin); el núcleo valida el RUT y el correo */
   saveBillingProfile: (input: PerfilFacturacion) => request<PerfilFacturacion>("/account/billing-profile", { method: "PUT", body: jsonBody(input) }),
 
