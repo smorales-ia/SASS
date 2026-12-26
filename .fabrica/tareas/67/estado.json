@@ -2,8 +2,8 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -211,6 +211,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-26T06:00:38.048Z",
       "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-26T06:01:56.456Z",
+      "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/8 «carpeta vigilada»: empieza",
+      "fecha": "2026-12-26T06:01:56.474Z",
+      "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
     }
   ],
   "tanda": {
@@ -227,7 +239,7 @@
       "RF-44",
       "INT-1"
     ],
-    "bloque_actual": 2,
+    "bloque_actual": 3,
     "bloques": [
       {
         "k": 1,
@@ -259,8 +271,8 @@
           "RF-77"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -314,12 +326,31 @@
           "RF-78"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/carpeta/conexion.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/tareas/carpeta-vigilada.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/carpeta-vigilada.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts"
+        ]
       },
       {
         "k": 4,

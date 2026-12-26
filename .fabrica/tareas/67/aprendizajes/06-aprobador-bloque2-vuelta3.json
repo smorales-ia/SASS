@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T06:05:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx", "seccion": "SalidaPendiente", "util": "si" },
+      { "ruta": "capabase_core/src/carpeta/conexion.ts", "seccion": "guardarCredencial", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Nueve pendientes, cada uno con su verificación por grep, se cerraron en la vuelta 3 sin hallazgos nuevos de severidad media o alta",
+      "sintoma": "Vuelta 3 del bloque 2: el gate está verde en el sha 3fe2980 (sin cambios de código hasta HEAD) y los 4 revisores aprobaron con solo bajas. Cada pendiente de la vuelta 2 se comprobó en el disco con el grep que traía",
+      "causa_raiz": "Los pendientes nombraban la línea, el cambio literal y el comando que lo verifica, así que comprobarlos fue mecánico (FA-111)",
+      "solucion": "listo. Los dos descartes de media de la vuelta 2 (el título con el proveedor y removeDeliveredCopy con folderError) se repiten para el revisor de riesgo y van a «Pendientes» del PR. Las bajas quedan como deuda: Sentry en la carpeta, «Conectar de nuevo» con el proveedor apagado, el borrado externo escrito tres veces y el doble envío entre el botón y el reintento horario",
+      "prevencion": "Repetir en 06-aprobacion.json los descartes de las vueltas anteriores que siguen vigentes, porque el informe se sobrescribe y el revisor de riesgo solo lee la última versión",
+      "firma": "metodo/descartes-se-arrastran-entre-vueltas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-76", "RF-77"],
+      "evidencia": [
+        { "comando": "git diff 3fe2980 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "ruta": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx", "linea": 43, "extracto": "if (sigue) throw new Error(`${NO_SE_PUDO_GUARDAR_EN_CARPETA}. ${sigue.reason}`);" },
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 249, "extracto": "if (x.conectadaEn !== c.conectadaEn) return;" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Comparar los descartes de 06-aprobacion.json entre vueltas con git log -p",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
