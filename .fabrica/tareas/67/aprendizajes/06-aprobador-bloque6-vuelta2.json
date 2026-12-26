@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T12:20:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/aprendizajes/06-aprobador-bloque6-vuelta1.json", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "seccion": "cambiarPlan (:93-111)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/flow.ts", "seccion": "anular (:250-266)", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-flow.test.ts", "seccion": "C10, C14, C16", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Otra vuelta en el bloque 6 (Flow): la conducta nueva del núcleo que pidió la vuelta 1 (cambiarPlan con sinReanudar, anular idempotente) quedó sin prueba",
+      "sintoma": "Gate verde; seguridad, UX y UI aprueban; rev-codigo deja una media: cambios.ts:103 y flow.ts:258-265 se pueden quitar y la suite sigue verde. El constructor lo probó con un test temporal que borró",
+      "causa_raiz": "Los pendientes de la vuelta 1 cambiaron la conducta del núcleo en archivos de §4, pero los tests de §4 están en el candado. El aprobador lo anotó como lección (aprobador-01 vuelta 1, factory/pendiente-sin-test-por-candado) y no pidió en ese momento el gemelo [probador-rojo]",
+      "solucion": "Pendiente [probador-rojo]: dos gemelos en verde en cobro-flow.test.ts; el constructor solo agrega una nota FA-128",
+      "prevencion": "Si un pendiente del aprobador cambia la conducta del núcleo y los tests de §4 están en el candado, en la misma vuelta se emite además un pendiente [probador-rojo] con el gemelo, así no se gasta una vuelta más",
+      "firma": "factory/pendiente-sin-test-por-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 103, "extracto": "if (sus.cancelarAlFinal && proveedorDe(deps.cobro, sus)?.sinReanudar) throw new HttpError(409, canceladaHasta(sus.periodoFin));" },
+        { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "extracto": "media · los dos cambios de comportamiento del núcleo de esta vuelta no tienen prueba" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
