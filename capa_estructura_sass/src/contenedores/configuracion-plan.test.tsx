@@ -664,3 +664,54 @@ describe("#65 RF-23 · pantalla de Plan con la suscripción cancelada en el prov
     expect(mock.subscribe).not.toHaveBeenCalled();
   });
 });
+
+describe("RF-43 · pantalla de Plan con un medio de pago que no reanuda", () => {
+  const PERIODO_FLOW = "2027-01-10T15:00:00.000Z";
+  const ENERO10 = "10 de enero de 2027";
+  const AVISO = "Con este medio de pago no podrás reanudar el plan. Podrás contratar de nuevo cuando termine el período pagado.";
+
+  it("RF-43 · C19 · con Flow no se ofrece reanudar", async () => {
+    preparar({ cuenta: { cancelarAlFinal: true, periodoFin: PERIODO_FLOW, sinReanudar: true } });
+    await abrir();
+    expect(await screen.findByText(`Tu plan termina el ${ENERO10}`)).toBeTruthy();
+    expect(plano(document.body)).toContain(
+      "Después de esa fecha tu cuenta queda en solo lectura. Podrás contratar de nuevo cuando termine el período pagado.",
+    );
+    expect(screen.queryByRole("button", { name: "Reanudar plan" })).toBeNull();
+    expect(plano(document.body)).not.toContain("Reanúdalo para seguir con el mismo plan.");
+
+    // gemelo de presencia: la misma cuenta sin la marca
+    cleanup();
+    preparar({ cuenta: { cancelarAlFinal: true, periodoFin: PERIODO_FLOW } });
+    await abrir();
+    expect(await screen.findByRole("button", { name: "Reanudar plan" })).toBeTruthy();
+    expect(plano(document.body)).toContain("Reanúdalo para seguir con el mismo plan.");
+  });
+
+  it("RF-43 · C20 · el diálogo de cancelar avisa que no se podrá reanudar", async () => {
+    preparar({ cuenta: { sinReanudar: true } });
+    const baja = controlada<unknown>();
+    mock.cancelPlan.mockReturnValue(baja.promesa);
+    const u = userEvent.setup();
+    await abrir();
+    await u.click(boton("Cancelar plan"));
+    const d = dialogo();
+    expect(within(d).getByText("Cancelar tu plan")).toBeTruthy();
+    expect(plano(d)).toContain(AVISO);
+    expect(mock.cancelPlan).not.toHaveBeenCalled();
+    await u.click(within(d).getByRole("button", { name: "Cancelar plan" }));
+    const enVuelo = within(d).getByRole("button", { name: "Cancelando…" }) as HTMLButtonElement;
+    expect(enVuelo.disabled).toBe(true);
+    expect(mock.cancelPlan).toHaveBeenCalledTimes(1);
+    baja.resolver({ ok: true });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // gemelo: sin la marca, el diálogo no lo dice
+    cleanup();
+    preparar();
+    await abrir();
+    await u.click(boton("Cancelar plan"));
+    expect(within(dialogo()).getByText("Cancelar tu plan")).toBeTruthy();
+    expect(plano(dialogo())).not.toContain("no podrás reanudar");
+  });
+});
