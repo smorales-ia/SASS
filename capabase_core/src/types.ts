@@ -1499,6 +1499,11 @@ export interface Cuenta {
    * `activa` desde `periodoFin`. Sin la clave en los demás casos
    */
   volverAContratar?: true;
+  /**
+   * El adaptador de cobro de la suscripción no deshace una cancelación (Flow, respuesta RF-43 · P0): la pantalla no ofrece
+   * reanudar. Sin la clave en los demás casos
+   */
+  sinReanudar?: true;
 }
 
 // ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────

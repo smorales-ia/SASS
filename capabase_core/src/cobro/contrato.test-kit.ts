@@ -4,7 +4,9 @@
  * archivos de `capabase_core/test/`, nunca el código de producción, y vitest no lo recoge como prueba propia.
  *
  * Cada caso corre con `globalThis.fetch` cambiado por el simulador del arnés (que anota cada petición en `peticiones`,
- * vaciada antes del caso) y al terminar vuelve el `fetch` anterior. `correr()` rechaza si el adaptador no cumple.
+ * vaciada antes del caso) y al terminar vuelve el `fetch` anterior. `correr()` rechaza si el adaptador no cumple. Un
+ * adaptador que declara `sinReanudar` (Flow, RF-43 · P0) queda exento de la petición de reanudar, pero su `reanudar` debe
+ * rechazar con status 409 sin peticiones.
  * `probarContrato(titulo, arnes)` registra un `describe` con un `it` por caso.
  */
 import { describe, it } from "vitest";
@@ -138,10 +140,33 @@ export function casosContrato(arnes: ArnesContrato): CasoContrato[] {
       ];
       for (const [metodo, llamar] of pasos) {
         arnes.peticiones.length = 0;
-        await llamar();
+        // exención (RF-43 · P0): quien declara que no puede reanudar rechaza con 409 sin pedir nada al proveedor
+        if (metodo === "reanudar" && a.sinReanudar === true) {
+          let error: unknown;
+          let resolvio = false;
+          try {
+            await llamar();
+            resolvio = true;
+          } catch (e) {
+            error = e;
+          }
+          exigir(!resolvio && (error as { status?: unknown })?.status === 409, "reanudar de un adaptador con sinReanudar debe rechazar con status 409");
+          exigir(arnes.peticiones.length === 0, "reanudar de un adaptador con sinReanudar no debe pedir nada al proveedor");
+          continue;
+        }
+        let error: unknown;
+        let fallo = false;
+        try {
+          await llamar();
+        } catch (e) {
+          fallo = true;
+          error = e;
+        }
         // todas las peticiones de la acción, no solo la primera
         exigir(!arnes.peticiones.some((p) => p.url.includes(arnes.intentoAbandonado)), `${metodo} no debe actuar sobre un intento abandonado`);
+        // una acción que rechaza sin pedir nada no hizo su petición: se dice eso, no el error del adaptador
         exigir(hizo(arnes.esperadas[metodo]), `${metodo} debe hacer su petición al proveedor`);
+        if (fallo) throw error;
         if (metodo === "cambiarPlan") exigir(pidioTotal(), "cambiarPlan debe pedir al proveedor el total con IVA del plan");
       }
     }),

@@ -1137,7 +1137,7 @@ export class Capabase {
   // ───────────────────────── cuenta y plan ─────────────────────────
   /** `GET account` (`plataforma/cuenta.ts`): estado, plan, uso, límites y franjas de la cuenta de la empresa */
   async account(s: Session): Promise<Cuenta> {
-    return cuentaDe({ store: this.store, suscripciones: this.suscripciones, unidad: unidadCupo(this.pack) }, s);
+    return cuentaDe({ store: this.store, suscripciones: this.suscripciones, unidad: unidadCupo(this.pack), cobro: this.cobro }, s);
   }
 
   /** `POST account/subscribe` (`cobro/contratar.ts`): solo un admin contrata */

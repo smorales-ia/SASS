@@ -11,11 +11,13 @@ export interface DialogoCancelarProps {
   onOpenChange: (open: boolean) => void;
   /** Fecha ISO de fin del período actual. */
   periodoFin?: string;
+  /** El medio de pago no deshace la cancelación (RF-43 · P0): se avisa antes de confirmar. */
+  sinReanudar?: boolean;
   onCancelar: () => Promise<void>;
 }
 
 /** Confirmar la cancelación del plan al final del período. */
-export function DialogoCancelar({ open, onOpenChange, periodoFin, onCancelar }: DialogoCancelarProps) {
+export function DialogoCancelar({ open, onOpenChange, periodoFin, sinReanudar = false, onCancelar }: DialogoCancelarProps) {
   const cancelar = useAccion<void>(onCancelar);
 
   function cambiarApertura(abierto: boolean) {
@@ -38,6 +40,11 @@ export function DialogoCancelar({ open, onOpenChange, periodoFin, onCancelar }: 
           <DialogDescription>
             Tu plan seguirá activo {hasta}. Después tu cuenta queda en solo lectura: podrás ver y exportar tus datos.
           </DialogDescription>
+          {sinReanudar ? (
+            <p className="text-sm text-pretty text-muted-foreground">
+              Con este medio de pago no podrás reanudar el plan. Podrás contratar de nuevo cuando termine el período pagado.
+            </p>
+          ) : null}
         </DialogHeader>
         <MensajeError mensaje={cancelar.error} />
         <DialogFooter>

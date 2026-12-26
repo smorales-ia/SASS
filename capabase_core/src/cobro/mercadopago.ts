@@ -91,8 +91,8 @@ const TOPICO_SUSCRIPCION = "subscription_preapproval";
 const MS_POR_TS = POR_CONFIRMAR_MP.unidadTs === "segundos" ? 1000 : 1;
 const MOTIVO_RECHAZO = "Mercado Pago rechazó el cobro";
 const FIRMA_INVALIDA = "La notificación no trae una firma válida";
-/** El 409 de cambiar, cancelar y reanudar sin una suscripción pagada que ubicar (#63, respuesta RF-24 · P2) */
-const SIN_SUSCRIPCION_PAGADA = "No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan.";
+/** El 409 de cambiar, cancelar y reanudar sin una suscripción pagada que ubicar (#63, respuesta RF-24 · P2); Flow usa el mismo */
+export const SIN_SUSCRIPCION_PAGADA = "No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan.";
 
 /** Las variables que faltan para Mercado Pago (solo sus nombres): vacía si están todas */
 export function faltantesMercadoPago(env: Env): string[] {

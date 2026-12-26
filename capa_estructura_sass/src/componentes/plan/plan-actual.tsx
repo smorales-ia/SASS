@@ -52,6 +52,8 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
   const enCurso = estado === "activa" || estado === "pago_pendiente";
   const terminaEl = cuenta.cancelarAlFinal && cuenta.periodoFin ? formatoFechaLarga(cuenta.periodoFin) : null;
   const mostrarCancelar = Boolean(onAbrirCancelar) && enCurso && !cuenta.cancelarAlFinal;
+  // con un medio de pago que no deshace la cancelación (RF-43 · P0) no se ofrece reanudar
+  const puedeReanudar = Boolean(onReanudar) && !cuenta.sinReanudar;
 
   return (
     <section
@@ -102,7 +104,7 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
               icono={CalendarX}
               titulo={`Tu plan termina el ${terminaEl}`}
               acciones={
-                onReanudar ? (
+                puedeReanudar ? (
                   <BotonAccion
                     className="w-full sm:w-auto"
                     pendiente={reanudar.pendiente}
@@ -115,7 +117,9 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
                 ) : undefined
               }
             >
-              Después de esa fecha tu cuenta queda en solo lectura. Reanúdalo para seguir con el mismo plan.
+              {cuenta.sinReanudar
+                ? "Después de esa fecha tu cuenta queda en solo lectura. Podrás contratar de nuevo cuando termine el período pagado."
+                : "Después de esa fecha tu cuenta queda en solo lectura. Reanúdalo para seguir con el mismo plan."}
             </Alerta>
           ) : null}
           <MensajeError mensaje={reanudar.error} />

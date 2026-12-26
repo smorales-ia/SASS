@@ -12,7 +12,8 @@
  * - `cancel`: estado → ya cancelado → proveedor → `cancelarAlFinal`; el acceso sigue hasta `periodoFin`.
  * - `resume`: suscripción pagada que la pasarela ya canceló (409 sin llamar al proveedor; en `activa` antes de `periodoFin`
  *   dice desde qué día se puede contratar, si no, que vuelvas a contratar; #65 RF-23) → cancelación pendiente que aún no
- *   vence → proveedor → sin `cancelarAlFinal`.
+ *   vence → un proveedor que declara `sinReanudar` (Flow, respuesta RF-43 · P0) responde 409 con desde qué día se puede
+ *   contratar, sin llamarlo ni cambiar nada → proveedor → sin `cancelarAlFinal`.
  *
  * Primero el proveedor y después el cambio local: si el proveedor falla, el error sale como 500 genérico del handler y la
  * suscripción queda igual. El proveedor es el de la suscripción (`manual` si falta, sin llamadas externas); si su pasarela
@@ -58,8 +59,11 @@ export interface DepsCierre {
   cobro: { readonly proveedor: ProveedorCobro };
 }
 
-/** El adaptador al que se avisa un cambio de la suscripción; `null` = cobro manual, sin llamada externa */
-function proveedorDe(cobro: { readonly proveedor: ProveedorCobro }, sus: Suscripcion): ProveedorCobro | null {
+/**
+ * El adaptador al que se avisa un cambio de la suscripción; `null` = cobro manual, sin llamada externa. `GET account` lo
+ * usa para decir si el plan se puede reanudar (`plataforma/cuenta.ts`)
+ */
+export function proveedorDe(cobro: { readonly proveedor: ProveedorCobro }, sus: Suscripcion): ProveedorCobro | null {
   const id = sus.proveedor ?? "manual";
   return id !== "manual" && cobro.proveedor.id === id ? cobro.proveedor : null;
 }
@@ -114,7 +118,10 @@ export async function reanudarPlan(deps: DepsCambios, s: Session, ahora: Date = 
   const sus = await deps.suscripciones.deEmpresa(s.org.id);
   const regla = reglaReanudar(ahora);
   regla(sus);
-  await proveedorDe(deps.cobro, sus)?.reanudar(sus);
+  const proveedor = proveedorDe(deps.cobro, sus);
+  // la pasarela no deshace una cancelación (Flow, respuesta RF-43 · P0): 409 sin llamarla y sin cambiar la suscripción
+  if (proveedor?.sinReanudar) throw new HttpError(409, canceladaHasta(sus.periodoFin));
+  await proveedor?.reanudar(sus);
   await deps.suscripciones.deshacerCancelacion(s.org.id, regla);
 }
 

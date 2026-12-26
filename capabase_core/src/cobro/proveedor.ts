@@ -1,11 +1,12 @@
 /**
- * Proveedor de cobro (Spec RF-18 · RN-07 · RN-09). La interfaz que cumple todo adaptador de pasarela (`manual` y `mercadopago`
- * hoy; Flow y Lemon Squeezy se enchufan después pasando la batería de contrato, sin tocar el núcleo), los eventos de pago
+ * Proveedor de cobro (Spec RF-18 · RN-07 · RN-09). La interfaz que cumple todo adaptador de pasarela (`manual`, `mercadopago`
+ * y `flow` hoy; Lemon Squeezy se enchufa después pasando la batería de contrato, sin tocar el núcleo), los eventos de pago
  * que devuelven y la elección del proveedor por `CAPABASE_COBRO`: sin valor o con `manual`, el cobro es manual; con un
  * proveedor que no existe o no tiene sus variables, también, y el log lo avisa una sola vez nombrando la variable, nunca
  * un valor. Un plan sin precio se cobra siempre a mano. Los eventos los aplica un solo lugar: `cobro/aplicar.ts`.
  */
 import type { Org, Plan, Suscripcion } from "../types";
+import { faltantesFlow, flowFromEnv } from "./flow";
 import { cobroManual } from "./manual";
 import { faltantesMercadoPago, mercadoPagoFromEnv } from "./mercadopago";
 
@@ -42,6 +43,11 @@ export type EventoCobro =
 export interface ProveedorCobro {
   /** `manual`, `mercadopago`, …: el `:proveedor` de las rutas `cobro/:proveedor/*` y el prefijo de `eventos_cobro` */
   readonly id: string;
+  /**
+   * Declara que la pasarela no puede deshacer una cancelación (Flow, respuesta RF-43 · P0): `POST account/resume` responde
+   * 409 sin llamarla, `GET account` lo informa y su `reanudar` rechaza con 409 sin peticiones (lo exige la batería)
+   */
+  readonly sinReanudar?: true;
   iniciar(org: Org, plan: Plan): Promise<InicioCobro>;
   cambiarPlan(sus: Suscripcion, plan: Plan): Promise<void>;
   cancelar(sus: Suscripcion): Promise<void>;
@@ -68,9 +74,9 @@ export interface ProveedorCobro {
 }
 
 /**
- * El proveedor de `CAPABASE_COBRO`. Sin valor o `manual` → manual, sin log. `mercadopago` con sus variables → el
- * adaptador de Mercado Pago (`producto` va en el concepto de la suscripción). Otro valor, o `mercadopago` sin sus
- * variables: manual con una línea de aviso que nombra solo variables.
+ * El proveedor de `CAPABASE_COBRO`. Sin valor o `manual` → manual, sin log. `mercadopago` o `flow` con sus variables → su
+ * adaptador (`producto` va en el concepto de la suscripción o en el nombre del plan). Otro valor, o `mercadopago` o `flow`
+ * sin sus variables: manual con una línea de aviso que nombra solo variables.
  */
 export function cobroFromEnv(env: Env = process.env, o: { producto?: string } = {}): ProveedorCobro {
   const pedido = (env.CAPABASE_COBRO ?? "").trim().toLowerCase();
@@ -78,6 +84,10 @@ export function cobroFromEnv(env: Env = process.env, o: { producto?: string } = 
     const mp = mercadoPagoFromEnv(env, o);
     if (mp) return mp;
     console.warn(`[capabase] CAPABASE_COBRO pide mercadopago pero faltan ${faltantesMercadoPago(env).join(", ")}: se usa el cobro manual`);
+  } else if (pedido === "flow") {
+    const flow = flowFromEnv(env, o);
+    if (flow) return flow;
+    console.warn(`[capabase] CAPABASE_COBRO pide flow pero faltan ${faltantesFlow(env).join(", ")}: se usa el cobro manual`);
   } else if (pedido && pedido !== "manual") {
     console.warn("[capabase] CAPABASE_COBRO pide un proveedor de cobro que no existe o no tiene sus variables: se usa el cobro manual");
   }

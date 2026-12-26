@@ -6,6 +6,8 @@
  * sesión de soporte, además la franja `soporte` de RF-17, `plataforma/soporte.ts`). Solo lee:
  * no cambia el estado de la suscripción (una prueba vencida sigue en prueba con 0 días hasta que otra tarea la cierre).
  */
+import { proveedorDe } from "../cobro/cambios";
+import type { ProveedorCobro } from "../cobro/proveedor";
 import type { Store } from "../store/store";
 import type { Cuenta, Franja, Session } from "../types";
 import { formatMonthLong, formatNumber, santiagoMonth } from "../util/chile";
@@ -23,6 +25,8 @@ export interface DepsCuenta {
   suscripciones: Pick<Suscripciones, "deEmpresa">;
   /** La unidad del cupo en plural (`unidadCupo(pack)`, RF-56); sin ella, «trabajos» */
   unidad?: string;
+  /** El cobro del motor: con él, la cuenta dice si su adaptador no deja reanudar (`sinReanudar`, RF-43 · P0) */
+  cobro?: { readonly proveedor: ProveedorCobro };
 }
 
 export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user" | "soporte">): Promise<Cuenta> {
@@ -44,6 +48,8 @@ export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user"
   if (sus.estado === "suspendida" && sus.suspendidaPor) cuenta.motivoSuspension = sus.suspendidaPor;
   // la misma regla con que `subscribe` deja volver a contratar tras la cancelación de la pasarela (#65 RF-23)
   if (puedeVolverAContratar(sus, new Date())) cuenta.volverAContratar = true;
+  // el mismo adaptador al que `resume` llamaría: si declara que no reanuda, la pantalla no lo ofrece (RF-43 · P0)
+  if (deps.cobro && proveedorDe(deps.cobro, sus)?.sinReanudar) cuenta.sinReanudar = true;
   if (sus.estado === "prueba") cuenta.pruebaDiasRestantes = Math.max(0, Math.ceil((Date.parse(sus.pruebaHasta) - Date.now()) / DIA_MS));
 
   const franjas: Franja[] = [];

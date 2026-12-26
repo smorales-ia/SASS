@@ -216,6 +216,7 @@ function PlanAdmin({
         open={cancelarAbierto}
         onOpenChange={setCancelarAbierto}
         periodoFin={cuenta.periodoFin}
+        sinReanudar={cuenta.sinReanudar === true}
         onCancelar={async () => {
           await api.cancelPlan();
           toast.success("Cancelaste tu plan. Seguirá activo hasta el fin del período.");
