@@ -2,36 +2,37 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-25T15:00:00Z",
+  "fecha": "2026-12-26T12:00:00Z",
   "paso": "spec",
   "issue": 67,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Notas (línea 16) y Respuestas (líneas 32-34)", "util": "si" },
       { "ruta": ".fabrica/tareas/67/00-recepcion.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Notas (línea 16)", "util": "si" },
-      { "ruta": ".fabrica/tareas/67/01-spec-RF-81.md", "seccion": "§4 y C19 (conteo de solo-lectura)", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13-§1.15 líneas 178-223", "util": "si" },
-      { "ruta": "capabase_core/src/types.ts", "seccion": "FieldOrigin, FieldState, Pack", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "405-413, 2085-2300, 3066-3096", "util": "si" },
-      { "ruta": "capabase_core/src/store/store.ts", "util": "si" },
-      { "ruta": "capabase_core/src/datos/para-empresa.ts", "util": "si" },
-      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA, CON_SESION, cargarModulos", "util": "si" },
-      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "178-239 (GRUPOS)", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "27-209", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "86-214", "util": "si" }
+      { "ruta": ".fabrica/tareas/67/tanda.md", "seccion": "Preguntas RF-82", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-81.md", "seccion": "§2 (líneas 19-46)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "§2 líneas 40-44, C15 líneas 404-421", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "líneas 208-223 (RF-75, §1.15)", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "12-96", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "405-424, 3061-3130", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "6, 53-83", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "200-255", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "1-209, 532", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/configuracion/documentos/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/configuracion/layout.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "seccion": "AlertDialog 131-193", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿«Una persona corrige tres veces» cuenta a la misma persona o a cualquiera de la empresa?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "capa_estructura_sass/06-plan-cierre-tandas.md"],
-        "respuesta_hallada_en": "En ninguna parte: supuesto S1 de la spec (la misma persona, lectura literal)"
+        "pregunta": "¿Qué título lleva el diálogo de confirmación de «Quitar» una equivalencia guardada?",
+        "donde_busco": [".fabrica/tareas/67/issue.md", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md"],
+        "respuesta_hallada_en": "En ninguna parte: supuesto S11 (título «Quitar», descripción con la frase de la respuesta P2)"
       },
       {
-        "pregunta": "¿Qué campos son «nombres» en el pack jurídico para RF-82?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "capausuario_nicho_juridico/lib/pack.ts"],
-        "respuesta_hallada_en": "Supuesto S3 de la spec: lista de claves medida en pack.ts:27-204"
+        "pregunta": "¿Desde qué fecha se cuenta la retención de un registro de equivalencias no aceptado, y vale también con el modo anonimizar?",
+        "donde_busco": [".fabrica/tareas/67/issue.md", "capabase_core/src/engine/capabase.ts"],
+        "respuesta_hallada_en": "Supuesto S12: desde updatedAt, como los trabajos (capabase.ts:3112), en los dos modos"
       }
     ]
   },
@@ -39,14 +40,15 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-82 no dice si «una persona» es la misma persona o cualquiera de la empresa, ni si una equivalencia aceptada se puede ver o borrar; se supuso misma persona y sin pantalla",
-      "sintoma": "«Si una persona corrige tres veces…» y «visible y editable» admiten dos lecturas cada una.",
-      "solucion": "Supuestos S1 y S5 de 01-spec-RF-82.md; P2 sin bloquear. Conviene que la Spec lo fije.",
-      "firma": "spec/rf82-persona-y-gestion-de-equivalencias",
+      "resumen": "RF-82 en la Spec no recoge lo que el responsable decidió en el issue #67: exclusión de números, porcentajes e identificadores, lista de equivalencias guardadas con «Quitar» y vencimiento de lo no aceptado con la retención",
+      "sintoma": "La Spec solo excluye «RUT, montos, fechas, nombres, deslindes ni superficies» y no dice nada de gestionar ni retener las equivalencias; las tres reglas viven solo en issue.md §Respuestas.",
+      "solucion": "Llevar a Spec §1.15 RF-82 (o a una RN) las respuestas RF-82 · P1, P2 y P3 del issue #67, para que la próxima tarea no las vuelva a preguntar.",
+      "firma": "spec/rf82-respuestas-fuera-de-la-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-82"],
+      "reglas_relacionadas": ["RF-82", "RF-75"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 222, "extracto": "Si una persona corrige tres veces el mismo valor leído de un campo por el mismo valor nuevo, la app propone guardarlo como equivalencia de la empresa (...) visible y editable." }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 222, "extracto": "Nunca aplica a RUT, montos, fechas, nombres, deslindes ni superficies." },
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 32, "extracto": "RF-82 · P1: sí. Se excluyen también números, porcentajes e identificadores" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
@@ -55,26 +57,26 @@
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-82 excluye «RUT, montos, fechas, nombres, deslindes ni superficies» sin decir si números, porcentajes o identificadores también; se supuso que no y la lista de nombres sale del pack",
-      "sintoma": "Campos como credito.tasa (percent), inmueble.rol u operacion.numero quedan elegibles para una equivalencia.",
-      "solucion": "S3 y P1 de 01-spec-RF-82.md: el pack declara equivalences.exclude; sumar claves no cambia el núcleo.",
-      "firma": "spec/rf82-exclusiones-incompletas",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-82"],
+      "tipo": "leccion",
+      "resumen": "Una respuesta que suma rutas a una RF de la tanda cambia las cifras fijas de la spec de integración (rutas exactas y conteo de solo-lectura): hay que rehacer INT-1 después de rehacer las specs de las RF",
+      "sintoma": "01-spec-INT-1.md C15 fija 14 rutas con sesión y su §2 cuenta 42 mutaciones; con RF-82 · P2 son 16 rutas y 43 mutaciones.",
+      "solucion": "La spec de RF-82 lo anota en §6 «Efecto en INT-1»; el director relanza el redactor con «· solo INT-1» después de las demás.",
+      "firma": "tanda/int1-cifras-fijas-tras-respuestas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043", "DF-047"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 222, "extracto": "Nunca aplica a RUT, montos, fechas, nombres, deslindes ni superficies." },
-        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 119, "extracto": "key: \"inmueble.rol\", label: \"Rol de avalúo\", type: \"text\"" }
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 406, "extracto": "`RUTAS` trae con `sesion: true` y sin `operador` estas 14 rutas" },
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 43, "extracto": "2 (RF-82 · C12, que suma `equivalences` a `GRUPOS`) = **42**" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
-      "severidad": "baja",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "regla_aplicada",
-      "resumen": "RO-99: una ruta fuera de los GRUPOS de solo-lectura.test.ts:227 no entra al conteo de 402; la spec suma el grupo nuevo, la tabla y el conteo en §4",
+      "resumen": "RO-99: una ruta fuera de los GRUPOS de solo-lectura.test.ts no entra al conteo de 402; la spec suma el grupo nuevo, las tres rutas de escritura (también el DELETE) y el conteo en §4",
       "firma": "tests/solo-lectura-grupos-fijos",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RO-99", "RF-13"],

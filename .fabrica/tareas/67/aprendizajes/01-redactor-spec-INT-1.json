@@ -3,88 +3,57 @@
   "issue": 67,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-25T14:30:00Z",
+  "fecha": "2026-12-26T05:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
-      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.15", "util": "si" },
-      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "GRUPOS y toHaveLength(38)", "util": "si" },
-      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "PUBLICAS_PERMITIDAS, C4, C5", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "TAREAS", "util": "si" }
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "versión anterior completa", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "seccion": "completa (reescrita después de INT-1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "seccion": "§2, §3, C10–C35, §6, §7", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "239", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "425", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "nombres de TAREAS", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Qué pruebas fijan a mano la lista de TAREAS o el catálogo de avisos y hay que tocar al sumar uno?",
-        "donde_busco": ["docs/brain/reglas/tests.md", "capabase_core/README.md"],
-        "respuesta_hallada_en": "Grep de resumen_mensual en capabase_core/test: tareas.test.ts:45, tareas-hora.test.ts:23, registro-errores.test.ts:285, respaldo.test.ts:152, integracion-cierre4.test.ts:329; y avisos-preferencias.test.ts:128/230/232, integracion-cuentas.test.ts:435/452"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "regla_contradictoria",
-      "resumen": "En una tanda (un PR), un criterio «git diff de un archivo compartido sale vacío» falla por lo que otro bloque toca en ese archivo",
-      "sintoma": "RF-76 C17 exige diff vacío de tareas.ts y RF-80 §4 suma noche ahí; RF-78 C22 exige diff vacío de capabase_core/src/api y RF-76, RF-77, RF-80, RF-81 y RF-82 tocan api.",
-      "causa_raiz": "Cada spec de la tanda se escribe como si fuera tarea suelta; el auditor juzga el diff de toda la tanda contra todas las specs.",
-      "solucion": "INT-1 C15 mide lo que cada bloque dice que no suma (TAREAS, RUTAS) sobre la lista final; P1 y P2 piden reescribir RF-76 C17 y RF-78 C22.",
-      "prevencion": "skill spec-factory §Tanda: en una spec de tanda, un «no toca X» se escribe sobre el contenido (la lista no suma un id de esta RF), nunca como git diff vacío de un archivo que otro bloque de la tanda lista en su §4.",
-      "firma": "spec/tanda-diff-vacio-archivo-compartido",
+      "tipo": "regla_aplicada",
+      "resumen": "INT-1 se relanzó porque una spec hermana (RF-78) se reescribió después de ella; el orden de modificación de los 01-spec-*.md mostró cuál cambió y bastó contrastar esa sola",
+      "sintoma": "La versión anterior de INT-1 traía §7 P1 (fecha de modificación en el listado de RF-77 contra la huella de RF-78); 01-spec-RF-78.md, más nueva que INT-1, ya usa proveedor, id y tamano (S7) y dice cerrar esa P1.",
+      "causa_raiz": "Las specs de la tanda se rehacen con las respuestas en paralelo; una se alinea con otra después de que INT-1 ya las juntó.",
+      "solucion": "Se reescribió INT-1 entera: §7 sin la P1 técnica (renumerada), S10 nuevo (C5 con la huella de RF-78 · S7), C5 sin la fecha en el simulador y la cita «(S7)» de C4 corregida a S6. Las citas por número a RF-78 siguen valiendo porque RF-78 conservó C1–C26.",
+      "prevencion": "El director relanza INT-1 al final de la fase de respuestas, después de la última spec hermana rehecha, y cada spec hermana que se alinea con otra conserva su numeración (RF-78 lo hizo).",
+      "firma": "factory/tanda-int1-despues-de-la-ultima-hermana",
       "alcance": "factory",
       "candidata_fabrica": true,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-76.md", "linea": 171 },
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 208 },
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-80.md", "linea": 100 }
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 6 },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 392 }
       ],
       "destino_sugerido": "ampliar_regla",
-      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Al pasar la fase specs, cruzar cada `git diff … -- <ruta>` con salida vacía de una spec de tanda contra las §4 de las demás specs de la tanda; si otra lista esa ruta, avisar.",
-      "severidad": "media",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "leccion",
-      "resumen": "Sumar una tarea a TAREAS o un evento apagable al catálogo rompe 5 y 2 pruebas que fijan listas a mano; RF-80 no las listó en su §4",
-      "sintoma": "RF-80 §4 lista tareas.test.ts, tareas-hora.test.ts, avisos-catalogo.test.ts y avisos-textos.test.ts, pero no avisos-preferencias.test.ts, integracion-cuentas.test.ts, integracion-cierre4.test.ts, registro-errores.test.ts ni respaldo.test.ts.",
-      "causa_raiz": "El brain no tiene la lista de pruebas que fijan TAREAS o el catálogo; cada redactor la arma con su propio Grep y la de RF-76 la tenía completa.",
-      "solucion": "INT-1 deja filas condicionales en §4 y avisa al director para sumarlas a la §4 de RF-80 antes del bloque 4.",
-      "prevencion": "Anotar en docs/brain/reglas/tests.md (RO-99) las pruebas que fijan a mano TAREAS, el catálogo de avisos y la cuenta de mutaciones, con su línea.",
-      "firma": "tests/listas-fijas-tareas-avisos",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RO-99"],
-      "evidencia": [
-        { "ruta": "capabase_core/test/integracion-cierre4.test.ts", "linea": 329, "extracto": "expect(TAREAS.at(-1)).toEqual({ nombre: \"resumen_mensual\", frecuencia: \"diaria\" });" },
-        { "ruta": "capabase_core/test/respaldo.test.ts", "linea": 152 },
-        { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "linea": 230, "extracto": "expect(Object.keys(catalogoAvisos)).toHaveLength(25);" },
-        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 435 }
-      ],
-      "destino_sugerido": "ampliar_regla",
-      "destino_ruta": "docs/brain/reglas/tests.md",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep de `resumen_mensual` y de `toHaveLength(` sobre capabase_core/test al sumar una tarea o un evento.",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-03",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "¿La carpeta de entrada de RF-78 se lee en la carpeta externa conectada (RF-77) o en la interna? Con Google drive.file no se ven los archivos del cliente",
-      "sintoma": "RF-78 S2 lista por el conector de RF-77; el contrato de RF-77 solo trae guardar y existe y su NO deja el listado a RF-78; RF-78 NO deja los cambios del contrato a RF-77.",
-      "causa_raiz": "Spec §1.15 RF-77 pide «permiso mínimo» y RF-78 «la carpeta de entrada elegida», sin decir si es la externa.",
-      "solucion": "Supuesto de la tanda: la carpeta vigilada lee la interna; INT-1 no la prueba con carpeta externa (P3, Bloquea: no).",
-      "firma": "spec/carpeta-vigilada-conector-externo",
+      "resumen": "Las respuestas RF-43 · P0 (con Flow no se reanuda) y RF-44 · P0 (cobro en USD sin IVA) cambian el texto vigente de RF-24, RN-05, RF-15, RF-18 y RF-57; la Spec aún no lo recoge",
+      "sintoma": "La tanda construye y prueba (INT-1 C8, C9, C20, C25) un comportamiento que la Spec contradice: RF-24 dice que resume deshace la cancelación con cualquier proveedor y RN-05 fija montos CLP.",
+      "causa_raiz": "La decisión vive en issue.md §Respuestas; los agentes no editan docs/_md/.",
+      "solucion": "INT-1 §7 P1 (no bloquea) remite al PR de la Spec que ya piden 01-spec-RF-43.md §8 y 01-spec-RF-44.md §7 P1.",
+      "firma": "spec/cobro-flow-ls-spec-desfasada",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-77", "RF-78"],
+      "reglas_relacionadas": ["RF-24", "RN-05", "RF-18", "RF-57", "RF-43", "RF-44"],
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 217 },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 218 },
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "linea": 86 },
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 226 }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 148 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 149 },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-44.md", "linea": 445 }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
@@ -92,26 +61,45 @@
       "confianza": "medida"
     },
     {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con la carpeta de OneDrive vencida, la carpeta vigilada se salta en silencio y su interruptor sigue habilitado; ninguna spec ni la Spec dicen si la pantalla debe avisarlo",
+      "sintoma": "01-spec-RF-78.md S2 y C25 (c): con OneDrive vencida la ronda no lee; C26 solo deshabilita con Google Drive. INT-1 C12 (a) fija el interruptor habilitado con vencida (S11).",
+      "causa_raiz": "La Respuesta INT-1 · P3 cubre OneDrive conectado, Google Drive y sin carpeta externa; no el estado vencido.",
+      "solucion": "INT-1 lo deja en §8 Fuera de la Spec; el aviso carpeta_vencida de RF-77 ya pide reconectar.",
+      "firma": "spec/carpeta-vigilada-con-acceso-vencido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-77", "RF-78"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 369 },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 314 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
       "id": "redactor-spec-04",
-      "tipo": "leccion",
-      "resumen": "Las specs de una tanda escritas en paralelo dicen «ninguna hermana escrita aún» y no ven las costuras; solo INT-1 las cruza",
-      "sintoma": "RF-79, RF-80 y RF-81 se escribieron sin ver a las demás; resultaron dos criterios que se contradicen, cinco pruebas sin dueño y un rótulo de aviso faltante.",
-      "causa_raiz": "La fase specs lanza los redactores sin orden ni relectura cruzada; INT-1 llega al final y solo puede avisar, no corregir otras specs.",
-      "solucion": "INT-1 deja §7 P1–P4 y §6 «Reparto entre hermanas» para que el director relance los redactores de RF-76, RF-78 y RF-80 antes de construir.",
-      "prevencion": "Tras INT-1, el director relee su §6 y §7 y relanza los redactores de las specs que nombra, antes de pasar a construcción.",
-      "firma": "factory/tanda-costuras-entre-specs",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill spec-factory §Respuestas manda escribir «**Respuesta:** issue.md §Respuestas …» dentro de cada criterio, y el prompt del redactor prohíbe nombrar en un criterio un archivo de la carpeta de la tarea fuera de 01-*, 08-* y aprendizajes/08-*",
+      "sintoma": "issue.md vive en .fabrica/tareas/<id>/; las nueve specs hermanas y esta lo citan sin ruta en sus criterios, como pide la skill.",
+      "causa_raiz": "FA-137 y el chequeo de estado.mjs avanzar se escribieron antes de DF-047 (respuestas en el issue).",
+      "solucion": "Se sigue la skill (cita sin ruta, «issue.md §Respuestas»); si estado.mjs la rechaza, la causa es esta.",
+      "prevencion": "Aclarar en el prompt del redactor y en el chequeo de spec que «issue.md §Respuestas» sin ruta está permitido en «Respuesta:».",
+      "firma": "factory/respuesta-issue-md-vs-ceguera",
       "alcance": "factory",
       "candidata_fabrica": true,
       "evidencia": [
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-80.md", "linea": 49 },
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-81.md", "linea": 33 },
+        { "ruta": ".claude/skills/spec-factory/SKILL.md" },
         { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md" }
       ],
       "destino_sugerido": "ampliar_regla",
-      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida"
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr estado.mjs avanzar sobre una spec con «**Respuesta:** issue.md §Respuestas» y ver si la rechaza.",
+      "severidad": "baja",
+      "confianza": "inferida"
     }
   ]
 }

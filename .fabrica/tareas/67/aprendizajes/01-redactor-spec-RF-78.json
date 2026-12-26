@@ -3,100 +3,96 @@
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
   "issue": 67,
-  "fecha": "2026-12-25T14:00:00Z",
+  "fecha": "2026-12-26T03:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "§Respuestas", "util": "si" },
       { "ruta": ".fabrica/tareas/67/00-recepcion.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-66, RF-76 a RF-79, RN-11, §1.13, §1.15", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 y §1.15", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§1, §4", "util": "parcial" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" },
-      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
-      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/lib/lote.ts", "util": "si" },
-      { "ruta": "capabase_core/src/avisos/catalogo.ts", "util": "si" },
-      { "ruta": "capabase_core/test/tareas-hora.test.ts", "util": "si" }
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "seccion": "versión anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "seccion": "§2, §3, §4, C27, C28, S12, S20", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "C4, C5, C6, S8, §7 P1", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "991, 1342-1346, 1897-1918, 3066-3097", "util": "si" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/retencion.ts", "seccion": "COLECCIONES_DE_TRABAJO", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/lib/lote.ts", "seccion": "11, 68-70, 102, 130", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/catalogo.ts", "seccion": "70-72", "util": "parcial" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Qué texto lleva el aviso de la carpeta vigilada (RF-78 «avisa»)?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.15", "capabase_core/src/avisos/textos.ts"]
-      },
-      {
-        "pregunta": "¿Dónde vive la agrupación por RUT de RF-66 que podría reutilizar el servidor?",
-        "donde_busco": ["capabase_core/src/ingreso/propuesta.ts"],
-        "respuesta_hallada_en": "capausuario_nicho_juridico/lib/lote.ts:102 (en el nicho, con textos del rubro; el núcleo solo tiene la propuesta por archivo)"
+        "pregunta": "¿Con qué datos se decide que un archivo de la carpeta de entrada es «el mismo» si el listado de RF-77 no trae fecha de modificación?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.15 RF-78", ".fabrica/tareas/67/01-spec-RF-77.md S20 y C27"],
+        "respuesta_hallada_en": "No está: supuesto más simple (proveedor + id del listado + tamaño), escrito en S7 de 01-spec-RF-78.md"
       }
     ]
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-78 dice «avisa» sin texto ni destinatario; la tabla de RF-30 no trae el aviso. Se propone texto y admins (P1, no bloquea).",
-      "firma": "spec/aviso-sin-texto",
-      "alcance": "proyecto",
-      "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 218, "extracto": "crea o completa operaciones en borrador con lo que se pueda asociar (RF-66) y avisa." }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "baja",
-      "confianza": "medida",
-      "reglas_relacionadas": ["RF-78", "RF-30"]
-    },
-    {
-      "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Los motivos de «sin asociar» viven solo en el nicho con el término del rubro; el núcleo los necesita genéricos (P2, no bloquea).",
-      "firma": "spec/motivos-intake-en-nicho",
-      "alcance": "proyecto",
-      "evidencia": [
-        { "ruta": "capausuario_nicho_juridico/lib/lote.ts", "linea": 67, "extracto": "const MOTIVOS: Record<IntakeUnmatched, string> = { unreadable: ..., missing: \"No encontramos el RUT del comprador.\", ..." }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep 'No encontramos el RUT' en capabase_core/src: sin coincidencias hoy",
-      "severidad": "baja",
-      "confianza": "medida",
-      "reglas_relacionadas": ["RF-66", "ADR-045"]
-    },
-    {
-      "id": "redactor-spec-03",
-      "tipo": "decision_tomada",
-      "resumen": "La ronda de 15 minutos va con temporizador propio y sin escribir nada si ninguna empresa está activa, para no romper las pruebas de RF-28 que fijan lista e ids.",
-      "firma": "tests/tarea-nueva-rompe-lista-rf28",
-      "alcance": "proyecto",
-      "evidencia": [
-        { "ruta": "capabase_core/test/tareas-hora.test.ts", "linea": 156, "extracto": "expect(tareas.map((t) => t.tarea)).toEqual(NOMBRES);" },
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 203, "extracto": "const TASK_REVIEW_MS = 3_600_000;" }
-      ],
-      "destino_sugerido": "bitacora",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep 'carpeta_vigilada' en capabase_core/src/tareas/tareas.ts dentro de TAREAS: sin coincidencias",
-      "severidad": "baja",
-      "confianza": "medida",
-      "reglas_relacionadas": ["RO-99", "RF-28"]
-    },
-    {
-      "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "En una tanda, la spec de una RF que depende de otra RF del mismo pedido (RF-78 de RF-77) no puede citar sus archivos aún no especificados: se fija la dependencia como supuesto con la evidencia del código actual.",
-      "firma": "spec/dependencia-intra-tanda",
+      "resumen": "En una respec de tanda, las specs hermanas también se reescriben: el redactor de una RF que consume una interfaz de otra (aquí, el listar de RF-77) tiene que releer la versión nueva de la hermana y alinear sus supuestos; la versión anterior de RF-78 identificaba archivos con una fecha que RF-77 reescrita ya no entrega (lo detectó INT-1 · P1).",
+      "firma": "spec/respec-alinea-interfaz-hermana",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "extracto": "S2 · Conector — la ronda lista y lee por la carpeta de la empresa que deja RF-77 (bloque 2)" }
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "linea": 512, "extracto": "listar(rutaRelativa) devuelve solo los archivos del primer nivel como { nombre, id, tamano }" },
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 731, "extracto": "01-spec-RF-78.md S7 y C23 identifican un archivo por su ruta, su tamaño y su fecha de modificación" }
       ],
       "destino_sugerido": "ampliar_regla",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "El registro de vistos se fija como colección por empresa `vistos_carpeta` (paraEmpresa) para que C3, C9 y C17 sean verificables sin adivinar el nombre; no entra a COLECCIONES_DE_TRABAJO porque borrar sus filas con la baja de la operación haría que la ronda reimporte esos archivos.",
+      "firma": "spec/vigilada-registro-vistos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/retencion.ts", "linea": 14, "extracto": "export const COLECCIONES_DE_TRABAJO" },
+        { "ruta": "capabase_core/src/datos/para-empresa.ts", "linea": 17, "extracto": "export function paraEmpresa" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/carpeta-vigilada.test.ts › C8, C9 y C17",
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-78", "RO-106"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec RF-78 dice «no procesa el mismo archivo dos veces» sin decir qué es «el mismo». Con lo que entrega RF-77 se toma proveedor + id + tamaño: un archivo reemplazado con el mismo tamaño no se vuelve a tomar. Si el responsable quiere detectarlo, RF-77 tendría que entregar la fecha de modificación.",
+      "firma": "spec/vigilada-mismo-archivo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 218, "extracto": "RF-78 · No procesa el mismo archivo dos veces" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-77", "RF-78"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Sin herramienta de edición parcial, corregir una línea de la spec obliga a reescribirla entera con Write; conviene medir cada cita de código (aquí, el tope de tamaño de «desde mi carpeta», que no existe: importFromFolder no aplica tope y el del motor es maxFileBytes) antes del primer Write.",
+      "firma": "spec/medir-antes-de-escribir",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1346, "extracto": "if (file.data.length > this.maxFileBytes) throw new HttpError(413, textoTope(this.maxFileBytes));" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1908, "extracto": "const data = await this.storage.get(rel);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
     }
   ]
 }

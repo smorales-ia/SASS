@@ -3,13 +3,16 @@
 Estado: LISTA
 
 - **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #67 · **Bloque:** 2 (con RF-77)
+- **Reescrita con las «Respuestas» del issue** (DF-047): INT-1 · P1 rehace C17; RF-77 · P2 suma C18 y C19; RF-77 · P3
+  amplía C9. Ninguna respuesta va dirigida a RF-76 por su nombre; las tres la tocan por el bloque que comparte con RF-77.
 
 ## 1. Objetivo
 Hoy, si la carpeta de entrega rechaza el documento generado, la generación entera falla (`error_generacion`) y el
 documento no queda; y una falla al copiar un insumo a la carpeta se calla (`.catch(() => undefined)`). Con este cambio
 el documento queda generado y descargable, la operación avisa «No se pudo guardar en la carpeta» con el motivo y un
-botón «Volver a guardar» para el editor o admin, y la app reintenta sola hasta 5 veces. La falla al copiar un insumo
-también se informa. Es para quien trabaja la operación (editor, admin; el lector solo ve el aviso).
+botón «Volver a guardar» para el editor o admin, y la app reintenta sola hasta 5 veces, por la carpeta que la empresa
+tenga (interna, OneDrive o Google Drive). La falla al copiar un insumo también se informa. Es para quien trabaja la
+operación (editor, admin; el lector solo ve el aviso).
 
 ## 2. Contexto (fuentes)
 - **Spec §1.15 · RF-76** (requisito y textos literales «No se pudo guardar en la carpeta» y «Volver a guardar»).
@@ -20,12 +23,20 @@ también se informa. Es para quien trabaja la operación (editor, admin; el lect
 - Spec §1.13 · RN-11: solo llega a la carpeta lo aprobado; volver a guardar repite la entrega de una salida ya aprobada.
 - Spec §1.14 · RF-71: el definitivo del cierre reemplaza al borrador en la carpeta (marca `replacedBy`).
 - Spec §1.14 · RF-75: la baja y la retención borran lo que la app dejó en la carpeta (`deliveredTo`, `folderCopy`).
+- **Respuestas** (`issue.md` §Respuestas):
+  - RF-77 · P2: en OneDrive o Google Drive la app borra solo lo que creó y sigue sin cambios, identificado por el id
+    que guardó al crearlo; lo cambiado, lo ajeno y lo que quedó en una carpeta desconectada o vencida se deja. Para
+    RF-76: lo vuelto a guardar es «lo que la app creó» igual que lo entregado al generar (C18, C19).
+  - RF-77 · P3: las copias de los insumos también van a la carpeta externa (C9).
+  - INT-1 · P1: C17 pasa a medir que `TAREAS` no suma ninguna tarea de RF-76 (en el mismo PR, RF-80 suma `noche`).
 - ADR-050 (carpeta separada del almacenamiento; las tareas las revisa el propio servidor) · ADR-030 · ADR-010 (nada sin
   una persona) · ADR-045 (pantalla común sin términos de rubro).
 - RO-118 (sesión y rol en la ruta nueva, fila en `RUTAS`, caso de aislamiento) · RO-99 (un agregado no rompe pruebas
   viejas) · RO-106 (los tres almacenes).
 - RF-28 (revisión de tareas cada hora dentro del proceso, `capabase_core/src/tareas/tareas.ts:2-4` y
   `capabase_core/src/engine/capabase.ts:393-395`).
+- Spec hermana: `01-spec-RF-77.md` (conector, `deliveredIn`, acceso vencido) y `01-spec-INT-1.md` C2 (la carpeta
+  conectada separa la falla del proveedor del acceso vencido; cita RF-76 · C1, C3 y S3).
 - Skills de proyecto: `reglas-proyecto` §Mensajes (canónicos del SDK, `mensajeDeError`) y §Regla D; `stack-app`
   (primitivas de `capa_estructura_sass/src/ui/`, colores del tema, 375 px).
 - Sin ⚠ en el mapa para RF-76.
@@ -40,29 +51,36 @@ también se informa. Es para quien trabaja la operación (editor, admin; el lect
 - Reintento automático: en cada revisión horaria de tareas se reintenta una vez cada salida pendiente, hasta 5
   reintentos; con éxito queda `deliveredTo` y se quita la marca; tras el 5.º fallido deja de reintentar sola (el aviso y
   el botón siguen). Nunca se pisa un archivo (mismo nombre que la generación y, si existe, el primero libre).
+- El reintento y el botón entregan por la misma vía que la generación: la carpeta que la empresa tiene en ese momento
+  (RF-77). Con OneDrive o Google Drive conectado, la salida queda con los mismos campos que una entregada al generar
+  (`deliveredTo`, `deliveredIn` y el id del archivo que devolvió el proveedor), así que la baja y la retención la borran
+  igual (Respuesta RF-77 · P2). Con el acceso vencido rige RF-77 (se guarda en la interna).
 - Ruta `POST jobs/:id/outputs/:salida/folder` («Volver a guardar»): editor o admin con la cuenta activa; un intento;
   devuelve el trabajo. Fila en `RUTAS`, caso de aislamiento y de solo lectura.
 - SDK: `api.saveOutputToFolder(jobId, outputId)` y las constantes del texto y del tope de reintentos.
 - Pantalla común `CarpetaPendiente` (`capa_estructura_sass/src/marco/`): el aviso «No se pudo guardar en la carpeta»
   con el nombre y el motivo de cada salida pendiente y, con permiso, el botón «Volver a guardar» con Regla D.
 - La página de la operación del nicho jurídico la monta.
-- Falla al copiar un insumo subido a la carpeta: el insumo queda guardado como hoy, con el motivo en el archivo y una
-  fila de bitácora; la lista de insumos del nicho jurídico muestra «No se pudo guardar en la carpeta» y el motivo.
+- Falla al copiar un insumo subido a la carpeta (interna o externa, Respuesta RF-77 · P3): el insumo queda guardado como
+  hoy, con el motivo en el archivo y una fila de bitácora; la lista de insumos del nicho jurídico muestra «No se pudo
+  guardar en la carpeta» y el motivo.
 
 **NO**
-- La interfaz de conectores, OneDrive, Google Drive, conectar o desconectar una cuenta y la vuelta a la interna cuando
-  vence el acceso (RF-77 · Spec §1.15, misma tanda, bloque 2: su spec es `01-spec-RF-77.md`).
+- La interfaz de conectores, OneDrive, Google Drive, conectar o desconectar una cuenta, la vuelta a la interna cuando
+  vence el acceso y el borrado en la carpeta externa (RF-77 · Spec §1.15, misma tanda, bloque 2: su spec es
+  `01-spec-RF-77.md`). Aquí solo se exige que lo vuelto a guardar quede igual que lo entregado al generar.
 - La cola persistente y sus 3 reintentos por trabajo (RF-79 · Spec §1.15, misma tanda, bloque 1).
 - Reintentar sola la copia de un insumo o darle botón: RF-76 solo pide informarla (S4).
-- Sumar una tarea a `TAREAS` o tocar `capabase_core/src/tareas/tareas.ts`: cinco pruebas viejas fijan esa lista a mano
-  (`capabase_core/test/tareas.test.ts:45`, `tareas-hora.test.ts:23`, `registro-errores.test.ts:285`,
+- Sumar una tarea a `TAREAS` o tocar `capabase_core/src/tareas/tareas.ts` por RF-76: cinco pruebas viejas fijan esa
+  lista a mano (`capabase_core/test/tareas.test.ts:45`, `tareas-hora.test.ts:23`, `registro-errores.test.ts:285`,
   `respaldo.test.ts:152`, `integracion-cierre4.test.ts:329`; RO-99). El reintento va dentro del cuerpo horario que ya
-  existe (S2).
+  existe (S2). La tarea `noche` de RF-80 (bloque 4) sí entra a esa lista y no es de esta spec.
 - Volver a guardar una vista previa nocturna: nunca llega a la carpeta (RF-80 · RN-11, misma tanda, bloque 4).
 - La copia «desde mi carpeta» (`POST jobs/:id/folder/import`): copia de la carpeta hacia adentro, no hacia la carpeta.
 - El nicho genérico: ninguna de sus plantillas tiene `deliveryPath` (`Grep deliveryPath` solo da
   `capausuario_nicho_juridico/lib/pack.ts`).
-- Cambiar textos existentes de la página de la operación, `capabase_core/docs/` o el README del núcleo.
+- Cambiar textos existentes de la página de la operación, `capabase_core/docs/` o el README del núcleo; la frase nueva
+  de la política de privacidad (Respuesta RF-77 · P2) no es de RF-76.
 - Dependencias nuevas (issue: «Sin dependencias nuevas»).
 
 ## 4. Archivos a tocar
@@ -70,10 +88,10 @@ también se informa. Es para quien trabaja la operación (editor, admin; el lect
 |---|---|---|
 | `capabase_core/src/types.ts` | modificar | `GeneratedOutput.folderError?: { reason: string; attempts: number; at: string }`; `StoredFile.folderCopyError?: string`; constantes `NO_SE_PUDO_GUARDAR_EN_CARPETA = "No se pudo guardar en la carpeta"`, `VOLVER_A_GUARDAR = "Volver a guardar"` y `MAX_REINTENTOS_CARPETA = 5` |
 | `capabase_core/src/client.ts` | modificar | reexporta las 3 constantes; `saveOutputToFolder(id, outputId)` → `POST /jobs/:id/outputs/:salida/folder`, devuelve `Job` |
-| `capabase_core/src/engine/capabase.ts` | modificar | entrega a la carpeta sin tumbar la generación; motivo saneado; `acceptUploads` registra la falla de la copia; método de un intento (ruta) y reintento automático dentro del cuerpo horario `avisos` (después de `avisos.reintentar`, sin lanzar) |
+| `capabase_core/src/engine/capabase.ts` | modificar | entrega a la carpeta sin tumbar la generación; motivo saneado; `acceptUploads` registra la falla de la copia; método de un intento (ruta) y reintento automático dentro del cuerpo horario `avisos` (después de `avisos.reintentar`, sin lanzar); el reintento y la ruta usan la misma entrega por la carpeta de la empresa que `generateOne` (RF-77) |
 | `capabase_core/src/api/rutas.ts` | modificar | `emp("POST", "jobs/:id/outputs/:salida/folder")` |
 | `capabase_core/src/api/handler.ts` | modificar | manejador de la ruta nueva |
-| `capabase_core/test/carpeta-volver-a-guardar.test.ts` | crear | pruebas de C1 a C10 |
+| `capabase_core/test/carpeta-volver-a-guardar.test.ts` | crear | pruebas de C1 a C10 y de C17 a C19 |
 | `capabase_core/test/aislamiento.test.ts` | modificar | caso `ajeno` de la ruta nueva y su clave en `CON_SESION` |
 | `capabase_core/test/solo-lectura.test.ts` | modificar | la ruta nueva en `peticiones` y la cuenta fija de rutas +1 |
 | `capa_estructura_sass/src/marco/carpeta-pendiente.tsx` | crear | `CarpetaPendiente({ job, puedeEditar, onJob })` |
@@ -84,13 +102,15 @@ también se informa. Es para quien trabaja la operación (editor, admin; el lect
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 67`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/67/` · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
 **Del cambio.** Montaje común de C1 a C10: `MemoryStore`, `LocalGateway`, un pack de prueba con una plantilla fija con
 `deliveryPath` (como `capabase_core/test/encontrar-operacion.test.ts:58`) y un `FileStorage` de prueba que envuelve un
 `LocalStorage` temporal y, mientras está «caído», rechaza `put` en toda ruta bajo `orgs/<org>/carpeta/`. Datos
-inventados («Cliente Prueba»). Bitácora = `job.audit`, buscada por `action` (RO-99).
+inventados («Cliente Prueba»). Bitácora = `job.audit`, buscada por `action` (RO-99). Montaje de C18 y C19 y de la
+variante externa de C9: la empresa conectada a OneDrive como en `01-spec-RF-77.md` C9 (variables de prueba con
+`vi.stubEnv`, `fetch` simulado sin red, token inventado `rt-prueba-1`).
 
 - **C1** · Dado un trabajo en `pendiente_revision` sin pendientes y la carpeta caída con `new Error("ECONNRESET cubo-x")`
   · Cuando un editor llama `POST jobs/:id/approve` y la generación termina · Entonces el trabajo queda `status:
@@ -135,7 +155,10 @@ inventados («Cliente Prueba»). Bitácora = `job.audit`, buscada por `action` (
   editor sube «ficha.txt» con `POST jobs/:id/files` · Entonces responde 200, el archivo está en `job.files` con su
   `path` interno legible, sin `folderCopy` y con `folderCopyError: "Algo no salió bien. Inténtalo de nuevo."`, no está
   en `rejected`, y `job.audit` trae `action: "no se pudo guardar en la carpeta"` con `detail` que contiene «ficha.txt»;
-  «EACCES» no aparece en la respuesta · **Verifica:** `capabase_core/test/carpeta-volver-a-guardar.test.ts` › «C9 · la falla al copiar un insumo se informa»
+  «EACCES» no aparece en la respuesta. Lo mismo, con la empresa conectada a OneDrive y el simulador respondiendo 503 a la
+  subida de la copia: el archivo queda con `folderCopyError` igual, sin `folderCopy` ni `folderCopyIn`
+  · **Respuesta:** issue.md §Respuestas RF-77 · P3
+  · **Verifica:** `capabase_core/test/carpeta-volver-a-guardar.test.ts` › «C9 · la falla al copiar un insumo se informa»
 - **C10** · Dado una plantilla sin `deliveryPath` · Cuando se genera con la carpeta caída · Entonces la salida no tiene
   `folderError` y la revisión horaria no llama `put` en la carpeta
   · **Verifica:** `capabase_core/test/carpeta-volver-a-guardar.test.ts` › «C10 · sin carpeta de entrega no hay pendiente»
@@ -167,17 +190,37 @@ inventados («Cliente Prueba»). Bitácora = `job.audit`, buscada por `action` (
   (el texto no se reescribe en la pantalla) · **Verifica:**
   `grep -nE "NO_SE_PUDO_GUARDAR_EN_CARPETA|folderCopyError" 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx'`
   → al menos una línea con cada uno, y `grep -c "No se pudo guardar en la carpeta" 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx'` → `0`
-- **C17** · Dado la rama de la tarea · Cuando se mira el diff de la lista de tareas · Entonces está vacío
-  · **Verifica:** `git diff origin/dev...HEAD -- capabase_core/src/tareas/tareas.ts ':(exclude).fabrica'` → sin salida
+- **C17** · Dado `TAREAS` de `capabase_core/src/tareas/tareas.ts` con la rama construida · Cuando la prueba lee sus
+  nombres · Entonces, quitando `noche` (de RF-80, bloque 4, si ya está), son exactamente y en este orden `purga`,
+  `prueba`, `cobros`, `morosidad`, `cuota`, `bienvenida`, `avisos`, `limpieza`, `respaldo`, `vencimientos` y
+  `resumen_mensual` (los de `origin/dev`), y ningún nombre contiene `carpeta`: RF-76 no suma ninguna tarea (S2)
+  · **Respuesta:** issue.md §Respuestas INT-1 · P1 (la lista final de la tanda la mide `01-spec-INT-1.md` C15)
+  · **Verifica:** `capabase_core/test/carpeta-volver-a-guardar.test.ts` › «C17 · RF-76 no suma tareas»
+- **C18** · Dado la empresa conectada a OneDrive, un trabajo aprobado con el simulador respondiendo 503 a la subida (la
+  salida queda con `folderError`, como en C1) y después el simulador respondiendo 201 con el id `item-prueba-1` ·
+  Cuando corre `app.tareas.correr(<una hora nueva de Santiago>)` · Entonces la salida tiene `deliveredTo` =
+  `<deliveryPath>/<nombre de la salida>.docx`, `deliveredIn: "onedrive"`, no tiene `folderError`, y
+  `JSON.stringify(salida)` contiene `item-prueba-1` (el id del archivo que la entrega de RF-77 guarda para saber qué
+  creó la app). Lo mismo si, en vez de la revisión, un editor llama `POST jobs/:id/outputs/<salida>/folder`
+  · **Respuesta:** issue.md §Respuestas RF-77 · P2
+  · **Verifica:** `capabase_core/test/carpeta-volver-a-guardar.test.ts` › «C18 · lo vuelto a guardar en OneDrive guarda el id del archivo»
+- **C19** · Dado la salida de C18 y el simulador informando que `item-prueba-1` no cambió desde que la app lo creó (la
+  señal que fija RF-77) · Cuando un editor llama `DELETE jobs/:id` · Entonces el simulador recibe una petición de
+  borrado dirigida a `item-prueba-1` y ninguna dirigida a otro ítem. Con el simulador informando que el archivo sí
+  cambió, el simulador no recibe ninguna petición de borrado
+  · **Respuesta:** issue.md §Respuestas RF-77 · P2
+  · **Verifica:** `capabase_core/test/carpeta-volver-a-guardar.test.ts` › «C19 · lo vuelto a guardar se borra igual que lo entregado al generar»
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** escribe en la base (campos nuevos de `jobs`: `outputs[].folderError`, `files[].folderCopyError`,
   filas de `audit`) y en la carpeta del cliente, que con RF-77 puede ser una cuenta externa: una escritura ahí no se
-  deshace desde la app. Mitigación: solo salidas ya aprobadas (RN-11), nunca pisa (C5), nunca reentrega una reemplazada
-  (C6). La baja y la retención siguen borrando por `deliveredTo` (RF-75); una salida pendiente no tiene ruta que borrar.
+  deshace desde la app, salvo el borrado de lo que la app creó y nadie cambió (Respuesta RF-77 · P2, lo construye RF-77).
+  Mitigación: solo salidas ya aprobadas (RN-11), nunca pisa (C5), nunca reentrega una reemplazada (C6), y lo vuelto a
+  guardar queda con el id del proveedor como lo entregado al generar (C18), así la baja y la retención lo alcanzan
+  (C19). En la interna se sigue borrando por `deliveredTo` (RF-75); una salida pendiente no tiene ruta que borrar.
   Sin orquestador.
 - **Riesgo de seguridad:** ruta nueva con sesión, rol y cuenta activa (RO-118); el motivo nunca lleva el error crudo de
-  un proveedor (skill `reglas-proyecto` §Mensajes).
+  un proveedor (skill `reglas-proyecto` §Mensajes) ni el token de la conexión (las pruebas usan solo el simulador).
 - **Nivel esperado: alto.** Lo suben `capabase_core/src/engine/capabase.ts` y `capabase_core/src/api/**` (skill
   `reglas-proyecto`, «revisor-riesgo»). Nada del candado.
 - **S1** · «reintenta sola hasta 5 veces» = 5 reintentos después de la primera falla; el botón no cuenta para el tope
@@ -186,27 +229,33 @@ inventados («Cliente Prueba»). Bitácora = `job.audit`, buscada por `action` (
   revisión, dentro del cuerpo horario `avisos` (como `limpieza` suma los contactos, `capabase.ts:370-376`): su candado
   `avisos:<día>T<HH>` impide que dos servidores reintenten lo mismo en la misma hora y la marca guardada sobrevive a un
   reinicio. Un reintento que falla no hace fallar la tarea `avisos`. Fuente: RF-76 no fija el intervalo; ADR-050 («las
-  tareas las revisa el propio servidor»).
+  tareas las revisa el propio servidor»); Respuesta INT-1 · P1 (RF-76 no suma tareas).
 - **S3** · El motivo es el mensaje de un `UserFacingError` o `HttpError`; otro error, el canónico «Algo no salió bien.
   Inténtalo de nuevo.» (`capabase_core/src/client.ts:111`). Los conectores de RF-77 lanzan con uno de esos dos su
   motivo para la pantalla. Fuente: skill `reglas-proyecto` §Mensajes; `mensajeDeFalla` (`capabase.ts:209`).
 - **S4** · «Una falla al copiar un insumo también se informa» = se informa (campo, bitácora y lista de insumos), sin
-  reintento ni botón; se usa el mismo literal de RF-76. Fuente: RF-76 (texto).
+  reintento ni botón; se usa el mismo literal de RF-76, también cuando la copia va a la carpeta externa. Fuente: RF-76
+  (texto); Respuesta RF-77 · P3.
 - **S5** · Las filas de bitácora «no se pudo guardar en la carpeta» y «guardado en la carpeta» siguen el estilo de las
   existentes («cierre no generado», `capabase.ts:2501`); `by` es `"sistema"` (`engine/stages.ts:11`) en el reintento
   automático. Fuente: código actual.
 - **S6** · La pantalla común va en `capa_estructura_sass/src/marco/` como `PlazosOperacion` (#66 RF-72), sin términos
   del rubro («carpeta» y «documento» son genéricos, ADR-045). Fuente: skill `stack-app`.
+- **S7** · El reintento y el botón usan la carpeta que la empresa tiene al momento de reintentar, no la del primer
+  intento: si entretanto desconectó OneDrive, la salida va a la interna; si el acceso venció, rige RF-77 (interna y
+  aviso), como mide `01-spec-INT-1.md` C2 (b). Fuente: Spec RF-77 («elegida por empresa», «sigue guardando en la
+  interna»); issue («el supuesto más simple»).
 - La cola de RF-79 (bloque 1) puede cambiar cómo se lanza la generación; este bloque se construye después y solo toca
   la parte de entrega a la carpeta de `generateOne` (`capabase.ts:2662-2672`) y la copia de `acceptUploads`
-  (`capabase.ts:1770-1778`).
+  (`capabase.ts:1770-1778`), que RF-77 también pasa por el conector en el mismo bloque.
 - Las pruebas viejas `aislamiento.test.ts` y `solo-lectura.test.ts` fijan a mano la lista y la cuenta de rutas
   (`solo-lectura.test.ts:239`, `toHaveLength(38)`): RF-77 en el mismo bloque también suma rutas, así que la cuenta
   final la fija el bloque entero.
+- C18 y C19 dependen de cómo RF-77 nombre el campo del id y la señal de «sin cambios» (su spec rehecha con la Respuesta
+  RF-77 · P2): por eso miden el id en `JSON.stringify(salida)` y el borrado en el simulador, sin fijar el nombre.
 
 ## 7. Preguntas abiertas
-- Ninguna que bloquee. Los supuestos S1, S2 y S4 se corrigen en la revisión si `smorales-ia` quiere otra cadencia, otro
-  tope o reintentar también los insumos.
+- Ninguna. Las respuestas del issue no contradicen la Spec ni un ADR.
 
 ## 8. Fuera de la Spec
 - Avisar por correo o en la campana que un documento no llegó a la carpeta: RF-76 pide mostrarlo en la operación; no

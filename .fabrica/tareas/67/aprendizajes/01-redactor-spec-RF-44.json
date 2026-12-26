@@ -3,26 +3,34 @@
   "issue": 67,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-25T15:00:00Z",
+  "fecha": "2026-12-26T03:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-43, RF-44, RF-18, RN-05, RF-57", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.1 RN, §1.6, §1.10, §1.12 RF-57", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas RF-44 · P0-P3", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-15, RF-18, RF-19, RF-39, RF-42, RF-43, RF-44, RF-57, RN-05, RN-07", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.1 RN, §1.5 RF-15, §1.6, §1.9, §1.10, §1.12 RF-57", "util": "si" },
       { "ruta": "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "fila 5", "util": "parcial" },
-      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "parcial" },
-      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§3 línea 96, §9.1-§9.5", "util": "si" },
       { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "util": "si" },
       { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
       { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
-      { "ruta": "capabase_core/src/cobro/iva.ts", "util": "si" },
-      { "ruta": "capabase_core/test/cobro-contrato.test.ts", "util": "si" }
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "cabecera, textos, back_url", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/planes.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/consola.ts", "seccion": "resumen", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cuenta.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/facturacion.ts", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Plan, Cobro, PerfilFacturacion, ResumenPlataforma", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/lib/formato.ts", "seccion": "formatoCLP", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-43.md", "util": "parcial" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿En qué moneda queda el cobro de un pago de Lemon Squeezy (USD) si RN-05 y la batería de RF-18 solo admiten CLP con IVA?",
-        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.1 §1.6 §1.10 §1.12", "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "capa_estructura_sass/06-plan-cierre-tandas.md", "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md"]
+        "pregunta": "¿Cómo calza el primer pago de Lemon Squeezy con el intento de contratar, si la suscripción nace al pagar y el núcleo une el pago con el plan por el id que devuelve iniciar y por el monto en CLP?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.6 §1.10", "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md", "capabase_core/src/plataforma/suscripciones.ts", "capabase_core/src/cobro/contratar.ts"]
       }
     ]
   },
@@ -30,51 +38,82 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-44 cobra en USD y debe pasar la batería de RF-18, pero la batería (RN-05 y RF-57) exige CLP con IVA: la Spec se contradice; RF-44 queda BLOQUEADO",
+      "resumen": "La respuesta RF-44 · P0 (cobro en USD sin IVA, batería con la moneda del adaptador, consola por moneda) ya decidió, pero la Spec sigue diciendo solo CLP (RN-05), montos según RN-05 (RF-18) e IVA en todo cobro (RF-57): falta llevar la decisión al texto de la Spec",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 149, "extracto": "para clientes fuera de Chile que pagan en dólares: el plan guarda el id de su variante y `precioUsd` (solo para mostrar) ... Pasa la batería de contrato de RF-18." },
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 38, "extracto": "RF-44 · P0: opción A. El cobro queda en USD con el monto que informa Lemon Squeezy, sin desglose de IVA chileno." },
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 30, "extracto": "RN-05 | Los montos son CLP en texto canónico sin decimales" },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 176, "extracto": "Al proveedor de cobro se le pide el total: neto más `CAPABASE_IVA` por ciento" },
-        { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "linea": 116, "extracto": "exigir(pago.moneda === \"CLP\" && MONTO_CLP.test(pago.monto), \"el monto debe ser CLP en texto canónico\");" },
-        { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "linea": 97, "extracto": "exigir(pidioTotal(), \"iniciar debe pedir al proveedor el total con IVA del plan\");" }
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 176, "extracto": "Al proveedor de cobro se le pide el total: neto más `CAPABASE_IVA` por ciento" }
       ],
-      "firma": "spec/moneda-lemonsqueezy",
+      "firma": "spec/moneda-lemonsqueezy-sin-llevar-a-spec",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-44", "RF-18", "RF-57", "RN-05", "ADR-034"],
+      "reglas_relacionadas": ["RF-44", "RF-18", "RF-57", "RF-15", "RN-05"],
       "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'USD' en la fila RN-05 de la Spec: hoy no aparece",
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-44 dice que el perfil pide país y nombre legal en vez de RUT, pero no si giro y comuna siguen obligatorios para un cliente extranjero",
+      "tipo": "dato_brain_falso",
+      "resumen": "El diseño nombra el id de la variante de dos maneras: idsProveedor.lemonsqueezy en §3 y en la referencia, e idVarianteLemon en §9.5; la spec usa idsProveedor.lemonsqueezy",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 149, "extracto": "Para estos clientes el perfil de facturación pide país y nombre legal en vez de RUT." },
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 78, "extracto": "razón social, RUT (...), giro, dirección, comuna y correo de facturación; obligatorios para contratar" }
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 96, "extracto": "idsProveedor? { flow?, lemonsqueezy? }, precioUsd?" },
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 385, "extracto": "el plan guarda `idVarianteLemon` y `precioUsd` solo para mostrarlo" }
       ],
-      "firma": "spec/perfil-facturacion-extranjero",
+      "firma": "diseno/nombre-variante-lemon",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-44", "RF-19"],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "reglas_relacionadas": ["RF-44"],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'idVarianteLemon' en capa_estructura_sass/01-diseno-construccion.md: debería no aparecer",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "La batería de contrato de cobro quedó atada a CLP con IVA (RF-57 la amplió): un requisito que la cita para un proveedor en otra moneda se mide contra el kit antes de escribir criterios",
+      "resumen": "Una pasarela cuya suscripción nace al pagar (checkout) no calza con el intento que anota contratar, que une por el id que devuelve iniciar y por el monto en CLP: la spec tiene que decir cómo calza el primer pago, o el pago termina en operador_pago_sin_plan",
       "evidencia": [
-        { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "linea": 86, "extracto": "// RF-57: al contratar y al cambiar de plan se pide el total con IVA del precio neto del plan, nunca el neto" }
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 175, "extracto": "const intento = x.intentos?.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === pagado.suscripcionExterna && equalDecimals(i.monto, pagado.monto));" }
       ],
-      "firma": "spec/bateria-cobro-solo-clp",
+      "firma": "spec/calce-intento-checkout",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-18", "RF-57"],
+      "reglas_relacionadas": ["RF-18", "RF-44"],
       "destino_sugerido": "dato_brain",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep 'CLP' en capabase_core/src/cobro/contrato.test-kit.ts: los casos 1, 3 y 5 exigen CLP",
+      "propuesta_verificacion": "Prueba C13 de 01-spec-RF-44.md: el primer pago de Lemon Squeezy activa el plan del intento",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Si un subscription_cancelled de Lemon Squeezy (cancelación reanudable del admin) se informara como suscripcion_cancelada, bloquearía POST account/resume: en una pasarela, mira qué evento significa «ya no se puede reanudar» antes de mapearlo",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 81, "extracto": "if (canceladaEnPasarela(x)) {" }
+      ],
+      "firma": "spec/cancelada-reanudable-pasarela",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24", "RF-44"],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba C7 de 01-spec-RF-44.md",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec de esta sesión no tiene Bash ni Edit: no pudo correr los comandos de Verifica (vitest de C11, git diff de C30) antes de escribirlos, y una corrección de una línea obliga a reescribir el archivo entero con Write",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "firma": "fabrica/redactor-sin-bash-ni-edit",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-16"],
+      "destino_sugerido": "regla_fabrica",
+      "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
     }

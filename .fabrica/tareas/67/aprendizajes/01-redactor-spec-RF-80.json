@@ -3,79 +3,80 @@
   "issue": 67,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-25T14:00:00Z",
+  "fecha": "2026-12-26T02:00:00Z",
   "paso": "spec",
   "lecturas": {
     "archivos": [
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-80, RN-11, §1.15", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 y §1.15", "util": "si" },
-      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "§4 y §5.A", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" },
-      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "process, approve, runGeneration, generateOne, renderOutput", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/lib/insumos.ts", "util": "si" },
-      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "GRUPOS", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/66/01-spec-RF-72.md", "seccion": "forma de una spec de tanda", "util": "si" }
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "§2, §6 y §7 (P4)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "seccion": "C21, rótulo en las preferencias", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "RF-80 (línea 220)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "process, deleteJob, limpiarTrabajo, jobDir, orgFolderRoot", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "correr (cuerpo de cada tarea)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Dónde se calcula en el servidor qué insumos exigidos le faltan a una operación (RF-63)?",
-        "donde_busco": ["capabase_core/src", "docs/brain/INDICE.md"],
-        "respuesta_hallada_en": "capausuario_nicho_juridico/lib/insumos.ts:29-46 (solo en el nicho, funciones puras que usa la pantalla)"
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-80 no fija los textos de la lista, del resultado de la noche, del correo de la mañana ni de la acción del operador; la spec los deja como S7",
+      "tipo": "decision_tomada",
+      "resumen": "Respuestas RF-80 · P1 y P2 aplicadas: los textos propuestos quedan fijos y el correo de la mañana va a quien marcó cada operación",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 220, "extracto": "En la mañana, Inicio y un correo resumen lo listo, lo que tiene alertas y lo no procesado con su motivo." }
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 28, "extracto": "RF-80 · P1: sí, los textos quedan así." },
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 29, "extracto": "RF-80 · P2: a quien marcó cada operación, como en S6." }
       ],
-      "firma": "spec/textos-trabajo-nocturno",
+      "firma": "spec/respuestas-trabajo-nocturno",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RF-80"],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/trabajo-nocturno.test.ts › C16 (destinatarios U y V, nadie más)",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-02",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-80 no dice a quién va el correo resumen de la mañana; la spec supone a quien marcó cada operación (S6)",
+      "tipo": "decision_tomada",
+      "resumen": "Respuesta INT-1 · P4 aplicada: resumen_noche lleva el rótulo «Resultado de la noche» en las preferencias (C26)",
       "evidencia": [
-        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 220, "extracto": "La persona marca una o varias operaciones «Para la noche» ... En la mañana, Inicio y un correo resumen" }
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 45, "extracto": "INT-1 · P4: sí, se agrega el rótulo «Resultado de la noche»." },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts", "linea": 36, "extracto": "export function rotuloAviso(evento: string, valores: ValoresRotulo): string" }
       ],
-      "firma": "spec/destinatario-resumen-noche",
+      "firma": "spec/rotulo-aviso-nuevo",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-80"],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
+      "reglas_relacionadas": ["RF-30", "RF-80"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pagina-avisos.test.tsx › C26",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Los insumos exigidos de RF-63 solo se calculan en el nicho; una regla del servidor que los usa necesita un gancho del pack (missingInputs)",
+      "resumen": "Una spec que suma una tarea o un aviso debe buscar en las pruebas el último elemento de la lista: cinco pruebas fijaban TAREAS o el catálogo a mano y faltaban en §4",
+      "sintoma": "La primera versión de la spec de RF-80 listaba 4 pruebas de listas; INT-1 encontró 5 más que quedarían en rojo en el gate del bloque",
+      "causa_raiz": "Se buscó por nombre de archivo de prueba y no por el último valor de la lista (resumen_mensual)",
+      "prevencion": "Grep del último elemento de la lista en la carpeta de pruebas antes de escribir §4",
       "evidencia": [
-        { "ruta": "capausuario_nicho_juridico/lib/insumos.ts", "linea": 29, "extracto": "export function insumosExigidos(valor: string | undefined, tipos: DocumentTypeDef[]): string[]" }
+        { "ruta": "capabase_core/test/respaldo.test.ts", "linea": 152, "extracto": "expect(lista.filter((n) => n !== \"respaldo\" && n !== \"vencimientos\" && n !== \"resumen_mensual\")).toEqual([...])" },
+        { "ruta": "capabase_core/test/registro-errores.test.ts", "linea": 285, "extracto": "const nombres = [\"purga\", ..., \"resumen_mensual\"];" }
       ],
-      "firma": "api/insumos-exigidos-en-el-nicho",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-63", "ADR-045"],
-      "destino_sugerido": "dato_brain",
+      "firma": "spec/listas-fijas-en-pruebas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Grep insumosExigidos en capabase_core/src: hoy 0 resultados",
-      "severidad": "baja",
+      "propuesta_verificacion": "Grep del último nombre de TAREAS y de catalogoAvisos en capabase_core/test/ y comparar con las filas de §4",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "El redactor de spec no tiene Bash: no pudo correr los grep y el git diff del criterio C25 antes de escribirlos (FA-16)",
+      "resumen": "El redactor de spec no tiene Bash: no pudo correr los grep y el git diff de C25 antes de escribirlos (FA-16)",
       "evidencia": [
         { "ruta": ".fabrica/tareas/67/01-spec-RF-80.md", "extracto": "C25 · cuatro comandos grep/git diff que se miden después de construir" }
       ],

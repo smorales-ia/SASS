@@ -2,16 +2,20 @@
 
 Estado: LISTA
 
-- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #67 (tanda, `· solo RF-79`, bloque 1 de 8, base)
+- **Interfaz:** APP · **Tipo:** feat · **Scope:** fabrica-saas-documental · **Issue:** #67 (tanda, `· solo RF-79`, bloque 1 de 8, base; reescrita con `· respuestas: issue.md`)
 
 ## 1. Objetivo
 Leer y generar (documento principal y cierre) dejan de correr en una fila en memoria del proceso y pasan por una cola
-guardada en la base: un reinicio retoma lo pendiente, dos servidores no toman el mismo trabajo, cada trabajo se
-reintenta hasta 3 veces y una empresa no ocupa toda la capacidad. Sirve a todas las empresas de todos los nichos (núcleo)
-y no cambia ninguna pantalla ni estado; hoy un reinicio deja el trabajo en error («El proceso se interrumpió…»).
+guardada en la base: un reinicio retoma lo pendiente, dos servidores no toman el mismo trabajo, cada trabajo corre una vez
+más 3 reintentos y cada empresa tiene a lo más un trabajo en curso. Sirve a todas las empresas de todos los nichos
+(núcleo) y no cambia ninguna pantalla ni estado; hoy un reinicio deja el trabajo en error («El proceso se interrumpió…»).
 
 ## 2. Contexto (fuentes)
 - Spec §1.15 · **RF-79** (fila 219, leída por el mapa: `| RF-79 |` «Def.» 219 (§1.15); sin ⚠). Fuente de todo el SÍ.
+- **Respuestas** del responsable (`issue.md` §Respuestas, líneas 20-21), que mandan sobre la versión anterior de esta spec:
+  - RF-79 · P1: «siempre de a uno por empresa, como en S1» → una empresa, un trabajo en curso a la vez en toda la cola,
+    aunque nadie más espere (C3, C18).
+  - RF-79 · P2: «1 intento más 3 reintentos, como en S4» → a lo más 4 corridas por trabajo (C4, C6, C15, C16).
 - Spec §1.15 · RF-76 (fila 216: reintento de la carpeta, «hasta 5 veces») y RF-80 (fila 220: «A las 06:00 lo pendiente
   pasa a la cola de día»): otros bloques de esta tanda; aquí solo se separan (NO).
 - ADR-050 · «Cola en la base, sin servicio nuevo»: se resuelve con el Postgres que ya existe; «las tareas las revisa el
@@ -25,21 +29,22 @@ y no cambia ninguna pantalla ni estado; hoy un reinicio deja el trabajo en error
 - Issue #67, Notas (`issue.md:16`): «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec: no
   dejes preguntas de producto salvo que cambien el alcance. Sin dependencias nuevas. Lo genérico va en el núcleo sin
   términos del rubro (ADR-045).» Pedido: sin adjuntos.
-- Código medido (FA-48, esta vuelta): la cola no existe (Grep «cola» en `capabase_core/src`: 0 resultados).
+- Código medido (FA-48, esta vuelta, 26-dic-2026): la cola no existe (Grep «cola» en `capabase_core/src`: solo un
+  comentario de `avisos/avisos.ts:245`, «la cola horaria» de los avisos, ajeno a esta RF).
   - `capabase_core/src/engine/capabase.ts:252` `private limit = createLimiter(2)` (fila en memoria de
     `util/misc.ts:108`, capacidad 2) y `launch()` (`:430`), llamado por `process` (`:2072`, `runExtraction`),
     `processClosing` (`:2371`), `approveClosing` (`:2447`), `approve` (`:2531`) y `regenerate` (`:2552`)
     (`runGeneration`); `runExtraction` llama a `runGeneration` dentro de la misma corrida si la plantilla no exige revisión.
-  - `init()` (`:451-470`): todo documento en `extrayendo`/`generando` (y todo cierre igual) pasa a
+  - `init()` (`:451`): todo documento en `extrayendo`/`generando` (y todo cierre igual) pasa a
     `error_extraccion`/`error_generacion` con `PROCESO_INTERRUMPIDO` (`:205`, «El proceso se interrumpió. Tus archivos
     están a salvo; puedes reintentar.»).
-  - `failJob` (`:2703`) y `mensajeDeFalla` (`:209-212`): «No pudimos leer los datos de tus archivos. Tus archivos están a
+  - `failJob` (`:2703`) y `mensajeDeFalla` (`:209`): «No pudimos leer los datos de tus archivos. Tus archivos están a
     salvo.» / «No pudimos generar el documento. Tus datos y archivos están a salvo.»; un `UserFacingError` deja su propio
-    mensaje; `CancelError` (`:3135`) no deja nada. `cancel` (`:2556`), `deleteJob` (`:1623`) y `deleteOrg` (`:3066`, que
-    espera hasta `DELETE_WAIT_MS` = 20 s a las corridas en curso de la empresa, `:3091`).
-  - `readAll` (`:1949-1994`): `storage.get(<ruta del texto>)` va dentro de `try` (`readCached`, `:1925`), pero
-    `storage.get(f.path)` (`:1957`) no: si lanza, la corrida termina en `failJob`. El `check` de una validación va dentro
-    de `try` (`engine/data.ts:108`) y no sirve para provocar una falla.
+    mensaje; `CancelError` no deja nada. `cancel` (`:2556`), `deleteJob` (`:1623`) y `deleteOrg` (`:3066`, que espera
+    hasta `DELETE_WAIT_MS` = 20 s, `:201`, a las corridas en curso de la empresa).
+  - `readAll`: `storage.get(<ruta del texto>)` va dentro de `try` (`readCached`), pero `storage.get(f.path)` (`:1957`)
+    no: si lanza, la corrida termina en `failJob`. El `check` de una validación va dentro de `try` (`engine/data.ts:108`)
+    y no sirve para provocar una falla.
   - Revisión de tareas cada hora con `setInterval(...).unref()` (`:395`); candado de dos servidores en `tareas_corridas`
     (`tareas/tareas.ts:157`, con `get` + `insert`).
   - `PostgresStore.update` (`store/postgres-store.ts:201-213`) hace `select … for update` dentro de una transacción: dos
@@ -48,12 +53,16 @@ y no cambia ninguna pantalla ni estado; hoy un reinicio deja el trabajo en error
     arma la toma sin cambiar el contrato `Store` (supuesto S2).
   - `capabase_core/test/aislamiento.test.ts:41-59`: un `.collection("<literal>")` fuera de `src/datos/` solo falla si el
     literal está en `POR_EMPRESA`; una colección global nueva con literal pasa.
-  - `capa_estructura_sass/01-diseno-construccion.md` §3 (líneas 89-103): tabla de colecciones (`tareas_corridas` ahí).
+  - `capa_estructura_sass/01-diseno-construccion.md` §3: tabla de colecciones (`tareas_corridas` ahí).
 - Skills: `reglas-proyecto` (prueba del núcleo en `capabase_core/test/`; `src/engine/**` riesgo alto; §Mensajes: se
   reutilizan los textos existentes) · `plataforma-datos` (sin tabla de auditoría propia: el rastro de cada paso sigue
-  siendo `job.audit`).
-- Specs hermanas: ninguna de la tanda escrita aún (`tanda.md`: todas «falta»); Grep `→ #67` en `.fabrica/tareas/`: 0
-  resultados. Sin pedidos hermanos con algo para esta RF (recepción: #68 solo recibe claves reales y salida a producción).
+  siendo `job.audit`). Sin `CLAUDE.md` en `capabase_core/` ni en `capa_estructura_sass/` (Glob).
+- Specs hermanas (todas escritas en la fase specs): `01-spec-RF-76.md`, `01-spec-RF-78.md`, `01-spec-RF-80.md` y
+  `01-spec-RF-82.md` dejan la cola a este bloque («La cola persistente, sus 3 reintentos, el bloqueo entre servidores y el
+  reparto entre empresas», `01-spec-RF-80.md` §3 NO) y usan `process` como camino de día, que este bloque hace pasar por
+  la cola. `01-spec-INT-1.md` cita RF-79 · C8, C9, C14, C15, C17 y S5: se conservan con ese número y ese sentido. Grep
+  `→ #67` en `.fabrica/tareas/`: ninguna línea de otra spec deja algo nuevo a RF-79. Sin pedidos hermanos con algo para
+  esta RF (recepción: #68 solo recibe claves reales y salida a producción).
 
 ## 3. Alcance
 **SÍ**
@@ -65,12 +74,14 @@ y no cambia ninguna pantalla ni estado; hoy un reinicio deja el trabajo en error
   `leer` · `generar` · `leer_cierre` · `generar_cierre`, `estado` ∈ `pendiente` · `en_curso`, `id = "<tipo>:<jobId>"`
   (determinista: encolar dos veces lo mismo deja un solo registro) y `por` = correo de quien lo pidió (el `by` de hoy).
 - Tomar: el `pendiente` más antiguo (por `creado`, luego `id`) o un `en_curso` cuyo `vence` ya pasó, saltando las
-  empresas que ya tienen un trabajo `en_curso` con `vence` vigente (una empresa, un trabajo en curso a la vez: S1). La
-  toma pasa a `en_curso`, pone `servidor`, `vence = ahora + PLAZO_TOMA_MS` y suma 1 a `intentos`, en un solo `update`
-  que vuelve a comprobar que el trabajo sigue libre: con dos `Cola` sobre la misma base, un trabajo lo toma una sola.
-- Reintentos: un trabajo corre a lo más 1 + `MAX_REINTENTOS` = 4 veces. `soltar` (falla inesperada) lo devuelve a
-  `pendiente` mientras `intentos` < 4 y responde `"reintentar"`; con `intentos` = 4 lo quita y responde `"agotado"`. Un
-  `en_curso` vencido con `intentos` ≥ 4 se toma con `agotado: true` (sin correr otra vez).
+  empresas que ya tienen un trabajo `en_curso` con `vence` vigente. **Una empresa, un trabajo en curso a la vez en toda la
+  cola, aunque nadie más espere y aunque el servidor tenga lugar libre** (Respuesta RF-79 · P1). La toma pasa a
+  `en_curso`, pone `servidor`, `vence = ahora + PLAZO_TOMA_MS` y suma 1 a `intentos`, en un solo `update` que vuelve a
+  comprobar que el trabajo sigue libre: con dos `Cola` sobre la misma base, un trabajo lo toma una sola.
+- Reintentos: **un trabajo corre a lo más 1 intento + `MAX_REINTENTOS` (3) reintentos = 4 veces** (Respuesta RF-79 · P2).
+  `soltar` (falla inesperada) lo devuelve a `pendiente` mientras `intentos` < 4 y responde `"reintentar"`; con
+  `intentos` = 4 lo quita y responde `"agotado"`. Un `en_curso` vencido con `intentos` ≥ 4 se toma con `agotado: true`
+  (sin correr otra vez).
 - El motor (`capabase.ts`) usa la cola en lugar de `createLimiter(2)` y `launch`: las 5 acciones de hoy encolan su
   trabajo (`process` → `leer`, `processClosing` → `leer_cierre`, `approveClosing` → `generar_cierre`, `approve` y
   `regenerate` → `generar`) y responden lo mismo que hoy; cada motor corre a la vez a lo más `CAPACIDAD_POR_SERVIDOR`
@@ -92,6 +103,8 @@ y no cambia ninguna pantalla ni estado; hoy un reinicio deja el trabajo en error
 - Pantallas, estados del documento o del cierre (`JobStatus` de `types.ts`), respuestas de la API, el SDK
   (`capabase_core/src/client.ts`), `api/handler.ts` y `api/rutas.ts`: RF-79 «Las pantallas y los estados actuales no
   cambian». Ningún estado nuevo («en cola», «encolado»), ninguna ruta ni fila nueva en `RUTAS`.
+- Que una empresa sola use los dos lugares de un servidor cuando nadie más espera (Respuesta RF-79 · P1: siempre de a uno).
+- Una quinta corrida de un trabajo, o un número de reintentos configurable por empresa o por variable (Respuesta RF-79 · P2).
 - Cambiar el contrato `Store`/`Collection` o los almacenes (`store/*.ts`), un índice o una tabla nueva en Postgres: la
   toma se arma con `update` (S2).
 - Una entrada nueva en `TAREAS` de `tareas/tareas.ts` (la revisión de la cola es propia, S5; `tareas-hora.test.ts` C5
@@ -108,10 +121,10 @@ y no cambia ninguna pantalla ni estado; hoy un reinicio deja el trabajo en error
 | Ruta | Acción | Qué |
 |---|---|---|
 | `capabase_core/src/cola/cola.ts` | crear | `Cola`, `TrabajoCola`, `TipoTrabajo`, `CAPACIDAD_POR_SERVIDOR`, `MAX_REINTENTOS`, `PLAZO_TOMA_MS`; única apertura de `"cola_trabajos"` |
-| `capabase_core/src/engine/capabase.ts` | modificar | las 5 acciones encolan; corrida con capacidad 2 por motor; reintento y agotado; `init()` respeta la cola; `cancel`, `deleteJob`, `deleteOrg` quitan trabajos; `readonly cola`; sin `createLimiter` ni `launch` |
+| `capabase_core/src/engine/capabase.ts` | modificar | las 5 acciones encolan; corrida con capacidad 2 por motor y una por empresa; reintento y agotado; `init()` respeta la cola; `cancel`, `deleteJob`, `deleteOrg` quitan trabajos; `readonly cola`; sin `createLimiter` ni `launch` |
 | `capa_estructura_sass/01-diseno-construccion.md` | modificar | fila `cola_trabajos` en la tabla de §3 |
 | `capabase_core/test/cola.test.ts` | crear | C1–C7 (los tres almacenes) |
-| `capabase_core/test/cola-motor.test.ts` | crear | C8–C17 |
+| `capabase_core/test/cola-motor.test.ts` | crear | C8–C18 |
 | `capabase_core/test/tareas-hora.test.ts` | modificar | solo si falla por la revisión periódica de la cola (simula `setInterval`, `:60`): ajustar sin quitar lo que mide (RO-99) |
 | `capabase_core/test/integracion-cobro-seguro.test.ts` | modificar | ídem: simula `setInterval` con un motor (`:322`) (RO-99) |
 
@@ -144,13 +157,17 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
 - **C3** · Dado cada almacén con, en este orden de `creado`, 3 trabajos pendientes de `org_a` (`job_a1`, `job_a2`,
   `job_a3`) y 1 de `org_b` (`job_b1`), y una cola `s1` · Cuando se llama `tomar(T0)` tres veces y después
   `terminar("leer:job_a1")` y `tomar(T0)` · Entonces las tres primeras devuelven `leer:job_a1`, `leer:job_b1` y
-  `undefined`, y la cuarta `leer:job_a2`; `leer:job_a1` ya no está en `cola_trabajos`; igual en los tres
-  · **Verifica:** `capabase_core/test/cola.test.ts` › «C3 · una empresa no ocupa toda la capacidad»
+  `undefined` (la tercera, aunque `org_a` tiene 2 pendientes, porque ya tiene uno en curso), y la cuarta `leer:job_a2`;
+  `leer:job_a1` ya no está en `cola_trabajos`; igual en los tres
+  · **Respuesta:** issue.md §Respuestas RF-79 · P1
+  · **Verifica:** `capabase_core/test/cola.test.ts` › «C3 · una empresa tiene un solo trabajo en curso»
 - **C4** · Dado cada almacén con un trabajo `leer:job_1` pendiente y una cola `s1` · Cuando se repite 4 veces
   `tomar(T0)` seguido de `soltar("leer:job_1", T0)` · Entonces las tomas devuelven `intentos` 1, 2, 3 y 4; las tres
   primeras `soltar` responden `"reintentar"` y dejan el trabajo `pendiente` sin `servidor` ni `vence`; la cuarta responde
-  `"agotado"` y el trabajo ya no está en `cola_trabajos`; igual en los tres
-  · **Verifica:** `capabase_core/test/cola.test.ts` › «C4 · hasta 3 reintentos»
+  `"agotado"` y el trabajo ya no está en `cola_trabajos`; una quinta `tomar(T0)` devuelve `undefined`; igual en los tres;
+  y `MAX_REINTENTOS` exportado vale 3
+  · **Respuesta:** issue.md §Respuestas RF-79 · P2
+  · **Verifica:** `capabase_core/test/cola.test.ts` › «C4 · un intento más 3 reintentos»
 - **C5** · Dado cada almacén con un trabajo tomado por `s1` en `T0` (`vence` = `T0 + PLAZO_TOMA_MS`) · Cuando una cola
   `s2` llama `tomar` en `T0 + PLAZO_TOMA_MS − 1 ms` y luego en `T0 + PLAZO_TOMA_MS + 1 ms` · Entonces la primera
   devuelve `undefined` y la segunda el mismo `id` con `servidor: "s2"`, `intentos: 2` y sin `agotado`; y en un caso
@@ -160,6 +177,7 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
 - **C6** · Dado cada almacén con un trabajo `en_curso` de `s1` con `intentos: 4` y `vence` = `T0` · Cuando `s2` llama
   `tomar(T0 + 1 ms)` · Entonces devuelve ese trabajo con `agotado: true`, `servidor: "s2"` e `intentos: 5`; igual en los
   tres
+  · **Respuesta:** issue.md §Respuestas RF-79 · P2
   · **Verifica:** `capabase_core/test/cola.test.ts` › «C6 · vencido sin reintentos queda agotado»
 - **C7** · Dado cada almacén con `leer:job_a1` y `generar:job_a2` de `org_a` y `leer:job_b1` de `org_b` · Cuando se
   llama `quitarDeTrabajo("org_a", "job_a1")` y después `quitarDeEmpresa("org_a")` · Entonces la primera responde 1 y
@@ -207,9 +225,10 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
   se llamó 3 veces
   · **Verifica:** `capabase_core/test/cola-motor.test.ts` › «C14 · una falla inesperada se reintenta»
 - **C15** · Dado un almacenamiento cuyo `get(f.path)` del archivo subido lanza siempre `Error("falla de prueba")` ·
-  Cuando se llama `process` · Entonces `get(f.path)` se llamó exactamente 4 veces (1 + 3 reintentos), el documento queda
-  `error_extraccion` con el error «No pudimos leer los datos de tus archivos. Tus archivos están a salvo.», el cuerpo de
-  `GET jobs/<id>` no contiene «falla de prueba» y `cola_trabajos` no tiene trabajos de ese documento
+  Cuando se llama `process` · Entonces `get(f.path)` se llamó exactamente 4 veces (1 intento + 3 reintentos), el
+  documento queda `error_extraccion` con el error «No pudimos leer los datos de tus archivos. Tus archivos están a
+  salvo.», el cuerpo de `GET jobs/<id>` no contiene «falla de prueba» y `cola_trabajos` no tiene trabajos de ese documento
+  · **Respuesta:** issue.md §Respuestas RF-79 · P2
   · **Verifica:** `capabase_core/test/cola-motor.test.ts` › «C15 · agotados los reintentos queda el error de hoy»
 - **C16** · Dado (a) un documento cuyo único archivo es ilegible (la lectura termina en el `UserFacingError`
   `NINGUN_ARCHIVO_LEIDO` de hoy) y (b) en otro almacén, un documento en `generando` con un trabajo `generar` `en_curso`
@@ -218,6 +237,7 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
   `get(f.path)` se llamó una sola vez y `app.cola.soltar` no se llamó; (b) el documento queda `error_generacion` con «El
   proceso se interrumpió. Tus archivos están a salvo; puedes reintentar.», `outputs` no gana salidas y `cola_trabajos`
   queda vacía
+  · **Respuesta:** issue.md §Respuestas RF-79 · P2 (caso b: 4 corridas ya gastadas)
   · **Verifica:** `capabase_core/test/cola-motor.test.ts` › «C16 · un error para la persona no se reintenta y un
   agotado queda interrumpido»
 - **C17** · Dado C10 (A y B en curso, C pendiente) · Cuando el admin de «Empresa C» llama `cancel` sobre su documento,
@@ -227,7 +247,14 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
   tras `deleteOrg` no hay trabajos con el `orgId` de A; y tras `liberar()` el documento de C sigue en
   `documentos_cargados`
   · **Verifica:** `capabase_core/test/cola-motor.test.ts` › «C17 · cancelar y borrar sacan los trabajos de la cola»
-- **C18** · Dado el repositorio con el cambio · Cuando se corre `pnpm --filter @capabase/core test` y
+- **C18** · Dado un motor con almacenamiento colgado y dos documentos con un archivo cada uno en «Empresa A» (`D1` y
+  `D2`), sin otras empresas con trabajos · Cuando el admin de «Empresa A» llama `process` sobre `D1` y después sobre `D2` ·
+  Entonces `cola_trabajos` tiene exactamente 1 trabajo `en_curso` (`leer:<id de D1>`) y 1 `pendiente` (`leer:<id de D2>`),
+  aunque el motor tiene un lugar libre; tras `liberar()`, `D1` llega a `pendiente_revision` antes de que `leer:<id de D2>`
+  pase a `en_curso`, y al final los dos documentos están en `pendiente_revision` y `cola_trabajos` queda vacía
+  · **Respuesta:** issue.md §Respuestas RF-79 · P1
+  · **Verifica:** `capabase_core/test/cola-motor.test.ts` › «C18 · una empresa sola procesa de a un documento»
+- **C19** · Dado el repositorio con el cambio · Cuando se corre `pnpm --filter @capabase/core test` y
   `pnpm --filter capausuario_nicho_juridico test` · Entonces los dos terminan con código 0 (las pruebas que esperan un
   documento en `pendiente_revision`, `generada` o `error_*` siguen verdes: los estados no cambian)
   · **Verifica:** los dos comandos y su código de salida (los corre el gate; no es un test de vitest propio)
@@ -239,19 +266,19 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
   que antes quedaba en error ahora se vuelve a leer o generar, hasta 4 veces por trabajo; si la lectura usa el proveedor
   de IA, cada reintento es otro llamado pagado. Al desplegar, un documento que quedó `extrayendo` sin trabajo pasa a
   error como hoy (C13). No hay orquestador ni correo.
+- **Cambio visible de ritmo** (Respuesta RF-79 · P1): una empresa que procesa varios documentos seguidos los ve avanzar
+  de a uno (hoy, de a dos); el estado de cada uno sigue siendo `extrayendo` mientras espera, sin estado nuevo.
 - **Riesgo de seguridad:** la cola es global (no por empresa) y la recorre el servidor; ninguna ruta la expone (NO). El
   trabajo se corre con el documento leído de nuevo con su `orgId`, no con lo guardado en la cola.
 - **Nivel esperado: alto** — `capabase_core/src/engine/capabase.ts` (`src/engine/**`, alto por `reglas-proyecto` y
   `riesgo.reglas_proyecto`). `capabase_core/src/cola/` no está en la lista de alto. Lo subiría más tocar `store/**`,
-  `api/**` o `package.json` (todos en el NO).
+  `api/**` o `package.json` (todos en el NO); ya es alto, así que nada lo baja.
 - **Volumen:** `tomar` lee los trabajos de la colección (`find` con filtro de igualdad, sin índice nuevo): pensado para
   pocos clientes (ADR-048). Si crece, un índice es otra tarea.
 - **Archivos compartidos con otros bloques de la tanda:** `capabase.ts` (casi todos los bloques) y la cola (RF-80 la
-  usará «a las 06:00»); este bloque es base y va primero.
-- **S1** · «Ninguna empresa ocupa toda la capacidad» = una empresa tiene a lo más **un** trabajo `en_curso` (con `vence`
-  vigente) en toda la cola, aunque nadie más espere; la capacidad de cada motor sigue en 2, la de hoy
-  (`createLimiter(2)`). Es el supuesto más simple que cumple la frase al pie de la letra (issue: «el supuesto más simple,
-  escrito en la spec»). Costo: una empresa sola procesa de a un documento por vez (hoy, dos). Ver P1.
+  usará «a las 06:00» por `process`, `01-spec-RF-80.md` S9); este bloque es base y va primero.
+- Ya no son supuestos (los fijó `issue.md` §Respuestas): un trabajo en curso por empresa (antes S1, P1) y 1 intento más
+  3 reintentos (antes la primera mitad de S4, P2). Los demás conservan su número, que `01-spec-INT-1.md` cita.
 - **S2** · La toma entre servidores se apoya en `update` (en Postgres `select … for update` en una transacción,
   `postgres-store.ts:205`; en `FileStore` serializado; en `MemoryStore` sin espera interna), no en un método nuevo del
   almacén ni en que `insert` lance «Duplicado» (RO-106). `FileStore` solo excluye dentro de un proceso (recepción
@@ -259,9 +286,9 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
 - **S3** · Se reintenta toda falla que no sea `UserFacingError` (lo que la persona tiene que arreglar: sin archivos
   legibles, sin matriz…) ni `CancelError`, y toda corrida interrumpida (plazo vencido). Repetir un `UserFacingError` da el
   mismo resultado y gastaría lecturas · RF-79 «cada uno se reintenta hasta 3 veces».
-- **S4** · «Se reintenta hasta 3 veces» = 1 intento + 3 reintentos (4 corridas como máximo), lectura literal de RF-79.
-  `PLAZO_TOMA_MS` = 15 minutos, renovado en cada paso de la corrida: un paso de más de 15 minutos podría retomarlo otro
-  servidor (hoy hay uno solo en Railway, `stack-app` §Lo propio de este proyecto).
+- **S4** · `PLAZO_TOMA_MS` = 15 minutos, renovado en cada paso de la corrida: un paso de más de 15 minutos podría
+  retomarlo otro servidor (hoy hay uno solo en Railway, `stack-app` §Lo propio de este proyecto). Fuente: issue «el
+  supuesto más simple» (`issue.md:16`).
 - **S5** · La cola se revisa sola cada minuto con un temporizador propio con `.unref()` (como la revisión de tareas,
   `capabase.ts:395`), además de al encolar, al terminar un trabajo y al quedar listo el arranque (`whenReady`). Sin
   servicio ni programador externo (ADR-050).
@@ -269,10 +296,8 @@ ese `LocalStorage` cuyo `get(f.path)` del archivo subido devuelve una promesa qu
   del documento vuelven a `en_curso` sin un estado nuevo · RF-79 «los estados actuales no cambian».
 
 ## 7. Preguntas abiertas
-- P1 · ¿Una empresa sola puede usar los 2 lugares de un servidor cuando ninguna otra espera, o siempre de a uno (S1)? ·
-  **Bloquea:** no · **Se resuelve con:** Spec §1.15 RF-79 («ninguna empresa ocupa toda la capacidad»); se construye S1.
-- P2 · ¿«Se reintenta hasta 3 veces» son 3 corridas en total o 1 + 3 (S4)? · **Bloquea:** no · **Se resuelve con:**
-  Spec §1.15 RF-79; se construye 1 + 3.
+- Ninguna. P1 y P2 de la versión anterior las respondió el responsable (`issue.md` §Respuestas, RF-79 · P1 y P2) y están
+  aplicadas en C3, C4, C6, C15, C16 y C18.
 
 ## 8. Fuera de la Spec
 - Ver la cola o su largo en una pantalla (de la empresa o de la consola): RF-79 dice que las pantallas no cambian.

@@ -16,6 +16,11 @@ escritura.
   persona con rol para aprobar). Spec §1.14 · RF-70 (el registro: «quién confirmó, cuándo y el texto exacto»; «Nada se
   envía solo»). Spec §1.1 · RF-13 (cuenta suspendida, solo lectura) y RF-01 (acceso filtrado por empresa). Sin ⚠ en el
   mapa para RF-81 (recepción, «Sin ⚠»).
+- **Respuestas de `smorales-ia`** (issue.md §Respuestas, líneas 30-31), que mandan sobre la spec anterior:
+  - RF-81 · P1: «no. Solo nombre y correo, como en S1.» El mantenedor Notarías lleva solo `nombre` y `correo` (C20).
+  - RF-81 · P2: «en Word, como en S2.» La escritura se adjunta en Word, `.docx` (C1, C4, C8, C21).
+  - Las demás respuestas del issue no tocan RF-81. RF-82 · P2 suma rutas «Quitar» en el mismo bloque: solo cambia el
+    conteo relativo de C19, que ya se escribe contra lo que dejen las demás.
 - El «mantenedor Notarías» solo aparece en RF-81: RF-61 no lo crea, y su spec lo deja aquí
   (`.fabrica/tareas/65/01-spec-RF-61.md:116`, «Mantenedor Notarías (RF-81, Spec §1.15): no es de RF-61»).
 - ADR-010 (nada se envía sin una persona) · ADR-045 (núcleo genérico, sin términos del rubro) · ADR-050 «Correo de visto
@@ -30,17 +35,23 @@ escritura.
   (primitivas existentes, 375 px); `plataforma-datos` (no hay tabla de auditoría propia: el rastro es `job.audit`).
 - Issue #67, Notas (issue.md:16): «Lo que la Spec no dice se resuelve con el supuesto más simple, escrito en la spec»,
   «Sin dependencias nuevas», «Lo genérico va en el núcleo sin términos del rubro (ADR-045)».
-- **Specs hermanas:** de la tanda #67 aún no hay ninguna spec escrita. Un Grep de `→ #67` en `.fabrica/tareas/` no da
-  resultados, así que ninguna spec deja algo a esta. La de RF-70 (`.fabrica/tareas/66/01-spec-RF-70.md`) es la base del
-  registro y del sobre del correo, y está construida en `dev`.
-- **Premisa medida (FA-48, 25-dic-2026):**
+- **Specs hermanas:**
+  - `01-spec-RF-82.md` (mismo bloque) toca `types.ts`, `capabase.ts`, `handler.ts`, `rutas.ts`, `client.ts`,
+    `CONTRATO-UI.md` y `solo-lectura.test.ts`; los dos conteos de C19 se escriben uno contra el otro.
+  - `01-spec-INT-1.md` usa de esta spec S3 (vista previa nocturna), S4 (texto fijo), C1, C2, C4, C8, C10, C12, C15,
+    C17-C25: esos números y supuestos se mantienen.
+  - Grep `→ #67` en `.fabrica/tareas/` (26-dic-2026): solo los de `01-spec-RF-79.md` (RF-76, RF-78 y RF-80). Ninguno
+    deja algo a RF-81.
+  - La de RF-70 (`.fabrica/tareas/66/01-spec-RF-70.md`) es la base del registro y del sobre del correo, y está
+    construida en `dev`.
+- **Premisa medida (FA-48, 25 y 26-dic-2026):**
   - No existe ningún mantenedor de notarías: `capausuario_nicho_juridico/lib/pack.ts:544-649` declara `mutuarias`,
     `proyectos`, `bancos-alzantes` y `apoderados`.
   - No existe envío de un documento generado. Sí existe el envío de la respuesta de un cotejo (RF-70):
     - `capabase_core/src/engine/respuesta.ts`, con `prepareReply`, `replyMessage` y `pareceCorreo`;
     - `capabase.ts:2821-2863`, con `prepareCompareReply` y `sendCompareReply` (cuenta activa, rol editor, envío y después
       `patchJob`).
-  - `MensajeCorreo` (`capabase_core/src/avisos/correo.ts:14-27`) no tiene adjuntos.
+  - `MensajeCorreo` (`capabase_core/src/avisos/correo.ts:14`) no tiene adjuntos.
   - La escritura generada se lee con `renderOutput(..., "docx")` (`capabase.ts:2721-2729`; `latest` es la última salida
     de `job.templateId`).
   - «Aprobada y generada» es `status === "generada"`. Corregir un dato la devuelve a `pendiente_revision`
@@ -48,6 +59,10 @@ escritura.
   - `mantenedores-completos.test.ts:50` fija la lista exacta de mantenedores, y `:160` fija `requires` de la escritura en
     `["mutuarias", "proyectos"]`.
   - `solo-lectura.test.ts:239` fija 38 mutaciones.
+  - La pantalla de la operación tiene la tarjeta «Escritura generada» (`app/(app)/operaciones/[id]/page.tsx:195`) y lee
+    `canEdit` de `useSession()` (`:178`).
+  - Los casos de aislamiento `capabase_core/test/aislamiento/casos-*.ts` se descubren solos
+    (`aislamiento.test.ts:200`): no hace falta tocar `aislamiento.test.ts`.
   - La anonimización (`engine/retencion.ts:55-89`) arma el trabajo con una lista cerrada de campos, así que un campo
     nuevo del trabajo se descarta solo.
 
@@ -62,7 +77,7 @@ escritura.
   - `motivo` es `sin_aprobar`, `sin_correo`, `sin_destinatarios` o `null` (S2).
 - Núcleo, envío: `POST jobs/:id/send` con `{ destinoId, texto }`. Pide cuenta activa y rol editor antes de buscar el
   trabajo. El destinatario sale del ítem del mantenedor, nunca de la petición. Envía un solo correo:
-  - con el texto exacto y la escritura en Word adjunta;
+  - con el texto exacto y la escritura en Word (`.docx`) adjunta (Respuesta RF-81 · P2);
   - con el nombre de la empresa como remitente, y copia y «responder a» al correo de quien confirma.
 
   Si el correo salió, registra el envío en `job.envios` y un evento en la bitácora del trabajo, en un solo `patchJob`.
@@ -73,8 +88,9 @@ escritura.
 - SDK: `api.prepareSend(id)` y `api.sendOutput(id, { destinoId, texto })`. `capabase_core/docs/CONTRATO-UI.md` suma las
   dos filas.
 - Pack jurídico:
-  - mantenedor nuevo `notarias` («Notarías», singular «Notaría», título `nombre`), con dos campos: `nombre` («Notaría»,
-    texto, obligatorio) y `correo` («Correo de la notaría», correo, obligatorio). Sin semilla;
+  - mantenedor nuevo `notarias` («Notarías», singular «Notaría», título `nombre`), con solo dos campos (Respuesta RF-81
+    · P1): `nombre` («Notaría», texto, obligatorio) y `correo` («Correo de la notaría», correo, obligatorio). Sin
+    semilla;
   - la plantilla `escritura` declara `send` con `catalog: "notarias"`, `emailField: "correo"` y el texto fijo de S4;
   - `requires` de la escritura no cambia.
 - Pantalla de la operación (jurídico), en la tarjeta «Escritura generada»:
@@ -88,15 +104,18 @@ escritura.
   de `respuesta.ts` se reutilizan, pero no se cambian.
 - Mover la etapa de la operación al enviar a la notaría: RF-81 no nombra un hecho de etapa y el pack no lo declara
   (RF-67, en `dev`).
+- Más campos en el mantenedor Notarías (notario, dirección, teléfono): la Respuesta RF-81 · P1 los descarta.
 - Elegir la notaría al crear la operación o agregarla a `requires`, y proponerla desde el dato leído `notario.nombre`.
-- Enviar en otro formato (PDF), adjuntar otras salidas (informe final) o insumos, o enviar una versión anterior.
+- Enviar en otro formato (PDF, descartado por la Respuesta RF-81 · P2), adjuntar otras salidas (informe final) o
+  insumos, o enviar una versión anterior.
 - Programar el envío, reintentarlo solo, o escribir a mano una dirección o agregar copias.
-- La vista previa nocturna y su marca «Borrador sin revisar» (RF-80, bloque 4 de esta tanda · Spec §1.15). Aquí solo
-  vale la condición `generada` (S3).
+- La vista previa nocturna y su marca «Borrador sin revisar» (→ #67 RF-80, bloque 4 · Spec §1.15 RF-80). Aquí solo vale
+  la condición `generada` (S3).
 - Cambiar cómo se elige el proveedor (`correoFromEnv`), agregar variables o tocar Railway o Doppler.
 - Dependencias nuevas, o refactorizar `capabase.ts`, la pantalla de la operación o la de Mantenedores (que ya pinta todo
   mantenedor del pack).
 - Tocar el nicho genérico: su pack no declara `send`.
+- Tocar `capabase_core/test/aislamiento.test.ts`: descubre `casos-envio.ts` solo.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
@@ -115,7 +134,7 @@ escritura.
 | `capabase_core/test/solo-lectura.test.ts` | modificar | la tabla y el conteo suman `POST jobs/:id/send` (C19) |
 | `capausuario_nicho_juridico/lib/pack.ts` | modificar | mantenedor `notarias` y `send` en la plantilla `escritura` (C20) |
 | `capausuario_nicho_juridico/tests/envio-notaria.test.ts` | crear | C20 y C21 |
-| `capausuario_nicho_juridico/tests/mantenedores-completos.test.ts` | modificar | la lista exacta de C10 suma `notarias` al final (RO-99) |
+| `capausuario_nicho_juridico/tests/mantenedores-completos.test.ts` | modificar | la lista exacta de su caso «C10» suma `notarias` al final (RO-99) |
 | `capausuario_nicho_juridico/components/app/enviar-documento.tsx` | crear | botón, diálogo y último envío (C23–C26) |
 | `capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx` | modificar | monta `enviar-documento.tsx` en la tarjeta «Escritura generada» (C23) |
 
@@ -149,6 +168,7 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   - `asunto` = el `name` de su salida, `texto` = «Texto fijo de prueba.» y `adjunto` = `<name de su salida>.docx`.
 
   El lector recibe 200 con los mismos `destinatarios`.
+  · **Respuesta:** issue.md §Respuestas RF-81 · P2 (adjunto en Word)
   · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C1 · envío preparado con destinatarios del mantenedor»
 - **C2** · Dado el trabajo en (a) `pendiente_revision` con salida, (b) `generando`, y (c) `generada` sin salidas de
   `doc` · Cuando la editora llama al `GET` de C1 · Entonces responde 200 con `enviable: false`, `motivo: "sin_aprobar"` y
@@ -167,6 +187,7 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
     `htmlCorreo(asunto, texto)`;
   - sin `cabeceras`, y `adjuntos` = `[{ nombre: "<name de su salida>.docx", contenido }]`, donde `contenido` es igual,
     byte a byte, a `renderOutput(s, id, <id de su salida>, "docx").data`.
+  · **Respuesta:** issue.md §Respuestas RF-81 · P2 (adjunto en Word)
   · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C4 · envía la escritura con el texto exacto y el sobre de RF-70»
 - **C5** · Dado el envío de C4 · Cuando se lee el trabajo guardado · Entonces:
   - `envios` tiene un solo elemento: `{ por: "editora@prueba.test", en: <instante ISO>, para: "uno@destino.test", cc:
@@ -175,7 +196,7 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   - la bitácora suma `{ action: "documento enviado", by: "editora@prueba.test", detail: "Contacto Uno · <name de su
     salida> (v<versión>)" }`, sin el texto ni ninguna dirección;
   - `status`, `stage` y `outputs` no cambian.
-  · **Respuesta:** — · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C5 · el envío queda registrado como en RF-70»
+  · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C5 · el envío queda registrado como en RF-70»
 - **C6** · Dado el trabajo con un envío · Cuando la editora envía de nuevo, a Contacto Dos y con otro texto · Entonces
   `envios` tiene 2 elementos en orden de envío, cada uno con su destinatario y su texto.
   · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C6 · cada envío confirmado queda registrado»
@@ -184,8 +205,9 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   sale de la versión actual del ítem al enviar, nunca de la petición.
   · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C7 · el destinatario lo decide el servidor»
 - **C8** · Dado la plantilla con su `docxPath` fija · Cuando se envía dos veces sin cambiar los datos · Entonces los dos
-  `adjuntos[0].contenido` tienen el mismo sha256 que el `hash` de su salida (`GeneratedOutput.hash`), porque no se
-  vuelve a generar.
+  `adjuntos[0].contenido` tienen el mismo sha256 que el `hash` de su salida (`GeneratedOutput.hash`), y los dos
+  `adjuntos[0].nombre` terminan en «.docx»: se adjunta la salida Word guardada, sin volver a generar.
+  · **Respuesta:** issue.md §Respuestas RF-81 · P2 (adjunto en Word)
   · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C8 · se adjunta la salida guardada, sin regenerar»
 - **C9** · Dado la admin de la empresa · Cuando llama al `POST` de C4 · Entonces responde 200 y `envios[0].por` es su correo.
   · **Verifica:** `capabase_core/test/envio-documento.test.ts` › «C9 · la admin también envía»
@@ -249,18 +271,20 @@ mismo largo)
 - **C20** · Dado el pack jurídico · Cuando la prueba lo lee · Entonces:
   - los ids de `catalogs` son, en orden, `["mutuarias", "proyectos", "bancos-alzantes", "apoderados", "notarias"]`;
   - `notarias` tiene nombre «Notarías», singular «Notaría», título `nombre` y no tiene semilla;
-  - sus campos (clave, rótulo, tipo, obligatorio) son `[["nombre", "Notaría", "text", true], ["correo", "Correo de la
-    notaría", "email", true]]`;
+  - sus campos (clave, rótulo, tipo, obligatorio) son exactamente `[["nombre", "Notaría", "text", true], ["correo",
+    "Correo de la notaría", "email", true]]`, sin ningún otro campo;
   - la plantilla `escritura` tiene `send` = `{ catalog: "notarias", emailField: "correo", text: <el texto de S4> }` y su
     `requires` sigue en `["mutuarias", "proyectos"]`;
   - ninguna otra plantilla declara `send`.
 
   `mantenedores-completos.test.ts` › «C10» espera la misma lista de ids.
+  · **Respuesta:** issue.md §Respuestas RF-81 · P1 (solo nombre y correo)
   · **Verifica:** `capausuario_nicho_juridico/tests/envio-notaria.test.ts` › «C20 · mantenedor Notarías y envío de la escritura»
 - **C21** · Dado la app con el pack jurídico, una notaría «Notaría Prueba» con correo `notaria@destino.test` y una
   operación de escritura de muestra (`muestras/`) aprobada y generada · Cuando la editora llama a `sendOutput` con esa
   notaría y el texto del `GET` · Entonces `enviar` (doble) recibe `para` «notaria@destino.test», un adjunto cuyo nombre
   termina en «.docx» y el texto de S4. La operación suma un elemento en `envios` con `destinoNombre` «Notaría Prueba».
+  · **Respuesta:** issue.md §Respuestas RF-81 · P2 (adjunto en Word)
   · **Verifica:** `capausuario_nicho_juridico/tests/envio-notaria.test.ts` › «C21 · la escritura aprobada se envía a la notaría»
 
 *Rubro*
@@ -331,15 +355,17 @@ pide confirmación en el diálogo (ADR-010).
   - el cuerpo es JSON con sesión: es un resto conocido de RO-110, que esta tarea no cambia.
 - **Nivel esperado: alto.** Lo suben `capabase_core/src/engine/**`, `capabase_core/src/api/**` y
   `capabase_core/src/avisos/**` (`riesgo.reglas_proyecto` de `factory.config.json`: «motor común», «API y permisos»,
-  «correos reales a personas»). No hay archivo de despliegue ni variable nueva. Tocar `correoFromEnv`, `railway.json` o
-  el middleware lo mantendría alto y sería un hallazgo.
-- **S1 · Mantenedor Notarías:** la Spec lo nombra sin campos (RF-81), y RF-61 no lo crea (`01-spec-RF-61.md:116`). Por el
-  supuesto más simple (issue.md:16) lleva solo `nombre` y `correo`, los dos obligatorios, y sin semilla (no hay notarías
-  de ejemplo y no cambia el conteo de ítems de una empresa nueva).
+  «correos reales a personas»; skill `reglas-proyecto` §Qué mira cada agente). No hay archivo de despliegue ni variable
+  nueva. Tocar `correoFromEnv`, `railway.json` o el middleware lo mantendría alto y sería un hallazgo.
+- **Decidido por `smorales-ia`** (issue.md §Respuestas; ya no son supuestos):
+  - **S1 · Mantenedor Notarías** (Respuesta RF-81 · P1): solo `nombre` y `correo`, los dos obligatorios. Sin semilla:
+    no hay notarías de ejemplo y no cambia el conteo de ítems de una empresa nueva (C20).
+  - **Formato del adjunto** (Respuesta RF-81 · P2): Word, `.docx`, la salida que la plantilla fija ya guarda
+    (`capabase.ts:2727`) (C1, C4, C8, C21).
 - **S2 · «Escritura aprobada»** = trabajo en `generada` con al menos una salida de `job.templateId`. Se envía la última
-  (`renderOutput` con `latest`) en Word, porque la plantilla fija guarda `docx` (`capabase.ts:2727`). Corregir un dato la
-  devuelve a `pendiente_revision` (`capabase.ts:2273`), así que no se envía una versión vieja de datos ya cambiados. Los
-  motivos se evalúan en este orden: `sin_aprobar`, `sin_correo`, `sin_destinatarios`.
+  (`renderOutput` con `latest`). Corregir un dato la devuelve a `pendiente_revision` (`capabase.ts:2273`), así que no se
+  envía una versión vieja de datos ya cambiados. Los motivos se evalúan en este orden: `sin_aprobar`, `sin_correo`,
+  `sin_destinatarios`.
 - **S3 · Vista previa nocturna (RF-80, bloque 4):** si ese bloque guarda su vista previa, no la deja en `outputs` con el
   trabajo en `generada`. Si lo hiciera, este envío podría sacarla de la app contra RN-11. Lo debe comprobar INT-1: un
   trabajo con solo la vista previa nocturna responde `sin_aprobar` y 409.
@@ -372,18 +398,18 @@ pide confirmación en el diálogo (ADR-010).
   |---|---|---|
   | `POST /v3/smtp/email` acepta `attachment: [{ name, content }]` con `content` en base64 | sí (brevo-correo-entrada.md:41) | ajuste del adaptador; los criterios del motor no cambian |
   | Tope de tamaño del adjunto en Brevo | una escritura en Word pesa bastante menos que el tope | si se pasa, Brevo responde error y la persona ve el 502 de C14 |
-  | Acepta un `.docx` como adjunto sin restricción de tipo | sí | se adjunta el PDF (cambio de spec) |
+  | Acepta un `.docx` como adjunto sin restricción de tipo | sí | se avisa a `smorales-ia`: la Respuesta RF-81 · P2 fija Word, así que cambiar de formato es una decisión suya |
 
 ## 7. Preguntas abiertas
-Ninguna que bloquee. Lo que la Spec no dice va como supuesto S1–S9 (issue.md:16: «no dejes preguntas de producto salvo que
-cambien el alcance»):
-- P1 · ¿El mantenedor Notarías lleva más datos que nombre y correo (notario, dirección, teléfono)? · **Bloquea:** no ·
-  **Se resuelve con:** S1; agregar campos después no cambia el envío.
-- P2 · ¿Se adjunta la escritura en Word (S2) o en PDF? · **Bloquea:** no · **Se resuelve con:** S2 y la tabla «por
-  confirmar».
+Ninguna. Las dos de la spec anterior (P1 campos de Notarías, P2 formato del adjunto) las contestó `smorales-ia` en
+issue.md §Respuestas y quedan aplicadas en C1, C4, C8, C20 y C21.
 
 ## 8. Fuera de la Spec
 - Proponer la notaría desde el dato leído `notario.nombre` o guardarla en la operación.
 - Mover la etapa al enviar a la notaría (p. ej. a «en visto bueno»).
 - Copiar el texto o abrir el programa de correo cuando no hay correo configurado.
 - Seguir la respuesta de la notaría: la app no lee la casilla de nadie (ADR-050).
+- La política de privacidad (`capausuario_nicho_juridico/components/app/privacidad.tsx`) no nombra el envío de
+  documentos por correo a un tercero que la persona elige; tampoco lo nombra para la respuesta de un cotejo (RF-70). Su
+  única mención de terceros (`:57`) es de la lectura asistida, así que no promete algo que este envío contradiga. Sumar
+  una frase queda para `smorales-ia`; no entra al alcance.

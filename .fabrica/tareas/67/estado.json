@@ -25,10 +25,28 @@
       "resultado": "ok",
       "fecha": "2026-12-25T13:20:38.197Z",
       "sesion": "cse_012gisQNWweNAGpCe5usaGtC"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "respuestas: el issue cambió desde la fase specs; se rehacen todas las specs",
+      "fecha": "2026-12-26T01:30:53.643Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (8 bloques)",
+      "fecha": "2026-12-26T02:07:52.345Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/8 «cola persistente»: empieza",
+      "fecha": "2026-12-26T02:07:52.347Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
     }
   ],
   "tanda": {
-    "fase": "specs",
+    "fase": "construccion",
     "rfs": [
       "RF-79",
       "RF-76",
@@ -50,12 +68,20 @@
           "RF-79"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/01-diseno-construccion.md",
+          "capabase_core/src/cola/cola.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/test/cola-motor.test.ts",
+          "capabase_core/test/cola.test.ts",
+          "capabase_core/test/integracion-cobro-seguro.test.ts",
+          "capabase_core/test/tareas-hora.test.ts"
+        ]
       },
       {
         "k": 2,
@@ -159,5 +185,5 @@
       }
     ]
   },
-  "issue_huella": "d908fb9d9c30bd2a"
+  "issue_huella": "8fb2366036617025"
 }
