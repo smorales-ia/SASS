@@ -6,7 +6,11 @@
   "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión · corte: límite de uso",
+    "desde": "2026-12-26T05:03:05.247Z",
+    "ultima": "2026-12-26T05:03:05.247Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -192,6 +196,12 @@
       "etapa": "gate",
       "resultado": "verde",
       "fecha": "2026-12-26T05:02:49.943Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso",
+      "fecha": "2026-12-26T05:03:05.247Z",
       "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
     }
   ],
