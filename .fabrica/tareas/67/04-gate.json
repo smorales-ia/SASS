@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "5cdb5e347179326cd391a833df3a9368d561c962",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0; solo avisos de deuda conocida" },
+    { "nombre": "test", "ok": false, "resumen": "1336/1337 pruebas; 1 falla en capabase_core/test/avisos-preferencias.test.ts:130 (RF-27 C1): expected 9 apagables, received 10 (carpeta_vigilada suma un apagable; el conteo de la línea 130 no se actualizó). Test files 1 failed | 113 passed (114)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check exit 0" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (con TZ=UTC solo en test; build sin variables de gate.entorno)" }
+  ],
+  "fecha": "2026-12-26T12:00:00Z"
+}
