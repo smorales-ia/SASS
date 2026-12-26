@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "d843de2336dc6d17236f0792132a7afa2866791b",
+  "sha": "ac51f7f00a3c5d4ec690c0cbc0eb71072572da53",
   "pasos": [
     { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en los 4 paquetes del workspace (capabase_core, capa_estructura_sass, nicho generico, nicho juridico)" },
     { "nombre": "lint", "ok": true, "resumen": "0 errores; 5 avisos de deuda conocida (no-unused-vars en tests de capausuario_nicho_juridico)" },
-    { "nombre": "test", "ok": true, "resumen": "1754/1754 pruebas en verde (capabase_core 1276 · capa_estructura_sass 302 · nicho generico 14 · nicho juridico 162); TZ=UTC" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pass, 0 fail, 27 skipped de 1049 (node --test de .claude/hooks y scripts/fabrica *.check.mjs)" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; solo avisos de tamano de archivos de .claude/agents (van al resumen, no cuentan)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al dia; 126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin errores en los 4 paquetes; sin variables de gate.entorno" }
+    { "nombre": "test", "ok": true, "resumen": "1754/1754 pruebas en verde (capabase_core 1276/1276 en 108 archivos · capa_estructura_sass 302 · nicho generico 14 · nicho juridico 162); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 ok, 0 fallos (1049 en total, node --test de .claude/hooks y scripts/fabrica *.check.mjs)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); solo avisos de tamaño de agentes y hooks, y de referencias de ADR en el núcleo de la llave" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin errores en los paquetes del workspace; TZ=UTC (sin variables extra en gate.entorno)" }
   ],
-  "fecha": "2026-12-26T03:00:00Z"
+  "fecha": "2026-12-26T03:20:00Z"
 }
