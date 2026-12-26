@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 237,
+      "detalle": "A 375 px el blanco de toque del interruptor «Revisar la carpeta de entrada» es de unos 34 px de alto (18,4 px más el margen del primitivo) y el botón «Guardar» mide 40 px, bajo los 44 px. Medido en el código, sin fotos. Es el alto de ui/switch y de BotonAccion, igual que en las tarjetas vecinas y en la de Segundo factor; la etiqueta también activa el interruptor.",
+      "sugerencia": "Si se corrige, hacerlo en los primitivos (Switch y BotonAccion) para todas las pantallas, en un cambio aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 240,
+      "detalle": "Con Google Drive conectado y la carpeta vigilada activa de antes, al apagar el interruptor queda deshabilitado antes de guardar: no se puede deshacer sin recargar. El texto que explica el bloqueo tampoco está enlazado al interruptor para el lector de pantalla.",
+      "sugerencia": "Opcional: deshabilitar según el valor guardado (conGoogleDrive && !referencia.activa) y agregar aria-describedby al párrafo, como en seccion-avisos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 201,
+      "detalle": "El núcleo normaliza la ruta antes de guardarla (joinRel), pero el campo se queda con lo que se escribió: «Entrada/» puede seguir a la vista aunque se haya guardado «Entrada», hasta recargar.",
+      "sugerencia": "Opcional: que onGuardar devuelva el ajuste de la respuesta de updateSettings y usarlo como valor y referencia."
+    }
+  ]
+}

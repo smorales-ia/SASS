@@ -1,0 +1,241 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T08:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas de oro",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/01-spec.md",
+        "seccion": "RF-78 §3-§6 (C1, C2, C13, C15, C17, C23-C25, S1, S2, S6, S7, S10, S12)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/03-construccion.md",
+        "seccion": "Archivos · Pendientes del aprobador (vuelta 1 → 2)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/04-gate.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/06-aprobacion.json",
+        "seccion": "pendientes de la vuelta 1",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/bloques/2/05-rev-seguridad.json",
+        "seccion": "hallazgos bajos heredados y el bloque `revisado`, para no repetir lo ya medido de onedrive.ts/conexion.ts",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/contexto.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "util": "no"
+      },
+      {
+        "ruta": "docs/brain/reglas/capa-servidor.md",
+        "seccion": "RO-106 · RO-118",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion · riesgo.reglas_proyecto · herramientas[].secretos",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/src/datos/para-empresa.ts",
+        "seccion": "cabecera: «lo comprueba aislamiento.test.ts»",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/test/aislamiento.test.ts",
+        "seccion": "POR_EMPRESA (:41) y aperturasFueraDeDatos (:44-59)",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/src/util/errores.ts",
+        "seccion": "avisarError y filtrarEvento",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué debe sumar una spec cuando crea una colección nueva por empresa (lista blanca de la guardia de aislamiento, rastro en la baja)?",
+        "donde_busco": [
+          "docs/brain/reglas/capa-servidor.md",
+          ".claude/skills/reglas-proyecto/SKILL.md",
+          ".claude/skills/plataforma-datos/SKILL.md"
+        ],
+        "respuesta_hallada_en": "capabase_core/src/datos/para-empresa.ts:1-6 (comentario) y capabase_core/test/aislamiento.test.ts:41-59 (la lista y la guardia)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una colección nueva por empresa que no entra en la lista blanca POR_EMPRESA de aislamiento.test.ts queda fuera de la guardia: un store.collection(\"<nombre>\") sin paraEmpresa pasaría en verde",
+      "sintoma": "RF-78 crea `vistos_carpeta` (abierta bien, con `paraEmpresa`, carpeta-vigilada.ts:130), pero `aislamiento.test.ts:41` no la lista y `aperturasFueraDeDatos` solo marca los nombres listados (`viola = lit ? POR_EMPRESA.includes(lit[2]) : true`, :54). El bloque 2 sí sumó `conexiones_carpeta`; la spec de RF-78 no puso `aislamiento.test.ts` en §4, así que el constructor no podía tocarlo (CE1).",
+      "causa_raiz": "La regla «una colección por empresa solo se abre con paraEmpresa» vive en un comentario de `para-empresa.ts` y en una lista fija de un test; ninguna RO ni skill de proyecto dice que una spec con colección nueva debe sumarla a esa lista en §4.",
+      "solucion": "Hallazgo `media` en 05-rev-seguridad.json con la ruta: sumar \"vistos_carpeta\" a `POR_EMPRESA` en INT-1 (bloque de integración) o como pendiente del PR; el aprobador puede descartarlo con razón (fuera de §4).",
+      "prevencion": "En `docs/brain/reglas/capa-servidor.md` (junto a RO-118) o en la skill `reglas-proyecto`: toda spec que cree una colección por empresa lista `capabase_core/test/aislamiento.test.ts` en §4 y suma el nombre a `POR_EMPRESA` (y, si la colección guarda algo visible, una fila en el barrido de la baja). El revisor de seguridad busca cada `collection(\"<nombre nuevo>\")` del diff y comprueba que el nombre está en esa lista.",
+      "firma": "tests/coleccion-por-empresa-en-lista-blanca-aislamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RN-01",
+        "RF-01",
+        "RO-118"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/aislamiento.test.ts",
+          "linea": 41,
+          "extracto": "const POR_EMPRESA = [\"jobs\", \"catalog_items\", \"org_audit\", \"suscripciones\", \"cobros\", \"avisos\", \"matrices\", \"correos_entrada\", \"enlaces_seguimiento\", \"conexiones_carpeta\"];"
+        },
+        {
+          "ruta": "capabase_core/test/aislamiento.test.ts",
+          "linea": 54,
+          "extracto": "const viola = lit ? POR_EMPRESA.includes(lit[2]) : true;"
+        },
+        {
+          "comando": "grep -rn vistos_carpeta capabase_core/src capabase_core/test --include=*.ts | grep -v carpeta-vigilada",
+          "extracto": "(vacío)"
+        },
+        {
+          "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts",
+          "linea": 130,
+          "extracto": "return this.deps.store.paraEmpresa(orgId).collection<RegistroVisto>(VISTOS);"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada literal nuevo en `paraEmpresa(...).collection(\"X\")` del diff: `grep -c '\"X\"' capabase_core/test/aislamiento.test.ts` ≥ 1. Mejor aún: que `aperturasFueraDeDatos` derive la lista de los literales que el propio `src/` abre con `paraEmpresa(` en vez de una constante.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una tarea del servidor que actúa a nombre de una persona guardada pasa por la ruta con sesión del motor (createJob): hereda cuenta activa, rol actual, cupo y validación de ítems de la empresa",
+      "causa_raiz": "La ronda arma `{ user: publicUser(autor), org }` con el `User` leído de la base en cada ronda y llama a `createJob` (capabase.ts:2336-2340), que corre `exigirCuentaActiva`, `requireRole(editor)`, `exigirCupoTrabajos` y comprueba cada `catalog_items` de la empresa (:1600-1611). Antes, `empresa()` exige `autor.orgId === org.id` y `role !== lector` (carpeta-vigilada.ts:176). Un `activadaPor` que ya no tiene rol no crea nada; un 402 de cupo deja el archivo sin marcar (C13).",
+      "prevencion": "El revisor, ante una escritura en segundo plano sin sesión HTTP, busca que el camino pase por el mismo método con `requireRole` que usa la API y que el rol se lea de la base en el momento, no del ajuste guardado.",
+      "firma": "api/tarea-sin-sesion-reutiliza-ruta-con-rol",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-118",
+        "RF-78",
+        "RF-13"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 2337,
+          "extracto": "const job = await this.createJob({ user: this.publicUser(autor), org }, datos);"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1599,
+          "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); await exigirCupoTrabajos(...)"
+        },
+        {
+          "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts",
+          "linea": 176,
+          "extracto": "if (!autor || autor.orgId !== org.id || autor.role === \"lector\") { console.error(...); return; }"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'this.createJob({ user: this.publicUser' capabase_core/src/engine/capabase.ts → 1 línea (crearDesdeCarpeta); ninguna `this.jobs(...).insert(` nueva fuera de createJob en el diff.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Una spec que guarda el id de una persona como actor de una tarea automática debe decir qué pasa cuando esa persona deja la empresa o pierde el rol; si no, la tarea se detiene en silencio",
+      "sintoma": "`activadaPor` queda en `OrgSettings.carpetaVigilada`; si `removeMember` quita a esa persona o la bajan a lector, `empresa()` sale en carpeta-vigilada.ts:176-179 con solo un `console.error` por ronda, sin bitácora ni aviso, y el ajuste sigue `activa: true` en la pantalla. La spec (S1, S10) solo dijo quién figura.",
+      "causa_raiz": "La plantilla de spec pide camino de error para las rutas, pero no pregunta por el ciclo de vida de un actor guardado para una tarea en segundo plano.",
+      "prevencion": "En la skill `spec-factory`, en la lista de supuestos de una tarea programada: «si la tarea actúa a nombre de alguien guardado, qué pasa (y qué rastro queda) cuando esa persona ya no existe o ya no puede». El revisor de seguridad lo mira como «escritura o detención sin su auditoría».",
+      "firma": "spec/actor-guardado-de-tarea-sin-ciclo-de-vida",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [
+        "RF-78"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts",
+          "linea": 177,
+          "extracto": "console.error(`[capabase] tarea ${TAREA_CARPETA_VIGILADA}: la empresa ${org.id} no tiene quien figure como creador`); return;"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1177,
+          "extracto": "await this.users.remove(userId); (removeMember no toca settings.carpetaVigilada)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta K ≥ 2 de una tanda, el revisor mide primero que el sha del gate es el HEAD de código y acota el diff al bloque (desde el commit de cierre del bloque anterior), no a toda la rama",
+      "causa_raiz": "La rama de la tanda trae los bloques 1 y 2 ya cerrados (6090 líneas frente a origin/dev); el bloque 3 son 17 archivos (+1524/−58) desde c81ff17. Revisar el diff entero repetiría lo que `bloques/1` y `bloques/2` ya revisaron; `git diff d1e91e6 HEAD --stat ':(exclude).fabrica'` vacío confirmó que el gate probó lo que leí (FA-172).",
+      "prevencion": "Con `modo tanda · bloque k`, el revisor toma el último commit «cierra el bloque k-1» del `git log` como base del diff del bloque y lee enteros solo esos archivos; el diff contra `<integración>` queda para los comandos que la spec fija así (C22) y para el barrido de `.env*`, `.claude/` y `.github/`.",
+      "firma": "metodo/vuelta-k-mide-sha-del-gate-y-recalcula-lineas",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        {
+          "comando": "git diff d1e91e6 HEAD --stat -- . ':(exclude).fabrica'",
+          "extracto": "(vacío)"
+        },
+        {
+          "comando": "git diff c81ff17..HEAD --stat -- . ':(exclude).fabrica'",
+          "extracto": "17 files changed, 1524 insertions(+), 58 deletions(-)"
+        },
+        {
+          "comando": "git diff origin/dev...HEAD -U0 -- capabase_core/src/api ':(exclude).fabrica' | grep -E '^\\+' | grep -ci vigilad",
+          "extracto": "0"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`revisado.sha_gate_vs_head` y `revisado.cambio_de_la_vuelta` del 05 citan los dos comandos con su salida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
