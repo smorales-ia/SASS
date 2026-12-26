@@ -2,8 +2,8 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -619,6 +619,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-26T14:13:12.695Z",
       "sesion": "cse_019NUukB44vfziLJPubnbnxk"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-26T14:14:22.075Z",
+      "sesion": "cse_019NUukB44vfziLJPubnbnxk"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/8 «integración»: empieza",
+      "fecha": "2026-12-26T14:14:22.092Z",
+      "sesion": "cse_019NUukB44vfziLJPubnbnxk"
     }
   ],
   "tanda": {
@@ -635,7 +647,7 @@
       "RF-44",
       "INT-1"
     ],
-    "bloque_actual": 7,
+    "bloque_actual": 8,
     "bloques": [
       {
         "k": 1,
@@ -881,8 +893,8 @@
           "RF-44"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -898,6 +910,7 @@
           "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa-internacional.test.tsx",
           "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
           "capa_estructura_sass/src/lib/formato.ts",
+          "capa_estructura_sass/src/plataforma/controlador.ts",
           "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
           "capa_estructura_sass/src/plataforma/lista-cobros.tsx",
           "capa_estructura_sass/src/plataforma/lista-planes.tsx",
@@ -907,6 +920,7 @@
           "capabase_core/src/api/handler.ts",
           "capabase_core/src/client.ts",
           "capabase_core/src/cobro/aplicar.ts",
+          "capabase_core/src/cobro/cambios.ts",
           "capabase_core/src/cobro/contratar.ts",
           "capabase_core/src/cobro/contrato.test-kit.ts",
           "capabase_core/src/cobro/historial.ts",
@@ -932,12 +946,17 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/contenedores/cierre5-integracion.test.tsx",
+          "capabase_core/test/integracion-cierre5-cobro.test.ts",
+          "capabase_core/test/integracion-cierre5.test.ts",
+          "capausuario_nicho_juridico/tests/cierre5-integracion.test.ts"
+        ]
       }
     ]
   },
