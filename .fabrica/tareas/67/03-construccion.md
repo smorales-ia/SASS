@@ -1,5 +1,19 @@
-# Construcción · tarea 67 · bloque 4/8 · RF-80 trabajo nocturno · vuelta 1
+# Construcción · tarea 67 · bloque 4/8 · RF-80 trabajo nocturno · vuelta 2
 Estado: LISTA
+
+Vuelta 2: los 7 pendientes de `06-aprobacion.json` son `[probador-rojo]` y el probador ya los corrigió (`3c67b11`).
+En esta vuelta **no cambié código**: solo verifiqué. La tabla de archivos de abajo es la de la vuelta 1 y sigue vigente.
+
+### Verificación de la vuelta 2
+- `cd capabase_core && TZ=UTC pnpm exec vitest run` con los 12 archivos de la tarea (`trabajo-nocturno`, `aislamiento`, `tareas`,
+  `tareas-hora`, `registro-errores`, `respaldo`, `integracion-cierre4`, `tareas-resumen-mensual`, `avisos-catalogo`,
+  `avisos-textos`, `avisos-preferencias`, `integracion-cuentas`) → **12 archivos, 159/159 verde**.
+- Suite completa del núcleo (`TZ=UTC pnpm exec vitest run`) → **115 archivos, 1355/1355 verde** (los 7 rojos de la vuelta 1 ya no están).
+- `capa_estructura_sass`: `src/marco/trabajo-nocturno.test.tsx`, `src/plataforma/trabajo-nocturno.test.tsx`,
+  `src/contenedores/configuracion/pagina-avisos.test.tsx` → 3 archivos, 9/9 verde.
+- `capausuario_nicho_juridico`: `lib/pack-noche.test.ts`, `components/app/document-preview.test.tsx` → 2/2 verde.
+- `pnpm typecheck` → sin errores en los 4 paquetes.
+- `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/67/01-spec.md` → 0 («SIN PLANTILLAS»).
 
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |
@@ -36,14 +50,21 @@ Comandos: `cd capabase_core && TZ=UTC pnpm exec vitest run test/trabajo-nocturno
 - C24 → `capausuario_nicho_juridico/components/app/document-preview.test.tsx` (verde)
 - C25 → los cuatro comandos: `2`, `3`, `4` y `0` (los tres primeros ≥ 1; el último 0)
 - C26 → `capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.test.tsx` › «C26 · …» (verde)
-- RO-99 y aislamiento: `aislamiento`, `registro-errores`, `respaldo`, `integracion-cierre4`, `tareas-resumen-mensual`, `avisos-preferencias` e `integracion-cuentas` en verde. Siete casos siguen en rojo por el propio test (abajo).
+- RO-99 y aislamiento: `aislamiento`, `registro-errores`, `respaldo`, `integracion-cierre4`, `tareas-resumen-mensual`, `avisos-preferencias` e `integracion-cuentas` en verde; desde la vuelta 2 también `tareas`, `tareas-hora`, `avisos-catalogo` y `avisos-textos`.
 
-Suites completas: núcleo **1348 verde · 7 rojo** (los 7 de abajo); `capa_estructura_sass` 322/322; jurídico 165/165.
+Suites completas (vuelta 1): núcleo 1348 verde · 7 rojo, hoy **1355/1355 verde**; `capa_estructura_sass` 322/322; jurídico 165/165.
 `pnpm typecheck` verde en los 4 paquetes. `pnpm brain:check` sin errores. `base-vigente.mjs revisar` → 0 (sin plantillas).
 `alcance.mjs verificar 67` → CE1 marca solo `capabase_core/test/tareas-resumen-mensual.test.ts`, que cambió el probador (ya avisado en `02-pruebas.md`); CE2 y CE3 OK.
 
 ## Pendientes del aprobador (vuelta 2 o 3)
-- No aplica: vuelta 1.
+Los siete son del probador-rojo y los atendió él en `3c67b11` (sus tests están en el candado; no los toqué). Comprobé cada uno en verde:
+- `tareas.test.ts:238` (RF-28 · C4) · `noche` corre a las 16:10 con `avisos` → verde.
+- `tareas.test.ts:350` (RF-28 · C11) · «corrida» en las dos horarias → verde.
+- `tareas-hora.test.ts:121` (RF-28 · C5) · `DIARIAS.length + 4` → verde.
+- `tareas-hora.test.ts:130` (RF-28 · C6) · ids con `noche:<día>T<HH>` → verde.
+- `tareas-hora.test.ts:178` (RF-28 · C10) · `noche` en 2 llamadas → verde.
+- `avisos-catalogo.test.ts:80` (RF-29 · C2) · `resumen_noche` en la lista `usuario` → verde.
+- `avisos-textos.test.ts:176` (RF-30 · C2) · `resumen_noche` fuera del recorrido → verde.
 
 ## Desvíos
 - **La corrida nocturna no pasa por la cola de RF-79** (S7 la pide «de a uno por empresa»): la cola solo conoce `leer`/`generar`, y `leer` genera y entrega si la plantilla no exige revisión; `cola/cola.ts` no está en §4. La tarea la corre ella misma, empresa por empresa y en el orden de la lista (de a uno por empresa igual), con la lectura de la cola (`runExtraction` con `soloLeer`) y una toma atómica en el `update`. «Ahora» y el paso de las 06:00 sí van por la cola (`process` / `iniciarLectura`; C7 lo mide con el espía de `cola.encolar`).
@@ -58,7 +79,9 @@ Suites completas: núcleo **1348 verde · 7 rojo** (los 7 de abajo); `capa_estru
 - En Operaciones, «Ahora» no recarga la lista de operaciones (sus estados cambian al volver a la pantalla).
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
-Los siete siguen en rojo con la spec cumplida: el probador sumó `noche`/`resumen_noche` a las listas pero no a estas aserciones, que dan por hecho que `avisos` es la única tarea horaria o no conocen el evento nuevo.
+- Vuelta 2: ninguno. Los siete de la vuelta 1 (abajo, como historia) ya los corrigió el probador y están en verde.
+
+Vuelta 1 (resuelto): los siete seguían en rojo con la spec cumplida: el probador sumó `noche`/`resumen_noche` a las listas pero no a estas aserciones, que daban por hecho que `avisos` es la única tarea horaria o no conocían el evento nuevo.
 - `capabase_core/test/tareas.test.ts:238` (C4) · a las 16:10 espera todo «saltada» salvo `avisos`; `noche` es horaria (la misma `LISTA` del test la declara `horaria`, `:46`) y corre cada hora · propongo filtrar por `frecuencia !== "horaria"` y esperar `cuerpos.noche` una vez.
 - `capabase_core/test/tareas.test.ts:350` (C11) · igual: `n === "avisos" ? "corrida" : "saltada"` · propongo `["avisos", "noche"].includes(n)`.
 - `capabase_core/test/tareas-hora.test.ts:121` (C5) · `final` mide `DIARIAS.length + 2` (dos horas de `avisos`); con `noche` son 4 registros horarios · propongo `+ 4` o contar solo los `avisos:*`.
