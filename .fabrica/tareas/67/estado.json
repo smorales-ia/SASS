@@ -2,7 +2,7 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -715,10 +715,16 @@
       "resultado": "FALLA",
       "fecha": "2026-12-26T16:01:00.673Z",
       "sesion": "cse_019NUukADJGiXYuEfXpDybgS"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/81",
+      "fecha": "2026-12-26T16:04:27.015Z",
+      "sesion": "cse_019NUukADJGiXYuEfXpDybgS"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-79",
       "RF-76",
