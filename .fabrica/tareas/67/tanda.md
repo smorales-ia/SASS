@@ -2,13 +2,13 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 1/8 «cola persistente»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 1/8 «cola persistente»
 - **Bloques:** 8 · listos 0 · parciales 0 · bloqueados 0 · por hacer 8
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | cola persistente | RF-79 | sí | construccion | — | 1 | — |
+| 1 | cola persistente | RF-79 | sí | gate | — | 1 | — |
 | 2 | carpeta: volver a guardar y conectores | RF-76, RF-77 | no | spec | — | 0 | — |
 | 3 | carpeta vigilada | RF-78 | no | spec | — | 0 | — |
 | 4 | trabajo nocturno | RF-80 | no | spec | — | 0 | — |
