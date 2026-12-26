@@ -1,47 +1,33 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capabase_core/src/noche/noche.ts",
-      "linea": 260,
-      "detalle": "`aLaColaDeDia` no mira el estado de la operación. Si una marcada está en `extrayendo` o `generando` (PUT night la acepta mientras genera; o la noche de otro servidor la está leyendo a las 06:00, porque la marca se conserva hasta `cerrar`), `iniciarLectura` retorna sin encolar ni escribir la línea `proceso iniciado`, y aquí igual se le quita la marca y se anota `no_procesada` «No alcanzó a procesarse en la noche y pasó a la cola de día.». El resultado es falso: no pasó a la cola, y sin la línea de historia el resumen la atribuye mal o no la cuenta.",
-      "sugerencia": "Dentro del `for`, después de `marcadaAntesDelDia`, releer la operación como hace `deNoche` y saltarla si ya no está marcada o está en curso: `const actual = await this.jobs(org.id).get(j.id); if (!actual?.noche || actual.status === \"extrayendo\" || actual.status === \"generando\") continue;` y usar `actual` en lo que sigue. La revisión de la hora siguiente la toma."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2610,
-      "detalle": "La lectura de la noche corre fuera de `this.running`, el registro que `deleteOrg` usa para esperar lo que está en curso antes de borrar `orgs/<id>` (y `lanzar`, para borrar lo escrito después). Una baja de la empresa durante la corrida no la espera, y `readAll` puede volver a escribir el texto extraído (`storage.put(this.textPath(...))`) después del borrado: quedan datos de una empresa dada de baja sin registro que los limpie.",
-      "sugerencia": "Reutilizar el mecanismo de `lanzar`: en la dependencia `procesarDeNoche` del constructor, envolver la llamada: `const p = this.procesarDeNoche(job, noche, por).finally(async () => { if (!(await this.orgs.get(job.orgId))) await this.storage.remove(joinRel(\"orgs\", job.orgId)).catch(() => undefined); }); this.running.set(job.id, p); try { await p; } finally { if (this.running.get(job.id) === p) this.running.delete(job.id); }`."
-    },
-    {
       "severidad": "baja",
-      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
-      "linea": 464,
-      "detalle": "Las demás acciones de `DetalleEmpresa` llegan por props desde `contenedor.tsx`, que actualiza los datos tras el éxito; esta llama `api.plataforma.nightWork` en la pantalla (skill `stack-app`: componentes por props) y la pestaña Bitácora no muestra la línea nueva hasta recargar. No se exige cambio en esta vuelta: `contenedor.tsx` no está en §4 y la prueba C23 monta el componente sin prop nueva.",
-      "sugerencia": "Dejarlo como pendiente: en una tarea posterior, prop `onTrabajoNocturno` en `contenedor.tsx` con la misma actualización de `accion()`."
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 469,
+      "detalle": "El envoltorio de `procesarDeNoche` hace `running.set(job.id, p)` aunque la lectura vaya a salir sin hacer nada. `PUT night` acepta una operación en `generando` (o `extrayendo`); si la corrida nocturna la encuentra así y la cola de este proceso la tiene en `running` (`lanzar`), el envoltorio pisa esa promesa y al terminar borra la entrada: una baja de la empresa en ese momento ya no espera la corrida de la cola. No deja archivos sueltos, porque `lanzar` borra `orgs/<id>` al terminar si la empresa ya no existe.",
+      "sugerencia": "En la dependencia `procesarDeNoche`, antes de registrar: `if (this.running.has(job.id)) return;` (la marca se conserva y la revisión de la hora siguiente la toma)."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2643,
-      "detalle": "La noche no pasa por la cola de RF-79 (desvío de S7, declarado en 03-construccion.md): no renueva toma ni reintenta, y el arranque de otra instancia (redespliegue) la marca interrumpida porque no figura en la cola. Ningún Cn falla y `cola/cola.ts` no está en §4.",
+      "linea": 2655,
+      "detalle": "Sigue de la vuelta 2: la noche no pasa por la cola de RF-79 (desvío de S7, declarado en 03-construccion.md): no renueva toma ni reintenta, y el arranque de otra instancia la marca interrumpida. Ningún Cn falla y `cola/cola.ts` no está en §4.",
       "sugerencia": "Sin cambio en este bloque; llevarlo a «Pendientes» del PR."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/noche/noche.ts",
-      "linea": 243,
-      "detalle": "`deNoche` no vuelve a mirar la hora: con una lista larga sigue procesando como noche después de las 06:00, mientras las horas siguientes retornan por `corriendo` y el resumen se atrasa. Además `POST plataforma/tareas` espera la corrida completa.",
-      "sugerencia": "Opcional: cortar el `for` cuando `momentoNoche(new Date())` ya no sea `noche` (lo que falta pasa a la cola de día)."
+      "linea": 247,
+      "detalle": "Sigue de la vuelta 2: `deNoche` no vuelve a mirar la hora; con una lista larga sigue procesando como noche después de las 06:00 y el resumen se atrasa.",
+      "sugerencia": "Opcional: cortar el `for` cuando `momentoNoche(new Date())` ya no sea `noche`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/noche/noche.ts",
       "linea": 31,
-      "detalle": "«Ruta no encontrada», «No encontramos este documento» y «Algo no salió bien. Inténtalo de nuevo.» quedan escritos otra vez (ya están en `engine/capabase.ts`, líneas 258 y 1539, y en `api/handler.ts:86`) (FA-05).",
+      "detalle": "Sigue de la vuelta 2: «Ruta no encontrada», «No encontramos este documento» y «Algo no salió bien. Inténtalo de nuevo.» quedan escritos otra vez (ya están en el motor y en el handler) (FA-05).",
       "sugerencia": "En una limpieza posterior, moverlos a una fuente común de textos del núcleo; no cambia el comportamiento."
     }
   ]

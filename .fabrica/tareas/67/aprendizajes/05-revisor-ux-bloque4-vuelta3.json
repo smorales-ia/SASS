@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T09:15:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un aviso de rechazo guardado en el estado del panel necesita decir cuándo se borra y anunciarse al lector de pantalla",
+      "firma": "ui/aviso-persistente-sin-limpieza",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx", "linea": 205, "extracto": "{rechazadas.length ? ( <ul className=\"mt-3 ... text-destructive\">" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,48 +1,20 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
-      "linea": 178,
-      "detalle": "Marcar dos filas seguidas pierde la primera marca. Cada botón «Para la noche» solo se bloquea a sí mismo y arma `[...ids, jobId]` con la lista que veía al hacer clic. Como `PUT night` reemplaza la lista entera, si se marca A y, antes de que responda, B, el segundo envío no trae A y la saca de la lista sin avisar. Lo mismo ocurre entre una fila y Subir, Bajar, Quitar o «Ahora» del panel. RF-80 permite marcar «una o varias».",
-      "sugerencia": "Compartir el estado «en vuelo» entre todas las piezas (por el mismo evento de ventana o una promesa del módulo) y deshabilitar todo botón que cambie la lista mientras haya una escritura pendiente; o encolar las escrituras y calcular `ids` al ejecutar cada una, no al hacer clic. No agrega textos."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
-      "linea": 182,
-      "detalle": "Tras «Ahora» la persona no sabe qué pasó. La lista queda vacía y el panel desaparece sin aviso, y la tabla no se recarga (no hay sondeo): las filas conservan el estado anterior y vuelven a ofrecer «Para la noche» en operaciones que ya se están leyendo. El constructor lo anotó en «Notas fuera de alcance», pero el archivo está en §4.",
-      "sugerencia": "Dar a `ParaLaNoche` una propiedad (por ejemplo `onProcesada`) que se llame tras el éxito de «Ahora», y pasarle `list.reload()` desde Operaciones. No agrega textos."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
-      "linea": 77,
-      "detalle": "`PUT night` puede sacar de la lista operaciones que ya estaban marcadas porque ahora les faltan insumos (cambió la mutuaria o se quitó un archivo). El panel (Subir, Bajar, Quitar) ignora `rechazadas`, y el botón de fila solo informa la de su propia operación (línea 169). La operación desaparece en silencio y no se procesa; RF-80 pide decir cuáles no entran.",
-      "sugerencia": "Mostrar, junto al panel o al botón, una línea por cada elemento de `rechazadas` con el literal ya existente: «{nombre} no entra a la noche. Faltan: {lista}.»"
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 291,
-      "detalle": "La vista previa de la noche va completa, con todas sus hojas, encima de los avisos y de los datos por confirmar. Con una escritura de varias páginas, la persona tiene que recorrerlas todas para llegar a lo que la pantalla le pide hacer. Además sigue mostrando los valores de la noche después de corregir un dato.",
-      "sugerencia": "Ponerla después de la grilla de datos, o dentro de un bloque plegado y cerrado por omisión cuyo botón use el literal «Borrador sin revisar» (con `aria-expanded`)."
+      "linea": 205,
+      "detalle": "Las líneas de rechazo del panel quedan hasta el siguiente `PUT night` o hasta salir de la pantalla: «Ahora» no las limpia y, con la lista vacía, el panel queda solo con texto en rojo. No se anuncian al lector de pantalla cuando el rechazo lo causa Subir, Bajar o Quitar, y cuando lo causa el botón de una fila la misma frase sale dos veces (fila y panel).",
+      "sugerencia": "Poner `role=\"status\"` en el contenedor de las líneas y vaciarlas al pulsar «Ahora». No agrega textos."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
-      "linea": 129,
-      "detalle": "Los botones Subir, Bajar y Quitar, y el botón «Para la noche» de cada fila, tienen el mismo nombre accesible en todas las filas: con lector de pantalla no se sabe sobre qué operación actúan. Los `aria-label` literales los fija C19.",
+      "linea": 190,
+      "detalle": "Sigue de la vuelta 2: Subir, Bajar y Quitar tienen el mismo nombre accesible en todas las filas (los `aria-label` los fija C19), así que con lector de pantalla no se sabe sobre qué operación actúan.",
       "sugerencia": "Sin cambiar el `aria-label`, asociar el nombre de la operación con `aria-describedby` (el `id` del `span` del nombre)."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
-      "linea": 465,
-      "detalle": "Tras habilitar o deshabilitar, el detalle no se recarga como en las demás acciones: la bitácora de la empresa no muestra la fila nueva hasta recargar la página.",
-      "sugerencia": "Recargar el detalle tras el éxito, como hacen las otras acciones del contenedor."
     }
   ]
 }

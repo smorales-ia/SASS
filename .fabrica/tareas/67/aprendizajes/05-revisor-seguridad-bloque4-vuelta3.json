@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T09:25:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-141", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-80 §3, §4, C2, C6, C10, C27, §6 Seguridad, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos (vuelta 3) · Pendientes · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha 31b0605", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes y descartes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "hallazgos de la vuelta 2 (para contrastar con el disco, FA-111)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-036-quien-lee-los-adjuntos.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque4-vuelta2.json", "seccion": "seguridad-04 (no escribir `.env` en Bash) y seguridad-05", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Un `storage.remove(orgs/<id>)` disparado desde un hilo de tarea (no desde `deleteOrg`) tiene una regla o decisión que diga cuándo es legítimo? Hacía falta para medir la dependencia `procesarDeNoche` nueva.",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/decisiones/ADR-030-almacenamiento-s3.md (título en contexto.md)", ".claude/skills/plataforma-datos/SKILL.md"],
+        "respuesta_hallada_en": "capabase_core/src/engine/capabase.ts:599-619 (`lanzar`, el mismo patrón ya en dev) y :3791-3793 (`deleteOrg` espera `running` y borra lo mismo): la regla implícita es «solo si la empresa ya no existe en la base», sin texto en el brain"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un estado de módulo compartido en el cliente (la última lista recibida) no es riesgo de seguridad si el servidor rechaza un id ajeno antes del primer update; se mide ubicando el throw respecto de la primera escritura",
+      "sintoma": "La vuelta 3 agregó `ultimaCola` y `escribiendo` a nivel de módulo en marco/trabajo-nocturno.tsx; los ids de `PUT night` se arman con esa variable al ejecutar, no con la del clic.",
+      "causa_raiz": "Un pendiente de UX pidió que todas las piezas compartieran la escritura en vuelo; la forma más simple es estado de módulo, que sobrevive a la navegación y a un cambio de sesión sin recargar.",
+      "prevencion": "Ante estado de cliente que arma el cuerpo de una mutación, el revisor de seguridad sigue el camino en el servidor y confirma que la comprobación de pertenencia (404 a lo ajeno, RN-01) está antes de la primera escritura; si lo está, el estado de cliente es asunto de UX, no de seguridad.",
+      "firma": "api/estado-de-cliente-el-servidor-revalida-antes-de-escribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RN-01", "RF-80"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx", "linea": 35, "extracto": "let ultimaCola: ItemNoche[] = [];" },
+        { "ruta": "capabase_core/src/noche/noche.ts", "linea": 180, "extracto": "if (!j || j.orgId !== orgId) throw new HttpError(404, SIN_TRABAJO);  // antes del primer update (:193)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C6 de trabajo-nocturno.test.ts: `PUT night` con un id de otra empresa responde 404 y ninguna operación cambia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un borrado del árbol de archivos de una empresa fuera de deleteOrg es aceptable solo con la condición «la empresa ya no existe en la base», el patrón de `lanzar`; se mide comparándolo con lo que deleteOrg borra",
+      "sintoma": "La dependencia `procesarDeNoche` (capabase.ts:465-475) hace `storage.remove(orgs/<id>)` en un `finally` si `orgs.get` devuelve null.",
+      "causa_raiz": "El pendiente del revisor de código pidió registrar la lectura nocturna en `this.running` como `lanzar`, y el constructor copió también su limpieza de huérfanos.",
+      "prevencion": "El revisor de seguridad trata todo `storage.remove` de una ruta de empresa entera como irreversible: confirma la condición que lo guarda (empresa ausente) y que deleteOrg ya borra lo mismo tras esperar `running`, así el borrado nuevo es redundante y no amplía nada.",
+      "firma": "api/borrado-de-arbol-de-empresa-solo-si-la-empresa-no-existe",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75", "RF-80"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 467, "extracto": "if (!(await this.orgs.get(job.orgId))) await this.storage.remove(joinRel(\"orgs\", job.orgId)).catch(() => undefined);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 608, "extracto": "if (!(await this.orgs.get(t.orgId))) await this.storage.remove(joinRel(\"orgs\", t.orgId)).catch(() => undefined);  // lanzar, ya en dev" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3793, "extracto": "await this.storage.remove(joinRel(\"orgs\", org.id));  // deleteOrg, tras esperar running (:3791-3792)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'storage.remove(joinRel(\"orgs\"' capabase_core/src/engine/capabase.ts → cada línea va precedida de `!(await this.orgs.get(` o está dentro de deleteOrg.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Las tres bajas de seguridad de la vuelta 2 no aparecen ni en pendientes ni en descartes de 06-aprobacion.json: una baja sin descarte escrito se pierde al cerrar el bloque",
+      "sintoma": "06-aprobacion.json (vuelta 2) lista 10 pendientes y 2 descartes, ninguno de rev-seguridad; el código de acciones.ts:126, capabase.ts:2612 y handler.ts:814 llegó igual a la vuelta 3.",
+      "causa_raiz": "La escala solo obliga al aprobador con alta y media; una baja no exige decisión y queda sin rastro fuera del 05 del revisor, que se sobrescribe en cada vuelta.",
+      "prevencion": "El aprobador anota cada baja de los revisores en `descartes` con su razón («baja, queda para el PR» o «fuera de alcance») o en los pendientes del PR, para que el cierre del bloque no la pierda; el revisor la repite en cada vuelta hasta verla anotada.",
+      "firma": "metodo/baja-sin-descarte-se-pierde-al-cerrar",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "linea": 16, "extracto": "\"descartes\": [ { \"origen\": \"rev-ui\", … }, { \"origen\": \"rev-ux\", … } ]  (sin origen rev-seguridad)" },
+        { "ruta": "capabase_core/src/plataforma/acciones.ts", "linea": 126, "extracto": "const habilitado = input.habilitado === true;  (igual que en la vuelta 2)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada 05-rev-*.json con hallazgos, cada hallazgo (por archivo y línea) aparece en `pendientes` o en `descartes` del 06 de la misma vuelta.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Al repetir un hallazgo de la vuelta anterior hay que releer su línea: una vuelta que inserta código más arriba la mueve (nightPreview pasó de 2600 a 2612)",
+      "sintoma": "El 05 de la vuelta 2 citaba capabase.ts:2600 para `nightPreview`; en la vuelta 3 la misma sentencia está en :2612 porque :465-475 sumó 12 líneas.",
+      "causa_raiz": "La referencia permite un 05 igual al anterior con captura nueva, y copiarlo tal cual deja números de línea viejos que el aprobador no puede verificar.",
+      "prevencion": "Un revisor que repite un hallazgo lo vuelve a localizar con Grep en el HEAD de la vuelta y copia el número nuevo; en el detalle anota que es el mismo hallazgo y que la línea se movió.",
+      "firma": "metodo/hallazgo-repetido-relocalizar-linea",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque4-vuelta2.json", "linea": 144, "extracto": "\"linea\": 2600, \"extracto\": \"return JSON.parse((await this.storage.get(j.vistaPrevia.path))…\"" },
+        { "comando": "grep -n 'storage.get(j.vistaPrevia.path)' capabase_core/src/engine/capabase.ts", "extracto": "2612:    return JSON.parse((await this.storage.get(j.vistaPrevia.path)).toString(\"utf8\")) as DocBlock[];" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
