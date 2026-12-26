@@ -2,8 +2,8 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -115,6 +115,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-26T03:21:45.589Z",
       "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-26T03:22:32.942Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/8 «carpeta: volver a guardar y conectores»: empieza",
+      "fecha": "2026-12-26T03:22:32.966Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
     }
   ],
   "tanda": {
@@ -131,7 +143,7 @@
       "RF-44",
       "INT-1"
     ],
-    "bloque_actual": 1,
+    "bloque_actual": 2,
     "bloques": [
       {
         "k": 1,
@@ -140,8 +152,8 @@
           "RF-79"
         ],
         "base": true,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -163,12 +175,53 @@
           "RF-77"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+          "capa_estructura_sass/src/componentes/configuracion/index.ts",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.test.tsx",
+          "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.test.tsx",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
+          "capa_estructura_sass/src/marco/carpeta-pendiente.test.tsx",
+          "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+          "capa_estructura_sass/src/marco/index.ts",
+          "capabase_core/README.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/carpeta/conexion.ts",
+          "capabase_core/src/carpeta/contrato.test-kit.ts",
+          "capabase_core/src/carpeta/contrato.ts",
+          "capabase_core/src/carpeta/google-drive.ts",
+          "capabase_core/src/carpeta/interna.ts",
+          "capabase_core/src/carpeta/onedrive.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/engine/retencion.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-carpeta.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/carpeta-borrado.test.ts",
+          "capabase_core/test/carpeta-conexion.test.ts",
+          "capabase_core/test/carpeta-contrato.test.ts",
+          "capabase_core/test/carpeta-entrega.test.ts",
+          "capabase_core/test/carpeta-volver-a-guardar.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+          "capausuario_nicho_juridico/lib/legal.ts",
+          "capausuario_nicho_juridico/lib/retencion.test.ts"
+        ]
       },
       {
         "k": 3,

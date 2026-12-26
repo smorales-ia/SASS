@@ -1,8 +1,0 @@
-{
-  "decision": "otra_vuelta",
-  "vuelta": 2,
-  "pendientes": [
-    "[rev-seguridad] capabase_core/src/engine/capabase.ts:2674 — en `regenerate`, justo después de la línea del `HttpError(400, \"Las plantillas fijas no aceptan instrucciones…\")` y antes de `if (params) await this.patchJob(...)`, agregar la misma guardia que `approve` (:2651): `if (j.status === \"generando\" || j.status === \"extrayendo\") return j;`. Sin ella, un `POST jobs/:id/regenerate` sobre un documento `generando` (plantilla `review` optional/none, con datos) lo vuelve a encolar, `Cola.encolar` reemplaza el registro `en_curso` (cola.ts:90-97, cambio de la vuelta 2) y corren dos generaciones del mismo documento: rompe «una empresa, un trabajo en curso a la vez» (alcance SÍ, Respuesta RF-79 · P1) y deja falsa la premisa del comentario de `encolar` (cola.ts:80-83). No cambiar el comentario ni los tests del candado — verifica: grep en `regenerate` (capabase.ts) de `j.status === \"generando\" || j.status === \"extrayendo\"` antes de `if (params)`; C8 y la suite del núcleo y del jurídico en verde (C19), en especial core.test.ts:286, etapas.test.ts:206, matrices.test.ts:355 y capausuario_nicho_juridico/tests/informe-final.test.ts:128, que llaman `regenerate` sobre un documento `generada`; lo relee revisor-seguridad"
-  ],
-  "descartes": []
-}
