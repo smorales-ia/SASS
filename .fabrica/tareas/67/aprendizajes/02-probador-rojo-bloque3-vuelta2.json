@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T06:45:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "C12, S9", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "error",
+      "resumen": "Al sumar un evento apagable a una lista de pruebas hay que actualizar también los conteos literales del mismo archivo: quedó un toHaveLength(9) tapado por un fallo anterior del mismo caso, y el gate salió rojo.",
+      "firma": "tests/conteo-literal-oculto",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "cat .fabrica/tareas/67/04-gate.json",
+          "extracto": "avisos-preferencias.test.ts:130 (RF-27 C1): expected 9 apagables, received 10"
+        },
+        {
+          "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/avisos-preferencias.test.ts",
+          "extracto": "Test Files  1 passed (1)\n      Tests  13 passed (13)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

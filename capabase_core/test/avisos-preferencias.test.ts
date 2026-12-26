@@ -127,7 +127,7 @@ describe("RF-27 · preferencias de avisos", () => {
       expect(i.bloqueado, i.evento).toBe(!catalogoAvisos[i.evento].apagable);
     }
     expect(items.filter((i) => i.bloqueado)).toHaveLength(13);
-    expect(items.filter((i) => !i.bloqueado)).toHaveLength(9);
+    expect(items.filter((i) => !i.bloqueado)).toHaveLength(10);
     // C14 de #66 RF-74: llega por omisión y cada admin puede apagarlo
     expect(items.find((i) => i.evento === "resumen_mensual")).toEqual({ evento: "resumen_mensual", correo: true, bloqueado: false });
     expect(items.some((i) => i.evento === "operador_pago_manual")).toBe(false);

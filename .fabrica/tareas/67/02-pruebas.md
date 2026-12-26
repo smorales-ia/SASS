@@ -72,3 +72,16 @@ aviso no se suma a `avisos-textos.test.ts`: lo mide CV · C12 (los nombres de su
 - `capabase_core/test/integracion-cuentas.test.ts`
 - `capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.test.tsx`
 - `capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.test.tsx`
+
+## Vuelta 2 · pendiente [probador-rojo] de `06-aprobacion.json`
+| Cn | Archivo de test | Caso | Cambio |
+|---|---|---|---|
+| C12 (S9) | `capabase_core/test/avisos-preferencias.test.ts:130` | C1 · GET lista los eventos con lo que se puede apagar | apagables 9 → 10: `carpeta_vigilada` es apagable |
+
+No es un caso en rojo: corrige un conteo que la vuelta 0 dejó sin actualizar; el gate falló con `expected 9, received 10`.
+El código de la app no cambia.
+
+- `cd capabase_core && TZ=UTC pnpm exec vitest run test/avisos-preferencias.test.ts` → **13 pasados, 0 fallidos**.
+- `pnpm typecheck` → los 4 paquetes sin errores.
+
+**Candado:** sin cambios en la lista; de ella solo se tocó `capabase_core/test/avisos-preferencias.test.ts`.
