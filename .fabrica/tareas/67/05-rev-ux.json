@@ -13,7 +13,7 @@
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/plataforma/lista-planes.tsx",
       "linea": 189,
-      "detalle": "Sigue abierto de la vuelta 1: «Precio en dólares» borra la coma al escribir («49,00» queda «4900») y el botón de guardar se deshabilita sin decir por qué; el error solo se marca con aria-invalid.",
+      "detalle": "Sigue abierto de la vuelta 1: «Precio en dólares» borra la coma al escribir («49,00» queda «4900») y el botón de guardar se deshabilita; la ayuda del campo pide punto y dos decimales, pero el error en sí solo se marca con aria-invalid.",
       "sugerencia": "Con valor inválido, mostrar bajo el campo: «El precio en dólares lleva punto y dos decimales, por ejemplo 49.00.»"
     },
     {

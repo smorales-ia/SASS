@@ -1,19 +1,12 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
-      "linea": 194,
-      "detalle": "Los dos arreglos del núcleo de la vuelta 2 no tienen prueba (skill reglas-proyecto §Qué mira cada agente): el calce solo de intentos no pagados (suscripciones.ts:194) y el monto en USD de operador_pago_devuelto (aplicar.ts:88). La suite ya estaba en verde sin ellos, así que se pueden revertir sin que nada falle. 03-construccion.md dice que C13 y C14 cubren el calce, pero C13 solo parte de un intento sin pagar. La razón para no probarlos (un archivo nuevo quedaría fuera de §4) no vale: capabase_core/test/cobro-usd.test.ts ya está en §4.",
-      "sugerencia": "La etapa 2, con un commit test(fabrica-saas-documental), suma dos casos a capabase_core/test/cobro-usd.test.ts: (1) con sub_1 ya pagada por su intento y la cuenta movida a una sub_2 vigente, aplicar otra factura (idExterno nuevo) de sub_1 con ese mismo intento y variante deja la suscripción igual y emite operador_pago_sin_plan; (2) una devolución de lemonsqueezy {tipo: pago_rechazado, devuelto: true, monto: \"49.00\"} sobre una cuenta activa emite operador_pago_devuelto con monto «US$ 49.00». No hace falta cambiar código de producción."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/plataforma/controlador.ts",
       "linea": 202,
-      "detalle": "Sigue fuera de §4 en las specs de la tanda (descartado por el aprobador en la vuelta 1, pendiente del director): sin la fila, CE1 falla en la auditoría.",
+      "detalle": "Sigue fuera de «Archivos a tocar» de las specs de la tanda (descartado por el aprobador en las vueltas 1 y 2, pendiente del director): sin la fila, CE1 falla en la auditoría.",
       "sugerencia": "El director suma la fila a §4 antes de la auditoría, como dice el descarte de 06-aprobacion.json. No es trabajo del constructor."
     },
     {

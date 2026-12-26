@@ -6,7 +6,7 @@
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
       "linea": 312,
-      "detalle": "Con el perfil internacional, la tarjeta de facturación sigue diciendo «Los usamos para emitir tus facturas.», aunque con Lemon Squeezy no se emite factura propia ni chilena (spec §3 NO y §8). Ya estaba en la vuelta 1 y 03-construccion.md lo anota fuera de alcance; la spec no fija otro texto.",
+      "detalle": "Vuelta 3 (sin cambios de interfaz desde la vuelta 2). Con el perfil internacional, la tarjeta de facturación sigue diciendo «Los usamos para emitir tus facturas.», aunque con Lemon Squeezy no se emite factura propia ni chilena (spec §3 NO y §8). Ya estaba en la vuelta 1 y 03-construccion.md lo anota fuera de alcance; la spec no fija otro texto.",
       "sugerencia": "Para el responsable: con `internacional`, dejar solo «Son obligatorios para contratar un plan.», que es parte del texto de hoy."
     },
     {
