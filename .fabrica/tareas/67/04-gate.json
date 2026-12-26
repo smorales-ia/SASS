@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "6962fc79699c843f7714b7cc394e850cf7327f05",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: 4 proyectos sin errores de tipos" },
+    { "nombre": "lint", "ok": false, "resumen": "1 error (8 problemas: 1 error, 7 avisos de deuda conocida). capausuario_nicho_juridico/tests/cierre5-integracion.test.ts:48:110 no-explicit-any: Unexpected any. Specify a different type" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 1984/1984 tests (236 archivos) en verde: capabase_core 1462, capa_estructura_sass 336, generico 14, juridico 172; 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped de 1049; 0 cancelados" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores, 196 avisos (tamaño de agentes, rutas de aprendizajes; no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos; docs/brain/spec-mapa.md al día" },
+    { "nombre": "build", "ok": true, "resumen": "TZ=UTC · pnpm build sin errores; compila los dos nichos (juridico con rutas estáticas y dinámicas)" }
+  ],
+  "fecha": "2026-12-26T15:20:18Z"
+}
