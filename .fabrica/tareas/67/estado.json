@@ -2,8 +2,8 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -295,6 +295,18 @@
       "resultado": "aprobado 2 · cambios 2 · bloqueante 0",
       "fecha": "2026-12-26T07:33:36.168Z",
       "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-26T07:34:51.736Z",
+      "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/8 «trabajo nocturno»: empieza",
+      "fecha": "2026-12-26T07:34:51.762Z",
+      "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
     }
   ],
   "tanda": {
@@ -311,7 +323,7 @@
       "RF-44",
       "INT-1"
     ],
-    "bloque_actual": 3,
+    "bloque_actual": 4,
     "bloques": [
       {
         "k": 1,
@@ -398,8 +410,8 @@
           "RF-78"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -431,12 +443,49 @@
           "RF-80"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+          "capa_estructura_sass/src/contenedores/configuracion/pagina-avisos.test.tsx",
+          "capa_estructura_sass/src/marco/index.ts",
+          "capa_estructura_sass/src/marco/trabajo-nocturno.test.tsx",
+          "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+          "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+          "capa_estructura_sass/src/plataforma/trabajo-nocturno.test.tsx",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/catalogo.ts",
+          "capabase_core/src/avisos/textos.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/noche/noche.ts",
+          "capabase_core/src/plataforma/acciones.ts",
+          "capabase_core/src/plataforma/consola.ts",
+          "capabase_core/src/tareas/tareas.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/avisos-catalogo.test.ts",
+          "capabase_core/test/avisos-preferencias.test.ts",
+          "capabase_core/test/avisos-textos.test.ts",
+          "capabase_core/test/integracion-cierre4.test.ts",
+          "capabase_core/test/integracion-cuentas.test.ts",
+          "capabase_core/test/registro-errores.test.ts",
+          "capabase_core/test/respaldo.test.ts",
+          "capabase_core/test/tareas-hora.test.ts",
+          "capabase_core/test/tareas.test.ts",
+          "capabase_core/test/trabajo-nocturno.test.ts",
+          "capausuario_nicho_juridico/app/(app)/inicio/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+          "capausuario_nicho_juridico/components/app/document-preview.test.tsx",
+          "capausuario_nicho_juridico/components/app/document-preview.tsx",
+          "capausuario_nicho_juridico/lib/pack-noche.test.ts",
+          "capausuario_nicho_juridico/lib/pack.ts"
+        ]
       },
       {
         "k": 5,
