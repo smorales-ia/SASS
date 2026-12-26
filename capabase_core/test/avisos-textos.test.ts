@@ -33,11 +33,13 @@ const V = {
   unidad: "operaciones",
   trabajo: "Trabajo Prueba",
   operador: "Operador Prueba",
+  proveedor: "OneDrive",
 };
 
 const EVENTOS = [
   "bienvenida",
   "bienvenida_recordatorio",
+  "carpeta_vencida",
   "codigos_respaldo_nuevos",
   "contrasena_cambiada",
   "cuenta_reactivada",
@@ -68,6 +70,10 @@ const CUOTA = {
   cuerpo: "Empresa Prueba usó 24 de 30 operaciones del plan Profesional este mes. Puedes cambiar de plan en https://app.prueba.test/x.",
 };
 const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
+  carpeta_vencida: {
+    asunto: "El acceso a tu carpeta venció",
+    cuerpo: "El acceso de Empresa Prueba a su carpeta en OneDrive venció. Los documentos nuevos se guardan en la carpeta interna de Producto Prueba. Conéctala de nuevo en https://app.prueba.test/x.",
+  },
   bienvenida: {
     asunto: "Tu cuenta en Producto Prueba está lista",
     cuerpo: "Hola Persona Prueba. Creaste la cuenta de Empresa Prueba. Tienes 3 días de prueba con todas las funciones. Te dejamos los primeros pasos en https://app.prueba.test/x.",
@@ -157,7 +163,7 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 25 eventos (la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
+  it("C1 · los 26 eventos (#67 carpeta_vencida; la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 

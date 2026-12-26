@@ -14,6 +14,7 @@ const { toast } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/configuracion/empresa",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
@@ -31,6 +32,9 @@ vi.mock("@capabase/core/client", async () => {
       updateSettings: vi.fn(),
       billingProfile: vi.fn(),
       saveBillingProfile: vi.fn(),
+      folderConnection: vi.fn(),
+      connectFolder: vi.fn(),
+      disconnectFolder: vi.fn(),
     },
   };
 });
@@ -59,11 +63,12 @@ function preparar(rol = "admin") {
   mock.updateSettings.mockResolvedValue({});
   mock.billingProfile.mockResolvedValue({ ...VACIO });
   mock.saveBillingProfile.mockResolvedValue({ ...VACIO });
+  mock.folderConnection.mockResolvedValue({ proveedor: "interna", estado: null, disponibles: [] });
 }
 
 async function avisoSalio(texto: string) {
   await waitFor(() => {
-    const comoToast = toast.success.mock.calls.some((c) => c[0] === texto);
+    const comoToast = [...toast.success.mock.calls, ...toast.error.mock.calls].some((c) => c[0] === texto);
     expect(comoToast || (document.body.textContent ?? "").includes(texto), `aviso «${texto}»`).toBe(true);
   });
 }
@@ -265,5 +270,44 @@ describe("RF-72 · avisos de vencimiento en Empresa", () => {
     await montar();
     expect(screen.queryByText("Avisos de vencimiento")).toBeNull();
     expect(screen.queryByLabelText("Días de aviso")).toBeNull();
+  });
+});
+
+describe("RF-77 · carpeta de entrega en Empresa", () => {
+  const RED = "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+  const DISPONIBLE = { proveedor: "interna", estado: null, disponibles: ["onedrive"] };
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  async function entrar(rol: string, consulta = "") {
+    cleanup();
+    window.history.replaceState(null, "", `/configuracion/empresa${consulta}`);
+    for (const f of Object.values(mock)) f.mockReset();
+    preparar(rol);
+    mock.folderConnection.mockResolvedValue({ ...DISPONIBLE });
+    if (rol === "admin") await montarAdmin();
+    else await montar();
+  }
+
+  it("C25 · la sección solo para un admin", async () => {
+    await entrar("admin");
+    expect(await screen.findByText("Carpeta de entrega")).toBeTruthy();
+    expect(mock.folderConnection).toHaveBeenCalledTimes(1);
+
+    await entrar("editor");
+    expect(mock.folderConnection).not.toHaveBeenCalled();
+    expect(screen.queryByText("Carpeta de entrega")).toBeNull();
+
+    await entrar("admin", "?carpeta=conectada");
+    await avisoSalio("La carpeta quedó conectada.");
+    await entrar("admin", "?carpeta=error");
+    await avisoSalio("No se pudo conectar la carpeta. Inténtalo de nuevo.");
+
+    cleanup();
+    window.history.replaceState(null, "", "/configuracion/empresa");
+    preparar("admin");
+    mock.folderConnection.mockRejectedValue(new ApiError(0, RED));
+    await montarAdmin();
+    expect(await screen.findByText(RED)).toBeTruthy();
+    expect(screen.getByDisplayValue("Empresa Prueba")).toBeTruthy();
   });
 });

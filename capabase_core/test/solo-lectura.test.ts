@@ -219,6 +219,8 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     // #66 RF-73 · C22: crear y anular un enlace de seguimiento
     "POST jobs/:id/seguimiento": { ruta: `jobs/${jobId}/seguimiento`, body: {} },
     "DELETE jobs/:id/seguimiento/:enlace": { ruta: `jobs/${jobId}/seguimiento/enl_inventado` },
+    // #67 RF-76 · C8: volver a guardar en la carpeta
+    "POST jobs/:id/outputs/:salida/folder": { ruta: `jobs/${jobId}/outputs/${m.ids.outputId}/folder`, body: {} },
   };
 }
 
@@ -234,9 +236,9 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 38 rutas (2 de #66 RF-73 · C22, 1 de #66 RF-72 · C5, 2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 39 rutas (1 de #67 RF-76 · C8, 2 de #66 RF-73 · C22, 1 de #66 RF-72 · C5, 2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(38);
+    expect(claves).toHaveLength(39);
 
     const antes = await m.foto();
     const fallas: string[] = [];

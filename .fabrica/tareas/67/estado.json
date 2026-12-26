@@ -2,8 +2,8 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -127,6 +127,12 @@
       "resultado": "bloque 2/8 «carpeta: volver a guardar y conectores»: empieza",
       "fecha": "2026-12-26T03:22:32.966Z",
       "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-26T03:31:28.548Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
     }
   ],
   "tanda": {
@@ -156,7 +162,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "e29d28b034b30e8270d04ca6dbc4eed1f60dd4c0",
         "archivos": [
           "capa_estructura_sass/01-diseno-construccion.md",
           "capabase_core/src/cola/cola.ts",
@@ -175,9 +181,9 @@
           "RF-77"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [

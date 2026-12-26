@@ -38,7 +38,7 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
 }
 
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento"];
+const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento", "conexiones_carpeta"];
 
 /** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
 export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
@@ -187,6 +187,13 @@ const casosBase: Caso[] = [
   { clave: "GET inbox", tipo: "propio", lectura: true, peticion: () => ({ path: "inbox" }) },
   { clave: "POST inbox/:id/associate", tipo: "ajeno", peticion: ({ A, B }) => ({ path: `inbox/${A.correoId}/associate`, body: { jobId: B.jobId } }) },
   { clave: "DELETE inbox/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `inbox/${A.correoId}` }) },
+  // #67 RF-76: volver a guardar en la carpeta
+  { clave: "POST jobs/:id/outputs/:salida/folder", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/outputs/${A.outputId}/folder`, body: {} }) },
+  // #67 RF-77: la conexión de la carpeta es de la empresa de la sesión, sin ids
+  { clave: "GET carpeta", tipo: "propio", lectura: true, peticion: () => ({ path: "carpeta" }) },
+  { clave: "POST carpeta/conectar", tipo: "propio", peticion: () => ({ path: "carpeta/conectar", body: { proveedor: "onedrive", carpeta: "Carpeta de B" } }) },
+  { clave: "GET carpeta/vuelta", tipo: "propio", peticion: () => ({ path: "carpeta/vuelta?code=cod-prueba&state=inventado" }) },
+  { clave: "DELETE carpeta", tipo: "propio", peticion: () => ({ path: "carpeta" }) },
 ];
 
 /** Casos de los bloques siguientes: `capabase_core/test/aislamiento/casos-*.ts` (cada uno exporta `casos`, y opcional `sembrar` y `fotoA`) */
@@ -371,6 +378,9 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
   const enlace = await llamar(h, "POST", `jobs/${A.jobId}/seguimiento`, { cookie: a.cookie, body: {} });
   if (enlace.status === 201) A.enlaceId = ((await enlace.json()) as { id: string }).id;
 
+  // conexión de carpeta de A (#67 RF-77), sembrada en el almacén: B no tiene
+  await store.paraEmpresa(A.orgId).collection<{ id: string }>("conexiones_carpeta").insert({ id: "cnx_prueba_a", orgId: A.orgId, proveedor: "onedrive", estado: "conectada", carpeta: "MARCA-CARPETA-DE-A", conectadaPor: A.adminEmail, conectadaEn: new Date().toISOString() } as never);
+
   const ctx: Ctx = { A, B, docx: await docxCon("COMPRAVENTA B") };
   const siembra: CtxSiembra = { ...ctx, app, store, sA: a.session, sB: b.session };
   const modulos = await cargarModulos();
@@ -380,7 +390,7 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
 }
 
 function marcadoresDeA(A: Datos): string[] {
-  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, A.enlaceId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "Persona Inventada A"];
+  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, A.enlaceId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "MARCA-CARPETA-DE-A", "Persona Inventada A"];
 }
 
 /** Texto completo de una respuesta; un zip se lee entrada por entrada (y los .docx de adentro) con pizzip */
@@ -416,6 +426,7 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
     matrices: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("matrices").find(),
     correos: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("correos_entrada").find(),
     enlaces: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("enlaces_seguimiento").find(),
+    carpeta: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("conexiones_carpeta").find(),
     word: { custom: word.custom, base64: word.data.toString("base64") },
     extras,
   };
@@ -452,6 +463,7 @@ const CON_SESION = [
   "GET jobs/:id/plazos", "PUT jobs/:id/plazos", "GET plazos/proximos",
   "GET jobs/:id/seguimiento", "POST jobs/:id/seguimiento", "DELETE jobs/:id/seguimiento/:enlace",
   "GET jobs/export", "GET reports/monthly",
+  "POST jobs/:id/outputs/:salida/folder", "GET carpeta", "POST carpeta/conectar", "GET carpeta/vuelta", "DELETE carpeta",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
