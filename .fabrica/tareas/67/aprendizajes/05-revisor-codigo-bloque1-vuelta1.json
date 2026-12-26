@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T02:36:28Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Severidad, §Vueltas, §Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cola con id determinista: el estado final se escribe antes de quitar el trabajo y un pedido nuevo del mismo tipo se pierde",
+      "firma": "api/cola-reencolar-antes-de-terminar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 81 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 570 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba con terminar retenido: llamar regenerate entre el estado final y el cierre del trabajo y exigir que el documento llegue a generada",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al sumar reintentos automáticos, revisar qué efectos externos repite cada corrida: copias de entrega sin registrar",
+      "firma": "api/reintento-repite-efectos",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 566 }],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "cancel quita también los trabajos del cierre y deja el cierre en curso sin trabajo",
+      "firma": "api/cancel-quita-trabajos-de-cierre",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2689 }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: cancel con el cierre en extrayendo deja su trabajo en cola_trabajos",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

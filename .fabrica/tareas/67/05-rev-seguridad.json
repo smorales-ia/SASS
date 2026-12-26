@@ -1,0 +1,24 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 498,
+      "detalle": "Las fallas de la cola (`bombear` en :498, `lanzar` en :513 y la corrida en :565) quedan solo en `console.error`; ninguna pasa por `avisarError` (`util/errores.ts`), que el motor ya usa para la purga (:3248). Si Postgres falla en `tomar` o `update` en producción, nadie se entera salvo por el log de Railway. Sin fuga de datos: los mensajes llevan solo `t.id` (tipo:jobId interno) y el error crudo, como hoy `failJob` (:2832). No es un riesgo de seguridad; es observabilidad (skill `stack-app` §Sentry, lo mira revisor-codigo).",
+      "sugerencia": "En los tres `catch`, tras el `console.error`, `avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"cola <tipo>\" })` con `void`, con la ruta como patrón (el tipo del trabajo, nunca `t.id` ni `t.por`), igual que la purga."
+    }
+  ],
+  "revisado": {
+    "diff": "git diff origin/dev...HEAD · 38 archivos: 33 en .fabrica/tareas/67/, capa_estructura_sass/01-diseno-construccion.md, capabase_core/src/cola/cola.ts (nuevo), capabase_core/src/engine/capabase.ts, capabase_core/test/cola.test.ts y cola-motor.test.ts (nuevos). Nada en .claude/, .github/, hooks, .env*, .data/ ni idea_base/.",
+    "secretos": "Grep de claves, tokens, Bearer, x-api-key, URLs de webhook, cadenas de conexión y bloques PEM sobre los archivos tocados: solo `secret: \"secreto-de-prueba\"` y `password: \"secreta123\"` en cola-motor.test.ts:93/108/111 (valores de prueba obvios) y los `*_API_KEY=…-prueba` de las specs RF-43/RF-44/INT-1 (nombres de variable con valores inventados, bloques que aún no se construyen). Ningún valor real.",
+    "datos_personales": "Correos de los tests y specs: solo `@prueba.test`, `@destino.test`, `@ejemplo.cl`; RUT solo `11.111.111-1`, `22.222.222-2`, `33.333.333-3`. El pedido no trae adjuntos (01-spec.md:42; sin carpeta adjuntos/). FA-147 cumplida.",
+    "sesion_y_rol": "No hay ruta nueva (RUTAS intacto, RO-118 no aplica). Las 5 acciones que encolan (`process` :2194, `processClosing` :2494, `approveClosing` :2564, `approve` :2642, `regenerate` :2664) conservan `exigirCuentaActiva` + `requireRole(s, \"editor\")` + `getJob(s, id)` (acota por `s.org.id`, :1437-1440) antes de `encolar`. `cancel` (:2684) y `deleteJob` (:1758) quitan de la cola solo tras `getJob`; `deleteOrg` (:3193) exige admin y nombre exacto antes de `quitarDeEmpresa(org.id)` con `org = orgs.get(s.org.id)`.",
+    "aislamiento": "`cola_trabajos` es global (diseño §3, única apertura en cola.ts:69, lo mide C7). La corrida no confía en lo guardado en la cola: `correrTrabajo` (:548) relee el documento con `this.jobs(t.orgId)` = `paraEmpresa(orgId)` (:449) y lo descarta si no existe o no está en el estado que lo encoló (`sigueEncolado`, :225). Lo que persiste de una persona es `por` (correo del que pidió), se borra al terminar, cancelar, borrar el documento o dar de baja la empresa (C17).",
+    "inyeccion": "Sin fórmulas, SQL ni HTML con texto del usuario: `cola.ts` usa solo el contrato `Collection` (get/insert/update/find/remove); `id` = `<tipo>:<jobId>` con `tipo` de un enum y `jobId` generado por el servidor.",
+    "mensajes": "Ningún error crudo llega a la pantalla: `mensajeDeFalla` (:241) fija el texto; `failJob` ahora deja en `audit[].detail` el mensaje saneado (:2838) en vez de `e.message` (antes viajaba en `GET jobs/:id`), lo mide C15. `interrumpir` usa `PROCESO_INTERRUMPIDO` fijo.",
+    "datos_produccion": "Tests sobre MemoryStore, FileStore en mkdtemp y PGlite en memoria; sin IDs fijos de base ni variables de ambiente. Sin cambios en store/**, package.json, lockfile ni railway.json (NO de la spec, confirmado en el diff). Riesgo que la spec §6 ya declara: en producción cada reintento de lectura con IA es otro llamado pagado (máximo 4 por trabajo).",
+    "skills_vs_spec": "Sin choque entre la spec y las skills de proyecto."
+  }
+}
