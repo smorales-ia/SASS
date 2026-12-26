@@ -1,27 +1,13 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/cobro/cambios.ts",
-      "linea": 103,
-      "detalle": "RF-43 bloque 6, vuelta 2. Los dos cambios de comportamiento del núcleo de esta vuelta no tienen prueba: (a) `cambiarPlan` con `sinReanudar` y cancelación pendiente responde 409 `canceladaHasta` (cambios.ts:103); (b) `anular` termina sin error si Flow ya la tenía cancelada y relanza el error original en otro caso (flow.ts:258-265). El constructor los comprobó con un test temporal que borró, así que se pueden quitar ambas ramas y la suite sigue verde. La skill `reglas-proyecto` §Qué mira cada agente pide que el cambio del núcleo tenga prueba en `capabase_core/test/`. El código en sí atiende los 4 pendientes de la vuelta 1.",
-      "sugerencia": "Sin tocar código de producción: el probador-rojo (etapa 2, commit `test(fabrica-saas-documental): …`) agrega en `capabase_core/test/cobro-flow.test.ts`, que ya está en §4: (a) con `mundo({ cancelarAlFinal: true }, adaptador())`, `POST account/change-plan` responde 409 con `CANCELADA_EN_PROVEEDOR`, sin peticiones a Flow y sin `planProximo`; (b) `anular` con `subscription/cancel` en 400 y `subscription/get` en estado 4 resuelve; con estado 1, o con `get` en 500, rechaza con «Flow respondió 400». Los casos deben pasar con el código actual."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
       "linea": 121,
-      "detalle": "Sigue de la vuelta 1: «Podrás contratar de nuevo cuando termine el período pagado.» está escrita aquí y en `dialogo-cancelar.tsx:46`, y «Después de esa fecha tu cuenta queda en solo lectura.» se repite en las dos ramas del ternario.",
-      "sugerencia": "Exportar la frase como constante desde `dialogo-cancelar.tsx` y usarla en ambos; dejar la primera oración fija y el ternario solo para la segunda. C19 y C20 deben seguir en verde."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capa_estructura_sass/01-diseno-construccion.md",
-      "linea": 603,
-      "detalle": "Sigue de la vuelta 1: la tabla de variables dice «cuando se construya Flow» y ya está construido. El archivo no está en §4 y `03-construccion.md` §Notas para el director no lo anota.",
-      "sugerencia": "No editarlo en este bloque; agregarlo a las notas para el director de `03-construccion.md` (FA-128)."
+      "detalle": "RF-43 bloque 6, vuelta 3. Sigue de las vueltas anteriores y el aprobador ya lo descartó en la vuelta 2 como deuda: «Podrás contratar de nuevo cuando termine el período pagado.» está escrita aquí y en `dialogo-cancelar.tsx:46` (FA-05).",
+      "sugerencia": "Nada que hacer en este bloque. En una tarea posterior, exportar la frase como constante desde `dialogo-cancelar.tsx` y usarla en ambos."
     }
   ]
 }

@@ -1,0 +1,177 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T12:45:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141 · FA-147",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas de oro",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/01-spec.md",
+        "seccion": "RF-43 §3, §4, C9-C10, C16, §6 Riesgo de seguridad",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/03-construccion.md",
+        "seccion": "Archivos (vuelta 3) · Pendientes del aprobador (vuelta 2 → 3)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/06-aprobacion.json",
+        "seccion": "pendientes y descartes de la vuelta 2",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-seguridad.json",
+        "seccion": "informe de la vuelta 2 (hallazgos bajos que siguen)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/04-gate.json",
+        "seccion": "sha b475cc0",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/contexto.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "seccion": "Para la fábrica: el servidor revalida",
+        "util": "parcial"
+      },
+      {
+        "ruta": "docs/brain/reglas/capa-servidor.md",
+        "seccion": "RO-110 · RO-118",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/aprendizajes.schema.json",
+        "seccion": "$defs.item · alcance (versión 3)",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta que solo agrega tests, la revisión de seguridad mide primero el alcance real del diff (ed7c6ce..HEAD sin .fabrica) y recién después decide qué releer entero: aquí solo el test",
+      "sintoma": "Ninguno: la regla se aplicó. `git diff --stat ed7c6ce..HEAD -- . ':(exclude).fabrica'` dio un solo archivo (`cobro-flow.test.ts`, +58); los 13 archivos restantes del bloque quedaron iguales a la vuelta 2, así que los tres hallazgos bajos se arrastraron con las mismas líneas y el barrido de secretos y rutas prohibidas se repitió sobre el diff total.",
+      "prevencion": "Antes de releer los 14 archivos de un bloque en la vuelta K, el revisor corre el `--stat` del rango de la vuelta (commit de código de K-1..HEAD, sin `.fabrica`) y lo cita en el resumen: lo que no cambió se arrastra con FA-111 (contrastado con el disco), lo que cambió se lee entero.",
+      "firma": "metodo/vuelta-solo-tests-alcance-primero",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "git diff --stat ed7c6ce..HEAD -- . ':(exclude).fabrica'",
+          "extracto": "capabase_core/test/cobro-flow.test.ts | 58 ++++ · 1 file changed, 58 insertions(+)"
+        },
+        {
+          "comando": "git diff --stat b475cc0..HEAD -- . ':(exclude).fabrica'",
+          "extracto": "(vacío: el gate probó el código de HEAD)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un test de idempotencia que simula la consulta caída con un cuerpo reconocible y exige el mensaje original fijo prueba a la vez la conducta y que el cuerpo del proveedor no se filtra al error",
+      "sintoma": "Ninguno: la regla se aplicó. «C10 · anular es idempotente» (`cobro-flow.test.ts:447-455`) responde `subscription/get` con «detalle-interno» y 500 y exige `e.message === \"Flow respondió 400\"`: si el catch de `anular` (`flow.ts:261-265`) relanzara el error de la consulta o concatenara su cuerpo, el caso falla.",
+      "prevencion": "Cuando el probador-rojo escribe el gemelo de una llamada de consulta dentro de un catch, el cuerpo simulado del fallo lleva una marca única y la aserción del mensaje es de igualdad exacta, no `toContain`: así el test también cubre la fuga del cuerpo sin un caso aparte.",
+      "firma": "tests/consulta-caida-con-marca-y-mensaje-exacto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-21",
+        "RF-43"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/cobro-flow.test.ts",
+          "linea": 449,
+          "extracto": "[\"consulta caída\", () => new Response(\"detalle-interno\", { status: 500 })],"
+        },
+        {
+          "ruta": "capabase_core/test/cobro-flow.test.ts",
+          "linea": 453,
+          "extracto": "expect(e?.message, nombre).toBe(\"Flow respondió 400\");"
+        },
+        {
+          "ruta": "capabase_core/src/cobro/flow.ts",
+          "linea": 264,
+          "extracto": "throw error;"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-flow.test.ts -t 'anular es idempotente'` en verde; al cambiar `throw error` por relanzar el error de la consulta, falla.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El gemelo de un corte temprano en la capa de servidor se prueba por la ruta HTTP con cookie de rol y mide tres ausencias: llamada al proveedor, petición saliente y cambio en la base",
+      "sintoma": "Ninguno: la regla se aplicó. «C16 · cambiar de plan con Flow y cancelación pendiente» (`cobro-flow.test.ts:543-550`) entra como admin por `auth/login`, pide `POST account/change-plan` y exige 409, `cambiarPlan` sin llamar, `s.peticiones` en 0 y `await w.sub()` igual al de antes. Cubre `cambios.ts:103`, que el aprobador pidió en la vuelta 2.",
+      "prevencion": "Cuando el aprobador pide el gemelo de un 409 nuevo en un módulo que escribe, la prueba pasa por el handler (no llama a la función del núcleo a secas), con el rol que la ruta exige, y mide tres ausencias: llamada al proveedor, petición saliente y cambio en la base.",
+      "firma": "tests/gemelo-de-409-por-handler-con-tres-ausencias",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-118",
+        "RF-24",
+        "RF-43"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/cobro-flow.test.ts",
+          "linea": 541,
+          "extracto": "llamar(w.h, \"POST\", \"account/change-plan\", { cookie: await w.entrar(ADMIN), body: { planId: \"inicial\" } });"
+        },
+        {
+          "ruta": "capabase_core/test/cobro-flow.test.ts",
+          "linea": 548,
+          "extracto": "expect(cambiar).not.toHaveBeenCalled(); expect(s.peticiones).toHaveLength(0); expect(await w.sub()).toEqual(antes);"
+        },
+        {
+          "ruta": "capabase_core/src/cobro/cambios.ts",
+          "linea": 103,
+          "extracto": "if (sus.cancelarAlFinal && proveedorDe(deps.cobro, sus)?.sinReanudar) throw new HttpError(409, canceladaHasta(sus.periodoFin));"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-flow.test.ts -t 'cambiar de plan con Flow'` en verde; al quitar `cambios.ts:103`, falla con 409 de otro texto y `cambiarPlan` sin llamar igual.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
