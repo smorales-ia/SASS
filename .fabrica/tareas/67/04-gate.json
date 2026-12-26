@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "16b6d795ce490532d4b49b6c7d314eb6852e4d1e",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 5 avisos (deuda conocida: no-unused-vars en tests del nicho juridico)" },
+    { "nombre": "test", "ok": false, "resumen": "1348/1355 pasan; 7 fallan en 4 archivos de capabase_core: avisos-catalogo.test.ts:84 (resumen_noche destinatarios: 'usuario', se esperaba 'admins'); avisos-textos.test.ts:177; tareas-hora.test.ts:121, :130, :178; tareas.test.ts:238, :350" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pruebas node --test, 0 fallan" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores (exit 0); avisos de tamano de agentes .claude (61-62 lineas, maximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build termina con Done en los paquetes del gate" }
+  ],
+  "fecha": "2026-12-26T08:15:00Z"
+}
