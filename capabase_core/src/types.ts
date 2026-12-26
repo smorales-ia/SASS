@@ -779,7 +779,42 @@ export interface StoredFile {
    * como `GeneratedOutput.deliveredTo`; la baja y la retención la borran. Sin el campo, no se copió o se subió antes
    */
   folderCopy?: string;
+  /** #67 RF-77: la copia quedó en la carpeta externa de ese proveedor (sin el campo, en la interna) */
+  folderCopyIn?: ProveedorCarpeta;
+  /** #67 RF-77: id y marca de cambio del ítem que creó la copia externa; la baja y la retención lo borran por su id */
+  folderCopyItem?: ItemCarpeta;
+  /** #67 RF-76: la copia en la carpeta no se pudo guardar; el motivo para la pantalla, nunca el error crudo */
+  folderCopyError?: string;
 }
+
+/** #67 RF-77: un proveedor externo de la carpeta del cliente */
+export type ProveedorCarpeta = "onedrive" | "google_drive";
+/** #67 RF-77: el nombre visible de cada proveedor (pantalla, aviso `carpeta_vencida` y bitácora) */
+export const NOMBRE_PROVEEDOR_CARPETA: Record<ProveedorCarpeta, string> = { onedrive: "OneDrive", google_drive: "Google Drive" };
+
+/** #67 RF-77: el ítem que la app creó en la carpeta externa: su id y la marca de cambio que dio el proveedor */
+export interface ItemCarpeta {
+  id: string;
+  marca: string;
+}
+
+/** #67 RF-77: `GET carpeta`, el estado público de la carpeta de la empresa; nunca trae la credencial */
+export interface EstadoCarpeta {
+  proveedor: "interna" | ProveedorCarpeta;
+  estado: "conectada" | "vencida" | null;
+  carpeta?: string;
+  conectadaPor?: string;
+  conectadaEn?: string;
+  /** Los proveedores con sus variables puestas (el interruptor de ADR-050) */
+  disponibles: ProveedorCarpeta[];
+}
+
+/** #67 RF-76: el texto del aviso de una salida o una copia que no llegó a la carpeta (Spec §1.15 · RF-76) */
+export const NO_SE_PUDO_GUARDAR_EN_CARPETA = "No se pudo guardar en la carpeta";
+/** #67 RF-76: el botón que vuelve a intentar la entrega de una salida (Spec §1.15 · RF-76) */
+export const VOLVER_A_GUARDAR = "Volver a guardar";
+/** #67 RF-76 · S1: reintentos automáticos después de la primera falla; el botón no cuenta ni lo reinicia */
+export const MAX_REINTENTOS_CARPETA = 5;
 
 export interface GeneratedOutput {
   id: string;
@@ -800,6 +835,15 @@ export interface GeneratedOutput {
   matrix?: { id: string; version: number; hash: string };
   /** Id de la salida del cierre que la reemplazó en la carpeta de entrega (#66 RF-71); sigue en el historial */
   replacedBy?: string;
+  /** #67 RF-77: se entregó en la carpeta externa de ese proveedor (sin el campo, en la interna) */
+  deliveredIn?: ProveedorCarpeta;
+  /** #67 RF-77: id y marca de cambio del ítem creado fuera; la baja, la retención y el cierre lo borran por su id */
+  deliveredItem?: ItemCarpeta;
+  /**
+   * #67 RF-76: la entrega a la carpeta falló; el documento sigue generado. `reason` es el motivo para la pantalla,
+   * `attempts` los reintentos automáticos hechos (hasta `MAX_REINTENTOS_CARPETA`) y `at`, el último intento
+   */
+  folderError?: { reason: string; attempts: number; at: string };
 }
 
 // ───────────────────────── Matrices (RF-58) ─────────────────────────
@@ -943,6 +987,11 @@ export interface Job {
    * no borra su copia, pero la baja y la retención sí
    */
   copiasSueltas?: string[];
+  /**
+   * #67 RF-77: copias en la carpeta externa de insumos ya quitados: el proveedor y el ítem que creó la app. La baja y la
+   * retención las borran por su id, solo si siguen sin cambios
+   */
+  copiasExternasSueltas?: Array<{ proveedor: ProveedorCarpeta; item: ItemCarpeta }>;
 }
 
 /** Versión liviana para listados */

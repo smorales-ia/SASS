@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T04:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Lo que el test fija y la spec no dice", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos", "util": "si" },
+      { "ruta": "capabase_core/src/auth/google.ts", "seccion": "CookiesGoogle, PKCE", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/configuracion-plan.tsx", "seccion": "useSearchParams dentro de Suspense", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b2-v1-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la cookie firmada de la vuelta OAuth de la carpeta copia el patrón de CookiesGoogle (llave derivada del secreto, 10 minutos, signToken/verifyToken) y la credencial usa encryptSecret/decryptSecret de totp.ts: nada de cifrado ni firma nuevos.",
+      "firma": "seguridad/reusar-firma-y-cifrado-del-nucleo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "extracto": "signToken({ uid: ini.uid, oid: ini.oid, c: ini, exp: … }, this.llave())" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de encryptSecret y signToken en capabase_core/src/carpeta/conexion.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b2-v1-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110: cada cuerpo que llega del proveedor (token, JSON de Graph o Drive, descarga) se lee por trozos con tope y la descarga se corta apenas lo pasa, sin esperar el cancel de un flujo que no termina.",
+      "firma": "api/cuerpo-de-proveedor-con-tope",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/carpeta-contrato.test.ts -t C28", "extracto": "C28 · OneDrive pagina y descarga sin Authorization ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de bytesDeRespuesta en capabase_core/src/carpeta/*.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b2-v1-03",
+      "tipo": "leccion",
+      "resumen": "Un test que escribe expect(promesa).rejects.toBeInstanceOf(await import(...)) crea la promesa antes de resolver el import: su rechazo queda sin manejador, vitest reporta Unhandled Rejection y sale con código 1 aunque todos los casos pasen. El probador debe resolver la clase antes del expect; el constructor no lo puede arreglar sin tocar el test.",
+      "firma": "tests/rejects-con-await-en-el-argumento",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/carpeta-contrato.test.ts", "extracto": "Tests 9 passed (9) · Errors 4 errors · exit 1" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"rejects.toBeInstanceOf(await\" en los tests",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b2-v1-04",
+      "tipo": "decision_tomada",
+      "resumen": "El aviso ?carpeta= de Empresa se lee de window.location en un efecto y no con useSearchParams: así la página no necesita Suspense en su punto de montaje (rutas/configuracion-empresa.tsx, fuera de §4) y next build no falla al prerenderizarla.",
+      "firma": "ui/search-params-sin-suspense-fuera-de-alcance",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx", "extracto": "const params = new URLSearchParams(window.location.search);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

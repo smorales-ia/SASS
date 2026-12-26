@@ -156,6 +156,13 @@ export const RUTAS: Ruta[] = [
   emp("POST", "jobs/:id/closing/process"),
   emp("POST", "jobs/:id/closing/approve"),
   emp("GET", "jobs/:id/outputs/:salida"),
+  // volver a guardar una salida en la carpeta (#67 RF-76): editor con la cuenta activa; un intento
+  emp("POST", "jobs/:id/outputs/:salida/folder"),
+  // la carpeta del cliente de la empresa (#67 RF-77): solo un admin; la vuelta del proveedor lleva su sesión (S2)
+  emp("GET", "carpeta"),
+  emp("POST", "carpeta/conectar"),
+  emp("GET", "carpeta/vuelta"),
+  emp("DELETE", "carpeta"),
   // del operador de la plataforma (RF-14): sin sesión, el alta y la entrada en dos pasos; con su sesión, el resto
   opr("GET", "plataforma/auth/setup/:token", false),
   opr("POST", "plataforma/auth/setup/:token", false),

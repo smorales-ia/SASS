@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { displayValue } from "@capabase/core";
 import { api, type FieldDef, type GeneratedOutput, type Job } from "@capabase/core/client";
-import { PlazosOperacion } from "@capabase/estructura/marco";
+import { CarpetaPendiente, PlazosOperacion } from "@capabase/estructura/marco";
 import { AlertCircle, ArrowDownToLine, ChevronDown, ChevronUp, ClipboardCheck, Clock3, FileCheck2, FileText, FolderOpen, History, PenLine, ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -252,6 +252,8 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
       </section>
 
       <aside className="flex flex-col gap-4">
+        {/* #67 RF-76: lo que no llegó a la carpeta, con su motivo y «Volver a guardar» para un editor o admin */}
+        <CarpetaPendiente job={job} puedeEditar={canEdit} onJob={onJob} />
         <Card className="py-0">
           <CardHeader className="p-5 pb-2">
             <CardTitle className="text-xl font-bold text-primary">{Title}</CardTitle>

@@ -129,6 +129,12 @@ export const TEXTOS_AVISOS = {
     asunto: "Tu resumen mensual",
     cuerpo: "Este es el resumen de {periodo} de {empresa}. Total de {unidad} del mes: {total}. Revisa el detalle en {enlace}.",
   },
+  // #67 RF-77 (respuesta RF-77 · P1): a los admins cuando vence el acceso a la carpeta externa; `{proveedor}` = «OneDrive»
+  // o «Google Drive»; aún no está en la tabla de RF-30
+  carpeta_vencida: {
+    asunto: "El acceso a tu carpeta venció",
+    cuerpo: "El acceso de {empresa} a su carpeta en {proveedor} venció. Los documentos nuevos se guardan en la carpeta interna de {producto}. Conéctala de nuevo en {enlace}.",
+  },
 } satisfies Record<string, TextoAviso>;
 
 /**

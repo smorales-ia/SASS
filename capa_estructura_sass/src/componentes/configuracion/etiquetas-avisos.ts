@@ -30,6 +30,8 @@ const ASUNTOS: Record<string, (v: ValoresRotulo) => string> = {
   vencimiento_proximo: () => "Una fecha de vencimiento se acerca",
   // #66 RF-74 (respuesta RF-74 · P1): el asunto del resumen del día 1
   resumen_mensual: () => "Tu resumen mensual",
+  // #67 RF-77 (respuesta RF-77 · P1): el asunto del aviso de acceso vencido a la carpeta
+  carpeta_vencida: () => "El acceso a tu carpeta venció",
 };
 
 /** El rótulo del evento; uno que no está en la tabla sale con su nombre legible («evento_nuevo» → «Evento nuevo»). */

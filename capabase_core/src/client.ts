@@ -21,6 +21,7 @@ import type {
   EmpresaResumen,
   EntradaContacto,
   EnvioAvisoPlataforma,
+  EstadoCarpeta,
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
@@ -46,6 +47,7 @@ import type {
   PlazoOperacion,
   PreferenciaAviso,
   PreparedReply,
+  ProveedorCarpeta,
   PublicUser,
   ReplyKind,
   ResumenPlataforma,
@@ -69,6 +71,10 @@ export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, 
 export { ACEPTAR_TERMINOS } from "./types";
 /** Texto del 409 del cierre sin el documento generado (RF-71), la misma fuente que usa el servidor */
 export { DOCUMENTO_SIN_GENERAR } from "./types";
+/** Aviso y botón de una salida o copia que no llegó a la carpeta y tope de reintentos automáticos (#67 RF-76), la misma fuente que usa el servidor */
+export { MAX_REINTENTOS_CARPETA, NO_SE_PUDO_GUARDAR_EN_CARPETA, VOLVER_A_GUARDAR } from "./types";
+/** El nombre visible de cada proveedor de la carpeta del cliente (#67 RF-77), la misma fuente que usa el servidor */
+export { NOMBRE_PROVEEDOR_CARPETA } from "./types";
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
 export { listFrom } from "./engine/values";
 /** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
@@ -309,6 +315,8 @@ export const api = {
 
   outputUrl: (id: string, outputId: string, format: OutputFormat, download = true) => `${BASE}/jobs/${id}/outputs/${outputId}?format=${format}${download ? "&download=1" : ""}`,
   outputBlocks: (id: string, outputId: string) => request<DocBlock[]>(`/jobs/${id}/outputs/${outputId}?format=blocks`),
+  /** «Volver a guardar» una salida en la carpeta (#67 RF-76): un intento, editor o admin; devuelve el trabajo */
+  saveOutputToFolder: (id: string, outputId: string) => request<Job>(`/jobs/${id}/outputs/${encodeURIComponent(outputId)}/folder`, { method: "POST", body: jsonBody({}) }),
 
   compare: (id: string, file: File, configId?: string) => {
     const fd = new FormData();
@@ -435,6 +443,14 @@ export const api = {
   hideOnboarding: () => request<EstadoBienvenida>("/onboarding/hide", { method: "POST" }),
   /** Crea el trabajo de muestra; sin muestras en el producto responde 404 */
   createSampleJob: () => request<{ id: string }>("/onboarding/sample-job", { method: "POST" }),
+
+  // carpeta del cliente (#67 RF-77, solo admin): interna, OneDrive o Google Drive
+  /** El estado de la carpeta de la empresa y los proveedores disponibles; nunca trae la credencial */
+  folderConnection: () => request<EstadoCarpeta>("/carpeta"),
+  /** La URL de autorización del proveedor, a la que la pantalla redirige; sin las variables del proveedor, 404 */
+  connectFolder: (input: { proveedor: ProveedorCarpeta; carpeta: string }) => request<{ url: string }>("/carpeta/conectar", { method: "POST", body: jsonBody(input) }),
+  /** Desconecta la carpeta (vuelve a la interna) y devuelve el estado nuevo */
+  disconnectFolder: () => request<EstadoCarpeta>("/carpeta", { method: "DELETE" }),
 
   settings: () => request<Org>("/settings"),
   updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),

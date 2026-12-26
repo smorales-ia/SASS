@@ -57,7 +57,8 @@ import type {
   User,
   VencimientoProximo,
 } from "../types";
-import { ACEPTAR_TERMINOS, DOCUMENTO_SIN_GENERAR, diasAvisoVencimiento, normalizarDiasAviso } from "../types";
+import { ACEPTAR_TERMINOS, DOCUMENTO_SIN_GENERAR, MAX_REINTENTOS_CARPETA, diasAvisoVencimiento, normalizarDiasAviso } from "../types";
+import type { EstadoCarpeta, ItemCarpeta, ProveedorCarpeta } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
@@ -114,7 +115,7 @@ import { PLAZOS_NO_VALIDOS, aplicarPlazos, cambiosPlazos, proximosPlazos, vistaP
 import { santiagoDay, santiagoMonth } from "../util/chile";
 import { type ReportarError, avisarError } from "../util/errores";
 import { CAPACIDAD_POR_SERVIDOR, Cola, type TipoTrabajo, type TrabajoCola } from "../cola/cola";
-import { HttpError, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
+import { HttpError, jobCode, mimeFromName, newId, normalizeText, nowIso, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts, responsibleUserId } from "./stages";
@@ -135,10 +136,13 @@ import {
   anonimizarTrabajo,
   copiasRegistradas,
   insumosSinCopiaRegistrada,
+  itemsExternos,
   modoRetencionValido,
   plazoRetencionValido,
 } from "./retencion";
 import { enlaceApp } from "../plataforma/acciones";
+import { AccesoVencidoCarpeta, type CarpetaCliente, type Guardado, NOMBRE_PROVEEDOR } from "../carpeta/contrato";
+import { ConexionesCarpeta, type MotivoDejado } from "../carpeta/conexion";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -242,6 +246,30 @@ function mensajeDeFalla(status: JobStatus, e: unknown): string {
   if (e instanceof UserFacingError) return e.message;
   return status === "error_extraccion" ? "No pudimos leer los datos de tus archivos. Tus archivos están a salvo." : "No pudimos generar el documento. Tus datos y archivos están a salvo.";
 }
+/** El error sin detalle de la pantalla (el canónico de `client.ts`) */
+const ALGO_NO_SALIO = "Algo no salió bien. Inténtalo de nuevo.";
+/** Líneas de la bitácora de una entrega a la carpeta (#67 RF-76 · S5) */
+const NO_SE_PUDO_CARPETA = "no se pudo guardar en la carpeta";
+const GUARDADO_EN_CARPETA = "guardado en la carpeta";
+/** Línea de la bitácora de la empresa con lo que se dejó en la carpeta externa (#67 RF-77 · S14) */
+const DEJADOS_EN_CARPETA = "archivos dejados en la carpeta";
+/**
+ * El motivo de una falla de la carpeta para la pantalla (#67 RF-76 · S3): el mensaje de un `UserFacingError` o un
+ * `HttpError`; cualquier otro error (red, proveedor), el canónico. Nunca el error crudo
+ */
+function motivoCarpeta(e: unknown): string {
+  return (e instanceof UserFacingError || e instanceof HttpError) && e.message ? e.message : ALGO_NO_SALIO;
+}
+/** «Se dejó 1 archivo en {proveedor}. Motivo: {motivo}.» o «Se dejaron {n} archivos…» (#67 RF-77 · S14) */
+function textoDejados(n: number, proveedor: ProveedorCarpeta, motivo: MotivoDejado): string {
+  return n === 1 ? `Se dejó 1 archivo en ${NOMBRE_PROVEEDOR[proveedor]}. Motivo: ${motivo}.` : `Se dejaron ${n} archivos en ${NOMBRE_PROVEEDOR[proveedor]}. Motivo: ${motivo}.`;
+}
+/** Lo que queda en la salida o el insumo después de entregar a la carpeta efectiva */
+interface Entrega {
+  ruta: string;
+  proveedor?: ProveedorCarpeta;
+  item?: ItemCarpeta;
+}
 /** El 409 `revision_incompleta` de aprobar (documento principal o cierre) */
 function revisionIncompleta(pend: { unconfirmed: string[]; errors: string[] }): HttpError {
   return new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
@@ -335,6 +363,8 @@ export class Capabase {
   readonly correoEntrada: CorreoEntrada;
   /** Enlaces de seguimiento de los trabajos (`seguimiento/enlaces.ts`, #66 RF-73) */
   private enlacesSeguimiento: EnlacesSeguimiento;
+  /** Carpeta del cliente por empresa: interna, OneDrive o Google Drive (`carpeta/conexion.ts`, #67 RF-77) */
+  readonly carpetas: ConexionesCarpeta;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -375,6 +405,7 @@ export class Capabase {
       cotejar: (job, archivo, origen, por) => this.compareInbound(job, archivo, origen, por),
     });
     this.enlacesSeguimiento = new EnlacesSeguimiento(this.store);
+    this.carpetas = new ConexionesCarpeta({ store: this.store, storage: this.storage, avisos: this.avisos, secreto: () => this.secret });
     this.consola = new Consola({
       store: this.store,
       suscripciones: this.suscripciones,
@@ -407,7 +438,13 @@ export class Capabase {
         morosidad: (ahora) => morosidad(deps, ahora),
         cuota: (ahora) => avisarCuota({ ...deps, unidad: unidadCupo(this.pack) }, ahora),
         bienvenida: (ahora) => tareaBienvenida(deps, ahora),
-        avisos: (ahora) => this.avisos.reintentar(ahora),
+        // #67 RF-76 · S2: también reintenta una vez cada salida que no llegó a la carpeta, sin sumar una tarea ni hacer
+        // fallar esta (su candado horario evita que dos servidores reintenten lo mismo en la misma hora)
+        avisos: async (ahora) => {
+          const detalle = await this.avisos.reintentar(ahora);
+          await this.reintentarCarpeta().catch((e: unknown) => console.error(`[capabase] el reintento de la carpeta falló: ${e instanceof Error ? e.message : e}`));
+          return detalle;
+        },
         // los contactos de más de 12 meses (RF-54) también se borran aquí, sin sumar una clave al detalle (S8)
         limpieza: async (ahora) => {
           const detalle = await limpiar({ store: this.store, sesiones: this.sesiones, intentos: this.intentos }, ahora);
@@ -1764,7 +1801,7 @@ export class Capabase {
     // una operación ya procesada sigue contando en el cupo de su mes (RF-56): la marca va antes de borrar el registro
     await marcarSiProcesada(this.store, j);
     // sus archivos, lo que la app dejó en la carpeta, sus correos, sus enlaces de seguimiento y sus accesos (#66 RF-75)
-    await this.limpiarTrabajo(j);
+    await this.limpiarTrabajo(j, s.user.email);
     await this.jobs(j.orgId).remove(j.id);
   }
 
@@ -1773,9 +1810,11 @@ export class Capabase {
    * carpeta de entrega (las salidas entregadas y las copias de los insumos con `folderCopy`; de lo subido antes, solo un
    * archivo de la carpeta actual con el mismo nombre y los mismos bytes), cada carpeta que quede vacía, la carpeta interna
    * del trabajo, sus registros de `COLECCIONES_DE_TRABAJO` con sus archivos y sus líneas de acceso en la bitácora. No toca
-   * el registro del trabajo: eso lo decide quien llama
+   * el registro del trabajo: eso lo decide quien llama. #67 RF-77: además borra en la carpeta externa lo que la app creó
+   * para el trabajo y sigue sin cambios (`borrarFuera`, con `by` en la bitácora de la empresa)
    */
-  private async limpiarTrabajo(j: Job): Promise<void> {
+  private async limpiarTrabajo(j: Job, by: string): Promise<void> {
+    await this.borrarFuera(j, by);
     const root = this.orgFolderRoot(j.orgId);
     const borrados: string[] = [];
     for (const rel of copiasRegistradas(j)) {
@@ -1822,6 +1861,174 @@ export class Capabase {
     }
   }
 
+  /**
+   * #67 RF-77 · S6 (respuesta RF-77 · P2): borra en la carpeta externa, uno por uno por su id, cada ítem que la app creó
+   * para el trabajo y que sigue sin cambios. Deja el cambiado, todo lo que está en una carpeta desconectada o vencida y lo
+   * que el proveedor no dejó borrar; de eso queda una línea por proveedor y motivo en la bitácora de la empresa, sin
+   * `jobId` (sobrevive a la limpieza del trabajo, S14). Un ítem que ya no está cuenta como borrado (S17). Nunca frena la
+   * baja ni la purga
+   */
+  private async borrarFuera(j: Job, by: string): Promise<void> {
+    const items = itemsExternos(j);
+    for (const proveedor of [...new Set(items.map((i) => i.proveedor))]) {
+      const lista = items.filter((i) => i.proveedor === proveedor);
+      const dejados = new Map<MotivoDejado, number>();
+      const dejar = (motivo: MotivoDejado, n = 1) => dejados.set(motivo, (dejados.get(motivo) ?? 0) + n);
+      const destino = await this.carpetas.paraBorrar(j.orgId, proveedor);
+      if ("motivo" in destino) dejar(destino.motivo, lista.length);
+      else {
+        let vencida = false;
+        for (const { item } of lista) {
+          if (vencida) {
+            dejar("acceso a la carpeta vencido");
+            continue;
+          }
+          try {
+            if ((await destino.carpeta.borrar!(item)) === "cambiado") dejar("cambios hechos fuera de la app");
+          } catch (e) {
+            if (e instanceof AccesoVencidoCarpeta) {
+              vencida = true;
+              await this.carpetas.vencer(destino.conexion);
+              dejar("acceso a la carpeta vencido");
+            } else {
+              console.error(`[capabase] no se pudo borrar un archivo de ${NOMBRE_PROVEEDOR[proveedor]} del trabajo ${j.id}: ${e instanceof Error ? e.message : "error inesperado"}`);
+              dejar("el proveedor no respondió");
+            }
+          }
+        }
+      }
+      for (const [motivo, n] of dejados) await this.logOrg(j.orgId, by, DEJADOS_EN_CARPETA, textoDejados(n, proveedor, motivo));
+    }
+  }
+
+  // ───────────── entrega a la carpeta del cliente (#67 RF-76 y RF-77) ─────────────
+  /**
+   * Guarda en la carpeta efectiva de la empresa (interna, OneDrive o Google Drive). Con el acceso vencido, la conexión
+   * pasa a `vencida` con su aviso y se guarda en la interna (RF-77 · S7); cualquier otra falla sube a quien llama (RF-76)
+   */
+  private async entregar(orgId: string, guardar: (c: CarpetaCliente) => Promise<Guardado>): Promise<Entrega> {
+    const { carpeta, conexion } = await this.carpetas.efectiva(orgId);
+    let c = carpeta;
+    let r: Guardado;
+    try {
+      r = await guardar(c);
+    } catch (e) {
+      if (!(e instanceof AccesoVencidoCarpeta) || !conexion) throw e;
+      await this.carpetas.vencer(conexion);
+      c = this.carpetas.interna(orgId);
+      r = await guardar(c);
+    }
+    return c.kind === "interna" ? { ruta: r.ruta } : { ruta: r.ruta, proveedor: c.kind, ...(r.item ? { item: r.item } : {}) };
+  }
+
+  /** Guarda una salida: «{nombre}.docx» o, en una versión nueva o con ese nombre ocupado, «{nombre} (v{n}).docx» (RF-62 · S6) */
+  private entregarSalida(orgId: string, carpeta: string, baseName: string, version: number, buf: Uint8Array): Promise<Entrega> {
+    return this.entregar(orgId, async (c) => {
+      let fname = `${baseName}.docx`;
+      if (version > 1 || (await c.existe(joinRel(carpeta, fname)))) fname = `${baseName} (v${version}).docx`;
+      return c.guardar(carpeta, fname, buf);
+    });
+  }
+
+  /** Los campos de la salida entregada: la ruta y, fuera, el proveedor y el ítem creado */
+  private static camposDeEntrega(e: Entrega): Pick<GeneratedOutput, "deliveredTo" | "deliveredIn" | "deliveredItem"> {
+    return { deliveredTo: e.ruta, ...(e.proveedor ? { deliveredIn: e.proveedor } : {}), ...(e.item ? { deliveredItem: e.item } : {}) };
+  }
+
+  /** La carpeta de entrega de una plantilla para el trabajo, relativa a la raíz (con su sufijo, RF-62 · S5) */
+  private destinoDeEntrega(job: Job, t: OutputTemplate, data: Record<string, unknown>, ctx: RenderContext): string {
+    return this.withFolderSuffix(job, t.deliveryPath!(data as never, ctx));
+  }
+
+  /** Los datos con que se generó (o se reintenta) una salida de esa plantilla: los mismos de `generateOne` */
+  private async datosDeSalida(job: Job, t: OutputTemplate): Promise<{ data: Record<string, unknown>; ctx: RenderContext }> {
+    const ctx: RenderContext = { job, fields: templateFields(this.pack, t), catalogs: await this.catalogSnapshots(job), now: new Date() };
+    const allFields = this.pack.fields.filter((f) => job.fields[f.key] !== undefined || ctx.fields.includes(f));
+    let data = buildTemplateData(job, allFields, ctx);
+    if (t.prepare) data = t.prepare(data, ctx);
+    return { data: data as Record<string, unknown>, ctx };
+  }
+
+  /**
+   * #67 RF-76 · S2: la revisión horaria reintenta una vez cada salida que no llegó a la carpeta, hasta
+   * `MAX_REINTENTOS_CARPETA` reintentos; la reemplazada por un cierre (RF-71) no vuelve. Un reintento que falla queda en
+   * la salida y en la bitácora del trabajo, nunca en el resultado de la tarea
+   */
+  private async reintentarCarpeta(): Promise<void> {
+    const pendiente = (o: GeneratedOutput) => !!o.folderError && !o.replacedBy && o.folderError.attempts < MAX_REINTENTOS_CARPETA;
+    for (const o of await this.orgs.find()) {
+      for (const j of await this.jobs(o.id).find((x) => (x.outputs ?? []).some(pendiente))) {
+        for (const out of j.outputs.filter(pendiente)) {
+          await this.volverAGuardar(j, out.id, STAGE_BY_SYSTEM, true).catch((e: unknown) => console.error(`[capabase] reintento de la carpeta en ${j.id}: ${e instanceof Error ? e.message : e}`));
+        }
+      }
+    }
+  }
+
+  /**
+   * `POST jobs/:id/outputs/:salida/folder` (#67 RF-76, «Volver a guardar»): un intento de entregar la salida por la misma
+   * vía que la generación (la carpeta que la empresa tiene ahora, RF-77 · S7). Editor o admin con la cuenta activa, antes
+   * de buscar; devuelve el trabajo. El botón no cuenta para el tope de reintentos automáticos ni lo reinicia (S1)
+   */
+  async saveOutputToFolder(s: Session, id: string, outputId: string): Promise<Job> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    if (!j.outputs.some((o) => o.id === outputId)) throw new HttpError(404, "El documento generado no existe");
+    return this.volverAGuardar(j, outputId, s.user.email, false);
+  }
+
+  /** Un intento de entrega de una salida pendiente; una ya guardada, reemplazada o sin carpeta de entrega no se toca */
+  private async volverAGuardar(ref: JobRef, outputId: string, by: string, automatico: boolean): Promise<Job> {
+    const job = await this.jobs(ref.orgId).get(ref.id);
+    const o = job?.outputs.find((x) => x.id === outputId);
+    if (!job || !o) throw new HttpError(404, "El documento generado no existe");
+    const t = this.pack.templates.find((x) => x.id === o.templateId);
+    if (!o.folderError || o.replacedBy || !t?.deliveryPath) return job;
+    let entrega: Entrega;
+    try {
+      const { data, ctx } = await this.datosDeSalida(job, t);
+      const carpeta = this.destinoDeEntrega(job, t, data, ctx);
+      const buf = o.format === "docx" ? await this.storage.get(o.path) : await blocksToDocx(await this.outputBlocks(job, o), { title: o.name });
+      entrega = await this.entregarSalida(job.orgId, carpeta, o.name, o.version, buf);
+    } catch (e) {
+      const reason = motivoCarpeta(e);
+      if (!(e instanceof UserFacingError || e instanceof HttpError)) console.error(`[capabase] no se pudo guardar en la carpeta (${job.id}): ${e instanceof Error ? e.message : "error inesperado"}`);
+      return this.patchJob(job, (x) => {
+        x.outputs = x.outputs.map((y) => (y.id === o.id && y.folderError ? { ...y, folderError: { reason, attempts: y.folderError.attempts + (automatico ? 1 : 0), at: nowIso() } } : y));
+      }, { by, action: NO_SE_PUDO_CARPETA, detail: `${o.name}: ${reason}` });
+    }
+    return this.patchJob(job, (x) => {
+      x.outputs = x.outputs.map((y) => {
+        if (y.id !== o.id) return y;
+        const { folderError: _f, ...resto } = y;
+        return { ...resto, ...Capabase.camposDeEntrega(entrega) };
+      });
+    }, { by, action: GUARDADO_EN_CARPETA, detail: o.name });
+  }
+
+  // ───────────── conexión de la carpeta (#67 RF-77): solo un admin, sin exigir la cuenta activa (S11) ─────────────
+  async folderConnection(s: Session): Promise<EstadoCarpeta> {
+    this.requireRole(s, "admin");
+    return this.carpetas.estado(s.org.id);
+  }
+
+  connectFolder(s: Session, cuerpo: { proveedor?: unknown; carpeta?: unknown }): { url: string; cookie: string } {
+    this.requireRole(s, "admin");
+    return this.carpetas.iniciar(s.org.id, s.user.id, cuerpo);
+  }
+
+  async folderReturn(s: Session, cookie: string | null, q: URLSearchParams): Promise<"conectada" | "error"> {
+    this.requireRole(s, "admin");
+    return this.carpetas.vuelta(s.org.id, s.user.id, s.user.email, cookie, q);
+  }
+
+  async disconnectFolder(s: Session): Promise<EstadoCarpeta> {
+    this.requireRole(s, "admin");
+    await this.carpetas.borrarDeEmpresa(s.org.id);
+    return this.carpetas.estado(s.org.id);
+  }
+
   private jobDir(j: Pick<Job, "orgId" | "id">) {
     return joinRel("orgs", j.orgId, "trabajos", j.id);
   }
@@ -1856,22 +2063,16 @@ export class Capabase {
     return job.folderSuffix && clean ? `${clean} (${job.folderSuffix})` : clean;
   }
 
-  /** El primer nombre libre en la carpeta: el mismo o «{base} (2).{ext}», «(3)»… (RF-62 · S6: nunca se pisa un archivo) */
-  private async freeFileName(folder: string, name: string): Promise<string> {
-    let candidate = name;
-    for (let n = 2; await this.storage.exists(joinRel(folder, candidate)); n++) candidate = numberedName(name, n);
-    return candidate;
-  }
-
   async addFiles(s: Session, id: string, files: Array<{ name: string; data: Buffer }>): Promise<{ job: Job; rejected: Array<{ name: string; reason: string }> }> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     if (j.status === "extrayendo" || j.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
-    const { added, rejected } = await this.acceptUploads(j, files);
+    const { added, rejected, fallasCarpeta } = await this.acceptUploads(j, files);
     const job = await this.patchJob(j, (x) => {
       x.files.push(...added);
       if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
+      x.audit.push(...Capabase.filasFallaCarpeta(s.user.email, fallasCarpeta));
     }, added.length ? { by: s.user.email, action: "archivos agregados", detail: added.map((a) => a.name).join(", ") } : undefined);
     return { job, rejected };
   }
@@ -1880,10 +2081,13 @@ export class Capabase {
    * Guarda los archivos subidos que se aceptan (formato, tope y apertura) y deja una copia en la carpeta de entrega; los
    * demás vuelven con su motivo. No escribe el trabajo: eso lo hace quien llama
    */
-  private async acceptUploads(j: Job, files: Array<{ name: string; data: Buffer }>): Promise<{ added: StoredFile[]; rejected: Array<{ name: string; reason: string }> }> {
+  private async acceptUploads(j: Job, files: Array<{ name: string; data: Buffer }>): Promise<{ added: StoredFile[]; rejected: Array<{ name: string; reason: string }>; fallasCarpeta: Array<{ name: string; reason: string }> }> {
     const rejected: Array<{ name: string; reason: string }> = [];
     const added: StoredFile[] = [];
+    const fallasCarpeta: Array<{ name: string; reason: string }> = [];
     const folder = await this.deliveryFolder(j);
+    // relativa a la raíz: la copia va a la carpeta efectiva de la empresa, interna o externa (#67 RF-77 · P3)
+    const destino = folder === null ? null : folder.slice(this.orgFolderRoot(j.orgId).length + 1);
     for (const f of files) {
       const name = safeFileName(f.name);
       if (!isSupported(name)) {
@@ -1903,18 +2107,28 @@ export class Capabase {
       const fileId = newId("fil_");
       const rel = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
       await this.storage.put(rel, f.data);
-      // la copia de la carpeta de entrega queda registrada: la baja y la retención la borran (#66 RF-75)
-      const copia = folder
-        ? await this.freeFileName(folder, name)
-            .then(async (free) => {
-              await this.storage.put(joinRel(folder, free), f.data);
-              return joinRel(folder, free).slice(this.orgFolderRoot(j.orgId).length + 1);
-            })
-            .catch(() => undefined)
-        : undefined;
-      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso(), ...(copia ? { folderCopy: copia } : {}) });
+      // la copia de la carpeta de entrega queda registrada: la baja y la retención la borran (#66 RF-75); fuera, con su
+      // proveedor y su ítem (#67 RF-77). Una falla no impide guardar el insumo: queda su motivo (#67 RF-76 · S4)
+      let copia: Pick<StoredFile, "folderCopy" | "folderCopyIn" | "folderCopyItem" | "folderCopyError"> = {};
+      if (destino !== null) {
+        try {
+          const e = await this.entregar(j.orgId, (c) => c.guardar(destino, name, f.data));
+          copia = { folderCopy: e.ruta, ...(e.proveedor ? { folderCopyIn: e.proveedor } : {}), ...(e.item ? { folderCopyItem: e.item } : {}) };
+        } catch (e) {
+          const reason = motivoCarpeta(e);
+          if (!(e instanceof UserFacingError || e instanceof HttpError)) console.error(`[capabase] no se pudo copiar un insumo a la carpeta (${j.id}): ${e instanceof Error ? e.message : "error inesperado"}`);
+          copia = { folderCopyError: reason };
+          fallasCarpeta.push({ name, reason });
+        }
+      }
+      added.push({ id: fileId, name, size: f.data.length, mime: detectFileType(name, f.data).mime, path: rel, via: "upload", readStatus: "pendiente", uploadedAt: nowIso(), ...copia });
     }
-    return { added, rejected };
+    return { added, rejected, fallasCarpeta };
+  }
+
+  /** Las líneas de bitácora de las copias que no llegaron a la carpeta (#67 RF-76 · S4) */
+  private static filasFallaCarpeta(by: string, fallas: Array<{ name: string; reason: string }>): AuditEvent[] {
+    return fallas.map((f) => ({ at: nowIso(), by, action: NO_SE_PUDO_CARPETA, detail: `${f.name}: ${f.reason}` }));
   }
 
   async removeFile(s: Session, id: string, fileId: string) {
@@ -1926,8 +2140,10 @@ export class Capabase {
     if (f.via === "upload") await this.storage.remove(f.path).catch(() => undefined);
     const job = await this.patchJob(j, (x) => {
       x.files = x.files.filter((y) => y.id !== fileId);
-      // su copia en la carpeta de entrega se queda, pero la baja y la retención la siguen borrando (#66 RF-75 · S5)
-      if (f.folderCopy) x.copiasSueltas = [...new Set([...(x.copiasSueltas ?? []), f.folderCopy])];
+      // su copia en la carpeta de entrega se queda, pero la baja y la retención la siguen borrando (#66 RF-75 · S5); la de
+      // la carpeta externa, por el ítem que creó la app (#67 RF-77)
+      if (f.folderCopyIn && f.folderCopyItem) x.copiasExternasSueltas = [...(x.copiasExternasSueltas ?? []), { proveedor: f.folderCopyIn, item: f.folderCopyItem }];
+      else if (f.folderCopy) x.copiasSueltas = [...new Set([...(x.copiasSueltas ?? []), f.folderCopy])];
       if (!x.files.length && x.status === "documentos_cargados") x.status = "borrador";
     }, { by: s.user.email, action: "archivo quitado", detail: f.name });
     // sin ese archivo cambian las diferencias y los insumos de otra persona (RF-64)
@@ -2480,10 +2696,11 @@ export class Capabase {
     const j = await this.getJob(s, id);
     const def = this.closingOf(j);
     if (j.closing?.status === "extrayendo" || j.closing?.status === "generando") throw new HttpError(409, "Espera a que termine el proceso en curso");
-    const { added, rejected } = await this.acceptUploads(j, files);
+    const { added, rejected, fallasCarpeta } = await this.acceptUploads(j, files);
     if (!added.length) return { job: j, rejected };
     const job = await this.patchJob(j, (x) => {
       x.files.push(...added.map((f) => ({ ...f, closing: true })));
+      x.audit.push(...Capabase.filasFallaCarpeta(s.user.email, fallasCarpeta));
       x.closing ??= { templateId: def.templateId, status: "borrador", issues: [] };
       if (x.closing.status === "borrador") x.closing.status = "documentos_cargados";
     }, { by: s.user.email, action: "archivos del cierre agregados", detail: added.map((a) => a.name).join(", ") });
@@ -2591,12 +2808,16 @@ export class Capabase {
     const out = await this.generateOne(job, this.template(def.templateId));
     try {
       const replaced = def.replaces ? job.outputs.filter((o) => o.templateId === def.replaces && !o.replacedBy) : [];
-      let kept = false;
-      for (const o of replaced) if (!(await this.removeDeliveredCopy(job, o))) kept = true;
-      const note = kept ? " · El borrador de la carpeta se modificó fuera de la app y se dejó donde estaba." : "";
+      const notas = new Set<string>();
+      for (const o of replaced) {
+        const nota = await this.removeDeliveredCopy(job, o);
+        if (nota) notas.add(nota);
+      }
+      const note = [...notas].join("");
       await this.patchJob(ref, (x) => {
         x.outputs = x.outputs.map((o) => (replaced.some((r) => r.id === o.id) ? { ...o, replacedBy: out.id } : o));
         x.outputs.push(out);
+        x.audit.push(...Capabase.filasFallaSalidas([out]));
         if (!x.closing) return;
         x.closing.status = "generada";
         x.closing.finishedAt = nowIso();
@@ -2610,17 +2831,37 @@ export class Capabase {
 
   /**
    * Quita de la carpeta de entrega la copia de una salida si sigue igual a la que dejó la app (o si ya no está). Devuelve
-   * `false` si la copia se cambió fuera de la app: se deja donde estaba
+   * la nota de la línea `cierre generado` si la dejó donde estaba (cambiada fuera de la app), o `""`. #67 RF-77 · P2: la
+   * entregada fuera se borra por su id solo si sigue sin cambios y la carpeta sigue conectada; si no, la nota dice dónde
+   * quedó y por qué
    */
-  private async removeDeliveredCopy(job: Job, o: GeneratedOutput): Promise<boolean> {
-    if (!o.deliveredTo) return true;
+  private async removeDeliveredCopy(job: Job, o: GeneratedOutput): Promise<string> {
+    const modificado = " · El borrador de la carpeta se modificó fuera de la app y se dejó donde estaba.";
+    if (o.deliveredIn && o.deliveredItem) {
+      const dejado = (motivo: MotivoDejado) => ` · El borrador de la carpeta se dejó en ${NOMBRE_PROVEEDOR[o.deliveredIn!]}. Motivo: ${motivo}.`;
+      const destino = await this.carpetas.paraBorrar(job.orgId, o.deliveredIn);
+      if ("motivo" in destino) return dejado(destino.motivo);
+      try {
+        return (await destino.carpeta.borrar!(o.deliveredItem)) === "cambiado" ? modificado : "";
+      } catch (e) {
+        if (!(e instanceof AccesoVencidoCarpeta)) return dejado("el proveedor no respondió");
+        await this.carpetas.vencer(destino.conexion);
+        return dejado("acceso a la carpeta vencido");
+      }
+    }
+    if (!o.deliveredTo) return "";
     const rel = joinRel(this.orgFolderRoot(job.orgId), o.deliveredTo);
-    if (!(await this.storage.exists(rel))) return true;
+    if (!(await this.storage.exists(rel))) return "";
     const copy = await this.storage.get(rel);
     const original = o.format === "docx" ? await this.storage.get(o.path) : await blocksToDocx(await this.outputBlocks(job, o), { title: o.name });
-    if (!copy.equals(original)) return false;
+    if (!copy.equals(original)) return modificado;
     await this.storage.remove(rel);
-    return true;
+    return "";
+  }
+
+  /** Las líneas de bitácora de las salidas que no llegaron a la carpeta (#67 RF-76 · C1) */
+  private static filasFallaSalidas(outputs: GeneratedOutput[]): AuditEvent[] {
+    return outputs.filter((o) => o.folderError).map((o) => ({ at: nowIso(), by: STAGE_BY_SYSTEM, action: NO_SE_PUDO_CARPETA, detail: `${o.name}: ${o.folderError!.reason}` }));
   }
 
   private async failClosing(ref: JobRef, status: "error_extraccion" | "error_generacion", e: unknown) {
@@ -2732,6 +2973,8 @@ export class Capabase {
         x.status = "generada";
         x.progress = 100;
         x.finishedAt = nowIso();
+        // #67 RF-76: la salida que no llegó a la carpeta queda generada; la bitácora lo dice con su motivo
+        x.audit.push(...Capabase.filasFallaSalidas(outputs));
       }, { by, action: "generado", detail: outputs.map((o) => `${o.name} (v${o.version})`).join(", ") });
     } catch (e) {
       await this.quitarEntregasDeCorrida(job, outputs);
@@ -2745,16 +2988,21 @@ export class Capabase {
    */
   private async quitarEntregasDeCorrida(job: Job, outputs: GeneratedOutput[]): Promise<void> {
     for (const o of outputs) {
+      // #67 RF-77: la entregada fuera se borra por su id, solo si sigue sin cambios y la carpeta sigue conectada
+      if (o.deliveredIn && o.deliveredItem) {
+        const destino = await this.carpetas.paraBorrar(job.orgId, o.deliveredIn);
+        if (!("motivo" in destino)) await destino.carpeta.borrar!(o.deliveredItem).catch(() => undefined);
+        continue;
+      }
       if (o.deliveredTo) await this.storage.remove(joinRel(this.orgFolderRoot(job.orgId), o.deliveredTo)).catch(() => undefined);
     }
   }
 
   private async generateOne(job: Job, t: OutputTemplate): Promise<GeneratedOutput> {
-    const ctx: RenderContext = { job, fields: templateFields(this.pack, t), catalogs: await this.catalogSnapshots(job), now: new Date() };
-    // Una plantilla acompañante puede usar campos que la principal no declaró: usa todos los del trabajo
+    // Una plantilla acompañante puede usar campos que la principal no declaró: usa todos los del trabajo (`datosDeSalida`)
+    const { data: datos, ctx } = await this.datosDeSalida(job, t);
+    const data = datos as ReturnType<typeof buildTemplateData>;
     const allFields = this.pack.fields.filter((f) => job.fields[f.key] !== undefined || ctx.fields.includes(f));
-    let data = buildTemplateData(job, allFields, ctx);
-    if (t.prepare) data = t.prepare(data, ctx);
     const version = job.outputs.filter((o) => o.templateId === t.id).length + 1;
     const outId = newId("out_");
     const baseName = safeFileName(t.fileName ? t.fileName(data, ctx) : `${t.name} — ${job.name}`);
@@ -2808,18 +3056,21 @@ export class Capabase {
       await this.storage.put(rel, Buffer.from(json));
     }
 
-    let deliveredTo: string | undefined;
+    // #67 RF-77: a la carpeta efectiva de la empresa (interna, OneDrive o Google Drive); y si el nombre ya existe, el
+    // primero libre: nunca se pisa un documento (RF-62 · S6). #67 RF-76: si la carpeta lo rechaza, la salida queda
+    // generada con el motivo y la revisión horaria la reintenta
+    let entrega: Partial<GeneratedOutput> = { deliveredTo: undefined };
     if (t.deliveryPath) {
-      const folder = joinRel(this.orgFolderRoot(job.orgId), this.withFolderSuffix(job, t.deliveryPath(data, ctx)));
+      const carpeta = this.destinoDeEntrega(job, t, data as Record<string, unknown>, ctx);
       const buf = docxBuf ?? (await blocksToDocx(JSON.parse((await this.storage.get(rel)).toString("utf8")), { title: baseName }));
-      let fname = `${baseName}.docx`;
-      if (version > 1 || (await this.storage.exists(joinRel(folder, fname)))) fname = `${baseName} (v${version}).docx`;
-      // y si ese también existe, el primero libre: nunca se pisa un documento (RF-62 · S6)
-      fname = await this.freeFileName(folder, fname);
-      await this.storage.put(joinRel(folder, fname), buf);
-      deliveredTo = joinRel(folder, fname).slice(this.orgFolderRoot(job.orgId).length + 1);
+      try {
+        entrega = Capabase.camposDeEntrega(await this.entregarSalida(job.orgId, carpeta, baseName, version, buf));
+      } catch (e) {
+        if (!(e instanceof UserFacingError || e instanceof HttpError)) console.error(`[capabase] no se pudo guardar en la carpeta (${job.id}): ${e instanceof Error ? e.message : "error inesperado"}`);
+        entrega = { deliveredTo: undefined, folderError: { reason: motivoCarpeta(e), attempts: 0, at: nowIso() } };
+      }
     }
-    return { id: outId, templateId: t.id, templateName: t.name, name: baseName, format, path: rel, version, mode: t.mode, pages, deliveredTo, createdAt: nowIso(), hash, ...(matrix ? { matrix } : {}) };
+    return { id: outId, templateId: t.id, templateName: t.name, name: baseName, format, path: rel, version, mode: t.mode, pages, ...entrega, createdAt: nowIso(), hash, ...(matrix ? { matrix } : {}) };
   }
 
   /** El Word de una plantilla fija sin `matrixBy`: la plantilla propia de la empresa o, si no hay, el modelo del repo */
@@ -3237,6 +3488,8 @@ export class Capabase {
     await this.avisos.borrarDeEmpresa(org.id);
     await this.correoEntrada.borrarDeEmpresa(org.id);
     await this.enlacesSeguimiento.borrarDeEmpresa(org.id);
+    // la conexión de la carpeta con su credencial; no se llama al proveedor ni se borra fuera (#67 RF-77 · S18)
+    await this.carpetas.borrarDeEmpresa(org.id);
     await this.suscripciones.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);
@@ -3263,7 +3516,7 @@ export class Capabase {
       for (const j of await this.jobs(o.id).find((x) => x.updatedAt < limit && x.status !== "extrayendo" && x.status !== "generando")) {
         if (anonimizar && j.anonymizedAt) continue;
         try {
-          await this.limpiarTrabajo(j);
+          await this.limpiarTrabajo(j, STAGE_BY_SYSTEM);
           if (anonimizar) await this.jobs(o.id).update(j.id, () => anonimizarTrabajo(j, this.conservadosAlAnonimizar(), nowIso()));
           else await this.jobs(o.id).remove(j.id);
         } catch (e) {

@@ -2,6 +2,7 @@
 export { AvisoSoloAdmin, ConfiguracionMarco, type ConfiguracionMarcoProps, type EntradaConfiguracion } from "./configuracion-marco";
 export { SeccionPerfil, type SeccionPerfilProps } from "./seccion-perfil";
 export { SeccionEmpresa, type SeccionEmpresaProps } from "./seccion-empresa";
+export { SeccionCarpeta, type SeccionCarpetaProps } from "./seccion-carpeta";
 export { SeccionEquipo, type Miembro, type SeccionEquipoProps } from "./seccion-equipo";
 export { DialogoInvitar, type DatosNuevaInvitacion } from "./dialogo-invitar";
 export { SeccionSeguridad, type SeccionSeguridadProps } from "./seccion-seguridad";
