@@ -1,0 +1,14 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/tareas.test.ts:238 — C4 de RF-28: a las 16:10 la tarea `noche` es horaria (la misma `LISTA` del test la declara así en :46 y la spec §3 SÍ dice «tarea horaria `noche`») y corre cada hora; esperar «corrida» para `avisos` y `noche` y «saltada» para el resto (filtrar por `frecuencia !== \"horaria\"`), y `cuerpos.noche` llamado una vez — verifica: `cd capabase_core && TZ=UTC pnpm exec vitest run test/tareas.test.ts -t C4` en verde",
+    "[probador-rojo] capabase_core/test/tareas.test.ts:350 — C11: el estado esperado de la primera llamada trata `avisos` como la única horaria; usar `[\"avisos\", \"noche\"].includes(n) ? \"corrida\" : \"saltada\"` (o la frecuencia de `LISTA`) — verifica: `TZ=UTC pnpm exec vitest run test/tareas.test.ts -t C11` en verde",
+    "[probador-rojo] capabase_core/test/tareas-hora.test.ts:121 — C5: con `noche` horaria hay 4 registros horarios en dos horas (2 de `avisos`, 2 de `noche`); cambiar `DIARIAS.length + 2` por `DIARIAS.length + 4` (o contar las horarias de `NOMBRES`) — verifica: `TZ=UTC pnpm exec vitest run test/tareas-hora.test.ts -t C5` en verde",
+    "[probador-rojo] capabase_core/test/tareas-hora.test.ts:130 — C6: la lista esperada de `ids(store)` no trae los `noche:<día>T<HH>` de las 12 horas; sumarlos igual que `avisos` — verifica: `TZ=UTC pnpm exec vitest run test/tareas-hora.test.ts -t C6` en verde",
+    "[probador-rojo] capabase_core/test/tareas-hora.test.ts:178 — C10: tras la segunda hora `noche` también va en 2 llamadas; `n === \"avisos\" || n === \"noche\" ? 2 : 1` — verifica: `TZ=UTC pnpm exec vitest run test/tareas-hora.test.ts -t C10` en verde",
+    "[probador-rojo] capabase_core/test/avisos-catalogo.test.ts:80 — C2 de RF-29: la lista `usuario` no trae `resumen_noche`, que la spec (RF-80 · C16, Respuesta RF-80 · P2) fija con `destinatarios: \"usuario\"` y que `trabajo-nocturno.test.ts:554` mide igual; agregar `resumen_noche` a esa lista — verifica: `TZ=UTC pnpm exec vitest run test/avisos-catalogo.test.ts` en verde",
+    "[probador-rojo] capabase_core/test/avisos-textos.test.ts:176 — C2 de RF-30: `ESPERADO` no trae `resumen_noche`; excluirlo del recorrido con su comentario («lo mide literal trabajo-nocturno.test.ts · C16»), como `carpeta_vigilada` — verifica: `TZ=UTC pnpm exec vitest run test/avisos-textos.test.ts` en verde"
+  ],
+  "descartes": []
+}
