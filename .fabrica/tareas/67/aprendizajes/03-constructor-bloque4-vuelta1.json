@@ -1,0 +1,81 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T08:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3, §5 forma fijada y C1 a C27, §6 S1 a S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "lo que las pruebas dan por hecho", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "process, runExtraction, generateOne, approve, cola", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos y C6 a C8", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/paquete.test.ts", "seccion": "C18 textos del paquete", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la vista previa nocturna reutiliza el llenado de generateOne (extraído a llenarPlantilla) y el paso de las 06:00 reutiliza process (extraído a iniciarLectura), sin copiar código.",
+      "firma": "api/vista-previa-reusa-llenado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run", "extracto": "Tests  7 failed | 1348 passed (1355)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La lista blanca de aislamiento pide paraEmpresa(...) en la misma expresión que .collection(\"jobs\"): así se escribió cada apertura en noche.ts y aislamiento siguió verde.",
+      "firma": "api/paraempresa-en-la-misma-expresion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/aislamiento.test.ts", "extracto": "test/aislamiento.test.ts en verde (7 passed de 11 archivos en esa corrida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un comentario con «llama al SDK» rompió paquete.test.ts C18: su filtro de nombres de modelos usa /\\bLlama\\b/i en todo el paquete. Se cambió a «va por el SDK».",
+      "firma": "ui/comentario-llama-choca-con-filtro-de-modelos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/paquete.test.ts", "extracto": "src/plataforma/detalle-empresa.tsx: nombre de modelo o proveedor de IA: expected true to be false" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "El probador sumó la tarea horaria noche y resumen_noche a las listas fijas, pero 7 aserciones aún suponen que avisos es la única horaria o no conocen el evento: quedan rojas con la spec cumplida.",
+      "firma": "factory/probador-ro99-incompleto-con-tarea-horaria",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/tareas.test.ts test/tareas-hora.test.ts test/avisos-catalogo.test.ts test/avisos-textos.test.ts", "extracto": "noche: expected \"vi.fn()\" to be called 1 times, but got 2 times · resumen_noche: expected 'usuario' to be 'admins'" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

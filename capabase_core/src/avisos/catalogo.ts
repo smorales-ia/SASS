@@ -74,4 +74,7 @@ export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   carpeta_vencida: entrada("carpeta_vencida", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
   // #67 RF-78 (S9): a los admins, por la app y por correo, una vez por ronda; cada admin lo puede apagar
   carpeta_vigilada: entrada("carpeta_vigilada", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
+  // #67 RF-80 (respuesta RF-80 · P2): a quien marcó cada operación para la noche (`datos.uid`), solo por correo; cada
+  // persona lo puede apagar
+  resumen_noche: entrada("resumen_noche", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: true }),
 };

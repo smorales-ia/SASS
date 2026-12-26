@@ -163,6 +163,12 @@ export const RUTAS: Ruta[] = [
   emp("POST", "carpeta/conectar"),
   emp("GET", "carpeta/vuelta"),
   emp("DELETE", "carpeta"),
+  // trabajo nocturno (#67 RF-80): leer la lista, todo rol; guardarla y «Ahora», editor con la cuenta activa; la vista
+  // previa, todo rol. Apagado, todas menos `GET night` responden 404
+  emp("GET", "night"),
+  emp("PUT", "night"),
+  emp("POST", "night/now"),
+  emp("GET", "jobs/:id/night-preview"),
   // del operador de la plataforma (RF-14): sin sesión, el alta y la entrada en dos pasos; con su sesión, el resto
   opr("GET", "plataforma/auth/setup/:token", false),
   opr("POST", "plataforma/auth/setup/:token", false),
@@ -185,6 +191,8 @@ export const RUTAS: Ruta[] = [
   opr("POST", "plataforma/orgs/:id/payments", true),
   opr("POST", "plataforma/orgs/:id/sync", true),
   opr("POST", "plataforma/orgs/:id/impersonate", true),
+  // habilitar o deshabilitar el trabajo nocturno de la empresa, con motivo (#67 RF-80)
+  opr("POST", "plataforma/orgs/:id/night-work", true),
   opr("GET", "plataforma/plans", true),
   opr("POST", "plataforma/plans", true),
   opr("PATCH", "plataforma/plans/:id", true),

@@ -20,18 +20,22 @@ import type {
   DatosInvitacion,
   DocBlock,
   Equipo,
+  EstadoNoche,
+  EstadoTrabajoNocturno,
   FieldDef,
   FieldState,
   FieldValue,
   GeneratedOutput,
   IntakeProposal,
   Invitacion,
+  ItemNoche,
   Job,
   JobParams,
   JobStatus,
   Matrix,
   JobStep,
   JobSummary,
+  ListaNocheGuardada,
   MonthlyReport,
   NewTrackingLink,
   Org,
@@ -144,6 +148,7 @@ import { enlaceApp } from "../plataforma/acciones";
 import { AccesoVencidoCarpeta, type CarpetaCliente, type Guardado, NOMBRE_PROVEEDOR } from "../carpeta/contrato";
 import { ConexionesCarpeta, type MotivoDejado } from "../carpeta/conexion";
 import { type ArchivoEntrada, POR_CARPETA_VIGILADA, RONDA_CARPETA_VIGILADA_MS, RondaCarpetaVigilada, ajusteCarpetaVigilada, textoCarpetaVigilada } from "../tareas/carpeta-vigilada";
+import { POR_LA_NOCHE, TrabajoNocturno, conMarca, quitarMarcasDeNoche } from "../noche/noche";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -371,6 +376,8 @@ export class Capabase {
   readonly carpetas: ConexionesCarpeta;
   /** La carpeta vigilada (`tareas/carpeta-vigilada.ts`, #67 RF-78): su ronda cada 15 minutos dentro del proceso */
   private carpetaVigilada: RondaCarpetaVigilada;
+  /** Trabajo nocturno de cada empresa: la lista «Para la noche», su tarea y el resumen (`noche/noche.ts`, #67 RF-80) */
+  private noche: TrabajoNocturno;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -445,6 +452,16 @@ export class Capabase {
       cobros: this.cobrosPlataforma,
       aplicarCobro: this.cobro.aplicar,
       sincronizarCobro: (sus) => sincronizarEmpresa(this.cobro, sus),
+      quitarMarcasNoche: (orgId) => quitarMarcasDeNoche(this.store, orgId),
+    });
+    this.noche = new TrabajoNocturno({
+      store: this.store,
+      pack: this.pack,
+      avisos: this.avisos,
+      cuentaActiva: async (orgId) => (await this.suscripciones.deEmpresa(orgId)).estado !== "suspendida",
+      catalogos: (job) => this.catalogSnapshots(job),
+      procesarDeNoche: (job, noche, por) => this.procesarDeNoche(job, noche, por),
+      procesarDeDia: async (job, por) => void (await this.iniciarLectura(job, por, POR_LA_NOCHE)),
     });
     // Los cuerpos no esperan `whenReady()`: las diarias corren dentro de `init()`
     const deps = { store: this.store, suscripciones: this.suscripciones, avisos: this.avisos };
@@ -481,6 +498,8 @@ export class Capabase {
         vencimientos: (ahora) => tareaVencimientos({ store: this.store, avisos: this.avisos, plazos: this.pack.plazos }, ahora),
         // el día 1, el resumen del mes anterior a los admins (#66 RF-74); sin `pack.reports` no hace nada
         resumen_mensual: (ahora) => tareaResumenMensual({ store: this.store, avisos: this.avisos, reports: this.pack.reports, unidad: unidadCupo(this.pack) }, ahora),
+        // #67 RF-80: de 22:00 a 05:59 procesa la lista «Para la noche»; de día pasa lo pendiente a la cola y avisa el resultado
+        noche: (ahora) => this.noche.correr(ahora),
       },
       reportarError: cfg.reportarError,
     });
@@ -1222,6 +1241,8 @@ export class Capabase {
       if (ajuste.activa && (await this.carpetas.registro(s.org.id))?.proveedor === "google_drive") throw new HttpError(400, CARPETA_VIGILADA_SIN_GOOGLE);
       patch.carpetaVigilada = ajuste;
     }
+    // #67 RF-80: el trabajo nocturno lo cambia solo el operador; aquí se ignora
+    if (tiene("trabajoNocturno")) delete (patch as Record<string, unknown>).trabajoNocturno;
     const before = await this.orgs.get(s.org.id);
     const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();
@@ -2513,7 +2534,14 @@ export class Capabase {
   async process(s: Session, id: string): Promise<Job> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
-    const j = await this.getJob(s, id);
+    return this.iniciarLectura(await this.getJob(s, id), s.user.email);
+  }
+
+  /**
+   * El camino de día de `process`, por la cola (RF-79). Lo usa también el trabajo nocturno (#67 RF-80) para lo que pasa a
+   * la cola de día a las 06:00, con `detalle` = `trabajo nocturno`. El trabajo que empieza a leerse sale de la lista «Para la noche»
+   */
+  private async iniciarLectura(j: Job, por: string, detalle?: string): Promise<Job> {
     if (j.status === "extrayendo" || j.status === "generando") return j;
     if (!j.files.some((f) => !f.closing)) throw new HttpError(400, "Agrega al menos un archivo");
     this.cancelled.delete(j.id);
@@ -2523,9 +2551,132 @@ export class Capabase {
       x.progress = 2;
       x.startedAt = nowIso();
       x.steps = STEPS.map((st) => ({ ...st, status: "pendiente" }));
-    }, { by: s.user.email, action: "proceso iniciado" });
-    await this.encolar("leer", job, s.user.email);
+      delete x.noche;
+    }, { by: por, action: "proceso iniciado", ...(detalle ? { detail: detalle } : {}) });
+    await this.encolar("leer", job, por);
     return job;
+  }
+
+  // ───────────────────────── trabajo nocturno (#67 RF-80) ─────────────────────────
+  /** `GET night`: todo rol, también con la cuenta suspendida; apagado, la lista vacía */
+  async night(s: Session): Promise<EstadoTrabajoNocturno> {
+    return this.noche.estado(s.org.id);
+  }
+
+  /** Lo que `PUT night` y «Ahora» exigen antes de leer el cuerpo: la cuenta activa (402), editor (403) y habilitado (404) */
+  async exigirListaNoche(s: Session): Promise<void> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    await this.noche.exigirHabilitado(s.org.id);
+  }
+
+  /** `PUT night`: reemplaza la lista «Para la noche» por `jobIds`, en ese orden */
+  async saveNight(s: Session, jobIds: unknown): Promise<ListaNocheGuardada> {
+    await this.exigirListaNoche(s);
+    return this.noche.guardar(s.org.id, s.user.id, jobIds);
+  }
+
+  /**
+   * `POST night/now` («Ahora»): cada operación de la lista, en su orden, por el camino de día (`process`, que la saca de la
+   * lista); la que `process` rechaza con un texto para la persona (sin archivos) queda en la lista. Devuelve lo que quedó
+   */
+  async nightNow(s: Session): Promise<{ cola: ItemNoche[] }> {
+    await this.exigirListaNoche(s);
+    for (const j of await this.noche.ordenadas(s.org.id)) {
+      try {
+        await this.process(s, j.id);
+      } catch (e) {
+        if (!(e instanceof HttpError) || e.status >= 500) throw e;
+      }
+    }
+    return { cola: (await this.noche.estado(s.org.id)).cola };
+  }
+
+  /** `GET jobs/:id/night-preview`: los bloques de la vista previa (todo rol); sin vista previa, 404. No se descarga (RN-11) */
+  async nightPreview(s: Session, id: string): Promise<DocBlock[]> {
+    await this.noche.exigirHabilitado(s.org.id);
+    const j = await this.getJob(s, id);
+    if (!j.vistaPrevia) throw new HttpError(404, "El documento generado no existe");
+    return JSON.parse((await this.storage.get(j.vistaPrevia.path)).toString("utf8")) as DocBlock[];
+  }
+
+  /**
+   * Una operación de la lista, de noche: la toma si sigue marcada y libre, la lee y la valida como `process` (sin
+   * generar) y le deja la vista previa dentro de su carpeta interna, nunca en la de entrega (RN-11, S6 y S8). Su resultado
+   * (S3): `lista`, `con_alertas` (con avisos de validación o sin vista previa por un error para la persona, su motivo) o
+   * `no_procesada` (la lectura falló, con el error de la operación). Cancelada o borrada mientras tanto, sale de la lista
+   */
+  private async procesarDeNoche(j: Job, noche: string, por: string): Promise<void> {
+    const ref: JobRef = { id: j.id, orgId: j.orgId };
+    if (!j.noche || j.status === "extrayendo" || j.status === "generando") return;
+    let tomado = false;
+    // la toma vuelve a mirar en el mismo `update`: otro servidor pudo tomarla entre la lectura y la escritura
+    await this.patchJob(ref, (x) => {
+      if (!x.noche || x.status === "extrayendo" || x.status === "generando") return;
+      tomado = true;
+      x.status = "extrayendo";
+      x.error = undefined;
+      x.progress = 2;
+      x.startedAt = nowIso();
+      x.steps = STEPS.map((st) => ({ ...st, status: "pendiente" }));
+      x.audit.push({ at: nowIso(), by: por, action: "proceso iniciado", detail: POR_LA_NOCHE });
+    });
+    if (!tomado) return;
+    this.cancelled.delete(j.id);
+    const cerrar = async (resultado: NonNullable<Job["nocheResultado"]>, vista?: Job["vistaPrevia"]) => {
+      let anterior: Job["vistaPrevia"];
+      try {
+        await this.jobs(j.orgId).update(j.id, (x) => {
+          anterior = x.vistaPrevia;
+          if (vista) x.vistaPrevia = vista;
+          delete x.noche;
+          x.nocheResultado = resultado;
+        });
+      } catch (e) {
+        // borrada mientras tanto: su vista previa no queda suelta
+        if (vista) await this.storage.remove(vista.path).catch(() => undefined);
+        throw e;
+      }
+      if (vista && anterior && anterior.path !== vista.path) await this.storage.remove(anterior.path).catch(() => undefined);
+    };
+    try {
+      await this.runExtraction(ref, por, { soloLeer: true });
+    } catch (e) {
+      if (e instanceof CancelError || this.cancelled.has(j.id)) {
+        await this.jobs(j.orgId).update(j.id, (x) => void delete x.noche).catch(() => undefined);
+        return;
+      }
+      await this.failJob(ref, "error_extraccion", e);
+      await cerrar({ noche, estado: "no_procesada", motivo: mensajeDeFalla("error_extraccion", e) });
+      return;
+    }
+    const job = await this.jobs(j.orgId).get(j.id);
+    if (!job) return;
+    let estado: EstadoNoche = job.issues.length ? "con_alertas" : "lista";
+    let motivo: string | undefined;
+    let vista: Job["vistaPrevia"];
+    try {
+      vista = await this.guardarVistaPrevia(job);
+    } catch (e) {
+      if (!(e instanceof UserFacingError)) console.error(`[capabase] trabajo nocturno: la vista previa de ${j.id} falló:`, e);
+      estado = "con_alertas";
+      motivo = mensajeDeFalla("error_generacion", e);
+    }
+    await cerrar({ noche, estado, ...(motivo ? { motivo } : {}) }, vista);
+  }
+
+  /** Arma y guarda la vista previa de la noche: el llenado de `generateOne`, marcado, sin versión ni entrega (S6) */
+  private async guardarVistaPrevia(job: Job): Promise<NonNullable<Job["vistaPrevia"]>> {
+    const t = this.template(job.templateId);
+    const { data: datos, ctx } = await this.datosDeSalida(job, t);
+    const data = datos as ReturnType<typeof buildTemplateData>;
+    const c = await this.llenarPlantilla(job, t, data, ctx, safeFileName(t.fileName ? t.fileName(data, ctx) : `${t.name} — ${job.name}`));
+    const bloques = conMarca(c.tipo === "docx" ? (c.bloques ?? (await docxToBlocks(c.docx))) : c.bloques);
+    const json = JSON.stringify(bloques);
+    const id = newId("vp_");
+    const rel = joinRel(this.jobDir(job), "vista-previa", `${id}.json`);
+    await this.storage.put(rel, Buffer.from(json));
+    return { id, path: rel, createdAt: nowIso(), hash: sha256(json) };
   }
 
   private async step(ref: JobRef, stepId: JobStep["id"], status: JobStep["status"], progress?: number) {
@@ -2540,8 +2691,11 @@ export class Capabase {
     });
   }
 
-  /** Una corrida del trabajo `leer` de la cola: lo que falla lo decide quien la corre (`correrTrabajo`) */
-  private async runExtraction(ref: JobRef, by: string) {
+  /**
+   * Una corrida del trabajo `leer` de la cola: lo que falla lo decide quien la corre (`correrTrabajo`). Con `soloLeer` (la
+   * noche, #67 RF-80) queda en revisión aunque la plantilla no la exija: de noche nada se genera ni se entrega (RN-11)
+   */
+  private async runExtraction(ref: JobRef, by: string, opciones: { soloLeer?: boolean } = {}) {
     let job = (await this.jobs(ref.orgId).get(ref.id))!;
     const t = this.template(job.templateId);
     await this.step(ref, "leer", "en_curso", 8);
@@ -2591,7 +2745,7 @@ export class Capabase {
     await this.step(ref, "analizar", "hecho", 50);
 
     const needsReview = t.review === "required" && fields.length > 0;
-    if (needsReview) {
+    if (needsReview || opciones.soloLeer) {
       await this.patchJob(ref, (x) => {
         x.status = "pendiente_revision";
         x.progress = 50;
@@ -3000,11 +3154,15 @@ export class Capabase {
       throw revisionIncompleta(pend);
     }
     this.cancelled.delete(j.id);
+    // #67 RF-80: la generación sale de los datos aprobados; la vista previa de la noche se borra con su archivo
+    const previa = j.vistaPrevia;
     const job = await this.patchJob(j, (x) => {
       x.status = "generando";
       x.error = undefined;
       x.progress = Math.max(x.progress, 55);
+      delete x.vistaPrevia;
     }, { by: s.user.email, action: "aprobado", detail: "Datos aprobados para generar" });
+    if (previa) await this.storage.remove(previa.path).catch(() => undefined);
     await this.encolar("generar", job, s.user.email);
     return job;
   }
@@ -3105,7 +3263,6 @@ export class Capabase {
     // Una plantilla acompañante puede usar campos que la principal no declaró: usa todos los del trabajo (`datosDeSalida`)
     const { data: datos, ctx } = await this.datosDeSalida(job, t);
     const data = datos as ReturnType<typeof buildTemplateData>;
-    const allFields = this.pack.fields.filter((f) => job.fields[f.key] !== undefined || ctx.fields.includes(f));
     const version = job.outputs.filter((o) => o.templateId === t.id).length + 1;
     const outId = newId("out_");
     const baseName = safeFileName(t.fileName ? t.fileName(data, ctx) : `${t.name} — ${job.name}`);
@@ -3116,19 +3273,10 @@ export class Capabase {
     let pages = 1;
     let matrix: GeneratedOutput["matrix"];
 
-    if (t.mode === "fixed") {
-      const word = t.matrixBy ? await this.matrixDocx(job, t, ctx) : await this.templateWord(job, t);
-      matrix = word?.matrix;
-      if (word) {
-        const tpl = word.tpl;
-        try {
-          docxBuf = await fillDocxTemplate(tpl, data);
-        } catch (e) {
-          throw new UserFacingError(`La plantilla Word tiene un error de etiquetas: ${(e as Error).message}`);
-        }
-      } else if (t.renderBlocks) {
-        docxBuf = await blocksToDocx(t.renderBlocks(data, ctx), { title: baseName, serif: true });
-      } else throw new UserFacingError("La plantilla fija no tiene archivo Word ni contenido definido");
+    const contenido = await this.llenarPlantilla(job, t, data, ctx, baseName);
+    if (contenido.tipo === "docx") {
+      docxBuf = contenido.docx;
+      matrix = contenido.matrix;
       const blocks = await docxToBlocks(docxBuf);
       const text = blocksToText(blocks);
       hash = sha256(text);
@@ -3137,20 +3285,7 @@ export class Capabase {
       rel = joinRel(this.jobDir(job), "salidas", `${outId}.docx`);
       await this.storage.put(rel, docxBuf);
     } else {
-      const { docs, vision } = await this.readAll(job);
-      const extracted: Record<string, string> = {};
-      for (const f of allFields) {
-        const v = job.fields[f.key]?.value;
-        if (v) extracted[f.label] = displayValue(f, v);
-      }
-      let blocks: DocBlock[];
-      if (this.gateway.configured) {
-        const md = await this.gateway.chat(draftMessages({ template: t, docs, vision, params: job.params, extracted }), { level: job.params.level, temperature: 0.2, maxTokens: 12000 });
-        blocks = markdownToBlocks(md);
-      } else {
-        blocks = localDraft(t, docs, job.params, extracted);
-      }
-      blocks = [{ type: "notice", text: BORRADOR_NOTICE }, ...blocks];
+      const blocks = contenido.bloques;
       const json = JSON.stringify(blocks);
       hash = sha256(json);
       pages = Math.max(1, Math.ceil(blocksToText(blocks).split(/\s+/).length / 450));
@@ -3174,6 +3309,50 @@ export class Capabase {
       }
     }
     return { id: outId, templateId: t.id, templateName: t.name, name: baseName, format, path: rel, version, mode: t.mode, pages, ...entrega, createdAt: nowIso(), hash, ...(matrix ? { matrix } : {}) };
+  }
+
+  /**
+   * El llenado de la plantilla con los datos del trabajo, el mismo para su salida (`generateOne`) y para la vista previa de
+   * la noche (#67 RF-80 · S6). Fija: el Word lleno (con los bloques de `renderBlocks`, que conservan sus saltos de página,
+   * si salió de ahí). Dinámica: el borrador en bloques, que empieza con su aviso de borrador
+   */
+  private async llenarPlantilla(
+    job: Job,
+    t: OutputTemplate,
+    data: ReturnType<typeof buildTemplateData>,
+    ctx: RenderContext,
+    baseName: string,
+  ): Promise<{ tipo: "docx"; docx: Buffer; bloques?: DocBlock[]; matrix?: GeneratedOutput["matrix"] } | { tipo: "bloques"; bloques: DocBlock[] }> {
+    if (t.mode === "fixed") {
+      const word = t.matrixBy ? await this.matrixDocx(job, t, ctx) : await this.templateWord(job, t);
+      if (word) {
+        try {
+          return { tipo: "docx", docx: await fillDocxTemplate(word.tpl, data), matrix: word.matrix };
+        } catch (e) {
+          throw new UserFacingError(`La plantilla Word tiene un error de etiquetas: ${(e as Error).message}`);
+        }
+      }
+      if (t.renderBlocks) {
+        const bloques = t.renderBlocks(data, ctx);
+        return { tipo: "docx", docx: await blocksToDocx(bloques, { title: baseName, serif: true }), bloques };
+      }
+      throw new UserFacingError("La plantilla fija no tiene archivo Word ni contenido definido");
+    }
+    const allFields = this.pack.fields.filter((f) => job.fields[f.key] !== undefined || ctx.fields.includes(f));
+    const { docs, vision } = await this.readAll(job);
+    const extracted: Record<string, string> = {};
+    for (const f of allFields) {
+      const v = job.fields[f.key]?.value;
+      if (v) extracted[f.label] = displayValue(f, v);
+    }
+    let blocks: DocBlock[];
+    if (this.gateway.configured) {
+      const md = await this.gateway.chat(draftMessages({ template: t, docs, vision, params: job.params, extracted }), { level: job.params.level, temperature: 0.2, maxTokens: 12000 });
+      blocks = markdownToBlocks(md);
+    } else {
+      blocks = localDraft(t, docs, job.params, extracted);
+    }
+    return { tipo: "bloques", bloques: [{ type: "notice", text: BORRADOR_NOTICE }, ...blocks] };
   }
 
   /** El Word de una plantilla fija sin `matrixBy`: la plantilla propia de la empresa o, si no hay, el modelo del repo */

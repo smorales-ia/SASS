@@ -129,6 +129,8 @@ export class Consola {
       cobros: await this.o.cobros.deEmpresa(org.id),
       avisos: await this.o.avisos.paraConsola(org.id, LIMITE_DETALLE),
       bitacora: await this.o.bitacora.deEmpresa(org.id, LIMITE_DETALLE),
+      // #67 RF-80: lo cambia solo el operador, con motivo
+      trabajoNocturno: org.trabajoNocturno?.habilitado === true,
     };
   }
 }

@@ -556,6 +556,12 @@ export interface Pack {
   defaultRetentionDays?: number;
   /** Mantenedores (ids) que la anonimización conserva con su título (#66 RF-75); sin el campo, ninguno */
   anonymizeKeeps?: string[];
+  /**
+   * Insumos exigidos que le faltan a un trabajo (#67 RF-80): los nombres que se muestran. `catalogos` es como
+   * `RenderContext.catalogs`. Un trabajo con faltantes no entra a la lista «Para la noche»; sin el campo, no falta nada.
+   * No sale en `PackInfo`
+   */
+  missingInputs?: (job: Job, catalogos: RenderContext["catalogs"]) => string[];
 }
 
 /** Una columna del Excel de la lista (#66 RF-74): su encabezado y su valor, calculado sobre el resumen de cada trabajo */
@@ -992,6 +998,46 @@ export interface Job {
    * retención las borran por su id, solo si siguen sin cambios
    */
   copiasExternasSueltas?: Array<{ proveedor: ProveedorCarpeta; item: ItemCarpeta }>;
+  /** #67 RF-80: en la lista «Para la noche» de su empresa, en el lugar `orden` (desde 1), y quién lo marcó */
+  noche?: { orden: number; marcadaPor: string; marcadaEn: string };
+  /** #67 RF-80: lo que dejó la noche `noche` (AAAA-MM-DD de Santiago del día en que empezó) con el trabajo */
+  nocheResultado?: { noche: string; estado: EstadoNoche; motivo?: string };
+  /**
+   * #67 RF-80: la vista previa de la noche, «Borrador sin revisar». Vive en la carpeta interna del trabajo, fuera de
+   * `outputs`: no se descarga ni llega a la carpeta de entrega (RN-11). Aprobar y dar de baja el trabajo la borran
+   */
+  vistaPrevia?: { id: string; path: string; createdAt: string; hash: string };
+}
+
+/** #67 RF-80: lo que dejó la noche con un trabajo */
+export type EstadoNoche = "lista" | "con_alertas" | "no_procesada";
+
+/** #67 RF-80: la marca de cada página de la vista previa de la noche (Spec RF-80) */
+export const BORRADOR_SIN_REVISAR = "Borrador sin revisar";
+
+/** #67 RF-80: un trabajo de la lista «Para la noche» */
+export interface ItemNoche {
+  jobId: string;
+  nombre: string;
+  orden: number;
+}
+
+/** #67 RF-80: `GET night`; con el trabajo nocturno apagado, `habilitado: false` y la lista vacía */
+export interface EstadoTrabajoNocturno {
+  habilitado: boolean;
+  cola: ItemNoche[];
+  ultimaNoche: null | {
+    noche: string;
+    listas: Array<{ jobId: string; nombre: string }>;
+    conAlertas: Array<{ jobId: string; nombre: string; motivo?: string }>;
+    noProcesadas: Array<{ jobId: string; nombre: string; motivo: string }>;
+  };
+}
+
+/** #67 RF-80: `PUT night`; `rechazadas` son las que no entraron por insumos exigidos que faltan */
+export interface ListaNocheGuardada {
+  cola: ItemNoche[];
+  rechazadas: Array<{ jobId: string; nombre: string; faltan: string[] }>;
 }
 
 /** Versión liviana para listados */
@@ -1040,6 +1086,11 @@ export interface Org {
    * `equipoHecho` y `primerTrabajoHecho` solo la tarea diaria `bienvenida` (RF-33), y no se borran
    */
   bienvenida?: { equipoOmitido?: true; oculta?: true; equipoHecho?: true; primerTrabajoHecho?: true };
+  /**
+   * Trabajo nocturno (#67 RF-80): sin el campo, apagado. Solo lo cambia el operador (`POST plataforma/orgs/:id/night-work`,
+   * con motivo); un admin no lo cambia por `PATCH settings`
+   */
+  trabajoNocturno?: { habilitado: boolean; cambiadoEn: string };
 }
 
 export interface OrgSettings {
@@ -1464,6 +1515,8 @@ export interface DetalleEmpresa {
   cobros: Cobro[];
   avisos: AvisoConsola[];
   bitacora: AuditEvent[];
+  /** Trabajo nocturno habilitado (#67 RF-80); el núcleo siempre lo envía */
+  trabajoNocturno?: boolean;
 }
 
 // ───────────────────────── Documento renderizable ─────────────────────────

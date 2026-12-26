@@ -141,6 +141,12 @@ export const TEXTOS_AVISOS = {
     asunto: "Llegaron archivos a la carpeta de entrada",
     cuerpo: "Revisamos la carpeta de entrada de {empresa}. Archivos asociados: {asociados}. Archivos sin asociar: {sinAsociar}. Nada se aprobó: revisa los borradores en {enlace}.",
   },
+  // #67 RF-80 (respuesta RF-80 · P1 y P2): en la mañana, a cada persona que marcó operaciones para la noche; `{fecha}` es
+  // la del día en que empezó la noche, `{listas}`, `{alertas}` y `{noProcesadas}` son cantidades y `{enlace}`, Inicio
+  resumen_noche: {
+    asunto: "Resultado de la noche",
+    cuerpo: "Esto dejó la noche del {fecha} en {empresa}: {listas} listas, {alertas} con alertas y {noProcesadas} no procesadas. Revisa el detalle en {enlace}.",
+  },
 } satisfies Record<string, TextoAviso>;
 
 /**

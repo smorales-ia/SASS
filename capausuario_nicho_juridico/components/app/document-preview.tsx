@@ -108,8 +108,11 @@ function Block({ b }: { b: DocBlock }) {
   }
 }
 
-/** Vista previa del documento en hojas con tipografía serif */
-export function DocumentPreview({ blocks, label }: { blocks: DocBlock[]; label: string }) {
+/**
+ * Vista previa del documento en hojas con tipografía serif. Con `marca` (#67 RF-80, «Borrador sin revisar»), cada hoja la
+ * lleva arriba: un borrador no se confunde con el documento aprobado
+ */
+export function DocumentPreview({ blocks, label, marca }: { blocks: DocBlock[]; label: string; marca?: string }) {
   const pages = paginate(blocks);
   return (
     <div className="space-y-6" aria-label={label}>
@@ -119,6 +122,7 @@ export function DocumentPreview({ blocks, label }: { blocks: DocBlock[]; label: 
           className="mx-auto w-full max-w-[52rem] rounded-sm bg-paper px-5 py-8 font-serif text-[0.9rem] leading-[1.75] text-paper-foreground shadow-[0_1px_3px_rgba(0,0,0,0.12),0_8px_24px_-12px_rgba(0,0,0,0.25)] ring-1 ring-black/5 sm:px-12 sm:py-12"
           aria-label={`Página ${i + 1} de ${pages.length}`}
         >
+          {marca ? <p className="mb-6 rounded border border-warning/40 bg-warning-soft px-3 py-2 text-center font-sans text-xs font-semibold tracking-wide text-warning uppercase">{marca}</p> : null}
           <div className="space-y-3">
             {p.map((b, j) => (
               <Block key={j} b={b} />

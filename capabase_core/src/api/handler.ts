@@ -753,6 +753,15 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       app.requireRole(s, "admin");
       return json(await app.disconnectFolder(s));
     },
+    // #67 RF-80: trabajo nocturno; las mutaciones exigen la cuenta activa y el rol antes de leer el cuerpo (RO-118), que va
+    // acotado (RO-110). Apagado, todas menos `GET night` responden 404
+    "GET night": async ({ s }) => json(await app.night(s)),
+    "PUT night": async ({ req, s }) => {
+      await app.exigirListaNoche(s);
+      return json(await app.saveNight(s, (await bodyAcotado<{ jobIds?: unknown }>(req)).jobIds));
+    },
+    "POST night/now": async ({ s }) => json(await app.nightNow(s)),
+    "GET jobs/:id/night-preview": async ({ s, p }) => json({ blocks: await app.nightPreview(s, p.id) }),
   };
 
   // ── del operador de la plataforma (las de `RUTAS` con `operador: true`; la lógica vive en `plataforma/operadores.ts`) ──
@@ -801,6 +810,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "POST plataforma/orgs/:id/extend-trial": accionEmpresa("extend-trial"),
     "POST plataforma/orgs/:id/payments": accionEmpresa("payments", 201),
     "POST plataforma/orgs/:id/sync": accionEmpresa("sync"),
+    // #67 RF-80: con motivo y las dos bitácoras, como las demás acciones sobre una empresa
+    "POST plataforma/orgs/:id/night-work": async ({ req, op, p }) => json(await app.accionesConsola.trabajoNocturno(op, p.id, await body(req))),
     "GET plataforma/plans": async () => json({ items: await todosLosPlanes(app.store) }),
     "POST plataforma/plans": async ({ req, op }) => json(await app.accionesConsola.crearPlan(op, await body(req)), 201),
     "PATCH plataforma/plans/:id": async ({ req, op, p }) => json(await app.accionesConsola.editarPlan(op, p.id, await body(req))),

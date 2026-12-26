@@ -22,12 +22,15 @@ import type {
   EntradaContacto,
   EnvioAvisoPlataforma,
   EstadoCarpeta,
+  EstadoTrabajoNocturno,
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
   InboxItem,
   IntakeProposal,
   Invitacion,
+  ItemNoche,
+  ListaNocheGuardada,
   InvitacionOperador,
   PasoSegundoFactor,
   Job,
@@ -77,6 +80,8 @@ export { MAX_REINTENTOS_CARPETA, NO_SE_PUDO_GUARDAR_EN_CARPETA, VOLVER_A_GUARDAR
 export { NOMBRE_PROVEEDOR_CARPETA } from "./types";
 /** La carpeta de entrada por omisión y el texto con Google Drive conectado (#67 RF-78), la misma fuente que usa el servidor */
 export { CARPETA_VIGILADA_SIN_GOOGLE, RUTA_CARPETA_VIGILADA } from "./types";
+/** La marca de cada página de la vista previa de la noche (#67 RF-80), la misma fuente que usa el servidor */
+export { BORRADOR_SIN_REVISAR } from "./types";
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
 export { listFrom } from "./engine/values";
 /** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
@@ -320,6 +325,16 @@ export const api = {
   /** «Volver a guardar» una salida en la carpeta (#67 RF-76): un intento, editor o admin; devuelve el trabajo */
   saveOutputToFolder: (id: string, outputId: string) => request<Job>(`/jobs/${id}/outputs/${encodeURIComponent(outputId)}/folder`, { method: "POST", body: jsonBody({}) }),
 
+  // trabajo nocturno (#67 RF-80): apagado, la lista llega vacía y lo demás responde 404
+  /** La lista «Para la noche» y el resultado de la última noche (todo rol) */
+  night: () => request<EstadoTrabajoNocturno>("/night"),
+  /** Reemplaza la lista por `jobIds`, en ese orden (editor con la cuenta activa); dice cuáles no entraron y qué les falta */
+  saveNight: (jobIds: string[]) => request<ListaNocheGuardada>("/night", { method: "PUT", body: jsonBody({ jobIds }) }),
+  /** «Ahora»: procesa la lista ya, en su orden, por el camino de día; devuelve lo que quedó en la lista */
+  nightNow: () => request<{ cola: ItemNoche[] }>("/night/now", { method: "POST" }),
+  /** Los bloques de la vista previa de la noche, marcados «Borrador sin revisar»: no se descarga */
+  nightPreview: async (id: string) => (await request<{ blocks: DocBlock[] }>(`/jobs/${encodeURIComponent(id)}/night-preview`)).blocks,
+
   compare: (id: string, file: File, configId?: string) => {
     const fd = new FormData();
     fd.append("file", file);
@@ -510,6 +525,9 @@ export const api = {
     // acciones sobre una empresa (RF-16, RF-17): todas con motivo
     orgAction: (id: string, accion: AccionEmpresaPlataforma, cuerpo: Record<string, unknown> & { motivo: string }) =>
       request<unknown>(`/plataforma/orgs/${encodeURIComponent(id)}/${accion}`, { method: "POST", body: jsonBody(cuerpo) }),
+    /** Habilita o deshabilita el trabajo nocturno de la empresa, con motivo (#67 RF-80) */
+    nightWork: (id: string, habilitado: boolean, motivo: string) =>
+      request<{ trabajoNocturno: boolean }>(`/plataforma/orgs/${encodeURIComponent(id)}/night-work`, { method: "POST", body: jsonBody({ habilitado, motivo }) }),
     /** Entrar como soporte: deja la cookie de usuario de la app por 30 minutos, solo lectura */
     impersonate: (id: string, motivo: string) =>
       request<{ ok: true }>(`/plataforma/orgs/${encodeURIComponent(id)}/impersonate`, { method: "POST", body: jsonBody({ motivo }) }),

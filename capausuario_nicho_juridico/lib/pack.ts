@@ -14,6 +14,7 @@ import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
 import { TEXTOS_LEGALES } from "./legal";
 import { enlaceSeguro } from "./informe-final";
 import { filaOperacion } from "./lista-operaciones";
+import { CAMPO_INSUMOS_EXIGIDOS, estadoInsumos, insumosExigidos } from "./insumos";
 
 const UF = { type: "money" as const, unit: "UF", decimals: 2 };
 
@@ -845,6 +846,13 @@ export const pack: Pack = {
   // mutuaria y el proyecto de cada operación
   defaultRetentionDays: 730,
   anonymizeKeeps: ["mutuarias", "proyectos"],
+  // #67 RF-80: una operación entra a «Para la noche» solo con los insumos que exige su mutuaria (RF-63; sin mutuaria o sin
+  // marcar ninguno, la ODE); los tipos son los de su plantilla, como en la pantalla de insumos
+  missingInputs: (job, catalogos) => {
+    const t = pack.templates.find((x) => x.id === job.templateId);
+    const tipos = pack.documentTypes.filter((d) => !t?.documentTypes?.length || t.documentTypes.includes(d.id));
+    return estadoInsumos(job.files, tipos, insumosExigidos(catalogos.mutuarias?.[CAMPO_INSUMOS_EXIGIDOS], tipos)).faltantes.map((d) => d.name);
+  },
   // Trabajo de muestra (RF-32): la escritura con los documentos ficticios de `muestras/`; el borrador de notaría (cotejo)
   // y las inscripciones del Conservador (informe final) quedan fuera
   muestras: {

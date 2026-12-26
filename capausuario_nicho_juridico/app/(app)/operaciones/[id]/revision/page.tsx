@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isFieldActive } from "@capabase/core";
-import { api, type Job } from "@capabase/core/client";
+import { ApiError, BORRADOR_SIN_REVISAR, api, type Job } from "@capabase/core/client";
 import { AlertCircle, AlertTriangle, ArrowDown, CheckCircle2, FileText, Gavel, Loader2, PanelRightOpen, ScanText, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { BottomBar } from "@/components/app/bottom-bar";
+import { DocumentPreview } from "@/components/app/document-preview";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
@@ -25,6 +26,7 @@ import { errorMessage } from "@/lib/format";
 import { ordenarPorNivel } from "@/lib/nivel-lectura";
 import { useJob } from "@/lib/use-job";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
 const EDITABLE: Job["status"][] = ["pendiente_revision", "aprobada", "generada", "error_generacion"];
@@ -81,6 +83,25 @@ export default function RevisionPage() {
     );
   }
   return <Review job={job} setJob={setData} />;
+}
+
+/**
+ * La vista previa de la noche (#67 RF-80): las hojas con la marca «Borrador sin revisar» en cada una (las marcas del núcleo
+ * en los saltos de página se quitan: la pinta cada hoja). Sin enlaces de descarga. Si ya no existe (404), no se muestra
+ */
+function VistaPreviaNoche({ jobId, version }: { jobId: string; version: string }) {
+  const previa = useResource(() => api.nightPreview(jobId), [jobId, version]);
+  if (previa.error) {
+    if (previa.error instanceof ApiError && previa.error.status === 404) return null;
+    return <ErrorState error={previa.error} onRetry={() => void previa.reload()} />;
+  }
+  if (!previa.data) return null;
+  const blocks = previa.data.filter((b) => !(b.type === "notice" && b.text === BORRADOR_SIN_REVISAR));
+  return (
+    <section aria-label={BORRADOR_SIN_REVISAR}>
+      <DocumentPreview blocks={blocks} label={BORRADOR_SIN_REVISAR} marca={BORRADOR_SIN_REVISAR} />
+    </section>
+  );
 }
 
 function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
@@ -265,6 +286,9 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
             <AlertDescription>Cuando termines, aprueba de nuevo para generar una nueva versión.</AlertDescription>
           </Alert>
         ) : null}
+
+        {/* #67 RF-80: lo que dejó la noche, marcado en cada hoja; no se descarga ni llega a la carpeta (RN-11) */}
+        {job.vistaPrevia ? <VistaPreviaNoche jobId={job.id} version={job.vistaPrevia.id} /> : null}
 
         {job.issues.length ? (
           <section aria-label="Avisos de la revisión" className="space-y-2 rounded-xl border border-border bg-card p-4">

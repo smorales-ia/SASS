@@ -7,8 +7,8 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Ban, CalendarPlus, ChevronDown, CirclePlay, Eye, HandCoins, RefreshCw, Repeat, type LucideIcon } from "lucide-react";
-import type { AuditEvent, AvisoConsola, Cobro, DetalleEmpresa as DatosDetalle, Plan } from "@capabase/core/client";
+import { ArrowLeft, Ban, CalendarPlus, ChevronDown, CirclePlay, Eye, HandCoins, Moon, RefreshCw, Repeat, type LucideIcon } from "lucide-react";
+import { api, type AuditEvent, type AvisoConsola, type Cobro, type DetalleEmpresa as DatosDetalle, type Plan } from "@capabase/core/client";
 
 import { ListaVacia } from "../comun/estados-lista";
 import { etiquetaRol } from "../comun/roles";
@@ -152,6 +152,12 @@ export function DetalleEmpresa({
   const [planId, setPlanId] = React.useState(suscripcion.planId);
   const [dias, setDias] = React.useState("7");
   const [pago, setPago] = React.useState(() => pagoInicial(plan));
+  // #67 RF-80: el trabajo nocturno lo habilita o deshabilita el operador con motivo; la acción va por el SDK y, tras el
+  // éxito, cambia su rótulo sin recargar la página
+  const [nocturno, setNocturno] = React.useState(datos.trabajoNocturno === true);
+  const [nocheAbierta, setNocheAbierta] = React.useState(false);
+  React.useEffect(() => setNocturno(datos.trabajoNocturno === true), [datos.trabajoNocturno]);
+  const accionNoche = nocturno ? "Deshabilitar trabajo nocturno" : "Habilitar trabajo nocturno";
 
   function abrir(a: AccionEmpresa) {
     if (a === "cambiar_plan") setPlanId(suscripcion.planId);
@@ -214,6 +220,11 @@ export function DetalleEmpresa({
                   </React.Fragment>
                 );
               })}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setNocheAbierta(true)}>
+                <Moon aria-hidden="true" />
+                {accionNoche}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
@@ -440,6 +451,19 @@ export function DetalleEmpresa({
         textoBoton="Entrar"
         textoPendiente="Entrando…"
         onEnviar={(motivo) => onEntrarSoporte({ motivo })}
+      />
+      <DialogoAccion
+        idBase="trabajo-nocturno"
+        abierto={nocheAbierta}
+        onCambio={setNocheAbierta}
+        titulo={accionNoche}
+        textoBoton={accionNoche}
+        textoPendiente="Guardando…"
+        onEnviar={async (motivo) => {
+          const habilitar = !nocturno;
+          await api.plataforma.nightWork(empresa.id, habilitar, motivo);
+          setNocturno(habilitar);
+        }}
       />
     </>
   );
