@@ -442,7 +442,10 @@ export class Capabase {
         // fallar esta (su candado horario evita que dos servidores reintenten lo mismo en la misma hora)
         avisos: async (ahora) => {
           const detalle = await this.avisos.reintentar(ahora);
-          await this.reintentarCarpeta().catch((e: unknown) => console.error(`[capabase] el reintento de la carpeta falló: ${e instanceof Error ? e.message : e}`));
+          await this.reintentarCarpeta().catch((e: unknown) => {
+            console.error(`[capabase] el reintento de la carpeta falló: ${e instanceof Error ? e.message : e}`);
+            avisarError(this.reportarError, e, { origen: "tarea", ruta: "tarea avisos" });
+          });
           return detalle;
         },
         // los contactos de más de 12 meses (RF-54) también se borran aquí, sin sumar una clave al detalle (S8)

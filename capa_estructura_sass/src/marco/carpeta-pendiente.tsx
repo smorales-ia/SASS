@@ -36,7 +36,11 @@ export function CarpetaPendiente({ job, puedeEditar, onJob }: CarpetaPendientePr
 
 function SalidaPendiente({ jobId, salida, puedeEditar, onJob }: { jobId: string; salida: GeneratedOutput; puedeEditar: boolean; onJob: (job: Job) => void }) {
   const guardar = useAccion<void>(async () => {
-    onJob(await api.saveOutputToFolder(jobId, salida.id));
+    const job = await api.saveOutputToFolder(jobId, salida.id);
+    onJob(job);
+    // RF-76 C7: con la carpeta aún caída el núcleo responde 200 con el motivo; va junto al botón y lo rehabilita
+    const sigue = job.outputs?.find((o) => o.id === salida.id)?.folderError;
+    if (sigue) throw new Error(`${NO_SE_PUDO_GUARDAR_EN_CARPETA}. ${sigue.reason}`);
   });
   return (
     <li className="flex flex-col gap-2">
@@ -45,7 +49,7 @@ function SalidaPendiente({ jobId, salida, puedeEditar, onJob }: { jobId: string;
       </p>
       {puedeEditar ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <BotonAccion variant="outline" size="sm" className="h-9 sm:w-auto" pendiente={guardar.pendiente} textoPendiente="Guardando…" onClick={() => void guardar.ejecutar()}>
+          <BotonAccion variant="outline" size="sm" className="h-11 sm:h-9 sm:w-auto" pendiente={guardar.pendiente} textoPendiente="Guardando…" onClick={() => void guardar.ejecutar()}>
             {VOLVER_A_GUARDAR}
           </BotonAccion>
           <MensajeError mensaje={guardar.error} />

@@ -11,7 +11,7 @@ import { api, diasAvisoVencimiento, type EstadoCarpeta, type PerfilFacturacion, 
 
 import { ListaCargando, ListaError, useCarga } from "../../comun/estados-lista";
 import { TarjetaSeccion } from "../../comun/tarjeta-seccion";
-import { SeccionCarpeta } from "../../componentes/configuracion/seccion-carpeta";
+import { SeccionCarpeta, TITULO_CARPETA } from "../../componentes/configuracion/seccion-carpeta";
 import { SeccionEmpresa } from "../../componentes/configuracion/seccion-empresa";
 
 async function cargar() {
@@ -81,7 +81,6 @@ function EmpresaAdmin({ sesion, productName, conPlazos }: PropsEmpresa & { conPl
   );
 }
 
-const TITULO_CARPETA = "Carpeta de entrega";
 /** Lo que dice la vuelta del proveedor en `?carpeta=` (respuesta RF-77 · P1) */
 const CONECTADA = "La carpeta quedó conectada.";
 const NO_CONECTADA = "No se pudo conectar la carpeta. Inténtalo de nuevo.";
@@ -89,7 +88,6 @@ const NO_CONECTADA = "No se pudo conectar la carpeta. Inténtalo de nuevo.";
 /** La carpeta de entrega (#67 RF-77): carga su estado, avisa el resultado de la vuelta y conecta o desconecta */
 function CarpetaAdmin() {
   const carga = useCarga<EstadoCarpeta>(() => api.folderConnection());
-  const [actual, setActual] = React.useState<EstadoCarpeta | null>(null);
   const avisado = React.useRef(false);
 
   // la vuelta del proveedor trae `?carpeta=conectada|error`: se avisa una vez y se quita de la dirección
@@ -116,11 +114,11 @@ function CarpetaAdmin() {
   }
   return (
     <SeccionCarpeta
-      estado={actual ?? carga.estado.datos}
+      estado={carga.estado.datos}
       onConectar={(proveedor, carpeta) => api.connectFolder({ proveedor, carpeta })}
       onDesconectar={async () => {
         const nuevo = await api.disconnectFolder();
-        setActual(nuevo);
+        carga.actualizar(() => nuevo);
         return nuevo;
       }}
     />

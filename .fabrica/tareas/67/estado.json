@@ -2,7 +2,7 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
@@ -181,6 +181,12 @@
       "resultado": "otra_vuelta 3",
       "fecha": "2026-12-26T04:35:56.833Z",
       "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-26T04:43:05.703Z",
+      "sesion": "cse_012gisQP4ZQa7UUw31HJP5YB"
     }
   ],
   "tanda": {
@@ -229,7 +235,7 @@
           "RF-77"
         ],
         "base": false,
-        "etapa": "construccion",
+        "etapa": "gate",
         "resultado": null,
         "vueltas": 3,
         "causa": null,

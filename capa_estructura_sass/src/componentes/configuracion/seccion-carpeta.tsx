@@ -23,7 +23,8 @@ export interface SeccionCarpetaProps {
   onDesconectar: () => Promise<unknown>;
 }
 
-const TITULO = "Carpeta de entrega";
+/** Título de la sección; el contenedor lo reutiliza en su estado de error */
+export const TITULO_CARPETA = "Carpeta de entrega";
 const DESCRIPCION = "Dónde se guardan los documentos aprobados y las copias de los archivos que subes.";
 
 export function SeccionCarpeta({ estado, onConectar, onDesconectar }: SeccionCarpetaProps) {
@@ -58,7 +59,7 @@ export function SeccionCarpeta({ estado, onConectar, onDesconectar }: SeccionCar
   const vencida = estado.estado === "vencida";
   return (
     <TarjetaSeccion
-      titulo={TITULO}
+      titulo={TITULO_CARPETA}
       descripcion={DESCRIPCION}
       pie={
         <>
@@ -110,7 +111,7 @@ function FormularioConectar({
   const vacia = !carpeta.trim();
   return (
     <TarjetaSeccion
-      titulo={TITULO}
+      titulo={TITULO_CARPETA}
       descripcion={DESCRIPCION}
       pie={
         <>
@@ -133,7 +134,6 @@ function FormularioConectar({
             maxLength={120}
             disabled={ocupado}
             onChange={(e) => setCarpeta(e.target.value)}
-            ayuda="La app crea esta carpeta en tu unidad y guarda dentro de ella."
           />
         </div>
       </div>

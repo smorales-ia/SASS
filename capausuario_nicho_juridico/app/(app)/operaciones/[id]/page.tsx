@@ -281,9 +281,12 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
                   <p className="font-mono break-all text-muted-foreground">
                     {folder.dir} / <span className="text-foreground">{folder.file}</span>
                   </p>
-                  <Link href={`/carpeta?ruta=${encodeURIComponent(folder.dir)}`} className="mt-1 inline-block font-medium text-link hover:underline">
-                    Ver en Mi carpeta
-                  </Link>
+                  {/* #67 RF-77: con un conector externo la salida no está en la carpeta interna que abre /carpeta */}
+                  {!latest.deliveredIn ? (
+                    <Link href={`/carpeta?ruta=${encodeURIComponent(folder.dir)}`} className="mt-1 inline-block font-medium text-link hover:underline">
+                      Ver en Mi carpeta
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -325,7 +328,10 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
               <CardTitle className="flex items-center gap-2 text-base font-bold text-primary">
                 <FileCheck2 className="size-4 text-link" aria-hidden /> Informe final
               </CardTitle>
-              <p className="text-sm text-muted-foreground">Reemplazó al borrador en la carpeta. El borrador sigue en el historial.</p>
+              {/* #67 RF-76: si el definitivo no llegó a la carpeta, no se afirma que reemplazó al borrador */}
+              {!informe.definitivo.folderError ? (
+                <p className="text-sm text-muted-foreground">Reemplazó al borrador en la carpeta. El borrador sigue en el historial.</p>
+              ) : null}
             </CardHeader>
             <CardContent className="flex flex-col gap-3 p-5 pt-2">
               <span className="inline-flex w-fit items-center rounded-md bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">Definitivo</span>

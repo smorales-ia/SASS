@@ -13,12 +13,13 @@
  * - Acceso vencido: la conexión pasa a `vencida`, cada admin recibe una vez `carpeta_vencida` (período = `conectadaEn`,
  *   S8) y, mientras siga así, no se llama al proveedor.
  */
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { Store } from "../store/store";
 import type { FileStorage } from "../storage/storage";
 import type { Avisos } from "../avisos/avisos";
 import type { EstadoCarpeta, Org, ProveedorCarpeta } from "../types";
 import { type TokenPayload, signToken, verifyToken } from "../auth/auth";
+import { mismoTexto } from "../auth/google";
 import { decryptSecret, encryptSecret } from "../plataforma/totp";
 import { enlaceApp } from "../plataforma/acciones";
 import { HttpError, nowIso, safeSegment } from "../util/misc";
@@ -119,12 +120,6 @@ interface InicioCarpeta {
 }
 
 const azar = () => randomBytes(32).toString("base64url");
-
-function mismoTexto(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
 
 /** Motivo de lo que se deja en la carpeta externa (bitácora de la empresa, RF-77 · S14) */
 export type MotivoDejado = "cambios hechos fuera de la app" | "carpeta desconectada" | "acceso a la carpeta vencido" | "el proveedor no respondió";
@@ -247,10 +242,14 @@ export class ConexionesCarpeta {
       refreshToken,
       raiz: c.raiz,
       // el proveedor rotó el token de renovación: se guarda cifrado en el mismo registro (`onedrive.md:12`)
+      // (el token rotado de una conexión anterior no pisa la credencial de una reconexión, igual que `vencer`)
       guardarCredencial: async (nuevo) => {
         await this.col(c.orgId)
-          .update(c.id, (x) => void (x.credencial = cifrar(nuevo, cfg.clave)))
-          .catch(() => undefined);
+          .update(c.id, (x) => {
+            if (x.conectadaEn !== c.conectadaEn) return;
+            x.credencial = cifrar(nuevo, cfg.clave);
+          })
+          .catch((e: unknown) => console.error(`[capabase] la credencial renovada de la carpeta de ${c.orgId} no se guardó: ${e instanceof Error ? e.name : "Error"}`));
       },
     });
   }
