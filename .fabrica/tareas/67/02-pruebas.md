@@ -69,6 +69,25 @@ RO-99 y aislamiento, en rojo hasta que existan la tarea `noche`, el aviso `resum
   con `noche` al final quedaría en rojo. Se cambió a «la contiene» (RO-99). CE1 lo va a marcar fuera de §4.
 - `avisos-preferencias.test.ts:130` (apagables 10 → 11) y `:230` (27 → 28): el `:130` está en §2 y no en §4.
 
+## Vuelta 2 (pendientes `[probador-rojo]` de `06-aprobacion.json`, vuelta 1)
+Solo se corrigieron expectativas de pruebas que contradecían la spec (`noche` es horaria; `resumen_noche` va a `usuario` y su
+texto lo mide `trabajo-nocturno.test.ts`). La construcción ya existe, así que aquí el resultado esperado es verde, no rojo.
+
+| Cn (prueba vieja) | Archivo | Cambio |
+|---|---|---|
+| RF-28 · C4 | `tareas.test.ts` | a las 16:10 corren las horarias (`avisos` y `noche`), una vez cada una; las diarias, saltadas |
+| RF-28 · C11 | `tareas.test.ts` | la primera llamada da «corrida» en las horarias |
+| RF-28 · C5 | `tareas-hora.test.ts` | `DIARIAS.length + 4` registros |
+| RF-28 · C6 | `tareas-hora.test.ts` | suma los `noche:<día>T<HH>` de las 12 horas |
+| RF-28 · C10 | `tareas-hora.test.ts` | `noche` también en 2 llamadas |
+| RF-29 · C2 | `avisos-catalogo.test.ts` | `resumen_noche` en la lista `usuario` |
+| RF-30 · C2 | `avisos-textos.test.ts` | `resumen_noche` fuera del recorrido, con su comentario |
+
+- `cd capabase_core && TZ=UTC pnpm exec vitest run test/tareas.test.ts test/tareas-hora.test.ts test/avisos-catalogo.test.ts test/avisos-textos.test.ts`
+  → 4 archivos pasados · **58 pasados, 0 fallidos**.
+- `pnpm typecheck` → sin errores en los 4 paquetes.
+- Candado: sin archivos nuevos; los 4 tocados ya estaban en la lista.
+
 ## Candado
 - `capabase_core/test/trabajo-nocturno.test.ts` (nuevo)
 - `capa_estructura_sass/src/marco/trabajo-nocturno.test.tsx` (nuevo)

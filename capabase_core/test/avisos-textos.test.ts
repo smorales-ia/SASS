@@ -173,7 +173,8 @@ describe("RF-30 · textos fijos", () => {
     // el texto de `vencimiento_proximo` (#66 RF-72) lo mide literal tareas-vencimientos.test.ts · C9
     // el de `resumen_mensual` (#66 RF-74) lo mide literal tareas-resumen-mensual.test.ts · C12
     // el de `carpeta_vigilada` (#67 RF-78) lo mide literal carpeta-vigilada.test.ts · C12
-    for (const e of EVENTOS.filter((x) => x !== "vencimiento_proximo" && x !== "resumen_mensual" && x !== "carpeta_vigilada")) {
+    // el de `resumen_noche` (#67 RF-80) lo mide literal trabajo-nocturno.test.ts · C16
+    for (const e of EVENTOS.filter((x) => x !== "vencimiento_proximo" && x !== "resumen_mensual" && x !== "carpeta_vigilada" && x !== "resumen_noche")) {
       expect(textoAviso(e, V), e).toEqual(ESPERADO[e]);
     }
   });

@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T08:20:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Al sumar una tarea horaria o un evento a una lista de pruebas, las aserciones que filtran por el nombre «avisos» o listan eventos a mano quedan mal: hay que filtrar por frecuencia.",
+      "firma": "tests/lista-ampliada-con-nombres-fijos",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/06-aprobacion.json",
+          "extracto": "tareas.test.ts:238 — a las 16:10 la tarea noche es horaria y corre cada hora; esperar corrida para avisos y noche"
+        },
+        {
+          "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/tareas.test.ts test/tareas-hora.test.ts test/avisos-catalogo.test.ts test/avisos-textos.test.ts",
+          "extracto": "Test Files  4 passed (4)\n      Tests  58 passed (58)"
+        }
+      ],
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

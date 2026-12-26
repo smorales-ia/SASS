@@ -78,7 +78,7 @@ describe("RF-29 · catálogo de eventos", () => {
   });
 
   it("C2 · destinatarios según la columna A quién", () => {
-    const usuario = ["vencimiento_proximo", "bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"];
+    const usuario = ["vencimiento_proximo", "bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos", "resumen_noche"]; // #67 RF-80
     for (const e of EVENTOS) {
       const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "operador_respaldo_atrasado"].includes(e) ? "operadores" : "admins";
       expect(catalogoAvisos[e].destinatarios, e).toBe(esperado);

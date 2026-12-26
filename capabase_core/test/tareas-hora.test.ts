@@ -118,7 +118,7 @@ describe("RF-28 · revisión cada hora", () => {
     expect(await idsAvisos(store)).toEqual(["avisos:2026-11-20T13", "avisos:2026-11-20T14"]);
 
     const final = await registros(store);
-    expect(final).toHaveLength(DIARIAS.length + 2);
+    expect(final).toHaveLength(DIARIAS.length + 4); // dos horas de `avisos` y de `noche`, las dos horarias
     for (const id of diarios("2026-11-20")) expect(final.find((r) => r.id === id)?.inicio, id).toBe(inicios[id]);
   });
 
@@ -127,7 +127,8 @@ describe("RF-28 · revisión cada hora", () => {
     await avanzar(12);
     const avisos = [...Array.from({ length: 11 }, (_, i) => `avisos:2026-11-20T${13 + i}`), "avisos:2026-11-21T00"];
     expect(await idsAvisos(store)).toEqual(avisos);
-    expect(await ids(store)).toEqual([...diarios("2026-11-20"), ...diarios("2026-11-21"), ...avisos].sort());
+    const noche = avisos.map((id) => id.replace("avisos:", "noche:")); // #67 RF-80, horaria como `avisos`
+    expect(await ids(store)).toEqual([...diarios("2026-11-20"), ...diarios("2026-11-21"), ...avisos, ...noche].sort());
   });
 
   it("C7 · una revisión que falla no corta las siguientes", async () => {
@@ -175,7 +176,7 @@ describe("RF-28 · dos réplicas", () => {
 
       const t1 = new Date(Date.parse(X) + H);
       await Promise.all([a.correr(t1), b.correr(t1)]);
-      for (const n of NOMBRES) expect(cuerpos[n], n).toHaveBeenCalledTimes(n === "avisos" ? 2 : 1);
+      for (const n of NOMBRES) expect(cuerpos[n], n).toHaveBeenCalledTimes(n === "avisos" || n === "noche" ? 2 : 1);
     } finally {
       await db.close();
     }
