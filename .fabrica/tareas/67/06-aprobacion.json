@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/avisos-preferencias.test.ts:130 — cambiar `toHaveLength(9)` por `toHaveLength(10)` en «C1 · GET lista los eventos con lo que se puede apagar»: `carpeta_vigilada` es apagable (spec C12 y S9; `capabase_core/src/avisos/catalogo.ts:76`) y el mismo archivo ya lo suma a `APAGABLES` (10) e `ITEMS_19`; el código no cambia — verifica: `cd capabase_core && TZ=UTC pnpm exec vitest run test/avisos-preferencias.test.ts` en verde y el gate completo con `ok: true`",
+    "[gate] revisión omitida por el gate rojo — con el test corregido, repetir gate y correr los 4 revisores (carril completo) sobre el sha nuevo — verifica: 04-gate.json `ok: true` y los cuatro 05-rev-*.json con su captura 05-revisor-<x>-bloque3-vuelta2.json"
+  ],
+  "descartes": []
+}
