@@ -1,55 +1,48 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/cola/cola.ts",
       "linea": 81,
-      "detalle": "Se puede perder un pedido nuevo del mismo tipo. La corrida escribe el estado final del documento (generada, pendiente_revision o error_*) antes de `cola.terminar` (capabase.ts:570). Si en esa ventana se llama `regenerate`, `approve` o `process`, el motor pasa el documento a generando/extrayendo y `encolar` devuelve el registro `en_curso` viejo (`if (ya) return ya`). Luego `terminar` de la corrida vieja lo reconoce como suyo y lo borra: el documento queda en curso sin trabajo en la cola hasta un reinicio. Lo mismo pasa con los cierres. Con Postgres la ventana dura dos o más viajes a la base.",
-      "sugerencia": "En `Cola.encolar`, si el registro existente está `en_curso`, reemplazarlo con `col.update` por el registro nuevo (`pendiente`, `intentos: 0`, `creado` nuevo, sin `servidor` ni `vence`); si `update` responde 404, insertarlo. Sigue habiendo un solo registro por id (C1) y `terminar` de la corrida vieja ya no lo reconoce (cambia `creado`). El motor solo encola después de sacar el documento de un estado en curso, así que un `en_curso` existente es de una corrida que ya cerró. Actualizar el comentario de `encolar`."
+      "detalle": "El comentario de `encolar` afirma que el motor solo encola tras sacar el documento de un estado en curso. No es cierto en `regenerate` (capabase.ts:2669) con plantillas `review` `optional` o `none`: no mira si el documento está en `generando`. Una llamada directa o de otra pestaña reemplaza el trabajo `generar` en curso; el nuevo puede tomarse mientras la corrida vieja no ha llegado a su siguiente `step` (dos corridas del mismo documento por un momento; la vieja se detiene ahí).",
+      "sugerencia": "En `regenerate`, después de la rama `review === \"required\"`, agregar `if (j.status === \"generando\" || j.status === \"extrayendo\") return j;`, igual que `process` y `approve`. Con eso el comentario queda cierto."
     },
     {
-      "severidad": "media",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2689,
-      "detalle": "`cancel` llama `quitarDeTrabajo`, que borra también `leer_cierre` y `generar_cierre`, pero solo devuelve el estado del documento principal. Un `POST jobs/:id/cancel` sobre un documento `generada` con el cierre en `extrayendo`/`generando` (pestaña vieja o llamada directa a la API) deja el cierre en curso sin trabajo: si estaba pendiente nunca corre, `processClosing`/`approveClosing` devuelven sin hacer nada y solo un reinicio lo destraba. Antes de este cambio `cancel` no afectaba al cierre. Es una regresión.",
-      "sugerencia": "Que `cancel` quite solo los trabajos del documento principal: agregar a `quitarDeTrabajo(orgId, jobId, tipos?)` un filtro opcional y llamarlo desde `cancel` con `[\"leer\", \"generar\"]`. `deleteJob` sigue quitando todos. Sin el argumento el comportamiento de C7 no cambia."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 566,
-      "detalle": "El reintento automático repite la copia a la carpeta de entrega. `generateOne` escribe el Word en `carpeta/` antes de que `runGeneration` registre las salidas en `job.outputs` (2721). Si falla de forma inesperada después (por ejemplo, un acompañante o un `update`), cada una de las hasta 4 corridas deja otra copia (`… (v1).docx`, `(2)`) que no queda registrada: `limpiarTrabajo` (baja y retención) no la borra y quedan documentos con datos personales en la carpeta. Lo mismo en `runClosingGeneration`.",
-      "sugerencia": "En `runGeneration` y `runClosingGeneration`, envolver el tramo desde el primer `generateOne` hasta el `patchJob` en un try/catch que borre del almacenamiento los `deliveredTo` de las salidas ya producidas por esa corrida (`joinRel(this.orgFolderRoot(job.orgId), o.deliveredTo)`, con `.catch(() => undefined)`) y relance el error."
-    },
-    {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/cola/cola.ts",
-      "linea": 101,
-      "detalle": "El alcance SÍ y la respuesta RF-79 · P1 piden «una empresa, un trabajo en curso a la vez en toda la cola». Entre dos servidores que toman a la vez trabajos distintos de la misma empresa no se cumple: `ocupadas` sale de una lectura anterior a la toma y el `update` solo vuelve a mirar el propio registro. Ocurre, por ejemplo, con la superposición de dos instancias durante un despliegue. Está declarado en la construcción, pero se puede cerrar sin cambiar el contrato `Store`.",
-      "sugerencia": "En `tomarUno`, después de una toma no agotada, releer `this.col.find({ orgId: c.orgId })`; si hay otro trabajo `vigente` de la empresa, deshacer la toma propia (update: `pendiente`, sin `servidor` ni `vence`, `intentos - 1`), sumar la empresa a `ocupadas` y seguir con el siguiente candidato. En el peor caso ceden los dos y la revisión por minuto lo retoma; nunca corren dos. Ajustar el comentario de la cabecera (línea 15-16)."
+      "linea": 191,
+      "detalle": "`terminar` sigue siendo `get` + `remove`: si `encolar` reemplaza el registro entre las dos llamadas, la corrida vieja borra el pedido nuevo. La ventana es de un viaje a la base (declarado en 03-construccion).",
+      "sugerencia": "Dentro de un servidor se cierra sin tocar `Store`: pasar `encolar` y `terminar` por una misma cadena de promesas, como `tomas`. Entre dos servidores queda como pendiente (pide un `remove` condicional en el almacén)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/cola-motor.test.ts",
+      "linea": 336,
+      "detalle": "Los cuatro arreglos de la vuelta 2 (reemplazo en `encolar`, `cancel` sin tocar el cierre, borrado de copias de entrega, ceder la toma) no tienen prueba de regresión en el repo; se comprobaron con pruebas temporales ya borradas. El archivo es del candado.",
+      "sugerencia": "No tocar el candado en esta vuelta; anotar los cuatro casos como pendiente del PR o sumarlos en el bloque de integración (INT-1) con un archivo de prueba en su §4."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
       "linea": 2515,
-      "detalle": "Las corridas del cierre no pasan por `step` y nunca renuevan la toma. Una de más de 15 minutos se retoma también en el mismo servidor (la revisión por minuto toma cualquier vencido si hay lugar), no solo en otro, y corre duplicada.",
-      "sugerencia": "Renovar la toma (`this.cola.renovar(t.id, new Date(), t)`) después de `readAll` y de `generateOne` en `runClosingExtraction` y `runClosingGeneration`."
+      "detalle": "Sigue de la vuelta 1: las corridas del cierre no pasan por `step` y no renuevan la toma; una de más de 15 minutos se retoma y corre duplicada.",
+      "sugerencia": "Llamar `this.cola.renovar(t.id, new Date(), t)` después de `readAll` y de `generateOne` en `runClosingExtraction` y `runClosingGeneration`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
       "linea": 498,
-      "detalle": "Si la cola no se puede leer o un trabajo no se puede cerrar (también línea 513), solo queda `console.error`: todo el procesamiento puede detenerse sin aviso a Sentry (skill `stack-app` §Sentry). El aviso por trabajo agotado está en el NO; esto es una falla de infraestructura, no eso.",
-      "sugerencia": "Tras el `console.error`, llamar `avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea cola\" })` como en `purgeExpired`."
+      "detalle": "Sigue de la vuelta 1: las fallas de la cola (también :513) quedan solo en `console.error`, sin aviso a Sentry (skill `stack-app` §Sentry).",
+      "sugerencia": "Tras el `console.error`, llamar `avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea cola\" })`, como la purga."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/util/misc.ts",
       "linea": 108,
-      "detalle": "`createLimiter` quedó sin ningún uso en `capabase_core/src` (código muerto). Borrarlo está fuera de §4.",
-      "sugerencia": "No tocarlo en este bloque; anotarlo como pendiente del PR para borrarlo en una tarea que incluya `util/misc.ts`."
+      "detalle": "Sigue de la vuelta 1: `createLimiter` quedó sin uso en `capabase_core/src`; borrarlo está fuera de §4.",
+      "sugerencia": "Anotarlo como pendiente del PR."
     }
   ]
 }

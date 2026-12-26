@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T03:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 SÍ/NO · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2) · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/storage/storage.ts", "seccion": "joinRel", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una premisa escrita en un comentario («el motor solo encola tras sacar el documento de un estado en curso») se verifica en cada llamador antes de apoyar en ella un reemplazo de registro",
+      "sintoma": "La vuelta 2 hizo que `Cola.encolar` reemplace un `en_curso` por un `pendiente` nuevo confiando en que las 5 acciones del motor rechazan un documento ya en curso; `regenerate` no lo rechaza (ya en dev), y con el reemplazo dos generaciones del mismo documento corren a la vez hasta el siguiente `step`.",
+      "causa_raiz": "El pendiente del aprobador y la construcción describieron la premisa como un hecho del motor sin listar los 5 llamadores; 4 tienen la guardia y 1 no.",
+      "prevencion": "Cuando un cambio en un módulo compartido se apoya en «quien llama siempre hace X», el revisor lista los llamadores con Grep y lee la guardia en cada uno; una premisa que cubre 4 de 5 es una fuga, no un hecho.",
+      "firma": "api/premisa-de-llamador-se-verifica-en-cada-llamador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79", "RO-118"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 81, "extracto": "el motor solo encola después de sacar el documento de un estado en curso, así que ese registro es de una corrida que ya escribió su resultado" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2677, "extracto": "if (!j.fields || ... || j.status === \"error_extraccion\") return this.process(s, id); // sin guardia para generando/extrayendo antes de patchJob + encolar(\"generar\")" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2651, "extracto": "if (j.status === \"generando\" || j.status === \"extrayendo\") return j; // approve sí la tiene" },
+        { "comando": "git show origin/dev:capabase_core/src/engine/capabase.ts | grep -n -A 18 'async regenerate(s: Session'", "extracto": "2544: ... return this.process(s, id); 2545: this.cancelled.delete(j.id); 2546: const job = await this.patchJob(j, (x) => { x.status = \"generando\"; ... 2552: this.launch(job, ...)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep `await this.encolar(` en capabase.ts: cada función que lo contiene tiene antes un `if (j.status === \"generando\" || j.status === \"extrayendo\")` (o el del cierre); hoy 4 de 5.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un borrado de archivos agregado en una corrida que se reintenta (quitarEntregasDeCorrida) es seguro si borra solo lo que esa corrida escribió, bajo la raíz de su empresa y con joinRel",
+      "causa_raiz": "`quitarEntregasDeCorrida` recibe los `GeneratedOutput` de la propia corrida (en memoria, no del cliente), arma la ruta con `joinRel(orgFolderRoot(job.orgId), o.deliveredTo)` y `joinRel` rechaza `..`; `freeFileName` garantiza que la copia que borra no pisó un archivo previo.",
+      "prevencion": "Al revisar un `storage.remove` nuevo: de dónde sale la ruta (servidor o cliente), bajo qué raíz y si el helper de rutas rechaza `..`.",
+      "firma": "api/borrado-acotado-a-lo-que-la-corrida-escribio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2746, "extracto": "if (o.deliveredTo) await this.storage.remove(joinRel(this.orgFolderRoot(job.orgId), o.deliveredTo)).catch(() => undefined);" },
+        { "ruta": "capabase_core/src/storage/storage.ts", "linea": 33, "extracto": "if (p === \"..\") throw new HttpError(400, \"Ruta no permitida\");" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep `storage.remove(` en capabase.ts: cada argumento pasa por `joinRel(` con `orgFolderRoot(` o `jobDir(` como primer segmento.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Con dos servidores, cada escritura sobre el registro de la cola comprueba que la toma sigue siendo propia (esMia con intentos y creado): quien perdió la toma no borra ni devuelve lo ajeno",
+      "causa_raiz": "`terminar`, `renovar`, `soltar` y `ceder` pasan por `esMia(x, tomado)`; tras el reemplazo de `encolar` (otro `creado`) la corrida vieja queda sin efecto sobre el pedido nuevo.",
+      "prevencion": "En una cola compartida, cada escritura de cierre lleva la identidad completa de la toma (servidor + corrida + encolado), no solo el id del trabajo.",
+      "firma": "api/cola-escritura-con-identidad-de-toma",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79", "RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 74, "extracto": "private esMia(x, tomado?) { if (x.estado !== \"en_curso\" || x.servidor !== this.servidor) return false; return !tomado || (x.intentos === tomado.intentos && x.creado === tomado.creado); }" },
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 95, "extracto": "const creado = ahora.toISOString() === x.creado ? new Date(Date.parse(x.creado) + 1).toISOString() : ahora.toISOString();" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cola.test.ts › C2, C5 y C6 en los tres almacenes.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Antes de revisar, comprobar que el código en HEAD es el que probó el gate: `git diff <sha del gate> HEAD --stat -- . ':(exclude).fabrica'` vacío",
+      "sintoma": "El `sha` de 04-gate.json (d843de2) no es HEAD (7e20948): el commit siguiente solo agrega informes de la tarea, pero sin mirarlo no se sabe.",
+      "prevencion": "Primer comando del revisor: el diff entre el sha del gate y HEAD excluyendo .fabrica; si trae código, el gate no probó lo que se revisa y va al informe.",
+      "firma": "metodo/revisar-el-sha-que-probo-el-gate",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff d843de2 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
