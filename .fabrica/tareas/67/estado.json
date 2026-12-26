@@ -2,8 +2,8 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -379,6 +379,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-26T09:11:06.765Z",
       "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-26T09:12:21.456Z",
+      "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/8 «envío a notaría y correcciones»: empieza",
+      "fecha": "2026-12-26T09:12:21.474Z",
+      "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
     }
   ],
   "tanda": {
@@ -395,7 +407,7 @@
       "RF-44",
       "INT-1"
     ],
-    "bloque_actual": 4,
+    "bloque_actual": 5,
     "bloques": [
       {
         "k": 1,
@@ -515,8 +527,8 @@
           "RF-80"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
@@ -526,6 +538,8 @@
           "capa_estructura_sass/src/marco/index.ts",
           "capa_estructura_sass/src/marco/trabajo-nocturno.test.tsx",
           "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+          "capa_estructura_sass/src/plataforma/contenedor.tsx",
+          "capa_estructura_sass/src/plataforma/controlador.ts",
           "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
           "capa_estructura_sass/src/plataforma/trabajo-nocturno.test.tsx",
           "capabase_core/src/api/handler.ts",
@@ -548,6 +562,7 @@
           "capabase_core/test/registro-errores.test.ts",
           "capabase_core/test/respaldo.test.ts",
           "capabase_core/test/tareas-hora.test.ts",
+          "capabase_core/test/tareas-resumen-mensual.test.ts",
           "capabase_core/test/tareas.test.ts",
           "capabase_core/test/trabajo-nocturno.test.ts",
           "capausuario_nicho_juridico/app/(app)/inicio/page.tsx",
@@ -567,12 +582,40 @@
           "RF-82"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "capabase_core/docs/CONTRATO-UI.md",
+          "capabase_core/src/api/handler.ts",
+          "capabase_core/src/api/rutas.ts",
+          "capabase_core/src/avisos/correo.ts",
+          "capabase_core/src/client.ts",
+          "capabase_core/src/engine/capabase.ts",
+          "capabase_core/src/engine/envio.ts",
+          "capabase_core/src/engine/equivalencias.ts",
+          "capabase_core/src/types.ts",
+          "capabase_core/test/aislamiento.test.ts",
+          "capabase_core/test/aislamiento/casos-envio.ts",
+          "capabase_core/test/aislamiento/casos-equivalencias.ts",
+          "capabase_core/test/correo.test.ts",
+          "capabase_core/test/envio-documento.test.ts",
+          "capabase_core/test/equivalencias.test.ts",
+          "capabase_core/test/solo-lectura.test.ts",
+          "capausuario_nicho_juridico/app/(app)/configuracion/documentos/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+          "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+          "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+          "capausuario_nicho_juridico/components/app/equivalencias-guardadas.tsx",
+          "capausuario_nicho_juridico/components/review/equivalence-proposals.tsx",
+          "capausuario_nicho_juridico/components/review/field-row.tsx",
+          "capausuario_nicho_juridico/lib/pack.ts",
+          "capausuario_nicho_juridico/tests/envio-notaria.test.ts",
+          "capausuario_nicho_juridico/tests/equivalencias.test.ts",
+          "capausuario_nicho_juridico/tests/mantenedores-completos.test.ts"
+        ]
       },
       {
         "k": 6,
