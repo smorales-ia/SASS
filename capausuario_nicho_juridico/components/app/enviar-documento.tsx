@@ -14,6 +14,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -60,11 +61,18 @@ export function EnviarDocumento({ job, onJob }: { job: Job; onJob: (j: Job) => v
   const ultimo = job.envios?.at(-1);
   const motivo = preparado.data?.motivo ?? null;
   const conBoton = puede && !!preparado.data && motivo !== "sin_correo" && motivo !== "sin_aprobar";
+  // si no se pudo saber si se envía (sin red o un error), se dice; nunca se deja la tarjeta como si no hubiera envío
+  const errorPreparar = puede && preparado.error ? errorMessage(preparado.error) : null;
 
-  if (!ultimo && !conBoton) return null;
+  if (!ultimo && !conBoton && !errorPreparar) return null;
   return (
     <div className="flex flex-col gap-2">
       {conBoton && preparado.data ? <Dialogo job={job} preparado={preparado.data} onJob={onJob} /> : null}
+      {errorPreparar ? (
+        <Alert variant="destructive">
+          <AlertDescription>{errorPreparar}</AlertDescription>
+        </Alert>
+      ) : null}
       {ultimo ? <p className="text-xs break-words text-muted-foreground">{filaEnvio(ultimo)}</p> : null}
     </div>
   );
@@ -120,9 +128,12 @@ function Dialogo({ job, preparado, onJob }: { job: Job; preparado: PreparedSend;
         setAbierto(v);
       }}
     >
-      <Button variant="brand" className="h-11 w-full sm:h-9" onClick={() => setAbierto(true)}>
-        <Send data-icon="inline-start" aria-hidden /> {TEXTOS.boton}
-      </Button>
+      {/* con el disparador del diálogo, al cerrarlo el foco vuelve a este botón */}
+      <AlertDialogTrigger asChild>
+        <Button variant="brand" className="h-11 w-full sm:h-9">
+          <Send data-icon="inline-start" aria-hidden /> {TEXTOS.boton}
+        </Button>
+      </AlertDialogTrigger>
       <AlertDialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
         <AlertDialogHeader>
           <AlertDialogTitle>{TEXTOS.titulo}</AlertDialogTitle>
@@ -140,7 +151,11 @@ function Dialogo({ job, preparado, onJob }: { job: Job; preparado: PreparedSend;
             <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor={`envio-notaria-${job.id}`}>{TEXTOS.notaria}</Label>
               <Select value={destinoId} onValueChange={setDestinoId} disabled={enviando}>
-                <SelectTrigger id={`envio-notaria-${job.id}`} className="h-11 w-full min-w-0 sm:h-8">
+                {/* alto de 44 px en el teléfono y la notaría con su correo completa, sin recortar: es a quien sale el envío */}
+                <SelectTrigger
+                  id={`envio-notaria-${job.id}`}
+                  className="w-full min-w-0 text-left whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-11 sm:data-[size=default]:min-h-8 *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:break-all"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">

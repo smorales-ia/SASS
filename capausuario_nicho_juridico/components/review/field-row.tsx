@@ -34,6 +34,14 @@ export interface FieldRowProps {
   onShowSource: () => void;
 }
 
+/**
+ * #67 RF-82: un dato con la equivalencia de la empresa sigue siendo leído (el núcleo conserva su confianza y su nivel):
+ * para el aviso de lectura dudosa, el nivel y el orden de la revisión cuenta como una lectura
+ */
+export function comoLeido<T extends FieldState | undefined>(state: T): T {
+  return (state?.origin === "equivalence" ? { ...state, origin: "heuristic" } : state) as T;
+}
+
 function OriginBadge({ state, onShowSource }: { state: FieldState | undefined; onShowSource: () => void }) {
   if (!state || (state.value === null && state.origin !== "user")) {
     return (
@@ -99,9 +107,10 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
   const errors = issues.filter((i) => i.level === "error");
   const warnings = issues.filter((i) => i.level !== "error");
   const rutError = rutProblem(field, draft);
-  const doubtful = isDoubtful(state);
+  const leido = comoLeido(state);
+  const doubtful = isDoubtful(leido);
   const history = state?.history ?? [];
-  const level = nivelDe(state);
+  const level = nivelDe(leido);
   const invalid = errors.length > 0 || !!rutError || (field.required && !draft.trim() && !!state);
 
   const control = (() => {
@@ -226,7 +235,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
           </p>
         ) : null}
         {state?.origin === "equivalence" && state.equivalence ? (
-          <p className="break-words text-muted-foreground">Se leyó «{state.equivalence.from}» y se aplicó la equivalencia de la empresa.</p>
+          <p className="break-words text-muted-foreground">Se leyó «{shownValue(field, state.equivalence.from)}» y se aplicó la equivalencia de la empresa.</p>
         ) : null}
         {state?.note ? (
           <p className="flex items-start gap-1 text-warning">

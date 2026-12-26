@@ -9,6 +9,7 @@
  */
 import type { CatalogItem, GeneratedOutput, Job, PreparedSend, SendBlocker, SendRecipient, TemplateSend } from "../types";
 import { type MensajeCorreo, htmlCorreo } from "../avisos/correo";
+import { snapshotRecipient } from "./respuesta";
 
 /** La acción de la bitácora del trabajo de un envío confirmado */
 export const ACCION_DOCUMENTO_ENVIADO = "documento enviado";
@@ -21,14 +22,14 @@ export const ENVIO_SIN_TEXTO = "Escribe el texto del correo.";
 export const ENVIO_SIN_DESTINO = "Elige un destinatario de la lista.";
 export const ENVIO_FALLIDO = "No pudimos enviar el correo. Vuelve a intentar en unos minutos.";
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const pareceCorreo = (v: unknown): v is string => typeof v === "string" && EMAIL_RE.test(v.trim());
-
-/** El destinatario de un ítem del mantenedor: su título y el correo de `emailField`; `null` si el correo falta o no es válido */
+/**
+ * El destinatario de un ítem del mantenedor: su título y el correo de `emailField`; `null` si el correo falta o no es
+ * válido. El correo se valida igual que el de la respuesta de un cotejo (`snapshotRecipient`, #66 RF-70)
+ */
 export function recipientOf(item: Pick<CatalogItem, "id" | "data">, send: Pick<TemplateSend, "emailField">, titleField: string): SendRecipient | null {
-  const correo = item.data[send.emailField];
-  if (!pareceCorreo(correo)) return null;
-  return { id: item.id, nombre: item.data[titleField] ?? "", correo: correo.trim() };
+  const correo = snapshotRecipient({ selectionSnapshots: { item: item.data } }, `item.${send.emailField}`);
+  if (!correo) return null;
+  return { id: item.id, nombre: item.data[titleField] ?? "", correo };
 }
 
 /** Los destinatarios de los ítems (en el orden recibido), sin los que no tienen un correo válido */

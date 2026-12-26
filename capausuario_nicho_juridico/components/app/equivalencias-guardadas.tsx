@@ -13,11 +13,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/app/states";
 import { useSession } from "@/components/session-provider";
+import { shownValue, type PackField } from "@/lib/field-values";
 import { errorMessage } from "@/lib/format";
 import { TEXTOS as SEGUIMIENTO } from "@/lib/seguimiento";
 import { useResource } from "@/lib/use-resource";
@@ -40,7 +42,7 @@ const TEXTOS = {
  * lectura que terminó bien con la lista vacía; si falla, el error y nada más (skill `reglas-proyecto` §Mensajes)
  */
 export function EquivalenciasGuardadas() {
-  const { canEdit } = useSession();
+  const { pack, canEdit } = useSession();
   const lista = useResource(() => api.savedEquivalences(), []);
   const items = lista.data?.equivalences ?? [];
   const quitar = (id: string) => lista.setData((prev) => ({ equivalences: (prev?.equivalences ?? []).filter((x) => x.id !== id) }));
@@ -62,7 +64,7 @@ export function EquivalenciasGuardadas() {
         ) : items.length ? (
           <ul className="flex flex-col gap-3">
             {items.map((e) => (
-              <Fila key={e.id} equivalencia={e} puedeQuitar={canEdit} onQuitada={() => quitar(e.id)} />
+              <Fila key={e.id} equivalencia={e} field={pack.fields.find((f) => f.key === e.field)} puedeQuitar={canEdit} onQuitada={() => quitar(e.id)} />
             ))}
           </ul>
         ) : (
@@ -73,11 +75,22 @@ export function EquivalenciasGuardadas() {
   );
 }
 
-function Fila({ equivalencia, puedeQuitar, onQuitada }: { equivalencia: SavedEquivalence; puedeQuitar: boolean; onQuitada: () => void }) {
+function Fila({
+  equivalencia,
+  field,
+  puedeQuitar,
+  onQuitada,
+}: {
+  equivalencia: SavedEquivalence;
+  field: PackField | undefined;
+  puedeQuitar: boolean;
+  onQuitada: () => void;
+}) {
+  // los valores como en la revisión (`shownValue`): un sí/no sale «Sí»/«No», no su valor interno
   const filas: Array<[string, string]> = [
     [TEXTOS.dato, equivalencia.label],
-    [TEXTOS.leido, equivalencia.from],
-    [TEXTOS.nuevo, equivalencia.to],
+    [TEXTOS.leido, shownValue(field, equivalencia.from)],
+    [TEXTOS.nuevo, shownValue(field, equivalencia.to)],
   ];
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-md bg-muted p-3">
@@ -128,9 +141,12 @@ function Quitar({ equivalencia, onQuitada }: { equivalencia: SavedEquivalence; o
         setAbierto(v);
       }}
     >
-      <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={() => setAbierto(true)}>
-        {TEXTOS.quitar}
-      </Button>
+      {/* con el disparador del diálogo, al cerrarlo el foco vuelve a este botón */}
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8">
+          {TEXTOS.quitar}
+        </Button>
+      </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{TEXTOS.quitar}</AlertDialogTitle>

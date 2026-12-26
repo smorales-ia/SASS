@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { CrossChecks } from "@/components/review/cross-checks";
 import { EquivalenceProposals } from "@/components/review/equivalence-proposals";
-import { FieldRow } from "@/components/review/field-row";
+import { FieldRow, comoLeido } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
@@ -129,13 +129,17 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const [saving, setSaving] = useState(0);
   const [approving, setApproving] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
-  // #67 RF-82: cuántas correcciones de valor terminaron bien; al cambiar, se vuelven a leer las propuestas
-  const [correcciones, setCorrecciones] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // #67 RF-82: cuántas correcciones de valor tiene el trabajo; sube con todo guardado de un valor (también «Usar este
+  // valor» de los cruces) y, al cambiar, se vuelven a leer las propuestas de equivalencia
+  const correcciones = Object.values(job.fields).reduce((n, f) => n + (f.history?.length ?? 0), 0);
 
   // Primero los datos de nivel más bajo (RF-65): así salen los grupos, sus datos y «Siguiente pendiente». El orden se fija
-  // al abrir la revisión: un dato corregido pierde su nivel, pero su fila no salta bajo el cursor
-  const [orden] = useState(() => ordenarPorNivel(fields, job).map((f) => f.key));
+  // al abrir la revisión: un dato corregido pierde su nivel, pero su fila no salta bajo el cursor. Uno con la equivalencia
+  // de la empresa (#67 RF-82) sigue siendo leído: conserva su nivel
+  const [orden] = useState(() =>
+    ordenarPorNivel(fields, { ...job, fields: Object.fromEntries(Object.entries(job.fields).map(([k, f]) => [k, comoLeido(f)])) }).map((f) => f.key),
+  );
   const values = currentValues(job);
   const posicion = (key: string) => {
     const i = orden.indexOf(key);
@@ -171,16 +175,10 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     [setJob],
   );
 
-  /**
-   * Guarda cambios de datos por la cola; un error sale como aviso. Una corrección de valor que terminó bien vuelve a leer
-   * las propuestas de equivalencia (#67 RF-82)
-   */
+  /** Guarda cambios de datos por la cola; un error sale como aviso */
   const save = useCallback(
     (changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) => {
       void encolar(() => api.reviewFields(job.id, changes))
-        .then(() => {
-          if (Object.values(changes).some((c) => c.value !== undefined)) setCorrecciones((n) => n + 1);
-        })
         .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
         .finally(() => after?.());
     },

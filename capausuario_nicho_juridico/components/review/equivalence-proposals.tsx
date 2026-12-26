@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/components/session-provider";
+import { shownValue, type PackField } from "@/lib/field-values";
 import { errorMessage } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
 
@@ -22,7 +23,9 @@ const TEXTOS = {
   descartada: "Propuesta descartada.",
 };
 
-const frase = (p: EquivalenceProposal) => `Corregiste tres veces «${p.from}» por «${p.to}» en ${p.label}.`;
+/** Los valores se muestran como en la revisión (`shownValue`): un sí/no sale «Sí»/«No», no su valor interno */
+const frase = (p: EquivalenceProposal, field: PackField | undefined) =>
+  `Corregiste tres veces «${shownValue(field, p.from)}» por «${shownValue(field, p.to)}» en ${p.label}.`;
 
 /**
  * #67 RF-82 · en la revisión de datos, con rol de edición: las propuestas de equivalencia de la persona. Se vuelve a leer
@@ -30,7 +33,7 @@ const frase = (p: EquivalenceProposal) => `Corregiste tres veces «${p.from}» p
  * lectura falla, el bloque no aparece: nunca dice que no hay propuestas
  */
 export function EquivalenceProposals({ version }: { version: number }) {
-  const { canEdit } = useSession();
+  const { pack, canEdit } = useSession();
   const lista = useResource(() => (canEdit ? api.equivalenceProposals() : Promise.resolve({ proposals: [] as EquivalenceProposal[] })), [canEdit, version]);
   const proposals = lista.error ? [] : (lista.data?.proposals ?? []);
   if (!canEdit || !proposals.length) return null;
@@ -43,14 +46,14 @@ export function EquivalenceProposals({ version }: { version: number }) {
       </p>
       <ul className="flex flex-col gap-3">
         {proposals.map((p) => (
-          <Propuesta key={p.id} propuesta={p} onRespondida={() => quitar(p.id)} />
+          <Propuesta key={p.id} propuesta={p} field={pack.fields.find((f) => f.key === p.field)} onRespondida={() => quitar(p.id)} />
         ))}
       </ul>
     </section>
   );
 }
 
-function Propuesta({ propuesta, onRespondida }: { propuesta: EquivalenceProposal; onRespondida: () => void }) {
+function Propuesta({ propuesta, field, onRespondida }: { propuesta: EquivalenceProposal; field: PackField | undefined; onRespondida: () => void }) {
   const [enVuelo, setEnVuelo] = useState<"guardar" | "descartar" | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -72,7 +75,7 @@ function Propuesta({ propuesta, onRespondida }: { propuesta: EquivalenceProposal
 
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-md bg-muted p-3">
-      <p className="text-sm break-words text-primary">{frase(propuesta)}</p>
+      <p className="text-sm break-words text-primary">{frase(propuesta, field)}</p>
       <p className="text-xs break-words text-muted-foreground">{TEXTOS.ayuda}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="brand" className="h-11 sm:h-8" disabled={enVuelo !== null} onClick={() => void responder("guardar")}>
