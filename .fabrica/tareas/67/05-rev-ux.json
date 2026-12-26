@@ -1,20 +1,5 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
-  "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/cobro/cambios.ts",
-      "linea": 77,
-      "detalle": "Con Flow y una cancelación pendiente, el selector de planes sigue abriendo el diálogo de cambio y el 409 dice «Tu plan tiene una cancelación pendiente. Reanúdalo para cambiar de plan.» (línea 36). El mismo bloque quita el botón «Reanudar plan» (plan-actual.tsx) y responde que no se puede reanudar: el mensaje pide una acción que no existe y el usuario no sabe qué hacer. La spec lo deja fuera (§3 NO y §8), pero la skill reglas-proyecto §Mensajes exige decir qué hacer y gana sobre la spec; se reporta el choque.",
-      "sugerencia": "En cambiarPlan, cuando hay cancelación pendiente y el adaptador de la suscripción declara sinReanudar, responder 409 con el literal que ya existe, canceladaHasta(sus.periodoFin): «Tu suscripción fue cancelada en el proveedor de cobro y ya no se puede reanudar. Podrás contratar un plan desde el {fecha}.» El mensaje vigente se mantiene para los demás proveedores. cambios.ts ya está en §4; agregar su prueba."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx",
-      "linea": 43,
-      "detalle": "El aviso de que no se podrá reanudar queda fuera de DialogDescription, así que no entra en el aria-describedby del diálogo: un lector de pantalla no lo anuncia al abrirlo, antes de confirmar.",
-      "sugerencia": "Incluir el mismo texto dentro de DialogDescription (por ejemplo, como un span en bloque), sin cambiar la redacción."
-    }
-  ]
+  "veredicto": "aprobado",
+  "hallazgos": []
 }

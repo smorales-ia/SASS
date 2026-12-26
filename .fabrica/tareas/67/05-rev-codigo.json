@@ -4,38 +4,24 @@
   "hallazgos": [
     {
       "severidad": "media",
-      "archivo": "capabase_core/src/cobro/flow.ts",
-      "linea": 257,
-      "detalle": "RF-43 bloque 6. `anular` pide `subscription/cancel` a ciegas y propaga cualquier error. El contrato de la interfaz (`capabase_core/src/cobro/proveedor.ts`, `anular`) dice «Si ya estaba anulada, termina sin cambios»; Mercado Pago lo cumple consultando antes. Si Flow responde error al cancelar una suscripción ya cancelada (por ejemplo la de una cuenta `suspendida (impago)`), `anularAnteriores` (`cobro/contratar.ts`) responde 502 en cada intento y la empresa no puede volver a contratar.",
-      "sugerencia": "Sin cambiar el caso de éxito (C10 sigue con una sola petición): envolver el POST en try/catch y, solo si falla, pedir `GET subscription/get` con ese `subscriptionId`; si su `POR_CONFIRMAR_FLOW.campoSuscripcion.estado` es `POR_CONFIRMAR_FLOW.estadoSuscripcionCancelada`, terminar sin error; si no, relanzar el error original."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/cobro/flow.ts",
-      "linea": 328,
-      "detalle": "`leerMontoClp` es copia literal de la de `capabase_core/src/cobro/mercadopago.ts:323` (la misma regex de importe CLP, ahora con dos fuentes; FA-55, FA-125 y skill `reglas-proyecto`: una pieza existente se exporta, no se reescribe). La spec §3 NO dice que de `mercadopago.ts` solo se exporta el texto del 409: según la referencia, gana la skill y se reporta.",
-      "sugerencia": "Agregar `export` a `leerMontoClp` en `mercadopago.ts`, importarla en `flow.ts` junto a `SIN_SUSCRIPCION_PAGADA` y borrar la copia (`montoClp` queda en `flow.ts`: su mensaje es propio de Flow). Anotar el desvío de spec §3 en `03-construccion.md`."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capabase_core/src/cobro/flow.ts",
-      "linea": 277,
-      "detalle": "`sincronizar` devuelve `[]` sin `suscripcionExterna`. Esa marca solo se escribe cuando se confirma el primer pago, así que si se pierde la notificación del primer pago (o la de una recontratación) la tarea `cobros` no lo recupera, aunque sincroniza las cuentas `prueba` con plan próximo para eso; Mercado Pago sí lo hace buscando por empresa. El código cumple la spec (S2 y S6): no es para el constructor.",
-      "sugerencia": "Sin cambio en esta vuelta. Anotarlo en «Pendientes» para `smorales-ia`: decidir si `sincronizar` de Flow debe consultar también los intentos sin pagar (cambio de spec, junto a la tabla por confirmar de #68)."
+      "archivo": "capabase_core/src/cobro/cambios.ts",
+      "linea": 103,
+      "detalle": "RF-43 bloque 6, vuelta 2. Los dos cambios de comportamiento del núcleo de esta vuelta no tienen prueba: (a) `cambiarPlan` con `sinReanudar` y cancelación pendiente responde 409 `canceladaHasta` (cambios.ts:103); (b) `anular` termina sin error si Flow ya la tenía cancelada y relanza el error original en otro caso (flow.ts:258-265). El constructor los comprobó con un test temporal que borró, así que se pueden quitar ambas ramas y la suite sigue verde. La skill `reglas-proyecto` §Qué mira cada agente pide que el cambio del núcleo tenga prueba en `capabase_core/test/`. El código en sí atiende los 4 pendientes de la vuelta 1.",
+      "sugerencia": "Sin tocar código de producción: el probador-rojo (etapa 2, commit `test(fabrica-saas-documental): …`) agrega en `capabase_core/test/cobro-flow.test.ts`, que ya está en §4: (a) con `mundo({ cancelarAlFinal: true }, adaptador())`, `POST account/change-plan` responde 409 con `CANCELADA_EN_PROVEEDOR`, sin peticiones a Flow y sin `planProximo`; (b) `anular` con `subscription/cancel` en 400 y `subscription/get` en estado 4 resuelve; con estado 1, o con `get` en 500, rechaza con «Flow respondió 400». Los casos deben pasar con el código actual."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
       "linea": 121,
-      "detalle": "La frase «Podrás contratar de nuevo cuando termine el período pagado.» quedó escrita dos veces (aquí y en `dialogo-cancelar.tsx:45`), y «Después de esa fecha tu cuenta queda en solo lectura.» se repite en las dos ramas del ternario.",
-      "sugerencia": "Exportar una constante con la frase desde `dialogo-cancelar.tsx` (o `plan-actual.tsx`) y usarla en ambos; dejar la primera oración fija en el JSX y el ternario solo para la segunda. Verificar que C19 y C20 sigan en verde."
+      "detalle": "Sigue de la vuelta 1: «Podrás contratar de nuevo cuando termine el período pagado.» está escrita aquí y en `dialogo-cancelar.tsx:46`, y «Después de esa fecha tu cuenta queda en solo lectura.» se repite en las dos ramas del ternario.",
+      "sugerencia": "Exportar la frase como constante desde `dialogo-cancelar.tsx` y usarla en ambos; dejar la primera oración fija y el ternario solo para la segunda. C19 y C20 deben seguir en verde."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/01-diseno-construccion.md",
       "linea": 603,
-      "detalle": "La tabla de variables dice que las de Flow son «cuando se construya Flow»: desde este bloque ya está construido. El archivo no está en §4.",
-      "sugerencia": "No editarlo en este bloque; anotarlo en las notas para el director de `03-construccion.md` (FA-128)."
+      "detalle": "Sigue de la vuelta 1: la tabla de variables dice «cuando se construya Flow» y ya está construido. El archivo no está en §4 y `03-construccion.md` §Notas para el director no lo anota.",
+      "sugerencia": "No editarlo en este bloque; agregarlo a las notas para el director de `03-construccion.md` (FA-128)."
     }
   ]
 }

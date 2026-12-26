@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T12:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141 · FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-43 §3, §4, C1-C21, §6 Riesgo de seguridad, S1-S10", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "informe de la vuelta 1 (hallazgos bajos que siguen)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha ed7c6ce", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica: el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "seccion": "Base y credenciales · Firma · Notificaciones", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item · alcance (versión 3)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un 409 nuevo que sustituye una llamada al proveedor va después de la regla de estado y antes de toda lectura costosa, del proveedor y del update: así no deja efectos y no abre otra vía de escritura",
+      "sintoma": "Ninguno: la regla se aplicó. `cambiarPlan` pone el 409 `canceladaHasta` para un proveedor `sinReanudar` en `cambios.ts:101-104`, tras `exigirEnCurso(sus)` y antes de `reglaCambio`, `exigirMiembrosParaPlan`, `proveedorDe(...).cambiarPlan` y `fijarPlanProximo`; `requireRole(admin)` sigue antes en `capabase.ts:1156`.",
+      "prevencion": "Cuando una vuelta agrega un corte temprano en un módulo que escribe, el revisor de seguridad comprueba tres cosas en la lectura: que el rol se exige antes (motor), que lo que precede al corte solo lee, y que la regla vieja sigue dentro del `update` para los demás casos (aquí `reglaCambio` pasada a `fijarPlanProximo`).",
+      "firma": "api/corte-temprano-antes-de-proveedor-y-update",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-24", "RF-43"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 103, "extracto": "if (sus.cancelarAlFinal && proveedorDe(deps.cobro, sus)?.sinReanudar) throw new HttpError(409, canceladaHasta(sus.periodoFin));" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1156, "extracto": "this.requireRole(s, \"admin\"); await cambiarPlan(this.cambios, s, input);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`rg -n 'sinReanudar' capabase_core/src/cobro/cambios.ts` da una línea dentro de `cambiarPlan` anterior a `reglaCambio(sus)`; la suite de `capabase_core` con `TZ=UTC` en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un `anular` idempotente que consulta al proveedor tras un POST fallido relanza el error original (solo status) y traga el de la consulta: la segunda llamada no abre otra vía de fuga ni cambia lo que llega al log",
+      "sintoma": "Ninguno: la regla se aplicó. `flow.ts:258-266` hace `subscription/get` solo en el catch, con `.catch(() => null)`, y vuelve a lanzar `error`, cuyo texto es `Flow respondió <status>` o el de red (`flow.ts:130,135,141`). El id consultado viene de la base (`suscripcionExterna` del intento), no de un cliente.",
+      "prevencion": "Cuando una vuelta agrega una llamada de consulta dentro de un catch (idempotencia), el revisor de seguridad verifica que el error que sube sea el original con texto fijo, que la consulta no cambie el mensaje ni agregue el cuerpo de la respuesta, y de dónde sale el id (base vs. petición).",
+      "firma": "api/idempotencia-con-consulta-relanza-error-original",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-43"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 262, "extracto": "const sub = await pedir(\"GET\", \"subscription/get\", { subscriptionId: id }).catch(() => null);" },
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 264, "extracto": "throw error;" },
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 135, "extracto": "throw new Error(`Flow respondió ${res.status}`);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-flow.test.ts -t 'C10|C14'` en verde (una sola petición en el éxito; error con solo el status).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "En una segunda vuelta la revisión de seguridad vuelve a barrer el diff entero del bloque y arrastra los hallazgos bajos de la vuelta anterior con sus líneas actuales, no solo mira el commit de la vuelta",
+      "sintoma": "Ninguno: la regla se aplicó. La vuelta 2 movió `procesarVuelta` de `flow.ts:268` a `:275` y la notificación de `:261` a `:268`; los tres hallazgos bajos de la vuelta 1 seguían vigentes (el aprobador no los pidió) y se informaron con las líneas nuevas, además de la lectura entera de los cuatro archivos tocados.",
+      "prevencion": "El informe de la vuelta K lista «sin cambios desde la vuelta K-1» en cada hallazgo que arrastra, con su línea recalculada, para que el aprobador y el auditor no lo tomen por nuevo ni lo pierdan.",
+      "firma": "metodo/revision-vuelta-k-arrastra-bajas-con-lineas-nuevas",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --name-status ed7c6ce^..ed7c6ce -- ':(exclude).fabrica'", "extracto": "M dialogo-cancelar.tsx · M cambios.ts · M flow.ts · M mercadopago.ts" },
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 275, "extracto": "const token = query?.[POR_CONFIRMAR_FLOW.parametroVuelta]?.trim();" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
