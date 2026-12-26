@@ -1,0 +1,17 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] capabase_core/src/plataforma/suscripciones.ts:192 — cuando viene `pagado.intento`, calzar solo intentos no pagados: agregar `&& !(pagado.intento && i.pagado)` a la condición del `find`. Así un cobro de una suscripción vieja de Lemon Squeezy (su intento ya `pagado`) cae en `calzo = false` y avisa `operador_pago_sin_plan`, sin devolver la cuenta a su plan ni pisar `suscripcionExterna`. Las renovaciones de la vigente siguen por `x.suscripcionExterna === pagado.suscripcionExterna`. Anotar en 03-construccion.md, para el responsable, que esa suscripción vieja sigue viva en Lemon Squeezy (la spec excluye `anular`) — verifica: grep `i.pagado` en suscripciones.ts da la condición nueva; C13 y C14 de cobro-usd.test.ts y la suite del núcleo, en verde",
+    "[rev-codigo] capabase_core/src/cobro/aplicar.ts:87 — el aviso `operador_pago_devuelto` de un cobro USD sale «$49» (spec §3 SÍ: los avisos muestran «US$ 49.00»). Pasar `proveedorId` de `aplicar` a `rechazado` y armar el monto con `importe ? montoAviso(importe, cobraEnUsd(proveedorId) ? \"USD\" : \"CLP\") : undefined`. Sin importe sigue `______`. No tocar el evento ni los tests — verifica: grep `formatNumber(importe)` en aplicar.ts sin resultados; `test/integracion-cobro-seguro.test.ts` y `test/cobro-morosidad-cierre.test.ts` en verde (el CLP sigue `$` con miles)",
+    "[rev-ux · rev-ui · rev-codigo] capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx:130 — con un perfil internacional incompleto, el párrafo «Necesitamos la razón social, el RUT, el giro…» pide datos que el formulario internacional no tiene. Agregar al diálogo la prop `internacional` y pasarla desde `contenedores/configuracion-plan.tsx` (`perfil.internacional === true`). Con ella, no mostrar ese párrafo: el título y la descripción «Completa los datos de facturación de tu empresa para contratar.» bastan, y no hace falta un texto nuevo (skill reglas-proyecto §Mensajes: literales nunca inventados). Sin `internacional`, el párrafo de hoy — verifica: lectura del condicional en dialogo-contratar.tsx y de la prop en configuracion-plan.tsx:181; precio-usd.test.tsx, pagina-empresa-internacional.test.tsx y la suite del paquete en verde",
+    "[rev-ui] capa_estructura_sass/src/plataforma/resumen-plataforma.tsx:35 — `break-all` corta «$49.000 · US$ 49.00» en medio de una cifra en las tarjetas angostas. En `dosMonedas`, devolver cada monto en un `<span className=\"whitespace-nowrap\">` con « · » entre ellos (el textContent no cambia). En el `dd` del indicador y en el de «Cobros del mes» (línea 98), cambiar `break-all` por `flex flex-wrap gap-x-1` o por `break-words`. Sin clases de color fijas — verifica: grep `break-all` en resumen-plataforma.tsx no da los dos `dd` de montos; moneda-usd.test.tsx (C25) en verde"
+  ],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capa_estructura_sass/src/plataforma/controlador.ts:202 — archivo fuera de «Archivos a tocar» (CE1)",
+      "razon": "No lo arregla el constructor. El cambio es correcto y C29 lo exige: sin `BorradorPlan.idsProveedor` y `precioUsd`, la consola no guarda (lo avisó la etapa 2 por FA-128, 02-pruebas.md:3-7). Revertirlo rompería C29. Lo cierra el director antes de la auditoría: suma la fila a §4 de 01-spec-RF-44.md o de 01-spec-INT-1.md, junto con `contenedor.tsx` y `tareas-resumen-mensual.test.ts` de bloques anteriores (03-construccion.md:146)"
+    }
+  ]
+}
