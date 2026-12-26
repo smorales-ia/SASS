@@ -2,7 +2,7 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -421,6 +421,12 @@
       "resultado": "verde",
       "fecha": "2026-12-26T10:38:35.482Z",
       "sesion": "cse_019NUukB44vfziLJPubnbnxk"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2026-12-26T10:44:02.439Z",
+      "sesion": "cse_019NUukB44vfziLJPubnbnxk"
     }
   ],
   "tanda": {
@@ -612,7 +618,7 @@
           "RF-82"
         ],
         "base": false,
-        "etapa": "revision",
+        "etapa": "aprobacion",
         "resultado": null,
         "vueltas": 1,
         "causa": null,

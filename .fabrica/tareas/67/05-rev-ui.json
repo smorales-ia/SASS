@@ -1,0 +1,41 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 143,
+      "detalle": "RF-81: el selector «Notaría» mide 32 px a 375 px. `h-11 sm:h-8` no gana a `data-[size=default]:h-8` del primitivo (components/ui/select.tsx, selector con más especificidad), así que queda bajo los 44 px. Las pantallas vecinas usan la variante con el atributo (operation-header.tsx:163, privacidad.tsx:72). Medido en el código, sin fotos.",
+      "sugerencia": "Cambiar a `className=\"w-full min-w-0 data-[size=default]:h-11 sm:data-[size=default]:h-8\"` (con la corrección del hallazgo siguiente, `data-[size=default]:h-auto data-[size=default]:min-h-11`)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 144,
+      "detalle": "RF-81 · C24: a 375 px la notaría elegida «<nombre> · <correo>» se recorta en el selector (el primitivo usa `whitespace-nowrap` y `line-clamp-1`; el diálogo mide 320 px). El sobre no tiene fila de destinatario, así que el correo al que sale un envío que no se deshace puede no verse completo al confirmar. El `whitespace-normal` puesto en cada opción no llega al selector cerrado. Inferido del código, sin fotos.",
+      "sugerencia": "Dejar que el valor elegido quiebre en el selector: en SelectTrigger, `whitespace-normal text-left data-[size=default]:h-auto data-[size=default]:min-h-11 sm:data-[size=default]:min-h-8 *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:break-all`. No agregar textos nuevos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 119,
+      "detalle": "`sm:max-w-lg` no tiene efecto: AlertDialogContent fija `data-[size=default]:sm:max-w-sm`, con más especificidad, y el diálogo con el texto del correo queda angosto en computador.",
+      "sugerencia": "Usar `data-[size=default]:sm:max-w-lg`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 65,
+      "detalle": "Si `GET jobs/:id/send` falla, el botón «Enviar a la notaría» no aparece y no hay aviso ni forma de reintentar sin recargar la página.",
+      "sugerencia": "Opcional: con `preparado.error` y `puede`, mostrar un Alert con `errorMessage(preparado.error)`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/configuracion/documentos/page.tsx",
+      "linea": 46,
+      "detalle": "El <form> quedó dentro de un <div> nuevo sin reindentar; la sangría ya no refleja el anidado.",
+      "sugerencia": "Reindentar el formulario."
+    }
+  ]
+}

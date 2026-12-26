@@ -1,0 +1,48 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 341,
+      "detalle": "RF-82 · C18 cumplido a medias. `correcciones` solo sube en `save` (línea 182). Una corrección de valor guardada desde el panel de diferencias (`components/review/cross-checks.tsx:79`, que llama `encolar(() => api.reviewFields(...value))` sin pasar por `save`) sí cuenta en el núcleo, pero el bloque «Correcciones que se repiten» no se vuelve a leer: la tercera corrección hecha por ahí no muestra la propuesta hasta recargar la página.",
+      "sugerencia": "En `page.tsx` quitar el estado `correcciones`, el `setCorrecciones` y su `.then` en `save`, y derivar la versión del trabajo, que cubre todo camino de guardado: `const correcciones = Object.values(job.fields).reduce((n, f) => n + f.history.length, 0);` (el historial solo crece cuando un valor cambia y `job` se reemplaza tras un guardado que salió bien). No hace falta tocar `cross-checks.tsx`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
+      "linea": 102,
+      "detalle": "Un dato con `origin: \"equivalence\"` pierde en pantalla el nivel y el aviso de lectura dudosa: `isDoubtful` (`lib/field-values.ts:55`) y `nivelDe` (`lib/nivel-lectura.ts:20`) solo miran `ai` y `heuristic`. El núcleo conserva nivel y confianza (RF-82 §3) y sigue pidiendo confirmación (C7), así que la persona ve «Confirmar» sin saber que la lectura era dudosa o de nivel bajo (Spec RF-65). Tampoco entra al orden por nivel (`page.tsx:138`): queda al final.",
+      "sugerencia": "En `field-row.tsx`: `const leido = state?.origin === \"equivalence\" ? { ...state, origin: \"heuristic\" as const } : state;` y usar `isDoubtful(leido)` y `nivelDe(leido)`. En `page.tsx:138`, pasar a `ordenarPorNivel` una copia de `job` con ese mismo mapeo en `fields` (así no se toca `lib/`, que no está en §4)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 59,
+      "detalle": "`preparado.error` se ignora. Si `GET jobs/:id/send` falla (sin red o 500), el botón «Enviar a la notaría» no aparece y no se dice nada: la persona no distingue un error de una función que no existe (skill `reglas-proyecto` §Mensajes: decir qué pasó y qué hacer). C23 solo permite ocultarlo por rol, estado o `motivo`.",
+      "sugerencia": "Cuando `puede && preparado.error`, pintar dentro del bloque un `Alert variant=\"destructive\"` con `errorMessage(preparado.error)` y sumar esa condición al `return null` de la línea 64."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/envio.ts",
+      "linea": 24,
+      "detalle": "`EMAIL_RE` y `pareceCorreo` son copia literal de `engine/respuesta.ts:14-15`. La spec de RF-81 §3 dice que las funciones de `respuesta.ts` se reutilizan; dos fuentes de la regla de correo válido (FA-55).",
+      "sugerencia": "Borrar las dos líneas y, en `recipientOf`, reutilizar el export que ya existe sin tocar `respuesta.ts`: `const correo = snapshotRecipient({ selectionSnapshots: { item: item.data } }, `item.${send.emailField}`); if (!correo) return null;` (valida y recorta), importando `snapshotRecipient` de `./respuesta`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 30,
+      "detalle": "«Enviar a la notaría» está escrito dos veces (`TEXTOS.boton` y `TEXTOS.titulo`).",
+      "sugerencia": "Dejar una sola clave y usarla en el botón y en el título."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/equivalencias.ts",
+      "linea": 25,
+      "detalle": "`NO_ENCONTRADO` repite el literal de `datos/para-empresa.ts`, `avisos/avisos.ts` y `plataforma/contactos.ts`; el comentario dice «el de `paraEmpresa`» pero es otra copia.",
+      "sugerencia": "Opcional y fuera de §4: exportar la constante de `datos/para-empresa.ts` en una tarea aparte; aquí basta con que el comentario diga «mismo texto que `paraEmpresa`»."
+    }
+  ]
+}

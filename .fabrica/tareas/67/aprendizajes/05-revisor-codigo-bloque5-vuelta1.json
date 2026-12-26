@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T10:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-81 y RF-82", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Desvíos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Refrescar un bloque desde un solo manejador de guardado deja fuera los otros componentes que guardan lo mismo",
+      "causa_raiz": "La página subía un contador en `save`, pero el panel de diferencias guarda por `encolar` directo",
+      "solucion": "Derivar la señal de refresco del dato guardado (largo del historial) y no de un manejador",
+      "prevencion": "Antes de colgar un refresco de un manejador, buscar todos los llamadores de la mutación",
+      "firma": "ui/refresco-colgado-de-un-manejador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-82"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 79, "extracto": "await encolar(() => api.reviewFields(job.id, { [diferencia.campo]: { value: valorParaGuardar(campo, valor), confirmed: true } }));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un origen de dato nuevo debe revisarse en todo filtro que enumera orígenes, también en lib/ de la app",
+      "causa_raiz": "`nivelDe` e `isDoubtful` enumeran `ai` y `heuristic`; la spec no listó esos archivos",
+      "solucion": "Tratar `equivalence` como lectura al mostrar nivel y aviso",
+      "prevencion": "Al ampliar una unión de tipos, buscar las comparaciones con sus valores y sumarlas a los archivos de la spec",
+      "firma": "ui/origen-nuevo-sin-nivel-de-lectura",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-65", "RF-82"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "linea": 20, "extracto": "if (!state || (state.origin !== \"ai\" && state.origin !== \"heuristic\") || state.value === null || state.value === \"\") return undefined;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

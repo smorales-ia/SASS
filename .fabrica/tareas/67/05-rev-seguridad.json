@@ -1,0 +1,42 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "5/8 · RF-81 envío a la notaría · RF-82 correcciones que se repiten",
+  "vuelta": 1,
+  "sha_revisado": "a81fe4013d4555c0e6531c60a53b58af0350753c",
+  "resumen": "Sin secretos, sin `.env*`, sin cambios en `.claude/`, `.github/`, hooks ni despliegue. Las 7 rutas nuevas tienen fila en RUTAS con sesión, caso de aislamiento y, las 4 mutaciones, cuenta activa y rol editor antes de buscar (RO-118); el destinatario del envío sale del ítem del mantenedor de la propia empresa (`paraEmpresa` filtra el `get`), nunca de la petición; el 502 no filtra el mensaje del proveedor; la consola no imprime el adjunto ni la dirección completa; el HTML del correo escapa el texto que escribe la persona; la firma del webhook cubre el JSON con los adjuntos; los tests usan MemoryStore, carpeta temporal y correo doble, con datos inventados (`*.test`, `example.com`, RUT 11.111.111-1). Solo tres hallazgos bajos.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3739,
+      "detalle": "`sendOutput` acepta `texto` de cualquier largo: `body()` lee `req.json()` sin tope (resto conocido de RO-110, que la spec reconoce en §6) y el texto completo se guarda en `job.envios[].texto` y viaja al proveedor en `textContent`/`htmlContent`. No hay fuga ni escritura ajena; es una vía para engordar el trabajo guardado y el cuerpo que se manda a Brevo.",
+      "sugerencia": "Cuando se cierre el tope de las rutas JSON con sesión (issue pedido `api/json-publico-sin-tope`), sumar un tope propio al texto del envío (p. ej. unos miles de caracteres) con un 400 cuyo texto fije la spec. No se arregla en este bloque: pediría un mensaje nuevo que la spec no tiene."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3052,
+      "detalle": "`savedEquivalences` (`GET equivalences/accepted`) devuelve `from` y `to` de todas las equivalencias aceptadas de la empresa a cualquier sesión con rol lector, incluida la sesión de soporte del operador (RO-118: «la sesión de soporte es lector»; el handler solo le bloquea lo que no es GET). Los valores son texto leído de documentos de clientes (los tipos RUT, monto, fecha, número y porcentaje y las claves de `SIN_EQUIVALENCIA` quedan fuera, lo que acota el dato). Lo decide la spec (RF-82 · C22, Respuesta P2: lista para todo rol), así que no es un incumplimiento; se deja a la vista.",
+      "sugerencia": "Si en INT-1 o en una tarea posterior se revisa qué GET ve la sesión de soporte (RO-118: «las GET que entregan todo exigen rol»), incluir esta ruta en esa lista. Sin cambio en este bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/67/01-spec.md",
+      "linea": 423,
+      "detalle": "La política de privacidad del nicho (`capausuario_nicho_juridico/components/app/privacidad.tsx`) no nombra que la escritura (con datos personales de compradores) puede salir por correo a un tercero que la persona elige (RF-81). La spec lo deja fuera de alcance en §8 para `smorales-ia`; la skill `reglas-proyecto` §Mensajes pide que un texto legal solo prometa lo que el código hace, y hoy no promete nada que este envío contradiga, pero tampoco lo informa.",
+      "sugerencia": "Llevarlo a «Pendientes» del PR para que `smorales-ia` decida si suma una frase a la política de privacidad (envío a un tercero elegido por la persona, con copia a quien confirma). Fuera del alcance del bloque."
+    }
+  ],
+  "verificado_sin_hallazgo": [
+    "Secretos: `git diff 00e366d...HEAD` sin claves, tokens, `Bearer`, `api-key` con valor, `process.env` ni `NEXT_PUBLIC_*` en las líneas agregadas; `secret: \"x\"` y `password: \"secreta123\"`/`\"clave-segura\"` son valores de prueba obvios; ningún `.env*` ni archivo de `.claude/`, `.github/`, hooks, `railway.json`, `.data/` o `idea_base/` en el diff total contra origin/dev.",
+    "Cliente: `enviar-documento.tsx`, `equivalencias-guardadas.tsx` y `equivalence-proposals.tsx` solo llaman al SDK (`@capabase/core/client`); sin `dangerouslySetInnerHTML`, sin variables de servidor, sin fetch directo a la base o al almacenamiento. La pantalla no decide permisos: `canEdit` solo oculta botones y el servidor revalida (403/404).",
+    "Capa de servidor: `sendOutput`, `acceptEquivalence`/`dismissEquivalence` (vía `ownProposal`) y `removeEquivalence` llaman `exigirCuentaActiva` y `requireRole(s, \"editor\")` antes de `getJob`/`get` (capabase.ts:3732-3734, :3023-3026, :3072-3074). `GET jobs/:id/send` y los dos GET de equivalencias piden solo sesión, como fija la spec (S8, C22). CSRF: `exigirMismoOrigen` cubre POST y DELETE con cookie (handler.ts:911). Lo ajeno responde 404 (`getJob` :1591-1595; `paraEmpresa` :28, :52).",
+    "Destinatario: sale de `catalogItems(s.org.id).get(destinoId)` con `item.catalogId === catalog.id` (capabase.ts:3741-3743); `para` de la petición se ignora (test C7 y C13(f) con ítem de otra empresa → 400 sin revelar existencia).",
+    "Errores: el 502 devuelve `ENVIO_FALLIDO` y el mensaje del proveedor queda solo en `console.error` sin clave ni dirección (`enviarPost` nunca los pone en el Error); la consola enmascara la dirección y no imprime adjuntos (correo.ts:83, C17).",
+    "Inyección: `htmlCorreo` escapa cada línea del texto de la persona (correo.ts:166-190); el nombre del adjunto sale de `GeneratedOutput.name`, no de la petición; no hay rutas de archivo, consultas ni comandos armados con entrada del usuario.",
+    "Datos: escrituras solo tras un envío que salió, en un `patchJob` con bitácora sin texto ni direcciones (`sendAuditDetail`); `renderOutput` no escribe nada antes del envío; bitácora de equivalencias con el rótulo del campo, sin valores; `deleteOrg` y `purgeExpired` borran la colección nueva; firma HMAC del webhook calculada sobre el JSON que incluye `adjuntos` (correo.ts:122-123, C16). Tests con `MemoryStore`, `mkdtemp` y `enviar` doble: ningún envío real ni base de producción. Ningún id fijo de base.",
+    "Adjuntos del pedido (FA-147): la tarea no tiene carpeta `adjuntos/` ni `00-adjuntos.md`; el issue no trae archivos. Sin datos de clientes reales en el diff.",
+    "Permisos de la factory: ningún cambio en `.claude/`, `.github/`, hooks ni guardia."
+  ]
+}
