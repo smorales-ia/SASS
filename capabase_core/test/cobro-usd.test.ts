@@ -184,6 +184,36 @@ describe("#67 RF-44 · cobro en dólares", () => {
     expect(await no.sus()).toMatchObject({ planId: "estudio", planProximo: "profesional" });
   });
 
+  it("C13 · el cobro de una suscripción vieja no vuelve a su plan", async () => {
+    const w = await mundo();
+    const e = await w.empresa("vieja", { perfil: COMPLETO });
+    const res = await llamar(w.h, "POST", "account/subscribe", { cookie: e.cookie, body: { planId: "estudio" } });
+    expect(res.status).toBe(200);
+    const intento = checkouts[0].data.attributes.checkout_data.custom.intento as string;
+    await w.aplicar("lemonsqueezy", [pagoUsd(e.oid, { intento, variante: "111" })]);
+    expect(await e.sus()).toMatchObject({ planId: "estudio", suscripcionExterna: "sub_1" });
+
+    // la cuenta ya está en otra suscripción vigente, con otro plan
+    await w.store.paraEmpresa(e.oid).collection<Ent>("suscripciones").update(`sus_${e.oid}`, (s) => void Object.assign(s, { planId: "profesional", suscripcionExterna: "sub_2" }));
+    const emitir = vi.spyOn(w.app.avisos, "emitir");
+    await w.aplicar("lemonsqueezy", [pagoUsd(e.oid, { idExterno: "inv_viejo", intento, variante: "111", suscripcionExterna: "sub_1" })]);
+
+    expect(await e.sus()).toMatchObject({ planId: "profesional", suscripcionExterna: "sub_2" });
+    const cobros = await e.cobros();
+    expect(cobros.map((c) => c.idExterno).sort()).toEqual(["inv_1", "inv_viejo"]);
+    expect(avisos(emitir, "operador_pago_sin_plan")).toHaveLength(1);
+    expect(avisos(emitir, "operador_pago_sin_plan")[0]).toMatchObject({ orgId: e.oid, monto: "US$ 49.00" });
+  });
+
+  it("C12 · la devolución en dólares avisa en dólares", async () => {
+    const w = await mundo();
+    const e = await w.empresa("dev", { sus: ACTIVA_LS });
+    const emitir = vi.spyOn(w.app.avisos, "emitir");
+    await w.aplicar("lemonsqueezy", [{ tipo: "pago_rechazado", orgId: e.oid, idExterno: "dev_1", motivo: "refunded", devuelto: true, monto: "49.00", fecha: "2027-01-10" }]);
+    expect(avisos(emitir, "operador_pago_devuelto")).toHaveLength(1);
+    expect(avisos(emitir, "operador_pago_devuelto")[0]).toMatchObject({ orgId: e.oid, monto: "US$ 49.00" });
+  });
+
   it("C15 · sin precio o sin variante se cobra a mano", async () => {
     const w = await mundo();
     for (const planId of ["aconvenir", "basico"]) {

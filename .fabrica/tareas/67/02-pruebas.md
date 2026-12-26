@@ -63,6 +63,21 @@ Los simuladores no se probaron contra una implementación desechable: se revisar
 - El adaptador se arma en los tests con `cobroFromEnv`; el único acceso a `lemonsqueezy.ts` es la lectura de C4
   (`timingSafeEqual`).
 
+## Vuelta 3 · pendientes [probador-rojo] de `06-aprobacion.json`
+
+Dos casos sobre arreglos que el código ya trae: pasan con el código actual (no son un rojo para el constructor) y
+fallan si se quita el arreglo que fijan.
+
+| Cn | Archivo de test | Caso | Falla con (sin el arreglo) |
+|---|---|---|---|
+| C13 | `capabase_core/test/cobro-usd.test.ts` | C13 · el cobro de una suscripción vieja no vuelve a su plan | sin la condición de `suscripciones.ts:194`: recibe `planId: "estudio"`, `suscripcionExterna: "sub_1"` |
+| C12 | `capabase_core/test/cobro-usd.test.ts` | C12 · la devolución en dólares avisa en dólares | con `"CLP"` fijo en `aplicar.ts:88`: recibe `monto: "$49"` |
+
+- En `capabase_core`: `TZ=UTC pnpm exec vitest run test/cobro-usd.test.ts` → 11 pasados, 0 fallidos.
+- Mutación (plugin de vite en el temporal de la sesión, sin tocar el código, con `--no-fsModuleCache --no-cache`):
+  cada una deja 1 fallido (su caso) y 10 pasados.
+- `pnpm --filter @capabase/core test` → 1446 pasados (121 archivos). `pnpm typecheck` en la raíz: sin errores.
+
 ## Candado
 - `capabase_core/test/cobro-lemonsqueezy.test.ts`
 - `capabase_core/test/cobro-contrato-moneda.test.ts`

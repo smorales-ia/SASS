@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T14:00:00Z",
+  "paso": "pruebas",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Dos arreglos del núcleo entraron en una vuelta sin prueba, porque el constructor no edita tests; costó pedirlas al probador en la vuelta siguiente.",
+      "firma": "factory/conducta-nueva-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "MUTACION=m194 pnpm exec vitest run --root . --config <scratchpad>/mutacion.config.mjs --no-fsModuleCache --no-cache test/cobro-usd.test.ts",
+          "extracto": "Tests  1 failed | 10 passed (11): solo el caso nuevo «C13 · el cobro de una suscripción vieja no vuelve a su plan»; MUTACION=m88 igual con el de la devolución"
+        }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
