@@ -4,66 +4,52 @@
   "hallazgos": [
     {
       "severidad": "media",
-      "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 87,
-      "detalle": "El aviso operador_pago_devuelto de un cobro en dolares sale en pesos y mal: pasa el monto por `$${formatNumber(importe)}` y formatNumber(\"49.00\") recorta los ceros, asi que el operador lee «$49» por una devolucion de US$ 49.00. La spec (§3 SI) pide que los avisos muestren el monto como «US$ 49.00»; montoAviso ya existe en el mismo archivo y aqui no se usa.",
-      "sugerencia": "Sin tocar el evento ni los tests: pasar proveedorId a `rechazado` desde `aplicar` y armar el monto con `importe ? montoAviso(importe, cobraEnUsd(proveedorId) ? \"USD\" : \"CLP\") : undefined` (cobraEnUsd ya la exporta cobro/lemonsqueezy.ts). Sin importe sigue `______`."
-    },
-    {
-      "severidad": "media",
       "archivo": "capabase_core/src/plataforma/suscripciones.ts",
-      "linea": 192,
-      "detalle": "Con Lemon Squeezy el `intento` viaja en custom_data en TODAS las renovaciones y el calce tambien acepta intentos ya `pagado`. Si quedan dos suscripciones vivas (suspendida por impago que vuelve a contratar: el adaptador no tiene `anular`, a diferencia de RF-21; o dos checkouts pagados), un cobro posterior de la vieja calza su intento pagado, devuelve la cuenta a su plan y reemplaza suscripcionExterna. La nueva sigue cobrando y cambiar o cancelar ya no la alcanzan.",
-      "sugerencia": "Cuando viene `pagado.intento`, calzar solo intentos no pagados: agregar `&& !(pagado.intento && i.pagado)` al find. El cobro de la vieja cae en `calzo = false` y avisa operador_pago_sin_plan; las renovaciones de la vigente siguen por la rama `x.suscripcionExterna === pagado.suscripcionExterna`. Anotar en 03-construccion.md, para el responsable, que la suscripcion vieja sigue viva en Lemon Squeezy (la spec excluye `anular`)."
+      "linea": 194,
+      "detalle": "Los dos arreglos del núcleo de la vuelta 2 no tienen prueba (skill reglas-proyecto §Qué mira cada agente): el calce solo de intentos no pagados (suscripciones.ts:194) y el monto en USD de operador_pago_devuelto (aplicar.ts:88). La suite ya estaba en verde sin ellos, así que se pueden revertir sin que nada falle. 03-construccion.md dice que C13 y C14 cubren el calce, pero C13 solo parte de un intento sin pagar. La razón para no probarlos (un archivo nuevo quedaría fuera de §4) no vale: capabase_core/test/cobro-usd.test.ts ya está en §4.",
+      "sugerencia": "La etapa 2, con un commit test(fabrica-saas-documental), suma dos casos a capabase_core/test/cobro-usd.test.ts: (1) con sub_1 ya pagada por su intento y la cuenta movida a una sub_2 vigente, aplicar otra factura (idExterno nuevo) de sub_1 con ese mismo intento y variante deja la suscripción igual y emite operador_pago_sin_plan; (2) una devolución de lemonsqueezy {tipo: pago_rechazado, devuelto: true, monto: \"49.00\"} sobre una cuenta activa emite operador_pago_devuelto con monto «US$ 49.00». No hace falta cambiar código de producción."
     },
     {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
-      "linea": 130,
-      "detalle": "Con perfil internacional incompleto el dialogo dice «Necesitamos la razón social, el RUT, el giro, la dirección y el correo de facturación», campos que el formulario internacional no tiene. La persona no puede hacer lo que el mensaje pide (skill reglas-proyecto §Mensajes: que paso y que hacer). El constructor lo anoto como fuera de alcance, pero C16 y C27 cambian justo que datos se exigen.",
-      "sugerencia": "Pasar `internacional={perfil.internacional === true}` desde contenedores/configuracion-plan.tsx al dialogo y, solo en ese caso, decir «Necesitamos el país, el nombre legal, la dirección y el correo de facturación para emitir tus facturas.» Escribirlo como supuesto junto a S8."
-    },
-    {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capa_estructura_sass/src/plataforma/controlador.ts",
       "linea": 202,
-      "detalle": "Archivo fuera de «Archivos a tocar»: no esta en §4 de ninguna spec de la tanda, asi que CE1 (`alcance.mjs verificar 67`) va a fallar en la auditoria. El cambio es correcto y necesario para C29.",
-      "sugerencia": "No revertir el codigo. El director agrega la fila a §4 de 01-spec-RF-44.md y recompone la spec; no es trabajo del constructor."
+      "detalle": "Sigue fuera de §4 en las specs de la tanda (descartado por el aprobador en la vuelta 1, pendiente del director): sin la fila, CE1 falla en la auditoría.",
+      "sugerencia": "El director suma la fila a §4 antes de la auditoría, como dice el descarte de 06-aprobacion.json. No es trabajo del constructor."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/lib/formato.ts",
       "linea": 53,
-      "detalle": "Dos fuentes para lo mismo (FA-05, FA-55): el formato «US$ » esta en formatoUSD y en montoAviso (cobro/aplicar.ts); la regla del precio en dolares esta en PRECIO_USD (plataforma/planes.ts), en precioUsdValido (plataforma/lista-planes.tsx:54) y en MONTO_USD (contrato.test-kit.ts).",
-      "sugerencia": "Exportar desde el SDK el prefijo y la expresion del precio en dolares, y usarlos en el nucleo y en las pantallas."
+      "detalle": "Se mantiene de la vuelta 1: el formato «US$ » está en formatoUSD y en montoAviso (cobro/aplicar.ts:163); la regla del precio en dólares está en planes.ts, lista-planes.tsx y contrato.test-kit.ts (FA-05, FA-55).",
+      "sugerencia": "Exportar desde el SDK el prefijo y la expresión y usarlos en el núcleo y en las pantallas."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
       "linea": 98,
-      "detalle": "El catch de TypeError no ocurre en produccion (el SDK ya convierte un fetch caido en ApiError con SIN_CONEXION) y esconderia como «sin conexion» un TypeError de programacion. Existe por como C26 simula el error.",
-      "sugerencia": "Dejar el comentario diciendo que cubre solo un rechazo no envuelto por el SDK, o pedir a la etapa 2 que C26 rechace con ApiError(0, SIN_CONEXION) y quitar el catch."
+      "detalle": "Se mantiene: la traducción de TypeError no ocurre en producción (el SDK ya entrega ApiError con SIN_CONEXION) y ocultaría un TypeError de programación como falta de conexión.",
+      "sugerencia": "Decir en el comentario que cubre solo un rechazo no envuelto por el SDK, o que la etapa 2 haga rechazar C26 con ApiError(0, SIN_CONEXION) y quitar el catch."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/client.ts",
-      "linea": 111,
-      "detalle": "ROTULOS_PERFIL_INTERNACIONAL vive en el nucleo para esquivar el filtro `\\blegal` de paquete.test.ts, y el comentario no lo dice.",
-      "sugerencia": "Agregar al comentario esa razon (ADR-045: el filtro de rubro toma «Nombre legal») para que nadie lo devuelva al paquete."
+      "linea": 109,
+      "detalle": "Se mantiene: el comentario de ROTULOS_PERFIL_INTERNACIONAL no dice que vive en el núcleo por el filtro \\blegal de capa_estructura_sass/src/paquete.test.ts.",
+      "sugerencia": "Agregar esa razón al comentario para que nadie lo devuelva al paquete."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/lemonsqueezy.ts",
       "linea": 282,
-      "detalle": "El comentario «sincronizar lo recupera» no es cierto para el primer pago: sin suscripcionExterna, sincronizar devuelve []. La tabla POR_CONFIRMAR_LS tambien promete sacar el orgId de la suscripcion consultada y eso no esta hecho.",
-      "sugerencia": "Corregir a: `sincronizar` recupera solo pagos de una suscripcion ya anotada; el primer pago sin custom_data se confirma con la cuenta real."
+      "detalle": "Se mantiene: «sincronizar lo recupera» no es cierto para el primer pago, porque sin suscripcionExterna sincronizar devuelve [].",
+      "sugerencia": "Corregir a: `sincronizar` recupera solo pagos de una suscripción ya anotada; el primer pago sin custom_data se confirma con la cuenta real."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/lib/formato.ts",
       "linea": 73,
-      "detalle": "Para el responsable: un plan con variante y sin precioUsd se muestra en pesos con «+ IVA», pero contratar cobra en dolares por Lemon Squeezy. La spec (C21) pide ese dibujo sin precioUsd y no exige precioUsd junto a la variante.",
-      "sugerencia": "Sin cambio de codigo ahora; llevarlo a las preguntas del informe final (exigir precioUsd cuando hay variante, o mandar ese plan a cobro manual)."
+      "detalle": "Para el responsable, sin cambios: un plan con variante y sin precioUsd se muestra en pesos con «+ IVA», pero contratar cobra en dólares.",
+      "sugerencia": "Sin cambio de código ahora; llevarlo a las preguntas del informe final (exigir precioUsd cuando hay variante, o mandar ese plan a cobro manual)."
     }
   ]
 }
