@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T03:30:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "Una guardia de «ya está en curso» que responde el documento sin más descarta en silencio los parámetros que traía la llamada",
+      "firma": "api/guardia-en-curso-descarta-parametros",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2676 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: `regenerate` con `params` sobre un documento en `generando` y comprobar qué queda en `job.params` y qué responde",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
