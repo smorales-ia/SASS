@@ -40,6 +40,7 @@ const EVENTOS = [
   "bienvenida",
   "bienvenida_recordatorio",
   "carpeta_vencida",
+  "carpeta_vigilada",
   "codigos_respaldo_nuevos",
   "contrasena_cambiada",
   "cuenta_reactivada",
@@ -163,14 +164,15 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 26 eventos (#67 carpeta_vencida; la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
+  it("C1 · los 27 eventos (#67 carpeta_vencida y carpeta_vigilada; la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 
   it("C2 · cada texto es el de la tabla con sus variables", () => {
     // el texto de `vencimiento_proximo` (#66 RF-72) lo mide literal tareas-vencimientos.test.ts · C9
     // el de `resumen_mensual` (#66 RF-74) lo mide literal tareas-resumen-mensual.test.ts · C12
-    for (const e of EVENTOS.filter((x) => x !== "vencimiento_proximo" && x !== "resumen_mensual")) {
+    // el de `carpeta_vigilada` (#67 RF-78) lo mide literal carpeta-vigilada.test.ts · C12
+    for (const e of EVENTOS.filter((x) => x !== "vencimiento_proximo" && x !== "resumen_mensual" && x !== "carpeta_vigilada")) {
       expect(textoAviso(e, V), e).toEqual(ESPERADO[e]);
     }
   });

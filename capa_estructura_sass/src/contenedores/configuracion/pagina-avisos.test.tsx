@@ -142,3 +142,17 @@ describe("RF-38 · Avisos", () => {
     await waitFor(() => expect(interruptores()[0].getAttribute("aria-checked")).toBe("true"));
   });
 });
+
+describe("RF-78 · aviso de la carpeta vigilada", () => {
+  it("C21 · rótulo del aviso de la carpeta vigilada", async () => {
+    mock.notificationPreferences.mockResolvedValue({
+      items: [
+        { evento: "trabajo_listo", correo: true, bloqueado: false },
+        { evento: "carpeta_vigilada", correo: true, bloqueado: false },
+      ],
+    });
+    await montar();
+    expect(screen.getByText("Llegaron archivos a la carpeta de entrada")).toBeTruthy();
+    expect(screen.queryByText("Carpeta vigilada")).toBeNull();
+  });
+});

@@ -432,7 +432,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
       expect(catalogoAvisos[e as keyof typeof catalogoAvisos].cuerpo).toBe(TEXTOS_AVISOS[e as keyof typeof TEXTOS_AVISOS].cuerpo);
     }
     const apagables = clavesCat.filter((e) => catalogoAvisos[e as keyof typeof catalogoAvisos].apagable).sort();
-    expect(apagables).toEqual(["bienvenida", "bienvenida_recordatorio", "cuota_100", "cuota_80", "prueba_por_terminar", "resumen_mensual", "trabajo_listo", "vencimiento_proximo", "carpeta_vencida"].sort());
+    expect(apagables).toEqual(["bienvenida", "bienvenida_recordatorio", "cuota_100", "cuota_80", "prueba_por_terminar", "resumen_mensual", "trabajo_listo", "vencimiento_proximo", "carpeta_vencida", "carpeta_vigilada"].sort());
     expect(clavesCat.filter((e) => !catalogoAvisos[e as keyof typeof catalogoAvisos].apagable).length).toBeGreaterThanOrEqual(16);
     expect(catalogoAvisos.operador_pago_manual.apagable).toBe(false);
 
@@ -449,7 +449,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
     expect(items.filter((i) => i.bloqueado).map((i) => i.evento).sort()).toEqual(
       ["verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "invitacion", "pago_recibido", "pago_fallido", "prueba_terminada", "cuenta_suspendida", "cuenta_reactivada", "soporte_ingreso", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos"].sort(),
     );
-    expect(items.filter((i) => !i.bloqueado).map((i) => i.evento).sort()).toEqual(["prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "bienvenida", "bienvenida_recordatorio", "vencimiento_proximo", "resumen_mensual", "carpeta_vencida"].sort());
+    expect(items.filter((i) => !i.bloqueado).map((i) => i.evento).sort()).toEqual(["prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "bienvenida", "bienvenida_recordatorio", "vencimiento_proximo", "resumen_mensual", "carpeta_vencida", "carpeta_vigilada"].sort());
   });
 
   it("C8 · un aviso de seguridad llega aunque se intente apagar", async () => {
