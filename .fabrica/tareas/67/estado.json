@@ -2,8 +2,8 @@
   "id": "67",
   "titulo": "Tanda: cierre 5 · carpeta del cliente, cola nocturna y envíos",
   "rama": "fabrica/67-carpeta-cliente-cola-nocturna",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -547,6 +547,12 @@
       "resultado": "bloque 7/8 «Lemon Squeezy»: empieza",
       "fecha": "2026-12-26T12:32:45.567Z",
       "sesion": "cse_019NUukB44vfziLJPubnbnxk"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-26T12:38:41.025Z",
+      "sesion": "cse_019NUukB44vfziLJPubnbnxk"
     }
   ],
   "tanda": {
@@ -784,7 +790,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "c2ef4eaadebdfd165944e2c1dca04c82beccb7fc",
         "archivos": [
           "capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx",
           "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
@@ -809,9 +815,9 @@
           "RF-44"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
