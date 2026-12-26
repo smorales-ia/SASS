@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T07:28:30Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea (Vueltas), §Escala de severidad y §Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "C18 a C21 y C26", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

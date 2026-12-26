@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T07:29:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "createJob · crearDesdeCarpeta · insumosNuevos", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un arreglo pedido por el revisor queda sin prueba en el repo: los tests de la spec están en el candado y uno nuevo saldría de la lista de archivos",
+      "causa_raiz": "En una vuelta de arreglo el constructor no puede tocar los tests y el aprobador no pidió el caso al probador-rojo",
+      "prevencion": "Un pendiente que cambia comportamiento va acompañado de un pendiente al probador-rojo con su caso",
+      "firma": "factory/arreglo-de-vuelta-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": ".fabrica/tareas/67/03-construccion.md", "extracto": "Los dos cambios no tienen un caso propio que quede en el repo." }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

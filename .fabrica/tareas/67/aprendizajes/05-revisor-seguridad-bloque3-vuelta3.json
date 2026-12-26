@@ -1,0 +1,142 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T07:50:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-78 §3 NO (no borrar ni cambiar en la carpeta de entrada), C13, C16, S7, S8, S10", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador (vuelta 2 → 3) · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes y descartes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "la vuelta 2, para medir qué hallazgos siguen tal cual", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "línea 61: `aislamiento.test.ts` en el alcance de INT-1", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · riesgo.reglas_proyecto · herramientas[].riesgo", "util": "si" },
+      { "ruta": "capabase_core/src/engine/retencion.ts", "seccion": "copiasRegistradas, itemsExternos, insumosSinCopiaRegistrada (:40-69)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "seccion": "trabajosDelMes (:63-68)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué rutas del almacenamiento puede borrar `limpiarTrabajo` y con qué objeto (el de memoria o el del store) hay que llamarlo para que no alcance la carpeta del cliente?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/INDICE.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "capabase_core/src/engine/capabase.ts:1859-1901 (comentario y cuerpo de limpiarTrabajo), :1527-1536 (patchJob actualiza la copia del store) y capabase_core/src/engine/retencion.ts:40-69"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Al revisar un rollback que reutiliza la limpieza general de un trabajo, seguir qué objeto recibe (memoria o store) y qué rutas borra: aquí el objeto en memoria no tiene archivos y solo cae jobDir",
+      "causa_raiz": "El catch de `crearDesdeCarpeta` pasa a `limpiarTrabajo` el `job` que devolvió `createJob`; `patchJob` actualiza la copia del store (`jobs().update`), así que ese objeto sigue con `files: []`. Por eso `itemsExternos`, `copiasRegistradas` e `insumosSinCopiaRegistrada` quedan vacíos y lo único que se borra es `orgs/<org>/trabajos/<id>`, nunca `orgs/<org>/carpeta/<ruta>` (la carpeta de entrada que §3 NO prohíbe tocar). Si en el futuro alguien hiciera que `sumarTomados` mutara el objeto en memoria, `insumosSinCopiaRegistrada` seguiría sin alcanzarlos porque filtra `via === \"upload\"` y los de la ronda son `via: \"folder\"`.",
+      "prevencion": "El revisor de seguridad, ante un `catch` que llama a una limpieza compartida (`limpiarTrabajo`, `deleteOrg`, purgas), lee qué campos del objeto alimentan cada borrado y confirma con el código que ninguno puede apuntar a una ruta del cliente o de un proveedor externo en ese camino.",
+      "firma": "api/rollback-reutiliza-limpieza-medir-rutas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78", "RN-11"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1529, "extracto": "return this.jobs(ref.orgId).update(ref.id, (j) => { ... mutate(j); ... });" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2343, "extracto": "await this.limpiarTrabajo(job, POR_CARPETA_VIGILADA); await this.jobs(job.orgId).remove(job.id); throw e;" },
+        { "ruta": "capabase_core/src/engine/retencion.ts", "linea": 68, "extracto": "return (job.files ?? []).filter((f) => f.via === \"upload\" && !f.folderCopy);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2084, "extracto": "return joinRel(\"orgs\", j.orgId, \"trabajos\", j.id);  // distinto de orgFolderRoot = orgs/<org>/carpeta" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'f.via === \"upload\"' capabase_core/src/engine/retencion.ts → 1 línea; grep -n 'joinRel(\"orgs\", j.orgId, \"trabajos\"' capabase_core/src/engine/capabase.ts → jobDir.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un rollback con dos pasos sin proteger pierde el error original y deja a medias el registro si el primer paso falla",
+      "sintoma": "En `crearDesdeCarpeta` (:2342-2346) `limpiarTrabajo` precede a `jobs().remove` sin `.catch`; si la limpieza rechaza, el error que llega a `falla()` es el de la limpieza y el borrador huérfano queda contando en `trabajosDelMes`.",
+      "solucion": "Hallazgo `baja` en 05-rev-seguridad.json: proteger los dos pasos con `.catch(() => undefined)` y relanzar siempre `e`.",
+      "prevencion": "En un `catch` que deshace, cada paso de limpieza va protegido y el `throw` final relanza el error original; el revisor lo mira como «error sin manejar» dentro del propio manejo de errores.",
+      "firma": "api/rollback-pasos-sin-proteger-pierde-error-original",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2343, "extracto": "await this.limpiarTrabajo(job, POR_CARPETA_VIGILADA);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2344, "extracto": "await this.jobs(job.orgId).remove(job.id);" },
+        { "ruta": "capabase_core/src/plataforma/limites.ts", "linea": 67, "extracto": "return jobs.filter((j) => santiagoMonth(j.createdAt) === mes).length + borradas.filter(...).length;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: `limpiarTrabajo` espiado para rechazar una vez → tras la ronda `jobs` queda vacío y `reportarError` recibe el error de la suma, no el de la limpieza.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Deshacer createJob no deshace el ensureDir de la carpeta de entrega: queda una carpeta vacía en la carpeta del cliente y el reintento nace con sufijo",
+      "sintoma": "`createJob` crea la carpeta de entrega (:1648-1649); el catch de `crearDesdeCarpeta` solo borra `jobDir` y las carpetas vacías de `borrados` (vacío). `deliveryFolderTaken` cuenta la carpeta existente «viva o borrada» (:1642-1644): el reintento de la ronda siguiente crea la operación con `folderSuffix`.",
+      "causa_raiz": "La creación y la limpieza de un trabajo no son simétricas: la limpieza nació para la baja y la purga (#66 RF-75), donde conservar la carpeta de entrega es deseado.",
+      "prevencion": "Una spec que agregue un camino de «crear y deshacer si falla» lista lo que `createJob` deja fuera del registro (carpeta de entrega) y decide si se quita. Pregunta menor de producto para «Pendientes» del PR.",
+      "firma": "api/rollback-de-createjob-no-quita-carpeta-de-entrega",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78", "RF-62"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1648, "extracto": "const folder = job.folderSuffix ? null : await this.deliveryFolder(job); if (folder) await this.storage.ensureDir(folder);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1644, "extracto": "if (await this.deliveryFolderTaken(job)) job.folderSuffix = jobCode(job.id);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1889, "extracto": "await this.borrarCarpetasVacias(root, borrados);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: provocar la falla de `sumarTomados` y comprobar `storage.list(orgFolderRoot)` antes y después; en la ronda siguiente, `jobs()[0].folderSuffix` definido.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La colección nueva por empresa `vistos_carpeta` sigue fuera de la lista blanca POR_EMPRESA de aislamiento.test.ts (archivo fuera de §4 del bloque; INT-1 lo trae)",
+      "sintoma": "Mismo hallazgo `media` que en la vuelta 2; `git diff 884aec2..HEAD --stat -- capabase_core/test/aislamiento.test.ts` vacío. El aprobador lo descartó con razón (fuera de §4) y `01-spec-INT-1.md:61` lista el archivo para el bloque de integración.",
+      "solucion": "Se vuelve a informar tal cual, con la nota de que el descarte sigue válido, para que INT-1 lo cierre.",
+      "prevencion": "Toda spec que cree una colección por empresa lista `aislamiento.test.ts` en §4 y suma el nombre a `POR_EMPRESA`.",
+      "firma": "tests/coleccion-por-empresa-en-lista-blanca-aislamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-01", "RF-01", "RO-118"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 41, "extracto": "const POR_EMPRESA = [\"jobs\", ..., \"enlaces_seguimiento\", \"conexiones_carpeta\"];  (sin vistos_carpeta)" },
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 61, "extracto": "`aislamiento.test.ts` (RF-76, RF-77, RF-80, RF-82)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c '\"vistos_carpeta\"' capabase_core/test/aislamiento.test.ts ≥ 1 al cerrar INT-1.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "En la vuelta 3 de un bloque el revisor acota el diff a la vuelta (commit de la revisión anterior..HEAD), mide el sha del gate y repite tal cual los hallazgos de archivos no tocados, anotando si el descarte anterior sigue válido",
+      "causa_raiz": "La vuelta 3 cambió un solo archivo de código (+18/−7). `git diff 45a5375 HEAD --stat ':(exclude).fabrica'` vacío confirmó que el gate probó HEAD; los hallazgos de archivos sin cambios se reportaron igual (la referencia exige la captura nueva y permite el 05 igual) con la razón del descarte vigente para que el aprobador no tenga que rehacerla.",
+      "prevencion": "Con `modo tanda · bloque k · vuelta 3`, el revisor toma como base el commit «revision de la vuelta K-1» del `git log`, lee enteros los archivos de ese diff y los tramos que el cambio invoca, y para lo heredado dice «sin cambios desde la vuelta K-1» con el `--stat` del archivo.",
+      "firma": "metodo/vuelta-3-diff-acotado-y-hallazgos-heredados",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff 45a5375 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "git diff 884aec2..HEAD --stat", "extracto": "capabase_core/src/engine/capabase.ts | 25 +++++-- (único archivo de código)" },
+        { "comando": "git diff origin/dev...HEAD -U0 -- capabase_core/src/api ':(exclude).fabrica' | grep -E '^\\+' | grep -ci vigilad", "extracto": "0" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`revisado.sha_gate_vs_head` y `revisado.cambio_de_la_vuelta` del 05 citan los comandos con su salida y nombran los tramos leídos.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
