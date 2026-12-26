@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "1f807392129433497da47389f70e8615642ca9c3",
+  "sha": "3fe2980a3546a25b846cc8105740b16862fc92da",
   "pasos": [
     { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0, sin errores de tipos en capabase_core, capa_estructura_sass y los dos nichos" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 5 avisos no-unused-vars en capausuario_nicho_juridico (deuda conocida, p. ej. el de nombre _m en la línea 116)" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0: 0 errores; 5 avisos no-unused-vars en capausuario_nicho_juridico (deuda conocida)" },
     { "nombre": "test", "ok": true, "resumen": "TZ=UTC pnpm run test exit 0: capabase_core 113/113 archivos y 1317/1317 pruebas; capa_estructura_sass 58/58 y 311/311; generico 6/6 y 14/14; juridico 38/38 y 163/163" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail" },
-    { "nombre": "brain:check", "ok": true, "resumen": "exit 0 sin errores; solo avisos: tamaño de .claude/agents/*.md (61 líneas, máximo 60) y una ruta inexistente en docs/aprendizajes.md:312" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0: 1049 pruebas, 1022 pass, 0 fail" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0 sin errores; solo avisos de tamaño (.claude/agents/*.md, .claude/hooks/CLAUDE.md) y citas de ADR en el núcleo exceptuado" },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "next build exit 0: capausuario_nicho_generico (24 páginas) y capausuario_nicho_juridico (31 páginas) compilan" }
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0: capausuario_nicho_generico (24 páginas) y capausuario_nicho_juridico (31 páginas) compilan" }
   ],
-  "fecha": "2026-12-26T04:25:26Z"
+  "fecha": "2026-12-26T05:02:28Z"
 }
