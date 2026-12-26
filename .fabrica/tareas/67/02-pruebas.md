@@ -53,6 +53,20 @@ En una copia desechable de `capabase_core` (scratchpad, ya borrada) con una impl
 - **C15 (b):** sin `sinReanudar`, un `reanudar` que rechaza sin peticiones debe fallar en la batería con
   «reanudar debe hacer su petición al proveedor», no con el error del adaptador.
 
+## Vuelta 3 · gemelos del núcleo (pendiente [probador-rojo] del aprobador)
+Cubren conducta que la vuelta 2 ya construyó: nacen **en verde** y se comprueban por mutación.
+
+| Cn | Archivo | Nombre del caso | Falla (con la mutación) con |
+|---|---|---|---|
+| C9 · C16 | F | C16 · cambiar de plan con Flow y cancelación pendiente responde 409 sin tocar nada | sin la línea 103 de `cambios.ts`: `AssertionError: expected { Object (error) } to deeply equal { Object (error) }` |
+| C10 | F | C10 · anular es idempotente: un cancel rechazado vale solo si la suscripción ya está cancelada | sin el `catch` de `anular`: `promise rejected "Error: Flow respondió 400" instead of resolving` |
+
+- `cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-flow.test.ts` → 25 pasados, 0 fallidos.
+- `pnpm typecheck` en `capabase_core`: sin errores.
+- Mutaciones solo en memoria (un plugin de vite en un `mutacion.config.mjs` del scratchpad; el código no se tocó):
+  `MUTACION=<linea103|catchAnular> TZ=UTC pnpm exec vitest run --root . --config <scratchpad>/mutacion.config.mjs
+  --no-fsModuleCache --no-cache test/cobro-flow.test.ts` → en cada una 1 fallido (el caso de la fila) y 24 pasados.
+
 ## Cn sin test
 - **C21** (sin dependencias nuevas): se verifica con
   `git diff origin/dev...HEAD -- package.json capabase_core/package.json capa_estructura_sass/package.json pnpm-lock.yaml ':(exclude).fabrica'`

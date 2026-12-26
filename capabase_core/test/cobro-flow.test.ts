@@ -436,6 +436,25 @@ describe("RF-43 · adaptador Flow", () => {
     expect(s.peticiones).toHaveLength(0);
   });
 
+  it("C10 · anular es idempotente: un cancel rechazado vale solo si la suscripción ya está cancelada", async () => {
+    // (a) Flow rechaza el cancel y la suscripción ya está cancelada (4): termina sin error
+    const s = simular({ "subscription/cancel": noExiste, "subscription/get": () => json(suscripcionFlow({ status: 4 })) });
+    await expect(adaptador().anular!("sus_flow_viejo")).resolves.toBeUndefined();
+    expect(orden(s.peticiones)).toEqual(["POST subscription/cancel", "GET subscription/get"]);
+    expect(s.peticiones[1].params.subscriptionId).toBe("sus_flow_viejo");
+
+    // (b) sigue activa (1) o no se puede consultar (500): sube el error del cancel
+    for (const [nombre, consulta] of [
+      ["activa", () => json(suscripcionFlow({ status: 1 }))],
+      ["consulta caída", () => new Response("detalle-interno", { status: 500 })],
+    ] as const) {
+      const f = simular({ "subscription/cancel": noExiste, "subscription/get": consulta });
+      const e = await errorDe(() => adaptador().anular!("sus_flow_viejo"));
+      expect(e?.message, nombre).toBe("Flow respondió 400");
+      expect(orden(f.peticiones), nombre).toEqual(["POST subscription/cancel", "GET subscription/get"]);
+    }
+  });
+
   it("C11 · con Flow no se reanuda", async () => {
     const s = simular();
     const a = adaptador();
@@ -513,6 +532,45 @@ describe("RF-43 · adaptador Flow", () => {
     expect(res2.status).toBe(409);
     expect(await res2.json()).toEqual({ error: "Tu plan no tiene una cancelación pendiente" });
     expect(s.peticiones).toHaveLength(0);
+  });
+
+  it("C16 · cambiar de plan con Flow y cancelación pendiente responde 409 sin tocar nada", async () => {
+    const s = simular();
+    const a = adaptador();
+    const cambiar = vi.spyOn(a, "cambiarPlan");
+    const pedirCambio = async (w: Awaited<ReturnType<typeof mundo>>) => llamar(w.h, "POST", "account/change-plan", { cookie: await w.entrar(ADMIN), body: { planId: "inicial" } });
+
+    const w = await mundo({ cancelarAlFinal: true }, a);
+    const antes = await w.sub();
+    const res = await pedirCambio(w);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: CANCELADA_EN_PROVEEDOR });
+    expect(cambiar).not.toHaveBeenCalled();
+    expect(s.peticiones).toHaveLength(0);
+    expect(await w.sub()).toEqual(antes);
+
+    // gemelo de presencia: sin cancelación pendiente el mismo pedido sí llega a Flow y anota el plan próximo
+    const w2 = await mundo({}, a);
+    expect((await pedirCambio(w2)).status).toBe(200);
+    expect(cambiar).toHaveBeenCalledTimes(1);
+    expect(de(s.peticiones, "subscription/changePlan")).toHaveLength(1);
+    expect((await w2.sub()).planProximo).toBe("inicial");
+
+    // una pasarela que sí reanuda conserva el texto vigente, que pide reanudar
+    const reanudable: ProveedorCobro = {
+      id: "flow",
+      iniciar: async () => ({ tipo: "instrucciones", texto: "x" }),
+      cambiarPlan: vi.fn(async () => undefined),
+      cancelar: async () => undefined,
+      reanudar: async () => undefined,
+      procesarNotificacion: async () => [],
+      sincronizar: async () => [],
+    };
+    const w3 = await mundo({ cancelarAlFinal: true }, reanudable);
+    const res3 = await pedirCambio(w3);
+    expect(res3.status).toBe(409);
+    expect(await res3.json()).toEqual({ error: "Tu plan tiene una cancelación pendiente. Reanúdalo para cambiar de plan." });
+    expect(reanudable.cambiarPlan).not.toHaveBeenCalled();
   });
 
   it("C17 · cancelar con Flow y su error", async () => {
