@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "16b6d795ce490532d4b49b6c7d314eb6852e4d1e",
+  "ok": true,
+  "sha": "6fae877d94b00e2188c5f2b2733c3ebae703e620",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores, 5 avisos (deuda conocida: no-unused-vars en tests del nicho juridico)" },
-    { "nombre": "test", "ok": false, "resumen": "1348/1355 pasan; 7 fallan en 4 archivos de capabase_core: avisos-catalogo.test.ts:84 (resumen_noche destinatarios: 'usuario', se esperaba 'admins'); avisos-textos.test.ts:177; tareas-hora.test.ts:121, :130, :178; tareas.test.ts:238, :350" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pruebas node --test, 0 fallan" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores (exit 0); avisos de tamano de agentes .claude (61-62 lineas, maximo 60)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build termina con Done en los paquetes del gate" }
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass y los dos nichos (4 de 5 proyectos del workspace)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 5 avisos no-unused-vars en nicho juridico (deuda conocida, no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1355/1355 (115 archivos); capa_estructura_sass 322/322 (60); nicho generico 14/14 (6); nicho juridico 165/165 (40)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 0 fallos, 27 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha d3491f382fae33e1); referencias sin errores" },
+    { "nombre": "build", "ok": true, "resumen": "next build de los nichos generico y juridico terminó sin errores (Done)" }
   ],
-  "fecha": "2026-12-26T08:15:00Z"
+  "fecha": "2026-12-26T08:35:00Z"
 }
