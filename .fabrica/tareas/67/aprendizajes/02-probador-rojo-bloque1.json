@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T02:15:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/cierre.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "failJob guarda el mensaje crudo del error en la bitácora del documento, que viaja en GET jobs/<id>.",
+      "causa_raiz": "failClosing usa el mensaje saneado y failJob no.",
+      "solucion": "Lo exige el criterio C15 de la tarea 67: el constructor sanea el detalle.",
+      "firma": "api/error-crudo-en-bitacora",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 2703,
+          "extracto": "}, { by: \"sistema\", action: status, detail: e instanceof Error ? e.message.slice(0, 300) : String(e) }).catch(() => undefined);"
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cola-motor.test.ts, caso C15",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El candado rechazó un comando que nombraba la carpeta del código; no se hizo el ensayo con copia ni se rodeó.",
+      "firma": "comandos/candado-carpeta-en-comando",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "cp -r src test package.json tsconfig.json <scratchpad>",
+          "extracto": "Bloqueado por el candado de probador-rojo: «src» es una carpeta con archivos que probador-rojo no puede escribir: nombra los archivos exactos."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "Rojo del bloque 1: 10 casos del motor fallan por aserción, C13 pasa hoy y cola.test.ts no carga porque falta el módulo.",
+      "firma": "tests/rojo-por-asercion",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run test/cola.test.ts test/cola-motor.test.ts",
+          "extracto": "Test Files  2 failed (2)\n      Tests  10 failed | 1 passed (11)\nError: Cannot find module '../src/cola/cola'"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
