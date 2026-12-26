@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "d9034142e60679401599e36e8819f74896184ad4",
+  "sha": "826a5346df3af61d69609cd008f33b432cfe653d",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en los 4 paquetes (capabase_core, capa_estructura_sass, capausuario_nicho_generico, capausuario_nicho_juridico)." },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores, 6 avisos, todos en tests del nicho juridico (no-unused-vars: lib/reportes.test.ts, lib/segundo-comprador.test.ts, tests/cierre4-integracion.test.ts, tests/envio-notaria.test.ts); deuda conocida." },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1444/1444 (121 archivos); capa_estructura_sass 333/333 (63); nicho_generico 14/14 (6); nicho_juridico 169/169 (42)." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail, 27 skipped (no es rojo)." },
-    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain sale con codigo 0: 0 errores. Avisos de tamaño en .claude/agents/*.md y de citas de ADR en núcleo de la llave (excepciones)." },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos; docs/brain/spec-mapa.md al día." },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build completo sin errores (generico y juridico con rutas dinámicas y middleware)." }
+    { "nombre": "typecheck", "ok": true, "resumen": "2 paquetes (capausuario_nicho_generico, capausuario_nicho_juridico) sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 6 avisos, todos no-unused-vars en capausuario_nicho_juridico (deuda conocida, no cuenta)" },
+    { "nombre": "test", "ok": true, "resumen": "generico 14/14 en 6 archivos; juridico 169/169 en 42 archivos; 0 fallidos (TZ=UTC)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1049 pruebas: 1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos de tamano y excepcion-nucleo (no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "Compiled successfully en ambos nichos (generico 10.2 s, juridico 13.6 s); Done" }
   ],
-  "fecha": "2026-12-26T13:16:48Z"
+  "fecha": "2026-12-26T13:45:44Z"
 }
