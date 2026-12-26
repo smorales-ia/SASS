@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-26T09:05:00Z",
+  "paso": "gate",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril, Tanda, Dónde se compila, Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36, RO-86", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "## comandos (FA-131, FA-135, FA-137, FA-138, FA-141)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo y entorno por paso", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo, liviano, entorno)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-80 (carril y qué tests son de la tarea)", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "version 3, items, alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}
