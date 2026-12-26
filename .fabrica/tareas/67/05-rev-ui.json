@@ -1,0 +1,48 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+      "linea": 464,
+      "detalle": "Innegociable de stack-app (componentes por props y contenedores que llaman al SDK): DetalleEmpresa llama api.plataforma.nightWork directo, la única mutación así en plataforma/. Al saltarse el controlador y h.hecho, un 401 no lleva a entrar (respuesta RF-35 · P2), no sale el aviso de éxito de las demás acciones y la bitácora del detalle no se recarga con la fila nueva. La spec §4 no lista contenedor.tsx ni controlador.ts; gana la skill.",
+      "sugerencia": "Pasar la acción por el controlador (controlador.ts) y por contenedor.tsx como prop de DetalleEmpresa, igual que onSuspender, y recargar el detalle tras el éxito. Requiere sumar esos dos archivos a §4 y que el probador ajuste C23 (hoy renderiza DetalleEmpresa y simula fetch)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+      "linea": 178,
+      "detalle": "Cada botón «Para la noche» arma la lista con los ids de su render y PUT night la reemplaza entera. Mientras una fila guarda, las demás filas y el panel siguen habilitados: un segundo clic en otra fila envía la lista sin la primera y esa marca se pierde sin aviso.",
+      "sugerencia": "Compartir el estado «guardando» entre las piezas (como EVENTO_LISTA) y deshabilitar filas y panel mientras haya un PUT en vuelo, o encolar los guardados sobre la última lista recibida."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+      "linea": 78,
+      "detalle": "Tras «Ahora» el panel se vacía o desaparece y la lista de Operaciones no se recarga: las filas conservan el estado viejo y vuelven a ofrecer «Para la noche» sobre operaciones ya procesadas. Las demás acciones de esa pantalla (archivar, borrar) llaman a list.reload().",
+      "sugerencia": "Dar a ParaLaNoche una prop opcional (p. ej. onProcesado) y en operaciones/page.tsx pasar list.reload."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 425,
+      "detalle": "TableCell trae whitespace-nowrap y la celda de acciones no lo anula: el rechazo «{nombre} no entra a la noche. Faltan: ...» de BotonParaLaNoche sale en una sola línea dentro de la tabla (desde md), la ensancha y obliga a moverla de lado; quedan acciones y parte del mensaje fuera de vista. Inferido del código, sin fotos.",
+      "sugerencia": "Envolver el mensaje con whitespace-normal y un ancho máximo (en BotonParaLaNoche, p. ej. span max-w-64 whitespace-normal), o whitespace-normal en esa celda."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+      "linea": 225,
+      "detalle": "Resultado de la noche (Inicio, interfaz de teléfono): el blanco de toque es solo el texto del enlace, de unos 20 px, dentro de una tarjeta de fila. La pantalla vecina «Próximos vencimientos» hace enlace toda la tarjeta.",
+      "sugerencia": "Como en proximos-vencimientos.tsx: que el Link envuelva la tarjeta (p-3, hover:bg-muted, focus-visible) con el nombre y el motivo dentro."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 291,
+      "detalle": "La vista previa de la noche se pinta entera, todas las hojas y sin alto máximo, encima de los avisos de cruces y de los datos por confirmar: en un documento de varias páginas la tarea principal de Revisión queda muchas pantallas abajo, sobre todo a 375 px. Además no tiene estado de carga y al llegar empuja lo que la persona ya está mirando.",
+      "sugerencia": "Encerrarla en un contenedor con alto acotado y desplazamiento propio (max-h-[60svh] overflow-y-auto, con tabIndex y foco visible) y mostrar LoadingState mientras carga."
+    }
+  ]
+}

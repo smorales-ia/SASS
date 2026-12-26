@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T08:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Botones por fila que reemplazan una lista entera se pisan entre sí: la segunda escritura borra la primera",
+      "causa_raiz": "Cada fila calcula la lista nueva con su copia al hacer clic y solo bloquea su propio botón",
+      "prevencion": "Si una ruta reemplaza la lista entera, compartir el estado en vuelo entre todas las piezas que la escriben y probar dos clics seguidos",
+      "firma": "ui/reemplazo-de-lista-concurrente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx", "linea": 178, "extracto": "onClick={() => void marcar.ejecutar([...ids, jobId])}" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capa_estructura_sass/src/marco/trabajo-nocturno.test.tsx",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Montar dos BotonParaLaNoche con PUT night pendiente, pulsar ambos y afirmar que el último cuerpo trae los dos ids",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
