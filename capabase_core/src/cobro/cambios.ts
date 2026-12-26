@@ -6,7 +6,8 @@
  * Solo un admin (el motor mira el rol antes de llamar aquí), sin exigir el correo confirmado ni la cuenta activa: con la
  * cuenta suspendida responde la regla del estado (409), nunca 402. Ninguna comprobación deja efectos si falla, y el orden es
  * fijo:
- * - `change-plan { planId }`: plan (400) → estado → cancelación pendiente → miembros (el texto vive en
+ * - `change-plan { planId }`: plan (400) → estado → cancelación pendiente (con un proveedor que declara `sinReanudar`, el
+ *   409 dice desde qué día se puede contratar, porque no hay reanudación que pedir) → miembros (el texto vive en
  *   `plataforma/limites.ts`) → plan a convenir con una pasarela → proveedor → `planProximo` (rige desde el próximo período:
  *   pasa a `planId` cuando se confirma el pago, en `cobro/aplicar.ts`; sin prorrateo).
  * - `cancel`: estado → ya cancelado → proveedor → `cancelarAlFinal`; el acceso sigue hasta `periodoFin`.
@@ -97,6 +98,9 @@ export async function cambiarPlan(deps: DepsCambios, s: Session, input: { planId
   const plan = planId ? await planPorId(deps.store, planId) : undefined;
   // un plan oculto solo vale si ya es el de la cuenta (respuesta RF-20 · P3)
   if (!plan || (!plan.visible && plan.id !== sus.planId)) throw new HttpError(400, PLAN_NO_EXISTE);
+  exigirEnCurso(sus);
+  // con una pasarela que no reanuda (Flow, respuesta RF-43 · P0) no se pide reanudar: se dice desde cuándo contratar
+  if (sus.cancelarAlFinal && proveedorDe(deps.cobro, sus)?.sinReanudar) throw new HttpError(409, canceladaHasta(sus.periodoFin));
   reglaCambio(sus);
   await exigirMiembrosParaPlan(deps.store, orgId, plan);
   // una pasarela no cobra un plan sin precio: ese plan se coordina a mano (RN-07); con cobro manual se permite

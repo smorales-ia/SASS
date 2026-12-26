@@ -320,7 +320,7 @@ function totalJson(precioNeto: string): number {
 }
 
 /** El importe que informa Mercado Pago como CLP en texto canónico sin decimales («29900», «29900.0» → «29900»); si no se lee, vacío */
-function leerMontoClp(v: unknown): string {
+export function leerMontoClp(v: unknown): string {
   return /^0*([1-9][0-9]*)(\.0+)?$/.exec(texto(v).trim())?.[1] ?? "";
 }
 

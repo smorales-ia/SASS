@@ -26,7 +26,7 @@ import { equalDecimals, santiagoDay } from "../util/chile";
 import { HttpError } from "../util/misc";
 import { canceladaHasta } from "./cambios";
 import { precioConIva } from "./iva";
-import { SIN_SUSCRIPCION_PAGADA } from "./mercadopago";
+import { SIN_SUSCRIPCION_PAGADA, leerMontoClp } from "./mercadopago";
 import { MOTIVO_DEVUELTO } from "./morosidad";
 import type { EventoCobro, NotificacionCobro, ProveedorCobro } from "./proveedor";
 
@@ -253,9 +253,16 @@ function cobroFlow(c: ConfigFlow): ProveedorCobro {
       throw new HttpError(409, canceladaHasta(sus.periodoFin));
     },
 
-    // al volver a contratar (RF-21): la suscripción que ya no sirve se cancela de inmediato
+    // al volver a contratar (RF-21): la suscripción que ya no sirve se cancela de inmediato; si Flow lo rechaza porque ya
+    // estaba cancelada, termina sin cambios (contrato de `anular`); si no, o si no se puede consultar, sube el error original
     async anular(id) {
-      await pedir("POST", "subscription/cancel", { subscriptionId: id, at_period_end: "0" });
+      try {
+        await pedir("POST", "subscription/cancel", { subscriptionId: id, at_period_end: "0" });
+      } catch (error) {
+        const sub = await pedir("GET", "subscription/get", { subscriptionId: id }).catch(() => null);
+        if (sub && texto(sub[POR_CONFIRMAR_FLOW.campoSuscripcion.estado]) === String(POR_CONFIRMAR_FLOW.estadoSuscripcionCancelada)) return;
+        throw error;
+      }
     },
 
     async procesarNotificacion(n: NotificacionCobro) {
@@ -324,12 +331,7 @@ function diaFlow(v: unknown): string | null {
   return t ? santiagoDay(t) : null;
 }
 
-/** El importe que informa Flow como CLP en texto canónico sin decimales (58310, «58310.0» → «58310»); si no se lee, vacío */
-function leerMontoClp(v: unknown): string {
-  return /^0*([1-9][0-9]*)(\.0+)?$/.exec(texto(v).trim())?.[1] ?? "";
-}
-
-/** Como `leerMontoClp`, pero un importe que no se puede leer rechaza (el de un pago confirmado no se inventa) */
+/** Como `leerMontoClp` (el de Mercado Pago, mismo formato CLP), pero un importe que no se puede leer rechaza (el de un pago confirmado no se inventa) */
 function montoClp(v: unknown): string {
   const m = leerMontoClp(v);
   if (!m) throw new Error("Flow informó un importe que no se puede leer");
