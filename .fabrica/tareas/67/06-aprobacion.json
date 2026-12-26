@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/carpeta-contrato.test.ts:649 y :732 — resolver la clase antes de crear la promesa del adaptador: `const Vencido = await accesoVencido();` antes de cada `await expect(...)` y `.rejects.toBeInstanceOf(Vencido)`; hoy `expect(promesa).rejects.toBeInstanceOf(await accesoVencido())` evalúa el argumento (import dinámico) después de crear la promesa, que rechaza sin manejador y vitest sale con 4 «Unhandled Rejection» y código 1 aunque C4 y C29 pasan (medido: `cd capabase_core && TZ=UTC pnpm exec vitest run test/carpeta-contrato.test.ts` → 9/9 pasadas · 4 errors · exit 1). El código cumple RF-77 · C4 y C29 (rechaza con AccesoVencidoCarpeta, src/carpeta/contrato.ts:189); el constructor no toca nada — verifica: el mismo comando sale con exit 0 y sin «Errors», y `TZ=UTC pnpm run test` del gate llega a capa_estructura_sass y al jurídico",
+    "[gate] revisión omitida por el gate rojo — tras el arreglo del test, repetir gate y correr los 4 revisores del carril completo (seguridad, código, ux, ui) sobre el sha nuevo; el aprobador decide los Cn de pantalla y las rutas nuevas del handler con sus informes — verifica: 04-gate.json con ok: true y los cuatro 05-rev-*.json con su captura 05-revisor-<x>-bloque2-vuelta2.json"
+  ],
+  "descartes": []
+}
