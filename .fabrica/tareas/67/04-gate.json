@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "2bab863158209fb55026baf7a0ca5ca13c56b640",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0: capa_estructura_sass y los dos nichos sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 5 avisos no-unused-vars (deuda conocida, p. ej. capausuario_nicho_juridico/tests/cierre4-integracion.test.ts:116)" },
+    { "nombre": "test", "ok": false, "resumen": "TZ=UTC pnpm run test: capabase_core 113/113 archivos y 1317/1317 pruebas en verde, pero vitest sale con 1 por 4 unhandled rejections (AccesoVencidoCarpeta, pedirToken src/carpeta/contrato.ts:189) desde test/carpeta-contrato.test.ts (C4, C29); pnpm -r corta en capabase_core" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0 sin errores; solo avisos de tamaño en .claude/agents/*.md (máximo 60 líneas)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día; 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build: capausuario_nicho_generico (24 páginas) y capausuario_nicho_juridico (31 páginas) compilan" }
+  ],
+  "fecha": "2026-12-26T04:10:00Z"
+}
