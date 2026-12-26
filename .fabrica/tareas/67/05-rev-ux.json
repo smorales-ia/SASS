@@ -1,48 +1,27 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "alta",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 339,
-      "detalle": "RF-82 · C18 no se cumple por el camino de cruces: «Usar este valor» (components/review/cross-checks.tsx:79) llama a api.reviewFields con value sin pasar por save, así que no sube «correcciones» y el bloque «Correcciones que se repiten» no se vuelve a leer. Si la tercera corrección se hace ahí, la propuesta no aparece hasta recargar la página.",
-      "sugerencia": "Avisar desde CrossChecks cuando reviewFields termina bien (p. ej. una prop onCorregido que haga setCorrecciones((n) => n + 1)) y pasarla a DiferenciaItem."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/components/review/equivalence-proposals.tsx",
-      "linea": 25,
-      "detalle": "Los campos booleanos no están excluidos (p. ej. «¿Hay fiador solidario?»), y la pantalla muestra el valor interno: «Corregiste tres veces «false» por «true»». Pasa igual en la lista de Configuración (equivalencias-guardadas.tsx:79) y en «Se leyó «false»…» (field-row.tsx:229). La revisión ya los muestra como «Sí» y «No».",
-      "sugerencia": "Mostrar «Sí» y «No» en los tres lugares para los campos de tipo boolean: «Corregiste tres veces «No» por «Sí» en ¿Hay fiador solidario?.»"
-    },
-    {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
-      "linea": 59,
-      "detalle": "Si api.prepareSend falla (red o servidor), el botón «Enviar a la notaría» no aparece y no hay ningún mensaje ni forma de reintentar. La persona con la escritura generada no puede saber si el envío no existe o si falló la carga.",
-      "sugerencia": "Con puede && preparado.error, mostrar bajo «Descargar» un Alert con errorMessage(preparado.error) (sin red sale «No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.») y un botón «Reintentar» que llame a preparado.reload()."
+      "linea": 65,
+      "detalle": "Si falla api.prepareSend, el aviso ya sale, pero un error del servidor dice «Algo no salió bien. Inténtalo de nuevo.» sin decir que se trata del envío ni ofrecer con qué reintentar (solo recargar la página). El aprobador dejó fuera «Reintentar» porque la spec no fija ese texto.",
+      "sugerencia": "En una tarea posterior, si la spec fija el texto, un botón «Reintentar» bajo el aviso que llame a preparado.reload()."
     },
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
-      "linea": 123,
-      "detalle": "El diálogo se abre con un Button suelto y no con AlertDialogTrigger. Radix devuelve el foco al trigger al cerrar y aquí no hay ninguno, así que con teclado el foco se pierde al cancelar, cerrar con Esc o enviar. Pasa igual con «Quitar» (equivalencias-guardadas.tsx:131). Mantenedores y Plantillas sí usan AlertDialogTrigger.",
-      "sugerencia": "Envolver el botón en <AlertDialogTrigger asChild> en los dos diálogos y quitar el onClick que solo abre; onOpenChange ya limpia el estado."
+      "linea": 159,
+      "detalle": "Sigue de la vuelta 1: el selector «Notaría» parte en blanco, sin placeholder, y «Enviar» queda deshabilitado sin indicar que falta elegir.",
+      "sugerencia": "<SelectValue placeholder=\"Elige una notaría\" />"
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/equivalencias-guardadas.tsx",
-      "linea": 131,
-      "detalle": "Cada fila tiene un «Quitar» con el mismo nombre accesible, y el diálogo de confirmación (título y descripción fijados por la spec) no dice qué equivalencia se va a quitar.",
-      "sugerencia": "aria-label «Quitar: <dato>, <valor leído>» en el botón y, en el cuerpo del diálogo, los mismos rótulos «Dato», «Valor leído» y «Valor nuevo» de la fila."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
-      "linea": 144,
-      "detalle": "El selector «Notaría» parte en blanco, sin placeholder, y «Enviar» queda deshabilitado sin indicar que falta elegir.",
-      "sugerencia": "<SelectValue placeholder=\"Elige una notaría\" />"
+      "linea": 146,
+      "detalle": "Sigue de la vuelta 1: cada fila tiene un «Quitar» con el mismo nombre accesible, y el diálogo de confirmación (textos fijados por la spec) no dice qué equivalencia se va a quitar.",
+      "sugerencia": "aria-label «Quitar: <dato>, <valor leído>» en el botón."
     }
   ]
 }
