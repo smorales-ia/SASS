@@ -12,8 +12,9 @@
  * - Un trabajo corre a lo más 1 intento + `MAX_REINTENTOS` reintentos (Respuesta RF-79 · P2): `soltar` lo devuelve a
  *   pendiente mientras le queden corridas y si no lo quita (`"agotado"`); un `en_curso` vencido sin corridas se entrega
  *   con `agotado: true` para que el motor lo cierre sin correrlo otra vez.
- * - La exclusión entre servidores se apoya solo en `update` (RO-106, sin cambiar el contrato `Store`): la de una empresa
- *   es exacta dentro de un servidor; entre dos servidores que toman a la vez trabajos distintos de la misma empresa, no.
+ * - La exclusión entre servidores se apoya solo en `update` y en releer (RO-106, sin cambiar el contrato `Store`): tras
+ *   tomar, la cola relee los trabajos de la empresa y, si otro servidor tomó a la vez otro de ella, cede su toma.
+ * - Encolar lo que está en curso lo reemplaza por un pedido nuevo: la corrida vieja ya no lo reconoce al terminar.
  */
 import type { Collection, Store } from "../store/store";
 import { HttpError } from "../util/misc";
@@ -75,14 +76,32 @@ export class Cola {
     return !tomado || (x.intentos === tomado.intentos && x.creado === tomado.creado);
   }
 
-  /** Deja el trabajo pendiente; si ya está en la cola (pendiente o en curso), lo deja como está */
+  /**
+   * Deja el trabajo pendiente. Si ya está pendiente, lo deja como está. Si está en curso, lo reemplaza por uno nuevo
+   * (pendiente, sin corridas, con otro `creado`): el motor solo encola después de sacar el documento de un estado en
+   * curso, así que ese registro es de una corrida que ya escribió su resultado y aún no llamó `terminar`; con otro
+   * `creado`, esa corrida ya no lo reconoce como suyo y no se lleva el pedido nuevo
+   */
   async encolar(pedido: PedidoCola, ahora: Date = new Date()): Promise<TrabajoCola> {
     const id = `${pedido.tipo}:${pedido.jobId}`;
+    const nuevo = (creado: string): TrabajoCola => ({ id, tipo: pedido.tipo, orgId: pedido.orgId, jobId: pedido.jobId, por: pedido.por, estado: "pendiente", intentos: 0, creado });
     const ya = await this.col.get(id);
-    if (ya) return ya;
-    const nuevo: TrabajoCola = { id, tipo: pedido.tipo, orgId: pedido.orgId, jobId: pedido.jobId, por: pedido.por, estado: "pendiente", intentos: 0, creado: ahora.toISOString() };
+    if (ya?.estado === "pendiente") return ya;
+    if (ya) {
+      try {
+        return await this.col.update(id, (x) => {
+          if (x.estado === "pendiente") return; // otro lo reemplazó entre la lectura y la escritura
+          // otro `creado` aunque el reloj no haya avanzado: la corrida vieja compara `creado`
+          const creado = ahora.toISOString() === x.creado ? new Date(Date.parse(x.creado) + 1).toISOString() : ahora.toISOString();
+          return nuevo(creado);
+        });
+      } catch (e) {
+        if (!esNoEncontrado(e)) throw e;
+        // la corrida vieja lo quitó entre la lectura y el reemplazo: se inserta
+      }
+    }
     try {
-      return await this.col.insert(nuevo);
+      return await this.col.insert(nuevo(ahora.toISOString()));
     } catch (e) {
       // otro lo encoló entre la lectura y la escritura
       const otro = await this.col.get(id);
@@ -106,6 +125,7 @@ export class Cola {
       .filter((t) => libre(t, ms) && !ocupadas.has(t.orgId))
       .sort((a, b) => a.creado.localeCompare(b.creado) || a.id.localeCompare(b.id));
     for (const c of candidatos) {
+      if (ocupadas.has(c.orgId)) continue; // la empresa la tomó otro servidor mientras tanto (ver abajo)
       let agotado = false;
       let tomado = false;
       let r: TrabajoCola;
@@ -123,9 +143,32 @@ export class Cola {
         if (esNoEncontrado(e)) continue; // se quitó entre la lectura y la toma
         throw e;
       }
-      if (tomado) return agotado ? { ...r, agotado: true } : r;
+      if (!tomado) continue;
+      if (agotado) return { ...r, agotado: true };
+      // Otro servidor pudo tomar a la vez otro trabajo de la misma empresa: se relee después de la toma propia y, si hay
+      // otro en curso vigente, esta cede. De dos tomas simultáneas, la que relee al último ve a la otra: nunca corren dos
+      // (en el peor caso ceden las dos y la revisión periódica lo retoma)
+      const deLaEmpresa = await this.col.find({ orgId: c.orgId });
+      if (!deLaEmpresa.some((t) => t.id !== r.id && vigente(t, ms))) return r;
+      await this.ceder(r);
+      ocupadas.add(c.orgId);
     }
     return undefined;
+  }
+
+  /** Deshace una toma propia que tuvo que ceder, solo si sigue siendo esa toma: vuelve a pendiente con sus corridas de antes */
+  private async ceder(tomado: TrabajoCola): Promise<void> {
+    try {
+      await this.col.update(tomado.id, (x) => {
+        if (!this.esMia(x, tomado)) return;
+        x.estado = "pendiente";
+        delete x.servidor;
+        delete x.vence;
+        x.intentos -= 1;
+      });
+    } catch (e) {
+      if (!esNoEncontrado(e)) throw e; // se quitó mientras tanto: no hay nada que deshacer
+    }
   }
 
   /** Corre el plazo de la toma desde `ahora`; `false` si el trabajo ya no es de este servidor (o ya no existe) */
@@ -177,9 +220,10 @@ export class Cola {
     return agotado ? "agotado" : "reintentar";
   }
 
-  /** Quita los trabajos de un documento (pendientes o en curso); devuelve cuántos */
-  async quitarDeTrabajo(orgId: string, jobId: string): Promise<number> {
-    return this.quitar(await this.col.find({ orgId, jobId }));
+  /** Quita los trabajos de un documento (pendientes o en curso), todos o solo los de `tipos`; devuelve cuántos */
+  async quitarDeTrabajo(orgId: string, jobId: string, tipos?: TipoTrabajo[]): Promise<number> {
+    const lista = await this.col.find({ orgId, jobId });
+    return this.quitar(tipos ? lista.filter((t) => tipos.includes(t.tipo)) : lista);
   }
 
   /** Quita los trabajos de una empresa (pendientes o en curso); devuelve cuántos */

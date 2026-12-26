@@ -2589,18 +2589,23 @@ export class Capabase {
     const job = (await this.jobs(ref.orgId).get(ref.id))!;
     const def = this.template(job.templateId).closing!;
     const out = await this.generateOne(job, this.template(def.templateId));
-    const replaced = def.replaces ? job.outputs.filter((o) => o.templateId === def.replaces && !o.replacedBy) : [];
-    let kept = false;
-    for (const o of replaced) if (!(await this.removeDeliveredCopy(job, o))) kept = true;
-    const note = kept ? " · El borrador de la carpeta se modificó fuera de la app y se dejó donde estaba." : "";
-    await this.patchJob(ref, (x) => {
-      x.outputs = x.outputs.map((o) => (replaced.some((r) => r.id === o.id) ? { ...o, replacedBy: out.id } : o));
-      x.outputs.push(out);
-      if (!x.closing) return;
-      x.closing.status = "generada";
-      x.closing.finishedAt = nowIso();
-      delete x.closing.error;
-    }, { by, action: "cierre generado", detail: `${out.name} (v${out.version})${note}` });
+    try {
+      const replaced = def.replaces ? job.outputs.filter((o) => o.templateId === def.replaces && !o.replacedBy) : [];
+      let kept = false;
+      for (const o of replaced) if (!(await this.removeDeliveredCopy(job, o))) kept = true;
+      const note = kept ? " · El borrador de la carpeta se modificó fuera de la app y se dejó donde estaba." : "";
+      await this.patchJob(ref, (x) => {
+        x.outputs = x.outputs.map((o) => (replaced.some((r) => r.id === o.id) ? { ...o, replacedBy: out.id } : o));
+        x.outputs.push(out);
+        if (!x.closing) return;
+        x.closing.status = "generada";
+        x.closing.finishedAt = nowIso();
+        delete x.closing.error;
+      }, { by, action: "cierre generado", detail: `${out.name} (v${out.version})${note}` });
+    } catch (e) {
+      await this.quitarEntregasDeCorrida(job, [out]);
+      throw e;
+    }
   }
 
   /**
@@ -2686,7 +2691,8 @@ export class Capabase {
     this.requireRole(s, "editor");
     const j = await this.getJob(s, id);
     this.cancelled.add(j.id);
-    await this.cola.quitarDeTrabajo(j.orgId, j.id);
+    // solo los del documento principal: cancelar no toca el cierre
+    await this.cola.quitarDeTrabajo(j.orgId, j.id, ["leer", "generar"]);
     return this.patchJob(j, (x) => {
       if (x.status === "extrayendo" || x.status === "generando") {
         x.status = x.outputs.length ? "generada" : x.files.length ? "documentos_cargados" : "borrador";
@@ -2707,23 +2713,38 @@ export class Capabase {
     const t = this.template(job.templateId);
     await this.step(ref, "redactar", "en_curso", 60);
     const outputs: GeneratedOutput[] = [];
-    const main = await this.generateOne(job, t);
-    outputs.push(main);
-    await this.step(ref, "redactar", "hecho", 80);
-    await this.step(ref, "formato", "en_curso", 85);
-    for (const cid of t.companions ?? []) {
-      // el acompañante que un cierre ya reemplazó no vuelve a generarse (#66 RF-71)
-      if (cid === t.closing?.replaces && job.outputs.some((o) => o.templateId === cid && o.replacedBy)) continue;
-      const ct = this.template(cid);
-      outputs.push(await this.generateOne(job, ct));
+    try {
+      const main = await this.generateOne(job, t);
+      outputs.push(main);
+      await this.step(ref, "redactar", "hecho", 80);
+      await this.step(ref, "formato", "en_curso", 85);
+      for (const cid of t.companions ?? []) {
+        // el acompañante que un cierre ya reemplazó no vuelve a generarse (#66 RF-71)
+        if (cid === t.closing?.replaces && job.outputs.some((o) => o.templateId === cid && o.replacedBy)) continue;
+        const ct = this.template(cid);
+        outputs.push(await this.generateOne(job, ct));
+      }
+      await this.step(ref, "formato", "hecho", 100);
+      await this.patchJob(ref, (x) => {
+        x.outputs.push(...outputs);
+        x.status = "generada";
+        x.progress = 100;
+        x.finishedAt = nowIso();
+      }, { by, action: "generado", detail: outputs.map((o) => `${o.name} (v${o.version})`).join(", ") });
+    } catch (e) {
+      await this.quitarEntregasDeCorrida(job, outputs);
+      throw e;
     }
-    await this.step(ref, "formato", "hecho", 100);
-    await this.patchJob(ref, (x) => {
-      x.outputs.push(...outputs);
-      x.status = "generada";
-      x.progress = 100;
-      x.finishedAt = nowIso();
-    }, { by, action: "generado", detail: outputs.map((o) => `${o.name} (v${o.version})`).join(", ") });
+  }
+
+  /**
+   * Una corrida de generación que falla antes de registrar sus salidas: borra las copias que ya dejó en la carpeta de
+   * entrega, que no quedan en `job.outputs` y que la baja y la retención no verían (con el reintento, una por corrida)
+   */
+  private async quitarEntregasDeCorrida(job: Job, outputs: GeneratedOutput[]): Promise<void> {
+    for (const o of outputs) {
+      if (o.deliveredTo) await this.storage.remove(joinRel(this.orgFolderRoot(job.orgId), o.deliveredTo)).catch(() => undefined);
+    }
   }
 
   private async generateOne(job: Job, t: OutputTemplate): Promise<GeneratedOutput> {
