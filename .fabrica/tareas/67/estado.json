@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 5/8 «envío a notaría y correcciones»",
-    "desde": "2026-12-26T09:12:29.246Z",
-    "ultima": "2026-12-26T09:12:29.246Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -401,6 +397,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 5/8 «envío a notaría y correcciones»",
       "fecha": "2026-12-26T09:12:29.246Z",
       "sesion": "cse_019NUuk7SSDgjZZv6CtSeN7J"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-26T09:53:06.314Z",
+      "sesion": "cse_019NUukB44vfziLJPubnbnxk"
     }
   ],
   "tanda": {
