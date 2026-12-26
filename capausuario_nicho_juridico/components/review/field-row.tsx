@@ -1,7 +1,7 @@
 "use client";
 
 import type { FieldState, Issue } from "@capabase/core/client";
-import { AlertCircle, AlertTriangle, BookOpenCheck, ChevronDown, FileSearch, Gavel, History, PenLine, Quote, Sparkles } from "lucide-react";
+import { AlertCircle, AlertTriangle, BookOpenCheck, ChevronDown, FileSearch, Gavel, History, PenLine, Quote, Repeat2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -73,6 +73,19 @@ function OriginBadge({ state, onShowSource }: { state: FieldState | undefined; o
         <Badge variant="outline" className="text-muted-foreground">
           Valor por defecto
         </Badge>
+      );
+    // #67 RF-82: lo leído se reemplazó por una equivalencia aceptada de la empresa; la cita sigue a la vista
+    case "equivalence":
+      return (
+        <button
+          type="button"
+          onClick={onShowSource}
+          className="inline-flex max-w-full items-center gap-1 rounded-4xl border bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          title="Ver en el documento"
+        >
+          <Repeat2 className="size-3 shrink-0" aria-hidden />
+          <span className="truncate">Equivalencia de la empresa</span>
+        </button>
       );
   }
 }
@@ -211,6 +224,9 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
           <p className="flex items-start gap-1 text-warning">
             <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> Lectura dudosa ({Math.round((state?.confidence ?? 0) * 100)}% de seguridad): compárala con el documento.
           </p>
+        ) : null}
+        {state?.origin === "equivalence" && state.equivalence ? (
+          <p className="break-words text-muted-foreground">Se leyó «{state.equivalence.from}» y se aplicó la equivalencia de la empresa.</p>
         ) : null}
         {state?.note ? (
           <p className="flex items-start gap-1 text-warning">

@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { EquivalenciasGuardadas } from "@/components/app/equivalencias-guardadas";
 import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { errorMessage } from "@/lib/format";
@@ -41,6 +42,7 @@ export default function ConfiguracionDocumentosPage() {
   }
 
   return (
+    <div className="flex flex-col gap-5">
     <form onSubmit={save} className="flex flex-col gap-5">
       <Card className="h-fit py-0">
         <CardHeader className="p-5 pb-2">
@@ -106,5 +108,8 @@ export default function ConfiguracionDocumentosPage() {
         </div>
       ) : null}
     </form>
+    {/* #67 RF-82: fuera del formulario, así un botón del bloque no envía las preferencias */}
+    <EquivalenciasGuardadas />
+    </div>
   );
 }

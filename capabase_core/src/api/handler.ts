@@ -716,6 +716,15 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET inbox": async ({ s }) => json(await app.inbox(s)),
     "POST inbox/:id/associate": async ({ req, s, p }) => json(await app.associateInboxMail(s, p.id, (await body<{ jobId?: unknown }>(req)).jobId)),
     "DELETE inbox/:id": async ({ s, p }) => (await app.discardInboxMail(s, p.id), json({ ok: true })),
+    // #67 RF-81: envío del documento generado; enviar exige cuenta activa y rol editor antes de buscar el trabajo
+    "GET jobs/:id/send": async ({ s, p }) => json(await app.prepareSend(s, p.id)),
+    "POST jobs/:id/send": async ({ req, s, p }) => json(await app.sendOutput(s, p.id, await body<{ destinoId?: unknown; texto?: unknown }>(req))),
+    // #67 RF-82: correcciones que se repiten; aceptar, descartar y quitar exigen cuenta activa y rol editor antes de buscar
+    "GET equivalences": async ({ s }) => json(await app.equivalenceProposals(s)),
+    "POST equivalences/:id/accept": async ({ s, p }) => json(await app.acceptEquivalence(s, p.id)),
+    "POST equivalences/:id/dismiss": async ({ s, p }) => json(await app.dismissEquivalence(s, p.id)),
+    "GET equivalences/accepted": async ({ s }) => json(await app.savedEquivalences(s)),
+    "DELETE equivalences/:id": async ({ s, p }) => (await app.removeEquivalence(s, p.id), json({ ok: true })),
     "GET jobs/:id/outputs/:salida": async ({ url, s, p }) => {
       const fmt = (url.searchParams.get("format") ?? "docx") as OutputFormat | "blocks";
       if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");

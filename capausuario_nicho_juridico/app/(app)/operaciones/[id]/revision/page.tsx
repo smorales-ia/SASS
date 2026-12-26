@@ -18,6 +18,7 @@ import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { CrossChecks } from "@/components/review/cross-checks";
+import { EquivalenceProposals } from "@/components/review/equivalence-proposals";
 import { FieldRow } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
@@ -128,6 +129,8 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const [saving, setSaving] = useState(0);
   const [approving, setApproving] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
+  // #67 RF-82: cuántas correcciones de valor terminaron bien; al cambiar, se vuelven a leer las propuestas
+  const [correcciones, setCorrecciones] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   // Primero los datos de nivel más bajo (RF-65): así salen los grupos, sus datos y «Siguiente pendiente». El orden se fija
@@ -168,10 +171,16 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     [setJob],
   );
 
-  /** Guarda cambios de datos por la cola; un error sale como aviso */
+  /**
+   * Guarda cambios de datos por la cola; un error sale como aviso. Una corrección de valor que terminó bien vuelve a leer
+   * las propuestas de equivalencia (#67 RF-82)
+   */
   const save = useCallback(
     (changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) => {
       void encolar(() => api.reviewFields(job.id, changes))
+        .then(() => {
+          if (Object.values(changes).some((c) => c.value !== undefined)) setCorrecciones((n) => n + 1);
+        })
         .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
         .finally(() => after?.());
     },
@@ -328,6 +337,8 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
           <div className="min-w-0 space-y-7">
             <CrossChecks job={job} fields={fields} canEdit={canEdit} encolar={encolar} />
+            {/* #67 RF-82: las correcciones repetidas que se pueden guardar como equivalencia de la empresa */}
+            <EquivalenceProposals version={correcciones} />
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                 <Gavel className="mr-1.5 inline size-3.5 align-[-2px] text-gold-ink" aria-hidden />

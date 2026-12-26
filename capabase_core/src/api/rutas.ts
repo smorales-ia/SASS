@@ -169,6 +169,17 @@ export const RUTAS: Ruta[] = [
   emp("PUT", "night"),
   emp("POST", "night/now"),
   emp("GET", "jobs/:id/night-preview"),
+  // envío del documento generado a un destinatario del mantenedor (#67 RF-81): preparar (todo rol) y enviar (editor con
+  // la cuenta activa); una plantilla sin `send`, 404
+  emp("GET", "jobs/:id/send"),
+  emp("POST", "jobs/:id/send"),
+  // correcciones que se repiten (#67 RF-82): las propuestas de la persona y las guardadas de la empresa (todo rol);
+  // aceptar, descartar y quitar, editor con la cuenta activa
+  emp("GET", "equivalences"),
+  emp("POST", "equivalences/:id/accept"),
+  emp("POST", "equivalences/:id/dismiss"),
+  emp("GET", "equivalences/accepted"),
+  emp("DELETE", "equivalences/:id"),
   // del operador de la plataforma (RF-14): sin sesión, el alta y la entrada en dos pasos; con su sesión, el resto
   opr("GET", "plataforma/auth/setup/:token", false),
   opr("POST", "plataforma/auth/setup/:token", false),

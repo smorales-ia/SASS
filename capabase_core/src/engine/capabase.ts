@@ -22,7 +22,9 @@ import type {
   Equipo,
   EstadoNoche,
   EstadoTrabajoNocturno,
+  EquivalenceProposal,
   FieldDef,
+  FieldEquivalence,
   FieldState,
   FieldValue,
   GeneratedOutput,
@@ -45,6 +47,9 @@ import type {
   OutputTemplate,
   Pack,
   PackInfo,
+  JobSend,
+  PreparedSend,
+  SavedEquivalence,
   PasoSegundoFactor,
   PerfilFacturacion,
   Plan,
@@ -132,6 +137,38 @@ import { buildIntakeProposal } from "../ingreso/propuesta";
 import { CorreoEntrada } from "../entrada/correo-entrada";
 import { ACCION_ENLACE_ANULADO, ACCION_ENLACE_CREADO, EnlacesSeguimiento, enlaceSeguimientoVencido, vistaSeguimiento } from "../seguimiento/enlaces";
 import { REPLY_KINDS, prepareReply, replyAuditDetail, replyFact, replyMessage } from "./respuesta";
+import {
+  ACCION_DOCUMENTO_ENVIADO,
+  ENVIO_FALLIDO,
+  ENVIO_NO_DECLARADO,
+  ENVIO_SIN_APROBAR,
+  ENVIO_SIN_CORREO,
+  ENVIO_SIN_DESTINO,
+  ENVIO_SIN_TEXTO,
+  approvedOutput,
+  prepareSend as prepararEnvio,
+  recipientOf,
+  sendAuditDetail,
+  sendMessage,
+  sendRecipients,
+} from "./envio";
+import {
+  ACCION_EQUIVALENCIA_DESCARTADA,
+  ACCION_EQUIVALENCIA_GUARDADA,
+  ACCION_EQUIVALENCIA_QUITADA,
+  COLECCION_EQUIVALENCIAS,
+  NO_ENCONTRADO,
+  PROPUESTA_YA_RESPONDIDA,
+  addJob,
+  applyEquivalence,
+  countedChange,
+  eligibleField,
+  equivalenceId,
+  expiredRecord,
+  newRecord,
+  publicEquivalence,
+  sameEquivalence,
+} from "./equivalencias";
 import {
   ACCION_DOCUMENTO_DESCARGADO,
   ACCION_DOCUMENTO_VISTO,
@@ -548,6 +585,10 @@ export class Capabase {
   private orgAudit(orgId: string) {
     return this.store.paraEmpresa(orgId).collection<OrgAuditEvent>("org_audit");
   }
+  /** #67 RF-82: los registros de correcciones que se repiten de la empresa */
+  private equivalencias(orgId: string) {
+    return this.store.paraEmpresa(orgId).collection<FieldEquivalence>(COLECCION_EQUIVALENCIAS);
+  }
 
   /**
    * Registra un evento en la bitácora de la organización. Nunca recibe contraseñas ni tokens. `doc`: el trabajo y el
@@ -768,6 +809,7 @@ export class Capabase {
         ...(t.matrixBy ? { matrixBy: t.matrixBy } : {}),
         ...(t.intake ? { intake: t.intake } : {}),
         ...(t.closing ? { closing: t.closing } : {}),
+        ...(t.send ? { send: t.send } : {}),
       })),
       compare: p.compare ?? [],
       stages: p.stages ?? [],
@@ -2791,6 +2833,8 @@ export class Capabase {
     }
     const snapshots = job.selectionSnapshots ?? {};
     const prev = job.fields;
+    // #67 RF-82: las equivalencias aceptadas de la empresa, solo con un pack que las declara
+    const aceptadas = this.pack.equivalences ? await this.equivalencias(job.orgId).find({ status: "aceptada" }) : [];
     for (const f of fields) {
       // Un campo `manual` no recibe estado leído: conserva el que la persona dejó, si hay
       if (f.manual) {
@@ -2821,6 +2865,8 @@ export class Capabase {
       if (p && p.origin === "user") state = { ...p };
       if (aiNote && state.origin !== "user" && state.origin !== "catalog") state.note = state.note ?? aiNote;
       if ((state.origin === "ai" || state.origin === "heuristic") && state.value !== null) this.provenance(f, state, docs, job.files);
+      // #67 RF-82 · S8: después de la cita y el nivel de lo leído, y antes de las validaciones y los cruces
+      if (aceptadas.length && eligibleField(this.pack, f)) state = applyEquivalence(state, f.key, aceptadas);
       result[f.key] = state;
     }
     const values = Object.fromEntries(Object.entries(result).map(([k, v]) => [k, v.value]));
@@ -2869,13 +2915,18 @@ export class Capabase {
     const keys = Object.keys(changes);
     const toClosing = keys.some((k) => closingDefs.has(k));
     const onlyClosing = toClosing && !keys.some((k) => defs.has(k));
+    // #67 RF-82: los cambios de un valor leído que cuentan para una equivalencia (S2)
+    let contados: Array<{ field: string; from: string; to: string }> = [];
     let job = await this.patchJob(j, (x) => {
+      contados = [];
       for (const [key, ch] of Object.entries(changes)) {
         const def = defs.get(key) ?? closingDefs.get(key);
         if (!def) continue;
         const cur = x.fields[key] ?? { value: null, origin: "user", confidence: 1, requiresConfirmation: !!def.humanReview, confirmed: false, history: [] };
         if (ch.value !== undefined) {
           const nv = ch.value === null || ch.value === "" ? null : normalizeValue(def, ch.value) ?? ch.value;
+          const cuenta = countedChange(this.pack, def, cur, nv);
+          if (cuenta) contados.push({ field: key, ...cuenta });
           if (nv !== cur.value) {
             cur.history.push({ at: nowIso(), by: s.user.email, from: cur.value, to: nv });
             cur.value = nv;
@@ -2897,6 +2948,7 @@ export class Capabase {
         if (x.closing.status === "generada" || x.closing.status === "error_generacion") x.closing.status = "pendiente_revision";
       }
     }, { by: s.user.email, action: "revisión", detail: Object.keys(changes).join(", ") });
+    for (const c of contados) await this.countCorrection(s, j.id, c);
     // Con los valores nuevos cambian los dueños de los documentos y las diferencias; guardar un valor la elige (RF-64)
     const elegidos = Object.keys(changes).filter((k) => defs.has(k) && changes[k]?.value !== undefined);
     job = await this.refreshCrossChecks(job, { keys: elegidos, by: s.user.email });
@@ -2918,6 +2970,104 @@ export class Capabase {
       }
     });
     return job;
+  }
+
+  // ───────────────────────── correcciones que se repiten (#67 RF-82) ─────────────────────────
+  /**
+   * Suma el trabajo al registro de la persona, campo, valor leído y valor nuevo (sin repetir); con el umbral, la propuesta.
+   * Un error queda en el log: la corrección ya se guardó y su respuesta no cambia
+   */
+  private async countCorrection(s: Session, jobId: string, c: { field: string; from: string; to: string }) {
+    const col = this.equivalencias(s.org.id);
+    const at = nowIso();
+    const id = equivalenceId({ orgId: s.org.id, userId: s.user.id, ...c });
+    try {
+      if (await col.get(id)) await col.update(id, (r) => addJob(r, jobId, at));
+      else await col.insert(newRecord({ orgId: s.org.id, userId: s.user.id, ...c, jobId, at }));
+    } catch (e) {
+      console.error(`[capabase] la corrección repetida no se contó en ${jobId}: ${e instanceof Error ? e.message : "error inesperado"}`);
+    }
+  }
+
+  /** El rótulo del campo del pack; sin el campo, su clave */
+  private fieldLabel(key: string): string {
+    return this.pack.fields.find((f) => f.key === key)?.label ?? key;
+  }
+
+  /**
+   * `GET equivalences`: las propuestas de la persona de la sesión cuyo campo sigue elegible y sin una aceptada igual de la
+   * empresa (S6); todo rol (el lector no corrige, así que no tiene)
+   */
+  async equivalenceProposals(s: Session): Promise<{ proposals: EquivalenceProposal[] }> {
+    if (!this.pack.equivalences) return { proposals: [] };
+    const todas = await this.equivalencias(s.org.id).find();
+    const aceptadas = todas.filter((r) => r.status === "aceptada");
+    const defs = new Map(this.pack.fields.map((f) => [f.key, f]));
+    const proposals = todas
+      .filter((r) => r.status === "propuesta" && r.userId === s.user.id && eligibleField(this.pack, defs.get(r.field)) && !aceptadas.some((a) => sameEquivalence(a, r)))
+      .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+      .map((r) => publicEquivalence(r, this.fieldLabel(r.field)));
+    return { proposals };
+  }
+
+  /** La propuesta de la persona de la sesión: cuenta activa y rol editor antes de buscarla (RO-118); otra persona o empresa, 404 */
+  private async ownProposal(s: Session, id: string): Promise<FieldEquivalence> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const r = await this.equivalencias(s.org.id).get(id);
+    if (!r || r.userId !== s.user.id) throw new HttpError(404, NO_ENCONTRADO);
+    if (r.status !== "propuesta") throw new HttpError(409, PROPUESTA_YA_RESPONDIDA);
+    return r;
+  }
+
+  /**
+   * `POST equivalences/:id/accept`: la deja `aceptada` y, si la empresa tenía otra aceptada del mismo campo y valor leído,
+   * esa queda `descartada` (una por campo y valor leído, S6). Una línea en la bitácora de la empresa, sin valores
+   */
+  async acceptEquivalence(s: Session, id: string): Promise<{ id: string; status: "aceptada" }> {
+    const r = await this.ownProposal(s, id);
+    const col = this.equivalencias(s.org.id);
+    const at = nowIso();
+    for (const otra of await col.find({ status: "aceptada" })) {
+      if (otra.id !== r.id && otra.field === r.field && otra.from === r.from) {
+        await col.update(otra.id, (x) => ({ ...x, status: "descartada", decidedBy: s.user.email, decidedAt: at, updatedAt: at }));
+      }
+    }
+    await col.update(r.id, (x) => ({ ...x, status: "aceptada", decidedBy: s.user.email, decidedAt: at, updatedAt: at }));
+    await this.logOrg(s.org.id, s.user.email, ACCION_EQUIVALENCIA_GUARDADA, this.fieldLabel(r.field));
+    return { id: r.id, status: "aceptada" };
+  }
+
+  /** `POST equivalences/:id/dismiss`: la deja `descartada` (no se vuelve a proponer); una línea en la bitácora, sin valores */
+  async dismissEquivalence(s: Session, id: string): Promise<{ id: string; status: "descartada" }> {
+    const r = await this.ownProposal(s, id);
+    const at = nowIso();
+    await this.equivalencias(s.org.id).update(r.id, (x) => ({ ...x, status: "descartada", decidedBy: s.user.email, decidedAt: at, updatedAt: at }));
+    await this.logOrg(s.org.id, s.user.email, ACCION_EQUIVALENCIA_DESCARTADA, this.fieldLabel(r.field));
+    return { id: r.id, status: "descartada" };
+  }
+
+  /** `GET equivalences/accepted`: todas las aceptadas de la empresa, las haya aceptado quien sea; todo rol */
+  async savedEquivalences(s: Session): Promise<{ equivalences: SavedEquivalence[] }> {
+    const aceptadas = await this.equivalencias(s.org.id).find({ status: "aceptada" });
+    const equivalences = aceptadas
+      .sort((a, b) => this.fieldLabel(a.field).localeCompare(this.fieldLabel(b.field), "es") || a.from.localeCompare(b.from, "es"))
+      .map((r) => publicEquivalence(r, this.fieldLabel(r.field)));
+    return { equivalences };
+  }
+
+  /**
+   * `DELETE equivalences/:id`: cuenta activa y rol editor antes de buscar (RO-118). Borra la aceptada de la empresa (no
+   * toca los trabajos ya leídos); una que no existe o no está aceptada, 404. Una línea en la bitácora, sin valores
+   */
+  async removeEquivalence(s: Session, id: string): Promise<void> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const col = this.equivalencias(s.org.id);
+    const r = await col.get(id);
+    if (!r || r.status !== "aceptada") throw new HttpError(404, NO_ENCONTRADO);
+    await col.remove(r.id);
+    await this.logOrg(s.org.id, s.user.email, ACCION_EQUIVALENCIA_QUITADA, this.fieldLabel(r.field));
   }
 
   // ───────────────────────── cierre del trabajo (#66 RF-71) ─────────────────────────
@@ -3557,6 +3707,53 @@ export class Capabase {
     return job.comparisons.find((c) => c.id === cmpId)!;
   }
 
+  // ───────────────────────── envío del documento generado (#67 RF-81) ─────────────────────────
+  /** La declaración de envío de la plantilla del trabajo y su mantenedor; una plantilla sin `send`, 404 */
+  private sendOf(j: Job) {
+    const send = this.template(j.templateId).send;
+    if (!send) throw new HttpError(404, ENVIO_NO_DECLARADO);
+    return { send, catalog: this.catalogDef(send.catalog) };
+  }
+
+  /** `GET jobs/:id/send`: el envío listo para confirmar; todo rol (muestra el mantenedor que ya ve) */
+  async prepareSend(s: Session, id: string): Promise<PreparedSend> {
+    const j = await this.getJob(s, id);
+    const { send, catalog } = this.sendOf(j);
+    const destinatarios = sendRecipients(await this.listCatalog(s, catalog.id), send, catalog.titleField);
+    return prepararEnvio({ send, salida: approvedOutput(j), destinatarios, quien: s.user.email, remitente: s.org.name, conCorreo: this.correo.proveedor !== "consola" });
+  }
+
+  /**
+   * `POST jobs/:id/send`: cuenta activa y rol editor antes de buscar el trabajo (RO-118). El destinatario sale del ítem
+   * del mantenedor en su versión actual, nunca de la petición. Envía un solo correo con el texto exacto y la salida Word
+   * guardada y, solo si salió, registra el envío y la bitácora en un `patchJob`. Nunca se reintenta solo
+   */
+  async sendOutput(s: Session, id: string, input: { destinoId?: unknown; texto?: unknown }): Promise<JobSend> {
+    await exigirCuentaActiva(this.suscripciones, s);
+    this.requireRole(s, "editor");
+    const j = await this.getJob(s, id);
+    const { send, catalog } = this.sendOf(j);
+    const salida = approvedOutput(j);
+    if (!salida) throw new HttpError(409, ENVIO_SIN_APROBAR);
+    if (this.correo.proveedor === "consola") throw new HttpError(409, ENVIO_SIN_CORREO);
+    const texto = typeof input.texto === "string" ? input.texto : "";
+    if (!texto.trim()) throw new HttpError(400, ENVIO_SIN_TEXTO);
+    const item = typeof input.destinoId === "string" && input.destinoId ? await this.catalogItems(s.org.id).get(input.destinoId) : undefined;
+    const destino = item && item.catalogId === catalog.id ? recipientOf(item, send, catalog.titleField) : null;
+    if (!destino) throw new HttpError(400, ENVIO_SIN_DESTINO);
+    const word = await this.renderOutput(s, j.id, salida.id, "docx");
+    const mensaje = sendMessage({ para: destino.correo, quien: s.user.email, remitente: s.org.name, salida, texto, contenido: word.data as Buffer });
+    try {
+      await this.correo.enviar(mensaje);
+    } catch (e) {
+      console.error(`[capabase] el documento no se envió en ${j.id}: ${e instanceof Error ? e.message : "error inesperado"}`);
+      throw new HttpError(502, ENVIO_FALLIDO);
+    }
+    const envio: JobSend = { por: s.user.email, en: nowIso(), para: destino.correo, cc: s.user.email, asunto: mensaje.asunto, texto, destinoId: destino.id, destinoNombre: destino.nombre, salidaId: salida.id, adjunto: word.fileName };
+    await this.patchJob(j, (x) => void (x.envios = [...(x.envios ?? []), envio]), { by: s.user.email, action: ACCION_DOCUMENTO_ENVIADO, detail: sendAuditDetail(destino, salida) });
+    return envio;
+  }
+
   /** Coteja un documento ya leído contra los datos aprobados del trabajo. No escribe nada */
   private async compareRead(j: Job, cfg: NonNullable<Pack["compare"]>[number], name: string, r: { text: string; tables?: string[][][] }, vision: VisionDoc[]): Promise<CompareResult> {
     const doc: SourceDoc = { fileId: "cotejo", name, text: r.text, tables: r.tables };
@@ -3779,6 +3976,8 @@ export class Capabase {
     for (const i of await this.catalogItems(org.id).find()) await this.catalogItems(org.id).remove(i.id);
     await this.matrices.borrarDeEmpresa(org.id);
     for (const e of await this.orgAudit(org.id).find()) await this.orgAudit(org.id).remove(e.id);
+    // las correcciones que se repiten, también las aceptadas (#67 RF-82 · C13)
+    for (const r of await this.equivalencias(org.id).find()) await this.equivalencias(org.id).remove(r.id);
     await this.avisos.borrarDeEmpresa(org.id);
     await this.correoEntrada.borrarDeEmpresa(org.id);
     await this.enlacesSeguimiento.borrarDeEmpresa(org.id);
@@ -3806,6 +4005,14 @@ export class Capabase {
       for (const e of await this.orgAudit(o.id).find((x) => x.at < auditLimit && !(x.jobId && vivos.has(x.jobId)))) await this.orgAudit(o.id).remove(e.id);
       if (!o.settings.retentionDays) continue;
       const limit = new Date(Date.now() - o.settings.retentionDays * 86_400_000).toISOString();
+      // #67 RF-82 · S12: las correcciones no aceptadas vencen con el plazo de la empresa, en los dos modos; las aceptadas se quedan
+      for (const r of await this.equivalencias(o.id).find((x) => expiredRecord(x, limit))) {
+        try {
+          await this.equivalencias(o.id).remove(r.id);
+        } catch (e) {
+          console.error(`[capabase] purga: la corrección repetida ${r.id} no se pudo borrar: ${e instanceof Error ? e.message : e}`);
+        }
+      }
       // #66 RF-75: con «anonimizar» lo vencido se reduce a fechas, mantenedores conservados y etapas (lo ya anonimizado se
       // salta); con «borrar» (o sin la clave) se borra, también lo anonimizado. Las dos usan la limpieza de la baja
       const anonimizar = o.settings.retentionMode === "anonimizar";

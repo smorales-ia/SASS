@@ -61,7 +61,8 @@ export interface FieldDef {
 /** Valores canónicos: siempre string (números con punto decimal, fechas ISO, booleanos "true"/"false"). */
 export type FieldValue = string | null;
 
-export type FieldOrigin = "ai" | "heuristic" | "catalog" | "user" | "default";
+/** `equivalence` (#67 RF-82): el valor leído se reemplazó por una equivalencia aceptada de la empresa */
+export type FieldOrigin = "ai" | "heuristic" | "catalog" | "user" | "default" | "equivalence";
 
 export interface FieldChange {
   at: string;
@@ -93,6 +94,8 @@ export interface FieldState {
   /** Aviso del lector ("ilegible", "dos valores distintos"...) */
   note?: string;
   history: FieldChange[];
+  /** #67 RF-82: con `origin: "equivalence"`, la equivalencia aplicada y el valor que se leyó */
+  equivalence?: { id: string; from: string };
 }
 
 // ───────────────────────── Documentos de entrada ─────────────────────────
@@ -233,6 +236,19 @@ export interface OutputTemplate {
    * cada archivo del cierre
    */
   closing?: ClosingDef;
+  /**
+   * Envío del documento generado (#67 RF-81): `catalog` = el mantenedor de los destinatarios, `emailField` = el campo con
+   * su correo y `text` = el texto fijo del correo, que la persona edita antes de confirmar. Sin esto, el documento no se
+   * envía desde la app (`jobs/:id/send` responde 404)
+   */
+  send?: TemplateSend;
+}
+
+/** Declaración del envío del documento generado de una plantilla (#67 RF-81) */
+export interface TemplateSend {
+  catalog: string;
+  emailField: string;
+  text: string;
 }
 
 /** Declaración del cierre de una plantilla (#66 RF-71) */
@@ -562,7 +578,46 @@ export interface Pack {
    * No sale en `PackInfo`
    */
   missingInputs?: (job: Job, catalogos: RenderContext["catalogs"]) => string[];
+  /**
+   * Correcciones que se repiten (#67 RF-82): sin el campo, no se cuentan, no se proponen ni se aplican. Con él, cuenta todo
+   * campo cuyo tipo no sea RUT, monto, fecha, número ni porcentaje y cuya clave no esté en `exclude`. No sale en `PackInfo`
+   */
+  equivalences?: { exclude: string[] };
 }
+
+/** #67 RF-82: en qué va un registro de correcciones repetidas */
+export type EquivalenceStatus = "contando" | "propuesta" | "aceptada" | "descartada";
+
+/**
+ * #67 RF-82: un registro de la colección de empresa `equivalencias`: la misma persona (`userId`) cambió en `jobIds` el
+ * valor leído `from` del campo `field` por `to`. Con 3 trabajos pasa a `propuesta`; la persona la acepta o la descarta
+ */
+export interface FieldEquivalence {
+  id: string;
+  orgId: string;
+  userId: string;
+  field: string;
+  from: string;
+  to: string;
+  jobIds: string[];
+  status: EquivalenceStatus;
+  createdAt: string;
+  updatedAt: string;
+  decidedBy?: string;
+  decidedAt?: string;
+}
+
+/** #67 RF-82: una propuesta de `GET equivalences` */
+export interface EquivalenceProposal {
+  id: string;
+  field: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
+/** #67 RF-82: una equivalencia aceptada de la empresa en `GET equivalences/accepted` */
+export type SavedEquivalence = EquivalenceProposal;
 
 /** Una columna del Excel de la lista (#66 RF-74): su encabezado y su valor, calculado sobre el resumen de cada trabajo */
 export interface ReportColumn {
@@ -704,6 +759,7 @@ export interface PackInfo {
       | "matrixBy"
       | "intake"
       | "closing"
+      | "send"
     >
   >;
   compare: CompareConfig[];
@@ -1007,6 +1063,48 @@ export interface Job {
    * `outputs`: no se descarga ni llega a la carpeta de entrega (RN-11). Aprobar y dar de baja el trabajo la borran
    */
   vistaPrevia?: { id: string; path: string; createdAt: string; hash: string };
+  /** #67 RF-81: envíos confirmados del documento generado, en orden de envío */
+  envios?: JobSend[];
+}
+
+/**
+ * #67 RF-81: un envío confirmado del documento generado: quién lo confirmó, cuándo, a quién (dirección e ítem del
+ * mantenedor), el texto exacto, el asunto, la salida que se adjuntó y el nombre del adjunto
+ */
+export interface JobSend {
+  por: string;
+  en: string;
+  para: string;
+  cc: string;
+  asunto: string;
+  texto: string;
+  destinoId: string;
+  destinoNombre: string;
+  salidaId: string;
+  adjunto: string;
+}
+
+/** #67 RF-81: un destinatario del mantenedor del envío, con correo válido */
+export interface SendRecipient {
+  id: string;
+  nombre: string;
+  correo: string;
+}
+
+/** #67 RF-81: por qué el documento todavía no se puede enviar, en el orden en que se evalúa */
+export type SendBlocker = "sin_aprobar" | "sin_correo" | "sin_destinatarios";
+
+/** #67 RF-81: `GET jobs/:id/send`, el envío listo para confirmar; `adjunto` = nombre del Word, `null` sin salida aprobada */
+export interface PreparedSend {
+  enviable: boolean;
+  motivo: SendBlocker | null;
+  destinatarios: SendRecipient[];
+  cc: string;
+  responderA: string;
+  remitente: string;
+  asunto: string | null;
+  texto: string;
+  adjunto: string | null;
 }
 
 /** #67 RF-80: lo que dejó la noche con un trabajo */

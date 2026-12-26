@@ -14,6 +14,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentPreview } from "@/components/app/document-preview";
+import { EnviarDocumento } from "@/components/app/enviar-documento";
 import { InformeDownloads } from "@/components/app/informe-downloads";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { ProcessTimeline } from "@/components/app/process-timeline";
@@ -261,6 +262,8 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-3 p-5 pt-2">
             <DownloadMenu job={job} out={selected} label={selected.id === latest.id ? "Descargar" : `Descargar versión ${selected.version}`} />
+            {/* #67 RF-81: enviar la escritura aprobada y generada a una notaría del mantenedor, y el último envío */}
+            <EnviarDocumento job={job} onJob={onJob} />
             <div className="grid grid-cols-2 gap-2">
               <Button asChild variant="outline">
                 <Link href={`/operaciones/${job.id}/revision`}>

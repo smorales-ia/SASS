@@ -231,6 +231,51 @@ const INFORME_CIERRE_FIELDS = [
   ...informeFields.map((f) => f.key),
 ];
 
+// ───────────── Envío a la notaría (#67 RF-81) ─────────────
+/** Texto fijo del correo a la notaría (RF-81 · S4): la persona lo edita antes de confirmar */
+const TEXTO_ENVIO_NOTARIA = "Estimados:\n\nAdjuntamos la escritura de esta operación para su revisión.\n\nSaludos cordiales.";
+
+// ───────────── Correcciones que se repiten (#67 RF-82) ─────────────
+/**
+ * Campos que nunca se vuelven equivalencia (RF-82 · S3), además de los que el núcleo excluye por tipo (RUT, montos,
+ * fechas, números y porcentajes): nombres de personas y entidades, deslindes, superficies e identificadores
+ */
+const SIN_EQUIVALENCIA = [
+  // nombres de personas
+  "comprador.nombre",
+  "comprador.conyuge",
+  `${SEGUNDO}.nombre`,
+  `${SEGUNDO}.conyuge`,
+  "fiador.nombre",
+  "fiador.conyuge",
+  "mandatario.nombre",
+  "notario.nombre",
+  "abogado.nombre",
+  "mutuaria.representante",
+  "proyecto.representanteVendedor",
+  // nombres de entidades
+  "vendedor.nombre",
+  "mutuaria.nombre",
+  "proyecto.nombre",
+  "proyecto.conservador",
+  "bancoAlzante",
+  // deslindes y superficies
+  "inmueble.deslindes",
+  "inmueble.superficieTerreno",
+  "inmueble.superficieConstruida",
+  // identificadores (Respuesta RF-82 · P1)
+  "operacion.numero",
+  "inmueble.rol",
+  "inmueble.unidad",
+  "inmueble.estacionamiento",
+  "inmueble.bodega",
+  "credito.tablaDesarrollo",
+  "resolucion.numero",
+  "conservador.caratula",
+  "conservador.enlaceSeguimiento",
+  ...INSCRIPCIONES.flatMap((ins) => PARTES_INSCRIPCION.map((p) => cbrKey(ins.id, p.id))),
+];
+
 // ───────────── Gramática legal para la plantilla fija ─────────────
 function estadoCivilTexto(estado: string | null | undefined, regimen: string | null | undefined, femenino: boolean): string {
   const a = femenino ? "a" : "o";
@@ -647,6 +692,17 @@ export const pack: Pack = {
         { key: "vigencia", label: "Vigencia", type: "date" },
       ],
     },
+    // #67 RF-81: a quién se envía la escritura aprobada y generada; solo nombre y correo (Respuesta RF-81 · P1), sin semilla
+    {
+      id: "notarias",
+      name: "Notarías",
+      singular: "Notaría",
+      titleField: "nombre",
+      fields: [
+        { key: "nombre", label: "Notaría", type: "text", required: true },
+        { key: "correo", label: "Correo de la notaría", type: "email", required: true },
+      ],
+    },
   ],
   templates: [
     {
@@ -675,6 +731,8 @@ export const pack: Pack = {
       prepare: prepareEscritura,
       fileName: (d) => `Compraventa ${fileNameComprador(d)}`,
       deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? "Mutuaria", ctx.catalogs.proyectos?.nombre ?? "Proyecto", "Operaciones individuales", ctx.job.name].join("/"),
+      // #67 RF-81: la escritura aprobada y generada se envía en Word a una notaría del mantenedor, con este texto editable
+      send: { catalog: "notarias", emailField: "correo", text: TEXTO_ENVIO_NOTARIA },
       companions: ["informe-final"],
       // #66 RF-71: el informe final se cierra en la misma operación con los papeles del Conservador; reemplaza al borrador
       // en la carpeta y coteja cada papel con la escritura
@@ -846,6 +904,8 @@ export const pack: Pack = {
   // mutuaria y el proyecto de cada operación
   defaultRetentionDays: 730,
   anonymizeKeeps: ["mutuarias", "proyectos"],
+  // #67 RF-82: la misma corrección repetida tres veces se propone como equivalencia de la empresa, salvo en estos campos
+  equivalences: { exclude: SIN_EQUIVALENCIA },
   // #67 RF-80: una operación entra a «Para la noche» solo con los insumos que exige su mutuaria (RF-63; sin mutuaria o sin
   // marcar ninguno, la ODE); los tipos son los de su plantilla, como en la pantalla de insumos
   missingInputs: (job, catalogos) => {

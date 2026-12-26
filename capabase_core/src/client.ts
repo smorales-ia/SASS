@@ -50,6 +50,10 @@ import type {
   PlazoOperacion,
   PreferenciaAviso,
   PreparedReply,
+  PreparedSend,
+  JobSend,
+  EquivalenceProposal,
+  SavedEquivalence,
   ProveedorCarpeta,
   PublicUser,
   ReplyKind,
@@ -354,6 +358,24 @@ export const api = {
     request<{ jobId: string; comparison: CompareResult | null }>(`/inbox/${encodeURIComponent(id)}/associate`, { method: "POST", body: jsonBody({ jobId }) }),
   /** Borra el correo y su adjunto, sin vuelta atrás */
   discardInboxMail: (id: string) => request<{ ok: true }>(`/inbox/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // envío del documento generado (#67 RF-81): una plantilla sin `send` responde 404
+  /** El envío listo para confirmar: destinatarios del mantenedor, sobre, texto fijo y adjunto (`motivo` si no se puede) */
+  prepareSend: (id: string) => request<PreparedSend>(`/jobs/${encodeURIComponent(id)}/send`),
+  /** Envía la salida Word con el texto exacto al ítem elegido del mantenedor; devuelve el envío registrado */
+  sendOutput: (id: string, input: { destinoId: string; texto: string }) => request<JobSend>(`/jobs/${encodeURIComponent(id)}/send`, { method: "POST", body: jsonBody(input) }),
+
+  // correcciones que se repiten (#67 RF-82)
+  /** Las propuestas de equivalencia de la persona de la sesión */
+  equivalenceProposals: () => request<{ proposals: EquivalenceProposal[] }>("/equivalences"),
+  /** Guarda la propuesta como equivalencia de la empresa: se aplica en las próximas lecturas */
+  acceptEquivalence: (id: string) => request<{ id: string; status: "aceptada" }>(`/equivalences/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  /** Descarta la propuesta: no se vuelve a proponer */
+  dismissEquivalence: (id: string) => request<{ id: string; status: "descartada" }>(`/equivalences/${encodeURIComponent(id)}/dismiss`, { method: "POST" }),
+  /** Las equivalencias aceptadas de la empresa */
+  savedEquivalences: () => request<{ equivalences: SavedEquivalence[] }>("/equivalences/accepted"),
+  /** Quita una equivalencia aceptada: deja de aplicarse en las próximas lecturas, sin cambiar lo ya leído */
+  removeEquivalence: (id: string) => request<{ ok: true }>(`/equivalences/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // cierre dentro del mismo trabajo (#66 RF-71): un archivo por petición
   uploadClosingFile: (id: string, file: File) => {
