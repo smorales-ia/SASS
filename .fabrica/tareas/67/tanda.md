@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 7/8 «Lemon Squeezy»
+- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 7/8 «Lemon Squeezy»
 - **Bloques:** 8 · listos 6 · parciales 0 · bloqueados 0 · por hacer 2
 
 ## Bloques
@@ -14,7 +14,7 @@
 | 4 | trabajo nocturno | RF-80 | no | cerrada | listo | 3 | — |
 | 5 | envío a notaría y correcciones | RF-81, RF-82 | no | cerrada | listo | 2 | — |
 | 6 | Flow | RF-43 | no | cerrada | listo | 3 | — |
-| 7 | Lemon Squeezy | RF-44 | no | gate | — | 1 | — |
+| 7 | Lemon Squeezy | RF-44 | no | revision | — | 1 | — |
 | 8 | integración | INT-1 | no | spec | — | 0 | — |
 
 ## Specs de la fase «solo specs»
