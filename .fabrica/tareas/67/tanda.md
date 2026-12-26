@@ -2,14 +2,14 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 2/8 «carpeta: volver a guardar y conectores»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 2/8 «carpeta: volver a guardar y conectores»
 - **Bloques:** 8 · listos 1 · parciales 0 · bloqueados 0 · por hacer 7
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
 | 1 | cola persistente | RF-79 | sí | cerrada | listo | 3 | — |
-| 2 | carpeta: volver a guardar y conectores | RF-76, RF-77 | no | construccion | — | 2 | — |
+| 2 | carpeta: volver a guardar y conectores | RF-76, RF-77 | no | gate | — | 2 | — |
 | 3 | carpeta vigilada | RF-78 | no | spec | — | 0 | — |
 | 4 | trabajo nocturno | RF-80 | no | spec | — | 0 | — |
 | 5 | envío a notaría y correcciones | RF-81, RF-82 | no | spec | — | 0 | — |
