@@ -5,6 +5,7 @@
  * solo como texto (RN-05). Las listas «Pruebas que terminan esta semana» y «Pagos pendientes» del v0 no van: el núcleo
  * no las entrega. Debajo, el último respaldo de la base y su aviso de atraso (RF-49), si el resumen lo trae.
  */
+import type { ReactNode } from "react";
 import type { ResumenPlataforma as DatosResumen } from "@capabase/core/client";
 
 import { Alerta } from "../comun/alerta";
@@ -22,17 +23,23 @@ export interface ResumenPlataformaProps {
 
 /**
  * Un monto del resumen con su parte en dólares, si el servidor la trae (RF-44 · respuesta P0): cada moneda sumada aparte,
- * en el mismo indicador («$49.000 · US$ 49.00»)
+ * en el mismo indicador («$49.000 · US$ 49.00»). Cada monto va entero en su línea: en una tarjeta angosta se corta en
+ * el « · », nunca dentro de una cifra
  */
-function dosMonedas(clp: string, usd: string | undefined): string {
-  return usd === undefined ? formatoCLP(clp) : `${formatoCLP(clp)} · ${formatoUSD(usd)}`;
+function dosMonedas(clp: string, usd: string | undefined): ReactNode {
+  if (usd === undefined) return formatoCLP(clp);
+  return (
+    <>
+      <span className="whitespace-nowrap">{formatoCLP(clp)}</span> · <span className="whitespace-nowrap">{formatoUSD(usd)}</span>
+    </>
+  );
 }
 
-function Indicador({ etiqueta, valor, detalle }: { etiqueta: string; valor: string; detalle?: string }) {
+function Indicador({ etiqueta, valor, detalle }: { etiqueta: string; valor: ReactNode; detalle?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-card p-4">
       <dt className="text-xs font-medium text-muted-foreground">{etiqueta}</dt>
-      <dd className="text-2xl font-semibold tracking-tight break-all tabular-nums">{valor}</dd>
+      <dd className="text-2xl font-semibold tracking-tight break-words tabular-nums">{valor}</dd>
       {detalle ? <dd className="text-xs text-muted-foreground">{detalle}</dd> : null}
     </div>
   );
@@ -95,7 +102,7 @@ export function ResumenPlataforma({ resumen, cargando, error, onReintentar }: Re
             </div>
             <div className="flex items-baseline justify-between gap-3 bg-card px-4 py-3">
               <dt className="text-sm text-muted-foreground">Cobros del mes</dt>
-              <dd className="font-semibold break-all tabular-nums">{dosMonedas(resumen.cobrosMes, resumen.cobrosMesUsd)}</dd>
+              <dd className="font-semibold break-words tabular-nums">{dosMonedas(resumen.cobrosMes, resumen.cobrosMesUsd)}</dd>
             </div>
           </dl>
           {resumen.respaldo ? <UltimoRespaldo respaldo={resumen.respaldo} /> : null}

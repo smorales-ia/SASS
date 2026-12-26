@@ -27,6 +27,8 @@ export interface DialogoContratarProps {
   plan: Plan | null;
   /** `false` cuando faltan datos de facturación de la empresa. */
   perfilCompleto: boolean;
+  /** `true` con el perfil internacional (Lemon Squeezy, RF-44): sin RUT ni giro, no se piden. */
+  internacional?: boolean;
   /** Ruta de la sección Empresa de Configuración. */
   empresaHref: string;
   onContratar: (plan: Plan) => Promise<InicioContratacion>;
@@ -93,6 +95,7 @@ export function DialogoContratar({
   productName,
   plan,
   perfilCompleto,
+  internacional = false,
   empresaHref,
   onContratar,
   jobNounPlural = "trabajos",
@@ -125,10 +128,13 @@ export function DialogoContratar({
               <DialogTitle>Contratar {plan.nombre}</DialogTitle>
               <DialogDescription>Completa los datos de facturación de tu empresa para contratar.</DialogDescription>
             </DialogHeader>
-            <p className="flex gap-3 rounded-md bg-muted p-4 text-sm leading-relaxed">
-              <Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              Necesitamos la razón social, el RUT, el giro, la dirección y el correo de facturación para emitir tus facturas.
-            </p>
+            {/* el perfil internacional (RF-44) no pide RUT ni giro: el título y la descripción bastan */}
+            {internacional ? null : (
+              <p className="flex gap-3 rounded-md bg-muted p-4 text-sm leading-relaxed">
+                <Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Necesitamos la razón social, el RUT, el giro, la dirección y el correo de facturación para emitir tus facturas.
+              </p>
+            )}
             <DialogFooter>
               <DialogClose asChild>
                 <Button variant="outline" className="h-10">

@@ -158,7 +158,7 @@ export class Suscripciones {
    *   suscripción pasa a ser la pagada;
    * - si nada calza, la suscripción no cambia en nada y `calzo` es `false`.
    * Con una pasarela cuya suscripción nace al pagar (Lemon Squeezy, RF-44 · S3–S4), el intento se busca por el `intento`
-   * que devolvió `iniciar` y, con `variante`, el intento y la renovación al plan próximo calzan por la variante del plan
+   * que devolvió `iniciar`, solo entre los no pagados (el cobro de una suscripción vieja no calza), y, con `variante`, el intento y la renovación al plan próximo calzan por la variante del plan
    * (`varianteDe`), no por el monto (en USD incluye los impuestos del país); la pagada pasa a ser la que informa la pasarela.
    * Los montos se comparan con `equalDecimals` (RN-05). Si la suscripción cobrada es la que la pasarela informó cancelada
    * (`suscripcionExternaCancelada`), la cuenta queda además con `cancelarAlFinal` (#63 RF-23); si la que se paga es un
@@ -189,7 +189,10 @@ export class Suscripciones {
           return !!monto && equalDecimals(monto, pagado.monto);
         };
         const claveIntento = pagado.intento ?? pagado.suscripcionExterna;
-        const intento = x.intentos?.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === claveIntento && calzaPlan(i.planId, i.monto));
+        // con `intento` (Lemon Squeezy) solo calza uno aún no pagado: el cobro de una suscripción vieja no vuelve a su plan
+        const intento = x.intentos?.find(
+          (i) => i.proveedor === proveedorId && i.suscripcionExterna === claveIntento && calzaPlan(i.planId, i.monto) && !(pagado.intento && i.pagado),
+        );
         if (x.suscripcionExterna === pagado.suscripcionExterna) {
           if (x.planProximo && calzaPlan(x.planProximo, pagado.precioDe(x.planProximo))) {
             x.planId = x.planProximo;

@@ -37,6 +37,7 @@ import type { Cobro, Org } from "../types";
 import { formatMonthLong, formatNumber } from "../util/chile";
 import { newId, nowIso } from "../util/misc";
 import { netoEIva, precioConIva } from "./iva";
+import { cobraEnUsd } from "./lemonsqueezy";
 import { MOTIVO_DEVUELTO, moraPorRechazo } from "./morosidad";
 import { idEnProveedor, type EventoCobro } from "./proveedor";
 
@@ -68,7 +69,7 @@ export class AplicadorCobro {
       const org = await this.o.store.collection<Org>("orgs").get(ev.orgId);
       if (!org) continue; // una empresa que ya no existe: el evento queda registrado y nada más
       if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev);
-      else if (ev.tipo === "pago_rechazado") await this.rechazado(id, org, ev);
+      else if (ev.tipo === "pago_rechazado") await this.rechazado(proveedorId, id, org, ev);
       else if (ev.tipo === "suscripcion_cancelada" && ev.suscripcionExterna) await this.o.suscripciones.canceladaEnProveedor(org.id, ev.suscripcionExterna);
     }
     return nuevos;
@@ -79,12 +80,12 @@ export class AplicadorCobro {
    * con su motivo fijo y, solo si dejó la cuenta en mora, avisa a los operadores (`operador_pago_devuelto`, un aviso por
    * evento); un correo caído no hace fallar la aplicación
    */
-  private async rechazado(registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>): Promise<void> {
+  private async rechazado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>): Promise<void> {
     const enMora = await moraPorRechazo(this.o, org, ev.devuelto ? MOTIVO_DEVUELTO : ev.motivo, new Date(), ev.fecha);
     if (!enMora || !ev.devuelto) return;
-    // texto canónico: solo se le pone el separador de miles; sin importe, la variable sale `______` (ADR-010)
+    // texto canónico en la moneda de la pasarela (CLP con miles; USD «US$ 49.00», RF-44); sin importe, `______` (ADR-010)
     const importe = ev.monto;
-    const conMiles = importe ? `$${formatNumber(importe)}` : undefined;
+    const conMiles = importe ? montoAviso(importe, cobraEnUsd(proveedorId) ? "USD" : "CLP") : undefined;
     try {
       await this.o.avisos.emitir("operador_pago_devuelto", { orgId: org.id, periodo: registro, empresa: org.name, monto: conMiles, enlace: enlaceApp("/plataforma") });
     } catch (e) {

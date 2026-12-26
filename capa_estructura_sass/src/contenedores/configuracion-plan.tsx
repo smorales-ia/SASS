@@ -184,6 +184,7 @@ function PlanAdmin({
         productName={productName}
         plan={contratar.plan}
         perfilCompleto={completo}
+        internacional={perfil.estado.tipo === "listo" && perfil.estado.datos.internacional === true}
         empresaHref={EMPRESA_HREF}
         jobNounPlural={jobNounPlural}
         onContratar={(plan) => api.subscribe(plan.id)}
