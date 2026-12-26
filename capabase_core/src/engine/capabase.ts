@@ -2672,6 +2672,8 @@ export class Capabase {
     const j = await this.getJob(s, id);
     const t = this.template(j.templateId);
     if (params && t.mode === "fixed" && params.instructions) throw new HttpError(400, "Las plantillas fijas no aceptan instrucciones de redacción: corrige los datos y vuelve a generar");
+    // como en approve: un documento en curso no se vuelve a encolar (un trabajo en curso a la vez)
+    if (j.status === "generando" || j.status === "extrayendo") return j;
     if (params) await this.patchJob(j, (x) => void (x.params = { ...x.params, ...params }));
     if (t.review === "required") return this.approve(s, id);
     if (!j.fields || !Object.keys(j.fields).length || j.status === "borrador" || j.status === "documentos_cargados" || j.status === "error_extraccion") return this.process(s, id);
