@@ -646,7 +646,9 @@ if (PROPIO) {
       for (const tipo of ["onedrive", "google_drive"] as const) {
         const e = await externa(tipo);
         e.sim.estado.invalidGrant = true;
-        await expect(e.carpeta.guardar(RUTA, NOMBRE, Buffer.from("x")), tipo).rejects.toBeInstanceOf(await accesoVencido());
+        // La clase se resuelve antes de crear la promesa: si no, rechaza sin manejador mientras carga el módulo
+        const Vencido = await accesoVencido();
+        await expect(e.carpeta.guardar(RUTA, NOMBRE, Buffer.from("x")), tipo).rejects.toBeInstanceOf(Vencido);
         expect(e.sim.peticiones.filter((p) => p.url.endsWith("/token")).length, tipo).toBeGreaterThan(0);
         expect(e.sim.escrituras(), tipo).toEqual([]);
       }
@@ -729,7 +731,8 @@ if (PROPIO) {
 
         const otra = await externa(tipo);
         otra.sim.estado.invalidGrant = true;
-        await expect(otra.carpeta.borrar!(cambiado), tipo).rejects.toBeInstanceOf(await accesoVencido());
+        const Vencido = await accesoVencido();
+        await expect(otra.carpeta.borrar!(cambiado), tipo).rejects.toBeInstanceOf(Vencido);
       }
       const i = await interna();
       expect(i.carpeta.borrar).toBeUndefined();

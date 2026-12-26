@@ -32,6 +32,15 @@
 - `pnpm typecheck` en los tres paquetes: solo dos `TS2307` (`./seccion-carpeta`, `./carpeta-pendiente`), que desaparecen al crearlos.
 - El simulador y el mundo del motor se probaron con una sonda temporal (2 casos en verde, ya borrada). Los adaptadores aún no existen: el simulador no se ha probado contra ellos.
 
+## Vuelta 2 · pendiente [probador-rojo] de 06-aprobacion.json
+`carpeta-contrato.test.ts` (C4 y C29): la clase `AccesoVencidoCarpeta` se resuelve antes de crear la promesa del adaptador. Antes, el `await` dentro de `toBeInstanceOf(…)` dejaba la promesa rechazada sin manejador y vitest salía con 4 «Unhandled Rejection» y código 1. No cambia lo que se afirma. El código ya está construido, así que aquí no hay rojo: los casos pasan.
+
+| Comando (2026-12-26T04:08Z) | Resumen |
+|---|---|
+| `cd capabase_core && TZ=UTC pnpm exec vitest run test/carpeta-contrato.test.ts` | 9 pasadas · 0 fallidas · sin «Errors» · exit 0 |
+| `pnpm typecheck` | los 4 paquetes en verde |
+| `TZ=UTC pnpm run test` | exit 0 · núcleo 1317 · capa_estructura_sass 311 · genérico 14 · jurídico 163 · sin fallidas |
+
 ## Criterios sin test
 - RF-76 C15 y C16 · se verifican con los `grep` de la spec (el nicho jurídico no tiene pruebas de componentes).
 - RF-77 C26 · `git diff origin/dev...HEAD -- capabase_core/package.json capa_estructura_sass/package.json pnpm-lock.yaml ':(exclude).fabrica'` con salida vacía.
