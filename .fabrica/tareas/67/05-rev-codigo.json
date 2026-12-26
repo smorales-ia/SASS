@@ -1,69 +1,41 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
-      "linea": 193,
-      "detalle": "Con una salida entregada en OneDrive o Google Drive (`latest.deliveredIn`), la tarjeta sigue ofreciendo «Ver en Mi carpeta» (línea 285) hacia `/carpeta?ruta=…`. Esa pantalla lee solo la carpeta interna (RF-77, alcance NO «Desde mi carpeta»), así que el enlace lleva a un lugar donde el archivo no está.",
-      "sugerencia": "Pintar el `<Link>` de «Ver en Mi carpeta» solo cuando `!latest.deliveredIn`; el texto «Quedó en la carpeta del comprador» y la ruta se mantienen. No agregar texto nuevo."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/carpeta/conexion.ts",
-      "linea": 250,
-      "detalle": "`guardarCredencial` actualiza por `c.id` (`cnx_<orgId>`, el mismo id en toda conexión de la empresa) sin comprobar que siga siendo la misma conexión, al revés de `vencer`, que compara `conectadaEn`. Si el admin desconecta y vuelve a conectar (incluso otro proveedor) mientras hay una entrega en curso, el token rotado de la conexión anterior pisa la credencial nueva. Además, `.catch(() => undefined)` calla que el token rotado no se pudo guardar: la conexión quedaría vencida más adelante sin rastro de la causa.",
-      "sugerencia": "Dentro del `update`: `if (x.conectadaEn !== c.conectadaEn) return;` antes de asignar `x.credencial`. Reemplazar el catch mudo por `.catch((e: unknown) => console.error(`[capabase] no se guardó el token rotado de la carpeta de ${c.orgId}: ${e instanceof Error ? e.name : \"error inesperado\"}`))`, sin el token."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 445,
-      "detalle": "Si `reintentarCarpeta` falla entera (por ejemplo, la lectura de la base), el catch solo escribe en `console.error` y la tarea `avisos` queda bien: el error no llega a Sentry. La skill `stack-app` §Sentry pide `console.error` y después el aviso, y `purgeExpired` ya lo hace (línea 3524).",
-      "sugerencia": "En ese catch, después del `console.error`, llamar `avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea avisos\" })`."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/carpeta/conexion.ts",
-      "linea": 123,
-      "detalle": "`mismoTexto` se reescribe igual que la exportada en `capabase_core/src/auth/google.ts:111` (que `handler.ts` ya importa). Es una comparación en tiempo constante con dos fuentes (`reglas-proyecto` §Estructura: lo que ya existe se importa).",
-      "sugerencia": "Borrar la función local y el import de `timingSafeEqual`, e `import { mismoTexto } from \"../auth/google\"`. Si se quiere, exportar también `azar` desde ese módulo y quitar la copia de la línea 121."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
-      "linea": 84,
-      "detalle": "El rótulo «Carpeta de entrega» queda con dos fuentes: `TITULO_CARPETA` aquí y `TITULO` en `componentes/configuracion/seccion-carpeta.tsx:26` (FA-05, FA-55; `reglas-proyecto`: una pieza de una pantalla hermana se exporta). En el mismo bloque, `actual` (línea 92) duplica lo que ya da `useCarga().actualizar`.",
-      "sugerencia": "Exportar `TITULO` desde `seccion-carpeta.tsx` (p. ej. `TITULO_CARPETA`) e importarlo en el contenedor. Quitar el estado `actual` y en `onDesconectar` usar `carga.actualizar(() => nuevo)`, pasando `estado={carga.estado.datos}`."
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 43,
+      "detalle": "La rama nueva (200 con `folderError` que se mantiene: error junto al botón y botón rehabilitado) no tiene prueba; C11 a C14 no la cubren. Lo mismo la guarda de `conectadaEn` en `guardarCredencial` (`capabase_core/src/carpeta/conexion.ts:248`).",
+      "sugerencia": "No pide cambio del constructor. Si el aprobador quiere fijarlo, el probador-rojo suma un caso en `carpeta-pendiente.test.tsx` y otro en `carpeta-conexion.test.ts`."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
-      "linea": 71,
-      "detalle": "Con la conexión vencida y el proveedor apagado (sin variables), «Conectar de nuevo» igual se ofrece y el servidor responde 404 «Ruta no encontrada» en pantalla.",
+      "linea": 70,
+      "detalle": "Sigue de la vuelta 2: con la conexión vencida y el proveedor apagado, «Conectar de nuevo» se ofrece y el servidor responde 404 «Ruta no encontrada».",
       "sugerencia": "Pintar el botón solo si `estado.disponibles.includes(estado.proveedor)`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2989,
-      "detalle": "El borrado de un ítem externo (`paraBorrar` + `borrar` + acceso vencido) está escrito tres veces (`borrarFuera`, `removeDeliveredCopy`, `quitarEntregasDeCorrida`) y se comporta distinto: la última no marca la conexión vencida, y ni ella ni `removeDeliveredCopy` dejan log cuando el proveedor falla.",
+      "linea": 2992,
+      "detalle": "Sigue de la vuelta 2: el borrado de un ítem externo está escrito tres veces (`borrarFuera` :1874, `removeDeliveredCopy` :2841, `quitarEntregasDeCorrida` :2992) y no se comportan igual ante un acceso vencido o una falla del proveedor.",
       "sugerencia": "Extraer un ayudante privado que devuelva `borrado | cambiado | motivo` (con `vencer` y `console.error` dentro) y usarlo en los tres."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 1982,
-      "detalle": "`volverAGuardar` entrega y después escribe: si el botón coincide con el reintento horario (o dos personas pulsan a la vez), se suben dos copias y solo una queda registrada; la otra no la alcanzan la baja ni la retención.",
-      "sugerencia": "Guardar en `this.running` o en un `Set` en memoria la clave `jobId:outputId` mientras el intento está en vuelo y devolver el trabajo sin reentregar si ya está."
+      "linea": 1985,
+      "detalle": "Sigue de la vuelta 2: `volverAGuardar` entrega y después escribe; si el botón coincide con el reintento horario se suben dos copias y solo una queda registrada.",
+      "sugerencia": "Marcar `jobId:outputId` en un `Set` en memoria mientras el intento está en vuelo y devolver el trabajo sin reentregar si ya está."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/lib/pack.ts",
       "linea": 490,
-      "detalle": "Reporte, sin cambio en este bloque: la portada dice que al vencer el plazo se borran los archivos que la app guardó en tu carpeta. Con una carpeta externa conectada, lo modificado fuera se deja, y `reglas-proyecto` §Mensajes pide que un texto público solo prometa lo que el código hace (gana a la spec, que lo dejó fuera en su P2). Hoy no miente porque los proveedores están apagados.",
-      "sugerencia": "Para `<responsable>`: decidir la salvedad de la portada antes de pegar las variables `CARPETA_*`. El constructor no la toca (archivo fuera de §4)."
+      "detalle": "Reporte para el responsable, sin cambio en este bloque: la portada dice que al vencer el plazo se borran los archivos que la app guardó en tu carpeta, y con una carpeta externa lo modificado fuera se deja (`reglas-proyecto` §Mensajes gana a la spec, que lo dejó fuera en su P2). Hoy no miente porque los proveedores están apagados.",
+      "sugerencia": "Decidir la salvedad de la portada antes de pegar las variables `CARPETA_*`. El constructor no la toca (archivo fuera de §4)."
     }
   ]
 }
