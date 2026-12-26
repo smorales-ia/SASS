@@ -38,7 +38,7 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
 }
 
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento", "conexiones_carpeta"];
+const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento", "conexiones_carpeta", "equivalencias"];
 
 /** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
 export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
@@ -78,6 +78,9 @@ interface Datos {
   correoId: string;
   /** #66 RF-73: enlace de seguimiento del trabajo de A (B no tiene) */
   enlaceId: string;
+  /** #67 RF-82: propuesta y equivalencia aceptada de A (B no tiene) */
+  propuestaId: string;
+  equivalenciaId: string;
 }
 interface Ctx {
   A: Datos;
@@ -199,6 +202,15 @@ const casosBase: Caso[] = [
   { clave: "PUT night", tipo: "ajeno", peticion: ({ A }) => ({ path: "night", body: { jobIds: [A.jobId] } }) },
   { clave: "POST night/now", tipo: "propio", peticion: () => ({ path: "night/now" }) },
   { clave: "GET jobs/:id/night-preview", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/night-preview` }) },
+  // #67 RF-81 · C18: preparar y enviar el documento generado (el candado del probador no deja escribir `casos-envio.ts`)
+  { clave: "GET jobs/:id/send", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/send` }) },
+  { clave: "POST jobs/:id/send", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/send`, body: { destinoId: A.itemId, texto: "Texto intruso." } }) },
+  // #67 RF-82 · C11: equivalencias (el candado del probador no deja escribir `casos-equivalencias.ts`)
+  { clave: "GET equivalences", tipo: "propio", lectura: true, peticion: () => ({ path: "equivalences" }) },
+  { clave: "GET equivalences/accepted", tipo: "propio", lectura: true, peticion: () => ({ path: "equivalences/accepted" }) },
+  { clave: "POST equivalences/:id/accept", tipo: "ajeno", peticion: ({ A }) => ({ path: `equivalences/${A.propuestaId}/accept` }) },
+  { clave: "POST equivalences/:id/dismiss", tipo: "ajeno", peticion: ({ A }) => ({ path: `equivalences/${A.propuestaId}/dismiss` }) },
+  { clave: "DELETE equivalences/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `equivalences/${A.equivalenciaId}` }) },
 ];
 
 /** Casos de los bloques siguientes: `capabase_core/test/aislamiento/casos-*.ts` (cada uno exporta `casos`, y opcional `sembrar` y `fotoA`) */
@@ -265,6 +277,7 @@ function packPrueba(): Pack {
     ...{ reports: { groupBy: "proyectos", path: "/reportes", columns: [{ header: "Nombre", value: (j: { name: string }) => j.name }] } },
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
     ...{ inbound: { compareId: "vb", templates: ["escritura"], senderCatalog: "proyectos", senderField: "nombre", matchFields: ["cliente.nombre"], reviewPath: "/x/{id}" } },
+    ...{ equivalences: { exclude: [] } },
   };
 }
 
@@ -356,6 +369,8 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
       cotejoId: (await app.compare(s, job.id, "vb", { name: "borrador.txt", data: Buffer.from(`Nombre: Persona Inventada ${etiqueta}`) })).id,
       correoId: "cin_sin_sembrar",
       enlaceId: "enl_sin_sembrar",
+      propuestaId: `eqv_propuesta_${etiqueta}`,
+      equivalenciaId: `eqv_aceptada_${etiqueta}`,
     };
   };
   const A = await sembrar(a.session, "A", "editor-a@ejemplo.cl");
@@ -386,6 +401,15 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
   // conexión de carpeta de A (#67 RF-77), sembrada en el almacén: B no tiene
   await store.paraEmpresa(A.orgId).collection<{ id: string }>("conexiones_carpeta").insert({ id: "cnx_prueba_a", orgId: A.orgId, proveedor: "onedrive", estado: "conectada", carpeta: "MARCA-CARPETA-DE-A", conectadaPor: A.adminEmail, conectadaEn: new Date().toISOString() } as never);
 
+  // #67 RF-82: una propuesta y una equivalencia aceptada de A, sembradas en el almacén: B no tiene
+  const ahora = new Date().toISOString();
+  for (const [id, status] of [[A.propuestaId, "propuesta"], [A.equivalenciaId, "aceptada"]] as const) {
+    await store
+      .paraEmpresa(A.orgId)
+      .collection<{ id: string }>("equivalencias")
+      .insert({ id, orgId: A.orgId, userId: a.session.user.id, field: "cliente.nombre", from: `MARCA-LEIDO-DE-A ${status}`, to: `MARCA-NUEVO-DE-A ${status}`, jobIds: [A.jobId], status, createdAt: ahora, updatedAt: ahora } as never);
+  }
+
   const ctx: Ctx = { A, B, docx: await docxCon("COMPRAVENTA B") };
   const siembra: CtxSiembra = { ...ctx, app, store, sA: a.session, sB: b.session };
   const modulos = await cargarModulos();
@@ -395,7 +419,7 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
 }
 
 function marcadoresDeA(A: Datos): string[] {
-  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, A.enlaceId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "MARCA-CARPETA-DE-A", "Persona Inventada A"];
+  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, A.enlaceId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "MARCA-CARPETA-DE-A", "Persona Inventada A", A.propuestaId, A.equivalenciaId, "MARCA-LEIDO-DE-A", "MARCA-NUEVO-DE-A"];
 }
 
 /** Texto completo de una respuesta; un zip se lee entrada por entrada (y los .docx de adentro) con pizzip */
@@ -432,6 +456,7 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
     correos: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("correos_entrada").find(),
     enlaces: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("enlaces_seguimiento").find(),
     carpeta: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("conexiones_carpeta").find(),
+    equivalencias: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("equivalencias").find(),
     word: { custom: word.custom, base64: word.data.toString("base64") },
     extras,
   };
@@ -469,6 +494,8 @@ const CON_SESION = [
   "GET jobs/:id/seguimiento", "POST jobs/:id/seguimiento", "DELETE jobs/:id/seguimiento/:enlace",
   "GET jobs/export", "GET reports/monthly",
   "POST jobs/:id/outputs/:salida/folder", "GET carpeta", "POST carpeta/conectar", "GET carpeta/vuelta", "DELETE carpeta",
+  "GET jobs/:id/send", "POST jobs/:id/send",
+  "GET equivalences", "POST equivalences/:id/accept", "POST equivalences/:id/dismiss", "GET equivalences/accepted", "DELETE equivalences/:id",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
@@ -519,6 +546,15 @@ describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
     const deA = await llamar(m.h, "GET", `jobs/${m.ctx.A.jobId}/seguimiento`, { cookie: m.cookieA });
     expect(deA.status).toBe(200);
     expect(await deA.text()).toContain(m.ctx.A.enlaceId);
+  });
+
+  it("RF-82 · C11 · A ve su equivalencia aceptada y B no", async () => {
+    const deA = await llamar(m.h, "GET", "equivalences/accepted", { cookie: m.cookieA });
+    expect(deA.status).toBe(200);
+    expect(await deA.text()).toContain(m.ctx.A.equivalenciaId);
+    const deB = await llamar(m.h, "GET", "equivalences/accepted", { cookie: m.cookieB });
+    expect(deB.status).toBe(200);
+    expect(await deB.text()).not.toContain(m.ctx.A.equivalenciaId);
   });
 
   it("C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera de la lista", async () => {
