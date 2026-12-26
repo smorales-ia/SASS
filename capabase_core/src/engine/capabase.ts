@@ -115,7 +115,7 @@ import { PLAZOS_NO_VALIDOS, aplicarPlazos, cambiosPlazos, proximosPlazos, vistaP
 import { santiagoDay, santiagoMonth } from "../util/chile";
 import { type ReportarError, avisarError } from "../util/errores";
 import { CAPACIDAD_POR_SERVIDOR, Cola, type TipoTrabajo, type TrabajoCola } from "../cola/cola";
-import { HttpError, jobCode, mimeFromName, newId, normalizeText, nowIso, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
+import { HttpError, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { detectFileType } from "../util/file-type";
 import { buildTemplateData, currentValues, templateFields, validate } from "./data";
 import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts, responsibleUserId } from "./stages";
@@ -2332,11 +2332,18 @@ export class Capabase {
   /**
    * #67 RF-78: la operación en borrador que crea la carpeta vigilada, sin sesión: la crea `createJob` a nombre de quien
    * activó la carpeta (cuenta activa, rol y cupo, igual que una persona) y le suma los archivos leídos, sin copiarlos a
-   * la carpeta del cliente porque ya están ahí (S10). Devuelve su id
+   * la carpeta del cliente porque ya están ahí (S10). Devuelve su id. Si sumar los archivos falla, borra el borrador
+   * recién creado (nunca se procesó: no cuenta en el cupo) y relanza el error, para que la ronda siguiente lo reintente
    */
   private async crearDesdeCarpeta(org: Org, autor: User, datos: { templateId: string; name: string; selections: Record<string, string> }, archivos: ArchivoEntrada[]): Promise<string> {
     const job = await this.createJob({ user: this.publicUser(autor), org }, datos);
-    await this.sumarTomados(job, await this.insumosNuevos(job, archivos), POR_CARPETA_VIGILADA);
+    try {
+      await this.sumarTomados(job, await this.insumosNuevos(job, archivos), POR_CARPETA_VIGILADA);
+    } catch (e) {
+      await this.limpiarTrabajo(job, POR_CARPETA_VIGILADA);
+      await this.jobs(job.orgId).remove(job.id);
+      throw e;
+    }
     return job.id;
   }
 
@@ -2348,12 +2355,18 @@ export class Capabase {
     return true;
   }
 
-  /** Los archivos con un nombre que el trabajo todavía no tiene, guardados como insumos (como «desde mi carpeta») */
+  /**
+   * Los archivos leídos, guardados como insumos (como «desde mi carpeta»). Un nombre que el trabajo ya tiene, o que otro
+   * archivo de la ronda ya tomó, va con el primer número libre («contrato (2).pdf», `numberedName`): ningún archivo
+   * visto se descarta en silencio
+   */
   private async insumosNuevos(j: Job, archivos: ArchivoEntrada[]): Promise<StoredFile[]> {
     const added: StoredFile[] = [];
+    const ocupado = (n: string) => j.files.some((f) => f.name === n) || added.some((f) => f.name === n);
     for (const a of archivos) {
-      const name = safeFileName(a.name);
-      if (j.files.some((f) => f.name === name) || added.some((f) => f.name === name)) continue;
+      const base = safeFileName(a.name);
+      let name = base;
+      for (let n = 2; ocupado(name); n++) name = numberedName(base, n);
       added.push(await this.insumoDeCarpeta(j, name, a.data));
     }
     return added;
