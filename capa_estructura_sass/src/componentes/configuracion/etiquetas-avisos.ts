@@ -32,6 +32,8 @@ const ASUNTOS: Record<string, (v: ValoresRotulo) => string> = {
   resumen_mensual: () => "Tu resumen mensual",
   // #67 RF-77 (respuesta RF-77 · P1): el asunto del aviso de acceso vencido a la carpeta
   carpeta_vencida: () => "El acceso a tu carpeta venció",
+  // #67 RF-78 (respuesta RF-78 · P1): el asunto del aviso de la carpeta vigilada
+  carpeta_vigilada: () => "Llegaron archivos a la carpeta de entrada",
 };
 
 /** El rótulo del evento; uno que no está en la tabla sale con su nombre legible («evento_nuevo» → «Evento nuevo»). */

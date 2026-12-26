@@ -1063,7 +1063,26 @@ export interface OrgSettings {
    * de mayor a menor. Solo un admin; sin la clave guardada vale `[7, 1]`
    */
   diasAvisoVencimiento?: number[];
+  /**
+   * Carpeta vigilada (#67 RF-78): si está `activa`, cada 15 minutos el servidor revisa la carpeta de entrada `ruta`
+   * (relativa a la raíz de la carpeta de la empresa) y crea o completa borradores. Solo un admin; `activadaPor` lo pone
+   * el servidor. Sin la clave, apagada
+   */
+  carpetaVigilada?: CarpetaVigilada;
 }
+
+/** #67 RF-78: el ajuste de la carpeta vigilada de una empresa */
+export interface CarpetaVigilada {
+  activa: boolean;
+  ruta: string;
+  /** Id de quien guardó el ajuste: figura como creador de las operaciones que crea la ronda */
+  activadaPor: string;
+}
+
+/** #67 RF-78: la carpeta de entrada de una empresa que no eligió otra (y de una ruta vacía) */
+export const RUTA_CARPETA_VIGILADA = "Entrada";
+/** #67 RF-78 (respuesta INT-1 · P3): el 400 del ajuste y el texto de la pantalla con Google Drive conectado */
+export const CARPETA_VIGILADA_SIN_GOOGLE = "La carpeta vigilada todavía no funciona con Google Drive.";
 
 /** Días de aviso de vencimientos de una empresa sin la clave guardada (#66 RF-72) */
 export const DIAS_AVISO_VENCIMIENTO_OMISION: readonly number[] = [7, 1];

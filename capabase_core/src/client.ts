@@ -75,6 +75,8 @@ export { DOCUMENTO_SIN_GENERAR } from "./types";
 export { MAX_REINTENTOS_CARPETA, NO_SE_PUDO_GUARDAR_EN_CARPETA, VOLVER_A_GUARDAR } from "./types";
 /** El nombre visible de cada proveedor de la carpeta del cliente (#67 RF-77), la misma fuente que usa el servidor */
 export { NOMBRE_PROVEEDOR_CARPETA } from "./types";
+/** La carpeta de entrada por omisión y el texto con Google Drive conectado (#67 RF-78), la misma fuente que usa el servidor */
+export { CARPETA_VIGILADA_SIN_GOOGLE, RUTA_CARPETA_VIGILADA } from "./types";
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
 export { listFrom } from "./engine/values";
 /** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
@@ -453,7 +455,9 @@ export const api = {
   disconnectFolder: () => request<EstadoCarpeta>("/carpeta", { method: "DELETE" }),
 
   settings: () => request<Org>("/settings"),
-  updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
+  /** `carpetaVigilada` (#67 RF-78) va sin `activadaPor`: lo pone el servidor */
+  updateSettings: (patch: Omit<Partial<OrgSettings>, "carpetaVigilada"> & { orgName?: string; carpetaVigilada?: { activa: boolean; ruta?: string } }) =>
+    request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
 
   // privacidad (solo admin)
   /** URL de descarga del .zip con todos los datos de la organización */

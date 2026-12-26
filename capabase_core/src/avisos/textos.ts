@@ -135,6 +135,12 @@ export const TEXTOS_AVISOS = {
     asunto: "El acceso a tu carpeta venció",
     cuerpo: "El acceso de {empresa} a su carpeta en {proveedor} venció. Los documentos nuevos se guardan en la carpeta interna de {producto}. Conéctala de nuevo en {enlace}.",
   },
+  // #67 RF-78 (respuesta RF-78 · P1): a los admins tras una ronda de la carpeta vigilada que tomó archivos; `{asociados}` y
+  // `{sinAsociar}` son cantidades de archivos y `{enlace}`, Inicio; aún no está en la tabla de RF-30
+  carpeta_vigilada: {
+    asunto: "Llegaron archivos a la carpeta de entrada",
+    cuerpo: "Revisamos la carpeta de entrada de {empresa}. Archivos asociados: {asociados}. Archivos sin asociar: {sinAsociar}. Nada se aprobó: revisa los borradores en {enlace}.",
+  },
 } satisfies Record<string, TextoAviso>;
 
 /**

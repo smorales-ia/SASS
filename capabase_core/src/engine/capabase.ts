@@ -57,7 +57,7 @@ import type {
   User,
   VencimientoProximo,
 } from "../types";
-import { ACEPTAR_TERMINOS, DOCUMENTO_SIN_GENERAR, MAX_REINTENTOS_CARPETA, diasAvisoVencimiento, normalizarDiasAviso } from "../types";
+import { ACEPTAR_TERMINOS, CARPETA_VIGILADA_SIN_GOOGLE, DOCUMENTO_SIN_GENERAR, MAX_REINTENTOS_CARPETA, diasAvisoVencimiento, normalizarDiasAviso } from "../types";
 import type { EstadoCarpeta, ItemCarpeta, ProveedorCarpeta } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
@@ -143,6 +143,7 @@ import {
 import { enlaceApp } from "../plataforma/acciones";
 import { AccesoVencidoCarpeta, type CarpetaCliente, type Guardado, NOMBRE_PROVEEDOR } from "../carpeta/contrato";
 import { ConexionesCarpeta, type MotivoDejado } from "../carpeta/conexion";
+import { type ArchivoEntrada, POR_CARPETA_VIGILADA, RONDA_CARPETA_VIGILADA_MS, RondaCarpetaVigilada, ajusteCarpetaVigilada, textoCarpetaVigilada } from "../tareas/carpeta-vigilada";
 
 export interface CapabaseConfig {
   pack: Pack;
@@ -223,6 +224,8 @@ function interrumpirCierre(x: Job) {
   x.closing.status = x.closing.status === "extrayendo" ? "error_extraccion" : "error_generacion";
   x.closing.error = PROCESO_INTERRUMPIDO;
 }
+/** Una plantilla que admite crear desde un documento (RF-66) */
+type IntakeTemplate = OutputTemplate & { intake: NonNullable<OutputTemplate["intake"]> };
 const esCierre = (tipo: TipoTrabajo) => tipo === "leer_cierre" || tipo === "generar_cierre";
 const corriendo = (status: JobStatus | undefined) => status === "extrayendo" || status === "generando";
 /** ¿El documento sigue en el estado con que se encoló su trabajo? Si no, el trabajo se quita sin correr */
@@ -284,6 +287,7 @@ const SETTING_LABELS: Record<string, string> = {
   inactividadMinutos: "cierre por inactividad",
   exigirSegundoFactor: "segundo factor obligatorio",
   diasAvisoVencimiento: "días de aviso de vencimientos",
+  carpetaVigilada: "carpeta vigilada",
 };
 
 /** Resultado de la vuelta de Google en el motor (RF-50): a dónde lleva la pantalla y, si entró, el token de su sesión */
@@ -365,6 +369,8 @@ export class Capabase {
   private enlacesSeguimiento: EnlacesSeguimiento;
   /** Carpeta del cliente por empresa: interna, OneDrive o Google Drive (`carpeta/conexion.ts`, #67 RF-77) */
   readonly carpetas: ConexionesCarpeta;
+  /** La carpeta vigilada (`tareas/carpeta-vigilada.ts`, #67 RF-78): su ronda cada 15 minutos dentro del proceso */
+  private carpetaVigilada: RondaCarpetaVigilada;
   /** Procesos en segundo plano por trabajo (para esperar su término al dar de baja una organización) */
   private running = new Map<string, Promise<unknown>>();
   readonly maxFileBytes: number;
@@ -406,6 +412,19 @@ export class Capabase {
     });
     this.enlacesSeguimiento = new EnlacesSeguimiento(this.store);
     this.carpetas = new ConexionesCarpeta({ store: this.store, storage: this.storage, avisos: this.avisos, secreto: () => this.secret });
+    this.carpetaVigilada = new RondaCarpetaVigilada({
+      store: this.store,
+      pack: this.pack,
+      carpetas: this.carpetas,
+      avisos: this.avisos,
+      maxFileBytes: this.maxFileBytes,
+      reportarError: cfg.reportarError,
+      cuentaActiva: async (orgId) => (await this.suscripciones.deEmpresa(orgId)).estado !== "suspendida",
+      proponer: (orgId, templateId, archivo) => this.proponer(orgId, this.template(templateId) as IntakeTemplate, archivo),
+      crear: (org, autor, datos, archivos) => this.crearDesdeCarpeta(org, autor, datos, archivos),
+      completar: (orgId, jobId, archivos) => this.completarDesdeCarpeta(orgId, jobId, archivos),
+      bitacora: (orgId, by, action, detail) => this.logOrg(orgId, by, action, detail),
+    });
     this.consola = new Consola({
       store: this.store,
       suscripciones: this.suscripciones,
@@ -477,6 +496,9 @@ export class Capabase {
     // La cola de leer y generar (RF-79 · S5): al quedar listo el arranque, al encolar, al terminar un trabajo y cada minuto
     void this.started.then(() => this.bombear(), () => undefined);
     setInterval(() => void this.bombear(), COLA_REVISION_MS).unref();
+    // La carpeta vigilada (#67 RF-78 · S3): su propia ronda cada 15 minutos, con su candado; la primera llega a los 15
+    // minutos de crear el motor y no mantiene vivo el proceso
+    setInterval(() => void this.rondaCarpetaVigilada(), RONDA_CARPETA_VIGILADA_MS).unref();
   }
 
   // ───────────── colecciones (las de una empresa, solo por `paraEmpresa`: lo ajeno es inexistente) ─────────────
@@ -661,6 +683,16 @@ export class Capabase {
       await this.tareas.correr(new Date());
     } catch (e) {
       console.error("[capabase] revisión de tareas:", e instanceof Error ? e.message : e);
+    }
+  }
+
+  /** Una ronda de la carpeta vigilada: espera el arranque; sus errores ya quedan en el log y en el aviso de errores */
+  private async rondaCarpetaVigilada() {
+    try {
+      await this.ready;
+      await this.carpetaVigilada.ronda(new Date());
+    } catch (e) {
+      console.error("[capabase] ronda de la carpeta vigilada:", e instanceof Error ? e.message : e);
     }
   }
 
@@ -1183,6 +1215,13 @@ export class Capabase {
       if (!dias) throw new HttpError(400, "Días de aviso no válidos");
       patch.diasAvisoVencimiento = dias;
     }
+    // #67 RF-78 (S1 · S2): la ruta sin `..` (vacía, «Entrada») y quien la activa lo pone el servidor; con Google Drive
+    // conectado no se activa (respuesta INT-1 · P3), pero sí se apaga
+    if (tiene("carpetaVigilada")) {
+      const ajuste = ajusteCarpetaVigilada(patch.carpetaVigilada, s.user.id);
+      if (ajuste.activa && (await this.carpetas.registro(s.org.id))?.proveedor === "google_drive") throw new HttpError(400, CARPETA_VIGILADA_SIN_GOOGLE);
+      patch.carpetaVigilada = ajuste;
+    }
     const before = await this.orgs.get(s.org.id);
     const org = await this.orgs.update(s.org.id, (o) => {
       if (patch.orgName) o.name = patch.orgName.trim();
@@ -1195,7 +1234,7 @@ export class Capabase {
       // una empresa sin el plazo guardado vale 480 (RF-52); sin los días de aviso, 7 y 1 (#66 RF-72)
       const a = k === "inactividadMinutos" ? plazoInactividad(before?.settings) : k === "diasAvisoVencimiento" ? diasAvisoVencimiento(before?.settings) : before?.settings[k];
       const b = org.settings[k];
-      const texto = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v);
+      const texto = (v: unknown) => (k === "carpetaVigilada" ? textoCarpetaVigilada(v) : Array.isArray(v) ? v.join(", ") : v);
       if (texto(a) !== texto(b)) changes.push(`${SETTING_LABELS[k] ?? k}: ${texto(a) ?? "—"} → ${texto(b)}`);
     }
     if (changes.length) await this.logOrg(s.org.id, s.user.email, "ajustes cambiados", changes.join("; "));
@@ -1501,12 +1540,12 @@ export class Capabase {
    * Cuenta activa, rol editor y plantilla que admite crear desde un documento (`intake`), antes de leer el archivo
    * (RO-110 · RO-118). Devuelve la plantilla
    */
-  async intakeTemplate(s: Session, templateId: string): Promise<OutputTemplate & { intake: NonNullable<OutputTemplate["intake"]> }> {
+  async intakeTemplate(s: Session, templateId: string): Promise<IntakeTemplate> {
     await exigirCuentaActiva(this.suscripciones, s);
     this.requireRole(s, "editor");
     const t = this.template(templateId);
     if (!t.intake) throw new HttpError(400, "Esta plantilla no admite crear desde un documento.");
-    return t as OutputTemplate & { intake: NonNullable<OutputTemplate["intake"]> };
+    return t as IntakeTemplate;
   }
 
   /**
@@ -1519,6 +1558,15 @@ export class Capabase {
     const fileName = safeFileName(file.name);
     if (!isSupported(fileName)) throw new HttpError(400, MOTIVO_FORMATO);
     if (file.data.length > this.maxFileBytes) throw new HttpError(413, textoTope(this.maxFileBytes));
+    return this.proponer(s.org.id, t, { name: fileName, data: file.data });
+  }
+
+  /**
+   * La propuesta de RF-66 de un archivo ya admitido (formato y tope), con los ítems de esa empresa: solo el lector local y
+   * sin escribir nada. La usan `proposeFromFile` y la carpeta vigilada (#67 RF-78 · S4)
+   */
+  private async proponer(orgId: string, t: IntakeTemplate, file: { name: string; data: Buffer }): Promise<IntakeProposal> {
+    const fileName = safeFileName(file.name);
     const r = await readDocument(file.data, fileName);
     const fieldDef = (key: string) => this.pack.fields.find((f) => f.key === key);
     // los demás campos RUT de la plantilla: sus rótulos («RUT <otro rol>») no son el del grupo
@@ -1526,7 +1574,7 @@ export class Capabase {
     const catalogs = [];
     for (const req of t.requires ?? []) {
       const def = this.pack.catalogs?.find((c) => c.id === req.catalog);
-      if (def) catalogs.push({ def, items: await this.catalogItems(s.org.id).find({ catalogId: def.id }) });
+      if (def) catalogs.push({ def, items: await this.catalogItems(orgId).find({ catalogId: def.id }) });
     }
     return buildIntakeProposal({
       fileName,
@@ -2260,16 +2308,55 @@ export class Capabase {
       const name = safeFileName(p.split("/").pop() ?? p);
       if (j.files.some((f) => f.name === name)) continue;
       if (!isSupported(name)) continue;
-      const data = await this.storage.get(rel);
-      const fileId = newId("fil_");
-      const dest = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
-      await this.storage.put(dest, data);
-      added.push({ id: fileId, name, size: data.length, mime: detectFileType(name, data).mime, path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() });
+      added.push(await this.insumoDeCarpeta(j, name, await this.storage.get(rel)));
     }
+    return this.sumarTomados(j, added, s.user.email);
+  }
+
+  /** Guarda en el trabajo los bytes de un archivo tomado de la carpeta, como insumo `via: "folder"` (no escribe el trabajo) */
+  private async insumoDeCarpeta(j: Job, name: string, data: Buffer): Promise<StoredFile> {
+    const fileId = newId("fil_");
+    const dest = joinRel(this.jobDir(j), "fuentes", `${fileId}-${name}`);
+    await this.storage.put(dest, data);
+    return { id: fileId, name, size: data.length, mime: detectFileType(name, data).mime, path: dest, via: "folder", readStatus: "pendiente", uploadedAt: nowIso() };
+  }
+
+  /** Suma los insumos tomados de la carpeta con su línea «archivos tomados de la carpeta» en la historia */
+  private sumarTomados(j: JobRef, added: StoredFile[], by: string) {
     return this.patchJob(j, (x) => {
       x.files.push(...added);
       if (x.files.length && x.status === "borrador") x.status = "documentos_cargados";
-    }, added.length ? { by: s.user.email, action: "archivos tomados de la carpeta", detail: added.map((a) => a.name).join(", ") } : undefined);
+    }, added.length ? { by, action: "archivos tomados de la carpeta", detail: added.map((a) => a.name).join(", ") } : undefined);
+  }
+
+  /**
+   * #67 RF-78: la operación en borrador que crea la carpeta vigilada, sin sesión: la crea `createJob` a nombre de quien
+   * activó la carpeta (cuenta activa, rol y cupo, igual que una persona) y le suma los archivos leídos, sin copiarlos a
+   * la carpeta del cliente porque ya están ahí (S10). Devuelve su id
+   */
+  private async crearDesdeCarpeta(org: Org, autor: User, datos: { templateId: string; name: string; selections: Record<string, string> }, archivos: ArchivoEntrada[]): Promise<string> {
+    const job = await this.createJob({ user: this.publicUser(autor), org }, datos);
+    await this.sumarTomados(job, await this.insumosNuevos(job, archivos), POR_CARPETA_VIGILADA);
+    return job.id;
+  }
+
+  /** #67 RF-78 · S6: suma los archivos a la operación si sigue existiendo y sin procesar; `false` si no */
+  private async completarDesdeCarpeta(orgId: string, jobId: string, archivos: ArchivoEntrada[]): Promise<boolean> {
+    const j = await this.jobs(orgId).get(jobId);
+    if (!j || j.startedAt || (j.status !== "borrador" && j.status !== "documentos_cargados")) return false;
+    await this.sumarTomados(j, await this.insumosNuevos(j, archivos), POR_CARPETA_VIGILADA);
+    return true;
+  }
+
+  /** Los archivos con un nombre que el trabajo todavía no tiene, guardados como insumos (como «desde mi carpeta») */
+  private async insumosNuevos(j: Job, archivos: ArchivoEntrada[]): Promise<StoredFile[]> {
+    const added: StoredFile[] = [];
+    for (const a of archivos) {
+      const name = safeFileName(a.name);
+      if (j.files.some((f) => f.name === name) || added.some((f) => f.name === name)) continue;
+      added.push(await this.insumoDeCarpeta(j, name, a.data));
+    }
+    return added;
   }
 
   // ───────────────────────── lectura ─────────────────────────
@@ -3493,6 +3580,8 @@ export class Capabase {
     await this.enlacesSeguimiento.borrarDeEmpresa(org.id);
     // la conexión de la carpeta con su credencial; no se llama al proveedor ni se borra fuera (#67 RF-77 · S18)
     await this.carpetas.borrarDeEmpresa(org.id);
+    // el registro de archivos vistos de la carpeta vigilada (#67 RF-78 · S12)
+    await this.carpetaVigilada.borrarDeEmpresa(org.id);
     await this.suscripciones.borrarDeEmpresa(org.id);
     // Los procesos en curso se detienen en su siguiente paso; se espera a que suelten los archivos
     const pending = jobs.map((j) => this.running.get(j.id)).filter((p): p is Promise<unknown> => !!p);

@@ -72,4 +72,6 @@ export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   resumen_mensual: entrada("resumen_mensual", { destinatarios: "admins", canales: SOLO_CORREO, apagable: true }),
   // #67 RF-77 (respuesta RF-77 · P1): a los admins, por la app y por correo; no es de seguridad ni de cobro (RF-27)
   carpeta_vencida: entrada("carpeta_vencida", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
+  // #67 RF-78 (S9): a los admins, por la app y por correo, una vez por ronda; cada admin lo puede apagar
+  carpeta_vigilada: entrada("carpeta_vigilada", { destinatarios: "admins", canales: APP_Y_CORREO, apagable: true }),
 };
