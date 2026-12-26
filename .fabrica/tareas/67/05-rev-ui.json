@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/cambios.ts",
+      "linea": 36,
+      "detalle": "Con Flow y una cancelación pendiente, el selector de planes sigue dejando elegir otro plan y el diálogo de cambio muestra el 409 «Tu plan tiene una cancelación pendiente. Reanúdalo para cambiar de plan.», pero la tarjeta ya no ofrece «Reanudar plan». La spec RF-43 (§3 NO y §8) lo deja igual a propósito porque no hay otro texto aprobado.",
+      "sugerencia": "No cambiar en esta tanda. Llevar a «Pendientes» del PR para que el responsable fije el texto de ese 409 cuando el proveedor declara sinReanudar."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx",
+      "linea": 43,
+      "detalle": "El aviso de que no se podrá reanudar es un <p> fuera de DialogDescription: no entra en la descripción accesible del diálogo, así que un lector de pantalla puede no anunciarlo al abrirlo, antes de confirmar. Visualmente se lee bien y es coherente con la descripción.",
+      "sugerencia": "Mover el párrafo dentro de DialogDescription (con asChild y un div con los dos párrafos) para que ambos se anuncien."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/cobro/flow.ts",
+      "linea": 257,
+      "detalle": "RF-43 bloque 6. `anular` pide `subscription/cancel` a ciegas y propaga cualquier error. El contrato de la interfaz (`capabase_core/src/cobro/proveedor.ts`, `anular`) dice «Si ya estaba anulada, termina sin cambios»; Mercado Pago lo cumple consultando antes. Si Flow responde error al cancelar una suscripción ya cancelada (por ejemplo la de una cuenta `suspendida (impago)`), `anularAnteriores` (`cobro/contratar.ts`) responde 502 en cada intento y la empresa no puede volver a contratar.",
+      "sugerencia": "Sin cambiar el caso de éxito (C10 sigue con una sola petición): envolver el POST en try/catch y, solo si falla, pedir `GET subscription/get` con ese `subscriptionId`; si su `POR_CONFIRMAR_FLOW.campoSuscripcion.estado` es `POR_CONFIRMAR_FLOW.estadoSuscripcionCancelada`, terminar sin error; si no, relanzar el error original."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/cobro/flow.ts",
+      "linea": 328,
+      "detalle": "`leerMontoClp` es copia literal de la de `capabase_core/src/cobro/mercadopago.ts:323` (la misma regex de importe CLP, ahora con dos fuentes; FA-55, FA-125 y skill `reglas-proyecto`: una pieza existente se exporta, no se reescribe). La spec §3 NO dice que de `mercadopago.ts` solo se exporta el texto del 409: según la referencia, gana la skill y se reporta.",
+      "sugerencia": "Agregar `export` a `leerMontoClp` en `mercadopago.ts`, importarla en `flow.ts` junto a `SIN_SUSCRIPCION_PAGADA` y borrar la copia (`montoClp` queda en `flow.ts`: su mensaje es propio de Flow). Anotar el desvío de spec §3 en `03-construccion.md`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/flow.ts",
+      "linea": 277,
+      "detalle": "`sincronizar` devuelve `[]` sin `suscripcionExterna`. Esa marca solo se escribe cuando se confirma el primer pago, así que si se pierde la notificación del primer pago (o la de una recontratación) la tarea `cobros` no lo recupera, aunque sincroniza las cuentas `prueba` con plan próximo para eso; Mercado Pago sí lo hace buscando por empresa. El código cumple la spec (S2 y S6): no es para el constructor.",
+      "sugerencia": "Sin cambio en esta vuelta. Anotarlo en «Pendientes» para `smorales-ia`: decidir si `sincronizar` de Flow debe consultar también los intentos sin pagar (cambio de spec, junto a la tabla por confirmar de #68)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 121,
+      "detalle": "La frase «Podrás contratar de nuevo cuando termine el período pagado.» quedó escrita dos veces (aquí y en `dialogo-cancelar.tsx:45`), y «Después de esa fecha tu cuenta queda en solo lectura.» se repite en las dos ramas del ternario.",
+      "sugerencia": "Exportar una constante con la frase desde `dialogo-cancelar.tsx` (o `plan-actual.tsx`) y usarla en ambos; dejar la primera oración fija en el JSX y el ternario solo para la segunda. Verificar que C19 y C20 sigan en verde."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/01-diseno-construccion.md",
+      "linea": 603,
+      "detalle": "La tabla de variables dice que las de Flow son «cuando se construya Flow»: desde este bloque ya está construido. El archivo no está en §4.",
+      "sugerencia": "No editarlo en este bloque; anotarlo en las notas para el director de `03-construccion.md` (FA-128)."
+    }
+  ]
+}
