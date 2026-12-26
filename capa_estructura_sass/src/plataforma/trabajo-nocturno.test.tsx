@@ -4,6 +4,7 @@
  * `fetch`: sin red. Datos inventados.
  */
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { api } from "@capabase/core/client";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +20,10 @@ import { DetalleEmpresa } from "./detalle-empresa";
 const HABILITAR = "Habilitar trabajo nocturno";
 const DESHABILITAR = "Deshabilitar trabajo nocturno";
 const nada = async () => {};
+// la pantalla no llama al SDK: lo hace quien le pasa la prop (skill stack-app, componentes por props)
+const onTrabajoNocturno = vi.fn(async ({ habilitado, motivo }: { habilitado: boolean; motivo: string }) => {
+  await api.plataforma.nightWork("org_1", habilitado, motivo);
+});
 const props: any = {
   datos: {
     empresa: { id: "org_1", nombre: "Empresa Prueba", alta: "2026-11-01T12:00:00.000Z" },
@@ -42,6 +47,7 @@ const props: any = {
   onRegistrarPago: nada,
   onSincronizar: nada,
   onEntrarSoporte: nada,
+  onTrabajoNocturno,
 };
 
 beforeAll(() => {
@@ -100,5 +106,6 @@ describe("RF-80 · consola", () => {
     expect(await accion(u, DESHABILITAR)).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: HABILITAR })).toBeNull();
     expect(escrituras).toHaveLength(1);
+    expect(onTrabajoNocturno.mock.calls).toEqual([[{ habilitado: true, motivo: "Prueba" }]]);
   });
 });

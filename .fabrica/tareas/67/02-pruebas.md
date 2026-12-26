@@ -106,3 +106,18 @@ texto lo mide `trabajo-nocturno.test.ts`). La construcción ya existe, así que 
 - `capabase_core/test/avisos-textos.test.ts`
 - `capabase_core/test/avisos-preferencias.test.ts`
 - `capabase_core/test/integracion-cuentas.test.ts`
+
+## Vuelta 3 (pendiente `[probador-rojo]` de `06-aprobacion.json`, vuelta 2)
+C23 daba por hecho que la pantalla llama al SDK, lo que la skill `stack-app` prohíbe (componentes por props; gana sobre §4).
+Reemplaza la línea «C23» de «Lo que las pruebas dan por hecho»: `DetalleEmpresa` recibe `onTrabajoNocturno({ habilitado,
+motivo }) => Promise<void>` y cambia el rótulo cuando la promesa resuelve. El test le pasa la llamada al SDK y conserva sus
+aserciones; suma que la prop se llama una vez con `{ habilitado: true, motivo: "Prueba" }`.
+
+| Cn | Archivo | Caso | Falla con |
+|---|---|---|---|
+| C23 | `capa_estructura_sass/src/plataforma/trabajo-nocturno.test.tsx` | C23 · el operador habilita desde la consola | `expected [] to deeply equal [ [ { habilitado: true, …` (la pantalla ignora la prop) |
+
+- `cd capa_estructura_sass && pnpm exec vitest run src/plataforma/trabajo-nocturno.test.tsx` → **1 fallido, 0 pasados**.
+- `pnpm typecheck` → sin errores en los 4 paquetes.
+- Cn sin test: sin cambios (C25).
+- Candado: sin archivos nuevos; el tocado ya estaba en la lista.
