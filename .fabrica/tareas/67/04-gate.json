@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "b456fc259f9a66de98ad618b08706585da63f65b",
+  "sha": "ed7c6ce6344b38b8946dfd6746cc8564fbfba78c",
   "pasos": [
     { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico con tsc --noEmit sin errores" },
     { "nombre": "lint", "ok": true, "resumen": "0 errores y 6 avisos de deuda conocida (no-unused-vars en tests de capausuario_nicho_juridico: lib/reportes.test.ts, lib/segundo-comprador.test.ts, tests/cierre4-integracion.test.ts, tests/envio-notaria.test.ts)" },
     { "nombre": "test", "ok": true, "resumen": "TZ=UTC · core 1416/1416 (118 archivos) · capa_estructura_sass 324/324 (60) · generico 14/14 (6) · juridico 169/169 (42)" },
     { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail, 27 skip (no aplican en este proyecto)" },
-    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES 0 · AVISOS 196 (van al resumen, no cuentan)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES 0 · los avisos van al resumen y no cuentan" },
     { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check y --refs: 126 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "tsc de capabase_core y next build de generico y juridico (Next 15.5.29): Done, exit 0, sin variables de gate.entorno" }
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: tsc de capabase_core y next build de generico y juridico (Next 15.5) sin error, exit 0" }
   ],
-  "fecha": "2026-12-26T11:43:00Z"
+  "fecha": "2026-12-26T12:06:55Z"
 }
