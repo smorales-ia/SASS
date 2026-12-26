@@ -1,0 +1,28 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "bloque": "6/8",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx:121 — «Podrás contratar de nuevo cuando termine el período pagado.» repetida en dialogo-cancelar.tsx:46 (baja)",
+      "razon": "baja: queda como deuda; C19 y C20 la fijan con su texto literal y no rompe ninguna regla innegociable"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/cobro/flow.ts:275 — `procesarVuelta` sin el tope `TOKEN_MAX` del token (baja)",
+      "razon": "baja: deuda para #68; mismo patrón vigente de Mercado Pago (mercadopago.ts:277-281) en la rama de integración; no escribe ni filtra datos"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/cobro/flow.ts:80 — `FLOW_API_URL` no exige `https://` (baja)",
+      "razon": "baja: deuda para #68; la variable la pone el responsable en Doppler (DF-005) y hoy no existe; va a «Pendientes» del PR"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/cobro/flow.ts:268 — notificación sin firma ni límite por IP (baja)",
+      "razon": "baja: aceptada por la spec (§6 «Riesgo de seguridad»); el límite por IP toca handler.ts, fuera de §4; va a «Pendientes» del PR para #68"
+    }
+  ]
+}

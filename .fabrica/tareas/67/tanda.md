@@ -2,8 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 6/8 «Flow»
-- **Bloques:** 8 · listos 5 · parciales 0 · bloqueados 0 · por hacer 3
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 7/8 «Lemon Squeezy»
+- **Bloques:** 8 · listos 6 · parciales 0 · bloqueados 0 · por hacer 2
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -13,8 +13,8 @@
 | 3 | carpeta vigilada | RF-78 | no | cerrada | listo | 3 | — |
 | 4 | trabajo nocturno | RF-80 | no | cerrada | listo | 3 | — |
 | 5 | envío a notaría y correcciones | RF-81, RF-82 | no | cerrada | listo | 2 | — |
-| 6 | Flow | RF-43 | no | aprobacion | — | 3 | — |
-| 7 | Lemon Squeezy | RF-44 | no | spec | — | 0 | — |
+| 6 | Flow | RF-43 | no | cerrada | listo | 3 | — |
+| 7 | Lemon Squeezy | RF-44 | no | pruebas | — | 0 | — |
 | 8 | integración | INT-1 | no | spec | — | 0 | — |
 
 ## Specs de la fase «solo specs»
