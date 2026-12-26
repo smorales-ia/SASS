@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T12:16:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes (2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Vuelta 3 · gemelos del núcleo", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "línea 603 (variables de Flow)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de construir se midió que los pendientes ya estaban cubiertos (los gemelos del probador-rojo pasan con el código de la vuelta 2), así que la vuelta no cambia código de producción.",
+      "firma": "fabrica/vuelta-sin-codigo-si-premisa-hecha",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-flow.test.ts -t \"C16 · cambiar de plan|C10 · anular es idempotente\"", "extracto": "Tests 2 passed | 23 skipped (25)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128: el documento de diseño que todavía dice «cuando se construya Flow» no está en §4; va como nota para el director, no se edita.",
+      "firma": "fabrica/doc-desactualizado-fuera-de-alcance",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "grep -n '01-diseno-construccion.md' .fabrica/tareas/67/03-construccion.md", "extracto": "nota en «Notas para el director»" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
