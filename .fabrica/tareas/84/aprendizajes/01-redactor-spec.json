@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 84,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T17:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/84/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/contexto.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 RF-69", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110", "util": "parcial" },
+      { "ruta": "capabase_core/src/entrada/brevo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "safeFileName", "util": "si" },
+      { "ruta": "capabase_core/src/storage/storage.ts", "seccion": "joinRel", "util": "si" },
+      { "ruta": "capabase_core/test/correo-entrada.test.ts", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo codifica el proveedor de correo entrante el nombre de un adjunto (Attachments[].Name)?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/puesta-en-marcha.md", "capabase_core/src/entrada/brevo.ts"],
+        "respuesta_hallada_en": "solo en issue.md #84 (una muestra real: espacios como + y tildes como %XX)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "Regla de decodificación del nombre del adjunto: con espacios queda igual; si no, + es espacio y %XX se decodifica; si falla, queda como llegó.",
+      "firma": "spec/nombre-adjunto-codificado",
+      "alcance": "plataforma:brevo",
+      "causa_raiz": "El aviso de correo entrante trae Attachments[].Name codificado como formulario; leerAviso lo copiaba sin decodificar.",
+      "solucion": "Decodificar en leerAviso antes de safeFileName, con fallback al nombre original si decodeURIComponent lanza.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/brevo.ts", "linea": 85 },
+        { "ruta": ".fabrica/tareas/84/01-spec.md", "extracto": "R1 · Si el nombre trae algún espacio en blanco, ya viene legible y queda igual. R2 · Si no, cada + pasa a espacio y se decodifica %XX. R3 · Si falla, queda como llegó." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/correo-entrada.test.ts › describe «#84 · nombre del adjunto» (C1, C4, C5, C6)",
+      "reglas_relacionadas": ["RF-69"],
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Un ejemplo de la spec que se escriba en brevo.ts no puede llevar términos de rubro: la prueba C21 de correo-entrada.test.ts lee ese archivo.",
+      "firma": "spec/terminos-rubro-en-nucleo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/correo-entrada.test.ts", "linea": 751, "extracto": "expect(fuente, nombre).not.toMatch(/mutuari|comprador|escritura|notar[ií]a|visto bueno|abogad|\\bode\\b/i);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test (C21)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-69 no dice cómo se muestra el nombre del adjunto ni que llegue codificado; se trató como corrección de transporte, sin regla de producto nueva.",
+      "firma": "spec/rf69-nombre-adjunto",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 204 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "reglas_relacionadas": ["RF-69"],
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

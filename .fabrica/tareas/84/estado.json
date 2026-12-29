@@ -2,7 +2,7 @@
   "id": "84",
   "titulo": "Correo de entrada: mostrar legible el nombre del archivo adjunto",
   "rama": "fabrica/84-correo-entrada-nombre-adjunto",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -19,6 +19,13 @@
       "resultado": "ok",
       "fecha": "2026-12-29T16:49:46.528Z",
       "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T16:53:55.180Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
     }
-  ]
+  ],
+  "issue_huella": "55ada28b1ed55cfe"
 }
