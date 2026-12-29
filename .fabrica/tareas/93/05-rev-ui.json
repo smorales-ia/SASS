@@ -1,32 +1,25 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "alta",
-      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
-      "linea": 300,
-      "detalle": "Nuevo en la vuelta 2: si falla un guardado que solo confirma (sin red o error del servidor al marcar «Confirmar»), la casilla queda deshabilitada por saveError y no hay como reintentar. No hay borrador, asi que commit() sale sin limpiar el error (revision/page.tsx:217) y el mensaje pide intentarlo de nuevo con el control bloqueado. «Aprobar y generar» y «Generar informe final» quedan bloqueados por sinGuardar. Solo se sale recargando, o editando el dato y deshaciendo la edicion. Contradice reglas-proyecto, Regla D: con error, el control vuelve a habilitarse.",
-      "sugerencia": "Bloquear la casilla solo cuando hay un borrador sin guardar: pasar a FieldRow una prop (p. ej. bloquearConfirmar={!!saveErrors[f.key] && editing[f.key] !== undefined}) en las dos paginas y usar disabled={readOnly || bloquearConfirmar}. Con un fallo de solo confirmar, la casilla sigue activa y save() limpia el error al reintentar; con un texto rechazado sigue bloqueada."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 94,
-      "detalle": "saveErrors vive ahora en Cierre y los borradores en DatosDelInforme. Si la tarjeta se desmonta (el cierre vuelve a leer papeles), el borrador se pierde y el error queda: la fila muestra el valor guardado con el mensaje y «Generar informe final» sigue deshabilitado hasta editar ese dato.",
-      "sugerencia": "Subir tambien editing a Cierre, o limpiar saveErrors cuando leido pasa a false."
-    },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
       "linea": 129,
-      "detalle": "Sigue de la vuelta 1: el Textarea usa field-sizing-content sin alto maximo y un longtext admite 30.000 caracteres; a 375 px son cientos de lineas en una fila.",
+      "detalle": "Sigue de la vuelta 1: el Textarea usa field-sizing-content sin alto maximo y un longtext admite 30.000 caracteres; a 375 px son cientos de lineas en una fila. Visto en el codigo, sin foto.",
       "sugerencia": "Acotar con desplazamiento propio (p. ej. max-h-[50svh])."
     },
     {
       "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 348,
+      "detalle": "Resto muy acotado del pendiente 3, anotado tambien por el constructor: si la tarjeta se desmonta con un guardado en la cola y este falla despues, el error vuelve a anotarse en Cierre sin borrador. Al remontar, la fila muestra el valor guardado con ese mensaje y «Generar informe final» queda deshabilitado hasta guardar de nuevo ese dato.",
+      "sugerencia": "Anotar el error solo mientras la tarjeta siga montada (una ref de montaje)."
+    },
+    {
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 284,
+      "linea": 285,
       "detalle": "Sigue de la vuelta 1, descartado por el aprobador (S7, pregunta P2): tras subir la matriz con la clausula, el aviso guardado en job.issues mantiene «Aprobar y generar» deshabilitado hasta guardar algun dato.",
       "sugerencia": "Sin cambio en esta tarea; va como pregunta P2 al responsable."
     }

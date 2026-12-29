@@ -1,33 +1,33 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "alta",
-      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
-      "linea": 300,
-      "detalle": "Si falla el guardado de solo «Confirmar» (sin conexión u otro error), la fila queda con `saveError` y la casilla deshabilitada: no hay forma de reintentar, aunque el mensaje dice «inténtalo de nuevo». No hay borrador, así que salir del campo no limpia el error (`commit` sale con `draft === undefined`). «Aprobar y generar» y «Generar informe final» quedan bloqueados hasta recargar o editar el dato y deshacer el cambio. Contradice la Regla D (con error, el control vuelve a habilitarse). Lo introdujo la vuelta 2 (pendiente 3).",
-      "sugerencia": "Deshabilitar solo cuando hay un valor sin guardar. En field-row.tsx: `disabled={readOnly || (!!saveError && draft !== toEditable(field, state?.value))}` (importar `toEditable` de `@/lib/field-values`). Sin textos nuevos. Cubre las dos páginas y conserva el caso del 400 por texto largo."
-    },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
-      "linea": 476,
-      "detalle": "Con un guardado rechazado, «Generar informe final» queda deshabilitado sin nada junto al botón que diga por qué; el mensaje solo está en la fila de «Datos del informe», que puede estar fuera de la vista. En la revisión el pie al menos cuenta «1 error».",
-      "sugerencia": "Junto al botón, cuando `sinGuardar`: «Hay cambios sin guardar. Corrige los datos marcados antes de generar el informe.» La Spec no trae ese literal: decide el aprobador."
+      "linea": 518,
+      "detalle": "Sigue de la vuelta 2: con un guardado rechazado, «Generar informe final» queda deshabilitado sin nada junto al botón que diga por qué; el mensaje solo está en la fila de «Datos del informe».",
+      "sugerencia": "Junto al botón, cuando `sinGuardar`: «Hay cambios sin guardar. Corrige los datos marcados antes de generar el informe.» La Spec no trae ese literal: queda como mejora opcional."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
+      "linea": 141,
+      "detalle": "Si falla el guardado de una opción de lista por falta de conexión, el control muestra la opción elegida y volver a elegirla no la reenvía: para reintentar hay que volver a la anterior y elegir de nuevo, aunque el mensaje dice «inténtalo de nuevo».",
+      "sugerencia": "En una tarea posterior, ofrecer el reintento del borrador sin guardar (sin textos nuevos en la fila: reenviar al cerrar la lista con un borrador pendiente)."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 213,
-      "detalle": "`saveErrors` y el borrador rechazado no se limpian si el mismo dato se guarda por «Usar este valor» de los cruces: la fila sigue mostrando el borrador y el error, y la aprobación sigue bloqueada. Si el campo vuelve a perder el foco, el borrador se envía de nuevo y puede pisar el valor elegido.",
-      "sugerencia": "Al guardar bien desde los cruces, limpiar el borrador y el error de esa clave (`clearDraft`)."
+      "linea": 209,
+      "detalle": "Sigue de la vuelta 2: el borrador rechazado y su error no se limpian si el mismo dato se guarda con «Usar este valor» de los cruces; la aprobación sigue bloqueada y, al volver a salir del campo, el borrador puede pisar el valor elegido.",
+      "sugerencia": "Al guardar bien desde los cruces, limpiar el borrador y el error de esa clave."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 451,
-      "detalle": "Sigue de la vuelta 1: si aprobar responde 409 por una persona sin etiqueta, la pantalla no vuelve a pedir el trabajo y el mensaje de la barra no tiene `role=\"alert\"`; el aviso no aparece en la fila del dato hasta otra lectura del trabajo.",
+      "linea": 452,
+      "detalle": "Sigue de la vuelta 1: si aprobar responde 409 por una persona sin etiqueta, la pantalla no vuelve a pedir el trabajo y el mensaje de la barra no tiene `role=\"alert\"`.",
       "sugerencia": "Tras el 409 `revision_incompleta`, recargar el trabajo y poner `role=\"alert\"` en el mensaje de la barra."
     }
   ]
