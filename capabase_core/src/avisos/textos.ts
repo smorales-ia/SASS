@@ -101,6 +101,12 @@ export const TEXTOS_AVISOS = {
     asunto: "Pago devuelto",
     cuerpo: "El pago de {monto} de {empresa} fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.",
   },
+  // #92 · S7 (texto propuesto, P1): la cuenta por pasarela sin pago más de 12 días tras `periodoFin` entró en mora;
+  // `{fecha}` = el día de `periodoFin`; aún no está en la tabla de RF-30 (la fila la agrega una sesión aparte)
+  operador_cobro_vencido: {
+    asunto: "Cobro automático sin pago",
+    cuerpo: "{empresa} no registra un pago del cobro automático desde el {fecha}. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.",
+  },
   // #64 · RF-51 y respuestas RF-51 · P1 y P2: aún no están en la tabla de RF-30
   segundo_factor_quitado: {
     asunto: "Quitaron tu segundo factor",

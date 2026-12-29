@@ -1,0 +1,115 @@
+{
+  "id": "92",
+  "titulo": "Cobro: una sola suscripción viva por empresa y corte cierto al cancelar",
+  "rama": "fabrica/92-cobro-suscripcion-viva-corte",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T18:00:13.707Z",
+      "sesion": "cse_012gisQQA55PNBidU3jPJNPS"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:01:31.588Z",
+      "sesion": "cse_012gisQQA55PNBidU3jPJNPS"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:08:29.436Z",
+      "sesion": "cse_012gisQQA55PNBidU3jPJNPS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82: capabase_core/src/cobro/cambios.ts, capabase_core/src/types.ts",
+      "fecha": "2026-12-29T18:08:42.075Z",
+      "sesion": "cse_012gisQQA55PNBidU3jPJNPS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #91: capabase_core/src/cobro/cambios.ts, capabase_core/src/types.ts, capabase_core/src/cobro/morosidad.ts, capabase_core/test/integracion-cierre5.test.ts",
+      "fecha": "2026-12-29T18:24:18.230Z",
+      "sesion": "cse_012gisQLuVAAiBBgUBxsJZ3v"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #91: capabase_core/src/cobro/morosidad.ts, capabase_core/src/types.ts, capabase_core/test/integracion-cierre5.test.ts",
+      "fecha": "2026-12-29T19:53:45.650Z",
+      "sesion": "cse_019NUuk9cK61rQsSrGqdxNxe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T20:53:13.055Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "respuestas: el issue cambió; se rehace la spec",
+      "fecha": "2026-12-29T20:53:25.041Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T20:58:19.525Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T21:03:14.390Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T21:14:02.721Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T21:21:50.666Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-29T21:25:05.519Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-29T21:26:12.356Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-29T21:27:50.965Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-29T21:40:00.565Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/122",
+      "fecha": "2026-12-29T21:42:25.862Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    }
+  ],
+  "issue_huella": "af55c87c39a30e8f"
+}

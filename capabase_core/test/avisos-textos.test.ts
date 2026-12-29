@@ -48,6 +48,7 @@ const EVENTOS = [
   "cuota_100",
   "cuota_80",
   "invitacion",
+  "operador_cobro_vencido",
   "operador_pago_devuelto",
   "operador_pago_manual",
   "operador_pago_sin_plan",
@@ -138,6 +139,10 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
     asunto: "Pago sin plan asociado",
     cuerpo: "Empresa Prueba pagó 12.000 y el pago no corresponde a ningún plan pedido. Revísalo en la consola: https://app.prueba.test/x.",
   },
+  operador_cobro_vencido: {
+    asunto: "Cobro automático sin pago",
+    cuerpo: "Empresa Prueba no registra un pago del cobro automático desde el 5 de diciembre de 2026. La cuenta quedó con el pago pendiente. Revísala en la consola: https://app.prueba.test/x.",
+  },
   operador_pago_devuelto: {
     asunto: "Pago devuelto",
     cuerpo: "El pago de 12.000 de Empresa Prueba fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: https://app.prueba.test/x.",
@@ -165,7 +170,7 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 27 eventos (#67 carpeta_vencida y carpeta_vigilada; la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
+  it("C1 · los eventos (#92 suma operador_cobro_vencido; #67 carpeta_vencida y carpeta_vigilada; la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 

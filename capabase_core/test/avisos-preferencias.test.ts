@@ -230,7 +230,7 @@ describe("RF-27 · preferencias de avisos", () => {
   });
 
   it("C14 · apagable de cada evento según la regla única", () => {
-    expect(Object.keys(catalogoAvisos)).toHaveLength(28); // #67 RF-80, resumen_noche; #67 RF-78, carpeta_vigilada; #67 RF-77, carpeta_vencida; #66 RF-74, resumen_mensual; #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor y el de respaldo; #66, vencimiento_proximo
+    expect(Object.keys(catalogoAvisos)).toHaveLength(29); // #92, operador_cobro_vencido; #67 RF-80, resumen_noche; #67 RF-78, carpeta_vigilada; #67 RF-77, carpeta_vencida; #66 RF-74, resumen_mensual; #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor y el de respaldo; #66, vencimiento_proximo
     for (const e of Object.keys(catalogoAvisos)) expect(catalogoAvisos[e].apagable, e).toBe(APAGABLES.includes(e));
     expect(Object.keys(catalogoAvisos).filter((e) => catalogoAvisos[e].apagable).sort()).toEqual([...APAGABLES].sort());
   });

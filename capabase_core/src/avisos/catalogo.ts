@@ -62,6 +62,8 @@ export const catalogoAvisos: Record<EventoAviso, EntradaCatalogo> = {
   operador_pago_manual: entrada("operador_pago_manual", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
   operador_pago_sin_plan: entrada("operador_pago_sin_plan", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
   operador_pago_devuelto: entrada("operador_pago_devuelto", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
+  // #92 · S7: como `operador_pago_devuelto`, a los operadores, solo correo
+  operador_cobro_vencido: entrada("operador_cobro_vencido", { destinatarios: "operadores", canales: SOLO_CORREO, apagable: false }),
   segundo_factor_quitado: entrada("segundo_factor_quitado", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
   segundo_factor_desactivado: entrada("segundo_factor_desactivado", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),
   codigos_respaldo_nuevos: entrada("codigos_respaldo_nuevos", { destinatarios: "usuario", canales: SOLO_CORREO, apagable: false }),

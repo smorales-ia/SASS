@@ -2,7 +2,8 @@
  * Contratar un plan: `POST account/subscribe { planId }` (Spec RF-20 · RF-19 · RF-06 · RF-13 · respuestas RF-19 · P5,
  * RF-20 · P1–P3, RF-21 · P4). Las comprobaciones van en un orden fijo y ninguna deja efectos si falla: rol admin (el motor,
  * antes de llamar aquí) → correo confirmado → plan → datos de facturación → plan ya contratado → miembros → proveedor y
- * aviso. Con la cuenta en prueba o suspendida se contrata (sin la regla de solo lectura). Con la cuenta `activa` o
+ * aviso. Con la cuenta en prueba o suspendida se contrata (sin la regla de solo lectura), salvo la `suspendida (operador)`:
+ * 409 tras los datos de facturación, sin efectos (#92 · S3). Con la cuenta `activa` o
  * `pago_pendiente` no se contrata (409), salvo que la pasarela ya haya cancelado la suscripción pagada: en `pago_pendiente`
  * se contrata de inmediato y en `activa` desde `periodoFin`, con un 409 antes que dice desde qué día (#65 RF-23).
  *
@@ -33,6 +34,9 @@ import { precioConIva } from "./iva";
 import { PROVEEDOR_CAIDO } from "./morosidad";
 import type { InicioCobro, ProveedorCobro } from "./proveedor";
 
+/** 409 de contratar con la cuenta `suspendida (operador)` (issue #92, literal) */
+export const SUSPENDIDA_POR_OPERADOR = "Tu cuenta está suspendida. Escríbenos para reactivarla.";
+
 export interface DepsContratar {
   store: Store;
   suscripciones: Pick<Suscripciones, "deEmpresa" | "fijarPlanProximo" | "anotarIntento" | "marcarAnulado">;
@@ -53,6 +57,8 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   if (!plan || (!plan.visible && plan.id !== sus.planId)) throw new HttpError(400, "El plan no existe");
   // con una pasarela en dólares elegida (Lemon Squeezy), el perfil internacional (RF-44 · respuesta P2)
   await exigirPerfilCompleto(deps.store, orgId, { internacional: deps.proveedorElegido.moneda === "USD" });
+  // la suspensión del operador manda: sin anular, sin `iniciar`, sin intento, sin plan próximo y sin aviso (#92 · S3)
+  if (sus.estado === "suspendida" && sus.suspendidaPor === "operador") throw new HttpError(409, SUSPENDIDA_POR_OPERADOR);
   if ((sus.estado === "activa" || sus.estado === "pago_pendiente") && !puedeVolverAContratar(sus, new Date())) {
     // la pasarela canceló la pagada de una cuenta `activa`: se espera hasta `periodoFin` para no cobrar dos veces (#65 RF-23)
     if (sus.estado === "activa" && canceladaEnPasarela(sus)) throw new HttpError(409, canceladaHasta(sus.periodoFin));

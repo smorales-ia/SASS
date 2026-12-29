@@ -1,0 +1,146 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:10:00Z",
+  "paso": "spec",
+  "issue": 92,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/issue.md", "seccion": "Agregado el 29-dic-2026", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.4-§1.6 (RF-13 a RF-24)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-13 a RF-24, RN-06 a RN-09", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "130-226", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "143-250", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/dialogo-accion.tsx", "seccion": "70-85", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué hace hoy cancelarCobroEnBaja y qué textos devuelve la baja",
+        "donde_busco": ["capabase_core/src/cobro/baja.ts", "Grep cancelarCobroEnBaja en el repo", "docs/_md/ (Grep baja de la cuenta)"],
+        "respuesta_hallada_en": "no existe en la carpeta de trabajo: la rama retomada no trae origin/dev (entró con #90); el redactor no tiene Bash para git show"
+      },
+      {
+        "pregunta": "Qué texto lleva un aviso nuevo a los operadores cuando una cuenta por pasarela entra en mora",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.7 RF-30", "capabase_core/src/avisos/textos.ts"],
+        "respuesta_hallada_en": "no existe: la spec propone uno (P1) con frases de operador_pago_devuelto"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Una tarea retomada tras esperar archivos reservados se reescribió con la rama sin traer origin/dev: el código que el issue nombra (cobro/baja.ts, de #90) y los cambios de #82 y #91 no estaban en la carpeta de trabajo.",
+      "firma": "factory/retomar-sin-traer-integracion",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/92/estado.json", "extracto": "\"resultado\": \"reanudada\"" },
+        { "ruta": ".fabrica/tareas/92/issue.md", "linea": 51, "extracto": "`cancelarCobroEnBaja` (`capabase_core/src/cobro/baja.ts`)" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "al reanudar una tarea en espera por reserva, el director mezcla origin/<integración> antes de relanzar la spec; test -f de las rutas que nombra el issue",
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-23 solo manda a mora el período vencido del cobro manual; la regla de 12 días para la pasarela no está en la Spec.",
+      "firma": "spec/mora-pasarela-vencida",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 82, "extracto": "Con cobro manual, un período vencido sin pago pasa a `pago_pendiente`." },
+        { "ruta": ".fabrica/tareas/92/issue.md", "linea": 30, "extracto": "vencido hace más de 12 días sin un pago nuevo, se sincroniza primero" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso a los operadores de una cuenta por pasarela en mora no tiene texto en la Spec (tabla de RF-30); la spec propone uno.",
+      "firma": "spec/aviso-operador-sin-texto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 99, "extracto": "// #63 · respuesta RF-23 · P1: aún no está en la tabla de RF-30" },
+        { "ruta": ".fabrica/tareas/92/issue.md", "linea": 30, "extracto": "pasa a `pago_pendiente` con las reglas de mora de RF-23 y avisa a los operadores" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RN-06"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no define «suscripción viva» ni guarda la pasarela de la suscripción externa tras un pago manual; la spec la define (S1, S2) y la usan cambios, baja y consola.",
+      "firma": "spec/suscripcion-viva-sin-definicion",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 229, "extracto": "x.proveedor = proveedorId;" },
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 69, "extracto": "const id = sus.proveedor ?? \"manual\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-suscripcion-viva.test.ts C5-C8 y capabase_core/test/cobro-baja-viva.test.ts C22-C25",
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-20"]
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec de esta rama no tiene requisito de baja de la cuenta; la baja y su 409 salen solo del issue y del código de #90.",
+      "firma": "spec/baja-sin-requisito",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/92/issue.md", "linea": 55, "extracto": "responde 409 con el texto de hoy («Tu suscripción necesita una revisión antes de la baja. Escríbenos para completarla.»)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: agregar un evento de aviso rompe cuatro pruebas que fijan la lista o el conteo; y la spec invierte que una cuenta suspendida por el operador contrata (cobro-manual C11). Van en §4.",
+      "firma": "tests/conteo-fijo-avisos",
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "linea": 233, "extracto": "expect(Object.keys(catalogoAvisos)).toHaveLength(28);" },
+        { "ruta": "capabase_core/test/cobro-manual.test.ts", "linea": 307, "extracto": "for (const motivo of [\"operador\", \"impago\"]) {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"]
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Bash: los criterios con comando (C21, C27) no se pudieron correr, y no puede leer origin/<integración> con git show cuando la rama está atrasada.",
+      "firma": "factory/redactor-sin-bash",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" },
+        { "ruta": ".claude/agents/redactor-spec.md", "extracto": "git show origin/<integración>:.fabrica/tareas/<N>/01-spec.md" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

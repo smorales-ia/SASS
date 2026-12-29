@@ -28,6 +28,7 @@ const EVENTOS = [
   "cuota_100",
   "cuota_80",
   "invitacion",
+  "operador_cobro_vencido",
   "operador_pago_devuelto",
   "operador_pago_manual",
   "operador_pago_sin_plan",
@@ -47,7 +48,7 @@ const EVENTOS = [
   "verificar_correo",
 ];
 const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "vencimiento_proximo", "resumen_mensual", "carpeta_vencida", "carpeta_vigilada", "resumen_noche"];
-const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos", "operador_respaldo_atrasado", "resumen_mensual", "resumen_noche"];
+const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "operador_cobro_vencido", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos", "operador_respaldo_atrasado", "resumen_mensual", "resumen_noche"];
 
 const A ="org_a_prueba";
 const B = "org_b_prueba";
@@ -80,7 +81,7 @@ describe("RF-29 · catálogo de eventos", () => {
   it("C2 · destinatarios según la columna A quién", () => {
     const usuario = ["vencimiento_proximo", "bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos", "resumen_noche"]; // #67 RF-80
     for (const e of EVENTOS) {
-      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "operador_respaldo_atrasado"].includes(e) ? "operadores" : "admins";
+      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "operador_cobro_vencido", "operador_respaldo_atrasado"].includes(e) ? "operadores" : "admins";
       expect(catalogoAvisos[e].destinatarios, e).toBe(esperado);
     }
   });
