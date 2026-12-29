@@ -1,20 +1,34 @@
 {
   "revisor": "codigo",
-  "veredicto": "aprobado",
+  "veredicto": "cambios",
   "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 204,
+      "detalle": "La mezcla con #82 pegó «Si llegaste desde nuestro sitio de ventas, también los procesan ese sitio y su sistema de gestión de contactos.» al final del párrafo que abre con «Usamos proveedores que tratan datos por nuestra cuenta y solo para prestar el servicio». Así el texto presenta el sitio de ventas como un proveedor que actúa solo para prestar el servicio, y el aviso es para unir la cuenta con el contacto comercial (capabase_core/src/embudo/conversion.ts; línea 197 del mismo archivo). Además, «los» queda justo después de «sin el contenido de tus documentos» y se puede leer como que ese sitio procesa los documentos. La sección «Encargo de tratamiento» de los términos remite a estas categorías «solo para prestar el servicio». La skill reglas-proyecto §Mensajes pide que un texto legal diga lo que el código hace.",
+      "sugerencia": "Sacar esa frase del primer párrafo de «Quién más los procesa» y dejarla, literal y sin otro cambio, como párrafo propio después del que empieza con «También intervienen los servicios que tú eliges». El primer párrafo vuelve a ser idéntico al Anexo A y C11 queda en dos líneas agregadas, sin líneas modificadas. El caso «tarea 82 · C15» de lib/legal.test.ts sigue pasando, porque busca la frase con includes en cualquier párrafo de la sección."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 198,
+      "detalle": "Tras juntar los dos textos, la política no da base para el aviso al sitio de ventas (el párrafo de bases solo cubre encargo, contrato, obligaciones legales y mensajes de contacto). «Qué datos guardamos» no nombra el token del enlace de entrada que se guarda en la organización (capabase_core/docs/PRIVACIDAD.md, fila «Organización»), y «Qué pasa si das de baja la cuenta» no dice que lo ya enviado queda en el sitio de ventas. Es decisión de texto del responsable: el Anexo A no lo trae.",
+      "sugerencia": "No cambiar el texto en este PR. Sumar los tres puntos a «Pendientes» del PR junto a P1, para que el responsable los decida antes de pasar `preliminar` a `false`."
+    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
       "linea": 19,
-      "detalle": "La frase agregada al comentario de cabecera dejó la línea en 174 columnas; el resto del bloque corta cerca de las 120.",
+      "detalle": "Sigue de la vuelta 1: la frase agregada al comentario de cabecera dejó la línea en 174 columnas; el resto del bloque corta cerca de las 120.",
       "sugerencia": "Volver a partir el comentario de las líneas 18 a 20 en líneas de hasta 120 columnas, sin cambiar su texto."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
       "linea": 18,
-      "detalle": "Fuera del alcance de esta tarea (archivo no tocado): las líneas 18, 20 y 22, y dialogo-cancelar.tsx línea 43, siguen diciendo «ver y exportar tus datos» sin que haya pantalla para exportar. La pregunta P2 de la spec nombra los avisos y RF-13, pero no estas pantallas.",
-      "sugerencia": "No cambiarlo en este PR. Sumar estos dos archivos a la pregunta P2 en «Pendientes» del PR, para que el responsable la decida con la lista completa."
+      "detalle": "Sigue de la vuelta 1, fuera del alcance (archivo no tocado): las líneas 18, 20 y 22, y dialogo-cancelar.tsx línea 43, dicen «ver y exportar tus datos» sin pantalla que exporte. La pregunta P2 de la spec no nombra estas pantallas.",
+      "sugerencia": "No cambiarlo en este PR. Sumar estos dos archivos a P2 en «Pendientes» del PR."
     }
   ]
 }
