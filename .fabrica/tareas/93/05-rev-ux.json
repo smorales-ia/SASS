@@ -4,44 +4,30 @@
   "hallazgos": [
     {
       "severidad": "alta",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 271,
-      "detalle": "Si guardar un dato falla, el borrador queda en el campo, pero `blocked` no mira `saveErrors`: «Aprobar y generar» sigue habilitado, la barra dice «Cambios guardados» (línea 434) y «0 errores». La persona aprueba viendo en pantalla un valor que no se guardó y la escritura sale con el anterior (ADR-010). Antes el borrador se descartaba y el campo volvía a mostrar lo guardado. Con el aviso flotante quitado, si la fila está fuera de la vista no hay señal. Lo mismo pasa en informe-final/page.tsx (líneas 358 y 499) con «Generar informe final».",
-      "sugerencia": "Sumar `Object.keys(saveErrors).length > 0` a `blocked` (y a `habilitado` en informe-final). Con errores de guardado, el estado dice «Hay cambios sin guardar» en vez de «Cambios guardados», y junto al botón: «Hay cambios sin guardar. Corrige los datos marcados antes de aprobar.» (en el informe: «... antes de generar el informe.»)."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 187,
-      "detalle": "`save` borra el error de la clave antes de cualquier petición, también una de solo `confirmed`. Tras un 400 (texto largo), marcar «Confirmar» hace desaparecer el mensaje, el campo sigue mostrando el texto no guardado y queda «Confirmado»: lo confirmado es el valor anterior. Mismo patrón en informe-final/page.tsx (líneas 323 y 387).",
-      "sugerencia": "Deshabilitar el Checkbox de la fila mientras tenga `saveError` (`disabled={readOnly || !!saveError}` en field-row.tsx), o no limpiar el error con un cambio que no trae `value`."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 211,
-      "detalle": "`pick` sale sin hacer nada si el valor elegido es igual al guardado. Como ahora el borrador se conserva tras un error, un interruptor o una lista cuyo guardado falló (por ejemplo sin conexión) no se puede volver a su valor anterior: sigue mostrando el no guardado hasta recargar. Antes el `finally` limpiaba el borrador. Igual en informe-final/page.tsx (línea 344).",
-      "sugerencia": "En las dos páginas: `if (value === (job.fields[f.key]?.value ?? \"\")) return clearDraft(f.key);`."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 445,
-      "detalle": "Callejón sin salida al seguir el aviso «Sube una matriz con su cláusula»: el error queda guardado en `job.issues`, así que al volver a la revisión «Aprobar y generar» sigue deshabilitado aunque la matriz nueva ya traiga la etiqueta. Solo se recalcula guardando algún dato, y la pantalla no lo dice. El caso de C12 (aprobar sin guardar) solo se alcanza por la API. La spec lo anota en S7 y en P2: el aprobador puede descartarlo con esa razón.",
-      "sugerencia": "Recalcular los avisos de persona al abrir la revisión (en el núcleo, al pedir el trabajo, o con un guardado sin cambios si no altera el estado) para que el botón se habilite con la matriz vigente."
+      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
+      "linea": 300,
+      "detalle": "Si falla el guardado de solo «Confirmar» (sin conexión u otro error), la fila queda con `saveError` y la casilla deshabilitada: no hay forma de reintentar, aunque el mensaje dice «inténtalo de nuevo». No hay borrador, así que salir del campo no limpia el error (`commit` sale con `draft === undefined`). «Aprobar y generar» y «Generar informe final» quedan bloqueados hasta recargar o editar el dato y deshacer el cambio. Contradice la Regla D (con error, el control vuelve a habilitarse). Lo introdujo la vuelta 2 (pendiente 3).",
+      "sugerencia": "Deshabilitar solo cuando hay un valor sin guardar. En field-row.tsx: `disabled={readOnly || (!!saveError && draft !== toEditable(field, state?.value))}` (importar `toEditable` de `@/lib/field-values`). Sin textos nuevos. Cubre las dos páginas y conserva el caso del 400 por texto largo."
     },
     {
       "severidad": "baja",
-      "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2990,
-      "detalle": "`reviewFields` no quita la `note` de la lectura larga cuando la persona acorta el valor: la fila sigue diciendo «El texto leído tiene N caracteres, más que el máximo de N. Revísalo completo antes de confirmar.» sobre un dato ya corregido y confirmado.",
-      "sugerencia": "Al cambiar el valor por una persona, quitar de `note` el texto de S2."
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 476,
+      "detalle": "Con un guardado rechazado, «Generar informe final» queda deshabilitado sin nada junto al botón que diga por qué; el mensaje solo está en la fila de «Datos del informe», que puede estar fuera de la vista. En la revisión el pie al menos cuenta «1 error».",
+      "sugerencia": "Junto al botón, cuando `sinGuardar`: «Hay cambios sin guardar. Corrige los datos marcados antes de generar el informe.» La Spec no trae ese literal: decide el aprobador."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
-      "linea": 265,
-      "detalle": "Si aprobar responde 409 por una persona sin etiqueta (la matriz cambió después de revisar), la pantalla no vuelve a pedir el trabajo: el mensaje sale solo en la barra inferior, sin `role=\"alert\"`, y la fila del dato y «errores» no cambian.",
+      "linea": 213,
+      "detalle": "`saveErrors` y el borrador rechazado no se limpian si el mismo dato se guarda por «Usar este valor» de los cruces: la fila sigue mostrando el borrador y el error, y la aprobación sigue bloqueada. Si el campo vuelve a perder el foco, el borrador se envía de nuevo y puede pisar el valor elegido.",
+      "sugerencia": "Al guardar bien desde los cruces, limpiar el borrador y el error de esa clave (`clearDraft`)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 451,
+      "detalle": "Sigue de la vuelta 1: si aprobar responde 409 por una persona sin etiqueta, la pantalla no vuelve a pedir el trabajo y el mensaje de la barra no tiene `role=\"alert\"`; el aviso no aparece en la fila del dato hasta otra lectura del trabajo.",
       "sugerencia": "Tras el 409 `revision_incompleta`, recargar el trabajo y poner `role=\"alert\"` en el mensaje de la barra."
     }
   ]

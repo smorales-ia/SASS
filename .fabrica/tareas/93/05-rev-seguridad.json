@@ -1,26 +1,26 @@
 {
   "revisor": "seguridad",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2619,
-      "detalle": "`personIssues` llama a `matrices.etiquetasDeLaElegida` (matrices.ts:268-271), que hace `storage.get` (matrices.ts:259) y `etiquetasDeWord` (matrices.ts:57 lanza HttpError 400 «El archivo debe ser un Word (.docx)»; :75 lanza HttpError 400 «La plantilla tiene etiquetas mal escritas…»). Antes de #93 los bytes de la matriz solo se leían al generar (`matrixDocx`); ahora se leen y parsean sin try/catch en `reviewFields` (:3013), `revalidate` (:2607, lo usan removeFile :2302 y confirmFileIdentity :2320), `runExtraction` (:2840) y `approve` (:3371). Si la matriz vigente guardada no se puede leer (archivo ausente en el almacenamiento, bytes dañados, fallo transitorio del storage), guardar cualquier dato en la revisión responde un 400 con un mensaje de plantilla que no describe lo que pasó (el handler lo entrega tal cual, handler.ts:922, y la fila lo pinta como error del dato, field-row.tsx:226-230) o un 500 genérico; y la lectura del trabajo termina en `error_extraccion` (failJob :3613). Es un error sin manejar que convierte un archivo del almacenamiento en dependencia de disponibilidad de toda la revisión; ningún test de la tarea cubre ese caso.",
-      "sugerencia": "En `personIssues`, envolver la lectura de etiquetas: si `etiquetasDeLaElegida` lanza, registrar con `console.error` (sin el cuerpo) y devolver `[]` para no frenar la revisión (la generación ya informa la matriz ilegible por su propio camino); o, mejor, guardar las `tags` en el registro de la matriz al subir (`subir` ya las calcula, matrices.ts:185) y leerlas de la colección en vez de parsear el Word en cada guardado. Sumar un test con una matriz vigente cuyo archivo falta en el storage: `PATCH jobs/:id/fields` debe seguir respondiendo 200."
+      "linea": 2625,
+      "detalle": "El pendiente 6 de la vuelta 1 quedó resuelto: `personIssues` envuelve `etiquetasDeLaElegida` en try/catch (:2622-2627), registra un texto fijo con el id del trabajo y devuelve `[]`; la revisión no se frena y la generación sigue fallando por `matrixDocx`. Queda una deuda menor de observabilidad: el `console.error` descarta el error entero (`catch {`), así que el log no distingue un archivo ausente en el almacenamiento (`storage.get`) de un Word ilegible (HttpError 400 de `etiquetasDeWord`, matrices.ts:57 y :75). Los demás `console.error` del archivo (p. ej. :2045, :2147, :3054) llevan `e instanceof Error ? e.message : \"error inesperado\"`, sin cuerpo ni bytes.",
+      "sugerencia": "`catch (e)` y sumar al texto fijo `e instanceof Error ? e.message : \"error inesperado\"` (como :3054); el mensaje de `etiquetasDeWord` ya está saneado (solo la explicación de la etiqueta, sin contenido del documento). Opcional en esta tarea."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/plantillas/matrices.ts",
       "linea": 268,
-      "detalle": "Cada `PATCH jobs/:id/fields` (uno por cada campo que la persona deja al salir del foco) descarga el Word completo de la matriz vigente y lo descomprime y renderiza con PizZip + Docxtemplater para obtener sus etiquetas. El costo por petición crece con el tamaño de la matriz y lo dispara un editor a voluntad; antes de #93 ese trabajo ocurría una vez por generación.",
-      "sugerencia": "Persistir las etiquetas en el registro de la matriz al subir (misma idea que la sugerencia anterior) y resolver `personIssues` con una lectura de la colección; el `hash` ya guardado permite invalidar si cambian los bytes."
+      "detalle": "Sigue de la vuelta 1 (no era pendiente del aprobador): cada `PATCH jobs/:id/fields` (:3025), `revalidate` (:2607), el fin de la lectura (:2849) y `approve` (:3383) descargan el Word completo de la matriz vigente y lo descomprimen y recorren con PizZip + Docxtemplater para sacar sus etiquetas. El costo por petición crece con el tamaño de la matriz y lo dispara un editor a voluntad (una petición por dato al salir del foco); antes de #93 ese trabajo ocurría una vez por generación. Con sesión y rol exigidos, no es un vector anónimo.",
+      "sugerencia": "Persistir las etiquetas en el registro de la matriz al subir (`subir` ya las calcula, matrices.ts:185) y resolver `personIssues` con una lectura de la colección; el `hash` guardado permite invalidar si cambian los bytes. Deuda para otra tarea."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2985,
-      "detalle": "Con el corte retirado, cada edición de un `longtext` en la revisión agrega a `history` una entrada con `from` y `to` de hasta 30.000 caracteres cada uno; un dato editado varias veces guarda copias completas en el documento del trabajo (antes el tope implícito era 4.000). No es una fuga ni un riesgo de acceso, pero sí crecimiento sin cota del registro `jobs` por acción de un usuario.",
+      "linea": 2994,
+      "detalle": "Sigue de la vuelta 1: con el corte retirado, cada edición de un `longtext` en la revisión agrega a `history` una entrada con `from` y `to` de hasta 30.000 caracteres cada uno; un dato editado varias veces guarda copias completas en el documento del trabajo (antes el tope implícito era 4.000). No es una fuga ni un riesgo de acceso; es crecimiento sin cota del registro `jobs` por acción de un usuario con sesión.",
       "sugerencia": "Decidir con el responsable si el historial de un `longtext` guarda el texto completo o un resumen (largo y hash), o si se acota el número de entradas por dato; dejarlo como deuda conocida si no se cambia ahora."
     }
   ]
