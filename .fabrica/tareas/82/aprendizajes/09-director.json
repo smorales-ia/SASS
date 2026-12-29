@@ -3,13 +3,23 @@
   "issue": 82,
   "agente": "director",
   "modelo": "claude-opus-5-5",
-  "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T",
-  "fecha": "2026-12-29T17:10:00Z",
-  "paso": "spec",
+  "sesion": "cse_012gisQP68uuj5Y9i63cKrQi",
+  "fecha": "2026-12-29T18:59:15Z",
+  "paso": "pr",
   "operacion": {
-    "minutos": 12,
-    "relanzados": [],
-    "bloqueos_guardia": []
+    "minutos": 76,
+    "relanzados": [
+      {
+        "agente": "redactor-spec",
+        "motivo": "avanzar spec RECHAZADO por FA-137: C16 mencionaba git diff sin excluir .fabrica y C18 usaba grep recursivo sobre una carpeta; se relanzó una vez con el mensaje y pasó"
+      }
+    ],
+    "bloqueos_guardia": [
+      {
+        "motivo": "un node -e cuyo texto incluía la cadena del comando de crear PR (como evidencia) lo tomó el guardia por una escritura a la API",
+        "comando": "node -e '...gh api -X <método> repos/...'"
+      }
+    ]
   },
   "lecturas": {
     "archivos": [],
@@ -47,6 +57,25 @@
         {
           "comando": "head -1 .fabrica/tareas/82/01-spec.md",
           "extracto": "BLOQUEADO: decisión de producto — ¿El aviso de conversión con el correo…"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-03",
+      "tipo": "leccion",
+      "resumen": "Al desbloquear una tarea suelta con su PR borrador ya abierto, crear el PR da 422: se actualiza el cuerpo con PATCH y el título queda con [BLOQUEADO].",
+      "firma": "pr/desbloqueo-pr-borrador-existente",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "crear PR por la API REST con head=fabrica/82-contrato-conversion-embudo-iapro",
+          "extracto": "A pull request already exists for smorales-ia:fabrica/82-contrato-conversion-embudo-iapro (HTTP 422)"
         }
       ],
       "destino_sugerido": "ninguno",
