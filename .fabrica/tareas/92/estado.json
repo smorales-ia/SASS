@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "archivos reservados por #91: capabase_core/src/cobro/morosidad.ts, capabase_core/src/types.ts, capabase_core/test/integracion-cierre5.test.ts",
-    "desde": "2026-12-29T18:08:42.075Z",
-    "ultima": "2026-12-29T19:53:45.650Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -47,6 +43,12 @@
       "resultado": "en espera: archivos reservados por #91: capabase_core/src/cobro/morosidad.ts, capabase_core/src/types.ts, capabase_core/test/integracion-cierre5.test.ts",
       "fecha": "2026-12-29T19:53:45.650Z",
       "sesion": "cse_019NUuk9cK61rQsSrGqdxNxe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T20:53:13.055Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
     }
   ],
   "issue_huella": "b6f5a1130ce18a42"
