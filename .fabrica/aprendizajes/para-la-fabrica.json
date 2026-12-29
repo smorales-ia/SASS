@@ -2988,6 +2988,102 @@
       ],
       "tarea": 89,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "ui/break-words-en-grid-auto-desborda",
+      "alcance": "plataforma:tailwind",
+      "resumen": "break-words en un texto largo dentro de una rejilla sin columna acotada (grid-cols) no corta la palabra: la columna implícita auto crece y el diálogo desborda a 375 px.",
+      "sintoma": "rev-codigo (alta), rev-ui (alta) y rev-ux (media) en seccion-tus-datos.tsx:97/112; la prueba C15 sigue verde porque solo mira la clase.",
+      "causa_raiz": "overflow-wrap: break-word no cuenta para el min-content; la columna auto de un grid crece hasta el min-content del ítem. El aprobador convirtió en pendiente un cambio de CSS sin comprobar el contenedor, y C15 mide la clase, no el ancho.",
+      "prevencion": "En stack-app §Móvil: un texto largo de quien usa la app va con break-words y su contenedor grid lleva grid-cols-N (minmax(0,1fr)) o el flex min-w-0; un pendiente de CSS del aprobador nombra también el contenedor que lo hace efectivo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/90/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 33
+        }
+      ],
+      "tarea": 90,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "tests/desborde-medido-por-nombre-de-clase",
+      "alcance": "factory",
+      "resumen": "Un criterio de no-desborde comprobado en jsdom solo por el nombre de la clase pasa en verde con el diálogo desbordando; hace falta medir en un navegador.",
+      "sintoma": "C15 verde en el gate con el diálogo desbordando a 375 px.",
+      "causa_raiz": "jsdom no mide anchos; la única señal real fue la réplica en Chrome que armaron dos revisores.",
+      "prevencion": "Que el revisor de UI mida en navegador headless todo cambio de clases de corte/ancho en un diálogo, en vez de deducirlo de la clase.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/90/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 90,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "metodo/medir-premisa-antes-de-construir",
+      "alcance": "factory",
+      "resumen": "La recepción dio por pendientes puntos de un issue que otra tarea ya había construido; la premisa del pedido se mide en el código antes de escribir la spec.",
+      "sintoma": "00-recepcion.md trata los puntos 5 y 6 como no hechos y propone tocar postgres-store.ts.",
+      "causa_raiz": "La recepción no midió el código (FA-48) ni leyó la spec hermana #63.",
+      "prevencion": "Antes de listar archivos probables, abrir el código y la spec de la tarea que el issue nombra.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/91/aprendizajes/01-redactor-spec.json",
+          "linea": 79
+        }
+      ],
+      "tarea": 91,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "resumen": "El redactor de la spec no tiene la herramienta Edit: un error en la spec escrita obliga a reescribirla entera con Write.",
+      "sintoma": "Quedó un backtick sin cerrar en el Verifica de C2 de 01-spec.md (cobro-pagos-perdidos.test.ts›).",
+      "causa_raiz": "El agente redactor-spec solo tiene Write para su informe y el reintento pedía escribir de inmediato.",
+      "prevencion": "Dar Edit al redactor-spec o revisar el texto antes de un único Write.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/91/aprendizajes/01-redactor-spec.json",
+          "linea": 97
+        }
+      ],
+      "tarea": 91,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/reintento-sin-aislamiento-en-lote",
+      "alcance": "factory",
+      "resumen": "Volver reintentable un evento a medias sin aislar cada evento del lote convierte un efecto que falla siempre en un tapón que frena al resto en cada corrida.",
+      "sintoma": "Con terminado: false, el mismo evento se reaplica en cada sincronización, vuelve a lanzar y el for de aplicar corta antes de los eventos siguientes de la empresa",
+      "causa_raiz": "La spec definió el reintento (§3) y que aplicar rechace (§5), pero no qué pasa con los demás eventos del lote; el constructor dejó el for sin aislar cada evento, igual que cuando un evento fallido se saltaba solo",
+      "prevencion": "Una spec que vuelve reintentable un paso de un bucle por lotes trae un criterio de aislamiento: un elemento que falla siempre no frena a los siguientes",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/91/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 29
+        }
+      ],
+      "tarea": 91,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/como-hoy-sin-definir",
+      "alcance": "factory",
+      "resumen": "Una spec que dice «como hoy» sobre un comportamiento sin decir cuál es ese hoy deja que el constructor lo cambie sin que ningún criterio lo mida.",
+      "sintoma": "aplicar.ts sigue con los demás eventos del lote y rechaza al final; la spec solo decía «aplicar rechaza, como hoy» y hoy cortaba en el primer error",
+      "causa_raiz": "La spec fijó el resultado (rechaza) y no el recorrido (corta o continúa); el constructor eligió continuar y lo fijó con una prueba propia",
+      "prevencion": "En §5 o §6 de la spec, cuando se cita «como hoy», escribir la conducta actual con ruta:línea para que el auditor pueda contrastarla",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/91/aprendizajes/08-auditor-ciego.json",
+          "linea": 34
+        }
+      ],
+      "tarea": 91,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
