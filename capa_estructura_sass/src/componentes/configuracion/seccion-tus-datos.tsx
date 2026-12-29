@@ -94,7 +94,7 @@ function DialogoBaja({ nombreCuenta, onDarDeBaja }: Omit<SeccionTusDatosProps, "
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto data-[size=default]:sm:max-w-lg">
-        <form onSubmit={confirmar} noValidate className="grid min-w-0 gap-4">
+        <form onSubmit={confirmar} noValidate className="grid min-w-0 grid-cols-1 gap-4">
           <AlertDialogHeader>
             <AlertDialogTitle>Dar de baja la cuenta</AlertDialogTitle>
             <AlertDialogDescription asChild>
