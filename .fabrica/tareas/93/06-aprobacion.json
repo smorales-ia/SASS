@@ -1,16 +1,12 @@
 {
-  "decision": "otra_vuelta",
-  "vuelta": 2,
-  "pendientes": [
-    "[rev-ui] capausuario_nicho_juridico/components/review/field-row.tsx:300 — si falla un guardado que solo confirma (sin red o un 500), `saveError` queda en la clave sin borrador, la casilla queda deshabilitada y no se puede reintentar: `commit` sale con `draft === undefined` (revision/page.tsx:217), así que el error nunca se limpia y aprobar y generar quedan bloqueados por `sinGuardar`. Rompe la Regla D de reglas-proyecto («con error, vuelve a habilitarse»; también lo marcan rev-ux y rev-codigo). Deshabilitar la casilla solo cuando el campo muestra un valor que no se guardó: sumar `toEditable` al import de `@/lib/field-values` (línea 16) y usar `disabled={readOnly || (!!saveError && draft !== toEditable(field, state?.value))}`. Sirve a las dos páginas. Sin textos nuevos — verifica: grep de `draft !== toEditable(field, state?.value)` en el Checkbox de field-row.tsx; con un texto rechazado por largo, el borrador difiere del valor guardado y la casilla sigue deshabilitada; `tests/revision-conserva-borrador.test.ts` en verde",
-    "[rev-codigo] capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx:213 — `sinGuardar` cuenta todas las claves de `saveErrors`, también las de campos que ya no están activos. Ejemplo: se rechaza el nombre del fiador y la persona apaga «tiene fiador»: el pie sigue diciendo «1 error», «Aprobar y generar» queda deshabilitado y no hay ninguna fila donde corregirlo. Contar solo los campos activos: `const sinGuardar = activeFields.filter((f) => saveErrors[f.key]).length;`. En `approve` (línea 260), cambiar el chequeo a `if (activeFields.some((f) => saveErrorsRef.current[f.key])) return setApproving(false);`. El borrador y el error se conservan y vuelven a contar si el campo se reactiva — verifica: lectura de `sinGuardar` y de `approve`; las líneas 284, 285, 416 y 448 siguen leyendo `sinGuardar`",
-    "[rev-codigo] capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx:323 — `saveErrors` vive en `Cierre` (línea 94) y los borradores (`editing`) en `DatosDelInforme`. Si la tarjeta se desmonta porque el cierre deja de estar en `LEIDO` (línea 100), los borradores se pierden pero los errores quedan: la fila muestra el valor guardado con un error viejo y «Generar informe final» queda deshabilitado sin nada que guardar (también lo marca rev-ui en baja). En `DatosDelInforme`, limpiar los errores al desmontar con `useEffect(() => () => setSaveErrors({}), [setSaveErrors]);` — verifica: grep de `setSaveErrors({})` en un cleanup de `DatosDelInforme`; `tests/revision-conserva-borrador.test.ts` en verde"
-  ],
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
   "descartes": [
     {
       "origen": "rev-ui",
-      "hallazgo": "revision/page.tsx:284 — tras subir una matriz con la cláusula, el aviso de persona guardado en `job.issues` deja «Aprobar y generar» deshabilitado hasta que se guarde algún dato (baja; en la vuelta 1 lo marcó rev-ux)",
-      "razon": "Sigue igual que en la vuelta 1: la spec lo deja explícito en S7 y en la pregunta abierta P2 (recalcular al abrir la revisión), que decide el responsable y que no bloquea. Queda fuera del alcance SÍ. La API ya compara con la matriz vigente al aprobar (C12). Va al informe final como pregunta P2."
+      "hallazgo": "revision/page.tsx:285 — tras subir una matriz con la cláusula, el aviso de persona guardado en `job.issues` deja «Aprobar y generar» deshabilitado hasta que se guarde algún dato (baja; arrastrado desde la vuelta 1)",
+      "razon": "Igual que en las vueltas 1 y 2: la spec lo deja explícito en S7 y en la pregunta abierta P2 (recalcular al abrir la revisión), que decide el responsable y no bloquea. Fuera del alcance SÍ. Aprobar ya compara con la matriz vigente (C12, C13). Va al informe final como pregunta P2."
     }
   ]
 }
