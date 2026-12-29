@@ -7,9 +7,9 @@
   "riesgo": null,
   "bloqueo": null,
   "espera": {
-    "motivo": "archivos reservados por #82: capabase_core/src/cobro/cambios.ts, capabase_core/src/types.ts",
+    "motivo": "archivos reservados por #82, #91: capabase_core/src/cobro/cambios.ts, capabase_core/src/types.ts, capabase_core/src/cobro/morosidad.ts, capabase_core/test/integracion-cierre5.test.ts",
     "desde": "2026-12-29T18:08:42.075Z",
-    "ultima": "2026-12-29T18:08:42.075Z"
+    "ultima": "2026-12-29T18:24:18.230Z"
   },
   "historial": [
     {
@@ -35,6 +35,12 @@
       "resultado": "en espera: archivos reservados por #82: capabase_core/src/cobro/cambios.ts, capabase_core/src/types.ts",
       "fecha": "2026-12-29T18:08:42.075Z",
       "sesion": "cse_012gisQQA55PNBidU3jPJNPS"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #91: capabase_core/src/cobro/cambios.ts, capabase_core/src/types.ts, capabase_core/src/cobro/morosidad.ts, capabase_core/test/integracion-cierre5.test.ts",
+      "fecha": "2026-12-29T18:24:18.230Z",
+      "sesion": "cse_012gisQLuVAAiBBgUBxsJZ3v"
     }
   ],
   "issue_huella": "b6f5a1130ce18a42"
