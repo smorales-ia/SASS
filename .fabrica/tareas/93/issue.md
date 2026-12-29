@@ -6,7 +6,7 @@
 
 - **Etiquetas:** bug, fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-29T18:00:21Z
+- **Recibido:** 2026-12-29T22:05:40Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -41,4 +41,10 @@ Datos ficticios y muestras del repo; matrices de prueba generadas por script. La
 ## Notas
 
 Lo que no esté dicho se resuelve con el supuesto más simple, escrito en la spec, sin dejar preguntas que bloqueen.
+
+## Agregado el 29-dic-2026
+
+La misma regla vale para los campos de texto corto, que hoy se cortan a los 300 caracteres sin aviso: nunca se corta en silencio. El máximo puede seguir en 300, con el mismo error claro.
+
+- **C7.** Dado un texto corto de 301 caracteres, cuando se guarda, entonces responde 400 con el campo y el máximo, y el formulario conserva lo escrito.
 ```

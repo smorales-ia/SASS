@@ -55,7 +55,19 @@
       "resultado": "reanudada",
       "fecha": "2026-12-29T22:05:34.307Z",
       "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "respuestas: el issue cambió; se rehace la spec",
+      "fecha": "2026-12-29T22:05:40.908Z",
+      "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T22:13:01.090Z",
+      "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
     }
   ],
-  "issue_huella": "a2327701fd8bd3b1"
+  "issue_huella": "963a824eeb4e5746"
 }
