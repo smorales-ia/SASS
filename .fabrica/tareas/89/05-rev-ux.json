@@ -4,16 +4,23 @@
   "hallazgos": [
     {
       "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 206,
+      "detalle": "La frase del sitio de ventas ya no está en el párrafo de «solo para prestar el servicio», como pedía la vuelta 2. Como párrafo propio, su «los» queda lejos de «datos» y después de «Ninguno recibe tu contraseña», así que cuesta saber qué procesan. Es el literal de #82 y el aprobador pidió moverlo sin cambios; lo decide el responsable.",
+      "sugerencia": "Si el responsable lo ajusta: «Si llegaste desde nuestro sitio de ventas, ese sitio y su sistema de gestión de contactos también procesan tus datos.» (revisar antes la prueba de #82)."
+    },
+    {
+      "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
       "linea": 54,
-      "detalle": "«te avisamos» lo ve toda persona del estudio, pero el ingreso de soporte avisa solo a los administradores (capabase_core/src/plataforma/soporte.ts, `soporte_ingreso`). El texto es el literal de C12; lo decide el responsable.",
+      "detalle": "«te avisamos» lo ve toda persona del estudio, pero el ingreso de soporte avisa solo a los administradores (capabase_core/src/avisos/catalogo.ts, `soporte_ingreso`). El texto es el literal de C12; lo decide el responsable.",
       "sugerencia": "Tus documentos y los datos de tus clientes son tuyos: ningún otro estudio los ve. Si nuestro soporte necesita entrar, lo hace en solo lectura y avisamos a los administradores."
     },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx",
       "linea": 21,
-      "detalle": "La respuesta dice «escríbenos», pero /precios no muestra un enlace de contacto si todos los planes tienen precio (el pie solo trae términos y privacidad): la persona no ve cómo seguir. El texto es el literal de C8 y agregar el enlace queda fuera de la spec.",
+      "detalle": "La respuesta dice «escríbenos», pero /precios no muestra un enlace de contacto si todos los planes tienen precio: la persona no ve cómo seguir. El texto es el literal de C8 y agregar el enlace queda fuera de la spec.",
       "sugerencia": "En una tarea aparte, enlazar «escríbenos» a /contacto."
     },
     {
@@ -29,13 +36,6 @@
       "linea": 110,
       "detalle": "El esqueleto de carga no reserva la línea nueva «Total con IVA»: la tarjeta crece un poco al llegar los planes.",
       "sugerencia": "Agregar <Skeleton className=\"h-4 w-32\" /> bajo el de «Por mes»."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
-      "linea": 204,
-      "detalle": "Tras la mezcla, la frase del sitio de ventas queda en el párrafo que abre con «solo para prestar el servicio», y ese aviso no presta el servicio. Es el literal de #82, que su test exige, y «Para qué los usamos» explica qué se envía y por qué; lo decide el responsable.",
-      "sugerencia": "Si el responsable lo ajusta, moverla a un párrafo propio, sin cambiar su texto."
     }
   ]
 }
