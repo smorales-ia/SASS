@@ -1,0 +1,35 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": 4,
+  "vuelta": 2,
+  "sha_revisado": "f82cc7e3caf05495cbcca7b0039c955dddace159",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/solo-lectura.test.ts",
+      "linea": 219,
+      "detalle": "Sigue igual que en la vuelta 1 (el archivo no cambió en la vuelta 2): el comentario del inventario de rutas 402 dice «las 27 rutas (24 de RF-13, 2 de RF-58 · C8 y 1 de RF-63 · C11)» y la aserción de la línea 221 ya exige 28 (la fila nueva `POST jobs/:id/files/:archivo/confirm-identity`). La prueba está bien; solo el texto quedó atrás. El archivo está bajo candado: queda para el probador de INT-1.",
+      "sugerencia": "Actualizar el comentario a 28 y sumar «1 de RF-64 · C27»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 601,
+      "detalle": "Sigue igual que en la vuelta 1 (el archivo no cambió en la vuelta 2): la ruta nueva lee su cuerpo JSON con `body()` (handler.ts:206-213, `req.json()` sin tope) y el motivo se recorta a 500 caracteres recién en `confirmFileIdentity` (capabase.ts:1280). Existe `bodyAcotado` (handler.ts:81, tope 16 KB) pero hoy solo lo usan las dos rutas públicas (:357 y :380); las 23 rutas con sesión, incluidas las hermanas `PATCH jobs/:id/files/:archivo` (:599) y `PATCH jobs/:id/fields` (:605), usan `body()`. Es el «resto conocido» de RO-110 (issue pedido `api/json-publico-sin-tope`); la sesión, el 403 de soporte y la comprobación de origen van antes de leer el cuerpo (handler.ts:746-765). No cambia el veredicto.",
+      "sugerencia": "Nada en este bloque. Cuando se cierre el issue de RO-110, esta ruta entra con las demás al lector con tope (`bodyAcotado` ya sirve tal cual)."
+    }
+  ],
+  "verificado_sin_hallazgo": [
+    "Gate y alcance de la vuelta: `git diff --stat f82cc7e..HEAD -- . ':(exclude).fabrica'` vacío (el gate probó el último commit de código). La vuelta 2 (`git diff d8b9291..HEAD ':(exclude).fabrica'`) toca solo 3 archivos: capabase_core/src/engine/cross-check.ts (+7/−1), capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx (37) y capausuario_nicho_juridico/components/review/cross-checks.tsx (49); ninguno de la capa de servidor. Los 18 archivos del bloque (0de5255...HEAD) siguen siendo los de §4.",
+    "Secretos: ninguna línea agregada en la vuelta 2 con clave, token, Bearer, x-api-key, URL de webhook, process.env, fetch directo ni dangerouslySetInnerHTML (grep sobre `git diff d8b9291..HEAD | grep '^+'`: vacío). Ningún `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/`, hook, `*.check.mjs`, `railway.json` ni config de Sentry en el diff contra origin/dev (`git diff origin/dev...HEAD --name-only | grep -Ei …` → solo `.gitleaksignore`, que viene del bloque 1 y no cambió en el bloque 4: `git diff --stat 0de5255..HEAD -- .gitleaksignore` vacío).",
+    "Cliente: cross-checks.tsx importa react, next/link, `@capabase/core/client`, lucide, `@/components/ui/*`, `@/lib/cruces`, `@/lib/field-values`, `@/lib/format` (líneas 3-13); nada de `@capabase/core/server`, variables de servidor ni fetch del navegador a almacenamiento. Las dos llamadas al SDK (`api.reviewFields` :79, `api.confirmFileIdentity` :129) van dentro de `await encolar(() => …)` en `try/catch`; `encolar` (page.tsx:122-135) devuelve la promesa, la cola la encadena con `.catch(() => undefined).finally(…)` y `save` (page.tsx:140-142) la trata con `.catch` + toast: sin rechazo sin manejar. Con `canEdit` falso no hay botones (:54, :100, :145). El `aria-label` de «Usar este valor» (:101) solo repite el valor ya visible en pantalla.",
+    "Capa de servidor (RO-118, sin cambios en la vuelta 2, contrastado en disco): `confirmFileIdentity` (capabase.ts:1274-1286) hace `exigirCuentaActiva` → `requireRole(editor)` → `getJob` (404 ajeno) → 404 archivo → 400 motivo; el cuerpo entra como `unknown` y solo se usa si es string, recortado a 500. Fila en RUTAS (rutas.ts:120), caso `ajeno` en test/aislamiento/casos-cruces.ts:24, fila 402 en solo-lectura.test.ts:182, SDK en client.ts:232. CSRF: `exigirMismoOrigen` para toda mutación con cookie (handler.ts:765). El servidor revalida: `approve` pasa por `validate` (incluye `crossCheckIssues`, cross-check.ts:180-210) y responde 409.",
+    "Motor (cross-check.ts:76): el filtro `confidence >= 0.5` usa el mismo umbral de «lectura fuerte» de `findField` (heuristic.ts:96, `c.confidence >= 0.5`); descarta las lecturas penalizadas (0,7 − 0,25 = 0,45 cuando hay palabras entre el rótulo y el número, heuristic.ts:82-85) y conserva las de 0,5 (rótulo en una línea y valor en la siguiente, :76). Puro, sin IA, sin red ni rutas de archivo: no toca `readCached` ni `jobDir`.",
+    "Inyección: `reason` solo va recortado a `identityConfirmed.reason` y a `audit.detail`; nombres de archivo y RUT leído entran en textos que React renderiza como texto (cross-checks.tsx:94, :97, :142-143, :169). Sin consultas con texto del usuario, sin HTML, sin comandos.",
+    "Datos: escrituras solo dentro del registro de la operación de la propia empresa (`crossChecks`, `files[].identityValue/identityConfirmed`, `issues`, un evento de `audit`); nada irreversible nuevo. Pruebas con MemoryStore, LocalStorage en carpeta temporal y LocalGateway (cruces.test.ts); sin IDs de base fijos ni ambiente. Sin webhooks ni Sentry tocados.",
+    "Datos personales (RN-12, RO-86, FA-147): la vuelta 2 no agrega ningún RUT, nombre, correo ni monto; el único literal nuevo es el ejemplo «Monto Subsidio Base: 500» en un comentario (cross-check.ts:73). Sin adjuntos en el pedido (contexto.md). Las pruebas del bloque siguen con RUT y nombres inventados y correos `@example.com` / `@prueba.test`.",
+    "Textos (reglas-proyecto §Mensajes y Regla D): los literales de C4, C6, C9 y C18 no cambiaron (cross-check.ts:195 y :205; lib/cruces.ts); «Guardando…» y «Confirmando…» con U+2026 en el botón en vuelo (cross-checks.tsx:102, :185); el error llega por `errorMessage` (:81, :133); la barra inferior dice «Guardando…» mientras la cola tiene algo (page.tsx:378) y «Aprobar» espera la cola (:198, :389). Ningún texto técnico ni proveedor de IA en pantalla.",
+    "Factory: el diff no toca `.claude/`, `.github/`, hooks, el guardia ni tests de la fábrica. 03-construccion.md contrastado con el disco (FA-111): `confidence >= 0.5` en cross-check.ts:76; `encolar` en page.tsx:122-135 y `queue.current` en :126, :131 y :198; `DialogTrigger asChild` en cross-checks.tsx:154 y sin `onClick={() => setAbierto(true)}`; `h-11 sm:h-` en :55, :101, :155, :181, :184."
+  ]
+}

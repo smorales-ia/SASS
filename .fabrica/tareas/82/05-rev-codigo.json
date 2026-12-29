@@ -1,0 +1,48 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cuentas/facturacion.ts",
+      "linea": 84,
+      "detalle": "`sinPerfil` no quita `org.embudo`: el token `l` y la marca `planAvisado` salen en la respuesta del alta y en `GET me` a todas las personas de la empresa (y a la sesión de soporte). Ninguna pantalla los usa. El archivo no está en §4 (lo anota 03-construccion.md, Desvíos).",
+      "sugerencia": "`const { perfilFacturacion: _p, embudo: _e, ...resto } = org;` y decirlo en el comentario de la función; avisar el archivo extra (FA-128). La exportación de datos usa `org` entero y lo sigue incluyendo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/embudo/conversion.ts",
+      "linea": 121,
+      "detalle": "La marca `planAvisado` se lee fuera del `update`: dos `pago_confirmado` con id distinto aplicados a la vez pasan ambos la comprobación y mandan dos `plan_contratado` (el embudo es idempotente, por eso es baja).",
+      "sugerencia": "Decidir dentro del `update`: `let primero = false; await orgs.update(org.id, (o) => { primero = Boolean(o.embudo && !o.embudo.planAvisado); if (o.embudo) o.embudo.planAvisado = true; }); if (!primero) return;`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/embudo/conversion.ts",
+      "linea": 115,
+      "detalle": "Si el primer pago que calza ocurre sin las tres variables (`configEmbudo` devuelve null en la línea 116), no queda marca y una renovación posterior se anuncia como `plan_contratado`. S2 de la spec dice «primer pago».",
+      "sugerencia": "Dejarlo así si se prefiere el aviso tardío y decirlo en el comentario de `avisarConversion`; si no, dejar la marca antes de mirar la configuración."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/embudo/conversion.ts",
+      "linea": 89,
+      "detalle": "`fetch` sigue redirecciones: un 301 o 302 del embudo convierte el POST en GET y, si el destino responde 200, el aviso se da por entregado sin haber salido el cuerpo y sin log.",
+      "sugerencia": "Agregar `redirect: \"manual\"` a las opciones del `fetch`: la respuesta no es 2xx ni 5xx, así que queda el log y no se reintenta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/embudo/conversion.ts",
+      "linea": 66,
+      "detalle": "El tope de 2 048 se mide en caracteres y el token viaja además en las cookies del ingreso con Google: un `l` de 2 048 caracteres no ASCII (armado a mano en el enlace) supera los 4 KB de la cookie, el navegador la descarta y el ingreso con Google falla. Con tokens ASCII no pasa (unos 3,2 KB).",
+      "sugerencia": "Aceptar solo ASCII imprimible (`/^[\\x21-\\x7e]+$/`) en `tokenEmbudo`, como otro caso de «sin l»; o anotarlo como supuesto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "factory.config.json",
+      "linea": 414,
+      "detalle": "Skill y spec no coinciden: `stack-app` §Doppler pide anotar el nombre de un secreto nuevo en la ficha de la herramienta y en la config del proyecto; `CONVERSION_HMAC_SECRET` quedó en diseño §15, README y despliegue, pero no en `factory.config.json`, que no está en §4. Otros secretos del producto (p. ej. `CAPABASE_CRON_SECRET`, `GOOGLE_CLIENT_SECRET`) tampoco están en ella.",
+      "sugerencia": "No lo cambia el constructor (fuera de §4): pasarlo a Pendientes del PR para que el responsable decida si se agrega a la lista `secretos` de la herramienta que corresponda."
+    }
+  ]
+}

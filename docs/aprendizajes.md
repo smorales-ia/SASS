@@ -136,3 +136,304 @@ Encargo original de tres ambientes; el responsable lo bajó a dos (dev y prd), u
 - `mercadopago/crear-aplicacion-403`: el formulario «Crear aplicación» respondía 403; la creó el asistente de soporte
   (`sesion-06`). Escrito en `docs/brain/puesta-en-marcha.md`.
 **Destino:** las seis al buzón de salida (alcance plataforma).
+
+### 2026-12-22 — Tarea #63 · Tanda cierre 1: cobro seguro y robustez del núcleo
+**Contexto:** tanda de 6 bloques, riesgo alto, auditoría PASA (PR #69, en dev). Cierra lo que pedían los issues #46 a
+#50: topes de cuerpo, chequeo de salud y revisión de tareas cada hora, día de Santiago en un solo lugar, nicho nuevo sin
+`.env*` e intento de cobro con Mercado Pago.
+**Números:** 308 min (gate 107, pruebas 75) · gate 8 verdes / 0 rojos · revisión 13 aprobado, 3 cambios, 0 omitidas ·
+otra vuelta del aprobador 2 (bloque 3) · retomas 0 · esperas 2 · 0 relanzados · capturas 60 válidas, 1 inválida
+(`03-constructor-bloque3-vuelta1`: firma con forma inválida) · 14 «no encontrado» · 3 fugas declaradas y 1 del barrido.
+**Inconvenientes:**
+- `api/irreversible-externo-sin-traza` (2.ª tarea) y `api/orden-de-eventos-en-lote`: el bloque 3 costó dos vueltas.
+  Una marca de «cancelada en la pasarela» no decía qué transición la lee ni qué la limpia, y la regla de la mora falsa
+  dependía del orden del lote de sincronizar (`06-aprobador-bloque3-vuelta1:aprobador-01`, `:aprobador-02`,
+  `05-revisor-seguridad-bloque3-vuelta1:revisor-seguridad-03`). Cumplen la escalera de RO, pero no hay número RO libre.
+- `tanda/specs-paralelas-se-contradicen` (2.ª tarea): RF-18 y RF-21 se rehicieron a la vez y cada una le dejó a la otra
+  el mismo alcance, con nombres de campo distintos (`01-redactor-spec-INT-1:redactor-spec-01`, `-02`).
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, fuga): la spec del bloque 2 sumó un evento y pidió «sin
+  cambios» en una prueba que cuenta eventos (`05-revisor-codigo-bloque2-vuelta1:revisor-codigo-02`).
+- `factory/pendiente-seguridad-sin-test`: un pendiente del aprobador cambió comportamiento sin pedir su prueba y costó la
+  vuelta 3 (`06-aprobador-bloque3-vuelta2:aprobador-01`).
+- `comandos/gate-en-serie`: con `test` y `test:hooks` en paralelo, 5 pruebas de cobro pasaron los 5000 ms; en serie,
+  verde sin cambiar código (`04-probador-gate-bloque3-vuelta3:probador-gate-01`, `-reintento:probador-gate-01`).
+- `factory/escribir-solo-con-write-edit` (2 fugas de FA-135): el probador-rojo editó pruebas por heredoc y sed
+  (`02-probador-rojo-bloque2:probador-rojo-bloque2-02`, `02-probador-rojo-bloque3-vuelta3:probador-rojo-02`).
+- `brain/ro-110-*`: RO-110 quedó atrasada tras el bloque 4 (`05-revisor-codigo-bloque4-vuelta1:revisor-codigo-01`,
+  `08-auditor-ciego:auditor-03`). `brain/plataforma-datos-sin-estados`: el auditor no halló la máquina de estados en la
+  skill (`08-auditor-ciego:auditor-06`). `brain/adr-034-tareas-en-proceso` (`06-aprobador-bloque1-vuelta1:aprobador-02`).
+- `spec/glob-no-ve-dotfiles`: la spec dio por hecho que no había `.env*` porque Glob devolvió 0
+  (`05-revisor-seguridad-bloque5-vuelta1:revisor-seguridad-02`).
+- Deuda que queda: rutas JSON públicas sin tope, corte de la subida que sale como 500, temporizador de la revisión sin
+  cierre, README del genérico que manda copiar `.env.example` y carpeta fija borrada con `rmSync` en una prueba.
+- Once decisiones viven solo en `issue.md` §Respuestas (`spec/respuestas-sin-volver-a-la-spec`) y seis casos del cobro
+  quedaron sin preguntar (`spec/cobro-casos-abiertos-tanda-63`).
+**Destino:** 7 lecciones al buzón (107 en total); RO-110, la skill `plataforma-datos` y ADR-034, al PR de reglas;
+issues pedidos para las pruebas de `scripts/` fuera del gate, el riesgo del generador de nichos, las rutas JSON sin tope,
+los casos del cobro y la fecha «hoy» de los documentos.
+
+### 2026-12-23 — Tarea #64 · Tanda cierre 2: seguridad, acceso y venta
+**Contexto:** tanda de 7 bloques (RF-45 a RF-57 e INT-1), riesgo alto, auditoría FALLA por CE1 (PR #72, en dev):
+archivos y cabeceras, límite por IP, cierre por inactividad, ingreso con Google, segundo factor, respaldo diario,
+Sentry, página de venta, contacto, términos y cupo del mes.
+**Números:** 699,5 min (gate 308,6, construcción 157,5) · gate 13 verdes / 4 rojos · revisión 31 aprobado, 15 cambios,
+4 omitidas · otra vuelta del aprobador 10 · retomas 0 · esperas 2 · 0 relanzados · capturas 123 válidas, 1 inválida
+(`03-constructor-bloque6-vuelta3`: firma con forma inválida) · 31 «no encontrado» · 15 fugas declaradas.
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 4 fugas): rutas nuevas de la consola y eventos de aviso
+  nuevos rompieron pruebas viejas que cuentan a mano y que la §4 no listó; costó vueltas de los bloques 3, 5 y 6
+  (`06-aprobador-bloque5-vuelta1:aprobador-01`, `06-aprobador-bloque6-vuelta1:aprobador-02`,
+  `05-revisor-codigo-bloque3-vuelta1:revisor-codigo-03`, `02-probador-rojo-bloque4:probador-rojo-02`).
+- `tests/reloj-simulado-vence-la-sesion` (2.ª tarea, 1 fuga): un plazo por omisión nuevo (cierre por inactividad de 480
+  min), un tope por IP nuevo y la semilla de planes rompieron 17 pruebas viejas que adelantan el reloj o repiten pedidos
+  (`06-aprobador-bloque2-vuelta1:aprobador-01`, `06-aprobador-bloque6-vuelta1:aprobador-01`). RO-99 no nombra este caso.
+- `factory/probador-rojo-fuera-de-tabla-4` y `factory/ce1-pendiente-tras-descarte`: los 8 archivos de pruebas viejas que
+  el probador-rojo ajustó no quedaron en ninguna §4 y la auditoría falló por CE1 (`08-auditor-ciego:auditor-ciego-01`).
+- `datos/constante-con-dos-fuentes-asuntos` y `reutilizacion/fila-aviso-duplicada` (5 fugas en total): plazos, textos y
+  literales del servidor escritos otra vez en la pantalla, un subcomponente copiado de una pantalla hermana y un comando
+  que rehízo la disposición de datos del motor (`05-revisor-codigo-bloque2-vuelta2:revisor-codigo-01`,
+  `05-revisor-codigo-bloque5-vuelta2:revisor-codigo-01`, `06-aprobador-bloque5-vuelta2:aprobador-02`,
+  `06-aprobador-bloque6-vuelta2:aprobador-03`).
+- `texto-legal/promesa-que-el-nucleo-no-cumple` (2 fugas): la portada y la política de privacidad prometían un borrado y
+  un plazo que el código no garantiza (`06-aprobador-bloque5-vuelta2:aprobador-01`, `06-aprobador-bloque6-vuelta2:aprobador-04`).
+- `ui/paso-con-token-sin-salida` y `ui/pantalla-con-sesion-fuera-del-proveedor`: pasos de acceso que vencen sin salida
+  en pantalla y una pantalla fuera del proveedor de sesión (`06-aprobador-bloque3-vuelta1:aprobador-01`,
+  `05-revisor-ux-bloque2-vuelta2:revisor-ux-01`). `api/redireccion-con-error-en-json`: la vuelta de Google mostraba
+  JSON crudo (`05-revisor-codigo-bloque3-vuelta1:revisor-codigo-01`).
+- `ui/select-toque-menor-44` y `ui/contraste-aviso-warning`: la lista desplegable y el botón común miden menos de 44 px y
+  un aviso armado a mano no da el contraste (`06-aprobador-bloque2-vuelta2:aprobador-02`,
+  `05-revisor-ui-bloque2-vuelta2:revisor-ui-02`). `ui/correo-partido-en-tabla`: tablas anchas que parten textos.
+- `spec/campo-agregado-de-otra-fuente-sin-falla-aislada` (fuga): una lectura nueva del almacenamiento tumbaba todo el
+  resumen de la consola (`06-aprobador-bloque6-vuelta2:aprobador-01`). `next/global-error-sin-viewport` (fuga).
+- `tests/diaria-candado-tomado-por-el-arranque`: la prueba de una tarea diaria armó el motor el mismo día y el arranque
+  ya había tomado el candado (`06-aprobador-bloque4-vuelta1:aprobador-01`). `tests/radix-jsdom-stubs`: Switch de radix sin
+  `ResizeObserver` en jsdom (`06-aprobador-bloque4-vuelta1:aprobador-02`).
+- `spec/evento-de-aviso-sin-rotulo-en-preferencias`: un evento nuevo sin su rótulo (`06-aprobador-bloque3-vuelta1:aprobador-03`).
+  `api/nombre-de-coleccion-desde-archivo-sin-validar` y `api/extra-pisa-content-type`: bajas de seguridad abiertas.
+- `factory/gate-pnpm-r-corta-en-el-primer-paquete`: el gate solo mostró el primer paquete rojo
+  (`06-aprobador-bloque4-vuelta1:aprobador-03`). `factory/riesgo-patrones-anclados-raiz`: `riesgo.mjs` no marca
+  `next.config.ts` ni `middleware.ts` de los nichos (`07-revisor-riesgo:revisor-riesgo-01`).
+- `factory/escribir-solo-con-write-edit` (fuga de FA-135): copias temporales de pruebas con awk
+  (`03-constructor-bloque4-vuelta1:constructor-05`).
+- `secretos/variable-nueva-con-nombre-documentado`: `GOOGLE_CLIENT_SECRET` y `SENTRY_DSN` no figuran en
+  `factory.config.json` (`07-revisor-riesgo:revisor-riesgo-02`).
+- Dieciséis huecos de la Especificación y una contradicción RF-07 / RF-47 quedaron como supuestos o en las Respuestas
+  del issue (`spec/casos-abiertos-tanda-64`).
+**Destino:** 12 lecciones al buzón (119 en total); ampliar RO-99, dos líneas de la skill `reglas-proyecto`, una de
+`stack-app` y la corrección del diseño de la capa estructural, al PR de reglas; issues pedidos para el alto de toque de
+las piezas comunes y los casos abiertos de la tanda.
+
+### 2026-12-24 — Tarea #65 · Tanda cierre 3: escritura con matrices por mutuaria
+**Contexto:** tanda de 9 bloques (RF-21, RF-23, RF-58 a RF-66 e INT-1), riesgo alto, auditoría FALLA por CE1 (PR #75, en
+dev): matrices y mantenedores, segundo comprador, insumos completos, validaciones cruzadas, origen y confianza por dato,
+lista y archivo de operaciones, crear desde insumos y en lote, y detalles del cobro.
+**Números:** 776,8 min (gate 382,8, construcción 129,3) · gate 19 verdes / 1 rojo · revisión 52 aprobado, 24 cambios,
+1 omitida · otra vuelta del aprobador 11 · retomas 0 · esperas 5 · 0 relanzados · capturas 153 válidas, 3 inválidas
+(`04-probador-gate-bloque5-vuelta1`: falta `issue`; `05-revisor-codigo-bloque9-vuelta1`: falta `verificable_con_codigo`;
+`05-revisor-ux-bloque2-vuelta2`: firma con forma inválida) · 290 ítems en 109 firmas · 20 «no encontrado» · 5 fugas.
+**Inconvenientes:**
+- `ui/select-toque-menor-44` (2.ª tarea): controles nuevos bajo 44 px a 375 px (`size=sm`, enlaces `p-0`, casillas con
+  rótulo) costaron vueltas en los bloques 1, 3, 4, 6 y 7; la regla vive solo en FA-139 y en el agente revisor-ui, no en
+  una skill del proyecto (`06-aprobador-bloque1-vuelta2:aprobador-02`, `06-aprobador-bloque3-vuelta1:aprobador-01`,
+  `06-aprobador-bloque4-vuelta1:aprobador-03`, `06-aprobador-bloque6-vuelta1:aprobador-04`,
+  `06-aprobador-bloque7-vuelta1:aprobador-04`).
+- `ui/dialogo-sin-alto-maximo` y `ui/truncate-esconde-dato-nuevo`: un diálogo de largo variable sin alto máximo y un
+  `truncate` que escondía el segundo comprador en una vista que la vuelta anterior no revisó
+  (`05-revisor-ui-bloque3-vuelta1:revisor-ui-01`, `06-aprobador-bloque6-vuelta2:aprobador-01`).
+  `tailwind/variante-gana-a-h-auto`: un alto con variante de la primitiva no se anula con una clase suelta
+  (`06-aprobador-bloque1-vuelta1:aprobador-01`).
+- `spec/marca-sin-transicion-que-la-limpie` (2 fugas de la skill `plataforma-datos`): «el plan nuevo no hereda la
+  cancelación de la pasarela» se escribió y se probó solo para el pago por pasarela; el pago manual llega al mismo estado
+  (`06-aprobador-bloque8-vuelta1:aprobador-01`, `02-probador-rojo-bloque8-vuelta2:probador-rojo-01`).
+  `api/irreversible-externo-sin-traza`: contratar un plan manual ahora anula en la pasarela sin rastro propio
+  (`07-revisor-riesgo:revisor-riesgo-04`).
+- `datos/constante-con-dos-fuentes-asuntos` y `reutilizacion/fila-aviso-duplicada` (3 fugas): la pantalla reescribió la
+  marca de página, las extensiones de imagen, el umbral 0,5 y la igualdad de valores porque el núcleo no los exportaba al
+  navegador; una pantalla hermana se copió (`06-aprobador-bloque5-vuelta1:aprobador-02`,
+  `05-revisor-codigo-bloque4-vuelta1:revisor-codigo-03`, `05-revisor-codigo-bloque7-vuelta1:revisor-codigo-03`).
+- `lectura/alias-prefijo-de-otro-campo` (3 vueltas): el rótulo genérico «RUT» calza con «RUT Vendedor» y el cruce aceptaba
+  lecturas que el lector local marca como dudosas (`06-aprobador-bloque4-vuelta1:aprobador-02`,
+  `06-aprobador-bloque7-vuelta1:aprobador-01`, `06-aprobador-bloque7-vuelta2:aprobador-01`).
+- Pantalla: `ui/mutacion-fuera-de-la-cola` (una sección guarda fuera de la cola de la página,
+  `06-aprobador-bloque4-vuelta1:aprobador-01`), `ui/orden-que-salta-al-editar` (`06-aprobador-bloque5-vuelta1:aprobador-01`),
+  `ui/tabla-columnas-escritorio` (`06-aprobador-bloque6-vuelta1:aprobador-01`), `ui/pagina-vacia-tras-quitar`
+  (`06-aprobador-bloque6-vuelta1:aprobador-03`), `ui/propuesta-repetida-y-lote-parcial`
+  (`06-aprobador-bloque7-vuelta1:aprobador-02`) y `api/mutacion-deja-derivado-viejo`
+  (`06-aprobador-bloque3-vuelta1:aprobador-02`): cada uno costó una vuelta.
+- `api/choque-por-existencia` y `api/get-que-escribe-almacenamiento`: la carpeta de entrega «creada al primer uso» dejó
+  el renombre sin sufijo y un GET de lector que escribe en el almacenamiento (`06-aprobador-bloque6-vuelta1:aprobador-02`,
+  `05-revisor-seguridad-bloque6-vuelta1:revisor-seguridad-01`).
+- `ui/mensaje-error-generico`: el texto genérico de error de las pantallas comunes no es el canónico del SDK
+  (`01-redactor-spec-RF-58:redactor-spec-04`). `ui/mensaje-tecnico-al-usuario`: la explicación técnica de docxtemplater
+  llegaba a la pantalla (`05-revisor-seguridad-bloque1-vuelta1:revisor-seguridad-03`).
+- `tanda/archivo-del-director-fuera-de-spec` y `spec/export-fuera-de-tabla`: `.gitleaksignore`, que agregó el director en
+  la fase specs, y un export de una línea en `heuristic.ts` quedaron fuera de toda §4: CE1 falló
+  (`08-auditor-ciego:auditor-ciego-01`, `08-auditor-ciego:auditor-ciego-02`). `secretos/gitleaksignore-sin-riesgo`: el
+  cálculo de riesgo no marca ese archivo (`07-revisor-riesgo:revisor-riesgo-02`). `factory/riesgo-avisos-sin-regla`:
+  `capabase_core/src/plantillas/` y el generador de la plantilla fija no tienen regla de riesgo
+  (`07-revisor-riesgo:revisor-riesgo-01`).
+- `entorno/node-modules-desfasado`: typecheck y build en rojo porque `node_modules` existía pero sin `@sentry/nextjs`;
+  FA-138 solo mira si la carpeta existe (`04-probador-gate-vuelta1:probador-gate-01`).
+- `factory/pendiente-seguridad-sin-test` (1 fuga): arreglos pedidos por el aprobador y un desvío del umbral entraron sin
+  prueba porque el test del bloque está bajo candado (`05-revisor-codigo-bloque5-vuelta1:revisor-codigo-02`).
+- `spec/mapa-retirada-falso-positivo`: el mapa de la Spec marca RF-58 como retirada por la palabra en su lista de estados
+  (`00-recepcion:recepcion-01`).
+- Diecinueve huecos de la Especificación (RF-21 a RF-66) quedaron como supuestos o en las Respuestas del issue
+  (`spec/casos-abiertos-tanda-65`).
+**Destino:** 16 lecciones al buzón (135 en total); dos líneas de `stack-app` §Móvil, una de `plataforma-datos`, una de
+`reglas-proyecto`, dos reglas de riesgo en la config y dos filas del índice, al PR de reglas; issues pedidos para los
+casos abiertos de la tanda, el texto genérico de error y el GET que escribe en el almacenamiento.
+
+### 2026-12-25 — Tarea #66 · Tanda cierre 4: visto bueno, informe final y seguimiento
+**Contexto:** tanda de 7 bloques (RF-67 a RF-75 e INT-1), riesgo alto, auditoría FALLA solo por CE1 (PR #79): etapas
+de la operación e informe final, cotejo completo, correo de entrada y respuesta, plazos y vencimientos, seguimiento
+público, informe mensual y retención. El bloque base 1 quedó bloqueado tras 3 vueltas y se desbloqueó con un arreglo.
+**Números:** 1526,7 min (pruebas 857,1, gate 250,8, construcción 166,1, bloqueada 95,9) · gate 15 verdes / 6 rojos ·
+revisión 38 aprobado, 22 cambios, 6 omitidas · otra vuelta del aprobador 13 · retomas 0 · esperas 2 · 5 relanzados ·
+capturas 148 válidas, 3 inválidas (`03-constructor-bloque4-vuelta1` y `03-constructor-bloque5-vuelta3`: firma con forma
+inválida; `04-probador-gate-bloque4-vuelta2`: falta `issue`) · 297 ítems en 106 firmas (60 nuevas) · 21 «no
+encontrado» · 20 fugas.
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 10 fugas): cada ruta pública, tarea o evento nuevo rompió
+  listas fijas en pruebas de integración que la spec no listó; en un mismo archivo se actualizaron dos de tres listas;
+  una prueba vieja afirmaba lo contrario del borrado nuevo de RF-75, y un espía de correo medía también los correos del
+  registro (`06-aprobador-bloque3-vuelta1:aprobador-01`, `06-aprobador-bloque4-vuelta1`, `06-aprobador-bloque5-vuelta1`,
+  `06-aprobador-bloque6-vuelta1:aprobador-01`, `06-aprobador-bloque6-vuelta1:aprobador-02`,
+  `03-constructor-bloque3-vuelta1`, `04-probador-gate-vuelta1`). Gates rojos en los bloques 3, 5 y 6.
+- `ui/select-toque-menor-44` (3.ª tarea): botones a 32 px en el teléfono; el aprobador descartó la media tres veces
+  porque `stack-app` no fija el mínimo, y en el bloque 5 costó la vuelta 3 (`05-revisor-ui-bloque1-vuelta1`,
+  `06-aprobador-bloque1-vuelta2-reanudada`, `06-aprobador-bloque5-vuelta2`). `ui/dialogo-sin-trigger-pierde-foco`
+  (2.ª tarea) quedó abierto en los bloques 3 y 5 (`05-revisor-ux-bloque5-vuelta3`).
+- `reutilizacion/fila-aviso-duplicada` y `datos/constante-con-dos-fuentes-asuntos` (4 fugas): el correo de entrada
+  reescribió el extractor de RUT, el nicho la fecha de Santiago, `SIN_DATO` y la descarga, y la pantalla común los topes
+  y el plazo de 14 días (`06-aprobador-bloque3-vuelta2`, `06-aprobador-bloque6-vuelta2`, `06-aprobador-bloque4-vuelta2`).
+- `ui/mensaje-tecnico-al-usuario`: la bitácora de la operación mostraba «error_extraccion» y el error crudo; junto con un
+  literal duplicado y una prueba faltante bloquearon el bloque base (`05-revisor-ux-bloque1-vuelta3`,
+  `05-revisor-seguridad-bloque1-vuelta2`). `brain/skill-mensaje-de-error-ruta-falsa`: la skill `reglas-proyecto` pide
+  `mensajeDeError` del paquete, que no exporta `comun/*` (`01-redactor-spec-RF-67`, `05-revisor-seguridad-bloque1-vuelta2`).
+- `api/lectura-en-segundo-plano-pisa-cambio-humano` y `spec/campo-manual-sin-aliases-lo-lee-la-ia`: una lectura tardía
+  pisó lo que la persona guardó, y campos «que escribe la persona» igual se pedían a la IA
+  (`06-aprobador-bloque1-vuelta2:aprobador-02`, `06-aprobador-bloque1-vuelta2:aprobador-01`).
+- `api/texto-cortado-al-guardar`: una lista de claves en un campo de texto del mantenedor se cortaba a 300 caracteres y
+  perdía los saltos de línea (`06-aprobador-bloque2-vuelta1`, `05-revisor-codigo-bloque2-vuelta1`).
+- `api/borrado-deja-copia-huerfana` (1 fuga) y `texto-legal/promesa-que-el-nucleo-no-cumple` (1 fuga): quitar un insumo
+  perdía su copia en la carpeta de entrega, y la purga de 365 días borraba líneas de acceso que `PRIVACIDAD.md` dice que
+  viven con su operación (`06-aprobador-bloque6-vuelta2`, `05-revisor-seguridad-bloque6-vuelta2`).
+- `ui/seleccion-oculta-tras-buscar`: un selector con búsqueda conservaba la elección que ya no se ve
+  (`05-revisor-ui-bloque3-vuelta2`, `05-revisor-codigo-bloque3-vuelta3`). `store/contrato-unico-insert-duplicado`: un
+  reintento en paralelo del webhook de correo cotejaba dos veces (`06-aprobador-bloque3-vuelta2`).
+- `ui/termino-de-rubro-en-pantalla-comun` (1 fuga): literales aprobados con «operación» en pantallas comunes chocan con
+  ADR-045 (`06-aprobador-bloque4-vuelta1`, `06-aprobador-bloque4-vuelta3`).
+- `factory/riesgo-avisos-sin-regla`: `capabase_core/src/entrada/` (ruta pública con secreto) y `src/seguimiento/` (acceso
+  por token) no tienen regla de riesgo (`07-revisor-riesgo`).
+- Fábrica (al buzón): CE1 volvió a fallar por pruebas que el rojo tocó fuera de §4 (`tanda/archivo-del-director-fuera-de-spec`,
+  2 fugas; `tanda/ce1-sin-freno-al-cerrar-bloque`), lint sin correr en la prueba del candado
+  (`tests/lint-no-explicit-any-en-test-del-candado`, 1 fuga), reapertura de un bloque ya construido, revisiones sin rastro
+  y medias nuevas en la vuelta 3.
+- Quince huecos de la Especificación (RF-67 a RF-75) quedaron como supuestos o en las Respuestas del issue
+  (`spec/casos-abiertos-tanda-66`).
+**Destino:** 15 lecciones al buzón (150 en total; una retenida por incidente); ampliar RO-99, una línea de `stack-app`
+§Móvil, dos de `reglas-proyecto`, dos reglas de riesgo en la config y filas del índice, al PR de reglas; issue pedido
+para los casos abiertos de la tanda.
+
+### 2026-12-29 — Tarea #67 · Tanda cierre 5: carpeta del cliente, cola nocturna y envíos
+**Contexto:** tanda de 8 bloques (RF-43, RF-44, RF-76 a RF-82 e INT-1), riesgo alto, auditoría FALLA solo por CE1 (PR #81):
+cobro con Flow y Lemon Squeezy, carpeta del cliente (OneDrive y Google Drive) y carpeta vigilada, cola persistente, trabajo
+de la noche, envío por correo y equivalencias guardadas.
+**Números:** 1637,5 min (pruebas 903,5, gate 279,4, construcción 216,9, revisión 140,3) · gate 18 verdes / 4 rojos ·
+revisión 43 aprobado, 23 cambios, 4 omitidas · otra vuelta del aprobador 14 · retomas 0 · esperas 3 · 0 relanzados ·
+capturas 155 válidas, 5 inválidas (`00-recepcion`, `04-probador-gate-bloque7-vuelta1`, `04-probador-gate-bloque7-vuelta2` y
+`04-probador-gate-bloque8-vuelta2`: falta `issue`; `03-constructor-bloque3-vuelta3`: firma con mayúsculas) · 290 ítems en
+158 firmas (118 nuevas) · 25 «no encontrado» · 13 fugas.
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 7 fugas): la tarea horaria nueva y los avisos apagables nuevos
+  rompieron listas y conteos fijos que el rojo actualizó a medias, tres bloques seguidos; gates rojos en los bloques 3 y 4
+  y vueltas del aprobador (`04-probador-gate-bloque3-vuelta1:probador-gate-01`, `04-probador-gate-bloque4-vuelta1`,
+  `06-aprobador-bloque3-vuelta1`, `06-aprobador-bloque4-vuelta1`, `05-revisor-codigo-bloque8-vuelta2`).
+- `ui/texto-viejo-contradice-estado-nuevo` (2 vueltas, bloques 2 y 6): al sumar la carpeta externa, al quitar «reanudar»
+  con Flow y al sumar el perfil internacional, quedaron textos que nombraban lo anterior: un 409 que manda a reanudar, un
+  aviso que pide campos de la otra variante, un enlace a la carpeta interna (`06-aprobador-bloque6-vuelta1:aprobador-01`,
+  `06-aprobador-bloque2-vuelta2`, `05-revisor-ux-bloque7-vuelta1`, `05-revisor-ui-bloque2-vuelta2`). Cumple para RO; sin
+  número libre.
+- `api/reintento-repite-efectos` (2 vueltas, bloques 1 y 3): la cola con reintentos perdía un pedido nuevo al terminar,
+  `cancel` borraba los trabajos del cierre y una tarea que crea y luego guarda archivos duplicaba en cada ronda si fallaba lo
+  segundo (`06-aprobador-bloque1-vuelta1`, `05-revisor-codigo-bloque1-vuelta1`, `06-aprobador-bloque3-vuelta2`). Cumple para
+  RO; sin número libre. Ligadas: `api/premisa-de-llamador-se-verifica-en-cada-llamador` (`regenerate` sin la guardia de en
+  curso, `06-aprobador-bloque1-vuelta2`) y `api/proceso-fuera-de-running` (la lectura de la noche fuera del registro que
+  espera la baja, `06-aprobador-bloque4-vuelta2`).
+- `ui/mutacion-fuera-de-la-cola` (2.ª tarea) y `ui/relectura-atada-a-un-solo-llamador`: la lista «Para la noche» se
+  reemplazaba entera y dos clics se pisaban; una relectura colgada de un solo guardado no veía el otro camino
+  (`06-aprobador-bloque4-vuelta2`, `06-aprobador-bloque5-vuelta1`, `05-revisor-ux-bloque5-vuelta1`).
+- `spec/accion-de-plataforma-sin-contenedor` (2 fugas de `stack-app`): §4 no listó contenedor ni controlador y una pantalla
+  común de la consola llamó al SDK por sí misma (`06-aprobador-bloque4-vuelta2`, `02-probador-rojo-bloque4-vuelta3`).
+- `tests/coleccion-por-empresa-en-lista-blanca-aislamiento`: `vistos_carpeta` entró sin sumarse a `POR_EMPRESA` de la
+  prueba de aislamiento y el descarte «lo trae INT-1» no se cumplió (`05-revisor-seguridad-bloque3-vuelta3`,
+  `07-revisor-riesgo`).
+- `tests/await-en-matcher-de-rejects`: un `await import(...)` dentro de `rejects.toBeInstanceOf` dejó promesas sin manejar;
+  1317 casos en verde y vitest salió con 1 (`04-probador-gate-bloque2-vuelta1`, `06-aprobador-bloque2-vuelta1`).
+- `spec/hash-de-salida-es-del-texto`: la spec pidió comparar el sha256 del Word con `hash`, que es el del texto
+  (`02-probador-rojo-bloque5`, `06-aprobador-bloque8-vuelta2`). `tests/integracion-sin-origin-csrf` (1 fuga): las pruebas de
+  integración mutan sin la cabecera Origin (`05-revisor-seguridad-bloque8-vuelta2`).
+- `factory/riesgo-avisos-sin-regla`: `capabase_core/src/carpeta/`, `cola/` y `noche/` salen sin regla de riesgo
+  (`07-revisor-riesgo`).
+- Fábrica (al buzón): 15 lecciones nuevas, entre ellas §4 sin el archivo que un criterio exige (`spec/archivos-a-tocar-incompletos`,
+  causa de CE1), el rojo que repite RO-99 a medias, el actor guardado de una tarea sin ciclo de vida y el scratchpad
+  compartido entre agentes. Siguen sumando las ya enviadas: arreglos de vuelta sin prueba por el candado (17 ítems), lint
+  sin correr en la prueba del candado, CE1 sin dueño al cerrar un bloque.
+- Diecisiete huecos de la Especificación (cobro con Flow y en dólares, carpeta del cliente, carpeta vigilada, envío a
+  notarías, equivalencias) quedaron como supuestos o en las Respuestas del issue (`spec/casos-abiertos-tanda-67`).
+**Destino:** 15 lecciones al buzón (165 en total); issue pedido para la guardia de aislamiento y para los casos abiertos
+de la tanda; riesgo alto para `carpeta/`, `cola/` y `noche/` y filas del índice, al PR de reglas.
+
+### 2026-12-29 — Tarea #46 · Lección a código: tope de tamaño en toda ruta que recibe archivos o avisos
+**Contexto:** issue pedido por el bibliotecario (`api/cuerpo-sin-tope`), riesgo bajo, auditoría PASA. El código ya lo hacía
+desde la tanda #63: la tarea quedó de tipo test, con la prueba de tope de matrices, propuesta desde un documento y cierre, y
+un guardia que cuenta los lectores de archivo en `capabase_core/test/topes-cuerpo.test.ts`.
+**Números:** 34,5 min (auditoría 9,7, gate 8,1) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios · otra vuelta del
+aprobador 0 · retomas 0 · esperas 0 · 0 relanzados · capturas 11 válidas, 0 inválidas · 24 ítems · 4 «no encontrado» ·
+1 fuga.
+**Inconvenientes:**
+- `factory/leccion-ya-construida`: el pedido llegó cuando una tanda posterior ya lo había cerrado; faltaban solo pruebas
+  de rutas que #66 sumó sin probar (`01-redactor-spec:redactor-spec-03`, `00-recepcion:recepcion-02`). Ligada: las
+  pruebas nacen en verde y nadie puede comprobar que se pongan rojas sin tocar el código (`factory/bloque-integracion-sin-rojo`,
+  `02-probador-rojo:probador-rojo-02`, `06-aprobador-vuelta1:aprobador-02`, `09-director:director-01`).
+- `api/cuerpo-sin-tope`: RO-110 apuntaba a una línea vieja de `bytesConTope` y su «resto conocido» decía que el JSON
+  público no tiene tope, cuando entrar, registro y contacto ya lo tienen (`00-recepcion:recepcion-01`,
+  `01-redactor-spec:redactor-spec-01`, `redactor-spec-02`).
+- `tests/guardia-conteo-atado`: el guardia cuenta sitios y filas con dos números sueltos y la forma literal de la llamada;
+  se pone verde subiendo un número, no ve una ruta con otro tope ni un parámetro con otro nombre, y debe saltar
+  comentarios (`req.text()` aparece en uno) (`03-constructor-vuelta1:constructor-03`, `05-revisor-codigo-vuelta1:revisor-codigo-01`,
+  `05-revisor-seguridad-vuelta1:revisor-seguridad-02`, `06-aprobador-vuelta1:aprobador-01`, `08-auditor-ciego:auditor-ciego-04`,
+  `01-redactor-spec:redactor-spec-04`). Lo de los comentarios ya pasó en #18 (`grep-de-coleccion/comentarios-cuentan`).
+- `api/rol-despues-del-tope` (1 fuga): `POST jobs/:id/closing/files`, `jobs/:id/files` y `compare` leen el archivo antes
+  de exigir el rol; la spec afirmó lo contrario (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`,
+  `08-auditor-ciego:auditor-ciego-02`).
+- `tests/typescript-sin-api-js`: TypeScript 7 no expone `createSourceFile`; una prueba que lee código fuente no puede
+  apoyarse en su árbol (`02-probador-rojo:probador-rojo-03`). `entorno/node-modules-desfasado`: otra vez node_modules
+  atrasado frente al lockfile (`02-probador-rojo:probador-rojo-01`, `03-constructor-vuelta1:constructor-01`).
+**Destino:** `factory/leccion-ya-construida` al buzón; issue pedido para exigir el rol antes del tope; RO-110 al día y
+RO-119 (guardias que leen código) al PR de reglas.
+
+### 2026-12-29 — Tarea #84 · Correo de entrada: nombre del archivo adjunto legible
+**Contexto:** un correo real en dev mostró el nombre del adjunto con `+` y `%XX` en «Por asociar» (RF-69). Se decodifica en
+`leerAviso` de `capabase_core/src/entrada/brevo.ts` antes del saneador de nombres. Riesgo alto (regla del proyecto para
+`src/entrada/**`), auditoría PASA.
+**Números:** 40,1 min (gate 14,4, auditoría 7,9) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios · otra vuelta
+del aprobador 0 · retomas 0 · esperas 0 · 1 relanzado · capturas 11 válidas, 0 inválidas · 17 ítems · 3 «no encontrado» ·
+0 fugas.
+**Inconvenientes:**
+- `brevo/nombre-adjunto-codificado`: el proveedor entrega `Attachments[].Name` codificado como formulario y el código lo
+  copiaba tal cual; con un solo ejemplo real, la regla de decodificar quedó en la spec (`05-revisor-seguridad-vuelta1:revisor-seguridad-03`,
+  `01-redactor-spec:redactor-spec-01`). Decodificar antes de sanear mantuvo cerrado el recorrido de ruta
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- `spec/nivel-riesgo-plantilla-nicho` (2.ª tarea, como en #65): la spec esperó riesgo bajo para `src/entrada/**` y la
+  config lo marca alto; el script mandó (`07-revisor-riesgo:revisor-riesgo-01`, `06-aprobador-vuelta1:aprobador-01`,
+  `05-revisor-seguridad-vuelta1:revisor-seguridad-01`, `09-director:director-02`).
+- `spec/nombres-codigo-espanol-capa-estructural` (2.ª tarea, como en #18): `brevo.ts` usa nombres en español y la skill
+  `reglas-proyecto` dice «código en inglés» (`08-auditor-ciego:auditor-ciego-03`).
+- `entorno/node-modules-desfasado`: tras mezclar `dev` con un lockfile nuevo, node_modules quedó viejo y el gate no
+  reinstala (`09-director:director-01`). `brain/indice-correo-de-entrada`: la recepción no halló la fila del índice,
+  que existe (`00-recepcion:recepcion-01`). `spec/rf69-nombre-adjunto`: RF-69 no dice cómo se muestra el nombre; se trató
+  como corrección de transporte (`01-redactor-spec:redactor-spec-03`).
+**Destino:** `brevo/nombre-adjunto-codificado` y `spec/nivel-riesgo-esperado` al buzón; fila del índice para el saneo de
+nombres de archivo y preguntas de batería al PR de reglas; duda sobre el idioma del código para smorales-ia.

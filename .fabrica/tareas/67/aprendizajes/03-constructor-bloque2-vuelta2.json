@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T04:15:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente, Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Vuelta 2 · pendiente [probador-rojo]", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "paso test", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111 y FA-48: el pendiente del probador ya venía resuelto en el commit e54cbed; antes de tocar nada se midió en disco (vitest del archivo y la suite completa) y la vuelta 2 del constructor quedó sin cambios de código.",
+      "firma": "fabrica/medir-el-pendiente-antes-de-construir",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/carpeta-contrato.test.ts", "extracto": "Tests 9 passed (9) · exit 0" },
+        { "comando": "TZ=UTC pnpm run test", "extracto": "capausuario_nicho_juridico test: Tests 163 passed (163) · exit 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El candado del constructor trata como escritura cualquier comando con redirección «>» que nombre un test bajo candado, aunque solo redirija la salida de vitest a un log temporal: para correrlo, se usa una tubería (| tail) sin redirigir a archivo.",
+      "firma": "candado/redireccion-con-test-bajo-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/carpeta-contrato.test.ts > <scratchpad>/contrato.log", "extracto": "Bloqueado por el candado del constructor: «capabase_core/test/carpeta-contrato.test.ts» es un test de la etapa 2 (bajo candado)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node --test sobre el check del candado con un comando de vitest que redirige a un archivo de /tmp",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

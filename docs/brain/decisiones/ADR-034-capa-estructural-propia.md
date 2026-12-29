@@ -15,7 +15,7 @@ pendiente; el cliente paga en su página) y cobro **manual** se construyen prime
 como requisitos escritos (RF-43, RF-44) que se construyen con una tarea suelta cuando exista la cuenta. La lógica vive en
 módulos nuevos de `capabase_core` (`datos`, `cuentas`, `plataforma`, `cobro`, `avisos`, `tareas`, `bienvenida`) y las
 pantallas comunes en el paquete `@capabase/estructura` (`capa_estructura_sass/`), dibujadas en v0 y montadas por cada
-nicho. Requisitos: Spec v0.2.0 §1.1–§1.10. Diseño, plan por tandas, prompts de v0 y referencias de las APIs de pago:
+nicho. Requisitos: Spec §1.1–§1.10. Diseño, plan por tandas, prompts de v0 y referencias de las APIs de pago:
 `capa_estructura_sass/`.
 
 **Por qué.** El núcleo ya resolvía empresas, roles, equipo, sesiones firmadas, privacidad, Postgres y S3: un kit obligaba
@@ -30,3 +30,8 @@ sigue con su propia base: un correo pertenece a una sola empresa por SaaS y la c
 una persona en varias empresas, el segundo factor para usuarios, el inicio de sesión con Microsoft o Google y la factura
 electrónica automática quedan fuera de la v1 (diseño §17). Antes del primer cliente con datos reales, revisión externa
 de seguridad.
+
+**Actualización (22-dic-2026, tarea #63 · RF-28).** Las tareas programadas siguen con su endpoint idempotente
+(`POST plataforma/tareas`) y además cada proceso las revisa solo cada hora, con el mismo candado `tareas_corridas` (dos
+réplicas no repiten) y sin depender de un servicio externo como n8n (`capabase_core/src/engine/capabase.ts:251`). Las
+diarias corren al arrancar y se saltan hasta que cambie el día de Santiago; `GET health` no espera esas tareas.

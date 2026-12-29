@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T17:10:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas de capa estructural, núcleo, variables, privacidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9, §1.10, RF-36, RF-37, RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.9 (línea 125) y §1.10 (línea 139), por tramo", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura y riesgo", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler y secretos", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde está el diseño del lado del embudo (sitio_embudo_venta/docs/embudo-escritura/01-diseno-construccion.md §9)?",
+        "donde_busco": ["docs/brain/INDICE.md", "Glob y Grep en el repo SASS"],
+        "respuesta_hallada_en": "Otro repositorio (smorales-ia/sitio_embudo_venta). No está en este repo."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "leccion",
+      "resumen": "El issue cita §1.10 como pantallas, pero en la Spec §1.10 son proveedores de pago; las pantallas de alta están en §1.9.",
+      "sintoma": "Un pedido cita una sección de la Spec con un nombre que no coincide con su contenido.",
+      "causa_raiz": "El pedido se escribió de memoria, sin el mapa de la Spec.",
+      "solucion": "Ubicar el requisito por ID (RF-36, RF-37) con el mapa y anotar la discrepancia en Dudas.",
+      "prevencion": "Recepción busca por ID en el mapa antes de aceptar la sección que nombra el pedido.",
+      "firma": "spec/seccion-nombrada-no-coincide",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 139, "extracto": "## 1.10 Proveedores de pago preparados" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

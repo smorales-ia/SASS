@@ -1,0 +1,159 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T19:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda · Candado por agente · FA-141", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-67 §3, §4, §6; RF-71 §3, §4, §6 (Riesgo de datos, Seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 3 del intento bloqueado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque1-vuelta3.json", "seccion": "hallazgos previos, para contrastar con el disco (FA-111)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Una ruta de archivo con sesión debe exigir el rol antes o después de leer el multipart acotado? RO-118 dice «antes de buscar o escribir» y RO-110 «la sesión va antes del tope»; ninguna fija el orden rol/cuerpo.",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "el propio handler: `templates/:id/matrices` e `intake` (handler.ts:541-562) exigen rol antes de leer; `jobs/:id/files` (594) y la nueva `closing/files` (630) leen primero. Dos patrones conviven sin regla."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Las tres rutas del cierre cumplen RO-118: fila en RUTAS, cuenta activa y rol editor antes de buscar, caso de aislamiento y de solo lectura, 403/404/402 probados",
+      "solucion": "`emp()` en rutas.ts:133-135; `exigirCuentaActiva` + `requireRole(s, \"editor\")` + `getJob` en `addClosingFiles`, `processClosing` y `approveClosing` (capabase.ts:2039-2041, 2057-2059, 2131-2133); casos «ajeno» en aislamiento.test.ts:163-165 y CON_SESION:400; solo-lectura pasa de 29 a 32; C14 en cierre.test.ts:420-441.",
+      "firma": "api/ruta-nueva-sesion-rol",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-71"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 133, "extracto": "emp(\"POST\", \"jobs/:id/closing/files\")," },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2040, "extracto": "this.requireRole(s, \"editor\");" },
+        { "ruta": "capabase_core/test/cierre.test.ts", "linea": 427, "extracto": "expect(lector.status, `lector ${accion}`).toBe(403);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'closing/(files|process|approve)' capabase_core/src/api/rutas.ts capabase_core/test/aislamiento.test.ts capabase_core/test/solo-lectura.test.ts → 3 + 4 + 3 líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Dos órdenes rol/cuerpo conviven en las rutas de archivo del handler: la nueva `closing/files` copió el de `jobs/:id/files` (cuerpo antes del rol) y no el de matrices e intake (rol antes del cuerpo)",
+      "sintoma": "Un lector con sesión hace que el servidor reciba y parsee hasta 25 MB + 64 KB antes de su 403; nada se escribe antes, así que RO-118 se cumple a la letra.",
+      "causa_raiz": "RO-118 fija «rol antes de buscar o escribir» y RO-110 «sesión antes del tope», pero ninguna dice que el rol vaya antes de leer el cuerpo; el constructor copió la ruta hermana más parecida.",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json; tarea aparte para un `exigir…` previo a `formularioConTope` en las dos rutas de archivos de trabajo.",
+      "prevencion": "Ampliar RO-118 (o RO-110) con una línea: «en una ruta de archivo, la cuenta activa y el rol se exigen antes de leer el cuerpo, como matrices e intake».",
+      "firma": "api/rol-antes-del-cuerpo-de-archivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 631, "extracto": "const form = await formularioConTope(req, app.maxFileBytes);" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 557, "extracto": "await app.intakeTemplate(s, p.id);\n      const form = await formularioConTope(req, app.maxFileBytes);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n -B1 'formularioConTope\\(req' capabase_core/src/api/handler.ts → cada línea anterior llama a un `app.exigir…`/`app.intakeTemplate`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Diff sin secretos, `.env*`, `idea_base/`, `.data/`, `.claude/`, `.github/` ni datos personales reales; los tests usan MemoryStore, almacenamiento temporal, @example.com y muestras ficticias",
+      "solucion": "Barrido de nombres de archivo y de líneas agregadas (sin `.fabrica/`): solo `secret: \"secreto-de-prueba\"`, `password: \"secreta123\"`, `\"clave-segura\"` y `secret: \"x\"` en tests del núcleo; sin RUT ni teléfonos; la prueba del jurídico lee `muestras/Operación de ejemplo` (RO-86) y un enlace `https://conservador.example/...`.",
+      "firma": "secretos/barrido-diff-limpio",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -vE '^(capabase_core/|capausuario_nicho_juridico/|\\.fabrica/tareas/66/)'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep '^+' | grep -iE 'bearer|x-api-key|api[_-]?key|secret|token|webhook|process\\.env|NEXT_PUBLIC|dangerouslySetInnerHTML|idea_base|password'", "extracto": "solo valores de prueba obvios en capabase_core/test/*.test.ts (líneas 743-763, 1280-1300, 2910-2912 del diff)" },
+        { "ruta": "capausuario_nicho_juridico/tests/informe-final-misma-operacion.test.ts", "linea": 13, "extracto": "const MUESTRAS = path.join(__dirname, \"..\", \"muestras\", \"Operación de ejemplo\");" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el mismo grep de la evidencia; el guardia de comandos bloquea un patrón que nombre `.env`: hay que dejarlo fuera del grep (lo aprendí en esta vuelta)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El enlace que escribe la persona solo se pinta si es http(s) (`enlaceSeguro`) con `rel=\"noopener noreferrer\"` y el pack lo valida con nivel error; los campos `manual` no viajan a la IA",
+      "solucion": "`enlaceSeguro` (`/^https?:\\/\\/\\S+$/i`) en lib/informe-final.ts:58 decide el `<a>` de la pantalla (page.tsx:173) y la validación `enlace-seguimiento` del pack (pack.ts:777-787); `toExtract` filtra `!f.manual` (capabase.ts:1845) y el bucle conserva `prev[f.key]` (1863).",
+      "firma": "ui/enlace-externo-seguro",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": ["RF-71"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/informe-final.ts", "linea": 58, "extracto": "return !!valor && /^https?:\\/\\/\\S+$/i.test(valor.trim());" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 173, "extracto": "<a href={guardado.enlace} target=\"_blank\" rel=\"noopener noreferrer\"" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1845, "extracto": "const toExtract = fields.filter((f) => !f.manual && (!f.fromCatalog || f.fromCatalog.readIfMissing));" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'rel=\"noopener noreferrer\"' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "El arreglo del desbloqueo (b88e898) está en disco: `failClosing` anota «cierre no leído»/«cierre no generado» con el mensaje saneado y el crudo solo en el log; `failJob` sigue con el crudo (ya en dev)",
+      "sintoma": "La vuelta 3 del intento bloqueado dejó `action: \\`cierre ${status}\\`` (código interno en la bitácora de la pantalla).",
+      "solucion": "capabase.ts:2189 usa el ternario sobre `status`; cierre.test.ts:561-581 afirma que `JSON.stringify(audit)` no contiene `detalle técnico|error_`.",
+      "firma": "api/audit-detail-error-crudo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2189, "extracto": "action: status === \"error_extraccion\" ? \"cierre no leído\" : \"cierre no generado\", detail: message" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2399, "extracto": "detail: e instanceof Error ? e.message.slice(0, 300) : String(e)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'detail: e instanceof Error' capabase_core/src → hoy 1 línea (failJob); meta 0",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-06",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep cuyo patrón nombra `.env`, aunque solo busque texto en un diff: el barrido de secretos se hace sin ese literal o con la herramienta Grep",
+      "sintoma": "Un `grep -nE 'idea_base|muestras|readFile|process\\.env|\\.env'` sobre tests quedó bloqueado («leer un archivo .env desde código expone secretos»).",
+      "causa_raiz": "El guardia mira el texto del comando, no su efecto; `.env` dentro de un patrón cuenta igual que una lectura.",
+      "solucion": "Repetí la búsqueda con Grep (herramienta) sin el literal; el resto del barrido ya cubría `process.env` y los nombres de archivo con `git diff --name-only`.",
+      "prevencion": "En el barrido de secretos, buscar `.env` solo entre los NOMBRES de archivo del diff (`--name-only`), nunca como patrón de contenido en Bash.",
+      "firma": "factory/guardia-patron-env-en-grep",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff … | grep '^+' | grep -niE '…|\\.env|…'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): leer un archivo .env desde código expone secretos." }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

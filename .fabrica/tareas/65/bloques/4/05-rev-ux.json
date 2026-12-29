@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
+      "linea": 101,
+      "detalle": "Sigue de la vuelta 1: el `aria-label` fijo tapa el texto «Guardando…» para lector de pantalla y no nombra el dato. Al resolverse la diferencia o confirmarse el insumo, el elemento desaparece y el foco se pierde. Los botones «Confirmar que corresponde» de varios archivos suenan iguales.",
+      "sugerencia": "En vuelo, `aria-label` «Guardando…» o sin `aria-label`; incluir `diferencia.etiqueta`; asociar cada botón de confirmar al nombre de su archivo con `aria-describedby`; tras el éxito, llevar el foco al título de la sección o a la fila del dato."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
+      "linea": 52,
+      "detalle": "Sigue de la vuelta 1: con `canEdit` falso no hay botones, pero las ayudas (líneas 35 y 52) siguen pidiendo elegir, quitar o confirmar. Los literales son los definitivos de la spec (RF-64 · P1).",
+      "sugerencia": "Ocultar el párrafo de ayuda cuando `canEdit` es falso."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/cross-checks.tsx",
+      "linea": 159,
+      "detalle": "Sigue de la vuelta 1: la X del diálogo se ve habilitada durante el envío y no hace nada, porque `onOpenChange` ignora el cierre en vuelo.",
+      "sugerencia": "Pasar `showCloseButton={!enVuelo}` a `DialogContent` (la primitiva ya admite la propiedad)."
+    }
+  ]
+}

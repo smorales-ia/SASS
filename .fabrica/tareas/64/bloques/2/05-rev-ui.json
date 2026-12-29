@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+      "linea": 102,
+      "detalle": "RF-52 · C18 (sigue de la vuelta 2, el aprobador no la pidió): un editor o lector ve el control atenuado y sin botón, sin decir por qué. La pantalla vecina Empresa lo explica con AvisoSoloAdmin.",
+      "sugerencia": "Con puedeEditar falso, mostrar una línea dentro de la tarjeta que diga que solo un administrador cambia el plazo, con texto ya existente."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx",
+      "linea": 86,
+      "detalle": "A 375 px «Guardar» mide 40 px (h-10), bajo los 44 px. El alto viene de BotonAccion (comun/piezas.tsx), que este diff no cambia y usan las pantallas vecinas; no es una regresión de la tarea.",
+      "sugerencia": "Tratarlo aparte en BotonAccion para todo el paquete, no solo en esta tarjeta."
+    }
+  ]
+}

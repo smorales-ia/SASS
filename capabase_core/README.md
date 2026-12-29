@@ -27,22 +27,62 @@ export const { GET, POST, PATCH, PUT, DELETE } = handlers;
 ## El pack (`Pack`, ver `src/types.ts`)
 - `documentTypes`: tipos de documento de entrada (con `keywords` para clasificarlos; `extract: false` = solo se adjunta).
 - `fields`: datos a leer. `aliases` (rótulos en los documentos), `humanReview` (siempre confirmar), `required`, `showIf` (condicional), `fromCatalog` (precarga desde un mantenedor), `unit`, `decimals`.
-- `catalogs`: mantenedores con `seed` para organizaciones nuevas.
+- `catalogs`: mantenedores con `seed` para organizaciones nuevas. Además de los tipos de `fields`, un campo de
+  mantenedor puede ser `refs` (`ref: { catalog }`: ids de ítems de otro mantenedor de la misma empresa, sin repetidos)
+  o `rows` (`columns`: lista de filas; la primera columna identifica la fila). Ambos llegan como lista o como su texto
+  JSON y se guardan en `data` como texto JSON completo (RF-61).
+- `fromCatalog: { catalog, field, readIfMissing? }`: con `readIfMissing: true`, si el ítem elegido no trae el dato, el
+  campo se lee de los insumos como uno común; sin él, nunca se lee. `field` puede apuntar a una columna de la fila
+  elegida, `"<campo rows>.<columna>"`.
+- `POST jobs` acepta `selectionRows: { "<catálogo>.<campo rows>": "<valor de la primera columna>" }`: la fila elegida
+  del ítem elegido (p. ej. la unidad de un proyecto); se guarda en `Job.selectionRows` y al leer sus columnas entran a
+  la copia del ítem. Un valor que el ítem no tiene responde 400.
+- `templates[].matrixBy: { catalog, optionalCatalog? }` (RF-58): la plantilla fija se genera solo desde la matriz
+  Word vigente que la empresa subió para el ítem elegido (rutas `templates/:id/matrices`); `derivedTags` declara las
+  etiquetas que arma `prepare` y los campos de los que salen, para la validación de etiquetas al subir.
 - `templates`: `mode: "fixed"` (`docxPath` con etiquetas docxtemplater o `renderBlocks`) o `"dynamic"` (`prompt`, `sections`); `review`; `requires`; `prepare` (datos derivados); `fileName`; `deliveryPath`; `companions`.
+- `searchFields` y `listFields` (RF-62): campos en que también busca `GET jobs?q=` y campos cuyo valor viaja en
+  `JobSummary.listValues` para la lista. Ninguno sale en `PackInfo`.
 - `validations`: reglas que devuelven `Issue` (los `error` bloquean la aprobación).
 - `compare`: cotejos (campos a verificar y texto de aprobación).
 
 En las plantillas Word cada campo está disponible como `{clave}` (formateado es-CL), `{clave_raw}`,
-`{clave_palabras}` (montos y fechas en palabras); los datos ausentes salen como `______`.
+`{clave_palabras}` (montos, fechas y RUT en palabras: «once millones ciento once mil ciento once guion uno»); los
+datos ausentes salen como `______`.
 
 ## API REST (prefijo `/api`)
-`auth/login|register|logout|me|profile` · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `folder` · `team` · `settings` · `health`.
+`auth/login|register|logout|me|profile` · `auth/login/totp` y `auth/totp/setup|enable|disable|backup-codes` (segundo
+factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (ingreso con Google, RF-50) · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `templates/:id/matrices` · `folder` · `team` · `settings` · `health`.
 
 ## Variables de entorno
 `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
 `STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
-`CORREO_WEBHOOK_SECRETO`.
+`CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAPABASE_CLAVE_CIFRADO`,
+`CARPETA_ONEDRIVE_CLIENT_ID`, `CARPETA_ONEDRIVE_CLIENT_SECRET`, `CARPETA_GOOGLE_CLIENT_ID`, `CARPETA_GOOGLE_CLIENT_SECRET`,
+`EMBUDO_URL`, `CONVERSION_HMAC_SECRET`, `EMBUDO_SAAS`.
+
+Aviso al embudo de venta (`src/embudo/conversion.ts`, issue #82): con `EMBUDO_URL`, `CONVERSION_HMAC_SECRET` y
+`EMBUDO_SAAS` (el nombre del SaaS en el embudo), una empresa que llegó con `/crear-cuenta?l=<token>` y aceptó la
+privacidad avisa `cuenta_creada`, `plan_contratado` (primer pago que calza) y `cuenta_cancelada` (cancelación cerrada)
+con un `POST <EMBUDO_URL>/api/conversion` firmado en `X-Iapro-Firma` (`t=<unix>,v1=<HMAC-SHA256 de "<t>.<cuerpo>">`).
+Reintenta 2 veces ante un 5xx o un error de red, nunca ante un 4xx, y no frena el alta ni el pago. Sin una de las tres,
+no se envía nada. `CONVERSION_HMAC_SECRET` es secreto: solo en el servidor (Doppler).
+
+Carpeta del cliente (`src/carpeta/`, RF-77): cada empresa guarda en la carpeta interna (`orgs/<org>/carpeta`) o conecta su
+OneDrive o su Google Drive desde Empresa. Un proveedor existe solo si `CAPABASE_CLAVE_CIFRADO` y sus dos variables
+(`CARPETA_ONEDRIVE_*` o `CARPETA_GOOGLE_*`) tienen texto; se leen en cada petición. Sin ellas, `POST carpeta/conectar`
+responde 404 y todas las empresas usan la interna. Son variables aparte de `GOOGLE_CLIENT_*`: el ingreso con Google y la
+carpeta se prenden por separado. La URI de vuelta que se registra en los dos proveedores es `CAPABASE_APP_URL` +
+`/api/carpeta/vuelta`. `CAPABASE_CLAVE_CIFRADO` cifra el token de renovación de cada conexión; cambiarla deja las conexiones
+sin poder leerse (las empresas vuelven a la interna hasta conectar de nuevo). Ella y los dos `*_CLIENT_SECRET` son
+secretos: solo en el servidor (Doppler). Lo que se confirma con las cuentas reales está en `POR_CONFIRMAR_ONEDRIVE` y
+`POR_CONFIRMAR_GOOGLE_DRIVE`.
+
+Ingreso con Google (`src/auth/google.ts`, RF-50): activo solo si `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` tienen texto
+(`ingresoGoogleActivo`); sin ellas, las rutas `auth/google*` responden 404 y las pantallas no muestran el botón. La URI de
+vuelta que se registra en Google Cloud es `CAPABASE_APP_URL` + `/api/auth/google/vuelta`. `GOOGLE_CLIENT_SECRET` es secreto:
+solo en el servidor (Doppler). Lo que se confirma con la cuenta real está en `POR_CONFIRMAR_GOOGLE`.
 
 Correo (`src/avisos/correo.ts`): `CORREO_PROVEEDOR` elige `consola` (por omisión: no envía y deja una línea en el log),
 `brevo` (con `BREVO_API_KEY` y `CORREO_REMITENTE`) o `webhook` (con `CORREO_WEBHOOK_URL` y `CORREO_WEBHOOK_SECRETO`, que
@@ -101,6 +141,26 @@ queda en el log y en la respuesta.
 - Con S3 (y Postgres) ya no hace falta un volumen para los archivos; solo para el secreto de sesión si no fijas
   `SESSION_SECRET` (fíjalo y la app queda sin estado en disco).
 - Uso directo: `new S3Storage({ endpoint, region, bucket, accessKeyId, secretAccessKey, prefix?, forcePathStyle? })`.
+
+## Respaldo y restauración (RF-49)
+- La tarea diaria `respaldo` (RF-28, después de `limpieza`) guarda todas las colecciones con registros en un solo archivo
+  `respaldos/respaldo-AAAA-MM-DD.json.gz` del almacenamiento de archivos (disco o bucket; día de America/Santiago). Es
+  JSON `{ "version": 1, "creado", "colecciones": { "<nombre>": [registros…] } }` comprimido con gzip. Un segundo
+  respaldo del mismo día reemplaza el archivo. No respalda los archivos del almacenamiento ni va cifrado aparte: trae
+  hashes de contraseñas y secretos cifrados, así que el bucket es privado y ninguna ruta lo entrega.
+- Retención: quedan los 14 más recientes y el más reciente de cada una de las 8 semanas (lunes a domingo) más recientes
+  con respaldo; los demás `respaldo-*.json.gz` se borran. Otro archivo de `respaldos/` no se toca.
+- La consola (`GET plataforma/summary`, campo `respaldo`) muestra el último respaldo; si pasan más de 48 horas sin uno,
+  avisa ahí y por correo a los operadores activos, una vez por día.
+- Restaurar lo corre una persona, **antes de arrancar el servicio** y sobre una base vacía (el arranque siembra planes y
+  operadores). Con las mismas variables del servicio (`DATABASE_URL`, `STORAGE_S3_*`, `CAPABASE_DATA_DIR`), desde la raíz:
+
+  ```
+  pnpm --filter capausuario_nicho_juridico exec tsx ../capabase_core/src/tareas/restaurar-respaldo.ts respaldo-AAAA-MM-DD.json.gz
+  ```
+
+  Si la base tiene algún registro, se niega y no cambia nada. Los secretos cifrados del respaldo se leen solo con el
+  mismo `SESSION_SECRET`.
 
 ## Pruebas
 `pnpm test` (vitest).

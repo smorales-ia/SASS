@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 113,
+      "detalle": "Sigue de la vuelta 1: con cuenta.volverAContratar y cancelación pendiente, la tarjeta ofrece «Reanudar plan» y «Reanúdalo para seguir con el mismo plan», y el servidor responde 409 (el mensaje se ve junto al botón). La spec de RF-23 deja fuera los componentes y textos; el aprobador lo descartó como deuda para otra tarea.",
+      "sugerencia": "En otra tarea, ocultar Reanudar y el texto que lo invita cuando cuenta.volverAContratar."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 54,
+      "detalle": "Sigue de la vuelta 1: con cuenta.volverAContratar y sin cancelarAlFinal, la tarjeta conserva «Cancelar plan» y el período como si la suscripción siguiera viva, y nada dice que el proveedor la canceló. La spec deja fuera componentes, textos y franjas.",
+      "sugerencia": "En otra tarea, un aviso con texto de la Spec que pida elegir un plan y ocultar «Cancelar plan» en ese estado."
+    }
+  ]
+}

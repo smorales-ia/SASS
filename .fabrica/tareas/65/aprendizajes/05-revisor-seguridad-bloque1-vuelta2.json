@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T14:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas (captura nueva aunque el informe no cambie) · §Escala de severidad · el diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base/, muestras/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-58 §3, §4, §6 (riesgo de seguridad, S6, S7); RF-61 §3, §6 (refs ajenas, S4)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "tabla de la vuelta 2 y «Pendientes del aprobador → cómo se atendieron»", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha 191a532 · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (para saber qué cambió y por qué) y descarte de .gitleaksignore", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "informe de la vuelta 1 (qué volver a comprobar)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/src/plantillas/matrices.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "diff completo + cleanCatalogData, createJob, selectionRows, updateJob, matrixDocx, setTemplateDocx, deleteOrg", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/matrices.tsx", "seccion": "entero", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 y RO-110 siguen cumplidas en la vuelta 2: rol admin y cuenta activa antes del cuerpo en POST/PATCH matrices, formularioConTope, estado validado antes de buscar, lo ajeno 404.",
+      "firma": "api/rol-antes-del-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110", "RF-58"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 542, "extracto": "await app.exigirAdminDeMatrices(s); const form = await formularioConTope(req, app.maxFileBytes);" },
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 227, "extracto": "if (typeof status !== \"string\" || !ESTADOS_DE_CAMBIO.includes(...)) throw new HttpError(400, ESTADO_NO_PERMITIDO); const actual = await this.col(orgId).get(id);" },
+        { "comando": "git diff 191a5327c8e6555d53dc517cc33002c605178d7c..HEAD --stat ':(exclude).fabrica'", "extracto": "(vacío: el sha del gate es el último commit de código)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test -- aislamiento solo-lectura matrices",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un «conservar sin revalidar» en una lista de referencias (refs ya guardadas, S4) es seguro solo si lo guardado vino de un registro ya comprobado como propio; el revisor mira de dónde sale `stored`, no solo el skip.",
+      "sintoma": "La vuelta 2 agrega `if (yaGuardados.has(id)) continue;` en cleanCatalogData: a primera vista salta la validación de pertenencia de un id de refs.",
+      "causa_raiz": "El pendiente del aprobador (S4: un id de un ítem borrado no debe hacer fallar la edición) se resolvió saltando la validación para los ids que el ítem ya tenía.",
+      "solucion": "Comprobado que `stored` es `cur.data` de un ítem verificado con `cur.orgId === s.org.id` (capabase.ts:992-993) y que esos ids pasaron la validación al guardarse; un id nuevo sigue siendo 400 (C2, C13). No hay forma de inyectar un id ajeno por esa vía.",
+      "prevencion": "Cuando un cambio salta una validación «porque ya estaba guardado», seguir la cadena: quién escribió lo guardado, con qué sesión y si el registro se comprobó como propio antes de leerlo.",
+      "firma": "api/skip-validacion-por-dato-guardado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 956, "extracto": "const yaGuardados = new Set(refsFrom(stored[f.key])); for (const id of ids) { if (yaGuardados.has(id)) continue; const ref = await this.catalogItems(orgId).get(id); …" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 993, "extracto": "const clean = await this.cleanCatalogData(s.org.id, catalogId, { ...cur.data, ...data }, cur.data);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test -- mantenedores-filas (C2) y pnpm --filter capausuario_nicho_juridico test -- mantenedores-completos (C13)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Tras unificar la validación del Word en etiquetasDeWord, el 400 con la `explanation` técnica de docxtemplater vive en un solo sitio; sigue siendo texto técnico hacia la pantalla.",
+      "firma": "ui/error-tecnico-docxtemplater",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 75, "extracto": "throw new HttpError(400, `La plantilla tiene etiquetas mal escritas${detail ? \": \" + detail : \"\"}`);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1922, "extracto": "await etiquetasDeWord(data);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'etiquetas mal escritas' capabase_core/src | wc -l (hoy 1; la meta es un texto humano sin la explanation)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Una excepción de gitleaks que viene de la fase specs de una tanda se vuelve a verificar en cada vuelta con git show de la huella; sigue siendo una clave de campo, no un secreto.",
+      "firma": "secretos/excepcion-gitleaks-en-diff-de-tanda",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 8, "extracto": "74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126" },
+        { "comando": "git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p", "extracto": "… el gemelo tiene `showIf: { key: \"comprador2.tiene\", equals: \"true\" }` …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD --stat -- .gitleaksignore; por cada línea nueva, git show <sha>:<archivo> | sed -n <línea>p",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

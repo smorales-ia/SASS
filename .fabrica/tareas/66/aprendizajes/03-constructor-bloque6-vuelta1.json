@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T01:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Candado por agente, Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado y firmas de lib/reportes.ts y lib/retencion.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos (C9 y C10)", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir, periodoTexto", "util": "si" },
+      { "ruta": "capabase_core/test/s3-storage.test.ts", "seccion": "borrar el trabajo y la carpeta de entrega", "util": "si" },
+      { "ruta": "capabase_core/test/encontrar-operacion.test.ts", "seccion": "RF-62 C8, carpetas distintas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b6v1-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de cambiar qué borra una baja, buscar las pruebas viejas que afirman lo contrario: s3-storage.test.ts afirma que la copia de deliveredTo sobrevive a deleteJob y no estaba en §4 ni en el candado",
+      "sintoma": "pnpm --filter @capabase/core test: 1 fallido en s3-storage.test.ts:466 (expected false to be true) con los tests del bloque en verde",
+      "causa_raiz": "RF-75 cambia una regla vieja del núcleo («la carpeta de entrega no se toca»); el probador ajustó las listas de tareas y avisos pero no buscó las aserciones sobre la carpeta",
+      "solucion": "No tocar el test (fuera de §4, FA-128) y dejarlo en «Tests que creo mal» con la línea y el cambio propuesto",
+      "prevencion": "Una spec que cambia qué borra una operación hace Grep de deliveredTo y de «carpeta de entrega» en capabase_core/test/ y suma a §4 lo que afirma lo contrario",
+      "firma": "proyecto/regla-vieja-de-borrado-en-pruebas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-128", "RO-99"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/s3-storage.test.ts", "extracto": "s3-storage.test.ts:466:79 AssertionError: expected false to be true" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b6v1-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una colección por empresa abierta con nombre variable se escribe en una sola expresión con paraEmpresa(...).collection<T>(nombre) y sin llaves en el genérico: la prueba de aislamiento solo mira el texto desde el último ; { o }",
+      "sintoma": "COLECCIONES_DE_TRABAJO obliga a abrir colecciones por nombre variable en la limpieza común",
+      "causa_raiz": "aperturasFueraDeDatos marca toda .collection(variable) que no tenga paraEmpresa( en la misma expresión",
+      "solucion": "const col = this.store.paraEmpresa(j.orgId).collection<RegistroDeTrabajo>(coleccion) con un alias de tipo",
+      "prevencion": "Leer aperturasFueraDeDatos antes de abrir una colección nueva o por nombre variable en capabase_core/src",
+      "firma": "proyecto/coleccion-por-empresa-nombre-variable",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/aislamiento.test.ts", "extracto": "verde con limpiarTrabajo en capabase.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b6v1-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los Grep de términos del rubro de una spec también miran los comentarios: «escrituras» en un comentario de engine/retencion.ts hacía fallar C15 (patrón escritura sin distinguir mayúsculas)",
+      "sintoma": "rg -i 'mutuari|proyecto|escritura|…' capabase_core/src/engine/retencion.ts devolvió la línea 3 del comentario",
+      "causa_raiz": "El criterio se mide sobre el texto fuente, no sobre el código ejecutable",
+      "solucion": "Reescribir el comentario sin la palabra",
+      "prevencion": "Correr cada Grep de los criterios tal como lo escribe la spec antes de cerrar",
+      "firma": "plataforma/grep-de-rubro-en-comentarios",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "comando": "grep -niE 'mutuari|proyecto|escritura|conservador|abogad|notar' capabase_core/src/engine/retencion.ts", "extracto": "3: * común, sin términos de un rubro. El motor (`engine/capabase.ts`) hace las escrituras … → sin salida después" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b6v1-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Borrar solo las carpetas que quedaron vacías por borrar un archivo, nunca la carpeta de entrega vacía de un trabajo sin archivos: el sufijo de carpeta de RF-62 depende de que esa carpeta siga existiendo",
+      "sintoma": "encontrar-operacion.test.ts C8 crea un trabajo con el mismo nombre después de borrar otro y espera el sufijo",
+      "causa_raiz": "deliveryFolderTaken mira si la carpeta existe; borrarla al dar de baja cambiaría la carpeta de los trabajos siguientes",
+      "solucion": "borrarCarpetasVacias recorre solo los padres de los archivos borrados, de abajo hacia arriba, sin llegar a la raíz",
+      "prevencion": "Antes de cambiar la baja, leer las pruebas de RF-62 sobre carpetas y sufijos",
+      "firma": "proyecto/carpeta-vacia-y-sufijo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-48"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run", "extracto": "encontrar-operacion.test.ts en verde; Tests 2 failed | 1250 passed (solo tareas C3 y s3-storage)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

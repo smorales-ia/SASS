@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "9529a227e2c8b927ce25fa2edbdb983a22b61548",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck (pnpm -r typecheck) sin errores; exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 4 avisos no-unused-vars (lib/reportes.test.ts 45:19 y 45:33; lib/segundo-comprador.test.ts 292:25 y 293:25): deuda conocida, no cuentan; exit 0" },
+    { "nombre": "test", "ok": true, "resumen": "con TZ=UTC: core 105/105 archivos, 1255/1255 pruebas; estructura 56/56, 302/302; generico 6/6, 14/14; juridico 37/37, 149/149; exit 0" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pasan, 0 fallan, 27 omitidas (skipped); exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (195) van al resumen; exit 0" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados, 0 errores, 0 avisos; exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: capabase_core tsc --noEmit sin errores; next build generico y juridico: Compiled successfully; exit 0" }
+  ],
+  "fecha": "2026-12-25T02:15:11Z"
+}

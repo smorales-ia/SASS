@@ -1,0 +1,117 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T05:10:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §El diff de la tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "RF-18 §3, §5 C3-C6, C14-C17, §6 · RF-21 §3 Anular, §5 C8-C10, §6 Riesgo de datos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/contexto.md", "seccion": "ADR y RO que aplican", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/bloques/1/05-rev-seguridad.json", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué rastro debe dejar en la base una escritura irreversible hecha en una pasarela externa (anular una suscripción en Mercado Pago) cuando el registro interno que la representa no existe?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", ".fabrica/tareas/63/01-spec.md §6"],
+        "respuesta_hallada_en": "No hay regla; la spec RF-21 C9 decide que no queda intento y lo acepta como riesgo de datos en su §6."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110: el tope de la notificación pública ahora corta por flujo, sin content-length, antes de la firma; el resto conocido de la regla quedó cerrado para esa ruta",
+      "sintoma": "RO-110 dice que el tope por `content-length` no cubre un envío por partes sin esa cabecera y lo anota como resto conocido.",
+      "solucion": "`textoNotificacion` (`handler.ts:84-102`) rechaza con 413 por `content-length` y, si no viene, lee por trozos con `getReader()` y cancela el flujo al pasar 64 KiB; va antes de `procesarNotificacion` (firma). C15 mide que no se leen más de 8 de 13 trozos.",
+      "prevencion": "Ampliar RO-110: la notificación ya lee por trozos; `POST jobs/:id/files` sigue sin tope previo (RF-22, bloque 4) y puede reutilizar el mismo patrón en vez de confiar solo en `content-length`.",
+      "firma": "api/tope-cuerpo-por-flujo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-18", "RF-21"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 84 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 212 },
+        { "ruta": "capabase_core/test/cobro-notificacion-tope.test.ts", "linea": 91 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'req.text()' capabase_core/src/api/handler.ts debe dar 0 en la ruta `POST cobro/:proveedor/notificacion`; vitest cobro-notificacion-tope",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: contratar ahora dispara un PUT irreversible en la pasarela; el rol admin se exige en el motor antes de llamar, así un editor nunca llega a anular",
+      "solucion": "`engine/capabase.ts:504` hace `requireRole(s, \"admin\")` y recién después llama `contratar`, que anula antes de `iniciar` (`contratar.ts:50-52`). Los ids que se anulan salen de la propia suscripción de la empresa (nunca del body), con `encodeURIComponent` en la URL (`mercadopago.ts:226`).",
+      "firma": "api/rol-antes-de-escritura-externa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-21"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 504 },
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 51 },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 226 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "INT-1 · C12 (un editor no dispara ningún PUT) cuando se construya el bloque de integración",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Anular en la pasarela la suscripción pagada sin intento anotado no deja rastro en la base: escritura irreversible externa sin registro interno",
+      "sintoma": "RF-21 C9: con `suscripcionExterna: pre-P` y sin `intentos`, se hace `PUT /preapproval/pre-P { status: canceled }` y `intentos` queda solo con `pre-B`; nada en la base dice que `pre-P` se canceló.",
+      "causa_raiz": "`marcarAnulado` solo marca intentos existentes y la spec decidió no crear uno para la pagada antigua; no hay bitácora de plataforma en `cobro/contratar.ts`.",
+      "prevencion": "Cuando una spec pida una escritura irreversible fuera del repo, exigir que diga qué rastro queda en la base (intento sintético o fila de bitácora), o que lo descarte con razón escrita.",
+      "firma": "api/irreversible-externo-sin-rastro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "ADR-034"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 79 },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 196 },
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 386, "extracto": "expect(intentos.map((i: Reg) => i.suscripcionExterna)).toEqual([\"pre-B\"]);" },
+        { "comando": "grep -rn 'bitacora\\|auditoria\\|registrarAccion' capabase_core/src/cobro/contratar.ts", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos ni datos reales en el bloque: las pruebas usan `token-falso-de-prueba`, dominios `.test`, MemoryStore y `fetch` simulado; los errores y logs de anular dicen solo el status",
+      "solucion": "Grep de patrones de secreto sobre los 18 archivos del bloque: solo contraseñas de prueba (`secreta123`) en registros de test. C5 y C10 de RF-21 afirman que ni el mensaje ni `console.error` contienen el token o el secreto. Ningún `.env*`, `.data/`, `idea_base/`, `.claude/` ni `.github/` en el diff.",
+      "firma": "secretos/pruebas-con-dobles",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only 75b4aba HEAD | grep -Ei '(^|/)\\.env|\\.data/|idea_base|\\.claude/|\\.github/|check\\.mjs'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 413 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el paso `secretos` del gate y CE2 de alcance.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

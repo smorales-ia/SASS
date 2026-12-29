@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T15:25:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-63 §3 · §5 C1–C27", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/1/06-aprobacion.json", "seccion": "criterio de 44 px ya exigido", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "setFileType · readAll", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/select.tsx", "seccion": "SelectTrigger", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 3 vuelve por pantalla en teléfono: diálogo nuevo sin max-h ni scroll, toques bajo 44 px y selector que corta el texto; el bloque 1 ya había pedido lo mismo",
+      "sintoma": "rev-ui alta (diálogo del correo fuera de pantalla en un teléfono bajo) y dos medias (alto de toque, texto cortado); rev-ux repite el del diálogo",
+      "causa_raiz": "El constructor no reusó el patrón de diálogo móvil (`max-h-[90svh] overflow-y-auto`) ni el `h-11 sm:h-7` que el mismo PR ya usa en mantenedores y catalog-rows-field; DialogContent y SelectTrigger de components/ui no lo traen por defecto",
+      "solucion": "Pendientes con las clases exactas en page.tsx:458, :422, :427, :454 y :474-481",
+      "prevencion": "Que la skill stack-app §Móvil diga: todo DialogContent nuevo lleva `max-h-[90svh] overflow-y-auto`, y todo control nuevo mide 44 px a 375 px (`h-11 sm:h-…`)",
+      "firma": "ui/dialogo-y-toque-movil",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx", "linea": 458 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 208 },
+        { "ruta": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx", "linea": 59 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg de `<DialogContent>` sin className en las líneas agregadas de las pantallas del nicho",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Corregir el tipo de un archivo no recalcula el readStatus que dependía del tipo anterior (anexo → otro queda «no se lee» para siempre)",
+      "sintoma": "rev-codigo media en setFileType: readAll con caché copia el estado y solo convierte leido → no_se_lee",
+      "causa_raiz": "Un campo derivado (readStatus) depende de otro (documentType.extract) y la mutación nueva cambia solo el de origen",
+      "solucion": "Recalcular readStatus en el mismo patchJob de setFileType según def.extract",
+      "prevencion": "Al agregar una mutación sobre un campo, buscar quién deriva otro dato de él (FA-51) y actualizar los dos en el mismo update",
+      "firma": "api/mutacion-deja-derivado-viejo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1277 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1399 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "issue": 66,
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T00:35:27Z",
+  "paso": "gate",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 · gate local", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril, §Dónde se compila, §Carpeta de una tarea, §Tanda (capturas)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate (pasos desde gate.completo, entorno)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno (TZ=UTC solo en test)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "carril y spec RF-73 (bloque 5)", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

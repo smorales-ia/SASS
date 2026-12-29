@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T11:23:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Nombres de los campos de subscription/get (importes y su pago) y valor del estado cancelado de una suscripción de Flow",
+        "donde_busco": ["capa_estructura_sass/referencias/flow-api-suscripciones.md", ".fabrica/tareas/67/01-spec.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un test rojo de un módulo que no existe no prueba su simulador; una implementación desechable en el scratchpad sí lo comprueba.",
+      "firma": "pruebas/modulo-nuevo-simulador-sin-comprobar",
+      "evidencia": [
+        { "comando": "vitest run test/cobro-flow.test.ts test/cobro-contrato.test.ts (copia en el scratchpad)", "extracto": "Test Files  2 passed (2) · Tests  38 passed (38)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "decision_tomada",
+      "resumen": "La referencia de Flow no trae los campos de subscription/get ni el estado cancelado; los tests fijan invoices[].payment y estado 4.",
+      "firma": "flow/campos-por-confirmar-fijados-en-tests",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-flow.test.ts", "linea": 9, "extracto": "subscription/get ... `{ subscriptionId, external_subscription_id, status, invoices: [importe] }`; 4 = cancelada" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}

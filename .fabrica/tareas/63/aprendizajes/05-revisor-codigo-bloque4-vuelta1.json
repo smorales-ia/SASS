@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "issue": 63,
+  "fecha": "2026-12-22T06:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "RO-110 quedó vieja: ya cubre POST jobs/:id/files y el envío sin content-length; las rutas de archivo usan formularioConTope o cuerpoDeArchivo y responden 413.",
+      "firma": "brain/ro-110-topes-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 13, "extracto": "el tope por content-length no cubre un envío por partes sin esa cabecera: es un resto conocido ... Hoy POST jobs/:id/files lee formData() sin exigirLargo" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 132, "extracto": "async function cuerpoDeArchivo(req: Request, maxBytes: number)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'req.formData()' capabase_core/src/api sin resultados",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

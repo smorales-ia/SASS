@@ -75,3 +75,16 @@ describe("RF-36 · rutas de acceso", () => {
     expect(c.props.correoSoporte).toBe("soporte@prueba.test");
   });
 });
+
+describe("RF-52 · cierre por inactividad", () => {
+  it("C12 · entrar recibe el motivo", async () => {
+    const a = await entrar({ ...nicho, searchParams: Promise.resolve({ volver: "/operaciones/abc", motivo: "inactividad" }) });
+    expect(a.type).toBe(PaginaEntrar);
+    expect(a.props.motivo).toBe("inactividad");
+    expect(a.props.volver).toBe("/operaciones/abc");
+
+    const b = await entrar({ ...nicho, searchParams: Promise.resolve({ motivo: ["a", "b"] }) });
+    expect(b.type).toBe(PaginaEntrar);
+    expect(b.props.motivo).toBeUndefined();
+  });
+});

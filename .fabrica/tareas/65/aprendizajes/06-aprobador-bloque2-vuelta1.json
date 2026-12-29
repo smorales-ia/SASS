@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:40:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Comandos corridos · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-60 §6 R3", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 2 vuelve por un error de lint (prefer-const) en un test nuevo del probador-rojo: rompe lint y next build, y el constructor no puede tocarlo",
+      "sintoma": "Gate rojo en lint y build con 1389/1389 pruebas verdes; revisión omitida",
+      "causa_raiz": "El probador-rojo corrió vitest y typecheck pero no el lint del nicho antes de entregar el test; next build lintea también los *.test.ts de lib/",
+      "solucion": "Pendiente [probador-rojo]: `let` → `const` en segundo-comprador.test.ts:313",
+      "prevencion": "El probador-rojo corre `pnpm --filter <paquete> lint` sobre sus tests antes de cerrar la etapa 2",
+      "firma": "tests/lint-del-test-rojo-rompe-el-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts", "linea": 313 },
+        { "ruta": ".fabrica/tareas/65/04-gate.json", "extracto": "lint: 1 error … segundo-comprador.test.ts:313:9 'abiertas' is never reassigned (prefer-const); build: next build falla por el mismo error" },
+        { "ruta": ".fabrica/tareas/65/02-pruebas.md", "extracto": "Comandos corridos: vitest y pnpm typecheck; ningún lint" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs rechaza «pruebas rojo» si `eslint` sobre los archivos de la lista «Candado» de 02-pruebas.md da algún error",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

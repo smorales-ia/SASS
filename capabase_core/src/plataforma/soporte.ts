@@ -12,22 +12,13 @@ import type { Store } from "../store/store";
 import type { Avisos } from "../avisos/avisos";
 import type { Sesiones, SesionValida } from "../auth/sesiones";
 import type { Franja, Org, Session } from "../types";
-import { formatDateLong } from "../util/chile";
+import { formatDateLong, santiagoDateTime, santiagoDay } from "../util/chile";
 import { HttpError } from "../util/misc";
 import { type BitacoraPlataforma, exigirMotivo } from "./bitacora";
 import type { OperadorPublico } from "./operadores";
 
 /** Max-Age de la cookie de soporte, en segundos (30 minutos) */
 export const SOPORTE_COOKIE_S = 30 * 60;
-
-let fmtSantiago: Intl.DateTimeFormat | null = null;
-
-/** Día `AAAA-MM-DD` y hora `HH:MM` (24 horas) de un instante en America/Santiago */
-function enSantiago(instante: string | Date): { dia: string; hora: string } {
-  fmtSantiago ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const p = Object.fromEntries(fmtSantiago.formatToParts(new Date(instante)).map((x) => [x.type, x.value]));
-  return { dia: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };
-}
 
 export interface DepsSoporte {
   store: Store;
@@ -55,8 +46,7 @@ export async function entrarComoSoporte(
   await deps.bitacora.anotarEnEmpresa(org.id, op, "ingreso de soporte", motivo);
   try {
     // período = la sesión: cada ingreso avisa
-    const dia = enSantiago(registro.creada).dia;
-    await deps.avisos.emitir("soporte_ingreso", { orgId: org.id, periodo: registro.id, operador: op.nombre, empresa: org.name, fecha: formatDateLong(dia), motivo });
+    await deps.avisos.emitir("soporte_ingreso", { orgId: org.id, periodo: registro.id, operador: op.nombre, empresa: org.name, fecha: formatDateLong(santiagoDay(registro.creada)), motivo });
   } catch (e) {
     console.error(`[capabase] no se pudo avisar el ingreso de soporte en ${org.id}: ${(e as Error)?.message ?? e}`);
   }
@@ -82,5 +72,7 @@ export function sesionDeSoporte(org: Org, v: SesionValida & { soporte: NonNullab
 
 /** La franja de `GET account` en una sesión de soporte: «… termina a las HH:MM» (hora de Santiago) */
 export function franjaSoporte(soporte: NonNullable<Session["soporte"]>): Franja {
-  return { tipo: "soporte", texto: `Sesión de soporte de ${soporte.operador} · solo lectura · termina a las ${enSantiago(soporte.hasta).hora}` };
+  const hasta = santiagoDateTime(soporte.hasta);
+  const hora = hasta ? `${hasta.hora}:${hasta.minuto}` : "______";
+  return { tipo: "soporte", texto: `Sesión de soporte de ${soporte.operador} · solo lectura · termina a las ${hora}` };
 }

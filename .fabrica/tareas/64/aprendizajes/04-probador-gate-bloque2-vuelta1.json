@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-22T18:30:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "issue": 64,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 · gate local", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "tabla de criterios RF-47 y RF-52", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "gate-01",
+      "tipo": "error_gate",
+      "resumen": "El paso test de capabase_core falla con 17 pruebas en 11 archivos de fechas y sesiones (401 al avanzar el reloj simulado).",
+      "sintoma": "pnpm run test: Tests 17 failed | 834 passed (851). Primer error: test/bienvenida-secuencia.test.ts:426, expected 401 to be 200.",
+      "causa_raiz": "Sin determinar. Los 401 aparecen al avanzar el reloj simulado de vitest (días o horas): la sesión caduca antes de lo que la prueba espera. No se confirma si ya fallaba en la rama de integración.",
+      "solucion": "Pendiente para el constructor o el aprobador: medir el mismo paso sobre la rama de integración para separar lo que ya estaba roto de lo que aporta la tanda.",
+      "prevencion": "Confirmar la hora del entorno de la nube frente a las fechas fijas de las pruebas (TZ=UTC ya fijado en gate.entorno).",
+      "firma": "tests/reloj-simulado-sesiones",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-36"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/bienvenida-secuencia.test.ts",
+          "linea": 426,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/bienvenida-secuencia.test.ts > RF-33 · tarea prueba > C18 · al vencer la prueba la cuenta queda en solo lectura y avisa · AssertionError: expected 401 to be 200. Test Files 11 failed | 59 passed (70). Tests 17 failed | 834 passed (851)."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

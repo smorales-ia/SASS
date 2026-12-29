@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "175631d2a6c7f0924259638c1c9248ecb0d806e0",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0; capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico con Done, sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0: 0 errores; 6 avisos (no-unused-vars, capausuario_nicho_juridico), deuda conocida que no cuenta" },
+    { "nombre": "test", "ok": true, "resumen": "exit 0 con TZ=UTC: capabase_core 1392/1392; capa_estructura_sass 322/322 (60 archivos); capausuario_nicho_generico 14/14 (6); capausuario_nicho_juridico 169/169 (42)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "exit 0: node --test sobre .claude/hooks/*.check.mjs y scripts/fabrica/*.check.mjs: 1049 pruebas, pass 1022, fail 0, skipped 27" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0: ERRORES 0; AVISOS 196 (no cuentan para el gate), p. ej. docs/aprendizajes.md:312 ruta inexistente" },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0: 126 archivos revisados · 0 errores · 0 avisos (spec-mapa --check y --refs)" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0: capabase_core, capausuario_nicho_generico y capausuario_nicho_juridico Done; Next compiled successfully en ambos nichos" }
+  ],
+  "fecha": "2026-12-26T11:12:29Z"
+}

@@ -8,10 +8,11 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { api, type CobroHistorial, type Cuenta, type PerfilFacturacion, type Plan } from "@capabase/core/client";
+import { api, type CobroHistorial, type Cuenta, type Plan, type RespuestaPerfilFacturacion } from "@capabase/core/client";
 
 import { AvisoSoloAdmin } from "../componentes/configuracion/configuracion-marco";
 import { ListaError, useCarga } from "../comun/estados-lista";
+import { guardarArchivo } from "../comun/guardar-archivo";
 import { mensajeDeError } from "../comun/use-accion";
 import {
   AvisoVueltaPago,
@@ -33,26 +34,20 @@ const EQUIPO_HREF = "/configuracion/equipo";
 
 async function cargar() {
   const [sesion, pack, cuenta] = await Promise.all([api.me(), api.pack(), api.account()]);
-  return { sesion, productName: pack.branding.productName, cuenta };
+  // la unidad del cupo es la del pack (RF-56); un pack sin ella deja «trabajos»
+  const jobNounPlural = pack.branding.jobNoun?.plural?.trim() || "trabajos";
+  return { sesion, productName: pack.branding.productName, jobNounPlural, cuenta };
 }
 
-/** Los seis datos de facturación con texto: la misma regla con que el núcleo deja contratar (RF-19). */
-function perfilCompleto(perfil: PerfilFacturacion): boolean {
-  return [perfil.razonSocial, perfil.rut, perfil.giro, perfil.direccion, perfil.comuna, perfil.correoFacturacion].every(
-    (campo) => typeof campo === "string" && campo.trim() !== "",
-  );
-}
-
-/** Baja un archivo recibido como `Blob` sin dejar la pantalla. */
-function guardarArchivo(blob: Blob, nombre: string) {
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  enlace.download = nombre;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  URL.revokeObjectURL(url);
+/**
+ * Los datos de facturación con texto: la misma regla con que el núcleo deja contratar (RF-19). Con el perfil
+ * internacional (Lemon Squeezy, RF-44 · respuesta P2), `pais`, `nombreLegal`, dirección y correo; si no, los seis chilenos.
+ */
+function perfilCompleto(perfil: RespuestaPerfilFacturacion): boolean {
+  const exigidos = perfil.internacional
+    ? [perfil.pais, perfil.nombreLegal, perfil.direccion, perfil.correoFacturacion]
+    : [perfil.razonSocial, perfil.rut, perfil.giro, perfil.direccion, perfil.comuna, perfil.correoFacturacion];
+  return exigidos.every((campo) => typeof campo === "string" && campo.trim() !== "");
 }
 
 /** La pantalla mientras se lee la cuenta. */
@@ -73,7 +68,7 @@ export function PaginaPlan() {
   if (estado.tipo === "cargando") return <PlanCargando />;
   if (estado.tipo === "error") return <ListaError mensaje={estado.mensaje} onReintentar={recargar} />;
 
-  const { sesion, productName, cuenta } = estado.datos;
+  const { sesion, productName, jobNounPlural, cuenta } = estado.datos;
   const esAdmin = sesion.user.role === "admin";
 
   /** Vuelve a leer la cuenta tras una acción: lo que se ve es lo que dice el servidor. */
@@ -90,12 +85,12 @@ export function PaginaPlan() {
     <div className="flex flex-col gap-6">
       <AvisoVueltaPago pago={pago} onCerrar={() => setPago(null)} />
       {esAdmin ? (
-        <PlanAdmin productName={productName} cuenta={cuenta} recargarCuenta={recargarCuenta} />
+        <PlanAdmin productName={productName} jobNounPlural={jobNounPlural} cuenta={cuenta} recargarCuenta={recargarCuenta} />
       ) : (
         <>
           <AvisoSoloAdmin />
           <PlanActual productName={productName} cuenta={cuenta} />
-          {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} /> : null}
+          {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} jobNounPlural={jobNounPlural} /> : null}
         </>
       )}
     </div>
@@ -106,16 +101,18 @@ type Eleccion = { open: boolean; plan: Plan | null };
 
 function PlanAdmin({
   productName,
+  jobNounPlural,
   cuenta,
   recargarCuenta,
 }: {
   productName: string;
+  jobNounPlural: string;
   cuenta: Cuenta;
   recargarCuenta: () => Promise<void>;
 }) {
   const planes = useCarga<Plan[]>(() => api.plans());
   const cobros = useCarga<CobroHistorial[]>(() => api.payments());
-  const perfil = useCarga<PerfilFacturacion>(() => api.billingProfile());
+  const perfil = useCarga<RespuestaPerfilFacturacion>(() => api.billingProfile());
 
   const [contratar, setContratar] = React.useState<Eleccion>({ open: false, plan: null });
   const [cambiar, setCambiar] = React.useState<Eleccion>({ open: false, plan: null });
@@ -126,8 +123,9 @@ function PlanAdmin({
     texto: "",
   });
 
-  // Con la cuenta en curso, cualquier plan se cambia; en prueba o suspendida se contrata (ninguno es «Tu plan»).
-  const enCurso = cuenta.estado === "activa" || cuenta.estado === "pago_pendiente";
+  // Con la cuenta en curso, cualquier plan se cambia; en prueba o suspendida se contrata (ninguno es «Tu plan»). Si el
+  // servidor dice que se puede volver a contratar (la pasarela canceló la suscripción pagada), también se contrata.
+  const enCurso = (cuenta.estado === "activa" || cuenta.estado === "pago_pendiente") && !cuenta.volverAContratar;
   // Sin leer aún el perfil (o si falló la lectura) se deja seguir: el núcleo igual responde 400 si faltan datos.
   const completo = perfil.estado.tipo === "listo" ? perfilCompleto(perfil.estado.datos) : true;
 
@@ -155,9 +153,10 @@ function PlanAdmin({
         }}
         onAbrirCancelar={() => setCancelarAbierto(true)}
       />
-      {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} /> : null}
+      {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} jobNounPlural={jobNounPlural} /> : null}
 
       <SelectorDePlanes
+        jobNounPlural={jobNounPlural}
         productName={productName}
         planes={planes.estado.tipo === "listo" ? planes.estado.datos : []}
         planActualId={enCurso ? cuenta.plan?.id : undefined}
@@ -185,7 +184,9 @@ function PlanAdmin({
         productName={productName}
         plan={contratar.plan}
         perfilCompleto={completo}
+        internacional={perfil.estado.tipo === "listo" && perfil.estado.datos.internacional === true}
         empresaHref={EMPRESA_HREF}
+        jobNounPlural={jobNounPlural}
         onContratar={(plan) => api.subscribe(plan.id)}
       />
 
@@ -204,6 +205,7 @@ function PlanAdmin({
         periodoFin={cuenta.periodoFin}
         miembrosActuales={cuenta.uso.miembros}
         miembrosHref={EQUIPO_HREF}
+        jobNounPlural={jobNounPlural}
         onCambiar={async (plan) => {
           await api.changePlan(plan.id);
           toast.success(
@@ -219,6 +221,7 @@ function PlanAdmin({
         open={cancelarAbierto}
         onOpenChange={setCancelarAbierto}
         periodoFin={cuenta.periodoFin}
+        sinReanudar={cuenta.sinReanudar === true}
         onCancelar={async () => {
           await api.cancelPlan();
           toast.success("Cancelaste tu plan. Seguirá activo hasta el fin del período.");

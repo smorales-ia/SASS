@@ -15,6 +15,8 @@ export default function AccesoPage({
       lineasAcceso={lineasAcceso}
       correoSoporte={correoSoporte}
       hrefInicio="/inicio"
+      hrefTerminos="/terminos"
+      hrefPrivacidad="/privacidad"
       params={params}
       searchParams={searchParams}
     />

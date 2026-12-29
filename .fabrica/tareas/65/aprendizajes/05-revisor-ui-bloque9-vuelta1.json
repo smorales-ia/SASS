@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T23:50:10Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Vueltas · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

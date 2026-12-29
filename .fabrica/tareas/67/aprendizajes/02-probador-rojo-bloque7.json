@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T12:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Atributos exactos de la factura y de la suscripción de Lemon Squeezy",
+        "donde_busco": ["capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md", ".fabrica/tareas/67/01-spec.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec agrega campos a un formulario de la consola y no lista en §4 el controlador que arma la petición campo por campo.",
+      "firma": "spec/controlador-del-formulario-fuera-de-archivos",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/plataforma/controlador.ts", "linea": 191, "extracto": "const campos = { nombre, descripcion, precioMensual, limites, visible, orden }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una aserción dentro de la función que un ayudante de errores envuelve queda tragada y el test falla por otra razón; el adaptador se arma fuera.",
+      "firma": "pruebas/asercion-tragada-por-ayudante-de-error",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/cobro-lemonsqueezy.test.ts", "extracto": "C10: AssertionError: expected [] to have a length of 1 but got +0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "decision_tomada",
+      "resumen": "Los tests fijan las formas JSON:API de factura y suscripción de Lemon Squeezy que la referencia deja por confirmar.",
+      "firma": "lemonsqueezy/formas-por-confirmar-fijadas-en-tests",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-lemonsqueezy.test.ts", "linea": 6, "extracto": "Formas que simula (JSON:API; lo por confirmar, spec §6)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}

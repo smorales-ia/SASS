@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T13:03:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "En el nicho jurídico, app.login responde 401 en una prueba: para una cookie se usa el token que devuelve register",
+      "firma": "tests/login-con-terminos-pendientes",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run tests/matrices.test.ts -t C27", "extracto": "Error: Tu sesión terminó. Vuelve a entrar. ❯ Capabase.login capabase.ts:575 (\"terminosPendientes\" in r)" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "El typecheck del nicho jurídico falla en la nube porque @sentry/nextjs no está instalado aunque node_modules existe",
+      "firma": "entorno/dependencia-sin-instalar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cd capausuario_nicho_juridico && pnpm typecheck", "extracto": "instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+      ],
+      "reglas_relacionadas": [],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm install --frozen-lockfile antes del typecheck aunque exista node_modules",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

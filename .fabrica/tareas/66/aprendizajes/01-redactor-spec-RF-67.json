@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T16:00:00Z",
+  "paso": "spec",
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas (INT-1 · P1 y P3)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§2, §3 NO, §7 P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-70.md", "seccion": "§3, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-71.md", "seccion": "§6 hechos para RF-67", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14, líneas 198-211", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "patchJob, reviewFields, fin de lectura y de generación", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Job, AuditEvent", "util": "si" },
+      { "ruta": "capabase_core/package.json", "seccion": "exports", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Con qué nombre emiten RF-69 y RF-70 su hecho registrado para la etapa?",
+        "donde_busco": [".fabrica/tareas/66/01-spec-RF-69.md", ".fabrica/tareas/66/01-spec-RF-70.md"],
+        "respuesta_hallada_en": "No está: las dos specs se rehacen en paralelo; esta spec fija los nombres compare-inbound, reply-approved y reply-objected"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "La Respuesta INT-1 · P1 obliga a que la etapa pueda volver atrás por un hecho (Con reparos → En visto bueno): se modeló con un from explícito en el disparador",
+      "evidencia": [{ "ruta": ".fabrica/tareas/66/issue.md", "linea": 33, "extracto": "Desde «Con reparos», un nuevo correo cotejado vuelve a «En visto bueno»." }],
+      "firma": "spec/etapas-hecho-retrocede-con-from",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-67"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/etapas.test.ts › C7 y capausuario_nicho_juridico/lib/etapas.test.ts › C18",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-70 no define un «tipo de respuesta» que la persona confirme; la Respuesta INT-1 · P1 lo exige para elegir Visto bueno dado o Con reparos",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/issue.md", "linea": 33, "extracto": "«Visto bueno dado» o «Con reparos» según el tipo de respuesta que confirmó, no solo por el cotejo" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 205, "extracto": "se prepara la respuesta (texto fijo de visto bueno, o las diferencias encontradas), editable" }
+      ],
+      "firma": "spec/respuesta-tipo-confirmado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-70", "RF-67"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una re-spec de tanda las hermanas se rehacen en paralelo: la RF base fija la forma del contrato (nombres de hechos) y la deja en «Forma fijada» para que los bloques siguientes la usen",
+      "evidencia": [{ "ruta": ".fabrica/tareas/66/01-spec-RF-67.md", "extracto": "Hechos: status, field, closing (detectados) · compare-inbound, reply-approved, reply-objected (explícitos)" }],
+      "firma": "factory/respec-tanda-contrato-en-base",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "La skill reglas-proyecto pide mensajeDeError de capa_estructura_sass/src/comun/use-accion.ts, pero el paquete no exporta comun/* y el jurídico usa errorMessage de lib/format.ts",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/package.json", "extracto": "exports sin ./comun" },
+        { "ruta": "capausuario_nicho_juridico/lib/format.ts", "extracto": "errorMessage(e, fallback = \"Algo no salió bien. Inténtalo de nuevo.\")" }
+      ],
+      "firma": "ui/mensaje-de-error-no-exportado",
+      "alcance": "proyecto",
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep '\"./comun' capa_estructura_sass/package.json: 0 coincidencias",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

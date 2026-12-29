@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T18:35:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "C18–C24", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/use-resource.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una celda de tabla que debe mostrar un texto compuesto entero (p. ej. «y {segundo comprador}») no lleva truncate: se usa whitespace-normal break-words con su max-w, igual que las celdas vecinas, y se verifica con un rg que no quede «block truncate»",
+      "firma": "ui/celda-sin-truncar",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx", "comando": "rg -n 'max-w-\\[18rem\\].*break-words' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'", "extracto": "max-w-[18rem] whitespace-normal break-words font-semibold text-primary" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'block truncate' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Para saber si los datos de useResource son de la página actual sin tocar el SDK, el fetcher los marca con la página pedida (.then(r => ({ ...r, pagina }))) y la pantalla compara: así se cubre el render entre setPage y el inicio de la recarga, cuando loading aún es falso",
+      "firma": "ui/pagina-vacia-tras-borrar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/use-resource.ts", "comando": "rg -n 'useEffect' capausuario_nicho_juridico/lib/use-resource.ts", "extracto": "useEffect(() => { void reload(); }, deps);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'pagina !== page' 'capausuario_nicho_juridico/app/(app)/operaciones/page.tsx'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

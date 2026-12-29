@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T20:24:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cambiar el rótulo de un estado sin tocar el aviso, el resumen y el vacío que lo nombran deja textos que se contradicen en la misma pantalla.",
+      "firma": "ui/rotulo-de-estado-sin-textos-hermanos",
+      "alcance": "factory",
+      "severidad": "baja",
+      "confianza": "inferida",
+      "verificable_con_codigo": false,
+      "destino_sugerido": "bitacora",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "linea": 82 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "linea": 236 }
+      ]
+    }
+  ]
+}

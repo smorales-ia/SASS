@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T15:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "Una spec de integración pidió listas y cuentas exactas (tareas, 28 avisos, 21 rutas públicas), contra RO-99; la prueba las fijó a mano.",
+      "firma": "tests/conteo-fijo-en-integracion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cierre5.test.ts", "linea": 871, "extracto": "expect(TAREAS.map((t) => t.nombre)).toEqual([\"purga\", ..., \"noche\"]); expect(Object.keys(catalogoAvisos)).toHaveLength(28);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

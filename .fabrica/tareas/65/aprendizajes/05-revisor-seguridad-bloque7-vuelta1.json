@@ -1,0 +1,274 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T22:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda, §Vueltas, §Escala de severidad, §Candado",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas de oro",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/65/01-spec.md",
+        "seccion": "§3, §4, §5 C1–C11 y C21–C23, §6 Riesgo de seguridad",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/65/03-construccion.md",
+        "seccion": "Archivos y Desvíos",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/65/04-gate.json",
+        "seccion": "sha",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/65/contexto.md",
+        "seccion": "Llave y adjuntos",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/65/estado.json",
+        "seccion": "tanda.bloques[].archivos y commit",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "util": "no"
+      },
+      {
+        "ruta": "docs/brain/reglas/capa-servidor.md",
+        "seccion": "RO-110, RO-118",
+        "util": "si"
+      },
+      {
+        "ruta": "docs/brain/reglas/comandos.md",
+        "seccion": "RO-86",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+        "seccion": "§Mensajes, Qué mira cada agente",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/stack-app/SKILL.md",
+        "seccion": "Doppler · Qué mira cada agente; Lo propio de este proyecto",
+        "util": "parcial"
+      }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué diff acota un bloque de una tanda? `origin/<integración>...HEAD` trae toda la tanda (70 archivos, 6 bloques ya cerrados).",
+        "donde_busco": [
+          ".claude/skills/fabrica/referencia.md §Tanda",
+          ".fabrica/brain/decisiones/DF-041-modo-tanda.md"
+        ],
+        "respuesta_hallada_en": "git log: el commit «mezcla dev en #65 · bloque 7/9» (db3616a) es la base del bloque; `estado.json` › tanda.bloques[6].archivos coincide con `git diff db3616a HEAD --stat`."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el diff del bloque se acota desde el commit «mezcla dev en #N · bloque k/n» hasta HEAD; `origin/dev...HEAD` trae los bloques ya cerrados (70 archivos frente a 16).",
+      "sintoma": "`git diff origin/dev...HEAD --stat ':(exclude).fabrica'` dio 70 archivos y 8372 líneas (bloques 1 a 7); el bloque 7 son 16 archivos y 1448 líneas.",
+      "causa_raiz": "La referencia dice «el diff de la tarea» para todos los agentes; en una tanda los bloques anteriores ya pasaron su revisión y no se tocan (§Tanda, etapas 2–6).",
+      "solucion": "Buscar en `git log origin/dev..HEAD` el commit de mezcla del bloque y usar `git diff <mezcla> HEAD ':(exclude).fabrica'`; cotejar con `estado.json` › `tanda.bloques[k-1].archivos`. Confirmar además `git diff <sha de 04-gate.json> HEAD --stat ':(exclude).fabrica'` vacío.",
+      "prevencion": "Que la referencia §Tanda diga para los revisores cuál es el diff del bloque (la mezcla del bloque → HEAD) y que el estado lo deje en `estado.json` (p. ej. `tanda.bloques[].base_sha`).",
+      "firma": "metodo/diff-por-bloque-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git diff origin/dev...HEAD --stat ':(exclude).fabrica' | tail -1",
+          "extracto": "70 files changed, 8372 insertions(+), 231 deletions(-)"
+        },
+        {
+          "comando": "git diff db3616a HEAD --stat ':(exclude).fabrica' | tail -1",
+          "extracto": "16 files changed, 1448 insertions(+), 5 deletions(-)"
+        },
+        {
+          "comando": "git diff 8c612459d485813cf8d820a70e8edea50a2c4801 HEAD --stat ':(exclude).fabrica'",
+          "extracto": "(vacío: el gate corrió sobre el código revisado)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Comparar `git diff <mezcla del bloque> HEAD --name-only ':(exclude).fabrica'` con `estado.json` › `tanda.bloques[k-1].archivos`: deben coincidir.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110 y RO-118 cumplidas en la ruta nueva `POST templates/:id/intake`: sesión, rol y plantilla antes de leer el cuerpo con tope; ítems solo por `paraEmpresa`; sin escritura ni IA.",
+      "firma": "api/ruta-archivo-sesion-antes-del-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-110",
+        "RO-118",
+        "RF-66"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/api/handler.ts",
+          "linea": 557,
+          "extracto": "await app.intakeTemplate(s, p.id); const form = await formularioConTope(req, app.maxFileBytes);"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1139,
+          "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); const t = this.template(templateId); if (!t.intake) throw new HttpError(400, …"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1161,
+          "extracto": "items: await this.catalogItems(s.org.id).find({ catalogId: def.id })"
+        },
+        {
+          "ruta": "capabase_core/src/api/rutas.ts",
+          "linea": 105,
+          "extracto": "emp(\"POST\", \"templates/:id/intake\"),"
+        },
+        {
+          "ruta": "capabase_core/test/ingreso.test.ts",
+          "linea": 228,
+          "extracto": "expect(chat).toHaveBeenCalledTimes(0);"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'intakeTemplate|formularioConTope' capabase_core/src/api/handler.ts: en la ruta intake, `intakeTemplate` va en la línea anterior a `formularioConTope`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El jurídico muestra `e.message` de cualquier `Error` (`lib/format.ts` `errorMessage`) y no usa `mensajeDeError` de `capa_estructura_sass`; el bloque 7 sigue ese patrón ya en dev.",
+      "sintoma": "`lote.ts:150,158,165` y `nueva/page.tsx:92,135` muestran `errorMessage(e)`; `format.ts:6` devuelve `e.message` si `e instanceof Error`; `client.ts:82` hace `res.json()` fuera del `try`, así que un 200 sin JSON daría un `SyntaxError` en pantalla.",
+      "causa_raiz": "El nicho nació con su propio `errorMessage` antes de que `capa_estructura_sass/src/comun/use-accion.ts` fijara `mensajeDeError`; nadie lo migró (0 importaciones en el jurídico, 12 archivos con `errorMessage`).",
+      "solucion": "Tarea aparte: `errorMessage` del nicho delega en `mensajeDeError` o devuelve el canónico para todo `Error` que no sea `ApiError`.",
+      "prevencion": "Un grep en el gate o en `brain:check`: `errorMessage(` fuera de `lib/format.ts` en el nicho sin que `format.ts` importe `mensajeDeError`.",
+      "firma": "ui/texto-tecnico-en-pantalla",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/lib/format.ts",
+          "linea": 6,
+          "extracto": "if (e instanceof Error && e.message) return e.message;"
+        },
+        {
+          "ruta": "capabase_core/src/client.ts",
+          "linea": 82,
+          "extracto": "return (await res.json()) as T;"
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/lib/lote.ts",
+          "linea": 150,
+          "extracto": "return { creadas, error: errorMessage(e) };"
+        },
+        {
+          "comando": "grep -rln mensajeDeError capausuario_nicho_juridico --include=*.ts --include=*.tsx | wc -l; grep -rln errorMessage capausuario_nicho_juridico/app capausuario_nicho_juridico/lib | wc -l",
+          "extracto": "0 · 12"
+        }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'mensajeDeError' capausuario_nicho_juridico/lib/format.ts da 1 línea cuando esté hecho.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un caso `propio` de la matriz que muere en un 400 antes de leer datos (plantilla sin `intake` en el pack de la matriz) cumple la forma de RO-118 pero no prueba el aislamiento.",
+      "sintoma": "`casos-ingreso.ts:4-5` lo declara: «El pack de la matriz no declara intake: con la sesión de B responde 400 sin leer ni escribir». `grep intake capabase_core/test/aislamiento.test.ts` no da nada.",
+      "causa_raiz": "El pack de la matriz es fijo y los casos nuevos solo pueden sembrar datos, no cambiar la plantilla; la ruta exige un rasgo de plantilla.",
+      "solucion": "Dar `intake` a la plantilla del pack de la matriz o permitir que un `casos-*.ts` aporte una plantilla; mientras, C8 de `ingreso.test.ts:263-281` cubre el gemelo A/B.",
+      "prevencion": "Que RO-118 diga que el caso de aislamiento debe llegar a la lectura o escritura de datos de la ruta (no quedar en una validación previa), o citar la prueba que sí lo hace.",
+      "firma": "tests/caso-aislamiento-que-no-llega-a-datos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-118",
+        "RF-66"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/aislamiento/casos-ingreso.ts",
+          "linea": 28,
+          "extracto": "export const casos: Caso[] = [{ clave: \"POST templates/:id/intake\", tipo: \"propio\", peticion: ({ B }) => ({ path: `templates/${B.plantilla}/intake`, form: formArchivo }) }];"
+        },
+        {
+          "comando": "grep -n intake capabase_core/test/aislamiento.test.ts",
+          "extracto": "(ninguna coincidencia)"
+        },
+        {
+          "ruta": "capabase_core/test/ingreso.test.ts",
+          "linea": 275,
+          "extracto": "expect(ajena.cuerpo.selections).toEqual({});"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En la matriz, afirmar que el caso `propio` de intake responde 200 (no 400) una vez que el pack de la matriz declare `intake`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-86/RN-12: un nombre y un RUT de persona en una prueba se contrastan con `scripts/generar-muestras.mjs` antes de darlos por dato real; los de C13 son de la muestra generada.",
+      "firma": "secretos/dato-de-muestra-verificado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-86",
+        "RN-12"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "grep -n 'ROJAS MU' capausuario_nicho_juridico/scripts/generar-muestras.mjs",
+          "extracto": "26:  comprador: { nombre: \"CAMILA ANDREA ROJAS MUÑOZ\", rut: rut(15678234), … }"
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/tests/crear-desde-insumos.test.ts",
+          "linea": 14,
+          "extracto": "const ODE = \"ODE ejemplo - Rojas Muñoz.xlsx\";"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Todo nombre o RUT literal de `capausuario_nicho_juridico/tests/**` aparece en `scripts/generar-muestras.mjs` o es un valor de prueba obvio (12.345.678-5, Persona Prueba).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

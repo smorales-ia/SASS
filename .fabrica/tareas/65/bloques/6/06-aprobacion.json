@@ -1,0 +1,26 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "bloque": 6,
+  "pendientes": [],
+  "descartes": [],
+  "deuda_baja": [
+    "[rev-codigo] operaciones/page.tsx:79 — el campo `pagina` agregado en el cliente repite `page`, que `listJobs` ya devuelve (client.ts:203): se puede comparar con `list.data?.page !== page` y quitar el `.then`. Comportamiento correcto.",
+    "[rev-codigo] capabase.ts:1258 — el `ensureDir(destino)` de `updateJob` no tiene prueba propia en `capabase_core/test/`: cubrirlo en el bloque de integración (renombrar J1 a «X», crear J2 «X» y esperar `folderSuffix` en J2).",
+    "[rev-seguridad] capabase.ts:1258 — `ensureDir(destino)` corre tras `patchJob`: si el almacenamiento falla, 500 con el registro ya cambiado. Mismo orden que `createJob`; no es regresión.",
+    "[rev-seguridad · rev-codigo] capabase.ts:1184 y :1427 — desvío de S5 ya aceptado: la carpeta con sufijo se crea al primer uso y un GET de un lector (`folderListing`) puede crearla. Va a «Pendientes» del PR.",
+    "[rev-codigo] capabase.ts:1229 — `archived` no booleano sin otros campos responde 200 sin hacer nada.",
+    "[rev-codigo] lista-operaciones.ts:7 — «Sin dato» con varias fuentes (field-row.tsx:41 y mantenedores no están en §4).",
+    "[rev-ux] operaciones/page.tsx:309 y :313 — textos del vacío de «Activas» con todo archivado y de «Archivadas» para un lector (el literal de C20 no cambia).",
+    "[rev-ux] operaciones/page.tsx:119 — ya existía en dev: «Eliminar operación» no deja el botón de la fila en vuelo (Regla D). A «Pendientes» del PR.",
+    "[rev-ui] operaciones/page.tsx:335 — entre 1536 y ~1700 px Tipo, Creada y Actualizada juntas pueden volver a pedir desplazamiento lateral; comprobar en el bloque de integración."
+  ],
+  "verificado": [
+    "Gate ok en 328b940; `git diff 328b940 HEAD ':(exclude).fabrica'` vacío (lo revisado es lo probado).",
+    "El resumen del paso test del gate solo nombra los dos nichos; corrí aparte `capabase_core` (89 archivos, 1070/1070, incluye encontrar-operacion.test.ts C1–C13 y las pruebas de C24) y `capa_estructura_sass` (53 archivos, 289/289), TZ=UTC: en verde.",
+    "C18–C21: los `rg` de la spec dan al menos una línea por patrón; `bancos-alzantes|apoderados` 0 en operaciones; Inicio con `filaOperacion(` 1 y `archived` 0.",
+    "C22: 0 líneas agregadas con ancho en px o color fijo en las dos pantallas. C23: las dos filas de CONTRATO-UI.md presentes.",
+    "Pendiente de la vuelta 2 cerrado: `rg 'block truncate'` en operaciones/page.tsx 0; la celda Comprador en :349 con `max-w-[18rem] whitespace-normal break-words`.",
+    "Los cuatro revisores `aprobado`, solo hallazgos `baja`; capturas de la vuelta 3 presentes para los cuatro."
+  ]
+}

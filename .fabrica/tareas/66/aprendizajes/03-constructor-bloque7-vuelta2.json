@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:50:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Candado por agente, Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2, Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pendiente con prefijo [probador-rojo] sobre un test del candado no lo atiende el constructor: se comprueba en el git log que el probador ya lo corrigió y se verifica con los comandos que pide el pendiente",
+      "sintoma": "Vuelta 2 con un único pendiente sobre capausuario_nicho_juridico/tests/cierre4-integracion.test.ts, archivo de la lista Candado",
+      "causa_raiz": "El lint rojo estaba en un test escrito por el probador-rojo en la etapa 2",
+      "solucion": "git show 645c2a6 confirmó el cambio de tipos; lint, typecheck y las dos suites de la tarea en verde, sin editar nada",
+      "prevencion": "Leer el prefijo del pendiente y la lista Candado de 02-pruebas.md antes de tocar un test; con el arreglo ya en la rama, solo verificar",
+      "firma": "constructor/pendiente-de-otro-agente-solo-se-verifica",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico lint", "extracto": "✖ 5 problems (0 errors, 5 warnings)" },
+        { "comando": "git show --stat 645c2a6", "extracto": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts | 4 +--" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter capausuario_nicho_juridico lint sale con 0 errores",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando el paso rojo del gate fue lint, el constructor corre también lint del paquete al verificar, no solo vitest y typecheck",
+      "firma": "constructor/verifica-el-paso-que-cayo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/04-gate.json", "extracto": "lint ok:false · 1 error: tests/cierre4-integracion.test.ts:135:40 no-explicit-any" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

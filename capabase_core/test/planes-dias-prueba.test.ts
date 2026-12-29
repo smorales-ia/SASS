@@ -48,7 +48,7 @@ describe("RF-36 · días de prueba y marca de acceso", () => {
     expect(res.status).toBe(200);
     const cuerpo = await res.json();
     expect(cuerpo.diasPrueba).toBe(7);
-    expect(cuerpo.items.map((p: { id: string }) => p.id)).toEqual(["inicial", "profesional", "empresa"]);
+    expect(cuerpo.items.map((p: { id: string }) => p.id)).toEqual(["independiente", "estudio", "profesional", "empresa"]);
 
     for (const valor of ["", "abc"]) {
       vi.stubEnv("CAPABASE_DIAS_PRUEBA", valor);

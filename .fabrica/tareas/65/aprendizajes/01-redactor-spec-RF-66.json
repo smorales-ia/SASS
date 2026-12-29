@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T16:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda (respuestas: issue.md), §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "§Respuestas RF-66 · P1 y P2, RF-61 · P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/estado.json", "seccion": "tanda.fase = specs (nada construido)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (RF-66, línea 196)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "rehecha: selector Unidad, selectionRows, Respuesta P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "C12, C13, C15, §6 choques entre specs (C10 con ODE)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "gateway, readAll", "util": "si" },
+      { "ruta": "capabase_core/src/ai/gateway.ts", "seccion": "LlmGateway", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "createJob, uploadFiles, listCatalog", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "POST jobs/:id/files", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "peticiones, cuenta", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De qué dato de la ODE salen la mutuaria y el proyecto que RF-66 pide proponer?",
+        "donde_busco": ["Spec §1.13 RF-66", "capausuario_nicho_juridico/scripts/generar-muestras.mjs", "capausuario_nicho_juridico/lib/pack.ts"],
+        "respuesta_hallada_en": "En ningún lado: la ODE de muestra no los trae. Sigue resuelto con el supuesto S2 (ítem único cuyo título o RUT aparece en el texto); las Respuestas del issue no lo tocan."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-66 pide proponer mutuaria y proyecto desde la ODE sin decir de qué dato salen; la spec sigue con S2 (ítem único cuyo título o RUT aparece en el texto).",
+      "sintoma": "La ODE de muestra no nombra mutuaria ni proyecto, y mutuaria.* se toma del mantenedor (fromCatalog), sin rótulos de lectura.",
+      "causa_raiz": "Spec §1.13 RF-66 describe el resultado («se proponen») sin la regla de reconocimiento.",
+      "solucion": "Supuesto S2 escrito en la spec; con ninguno o con varios ítems no se propone nada («sin adivinar»).",
+      "firma": "spec/rf-66-proponer-mantenedores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 196, "extracto": "Se puede crear una operación soltando la ODE: mutuaria, proyecto y comprador se proponen y la persona confirma." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "El responsable fijó que la propuesta de RF-66 usa solo el lector local, sin IA, y aprobó los textos del lote; la spec lo aplica en C4 (chat del gateway con 0 llamadas) y C6, C15-C17, C20-C22.",
+      "sintoma": "La spec anterior lo traía como supuestos S1 y S8 con preguntas P1 y P2 que no bloqueaban.",
+      "causa_raiz": "Spec §1.13 RF-66 no dice si se usa la IA antes de crear la operación ni trae literales de pantalla.",
+      "solucion": "Respuestas issue.md:27-28 aplicadas con su cita «Respuesta:»; P1 y P2 salen de §7. Conviene que la Spec registre la regla «sin IA antes de crear la operación» en RF-66.",
+      "firma": "spec/rf-66-ia-y-textos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66", "ADR-009"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 27, "extracto": "RF-66 · P1: no. Solo el lector local, sin IA antes de crear la operación." },
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 28, "extracto": "RF-66 · P2: sí, los textos quedan así." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C4 de 01-spec-RF-66.md: gateway simulado con configured true y chat sin llamadas.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una ruta nueva con POST bajo jobs, catalogs, templates o team entra sola a la prueba de solo lectura: en una tanda la cuenta se dice relativa a los bloques anteriores.",
+      "sintoma": "Las specs de RF-58, RF-63 y RF-66 de la misma tanda fijarían cuentas distintas para la misma aserción.",
+      "causa_raiz": "capabase_core/test/solo-lectura.test.ts afirma un número fijo de mutaciones.",
+      "solucion": "El criterio dice «1 más que la que dejaron los bloques anteriores» en vez de un número absoluto.",
+      "firma": "tests/solo-lectura-cuenta-en-tanda",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 217, "extracto": "expect(claves).toHaveLength(24);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep toHaveLength en solo-lectura.test.ts tras cada bloque y compararlo con las filas de RUTAS que filtra.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un criterio que busca términos del rubro sin distinguir mayúsculas necesita límites de palabra para siglas cortas: «ODE» calza con «code» o «node» y da un rojo falso.",
+      "sintoma": "01-spec-INT-1.md §6 avisó que C10 de RF-66 (patrón ODE con -i) y C27 de RF-58 (notar) calzaban con código común.",
+      "causa_raiz": "Patrón de ADR-045 escrito como subcadena y no como palabra.",
+      "solucion": "C10 usa /mutuari|proyecto|comprador|escritura|notar[ií]a|\\bode\\b/i, igual que INT-1 · C18.",
+      "firma": "spec/grep-terminos-rubro-con-limite",
+      "alcance": "factory",
+      "reglas_relacionadas": ["ADR-045"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "linea": 410, "extracto": "01-spec-RF-66.md C10 busca ODE sin distinguir mayúsculas: calza con «code», «node» o «mode» y puede dar un rojo falso" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr el patrón del criterio contra el árbol actual antes de escribirlo: si ya calza en código ajeno al rubro, está mal.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

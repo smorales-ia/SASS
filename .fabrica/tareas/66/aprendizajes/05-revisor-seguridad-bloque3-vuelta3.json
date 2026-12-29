@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T22:20:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-69 §3 SÍ · §4 (fila de propuesta.ts) · §6 Riesgo de seguridad · RF-70 §3 · §6 Seguridad y S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "archivos de la vuelta 3, pendientes del aprobador y nota FA-128 sobre réplicas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "seccion": "hallazgos de la vuelta 2, para ver cuáles siguen", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 2 (rev-codigo 238 y 94, rev-ux 183, rev-ui 431)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "seccion": "archivo entero: enCurso, recibir, procesar", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": "archivo entero: rutsInText exportado", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "288 (instancia única de CorreoEntrada) · inbox/associate/discard con exigirCuentaActiva y requireRole", "util": "si" },
+      { "ruta": "capabase_core/src/index.ts", "seccion": "cabecera: entrada universal segura para navegador", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un candado de proceso único por id (Map de promesas) vale solo si la instancia que lo guarda es única por app y entre el get y el set del mapa no hay await; aquí se midió las dos cosas",
+      "solucion": "`enCurso` vive en `CorreoEntrada`, que `Capabase` crea una sola vez (`capabase.ts:288`); en `recibir()` el `get` (243) y el `set` (249) van seguidos sin `await`; la clave se borra en `finally` (253), así un fallo no deja la clave pegada. La descarga tiene `AbortSignal.timeout` (`brevo.ts`), así que una promesa en el mapa no puede quedar colgada para siempre.",
+      "prevencion": "Al revisar un «proceso único» en memoria, comprobar tres cosas: dónde se instancia la clase (singleton o por petición), que no haya `await` entre leer y escribir el mapa, y que lo que se espera tenga tiempo máximo.",
+      "firma": "api/candado-en-memoria-singleton-sin-await",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": ["RO-106", "RF-69"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 243, "extracto": "const previo = this.enCurso.get(id); if (previo) { await previo; continue; } const curso = this.procesar(...); this.enCurso.set(id, curso);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 288, "extracto": "this.correoEntrada = new CorreoEntrada({" },
+        { "comando": "sed -n 95,100p capabase_core/src/entrada/brevo.ts", "extracto": "signal: AbortSignal.timeout(TIEMPO_MAX_MS)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'new CorreoEntrada' capabase_core/src (una sola línea, en el constructor de Capabase) y rg -n 'enCurso\\.(get|set|delete)' capabase_core/src/entrada/correo-entrada.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un candado en memoria no alcanza con más de una réplica: el constructor lo dejó dicho (FA-128) y el revisor lo baja a hallazgo baja mientras Railway corra un solo servicio",
+      "sintoma": "Dos avisos del mismo MessageId en réplicas distintas cotejan dos veces; el registro queda uno por el id determinista.",
+      "causa_raiz": "El proceso único vive en el proceso; la unicidad fuerte vive en la base.",
+      "solucion": "Hallazgo baja con la condición («si se escala») y el patrón que ya existe en el repo (`tareas_corridas`).",
+      "prevencion": "Cuando una spec pide «una sola vez», decir si es por proceso o por sistema, y qué pasa con dos réplicas.",
+      "firma": "api/proceso-unico-vs-replicas",
+      "alcance": "plataforma:railway",
+      "reglas_relacionadas": ["RO-106"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/03-construccion.md", "linea": 47, "extracto": "El proceso único es por proceso: con dos réplicas del servidor, dos avisos simultáneos del mismo correo en réplicas distintas aún cotejan dos veces" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 3 del bloque 3 sin secretos ni datos reales: los 4 archivos tocados cambian lógica y clases CSS; el único RUT es el de ejemplo de un comentario; nada de .env, .data, idea_base, .claude, .github ni railway.json en el PR",
+      "solucion": "Barrido de las líneas agregadas de toda la tanda (`origin/dev...HEAD`) y de la vuelta 3 (`a5730b2..043c796`): solo `password: \"secreta123\"` y `\"clave-segura\"` en tests (claves de prueba ya en el repo), correos en `.test`/`example.com`; sin `Bearer`, `xkeysib`, `api-key` con valor, `dangerouslySetInnerHTML` ni `process.env` en pantallas. `import ... from \"@capabase/core\"` en componentes de cliente es la entrada universal segura para navegador (`index.ts` cabecera), no el motor.",
+      "firma": "secretos/barrido-diff-sin-hallazgos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -Ei '\\.env|\\.data/|idea_base|^\\.claude/|^\\.github/|railway|middleware|package\\.json|lock|adjuntos'", "extracto": "(sin resultados)" },
+        { "comando": "git diff a5730b2..043c796 -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -Eno '<correo>|<rut>|<telefono>'", "extracto": "una sola coincidencia: el RUT de ejemplo «12.345.678-5» del comentario de rutsInText (propuesta.ts:109)" },
+        { "ruta": "capabase_core/src/index.ts", "linea": 2, "extracto": "@capabase/core — entrada universal (segura para navegador): tipos y utilidades puras." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

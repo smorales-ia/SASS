@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T16:16:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Botones nuevos de la revisión sin h-11 en teléfono: size=sm queda en 28 px y el tamaño por defecto en 32 px",
+      "firma": "ui/toque-menor-44",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 97 }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de <Button sin h-11 en las pantallas de los nichos",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un aviso con nombre de archivo en un hijo flex sin min-w-0 puede desbordar a 375 px",
+      "firma": "ui/texto-largo-sin-corte",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 272 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

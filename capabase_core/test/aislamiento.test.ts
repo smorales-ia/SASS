@@ -4,7 +4,7 @@
  * candado del probador solo deja escribir `*.test.ts`; los bloques siguientes pueden sumar los suyos en
  * `capabase_core/test/aislamiento/casos-*.ts` (se descubren solos).
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -38,7 +38,7 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
 }
 
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos"];
+const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento", "conexiones_carpeta", "equivalencias"];
 
 /** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
 export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
@@ -71,6 +71,16 @@ interface Datos {
   jobId: string;
   fileId: string;
   outputId: string;
+  /** Matriz propia (RF-58); la de B no se siembra */
+  matrizId: string;
+  /** #66 RF-70: cotejo hecho sobre el trabajo; #66 RF-69: correo «Por asociar» de A (B no los tiene) */
+  cotejoId: string;
+  correoId: string;
+  /** #66 RF-73: enlace de seguimiento del trabajo de A (B no tiene) */
+  enlaceId: string;
+  /** #67 RF-82: propuesta y equivalencia aceptada de A (B no tiene) */
+  propuestaId: string;
+  equivalenciaId: string;
 }
 interface Ctx {
   A: Datos;
@@ -112,9 +122,17 @@ const casosBase: Caso[] = [
   { clave: "POST team", tipo: "propio", peticion: () => ({ path: "team", body: { email: "nuevo-b@ejemplo.cl", role: "lector" } }) },
   { clave: "PATCH team/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}`, body: { role: "lector" } }) },
   { clave: "DELETE team/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}` }) },
+  { clave: "DELETE team/:id/totp", tipo: "ajeno", peticion: ({ A }) => ({ path: `team/${A.editorId}/totp` }) },
+  { clave: "POST auth/totp/setup", tipo: "propio", peticion: () => ({ path: "auth/totp/setup" }) },
+  { clave: "POST auth/totp/enable", tipo: "propio", peticion: () => ({ path: "auth/totp/enable", body: { code: "abc" } }) },
+  { clave: "POST auth/totp/disable", tipo: "propio", peticion: () => ({ path: "auth/totp/disable", body: { code: "abc" } }) },
+  { clave: "POST auth/totp/backup-codes", tipo: "propio", peticion: () => ({ path: "auth/totp/backup-codes", body: { code: "abc" } }) },
   { clave: "GET org/export", tipo: "propio", lectura: true, peticion: () => ({ path: "org/export" }) },
   { clave: "DELETE org", tipo: "propio", ultimo: true, peticion: ({ B }) => ({ path: "org", body: { confirmacion: B.orgName } }) },
   { clave: "GET audit", tipo: "propio", lectura: true, peticion: () => ({ path: "audit" }) },
+  // #66 RF-74: exportación a Excel y vista mensual
+  { clave: "GET jobs/export", tipo: "propio", lectura: true, peticion: () => ({ path: "jobs/export" }) },
+  { clave: "GET reports/monthly", tipo: "propio", lectura: true, peticion: () => ({ path: "reports/monthly" }) },
   { clave: "GET settings", tipo: "propio", lectura: true, peticion: () => ({ path: "settings" }) },
   { clave: "PATCH settings", tipo: "propio", peticion: () => ({ path: "settings", body: { retentionDays: 30 } }) },
   { clave: "GET templates", tipo: "propio", lectura: true, peticion: () => ({ path: "templates" }) },
@@ -122,6 +140,10 @@ const casosBase: Caso[] = [
   { clave: "PUT templates/:id/docx", tipo: "propio", peticion: ({ B, docx }) => ({ path: `templates/${B.plantilla}/docx`, form: formArchivo("file", "plantilla.docx", new Uint8Array(docx)) }) },
   { clave: "POST templates/:id/docx", tipo: "propio", peticion: ({ B, docx }) => ({ path: `templates/${B.plantilla}/docx`, form: formArchivo("file", "plantilla.docx", new Uint8Array(docx)) }) },
   { clave: "DELETE templates/:id/docx", tipo: "propio", peticion: ({ B }) => ({ path: `templates/${B.plantilla}/docx` }) },
+  // RF-58: matrices por ítem de mantenedor, sobre la plantilla `con-matriz`
+  { clave: "GET templates/:id/matrices", tipo: "propio", lectura: true, peticion: () => ({ path: "templates/con-matriz/matrices" }) },
+  { clave: "POST templates/:id/matrices", tipo: "propio", peticion: ({ B, docx }) => ({ path: "templates/con-matriz/matrices", form: formArchivo("file", "matriz.docx", new Uint8Array(docx), { [B.catalogo]: B.itemId }) }) },
+  { clave: "PATCH templates/:id/matrices/:matriz", tipo: "ajeno", peticion: ({ A }) => ({ path: `templates/con-matriz/matrices/${A.matrizId}`, body: { status: "vigente" } }) },
   { clave: "GET folder", tipo: "propio", lectura: true, peticion: () => ({ path: "folder" }) },
   { clave: "GET catalogs/:catalogo", tipo: "propio", lectura: true, peticion: ({ B }) => ({ path: `catalogs/${B.catalogo}` }) },
   { clave: "POST catalogs/:catalogo", tipo: "propio", peticion: ({ B }) => ({ path: `catalogs/${B.catalogo}`, body: { nombre: "Proyecto nuevo de B" } }) },
@@ -137,6 +159,8 @@ const casosBase: Caso[] = [
   { clave: "GET jobs/:id/files/:archivo", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}` }) },
   { clave: "GET jobs/:id/files/:archivo/text", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}/text` }) },
   { clave: "DELETE jobs/:id/files/:archivo", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}` }) },
+  // RF-63: corregir el tipo de un insumo
+  { clave: "PATCH jobs/:id/files/:archivo", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/files/${A.fileId}`, body: { documentType: "ode" } }) },
   { clave: "GET jobs/:id/folder", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/folder` }) },
   { clave: "POST jobs/:id/folder/import", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/folder/import`, body: { paths: ["ficha.txt"] } }) },
   { clave: "POST jobs/:id/process", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/process`, body: {} }) },
@@ -146,7 +170,47 @@ const casosBase: Caso[] = [
   { clave: "POST jobs/:id/cancel", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/cancel`, body: {} }) },
   { clave: "POST jobs/:id/feedback", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/feedback`, body: { rating: "down", comment: "intruso" } }) },
   { clave: "POST jobs/:id/compare", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare`, form: formArchivo("file", "borrador.txt", "Nombre: Persona Inventada", { configId: "vb" }) }) },
+  // #66 RF-71: cierre dentro del mismo trabajo
+  { clave: "POST jobs/:id/closing/files", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/files`, form: formArchivo("files", "intruso.txt", "texto inventado") }) },
+  { clave: "POST jobs/:id/closing/process", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/process`, body: {} }) },
+  { clave: "POST jobs/:id/closing/approve", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/closing/approve`, body: {} }) },
   { clave: "GET jobs/:id/outputs/:salida", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/outputs/${A.outputId}?format=md` }) },
+  // #66 RF-72 · C22: plazos de una operación y próximos vencimientos
+  { clave: "GET jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos` }) },
+  { clave: "PUT jobs/:id/plazos", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/plazos`, body: { plazos: [] } }) },
+  { clave: "GET plazos/proximos", tipo: "propio", lectura: true, peticion: () => ({ path: "plazos/proximos" }) },
+  // #66 RF-73: enlaces de seguimiento de una operación
+  { clave: "GET jobs/:id/seguimiento", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento` }) },
+  { clave: "POST jobs/:id/seguimiento", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento`, body: {} }) },
+  { clave: "DELETE jobs/:id/seguimiento/:enlace", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/seguimiento/${A.enlaceId}` }) },
+  // #66 RF-70: preparar y enviar la respuesta de un cotejo
+  { clave: "GET jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply` }) },
+  { clave: "POST jobs/:id/compare/:cotejo/reply", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/compare/${A.cotejoId}/reply`, body: { texto: "Texto intruso.", tipo: "conforme" } }) },
+  // #66 RF-69: correo de entrada («Por asociar»)
+  { clave: "GET inbox", tipo: "propio", lectura: true, peticion: () => ({ path: "inbox" }) },
+  { clave: "POST inbox/:id/associate", tipo: "ajeno", peticion: ({ A, B }) => ({ path: `inbox/${A.correoId}/associate`, body: { jobId: B.jobId } }) },
+  { clave: "DELETE inbox/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `inbox/${A.correoId}` }) },
+  // #67 RF-76: volver a guardar en la carpeta
+  { clave: "POST jobs/:id/outputs/:salida/folder", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/outputs/${A.outputId}/folder`, body: {} }) },
+  // #67 RF-77: la conexión de la carpeta es de la empresa de la sesión, sin ids
+  { clave: "GET carpeta", tipo: "propio", lectura: true, peticion: () => ({ path: "carpeta" }) },
+  { clave: "POST carpeta/conectar", tipo: "propio", peticion: () => ({ path: "carpeta/conectar", body: { proveedor: "onedrive", carpeta: "Carpeta de B" } }) },
+  { clave: "GET carpeta/vuelta", tipo: "propio", peticion: () => ({ path: "carpeta/vuelta?code=cod-prueba&state=inventado" }) },
+  { clave: "DELETE carpeta", tipo: "propio", peticion: () => ({ path: "carpeta" }) },
+  // #67 RF-80: trabajo nocturno (apagado en A y en B: las mutaciones y la vista previa no existen)
+  { clave: "GET night", tipo: "propio", lectura: true, peticion: () => ({ path: "night" }) },
+  { clave: "PUT night", tipo: "ajeno", peticion: ({ A }) => ({ path: "night", body: { jobIds: [A.jobId] } }) },
+  { clave: "POST night/now", tipo: "propio", peticion: () => ({ path: "night/now" }) },
+  { clave: "GET jobs/:id/night-preview", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/night-preview` }) },
+  // #67 RF-81 · C18: preparar y enviar el documento generado (el candado del probador no deja escribir `casos-envio.ts`)
+  { clave: "GET jobs/:id/send", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/send` }) },
+  { clave: "POST jobs/:id/send", tipo: "ajeno", peticion: ({ A }) => ({ path: `jobs/${A.jobId}/send`, body: { destinoId: A.itemId, texto: "Texto intruso." } }) },
+  // #67 RF-82 · C11: equivalencias (el candado del probador no deja escribir `casos-equivalencias.ts`)
+  { clave: "GET equivalences", tipo: "propio", lectura: true, peticion: () => ({ path: "equivalences" }) },
+  { clave: "GET equivalences/accepted", tipo: "propio", lectura: true, peticion: () => ({ path: "equivalences/accepted" }) },
+  { clave: "POST equivalences/:id/accept", tipo: "ajeno", peticion: ({ A }) => ({ path: `equivalences/${A.propuestaId}/accept` }) },
+  { clave: "POST equivalences/:id/dismiss", tipo: "ajeno", peticion: ({ A }) => ({ path: `equivalences/${A.propuestaId}/dismiss` }) },
+  { clave: "DELETE equivalences/:id", tipo: "ajeno", peticion: ({ A }) => ({ path: `equivalences/${A.equivalenciaId}` }) },
 ];
 
 /** Casos de los bloques siguientes: `capabase_core/test/aislamiento/casos-*.ts` (cada uno exporta `casos`, y opcional `sembrar` y `fotoA`) */
@@ -198,8 +262,22 @@ function packPrueba(): Pack {
         },
         fileName: () => "Escritura de prueba",
       },
+      {
+        id: "con-matriz",
+        name: "Documento con matriz",
+        description: "Plantilla fija con matrices",
+        category: "Escrituras",
+        mode: "fixed",
+        review: "none",
+        fields: ["cliente.nombre"],
+        requires: [{ catalog: "proyectos", label: "Proyecto" }],
+        matrixBy: { catalog: "proyectos" },
+      },
     ],
+    ...{ reports: { groupBy: "proyectos", path: "/reportes", columns: [{ header: "Nombre", value: (j: { name: string }) => j.name }] } },
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
+    ...{ inbound: { compareId: "vb", templates: ["escritura"], senderCatalog: "proyectos", senderField: "nombre", matchFields: ["cliente.nombre"], reviewPath: "/x/{id}" } },
+    ...{ equivalences: { exclude: [] } },
   };
 }
 
@@ -287,12 +365,50 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
       jobId: job.id,
       fileId: job.files[0].id,
       outputId: job.outputs[0].id,
+      matrizId: "mtz_sin_sembrar",
+      cotejoId: (await app.compare(s, job.id, "vb", { name: "borrador.txt", data: Buffer.from(`Nombre: Persona Inventada ${etiqueta}`) })).id,
+      correoId: "cin_sin_sembrar",
+      enlaceId: "enl_sin_sembrar",
+      propuestaId: `eqv_propuesta_${etiqueta}`,
+      equivalenciaId: `eqv_aceptada_${etiqueta}`,
     };
   };
   const A = await sembrar(a.session, "A", "editor-a@ejemplo.cl");
   const B = await sembrar(b.session, "B", "editor-b@ejemplo.cl");
   // copia Word propia de A para la plantilla fija (B no tiene)
   await app.setTemplateDocx(a.session, "escritura", await docxCon("MARCA-WORD-DE-A"));
+
+  // matriz de A (RF-58); si la ruta no la crea, «C7 · la matriz de A está sembrada» lo dice sin romper el resto
+  const matriz = formArchivo("file", "matriz.docx", new Uint8Array(await docxCon("MARCA-MATRIZ-DE-A")), { proyectos: A.itemId })();
+  const alta = await llamar(h, "POST", "templates/con-matriz/matrices", { cookie: a.cookie, form: matriz });
+  if (alta.status === 201) A.matrizId = ((await alta.json()) as { id: string }).id;
+
+  // correo «Por asociar» de A: lo reenvía su admin (verificado) sin adjunto, por la ruta pública; si no existe aún,
+  // «C22 · el correo de A está sembrado» lo dice sin romper el resto
+  const deA = await llamar(h, "GET", "inbox", { cookie: a.cookie });
+  if (deA.status === 200) {
+    const { address } = (await deA.json()) as { address: string };
+    const aviso = { items: [{ MessageId: "<intruso-1@ejemplo.cl>", From: { Address: "admin-a@ejemplo.cl" }, Recipients: [address], Subject: "Asunto reservado de A" }] };
+    await llamar(h, "POST", `entrada/correo/${"s".repeat(40)}`, { body: aviso });
+    const items = ((await (await llamar(h, "GET", "inbox", { cookie: a.cookie })).json()) as { items: Array<{ id: string }> }).items;
+    if (items[0]) A.correoId = items[0].id;
+  }
+
+  // enlace de seguimiento de A (#66 RF-73); si la ruta no existe aún, «C12 · el enlace de A está sembrado» lo dice
+  const enlace = await llamar(h, "POST", `jobs/${A.jobId}/seguimiento`, { cookie: a.cookie, body: {} });
+  if (enlace.status === 201) A.enlaceId = ((await enlace.json()) as { id: string }).id;
+
+  // conexión de carpeta de A (#67 RF-77), sembrada en el almacén: B no tiene
+  await store.paraEmpresa(A.orgId).collection<{ id: string }>("conexiones_carpeta").insert({ id: "cnx_prueba_a", orgId: A.orgId, proveedor: "onedrive", estado: "conectada", carpeta: "MARCA-CARPETA-DE-A", conectadaPor: A.adminEmail, conectadaEn: new Date().toISOString() } as never);
+
+  // #67 RF-82: una propuesta y una equivalencia aceptada de A, sembradas en el almacén: B no tiene
+  const ahora = new Date().toISOString();
+  for (const [id, status] of [[A.propuestaId, "propuesta"], [A.equivalenciaId, "aceptada"]] as const) {
+    await store
+      .paraEmpresa(A.orgId)
+      .collection<{ id: string }>("equivalencias")
+      .insert({ id, orgId: A.orgId, userId: a.session.user.id, field: "cliente.nombre", from: `MARCA-LEIDO-DE-A ${status}`, to: `MARCA-NUEVO-DE-A ${status}`, jobIds: [A.jobId], status, createdAt: ahora, updatedAt: ahora } as never);
+  }
 
   const ctx: Ctx = { A, B, docx: await docxCon("COMPRAVENTA B") };
   const siembra: CtxSiembra = { ...ctx, app, store, sA: a.session, sB: b.session };
@@ -303,14 +419,15 @@ async function armarMundo(crearStore: () => Promise<{ store: Store; cerrar: () =
 }
 
 function marcadoresDeA(A: Datos): string[] {
-  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, "MARCA-WORD-DE-A", "Persona Inventada A"];
+  return [A.orgId, A.orgName, A.adminEmail, A.editorEmail, A.editorId, A.jobId, A.itemId, A.fileId, A.outputId, A.matrizId, A.cotejoId, A.correoId, A.enlaceId, "Asunto reservado de A", "MARCA-WORD-DE-A", "MARCA-MATRIZ-DE-A", "MARCA-CARPETA-DE-A", "Persona Inventada A", A.propuestaId, A.equivalenciaId, "MARCA-LEIDO-DE-A", "MARCA-NUEVO-DE-A"];
 }
 
 /** Texto completo de una respuesta; un zip se lee entrada por entrada (y los .docx de adentro) con pizzip */
 async function textoDe(res: Response): Promise<string> {
   const buf = Buffer.from(await res.arrayBuffer());
   const tipo = res.headers.get("content-type") ?? "";
-  if (!tipo.includes("zip")) return buf.toString("utf8");
+  // un .xlsx también es un zip: se abre para que las marcas de A se puedan ver
+  if (!tipo.includes("zip") && !tipo.includes("spreadsheetml")) return buf.toString("utf8");
   const partes: string[] = [];
   const zip = new PizZip(buf);
   for (const nombre of Object.keys(zip.files)) {
@@ -335,6 +452,11 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
     jobs: await col<{ id: string; orgId: string }>("jobs").find((j) => j.orgId === A.orgId),
     items: await col<{ id: string; orgId: string }>("catalog_items").find((i) => i.orgId === A.orgId),
     bitacora: await col<{ id: string; orgId: string }>("org_audit").find((e) => e.orgId === A.orgId),
+    matrices: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("matrices").find(),
+    correos: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("correos_entrada").find(),
+    enlaces: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("enlaces_seguimiento").find(),
+    carpeta: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("conexiones_carpeta").find(),
+    equivalencias: await m.store.paraEmpresa(A.orgId).collection<{ id: string }>("equivalencias").find(),
     word: { custom: word.custom, base64: word.data.toString("base64") },
     extras,
   };
@@ -346,6 +468,14 @@ const PUBLICAS_PERMITIDAS = [
   "POST auth/verify", "POST auth/forgot", "POST auth/reset", "GET auth/invitation/:token", "POST auth/invitation/:token/accept",
   "GET plans",
   "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
+  // segundo factor (RF-51) e ingreso con Google (RF-50)
+  "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
+  // contacto (RF-54)
+  "POST contacto",
+  // #66 RF-69: aviso del proveedor de correo, con su secreto en la ruta
+  "POST entrada/correo/:secreto",
+  // #66 RF-73: vista pública de un enlace de seguimiento (solo lee)
+  "GET seguimiento/:token",
 ];
 
 const CON_SESION = [
@@ -353,9 +483,19 @@ const CON_SESION = [
   "GET org/export", "DELETE org", "GET audit", "GET settings", "PATCH settings", "GET templates", "GET templates/:id/docx", "PUT templates/:id/docx",
   "POST templates/:id/docx", "DELETE templates/:id/docx", "GET folder", "GET catalogs/:catalogo", "POST catalogs/:catalogo", "PATCH catalogs/:catalogo/:id",
   "PUT catalogs/:catalogo/:id", "DELETE catalogs/:catalogo/:id", "GET jobs", "POST jobs", "GET jobs/:id", "PATCH jobs/:id", "DELETE jobs/:id",
-  "POST jobs/:id/files", "GET jobs/:id/files/:archivo", "GET jobs/:id/files/:archivo/text", "DELETE jobs/:id/files/:archivo", "GET jobs/:id/folder",
+  "POST jobs/:id/files", "GET jobs/:id/files/:archivo", "GET jobs/:id/files/:archivo/text", "DELETE jobs/:id/files/:archivo", "PATCH jobs/:id/files/:archivo", "GET jobs/:id/folder",
   "POST jobs/:id/folder/import", "POST jobs/:id/process", "PATCH jobs/:id/fields", "POST jobs/:id/approve", "POST jobs/:id/regenerate",
   "POST jobs/:id/cancel", "POST jobs/:id/feedback", "POST jobs/:id/compare", "GET jobs/:id/outputs/:salida",
+  "POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp",
+  "GET templates/:id/matrices", "POST templates/:id/matrices", "PATCH templates/:id/matrices/:matriz",
+  "POST jobs/:id/closing/files", "POST jobs/:id/closing/process", "POST jobs/:id/closing/approve",
+  "GET jobs/:id/compare/:cotejo/reply", "POST jobs/:id/compare/:cotejo/reply", "GET inbox", "POST inbox/:id/associate", "DELETE inbox/:id",
+  "GET jobs/:id/plazos", "PUT jobs/:id/plazos", "GET plazos/proximos",
+  "GET jobs/:id/seguimiento", "POST jobs/:id/seguimiento", "DELETE jobs/:id/seguimiento/:enlace",
+  "GET jobs/export", "GET reports/monthly",
+  "POST jobs/:id/outputs/:salida/folder", "GET carpeta", "POST carpeta/conectar", "GET carpeta/vuelta", "DELETE carpeta",
+  "GET jobs/:id/send", "POST jobs/:id/send",
+  "GET equivalences", "POST equivalences/:id/accept", "POST equivalences/:id/dismiss", "GET equivalences/accepted", "DELETE equivalences/:id",
 ];
 
 async function cargarRutas(): Promise<RutaT[]> {
@@ -383,10 +523,38 @@ const stores: Array<{ nombre: string; crear: () => Promise<{ store: Store; cerra
 describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
   let m: Mundo;
   beforeAll(async () => {
+    vi.stubEnv("CORREO_ENTRADA_DOMINIO", "entrada.prueba");
+    vi.stubEnv("CORREO_ENTRADA_SECRETO", "s".repeat(40));
     m = await armarMundo(crear);
   }, 120_000);
   afterAll(async () => {
     await m?.limpiar();
+    vi.unstubAllEnvs();
+  });
+
+  it("C22 · el correo de A está sembrado y solo A lo lista", async () => {
+    expect(m.ctx.A.correoId).not.toBe("cin_sin_sembrar");
+    const deA = await llamar(m.h, "GET", "inbox", { cookie: m.cookieA });
+    expect(await deA.text()).toContain(m.ctx.A.correoId);
+    const deB = await llamar(m.h, "GET", "inbox", { cookie: m.cookieB });
+    expect(deB.status).toBe(200);
+    expect(await deB.text()).not.toContain(m.ctx.A.correoId);
+  });
+
+  it("C12 · el enlace de A está sembrado y solo A lo lista", async () => {
+    expect(m.ctx.A.enlaceId).not.toBe("enl_sin_sembrar");
+    const deA = await llamar(m.h, "GET", `jobs/${m.ctx.A.jobId}/seguimiento`, { cookie: m.cookieA });
+    expect(deA.status).toBe(200);
+    expect(await deA.text()).toContain(m.ctx.A.enlaceId);
+  });
+
+  it("RF-82 · C11 · A ve su equivalencia aceptada y B no", async () => {
+    const deA = await llamar(m.h, "GET", "equivalences/accepted", { cookie: m.cookieA });
+    expect(deA.status).toBe(200);
+    expect(await deA.text()).toContain(m.ctx.A.equivalenciaId);
+    const deB = await llamar(m.h, "GET", "equivalences/accepted", { cookie: m.cookieB });
+    expect(deB.status).toBe(200);
+    expect(await deB.text()).not.toContain(m.ctx.A.equivalenciaId);
   });
 
   it("C1 · RUTAS contiene las rutas de hoy y ninguna pública fuera de la lista", async () => {
@@ -405,6 +573,23 @@ describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
     expect(publicasFueraDeLista(rutas, PUBLICAS_PERMITIDAS)).toEqual([]);
     expect(publicasFueraDeLista([...rutas, { metodo: "POST", patron: "nueva-publica", sesion: false }], PUBLICAS_PERMITIDAS)).toEqual(["POST nueva-publica"]);
     expect(publicasFueraDeLista([...rutas, { metodo: "GET", patron: "plataforma/x", sesion: false, operador: true }], PUBLICAS_PERMITIDAS)).toEqual([]);
+  });
+
+  it("C23 · rutas del segundo factor en la matriz", async () => {
+    const rutas = await cargarRutas();
+    const de = (k: string) => rutas.find((r) => clave(r) === k);
+    expect(de("POST auth/login/totp")?.sesion).toBe(false);
+    for (const k of ["POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp"]) expect(de(k)?.sesion, k).toBe(true);
+    const res = await llamar(m.h, "DELETE", `team/${m.ctx.A.editorId}/totp`, { cookie: m.cookieB });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "La persona no existe" });
+  });
+
+  it("C7 · la matriz de A está sembrada y solo A la lista", async () => {
+    expect(m.ctx.A.matrizId).not.toBe("mtz_sin_sembrar");
+    const deA = await llamar(m.h, "GET", "templates/con-matriz/matrices", { cookie: m.cookieA });
+    expect(deA.status).toBe(200);
+    expect(await deA.text()).toContain(m.ctx.A.matrizId);
   });
 
   it("C3 · una ruta fuera de RUTAS responde 404 Ruta no encontrada", async () => {

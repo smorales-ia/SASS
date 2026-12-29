@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T01:40:00Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea; 04-gate.json", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos y alcance", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "Bloque 6/7", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

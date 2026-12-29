@@ -16,6 +16,38 @@ export interface MensajeCorreo {
   asunto: string;
   texto: string;
   html: string;
+  /** Copia (#66 RF-70) */
+  cc?: string;
+  /** A dónde va la respuesta de quien lo recibe (#66 RF-70) */
+  responderA?: string;
+  /** Nombre visible del remitente; la dirección sigue siendo la configurada (#66 RF-70) */
+  nombreRemitente?: string;
+  /** Cabeceras extra, p. ej. `In-Reply-To` y `References` para seguir una cadena (#66 RF-70) */
+  cabeceras?: Record<string, string>;
+  /** Archivos adjuntos (#67 RF-81): su nombre y sus bytes. La consola nunca imprime su contenido */
+  adjuntos?: AdjuntoCorreo[];
+}
+
+/** Un archivo adjunto de un correo (#67 RF-81) */
+export interface AdjuntoCorreo {
+  nombre: string;
+  contenido: Buffer;
+}
+
+/** Los adjuntos en base64 con las claves de cada proveedor; `undefined` sin adjuntos (el cuerpo sale igual que antes) */
+function adjuntosEn<K extends string, C extends string>(m: MensajeCorreo, claveNombre: K, claveContenido: C): Array<Record<K | C, string>> | undefined {
+  if (!m.adjuntos?.length) return undefined;
+  return m.adjuntos.map((a) => ({ [claveNombre]: a.nombre, [claveContenido]: Buffer.from(a.contenido).toString("base64") }) as Record<K | C, string>);
+}
+
+/** Los campos opcionales que vienen en el mensaje, sin claves vacías: un mensaje sin ellos sale igual que antes */
+function extras(m: MensajeCorreo): Pick<MensajeCorreo, "cc" | "responderA" | "nombreRemitente" | "cabeceras"> {
+  return {
+    ...(m.cc ? { cc: m.cc } : {}),
+    ...(m.responderA ? { responderA: m.responderA } : {}),
+    ...(m.nombreRemitente ? { nombreRemitente: m.nombreRemitente } : {}),
+    ...(m.cabeceras && Object.keys(m.cabeceras).length ? { cabeceras: m.cabeceras } : {}),
+  };
 }
 
 export interface Correo {
@@ -61,7 +93,19 @@ function correoBrevo(clave: string, remitente: string): Correo {
   return {
     proveedor: "brevo",
     enviar: async (m) => {
-      const cuerpo = JSON.stringify({ sender: { email: remitente }, to: [{ email: m.para }], subject: m.asunto, textContent: m.texto, htmlContent: m.html });
+      const x = extras(m);
+      const attachment = adjuntosEn(m, "name", "content");
+      const cuerpo = JSON.stringify({
+        sender: x.nombreRemitente ? { email: remitente, name: x.nombreRemitente } : { email: remitente },
+        to: [{ email: m.para }],
+        ...(x.cc ? { cc: [{ email: x.cc }] } : {}),
+        ...(x.responderA ? { replyTo: { email: x.responderA } } : {}),
+        ...(x.cabeceras ? { headers: x.cabeceras } : {}),
+        subject: m.asunto,
+        textContent: m.texto,
+        htmlContent: m.html,
+        ...(attachment ? { attachment } : {}),
+      });
       await enviarPost("Brevo", BREVO_URL, { "api-key": clave, "content-type": "application/json", accept: "application/json" }, cuerpo);
     },
   };
@@ -71,7 +115,8 @@ function correoWebhook(url: string, secreto: string): Correo {
   return {
     proveedor: "webhook",
     enviar: async (m) => {
-      const cuerpo = JSON.stringify({ para: m.para, asunto: m.asunto, texto: m.texto, html: m.html });
+      const adjuntos = adjuntosEn(m, "nombre", "contenido");
+      const cuerpo = JSON.stringify({ para: m.para, asunto: m.asunto, texto: m.texto, html: m.html, ...extras(m), ...(adjuntos ? { adjuntos } : {}) });
       const firma = createHmac("sha256", secreto).update(cuerpo).digest("hex");
       await enviarPost("El webhook de correo", url, { "content-type": "application/json", "X-Capabase-Firma": firma }, cuerpo);
     },

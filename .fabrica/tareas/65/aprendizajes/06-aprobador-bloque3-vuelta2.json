@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T15:40:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "Desvíos · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "setFileType · readAll (:1395-1410)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Un arreglo del núcleo que pidió el aprobador quedó sin prueba propia porque el único archivo de test del bloque está bajo candado; se aprueba y la prueba se deja para el bloque de integración",
+      "sintoma": "rev-codigo baja: el recálculo de readStatus en setFileType (vuelta 2) no tiene caso en capabase_core/test/; quitarlo no pone nada en rojo",
+      "causa_raiz": "El pendiente de la vuelta 1 pidió un cambio de comportamiento del núcleo sin pedir a la vez su prueba con el prefijo [probador-rojo]; el constructor no puede escribir en insumos.test.ts (candado) ni en otro test (CE1)",
+      "solucion": "listo con la prueba anotada en deuda_baja para el probador de INT-1 (bloque 9)",
+      "prevencion": "Cuando el aprobador pide en otra_vuelta un cambio de comportamiento del núcleo que ningún test cubre, agregar en la misma vuelta un pendiente `[probador-rojo]` con el caso de prueba, para que el director relance la etapa 2 junto con la construcción",
+      "firma": "aprobador/arreglo-nucleo-sin-probador",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1281 },
+        { "ruta": ".fabrica/tareas/65/05-rev-codigo.json", "extracto": "ningun caso de capabase_core/test/ la cubre: quitarla no pone nada en rojo" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

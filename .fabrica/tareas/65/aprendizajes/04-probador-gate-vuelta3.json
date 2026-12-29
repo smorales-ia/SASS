@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T22:37:00Z",
+  "paso": "gate",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea · Frenos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§5 C1–C24", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -1,0 +1,41 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts",
+      "linea": 11,
+      "detalle": "Sigue abierto, ya descartado por el aprobador en la vuelta 1 (etiquetas-avisos.ts fuera de §4; va a Pendientes del PR): los 3 avisos nuevos salen en Preferencias con el nombre interno del evento, p. ej. «Codigos respaldo nuevos», sin tilde. No es trabajo pendiente del constructor salvo que se sume el archivo a §4.",
+      "sugerencia": "Agregar a ASUNTOS: segundo_factor_quitado «Quitaron tu segundo factor», segundo_factor_desactivado «Tu segundo factor se desactivó», codigos_respaldo_nuevos «Tus códigos de respaldo cambiaron»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-segundo-factor.tsx",
+      "linea": 88,
+      "detalle": "Las vistas «desactivar» y «generar» muestran el mismo campo sin título ni descripción: solo cambia el botón. Antes de generar no se avisa que los códigos anteriores dejan de servir.",
+      "sugerencia": "Una línea sobre el campo. Para generar: «Los códigos anteriores dejarán de servir.». Para desactivar: «Al entrar ya no te pediremos el código.»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-segundo-factor.tsx",
+      "linea": 59,
+      "detalle": "Al pasar de vista (Activar, Cancelar, códigos de respaldo; también al entrar con la inscripción) el botón enfocado desaparece y el foco se pierde en el documento; el cambio no se anuncia al lector de pantalla.",
+      "sugerencia": "Llevar el foco al primer campo o al contenedor de la vista nueva (con tabIndex=-1), incluidos los códigos de respaldo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-equipo.tsx",
+      "linea": 355,
+      "detalle": "«Se borrarán su app de autenticación vinculada» da a entender que se borra la app de la persona.",
+      "sugerencia": "«Se borrará el vínculo con su app de autenticación y sus códigos de respaldo. Le avisaremos por correo.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/form-entrar.tsx",
+      "linea": 32,
+      "detalle": "El error de la vuelta de Google reaparece al pulsar «Volver al correo y contraseña», porque FormEntrar se monta de nuevo con errorInicial. Además, cancelar en la pantalla de Google muestra el error genérico, como si algo hubiera fallado.",
+      "sugerencia": "Dejar de pasar errorInicial después del primer envío. Para access_denied, volver a /entrar sin parámetro error."
+    }
+  ]
+}

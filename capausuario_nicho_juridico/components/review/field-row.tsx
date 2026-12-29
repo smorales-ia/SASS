@@ -1,7 +1,7 @@
 "use client";
 
 import type { FieldState, Issue } from "@capabase/core/client";
-import { AlertCircle, AlertTriangle, BookOpenCheck, ChevronDown, FileSearch, Gavel, History, PenLine, Quote, Sparkles } from "lucide-react";
+import { AlertCircle, AlertTriangle, BookOpenCheck, ChevronDown, FileSearch, Gavel, History, PenLine, Quote, Repeat2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -11,8 +11,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { ToneBadge } from "@/components/app/status-badge";
 import { formatDateTime } from "@/lib/format";
 import { isDoubtful, rutProblem, shownValue, type PackField } from "@/lib/field-values";
+import { TEXTOS_NIVEL, TONO_NIVEL, nivelDe } from "@/lib/nivel-lectura";
 import { cn } from "@/lib/utils";
 
 export interface FieldRowProps {
@@ -30,6 +32,14 @@ export interface FieldRowProps {
   onConfirm: (confirmed: boolean) => void;
   onFocus: () => void;
   onShowSource: () => void;
+}
+
+/**
+ * #67 RF-82: un dato con la equivalencia de la empresa sigue siendo leído (el núcleo conserva su confianza y su nivel):
+ * para el aviso de lectura dudosa, el nivel y el orden de la revisión cuenta como una lectura
+ */
+export function comoLeido<T extends FieldState | undefined>(state: T): T {
+  return (state?.origin === "equivalence" ? { ...state, origin: "heuristic" } : state) as T;
 }
 
 function OriginBadge({ state, onShowSource }: { state: FieldState | undefined; onShowSource: () => void }) {
@@ -72,6 +82,19 @@ function OriginBadge({ state, onShowSource }: { state: FieldState | undefined; o
           Valor por defecto
         </Badge>
       );
+    // #67 RF-82: lo leído se reemplazó por una equivalencia aceptada de la empresa; la cita sigue a la vista
+    case "equivalence":
+      return (
+        <button
+          type="button"
+          onClick={onShowSource}
+          className="inline-flex max-w-full items-center gap-1 rounded-4xl border bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          title="Ver en el documento"
+        >
+          <Repeat2 className="size-3 shrink-0" aria-hidden />
+          <span className="truncate">Equivalencia de la empresa</span>
+        </button>
+      );
   }
 }
 
@@ -84,8 +107,10 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
   const errors = issues.filter((i) => i.level === "error");
   const warnings = issues.filter((i) => i.level !== "error");
   const rutError = rutProblem(field, draft);
-  const doubtful = isDoubtful(state);
+  const leido = comoLeido(state);
+  const doubtful = isDoubtful(leido);
   const history = state?.history ?? [];
+  const level = nivelDe(leido);
   const invalid = errors.length > 0 || !!rutError || (field.required && !draft.trim() && !!state);
 
   const control = (() => {
@@ -181,6 +206,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
               <Gavel aria-hidden /> Criterio profesional
             </Badge>
           ) : null}
+          {level ? <ToneBadge tone={TONO_NIVEL[level]}>{TEXTOS_NIVEL[level]}</ToneBadge> : null}
           <OriginBadge state={state} onShowSource={onShowSource} />
         </div>
       </div>
@@ -207,6 +233,9 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
           <p className="flex items-start gap-1 text-warning">
             <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> Lectura dudosa ({Math.round((state?.confidence ?? 0) * 100)}% de seguridad): compárala con el documento.
           </p>
+        ) : null}
+        {state?.origin === "equivalence" && state.equivalence ? (
+          <p className="break-words text-muted-foreground">Se leyó «{shownValue(field, state.equivalence.from)}» y se aplicó la equivalencia de la empresa.</p>
         ) : null}
         {state?.note ? (
           <p className="flex items-start gap-1 text-warning">

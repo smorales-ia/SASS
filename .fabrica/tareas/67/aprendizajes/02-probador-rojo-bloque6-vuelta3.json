@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T12:15:00Z",
+  "paso": "pruebas",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una vuelta agregó conducta al núcleo (409 al cambiar de plan y anular idempotente) sin prueba, porque el constructor no edita tests; costó otra vuelta.",
+      "firma": "factory/conducta-nueva-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-flow.test.ts",
+          "extracto": "Tests  25 passed (25) con los dos casos nuevos; el aprobador de la vuelta 2 los pidió porque no existían"
+        }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Al comprobar un test mutando el código con un plugin de vite, la caché de módulos de vitest reusa la mutación anterior: correr con --no-fsModuleCache --no-cache.",
+      "firma": "tests/cache-vitest-en-mutaciones",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        {
+          "comando": "MUTACION=ninguna pnpm exec vitest run --root . --config <scratchpad>/mutacion.config.mjs test/cobro-flow.test.ts",
+          "extracto": "sin las banderas: 1 failed | 24 passed (la mutación anterior); con --no-fsModuleCache --no-cache: 25 passed"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

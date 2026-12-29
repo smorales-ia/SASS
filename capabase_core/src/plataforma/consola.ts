@@ -8,19 +8,24 @@
  * - Cobros del mes = cobros `pagado` con fecha en el mes en curso de America/Santiago, de todos los cobros guardados
  *   (también los de una empresa dada de baja: la baja los conserva). Una fecha `AAAA-MM-DD` cuenta en ese día; un instante
  *   ISO, en su día de Santiago.
+ * - Cada moneda se suma aparte, nunca entre ellas (RF-44 · respuesta P0): una empresa que paga con Lemon Squeezy suma el
+ *   `precioUsd` de su plan en `ingresoMensualUsd` y los cobros `USD` van a `cobrosMesUsd`. Sin ninguna de las dos cosas,
+ *   el resumen no trae esas claves.
+ * - El detalle entrega el perfil de facturación tal como se guardó, con país y nombre legal si los tiene (RF-44 · P2).
  * - Cada dato de una empresa se lee por su módulo (`suscripciones`, `limites`, `avisos`, `cobros`, `bitacora`), todos
  *   por `paraEmpresa`; los cobros de todas las empresas, por el lector de `datos/cobros-plataforma.ts`.
  */
 import type { Store } from "../store/store";
 import type { Avisos } from "../avisos/avisos";
-import type { DetalleEmpresa, EmpresaResumen, EstadoCuenta, Org, PerfilFacturacion, ResumenPlataforma, User } from "../types";
+import type { DetalleEmpresa, EmpresaResumen, EstadoCuenta, EstadoRespaldo, Org, PerfilFacturacion, ResumenPlataforma, User } from "../types";
 import { cobrosDeTodas } from "../datos/cobros-plataforma";
+import { cobraEnUsd } from "../cobro/lemonsqueezy";
 import { santiagoMonth, sumDecimals } from "../util/chile";
 import { HttpError, normalizeText } from "../util/misc";
 import type { BitacoraPlataforma } from "./bitacora";
 import type { CobrosPlataforma } from "./cobros";
 import { miembrosDe, trabajosDelMes } from "./limites";
-import { planPorId } from "./planes";
+import { conPrecioTotal, planPorId } from "./planes";
 import type { Suscripciones } from "./suscripciones";
 
 const DIA_MS = 86_400_000;
@@ -37,6 +42,8 @@ export interface OpcionesConsola {
   avisos: Pick<Avisos, "paraConsola">;
   cobros: Pick<CobrosPlataforma, "deEmpresa">;
   bitacora: Pick<BitacoraPlataforma, "deEmpresa">;
+  /** El estado del respaldo diario (RF-49, `tareas/respaldo.ts`); sin él, el resumen no trae `respaldo` */
+  respaldo?: (ahora: Date) => Promise<EstadoRespaldo>;
 }
 
 export class Consola {
@@ -56,18 +63,40 @@ export class Consola {
     const desde = ahora.getTime() - ALTAS_DIAS * DIA_MS;
     let altas30 = 0;
     const precios: string[] = [];
+    const preciosUsd: string[] = [];
+    let conUsd = false;
     for (const org of await this.orgs()) {
       const sus = await this.o.suscripciones.deEmpresa(org.id);
       porEstado[sus.estado] += 1;
       if (Date.parse(org.createdAt) >= desde) altas30 += 1;
       if (sus.estado === "activa") {
-        const precio = (await planPorId(this.o.store, sus.planId))?.precioMensual;
-        if (precio) precios.push(precio);
+        const plan = await planPorId(this.o.store, sus.planId);
+        // una empresa que paga en dólares suma su precio en dólares, aparte (RF-44 · respuesta P0)
+        if (cobraEnUsd(sus.proveedor)) {
+          conUsd = true;
+          if (plan?.precioUsd) preciosUsd.push(plan.precioUsd);
+        } else if (plan?.precioMensual) precios.push(plan.precioMensual);
       }
     }
     const mes = santiagoMonth(ahora);
-    const cobrados = (await cobrosDeTodas(this.o.store)).filter((c) => c.estado === "pagado" && mesDeCobro(c.fecha) === mes).map((c) => c.monto);
-    return { porEstado, altas30, ingresoMensual: sumDecimals(precios), cobrosMes: sumDecimals(cobrados) };
+    const delMes = (await cobrosDeTodas(this.o.store)).filter((c) => c.estado === "pagado" && mesDeCobro(c.fecha) === mes);
+    const cobrados = delMes.filter((c) => c.moneda !== "USD").map((c) => c.monto);
+    const cobradosUsd = delMes.filter((c) => c.moneda === "USD").map((c) => c.monto);
+    const resumen: ResumenPlataforma = { porEstado, altas30, ingresoMensual: sumDecimals(precios), cobrosMes: sumDecimals(cobrados) };
+    // sin empresas ni cobros en dólares, el resumen sale como antes
+    if (conUsd || cobradosUsd.length) {
+      resumen.ingresoMensualUsd = sumDecimals(preciosUsd);
+      resumen.cobrosMesUsd = sumDecimals(cobradosUsd);
+    }
+    if (this.o.respaldo) {
+      // un almacenamiento caído no tumba el resumen: sin `respaldo`, la pantalla no dibuja la fila (nunca «Sin respaldos» falso)
+      try {
+        resumen.respaldo = await this.o.respaldo(ahora);
+      } catch (e) {
+        console.error(`[capabase] resumen: no se pudo leer el estado del respaldo: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    return resumen;
   }
 
   /** `GET plataforma/orgs`: búsqueda en el nombre (sin mayúsculas ni tildes) y filtros por estado y plan, de la más nueva a la más vieja */
@@ -101,7 +130,9 @@ export class Consola {
     const org = await this.o.store.collection<Org>("orgs").get(orgId);
     if (!org) throw new HttpError(404, "La organización no existe");
     const sus = await this.o.suscripciones.deEmpresa(org.id);
-    const plan = (await planPorId(this.o.store, sus.planId)) ?? null;
+    const vigente = await planPorId(this.o.store, sus.planId);
+    // con el IVA y el total de su precio (RF-57 · respuesta P2): la consola propone el total al registrar un pago manual
+    const plan = vigente ? conPrecioTotal(vigente) : null;
     const personas = (await this.personas(org.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     const perfil = (org as Org & { perfilFacturacion?: PerfilFacturacion }).perfilFacturacion;
     return {
@@ -116,6 +147,8 @@ export class Consola {
       cobros: await this.o.cobros.deEmpresa(org.id),
       avisos: await this.o.avisos.paraConsola(org.id, LIMITE_DETALLE),
       bitacora: await this.o.bitacora.deEmpresa(org.id, LIMITE_DETALLE),
+      // #67 RF-80: lo cambia solo el operador, con motivo
+      trabajoNocturno: org.trabajoNocturno?.habilitado === true,
     };
   }
 }

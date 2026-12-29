@@ -1,0 +1,48 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1874,
+      "detalle": "`purgeExpired` borra sin marca, como piden 01-spec §3 NO y S6, pero la premisa de S6 («borra trabajos de meses anteriores») no siempre se cumple: `updateSettings` no valida `retentionDays` (preexistente), así que un admin puede fijar 1 día por la API y recuperar el cupo de operaciones procesadas del mes en curso. Desde la pantalla (mínimo 30 días) el efecto se limita a algún día de un mes de 31. El código cumple la spec; lo que falla es el supuesto.",
+      "sugerencia": "Sin cambio de código en este bloque. Anotarlo en «Pendientes» del PR para el responsable: marcar también en la purga (`marcarSiProcesada(this.store, j)` antes de `remove`) o aceptar solo 0, 30 o 90 en `retentionDays`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 118,
+      "detalle": "Un cambio de plan programado antes de desplegar (`planProximo` cuyo `PUT` a la pasarela llevó el neto) o un cambio de `CAPABASE_IVA` con un `planProximo` pendiente hace que el monto cobrado no iguale el total vigente: la renovación se registra, pero el plan próximo no pasa a regir. RF-24 · RF-57 piden comparar con el total y hoy no hay clientes (ADR-048).",
+      "sugerencia": "Sin cambio de código. Anotarlo en «Pendientes» del PR: antes de cambiar la tasa o de desplegar con suscripciones reales, revisar las que tengan `planProximo`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/uso-del-plan.tsx",
+      "linea": 78,
+      "detalle": "La mayúscula inicial de la unidad se escribe igual tres veces (aquí, `plataforma/detalle-empresa.tsx` y `plataforma/lista-planes.tsx`), y el respaldo `trim() || \"trabajos\"` se repite en cada componente de `capa_estructura_sass` que recibe `jobNounPlural`.",
+      "sugerencia": "Si hay otra vuelta o en INT-1: una función `unidadDelCupo(plural?: string)` y otra `conMayuscula(texto)` en `capa_estructura_sass/src/lib/formato.ts`, usadas en esos sitios."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/contenedor.tsx",
+      "linea": 91,
+      "detalle": "`useUnidad` copia a `useProducto` (mismo efecto con `useRef`) y la consola pide `api.pack()` dos veces para leer dos campos del mismo objeto.",
+      "sugerencia": "Juntar en un solo hook `useMarca(c)` que devuelva `{ productName, unidad }` desde una sola lectura del controlador."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/lista-planes.tsx",
+      "linea": 35,
+      "detalle": "Formato: `export const precioNeto =(` sin espacio tras `=`; en `detalle-empresa.tsx` además se quitó la línea en blanco entre `pagoInicial` y `function Dato`.",
+      "sugerencia": "`export const precioNeto = (precioMensual: string) =>` y reponer la línea en blanco."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/PRIVACIDAD.md",
+      "linea": 34,
+      "detalle": "La colección nueva `operaciones_borradas` (id del trabajo, empresa y fecha; queda tras borrar una operación procesada y se borra con la baja) no figura en el inventario de datos. El archivo no está en §4.",
+      "sugerencia": "No tocarlo en este bloque: dejarlo en «Pendientes» del PR o sumarlo en la spec de INT-1, con una fila en §1 de PRIVACIDAD.md."
+    }
+  ]
+}

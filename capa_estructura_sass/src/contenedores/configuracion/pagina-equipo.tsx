@@ -3,7 +3,8 @@
 /**
  * Contenedor de `/configuracion/equipo` (RF-38): miembros e invitaciones con el SDK del núcleo. El límite del contador
  * sale de `api.account().limites.miembros` y lo usado son los miembros más las invitaciones pendientes (RF-12). Las
- * acciones las valida el núcleo (`requireRole`): la pantalla solo las oculta a quien no es administrador.
+ * acciones las valida el núcleo (`requireRole`): la pantalla solo las oculta a quien no es administrador. Un admin puede
+ * quitar el segundo factor de otro miembro que lo tiene activo (RF-51).
  */
 import * as React from "react";
 import { api, type Equipo, type Role } from "@capabase/core/client";
@@ -61,6 +62,7 @@ export function PaginaEquipo() {
     rol: u.role,
     ultimoIngreso: u.lastLoginAt,
     esTuCuenta: u.id === sesion.user.id,
+    segundoFactor: Boolean(u.segundoFactor),
   }));
 
   const conRol = (e: Equipo, id: string, rol: Role): Equipo => ({
@@ -93,6 +95,10 @@ export function PaginaEquipo() {
       onQuitar={async (id) => {
         await api.removeMember(id);
         void recargarEquipo();
+      }}
+      onQuitarSegundoFactor={async (id) => {
+        await api.removeMemberTotp(id);
+        actualizar((d) => ({ ...d, equipo: { ...d.equipo, miembros: d.equipo.miembros.map((u) => (u.id === id ? { ...u, segundoFactor: false } : u)) } }));
       }}
       onReenviarInvitacion={async (id) => {
         await api.resendInvitation(id);

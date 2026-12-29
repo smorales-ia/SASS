@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T20:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-50.md", "seccion": "§3 NO, C10, C15, S6, S12", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-51.md", "seccion": "§3, S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-53.md", "seccion": "§3 NO, §4, C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-54.md", "seccion": "§3 NO, §4, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "§4, C11, C12, datos comunes, P1, P3", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 (líneas 168-176)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "auth/login, auth/register, auth/invitation", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "register, login, invite, acceptInvitation", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/tarjeta-invitacion.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "seccion": "C13, C29", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/paquete.test.ts", "seccion": "C19 guarda de rubro", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/precios.test.tsx", "seccion": "C8", "util": "si" },
+      { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/pie-publico.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo se exige la casilla al aceptar una invitación con Google, si el inicio es una navegación GET",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.12 RF-55", ".fabrica/tareas/64/issue.md §Respuestas RF-55 · P2", ".fabrica/tareas/64/01-spec-RF-50.md C15"],
+        "respuesta_hallada_en": "no existe: supuesto S5 (terminos=1 obligatorio en GET auth/google con invitacion; sin él 400 antes de ir a Google), derivado de la respuesta «Sin aceptar, 400 y la invitación no se gasta»"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec RF-55 pide aceptar términos solo al «crear cuenta»; la Respuesta RF-55 · P2 lo extiende a aceptar una invitación (contraseña y Google): falta llevarlo a la Spec",
+      "firma": "spec/terminos-al-aceptar-invitacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 174, "extracto": "Crear cuenta exige aceptarlos y guarda versión y fecha" },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 42, "extracto": "RF-55 · P2: sí. Aceptar una invitación, con contraseña o con Google, muestra la misma casilla y guarda versión y fecha" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-55", "RF-08", "RF-50"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La guarda de rubro de paquete.test.ts (\\blegal) obliga a nombrar sin «legal» los archivos y textos de términos en capa_estructura_sass/src; v0 trae «Información legal»",
+      "firma": "spec/guarda-rubro-palabra-legal",
+      "alcance": "proyecto",
+      "sintoma": "La spec anterior de RF-55 creaba src/publico/pagina-legal.tsx, src/rutas/legal.tsx y la navegación «Información legal»; INT-1 la copió en C11 y C12. Todo eso rompe «C19 · cero términos de rubro en el paquete».",
+      "solucion": "PaginaCondiciones, rutas/condiciones, prop textos y navegación «Términos y privacidad»; C26 mide paquete.test.ts y un grep \\blegal",
+      "prevencion": "Antes de nombrar archivos o textos del paquete común, buscar las guardas de paquete.test.ts (rubro, exclamación, mock)",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/paquete.test.ts", "linea": 125, "extracto": "const rubro = /jur[ií]dic|\\blegal|abogad|tribunal|demanda|notar[ií]|m[ée]dic|paciente|cl[ií]nic|inmobiliari|arriendo/i;" },
+        { "ruta": "capa_estructura_sass/v0/publico/components/estructura/publico/pie-publico.tsx", "linea": 17, "extracto": "<nav aria-label=\"Información legal\">" },
+        { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "extracto": "C11: el footer tiene una navegación «Información legal»" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rliE --include='*.ts' --include='*.tsx' --exclude='*.test.ts' --exclude='*.test.tsx' '\\blegal' capa_estructura_sass/src",
+      "severidad": "media",
+      "confianza": "medida",
+      "reglas_relacionadas": ["ADR-045", "RO-99"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una invitación de prueba necesita que quien invita confirme antes su correo (invite exige correo verificado); las specs que invitan en sus datos deben decirlo",
+      "firma": "tests/invitar-exige-correo-confirmado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 554, "extracto": "exigirCorreoVerificado(s);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-08", "RF-06"]
+    }
+  ]
+}

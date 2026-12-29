@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T22:59:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La pantalla reescribió topes y plazos que el núcleo ya define porque el SDK no los exportaba y la spec no pidió exportarlos.",
+      "firma": "ui/constante-del-nucleo-reescrita",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.tsx", "linea": 31 },
+        { "ruta": "capa_estructura_sass/src/marco/proximos-vencimientos.tsx", "linea": 22 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

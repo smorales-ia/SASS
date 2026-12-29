@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T19:25:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "§5 de RF-47 y RF-52 (lista de Cn)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Pendientes con su grep de verificación dejaron cerrar la vuelta 3 midiendo en el disco: los cuatro pendientes de la vuelta 2 dan el resultado pedido",
+      "sintoma": "Vuelta 3 del bloque 2 con 4 revisores en aprobado y gate verde sobre el sha del fix (28ef33c); sin diff de código entre ese sha y HEAD.",
+      "solucion": "Correr los greps de cada pendiente: <Alerta en paginas.tsx:70, text-warning 0, h-11 en seccion-seguridad.tsx:106, py-3 sm:py-1.5 1, literales duplicados 0 fuera de types.ts, inactividadMinutos: minutos en pagina-seguridad.tsx:70-71.",
+      "prevencion": "Cada pendiente del aprobador trae un «verifica» ejecutable; la vuelta siguiente lo corre tal cual (FA-111).",
+      "firma": "factory/pendiente-con-verificacion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-52"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.tsx", "linea": 70 },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx", "linea": 71 },
+        { "comando": "git diff 28ef33c HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "los greps de los pendientes de la vuelta 2 en 06-aprobacion.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El probador-rojo ajustó cuatro pruebas viejas fuera de §4 y CE1 falla al final: en una tanda el ajuste de preparación de tests ajenos no entra solo a la tabla de archivos",
+      "sintoma": "`alcance.mjs verificar 64` → CE1 FALLA con sesiones, bienvenida-secuencia, invitaciones y verificacion .test.ts; los demás tests ajustados en 5ae94ee sí estaban en alguna §4.",
+      "causa_raiz": "El probador-rojo puede tocar tests de la app por su candado, pero §4 la escribe el redactor-spec antes; nadie suma a §4 los tests viejos que un cambio de comportamiento obliga a preparar (RF-52 cierra sesiones sin uso).",
+      "solucion": "El director relanza al redactor-spec para sumar las cuatro rutas a §4 de 01-spec-RF-52.md antes de la auditoría, o lo deja en «Pendientes» del PR.",
+      "prevencion": "Cuando el probador-rojo ajusta preparación de un test fuera de §4, lo anota en 02-pruebas.md como «fuera de §4» y el director pide la enmienda de §4 en la misma vuelta, no al final.",
+      "firma": "factory/ce1-tests-ajustados-fuera-de-tabla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-52"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 64", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 15 specs de la tanda): capabase_core/test/bienvenida-secuencia.test.ts, capabase_core/test/invitaciones.test.ts, capabase_core/test/sesiones.test.ts, capabase_core/test/verificacion.test.ts" },
+        { "ruta": "capabase_core/test/sesiones.test.ts", "linea": 201 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar <id> tras la etapa 2: CE1 OK",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

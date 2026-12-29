@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T14:09:29Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El blanco de toque de 44 px vale también para los controles que siguen la altura h-10 ya establecida en el paquete?",
+        "donde_busco": [".claude/skills/stack-app §Móvil", ".claude/skills/fabrica/referencia.md §Escala de severidad"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "leccion",
+      "resumen": "Los controles de formulario del paquete usan h-10 (40 px) en teléfono, bajo los 44 px que pide la revisión de UI",
+      "firma": "ui/control-formulario-40px",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/comun/piezas.tsx", "extracto": "className={cn(\"h-10 w-full\", className)}" },
+        { "ruta": "capa_estructura_sass/src/rutas/matrices.tsx", "linea": 229 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'h-10' capa_estructura_sass/src en controles interactivos",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

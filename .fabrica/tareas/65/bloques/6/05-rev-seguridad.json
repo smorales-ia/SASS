@@ -1,0 +1,30 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": 6,
+  "vuelta": 3,
+  "sha_revisado": "328b94066161ccc5c3298666da9da5eb46bafbde",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1427,
+      "detalle": "Sigue de las vueltas 1 y 2 (el aprobador lo dejó en `deuda_baja` para «Pendientes» del PR): `folderListing` (`GET jobs/:id/folder`, fila `emp(...)` sin `requireRole`, rutas.ts:121; un lector la llama) hace `storage.ensureDir(folder)`. Con el desvío de S5 (la carpeta con sufijo no se crea en `createJob`, :1185), ese GET es el camino normal por el que un lector crea el directorio de toda operación con `folderSuffix`. La vuelta 3 no tocó `capabase.ts` (`git diff fee7a49 HEAD --stat -- capabase_core/` vacío): la línea y el comportamiento son los mismos. No expone datos: la carpeta queda bajo `orgFolderRoot` de la propia empresa, pasa por `joinRel` y es idempotente.",
+      "sugerencia": "Sin cambio en este bloque. Dejarlo en «Pendientes» del PR como ya decidió el aprobador: crear la carpeta en `folderListing` solo con `canEdit` o devolver `created: false` sin crearla, o adaptar `test/s3-storage.test.ts:456` en un bloque futuro para que `createJob` la cree también con sufijo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1258,
+      "detalle": "Sigue de la vuelta 2 (en `deuda_baja` del aprobador): `await this.storage.ensureDir(destino)` corre después de que `patchJob` (:1251) ya guardó el trabajo. Si el almacenamiento falla ahí, la petición responde 500 con el registro ya cambiado y sin carpeta de destino, con lo que otra operación posterior puede ver esa carpeta libre. Mismo orden que `createJob` (:1181 insert → :1185 ensureDir): no es regresión; no afecta sesión, rol ni datos de otra empresa. Sin cambios en la vuelta 3.",
+      "sugerencia": "Opcional, no frena el bloque: crear la carpeta antes de `patchJob` (idempotente; si el `update` fallara después, solo quedaría un directorio vacío bajo la propia empresa), o registrar el fallo con `console.error` y seguir devolviendo el `Job` actualizado."
+    }
+  ],
+  "verificado_sin_hallazgo": [
+    "Alcance y gate: la vuelta 3 es `git diff fee7a49 HEAD ':(exclude).fabrica'` (fee7a49 = sha revisado en la vuelta 2): 1 archivo, 9+/5- (`capausuario_nicho_juridico/app/(app)/operaciones/page.tsx`), en §4 de la spec. `04-gate.json.sha` = 328b940 (el commit fix de la vuelta) y `git diff 328b940 HEAD ':(exclude).fabrica'` vacío: el gate probó exactamente lo revisado (a20b21d solo agrega el informe del gate). Sin commitear solo hay informes del revisor-ui en `.fabrica/`. Sin `package.json`, lockfile, `railway.json`, `.github/`, agentes, hooks ni `*.check.mjs` en toda la rama (`git diff origin/dev...HEAD --name-only`); `rutas.ts` lo cambió un bloque anterior (revisado entonces) y el único sensible, `.gitleaksignore`, sigue sin cambios desde 871792e (fase specs).",
+    "Secretos y datos personales (DF-005, RN-12, RO-86, FA-147): grep de secret/token/bearer/x-api-key/webhook/password/api_key/process.env/BEGIN/sk_/http/NEXT_PUBLIC/dangerouslySetInnerHTML/eval/idea_base/.env y de patrones con forma de RUT, correo, teléfono o monto sobre las líneas agregadas de la vuelta 3 (código, `03-construccion.md`, `04-gate.json` y las capturas del constructor y del gate): ninguna coincidencia en código ni en los informes nuevos; las únicas coincidencias del rango son el texto de mi propio informe de la vuelta 2 (nombres de patrones y el valor de prueba `11.111.111-1` citado como tal). Sin `adjuntos/` en la tarea (contexto.md y disco).",
+    "Cliente: `operaciones/page.tsx` sigue «use client» e importa solo `@capabase/core/client`, `@/components` y `@/lib`; la vuelta 3 no agrega imports ni dependencias. Cambios: (1) :76-79 el `fetcher` de la lista marca la respuesta con la página pedida (`.then((r) => ({ ...r, pagina: page }))`) y :88 `corrigiendo` suma `list.data?.pagina !== page`: estado local del navegador, no viaja al servidor ni cambia la consulta (`consultaOperaciones` intacta); `useResource` (lib/use-resource.ts:22-34) descarta respuestas viejas por `seq`, así que no hay carrera que muestre datos de otra consulta; (2) :349-350 la celda «Comprador» pasa a `whitespace-normal break-words` y el `Link` pierde `truncate`: solo clases de Tailwind, sin color fijo ni ancho en px nuevos (C22). Sin `process.env`, `NEXT_PUBLIC_*`, `dangerouslySetInnerHTML`, fetch del navegador fuera de `api.*` ni datos nuevos expuestos. El botón Archivar/Recuperar sigue dentro de `{canEdit ? … : null}` (:466-471) y el servidor decide igual (`updateJob` :1222-1224: cuenta activa, rol editor, `getJob` 404 a lo ajeno).",
+    "Capa de servidor (RO-118, DF-001): la vuelta 3 no toca `capabase_core/` ni `app/api/`; `capa-servidor.md` no se releyó por eso. Los dos hallazgos bajos de arriba se arrastran con su línea verificada hoy (`grep -n ensureDir capabase_core/src/engine/capabase.ts` → 1185, 1258, 1427).",
+    "Datos (DF-004): sin IDs de base fijos, ambiente, red, webhooks, correo ni Sentry tocados; ninguna escritura nueva. 03-construccion.md contrastado con el disco (FA-111): `pagina: page` en :79, `list.data?.pagina !== page` en :88, `max-w-[18rem] whitespace-normal break-words` en :349 y `block hover:text-link` sin `truncate` en :350; `rg 'block truncate'` sobre la página no da líneas."
+  ]
+}

@@ -54,10 +54,13 @@ interface ModuloMorosidad {
 }
 const cargar = async () => (await import(/* @vite-ignore */ RUTA_MOROSIDAD)) as ModuloMorosidad;
 
+/** Cada alta llega desde su propia IP inventada: el límite de crear cuenta por IP (RF-47) no es lo que se mide aquí */
+let altas = 0;
+
 async function llamar(h: Handlers, metodo: string, ruta: string, init: { cookie?: string; body?: unknown } = {}) {
   const req = new Request(`http://localhost/api/${ruta}`, {
     method: metodo,
-    headers: { "x-forwarded-for": IP, ...(init.cookie ? { cookie: init.cookie } : {}), ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    headers: { "x-forwarded-for": IP, ...(ruta === "auth/register" ? { "x-real-ip": `203.0.113.${++altas}` } : {}),...(init.cookie ? { cookie: init.cookie } : {}), ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}) },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   return (h as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>)[metodo](req, { params: Promise.resolve({ path: ruta.split("/") }) });
@@ -105,6 +108,9 @@ async function mundo(o: { conEnsayo?: boolean } = {}): Promise<Mundo> {
   dirs.push(dir);
   const correo = { proveedor: "consola", enviar: async () => undefined } as unknown as Correo;
   const store = new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+    await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const sim = o.conEnsayo ? simulado() : null;
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo, ...(sim ? { cobro: sim } : {}) } as never);
   await app.whenReady();
@@ -253,6 +259,8 @@ describe("RF-23 · morosidad", () => {
 
   it("C6 · día 10 sin pago suspende por impago y avisa", async () => {
     const w = await mundo();
+    // sin cierre por inactividad (RF-52): la cookie se usa días después de registrarse
+    await w.store.collection<Ent>("orgs").update(w.A.oid, (o) => void (o.settings = { ...(o.settings as object), inactividadMinutos: 0 }));
     await enMora(w);
     const antesB = structuredClone(await avisosDe(w, w.B.oid));
     await correr(w, "morosidad", "2026-12-19T12:00:00.000Z");
@@ -456,8 +464,9 @@ describe("RF-23 · morosidad", () => {
     await correr(w, "cobros", "2026-12-10T12:00:00.000Z");
 
     const llamadasA = (oid: string) => sim.sincronizar.mock.calls.filter((c) => (c[0] as any).orgId === oid).length;
-    for (const [nombre, oid] of [["A", w.A.oid], ["B", w.B.oid], ["D", D], ["F", F], ["G", G]] as const) expect(llamadasA(oid), nombre).toBe(1);
-    for (const [nombre, oid] of [["E", E], ["H", H]] as const) expect(llamadasA(oid), nombre).toBe(0);
+    // #63 RF-23: E, suspendida por impago, también se sincroniza
+    for (const [nombre, oid] of [["A", w.A.oid], ["B", w.B.oid], ["D", D], ["E", E], ["F", F], ["G", G]] as const) expect(llamadasA(oid), nombre).toBe(1);
+    expect(llamadasA(H), "H").toBe(0);
     expect(error).toHaveBeenCalled();
     expect(await subDe(w, w.A.oid)).toMatchObject({ estado: "pago_pendiente", morosaDesde: "2026-12-10T12:00:00.000Z" });
     const fallidos = delAdmin(await avisosDe(w, w.A.oid), "pago_fallido");

@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/66/01-spec-RF-75.md",
+      "linea": 129,
+      "detalle": "La tabla «Archivos a tocar» (§4) no se actualizó: `node scripts/fabrica/alcance.mjs verificar 66` da CE1 FALLA por capa_estructura_sass/src/comun/guardar-archivo.ts, capa_estructura_sass/src/contenedores/configuracion-plan.tsx y capabase_core/test/{purga-y-copias,s3-storage,avisos-textos,registro-errores,respaldo}.test.ts. Los cambios son los que pidieron las pruebas y el aprobador (gana reglas-proyecto §Estructura sobre RF-74 §3 NO), no salen del alcance; falta declararlos y el auditor mide CE1.",
+      "sugerencia": "Del director, no del constructor: sumar esas 7 rutas a §4 de 01-spec-RF-74.md o 01-spec-RF-75.md antes de la auditoría y volver a correr `alcance.mjs verificar 66` hasta CE1 OK."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/reportes.ts",
+      "linea": 33,
+      "detalle": "El nombre del archivo se arma dos veces: el servidor lo calcula con el plural del pack (Content-Disposition) y la pantalla fija «operaciones-» aparte. Si cambia jobNoun, difieren (FA-55). Sigue de la vuelta 2.",
+      "sugerencia": "Pasar a nombreExportacion el plural de `pack.branding.jobNoun` que ya trae la sesión, o anotar en el comentario que replica el nombre del servidor."
+    }
+  ]
+}

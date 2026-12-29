@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 129,
+      "detalle": "Sigue de la vuelta 1 (deuda baja): si la imagen no carga (sin red, sesión vencida o bytes que no son de imagen), queda el icono de imagen rota con el texto alternativo, sin mensaje. \"Abrir original\" sigue disponible.",
+      "sugerencia": "Con onError, mostrar un aviso como el de la vista de texto, con un literal del núcleo o de la spec."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/source-viewer.tsx",
+      "linea": 125,
+      "detalle": "Sigue de la vuelta 1 (deuda baja): el contenedor enfocable se anuncia como \"Texto de {archivo}\" también cuando muestra una imagen.",
+      "sugerencia": "Usar textoImagen(active.name) como aria-label cuando image sea true."
+    }
+  ]
+}

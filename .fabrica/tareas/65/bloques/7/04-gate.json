@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "b98832679ab7d4c06dd2cae05a90bb7654f36ef5",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0; tsc --noEmit sin errores en los nichos generico y juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; 0 errores, 2 avisos (deuda conocida, no cuentan): juridico _d y _d2 sin usar, lint:292-293" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · exit 0: capabase_core 90 archivos/1079 pruebas, capa_estructura_sass 53/289, generico 6/14, juridico 26/97; todo en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "exit 0: node --test 1049 pruebas, 1022 pasan, 0 fallan, 27 omitidas (skipped)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0: 126 archivos, 0 errores (ERRORES 0); avisos de tamaño en .claude/agents (redactor-spec 62 líneas; revisor-seguridad, -ui, -ux 61; máximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0: spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0: pnpm -r build termina en Done en los nichos (juridico: Middleware, rutas estáticas y dinámicas)" }
+  ],
+  "fecha": "2026-12-23T22:37:00Z"
+}

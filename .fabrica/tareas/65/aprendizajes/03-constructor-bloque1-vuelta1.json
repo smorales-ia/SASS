@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:25:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo sacar la lista de etiquetas de un .docx con docxtemplater sin renderizar con datos?",
+        "donde_busco": ["docs/brain/INDICE.md", "capabase_core/src/render/docx.ts"],
+        "respuesta_hallada_en": "Probado en el contenedor: la opción `parser` se llama una vez por etiqueta al construir `new Docxtemplater(zip, opciones)`; así lo hace `capabase_core/src/plantillas/matrices.ts` (`etiquetasDeWord`)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: en las rutas nuevas de matrices, cuenta activa y rol admin antes de leer el formulario o buscar la matriz; lo ajeno responde 404",
+      "firma": "api/rol-antes-de-leer",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "comando": "pnpm exec vitest run test/matrices.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts", "extracto": "Test Files 4 passed (4) · Tests 55 passed (55)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "aislamiento.test.ts y solo-lectura.test.ts ya lo miden",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Lista blanca de colecciones por empresa: la colección nueva `matrices` se abre solo con `store.paraEmpresa(orgId).collection(...)` en la misma expresión",
+      "firma": "api/coleccion-por-empresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "comando": "pnpm exec vitest run test/aislamiento.test.ts", "extracto": "C10 · ninguna colección por empresa se abre fuera de datos: verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Una marca que salta una regla de negocio (trabajo de muestra) se pasa por un argumento interno del motor, nunca por el cuerpo de la petición",
+      "firma": "api/marca-solo-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-10", "RF-32"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "comando": "pnpm exec vitest run test/matrices.test.ts -t C14", "extracto": "C14 · la marca de muestra no se pone desde la petición: verde (createJob(s, input, { sample }) y la ruta pasa solo el cuerpo)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: faltaba @sentry/nextjs en el contenedor; pnpm install --frozen-lockfile lo dejó y el typecheck del nicho quedó limpio sin tocar el lockfile",
+      "firma": "entorno/dependencia-sin-instalar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

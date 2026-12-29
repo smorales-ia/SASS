@@ -284,3 +284,96 @@ describe("RF-26 · el motor", () => {
     expect(app2.correo).toBe(doble);
   });
 });
+
+// ───────────── #66 RF-70 · copia, respuesta, nombre del remitente y cadena ─────────────
+const COMPLETO = {
+  ...MENSAJE,
+  para: "mesa@mutuaria.test",
+  cc: "editora@prueba.test",
+  responderA: "editora@prueba.test",
+  nombreRemitente: "Estudio Prueba",
+  cabeceras: { "In-Reply-To": "<vb-1@mutuaria.test>", References: "<vb-1@mutuaria.test>" },
+};
+
+describe("#66 RF-70 · adaptador de correo", () => {
+  it("C17 · brevo con copia, respuesta, nombre y cadena", async () => {
+    dobleFetch(() => new Response("{}", { status: 201 }));
+    await correoFromEnv(ENV_BREVO).enviar(COMPLETO);
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].url).toBe("https://api.brevo.com/v3/smtp/email");
+    const cuerpo = JSON.parse(cuerpoDe(llamadas[0].init));
+    expect(cuerpo.sender).toEqual({ email: "avisos@ejemplo.test", name: "Estudio Prueba" });
+    expect(cuerpo.cc).toEqual([{ email: "editora@prueba.test" }]);
+    expect(cuerpo.replyTo).toEqual({ email: "editora@prueba.test" });
+    expect(cuerpo.headers).toEqual(COMPLETO.cabeceras);
+  });
+
+  it("C18 · brevo sin campos nuevos envía lo de siempre", async () => {
+    dobleFetch(() => new Response("{}", { status: 201 }));
+    await correoFromEnv(ENV_BREVO).enviar(MENSAJE);
+    expect(llamadas).toHaveLength(1);
+    const cuerpo = JSON.parse(cuerpoDe(llamadas[0].init));
+    for (const clave of ["cc", "replyTo", "headers"]) expect(cuerpo).not.toHaveProperty(clave);
+    expect(cuerpo.sender).toStrictEqual({ email: "avisos@ejemplo.test" });
+  });
+
+  it("C19 · webhook con copia, respuesta, nombre y cadena", async () => {
+    dobleFetch(() => new Response("{}", { status: 200 }));
+    await correoFromEnv(ENV_WEBHOOK).enviar(COMPLETO);
+    expect(llamadas).toHaveLength(1);
+    const cuerpo = cuerpoDe(llamadas[0].init);
+    expect(JSON.parse(cuerpo)).toMatchObject({
+      para: "mesa@mutuaria.test",
+      cc: "editora@prueba.test",
+      responderA: "editora@prueba.test",
+      nombreRemitente: "Estudio Prueba",
+      cabeceras: COMPLETO.cabeceras,
+    });
+    expect(cabecera(llamadas[0].init, "X-Capabase-Firma")).toBe(createHmac("sha256", "firma-falsa-de-prueba").update(cuerpo).digest("hex"));
+  });
+
+  it("C20 · consola sin direcciones completas", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    await correoFromEnv({}).enviar(COMPLETO);
+    expect(info).toHaveBeenCalledTimes(1);
+    const linea = info.mock.calls[0].map((a) => String(a)).join(" ");
+    expect(linea).not.toContain("editora@prueba.test");
+    expect(linea).not.toContain("mesa@mutuaria.test");
+  });
+});
+
+describe("RF-81 · adaptador de correo con adjuntos", () => {
+  const CONTENIDO = "contenido de prueba";
+  const EN_BASE64 = "Y29udGVuaWRvIGRlIHBydWViYQ==";
+  const CON_ADJUNTO = { ...MENSAJE, adjuntos: [{ nombre: "Documento Prueba.docx", contenido: Buffer.from(CONTENIDO) }] };
+
+  it("RF-81 · C15 · brevo con adjunto", async () => {
+    dobleFetch(() => new Response("{}", { status: 201 }));
+    const correo = correoFromEnv(ENV_BREVO);
+    await correo.enviar(CON_ADJUNTO);
+    await correo.enviar(MENSAJE);
+    expect(llamadas).toHaveLength(2);
+    expect(llamadas[0]!.url).toBe("https://api.brevo.com/v3/smtp/email");
+    expect(JSON.parse(cuerpoDe(llamadas[0]!.init)).attachment).toEqual([{ name: "Documento Prueba.docx", content: EN_BASE64 }]);
+    expect(JSON.parse(cuerpoDe(llamadas[1]!.init))).not.toHaveProperty("attachment");
+  });
+
+  it("RF-81 · C16 · webhook con adjunto", async () => {
+    dobleFetch(() => new Response("{}", { status: 200 }));
+    await correoFromEnv(ENV_WEBHOOK).enviar(CON_ADJUNTO);
+    expect(llamadas).toHaveLength(1);
+    const { init } = llamadas[0]!;
+    expect(JSON.parse(cuerpoDe(init)).adjuntos).toEqual([{ nombre: "Documento Prueba.docx", contenido: EN_BASE64 }]);
+    expect(cabecera(init, "X-Capabase-Firma")).toBe(createHmac("sha256", ENV_WEBHOOK.CORREO_WEBHOOK_SECRETO).update(cuerpoDe(init)).digest("hex"));
+  });
+
+  it("RF-81 · C17 · consola sin el contenido del adjunto", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    await correoFromEnv({}).enviar(CON_ADJUNTO);
+    expect(info).toHaveBeenCalledTimes(1);
+    const linea = inspect(info.mock.calls[0], { depth: 5 });
+    expect(linea).toContain("Confirma tu correo");
+    expect(linea).not.toContain(CONTENIDO);
+    expect(linea).not.toContain(EN_BASE64);
+  });
+});

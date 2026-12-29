@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T17:08:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carpeta de una tarea · §Escala de severidad · diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-65 §3 SÍ/NO, §4, C1-C17, §6 riesgo de seguridad (img-src, fileUrl inline)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "archivos de la vuelta 1 y desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha 1697f87 · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/4/05-rev-seguridad.json", "seccion": "forma del informe y qué quedó verificado en el bloque anterior", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/provenance.ts", "seccion": "entero (67 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "seccion": "entero (80 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/source-viewer.tsx", "seccion": "entero (160 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "seccion": "entero (270 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "entero (403 líneas)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields y provenance 1560-1700, readAll 1424-1434, getJob 1072", "util": "si" },
+      { "ruta": "capabase_core/src/util/file-type.ts", "seccion": "FILE_CSP, FILE_SECURITY_HEADERS, firmas y detectFileType", "util": "si" },
+      { "ruta": "capabase_core/src/util/security-headers.ts", "seccion": "img-src 'self' data: blob: (línea 21)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "GET jobs/:id/files/:archivo 591-597", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un <img> nuevo que apunta a una ruta de la API se da por seguro solo tras seguir la ruta: sesión y alcance por empresa, tipo por los bytes (inline solo con firma de imagen, sin SVG), nosniff y script-src 'none', y el img-src de la CSP de la app.",
+      "firma": "ui/img-desde-ruta-de-archivos-servidos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "RF-65"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/source-viewer.tsx", "linea": 129, "extracto": "<img src={api.fileUrl(job.id, active.id)} alt={textoImagen(active.name)} …" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 591, "extracto": "\"GET jobs/:id/files/:archivo\": … fileContent(s, p.id, p.archivo); const tipo = detectFileType(file.name, data); const inline = tipo.inline && …" },
+        { "ruta": "capabase_core/src/util/file-type.ts", "linea": 21, "extracto": "FILE_SECURITY_HEADERS = { \"X-Content-Type-Options\": \"nosniff\", \"Content-Security-Policy\": FILE_CSP }" },
+        { "ruta": "capabase_core/src/util/security-headers.ts", "linea": 21, "extracto": "\"img-src 'self' data: blob:\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n '<img' capausuario_nicho_*/components → cada src es api.fileUrl(...) o un asset propio; grep -n \"img-src 'self'\" capabase_core/src/util/security-headers.ts → 1 línea",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una regla nueva del motor que lee «otros documentos» se comprueba contra la lista que arma readAll: los archivos con extract === false («no se lee») salen con continue antes del docs.push, así ni la IA, ni los cruces ni el acuerdo de RF-65 leen lo que el pack excluye.",
+      "firma": "api/docs-excluye-no-se-lee",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-63", "RF-64", "RF-65"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1431, "extracto": "if (def?.extract === false || nf.readStatus === \"no_soportado\") continue;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1664, "extracto": "const agreement = docs.every((d) => { if (d.fileId === st.sourceFileId) return true; const r = findField(f, [d]); …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'extract === false' capabase_core/src/engine/capabase.ts → el continue precede al docs.push en readAll",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Las credenciales de un test nuevo se aceptan como valores de prueba cuando siguen la convención ya contada en la suite (mismo secret de una letra, correo en el TLD reservado .test); se mide con un grep -l | wc -l sobre test/, no por impresión.",
+      "firma": "secretos/credenciales-de-prueba-por-convencion",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rlE 'secret: \"s\"' capabase_core/test | wc -l; grep -rlE '@prueba\\.test' capabase_core/test | wc -l", "extracto": "64 · 52" },
+        { "ruta": "capabase_core/test/origen-confianza.test.ts", "linea": 79, "extracto": "new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, \"files\")), gateway, secret: \"s\", correo })" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep de secretos sobre las líneas agregadas solo coincide con literales que otros N tests ya usan (N medido con grep -l | wc -l)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

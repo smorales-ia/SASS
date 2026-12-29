@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T03:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "Respuestas · RF-22 · P1 (línea 51)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.6 RF-22 (línea 87)", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "seccion": "§3 SÍ tope de la notificación · NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-28.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 72-84, 182-202, 307-342, 408-416", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "addFiles (834-863)", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "uploadFiles (160-164)", "util": "si" },
+      { "ruta": "capabase_core/test/consola-catalogo.test.ts", "seccion": "prueba del tope de la factura (278-303)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cuál es el tope de tamaño del cuerpo y el código de error de las rutas que reciben archivos?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md (grep 413 sin resultados)", "docs/brain/spec-mapa.md"],
+        "respuesta_hallada_en": "issue #63 línea 28 (413), RO-110 y capabase_core/src/api/handler.ts (maxFileBytes + MARGEN_MULTIPART); un archivo por petición: issue.md §Respuestas RF-22 · P1"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija tope de tamaño, el código 413 ni que POST jobs/:id/files sea de un archivo por petición; lo decidió la Respuesta RF-22 · P1 del issue #63 y falta llevarlo a la Spec.",
+      "sintoma": "El tope y el 413 viven solo en el código, RO-110 y el issue; la Respuesta RF-22 · P1 fija «un archivo por petición» fuera de la Spec.",
+      "causa_raiz": "Los topes de cuerpo nunca entraron a la Spec (grep 413 sin resultados en docs/_md).",
+      "solucion": "Spec reescrita con C6 citando la respuesta; queda para quien mantenga la Spec agregar el tope de las rutas de archivo.",
+      "firma": "spec/tope-cuerpo-sin-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-22"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 51, "extracto": "RF-22 · P1: no hace falta. Se acepta S1: un archivo por petición, como hacen hoy las pantallas." },
+        { "ruta": "capabase_core/src/client.ts", "linea": 160, "extracto": "uploadFiles arma un FormData con varios archivos en una sola petición" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "RO-110 dice que POST jobs/:id/files lee formData() sin tope y que exigirLargo responde 400; tras el bloque 4 de la tanda #63 tendrá tope y 413, también sin content-length.",
+      "sintoma": "RO-110 describe el estado de hoy que este bloque cambia.",
+      "solucion": "Al cerrar la tanda, el bibliotecario actualiza RO-110: 413, corte también sin content-length, un archivo por petición en jobs/:id/files.",
+      "firma": "brain/ro-110-tope-413",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 13, "extracto": "RO-110 · Todo cuerpo que llega de internet se acota antes de leerlo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'HttpError(400, textoTope' capabase_core/src/api/handler.ts sin resultados tras el bloque 4",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Para medir «sin leer el cuerpo» conviene req.bodyUsed y no un espía en req.formData: una lectura por flujo acotado nunca llama a formData.",
+      "sintoma": "La prueba vieja de la factura espía req.formData y exige que se llame en el caso dentro del tope; con un lector acotado esa aserción falla sin que el comportamiento cambie.",
+      "solucion": "C1, C2 y C5 miden req.bodyUsed === false; C2 cambia la aserción del espía por el folio guardado.",
+      "firma": "tests/cuerpo-sin-leer-bodyused",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "ruta": "capabase_core/test/consola-catalogo.test.ts", "linea": 302, "extracto": "expect(justo.leer).toHaveBeenCalledTimes(1);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

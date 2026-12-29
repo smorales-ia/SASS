@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T20:02:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-50 y RF-51", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Los códigos de respaldo en dos columnas con break-all se parten a 375 px; la pieza se copió del alta del operador",
+      "causa_raiz": "Rejilla de dos columnas definida por el ancho de la ventana (min-[360px]) dentro de una tarjeta angosta, para códigos de 19 caracteres.",
+      "firma": "ui/codigos-partidos-dos-columnas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/acceso/form-segundo-factor.tsx", "linea": 221, "extracto": "grid grid-cols-1 gap-2 ... font-mono text-sm min-[360px]:grid-cols-2" },
+        { "ruta": "capa_estructura_sass/src/plataforma/alta-operador.tsx", "extracto": "misma rejilla y break-all en el alta del operador" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un evento de aviso nuevo sale en Preferencias con rótulo derivado y sin tilde si la spec no lista etiquetas-avisos.ts",
+      "causa_raiz": "La tabla de archivos de la spec no incluyó el archivo de rótulos al sumar eventos al catálogo.",
+      "prevencion": "Toda spec que sume un evento de aviso lista también etiquetas-avisos.ts.",
+      "firma": "spec/evento-aviso-sin-rotulo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts", "linea": 34, "extracto": "const legible = evento.replace(/_/g, \" \").trim();" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test del paquete: cada evento del catálogo tiene entrada en ASUNTOS.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

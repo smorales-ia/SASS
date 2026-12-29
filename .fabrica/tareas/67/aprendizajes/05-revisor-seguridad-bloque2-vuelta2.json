@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T04:31:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas · §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-76 §3-§6 · RF-77 §2-§6 (S1-S15, C7-C14, C19, C28-C34)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos · Desvíos · Pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Diferencias con la spec · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/bloques/1/05-rev-seguridad.json", "seccion": "formato y hallazgo bajo de la cola, para no repetirlo como nuevo", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "herramientas[].secretos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "capabase_core/src/auth/auth.ts", "seccion": "signToken / verifyToken (:35-56)", "util": "si" },
+      { "ruta": "capabase_core/src/auth/google.ts", "seccion": "cookie firmada del inicio (:87-104, :190)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/totp.ts", "seccion": "llave HKDF · encryptSecret/decryptSecret (:107-126)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde se registra el nombre de un secreto nuevo de la app (no de una herramienta de la fábrica) para que el responsable lo cree en Doppler?",
+        "donde_busco": ["factory.config.json (herramientas[].secretos)", ".claude/skills/stack-app/SKILL.md §Doppler", "capabase_core/README.md §Variables de entorno"],
+        "respuesta_hallada_en": "Solo el README del núcleo lo documenta; las fichas de factory.config.json listan secretos de herramientas (Railway, Doppler, Sentry, correo), no los de la app. Quedó como pendiente del PR."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 medida con grep: las 5 rutas nuevas tienen fila en RUTAS y requireRole como primera línea del manejador y del método del motor",
+      "causa_raiz": "La spec pedía «requireRole(s, \"admin\") antes de leer o escribir» y «editor con la cuenta activa, antes de buscar»; el código lo cumple en el handler (:734-752) y lo repite en el motor (:1973-2028), así que una ruta llamada desde otro sitio también exige el rol.",
+      "prevencion": "Para cada ruta nueva, leer el manejador y el método del motor que llama: el rol debe ir antes del primer `await` que lea la base o el cuerpo. El doble chequeo (handler + motor) es el patrón del proyecto y conviene exigirlo en la spec.",
+      "firma": "api/rol-antes-del-primer-await-en-handler-y-motor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-76", "RF-77"],
+      "evidencia": [
+        { "comando": "grep -nE '\"(POST jobs/:id/outputs/:salida/folder|GET carpeta|POST carpeta/conectar|GET carpeta/vuelta|DELETE carpeta)\"' capabase_core/src/api/handler.ts", "extracto": "734 · 737 · 741 · 747 · 752; en 737, 741, 747 y 752 la línea siguiente es `app.requireRole(s, \"admin\");`" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1973, "extracto": "saveOutputToFolder: exigirCuentaActiva → requireRole(s, \"editor\") → getJob → 404 si la salida no existe" },
+        { "comando": "grep -nE 'carpeta|outputs/:salida/folder' capabase_core/src/api/rutas.ts", "extracto": "160-165: cinco filas emp(...)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Por cada clave nueva en `conSesion` del handler, la línea siguiente contiene `requireRole` o el método del motor que llama lo tiene antes de su primer `await` a `this.jobs`/`this.store`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "leccion",
+      "resumen": "«La credencial nunca sale» se verifica leyendo la exportación y los logs en el código, no solo con el test que lo afirma: exportOrg arma el zip con una lista explícita",
+      "sintoma": "La spec (C12) dice que el zip exportado no contiene el token; el test lo mide con el token en claro, pero un ciphertext en el zip también sería una fuga diferida (si la llave se compromete). Había que ver si `exportOrg` enumeraba colecciones por empresa de forma genérica.",
+      "causa_raiz": "`exportOrg` (capabase.ts:3428-3455) escribe organizacion, personas, mantenedores, trabajos, bitacora y los archivos del bucket; `conexiones_carpeta` no entra. Los logs de `conexion.ts` registran `e.name` o textos fijos.",
+      "prevencion": "Cuando una spec promete «nunca en respuesta, log ni exportación», el revisor abre la función de exportación y cada `console.error` del camino, y anota en el informe qué lista explícita o qué campo filtrado lo garantiza; el test del criterio es la segunda prueba, no la primera.",
+      "firma": "secretos/credencial-no-sale-se-mide-en-export-y-log",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-77"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3441, "extracto": "put(\"trabajos.json\", …); put(\"bitacora.json\", …); luego solo archivos bajo orgs/<org>: sin conexiones_carpeta" },
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 218, "extracto": "console.error(`[capabase] la carpeta de ${nombre} no se conectó: ${e instanceof Error ? e.name : \"error inesperado\"}`)" },
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 157, "extracto": "estado(): proveedor, estado, carpeta, conectadaPor, conectadaEn, disponibles (sin credencial ni raiz)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de la colección que guarda la credencial en la función de exportación: sin coincidencias.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un secreto nuevo de la app no tiene dónde registrarse en la fábrica: las fichas de factory.config.json son de herramientas; el nombre queda en el README y como pendiente del PR para Doppler",
+      "sintoma": "La skill stack-app §Doppler pide «su nombre en la ficha de la herramienta que lo usa y en la config del proyecto». Las tres variables secretas nuevas (CAPABASE_CLAVE_CIFRADO, CARPETA_*_CLIENT_SECRET) no están en ninguna ficha y factory.config.json es riesgo alto fuera de §4 (CE1): el constructor no podía tocarlo.",
+      "causa_raiz": "Las fichas `herramientas[]` modelan herramientas de la fábrica (Railway, Doppler, Sentry, correo), no las variables de la aplicación; el proyecto ya tenía GOOGLE_CLIENT_SECRET, SESSION_SECRET y STORAGE_S3_SECRET_ACCESS_KEY solo en el README.",
+      "prevencion": "El revisor deja como hallazgo bajo la lista de nombres (nunca valores) y pide que vayan a «Pendientes» del PR para que el responsable los cree en Doppler dev/prd; sin ellos el conector queda apagado por diseño (ADR-050), así que no bloquea. Si la fábrica quiere una lista de secretos de la app, necesita un lugar propio en la config (p. ej. `plataformas.app.secretos`).",
+      "firma": "secretos/variable-nueva-de-la-app-sin-ficha-va-a-pendientes",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "grep -nE '\"secretos\"|CAPABASE_CLAVE_CIFRADO|CARPETA_' factory.config.json", "extracto": "77 · 287 · 317 · 341 · 365 (solo las claves \"secretos\"; ninguna variable nueva)" },
+        { "ruta": "capabase_core/README.md", "linea": 69, "extracto": "`CAPABASE_CLAVE_CIFRADO` cifra el token de renovación … Ella y los dos `*_CLIENT_SECRET` son secretos: solo en el servidor (Doppler)." },
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 101, "extracto": "if (!clave || !clientId || !clientSecret) return null;  // proveedor apagado sin sus variables" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Un hallazgo bajo que ya está en el informe del bloque anterior (observabilidad sin avisarError) se cita y se extiende a los puntos nuevos, en vez de abrirlo como si fuera nuevo",
+      "causa_raiz": "El bloque 1 dejó anotado que las fallas de la cola van solo a console.error; el bloque 2 suma nueve puntos del mismo tipo en el camino de la carpeta. Repetirlo como hallazgo independiente dispersa lo que el aprobador debe registrar una sola vez en `descartes` o en «Pendientes» del PR.",
+      "prevencion": "Antes de escribir un hallazgo bajo transversal, leer `bloques/<k>/05-rev-seguridad.json` del bloque anterior; si ya existe, el hallazgo nuevo lo referencia y propone el mismo destino (INT-1 o Pendientes del PR).",
+      "firma": "metodo/baja-transversal-se-encadena-con-el-bloque-anterior",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/bloques/1/05-rev-seguridad.json", "linea": 9, "extracto": "«las fallas de la cola … quedan solo en console.error; ninguna pasa por avisarError … Puede ir en el bloque de integración o como pendiente del PR»" },
+        { "comando": "grep -nE 'console\\.error\\(`\\[capabase\\] (no se pudo (guardar|copiar|borrar)|reintento de la carpeta|el reintento de la carpeta)' capabase_core/src/engine/capabase.ts", "extracto": "445 · 1894 · 1962 · 1996 · 2119 · 3069" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

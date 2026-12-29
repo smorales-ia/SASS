@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "4e01c631fd4ba5f947d9f94571a066675576d37c",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck (tsc --noEmit en los dos nichos): sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint (eslint en los dos nichos; 4 de 5 paquetes con lint): 0 errores, 0 avisos" },
+    { "nombre": "test", "ok": true, "resumen": "110/110 archivos y 989/989 pruebas: core 60/755, capa_estructura_sass 39/206, generico 4/12, juridico 7/16 (TZ=UTC)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 0 fallos, 27 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 194 avisos (sobre todo tamano de .claude/agents y similares), no bloquean" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build de los dos nichos: Compiled successfully (generico 9.8s, juridico 10.0s)" }
+  ],
+  "fecha": "2026-12-22T04:33:00Z"
+}

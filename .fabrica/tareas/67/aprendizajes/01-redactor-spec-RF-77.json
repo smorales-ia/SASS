@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T02:10:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "§Respuestas RF-77 P1-P3, INT-1 P3", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.14 RF-71, RF-75; §1.15", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "limpiarTrabajo, deleteJob, purgeExpired, removeDeliveredCopy, acceptUploads, generateOne, logOrg", "util": "si" },
+      { "ruta": "capabase_core/src/engine/retencion.ts", "seccion": "copiasRegistradas, anonimizarTrabajo", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "seccion": "Cuánto tiempo los guardamos", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/onedrive.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "seccion": "§3, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-76.md", "seccion": "§3, §4", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué marca de cambio usa OneDrive y Google Drive para saber si un archivo sigue sin cambios, y cómo se borra?",
+        "donde_busco": ["capa_estructura_sass/referencias/onedrive.md"],
+        "respuesta_hallada_en": "ninguna fuente: la referencia no trae borrar ni eTag; la spec lo fija como S15, por confirmar"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La respuesta RF-77 · P2 enumera la baja de una operación, la retención, la anonimización y el informe definitivo, pero no la baja de la empresa: no se sabe si DELETE org borra en la carpeta externa lo que la app creó",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 23, "extracto": "En la baja de una operación, la retención, la anonimización y el informe definitivo, la app borra en OneDrive o Google Drive solo los archivos que ella creó" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 97, "extracto": "dar de baja la cuenta, lo que borra las personas, las operaciones y los documentos" }
+      ],
+      "firma": "spec/carpeta-externa-baja-empresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-77", "RF-75"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La portada del nicho jurídico promete que al vencer el plazo se borran los archivos que la app guardó en tu carpeta; con RF-77 · P2 un archivo cambiado fuera ya no se borra, y la respuesta solo cambia la política de privacidad",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 490, "extracto": "al vencer el plazo se borran con los archivos que la app guardó en tu carpeta, o se anonimizan." },
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 23, "extracto": "En la política de privacidad, después de la frase de la retención, se agrega" }
+      ],
+      "firma": "spec/portada-promesa-carpeta-externa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-77", "RF-75"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La bitácora debe informar lo que se dejó en la carpeta externa, pero la Spec no fija el texto de esa línea y la ruta del archivo nombra la operación que se está borrando; la spec la deja sin nombres ni rutas (S14)",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 23, "extracto": "se deja, y la bitácora lo informa" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1674, "extracto": "for (const e of await this.orgAudit(j.orgId).find({ jobId: j.id })) await this.orgAudit(j.orgId).remove(e.id);" }
+      ],
+      "firma": "spec/bitacora-archivos-dejados-carpeta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75", "RF-77", "RN-06"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Al reescribir una spec de tanda con respuestas, conservar la numeración C1..Cn y agregar los criterios nuevos al final evita romper las citas «RF-xx · Cn» de las specs hermanas e INT-1",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 186, "extracto": "une RF-76 · C1, C3 y S3 con RF-77 · C16, C18 y S7" }
+      ],
+      "firma": "factory/respec-conserva-numeracion",
+      "alcance": "factory",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Una respuesta a la pregunta de otra spec de la tanda (INT-1 · P3) puede ampliar el alcance de esta RF: el redactor con «respuestas» revisa todas las respuestas que nombran su RF, no solo las suyas",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 44, "extracto": "El conector de RF-77 incluye listar y leer para OneDrive." }
+      ],
+      "firma": "factory/respuesta-ajena-amplia-alcance",
+      "alcance": "factory",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

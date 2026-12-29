@@ -1,0 +1,103 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T23:58:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas (05-rev igual al anterior vale con captura nueva) · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-53 §4, §6 · RF-54 §4, §6 (S2–S8) · RF-55 §4, §6 (riesgo de seguridad, S2, S4–S6, S9)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Vuelta 3 · archivos y pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "seccion": "sha 59249fe (= commit de la vuelta 3) · pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "seccion": "las dos bajas de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "pendientes de la vuelta 2 (ninguno de seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "seccion": "ADR y RO que aplican", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque5-vuelta2.json", "seccion": "items 02–04 (qué se revisó del bloque completo)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad · §Mensajes (sin proveedores de IA)", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Lo propio del proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué módulos del núcleo puede reexportar `capabase_core/src/client.ts` sin arrastrar código de servidor al navegador (hoy `types.ts` y `bienvenida/estado.ts`)",
+        "donde_busco": ["capabase_core/docs/CONTRATO-UI.md", "capabase_core/README.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "No está escrito. Lo comprobé con `grep -nE '^import' capabase_core/src/types.ts` (sin salida: el módulo no importa nada) y con `exports` de `capabase_core/package.json` (`./client` → `src/client.ts`)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Si el SDK de navegador reexporta una constante del núcleo, se comprueba que el módulo de origen no importe nada del servidor: `types.ts` no tiene imports, nada llega al cliente",
+      "sintoma": "La vuelta 3 movió `ACEPTAR_TERMINOS` de `engine/capabase.ts` a `types.ts` y la reexportó por `client.ts`; `casilla-terminos.tsx` (\"use client\") la importa de `@capabase/core/client`.",
+      "prevencion": "Antes de aprobar una reexportación nueva en `capabase_core/src/client.ts`, correr `grep -nE '^import|require\\(' <módulo de origen>`: si imprime algo de `node:*`, `store/`, `auth/`, `avisos/` o `process.env`, es alta (código o variables de servidor en el cliente). Con `types.ts` el grep no imprime nada y la constante es un texto sin secreto.",
+      "firma": "api/sdk-reexporta-solo-modulos-puros",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55", "ADR-002"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nE '^import|^export \\* from|require\\(' capabase_core/src/types.ts", "extracto": "(sin salida: el módulo no importa nada)" },
+        { "ruta": "capabase_core/src/client.ts", "linea": 58, "extracto": "export { ACEPTAR_TERMINOS } from \"./types\";" },
+        { "ruta": "capa_estructura_sass/src/acceso/casilla-terminos.tsx", "linea": 4, "extracto": "import { ACEPTAR_TERMINOS } from \"@capabase/core/client\";" },
+        { "comando": "node -e 'exports de capabase_core/package.json'", "extracto": "\"./client\": \"./src/client.ts\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada `from \"./<m>\"` en `capabase_core/src/client.ts` (fuera de `export type`), `grep -cE '^import .*from \"(node:|\\.\\./store|\\.\\./auth|\\.\\./avisos)' capabase_core/src/<m>.ts` da 0.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "En la vuelta 3 de un bloque se revisa el commit de la vuelta y se prueba que los archivos de los hallazgos anteriores no cambiaron: las bajas se arrastran y no se pierden",
+      "sintoma": "Las dos bajas de `contactos.ts` (vuelta 2) no entraron en los pendientes del aprobador (solo pide altas y medias) y la vuelta 3 no tocó el archivo. Sin repetirlas, el informe nuevo las habría borrado al sobrescribir `05-rev-seguridad.json`.",
+      "prevencion": "En una vuelta K ≥ 2 el revisor hace `git show <commit de la vuelta> --stat -- ':(exclude).fabrica'` para acotar el diff y `git diff <sha del gate anterior> HEAD --stat -- <archivos de los hallazgos anteriores>`: vacío = los hallazgos siguen tal cual y se copian al informe nuevo con la nota «sigue igual que en la vuelta K-1»; con salida, se releen esos archivos enteros. El 05-rev igual vale con la captura nueva (referencia §Vueltas).",
+      "firma": "metodo/arrastrar-bajas-entre-vueltas",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 8c9cb45 HEAD --stat -- capabase_core/src/plataforma/contactos.ts capabase_core/src/api/handler.ts capabase_core/src/api/rutas.ts capa_estructura_sass/src/publico/form-contacto.tsx", "extracto": "(vacío: ninguno cambió desde la vuelta 2)" },
+        { "comando": "git show 59249fe --stat --format='%H %s' -- ':(exclude).fabrica'", "extracto": "9 files changed, 18 insertions(+), 28 deletions(-): casilla-terminos.tsx, lista-contactos.tsx, pagina-precios.tsx, pagina-venta.tsx, client.ts, engine/capabase.ts, types.ts, legal.ts, pack.ts" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un texto legal que promete qué se borra se contrasta con el código que borra: `purgeExpired` quita solo la carpeta del trabajo y la baja quita `orgs/<id>` entero; el texto es exacto",
+      "prevencion": "Cuando un pendiente del aprobador fija el literal de una política de privacidad o de la portada, el revisor de seguridad lee la función que ejecuta esa promesa antes de aprobar el texto: aquí `purgeExpired` (`storage.remove(this.jobDir(j))`, sin la carpeta de entrega) y `deleteOrg` (`storage.remove(joinRel(\"orgs\", org.id))`, con todo). Un texto que prometa más de lo que el código hace es media (viola lo que afirma `PRIVACIDAD.md`).",
+      "firma": "spec/texto-legal-contrastado-con-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55", "RF-53", "ADR-010"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1937, "extracto": "await this.storage.remove(this.jobDir(j)).catch(() => undefined);  // solo orgs/<org>/trabajos/<job>" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1923, "extracto": "await this.storage.remove(joinRel(\"orgs\", org.id));  // la baja borra también la carpeta de entrega" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 90, "extracto": "«… y después se borran. Las copias que quedan en la carpeta de entrega se mantienen mientras exista la cuenta.»" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 14, "extracto": "const DATOS_EMPRESA = [`Razón social: ${SIN_DATO}`, `RUT: ${SIN_DATO}`, …]  // sin datos reales (RO-86)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -c 'carpeta de entrega' capausuario_nicho_juridico/lib/legal.ts capausuario_nicho_juridico/lib/pack.ts` da 1 y 1; `grep -n 'storage.remove' capabase_core/src/engine/capabase.ts` muestra `jobDir` en `purgeExpired` y `joinRel(\"orgs\", org.id)` en `deleteOrg`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

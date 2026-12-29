@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T17:00:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo que escribe solo la persona se pidió igual a la lectura con IA y pide confirmación vacío; las pruebas sin IA no lo ven",
+      "sintoma": "La carátula y su enlace entran a extractFields y pueden quedar pendientes de confirmación sin control en pantalla",
+      "causa_raiz": "No sumar alias solo apaga el lector local: la IA recibe todos los campos y un opcional vacío pide confirmación",
+      "prevencion": "Un campo manual necesita una marca que lo saque de la extracción, y una prueba con un gateway falso configurado",
+      "firma": "tests/extraccion-probada-solo-sin-ia",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n \"const toExtract\" capabase_core/src/engine/capabase.ts", "extracto": "fields.filter((f) => !f.fromCatalog || f.fromCatalog.readIfMissing)" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una lectura en segundo plano pisa lo que la persona guarda mientras corre, porque la revisión solo se bloquea por job.status",
+      "causa_raiz": "Un proceso con estado propio (job.closing.status) no heredó el bloqueo ni la mezcla contra el dato fresco",
+      "prevencion": "Toda escritura tras una espera larga compara contra el registro dentro del update: lo de origen user no se pisa",
+      "firma": "api/escritura-tardia-pisa-correccion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n \"for (const f of own) if (extracted\" capabase_core/src/engine/capabase.ts", "extracto": "x.fields[f.key] = extracted.fields[f.key]" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "FA-55/FA-125: un flujo paralelo copió mensajes del motor y lógica de una pantalla hermana en vez de extraerlos",
+      "firma": "metodo/reutilizar-antes-de-copiar",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-55", "FA-125"],
+      "evidencia": [
+        { "comando": "grep -rn \"El proceso se interrumpió\" capabase_core/src", "extracto": "capabase.ts:382 y capabase.ts:391" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

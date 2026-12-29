@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T15:24:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La etapa de pruebas corre typecheck pero no lint: un `any` en el test llegó al gate y costó una vuelta entera, con el test fuera del alcance del constructor.",
+      "firma": "factory/probador-rojo-sin-lint",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/04-gate.json",
+          "extracto": "cierre5-integracion.test.ts:48:110 no-explicit-any: Unexpected any. Specify a different type (typecheck en verde en la misma pasada)"
+        },
+        {
+          "comando": "cd capausuario_nicho_juridico && pnpm exec eslint",
+          "extracto": "Tras tipar el ayudante: 7 problems (0 errors, 7 warnings)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El probador-rojo corre el lint de los paquetes de sus tests junto a `pnpm typecheck`.",
+      "reglas_relacionadas": [],
+      "severidad": "media",
+      "confianza": "medida",
+      "costo": { "vueltas_aprobador": 1 }
+    }
+  ]
+}

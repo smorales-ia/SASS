@@ -244,7 +244,7 @@ describe("INT-1 · integración de la bienvenida (bloques 4 y 5)", () => {
       expect(a.cuerpo).toContain(`${APP}/configuracion/plan`);
     }
     const segunda = await tareas(m, "2026-12-12T12:00:00.000Z");
-    expect(segunda).toHaveLength(8);
+    expect(segunda).toHaveLength(primera.length); // #64 RF-49: se suma `respaldo` (RO-99)
     for (const e of segunda) expect(e.estado, e.tarea).toBe("saltada");
     expect(await avisosDe(store, A.oid, "prueba_por_terminar")).toHaveLength(2);
 

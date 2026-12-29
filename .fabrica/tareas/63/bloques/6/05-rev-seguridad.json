@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cobro-seguro.test.ts",
+      "linea": 125,
+      "detalle": "El doble de `fetch` responde 404 (`return no()`) a cualquier URL que no empiece por `https://mp.prueba.test/` en vez de fallar. Toda llamada queda anotada en `llamadas` (línea 122) y C10 (línea 560), C12 (606) y C13 (654) sí afirman sobre la lista completa, así que una salida a otro host se detecta en esos casos; en C1–C9 y C11 solo se afirma sobre los `PUT`/`POST` esperados o sobre filtros concretos, y una llamada extra a un host distinto (por ejemplo al proveedor de correo, si el doble de `Correo` dejara de interceptarla) pasaría en silencio con un 404. No hay red real en ningún caso (`vi.stubGlobal` sustituye `fetch` antes de crear el motor, línea 193) y los secretos del entorno son valores falsos evidentes (líneas 29-31, 174-180), por eso es baja: es un refuerzo de la garantía «sin red», no un riesgo abierto.",
+      "sugerencia": "Que el doble lance (`throw new Error(\"salida a host no simulado: \" + url)`) o registre en una lista aparte las URLs fuera de `MP` y un `afterEach` afirme que esa lista está vacía; así los 13 casos prueban «sin red» sin repetir la afirmación de C10 en cada uno. Opcional; no cambia el veredicto."
+    }
+  ]
+}

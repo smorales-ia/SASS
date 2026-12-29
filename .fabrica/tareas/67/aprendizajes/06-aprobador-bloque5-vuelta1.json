@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T10:50:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-81 §3-§6 · RF-82 §3-§6 (C18, C24, C26)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Para el constructor · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Desvíos · Criterios", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "líneas 125-200, 339-341", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "seccion": "líneas 71-100", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "seccion": "líneas 95-110, 220-235", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/enviar-documento.tsx", "seccion": "líneas 55-145", "util": "si" },
+      { "ruta": "capabase_core/src/engine/envio.ts", "seccion": "líneas 15-40", "util": "si" },
+      { "ruta": "capabase_core/src/engine/respuesta.ts", "seccion": "líneas 14-40", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "líneas 206-213, 497-498", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "RF-82 · C18 cumplido solo por el camino de edición directa: la revisión tiene un segundo camino de guardado (CrossChecks «Usar este valor») que llama a `encolar` sin pasar por `save`, y el contador que relee las propuestas solo subía en `save`",
+      "sintoma": "05-rev-codigo y 05-rev-ux: alta en revision/page.tsx:339-341; la tercera corrección hecha desde el panel de diferencias no muestra la propuesta hasta recargar",
+      "causa_raiz": "El constructor enganchó la relectura a una función (`save`) y no al dato que cambia (`job`); la spec nombraba «tras un api.reviewFields con value que terminó bien», sin listar los llamadores de `reviewFields` en la página",
+      "solucion": "otra_vuelta: derivar la versión de `job.fields[*].history` dentro de page.tsx, sin tocar cross-checks.tsx (fuera de §4)",
+      "prevencion": "Cuando un criterio dice «tras <llamada al SDK>», el redactor-spec y el constructor listan con grep todos los llamadores de esa función en la pantalla (`rg -n 'api\\.reviewFields' <dir de la pantalla>`) y la relectura se deriva del estado que todos actualizan, no de un manejador",
+      "firma": "ui/relectura-atada-a-un-solo-llamador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-82"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 79, "extracto": "await encolar(() => api.reviewFields(job.id, { [diferencia.campo]: { value: valorParaGuardar(campo, valor), confirmed: true } }));" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 182, "extracto": "if (Object.values(changes).some((c) => c.value !== undefined)) setCorrecciones((n) => n + 1);" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'api\\.reviewFields' capausuario_nicho_juridico/components/review capausuario_nicho_juridico/app/(app)/operaciones: cada llamador termina en el mismo `setJob` del que se deriva la versión",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Clases de tamaño sobre primitivas radix-nova con `data-[size=default]:` no ganan con utilidades sueltas (`h-11`, `sm:max-w-lg`): el ajuste debe llevar el mismo prefijo de atributo",
+      "sintoma": "05-rev-ui: SelectTrigger con `h-11 sm:h-8` mide 32 px a 375 px; AlertDialogContent con `sm:max-w-lg` sigue en `max-w-sm`",
+      "causa_raiz": "Las primitivas de components/ui/ fijan alto y ancho con selectores de atributo de mayor especificidad",
+      "solucion": "Usar `data-[size=default]:h-11` / `data-[size=default]:sm:max-w-lg`, como operation-header.tsx:163",
+      "prevencion": "Al dar alto o ancho a Select o AlertDialogContent, copiar la forma con `data-[size=default]:` de una pantalla vecina",
+      "firma": "ui/especificidad-data-size-radix",
+      "alcance": "plataforma:radix-nova",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/enviar-documento.tsx", "linea": 143, "extracto": "<SelectTrigger id={`envio-notaria-${job.id}`} className=\"h-11 w-full min-w-0 sm:h-8\">" }
+      ],
+      "destino_sugerido": "skill_proyecto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'SelectTrigger[^>]*className=\"[^\"]*\\bh-11' capausuario_nicho_juridico/components capausuario_nicho_juridico/app sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

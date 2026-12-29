@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "9781a4a71262bdfcbea90d8a7541692d364968ef",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: 4 de 5 proyectos del workspace, sin errores de tipos (tsc --noEmit)." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint sin errores (EXIT 0). Los avisos de deuda conocida no cuentan." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. 1020 pruebas en 122 archivos, 0 fallos: capabase_core 786/786, capa_estructura_sass 206/206, nicho_generico 12/12, nicho_juridico 16/16. Corrido solo, en serie." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 de 1049 pasan, 0 fallan, 27 omitidas (skipped). Corrido solo, sin paralelo; 402 s." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 194 avisos (tamaño de agentes y reglas, deuda conocida). Solo los errores cuentan." },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha d3491f382fae33e1). 126 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build sin errores en los nichos; rutas generadas. Sin variables de gate.entorno (solo test las tiene)." }
+  ],
+  "fecha": "2026-12-22T06:05:00Z"
+}

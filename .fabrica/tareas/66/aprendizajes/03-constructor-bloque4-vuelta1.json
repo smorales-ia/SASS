@@ -1,0 +1,81 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T22:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-72 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Lo que las pruebas suponen · Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118 · RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos (C10)", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/cuota.ts", "seccion": "patrón de tarea con avisos por empresa", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "armarTexto («1 día»)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "updateSettings · patchJob · updateJob", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b4v1-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Lista blanca de colecciones del aislamiento (C10): la tarea nueva abre `jobs` con `store.paraEmpresa(org.id).collection(...)` en la misma expresión, y `users`/`orgs` con `store.collection`",
+      "sintoma": "Una tarea nueva que recorre todas las empresas tienta a abrir `jobs` con `store.collection(\"jobs\")`, que hace fallar aislamiento C10",
+      "causa_raiz": "`aperturasFueraDeDatos` exige `paraEmpresa(` en la misma expresión para las colecciones por empresa fuera de `src/datos/`",
+      "solucion": "`deps.store.paraEmpresa(org.id).collection<Job>(\"jobs\").find()` en `tareas/vencimientos.ts`",
+      "prevencion": "Antes de escribir un módulo nuevo del núcleo que lee colecciones, mirar `POR_EMPRESA` en `capabase_core/test/aislamiento.test.ts`",
+      "firma": "api/coleccion-por-empresa-solo-por-paraEmpresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "FA-125"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/aislamiento.test.ts", "extracto": "aislamiento C10 en verde con tareas/vencimientos.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b4v1-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99 al revés: correr la suite completa del núcleo después de sumar una tarea y un evento destapó dos pruebas del candado con listas fijas que el probador no actualizó; se informan en «Tests que creo mal» sin tocarlas",
+      "sintoma": "tareas.test.ts C3 e integracion-cuentas.test.ts C7 en rojo solo por la tarea `vencimientos` y el evento apagable nuevos",
+      "causa_raiz": "Las dos pruebas escriben a mano la lista de candados y de apagables; el probador sumó el valor en otros casos del mismo archivo",
+      "solucion": "Informe con archivo, línea, error y propuesta (sumar el valor o armar la lista desde la fuente)",
+      "prevencion": "Al sumar una tarea o un evento, `grep -n '\"respaldo:' capabase_core/test` y `grep -n 'trabajo_listo\"\\]' capabase_core/test` antes de dar las pruebas por puestas al día",
+      "firma": "factory/listas-fijas-de-tareas-y-apagables-sin-actualizar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run", "extracto": "Test Files 2 failed | 97 passed (99) · Tests 2 failed | 1207 passed (1209)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b4v1-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una regla de validación compartida servidor-pantalla vive en `types.ts` y se exporta por el SDK (`normalizarDiasAviso`), en vez de reescribir la regla de 1 a 4 días entre 1 y 90 en el formulario",
+      "sintoma": "El formulario de Empresa necesitaba la misma regla que `updateSettings`",
+      "causa_raiz": "reglas-proyecto: lo que el núcleo define se importa del SDK en la pantalla",
+      "solucion": "`normalizarDiasAviso` y `diasAvisoVencimiento` en `types.ts`, exportados por `client.ts` e `index.ts`",
+      "prevencion": "Toda validación que repite la pantalla se escribe una vez en el núcleo, pura y sin dependencias de servidor",
+      "firma": "api/validacion-compartida-por-el-sdk",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion/pagina-empresa.test.tsx", "extracto": "Tests 6 passed" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

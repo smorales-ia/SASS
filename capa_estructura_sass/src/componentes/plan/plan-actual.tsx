@@ -6,7 +6,7 @@ import type { Cuenta, MotivoSuspension } from "@capabase/core/client";
 import { Alerta } from "../../comun/alerta";
 import { BotonAccion, MensajeError } from "../../comun/piezas";
 import { useAccion } from "../../comun/use-accion";
-import { formatoCLP, formatoFechaLarga } from "../../lib/formato";
+import { NOTA_IMPUESTOS_USD, formatoCLP, formatoFechaLarga, formatoUSD, precioEnDolares } from "../../lib/formato";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
@@ -52,6 +52,8 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
   const enCurso = estado === "activa" || estado === "pago_pendiente";
   const terminaEl = cuenta.cancelarAlFinal && cuenta.periodoFin ? formatoFechaLarga(cuenta.periodoFin) : null;
   const mostrarCancelar = Boolean(onAbrirCancelar) && enCurso && !cuenta.cancelarAlFinal;
+  // con un medio de pago que no deshace la cancelación (RF-43 · P0) no se ofrece reanudar
+  const puedeReanudar = Boolean(onReanudar) && !cuenta.sinReanudar;
 
   return (
     <section
@@ -71,9 +73,18 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
             {plan ? plan.descripcion : "Tu plan ya no está en el catálogo de planes."}
           </p>
         </div>
-        {plan ? (
+        {plan && precioEnDolares(plan) ? (
+          <div className="flex flex-wrap items-baseline gap-x-1.5 sm:flex-col sm:items-end sm:gap-0">
+            {/* precio en dólares con Lemon Squeezy (RF-44 · respuesta P3) */}
+            <p className="text-2xl font-semibold tabular-nums">{formatoUSD(plan.precioUsd ?? "")}</p>
+            <p className="text-sm text-muted-foreground">al mes</p>
+            <p className="basis-full text-sm text-muted-foreground sm:text-right">{NOTA_IMPUESTOS_USD}</p>
+          </div>
+        ) : plan ? (
           <div className="flex items-baseline gap-1.5 sm:flex-col sm:items-end sm:gap-0">
             <p className="text-2xl font-semibold tabular-nums">{formatoCLP(plan.precioMensual)}</p>
+            {/* precio neto (RF-57) */}
+            {tienePrecio(plan.precioMensual) ? <p className="text-sm text-muted-foreground">+ IVA</p> : null}
             {tienePrecio(plan.precioMensual) ? <p className="text-sm text-muted-foreground">al mes</p> : null}
           </div>
         ) : null}
@@ -100,7 +111,7 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
               icono={CalendarX}
               titulo={`Tu plan termina el ${terminaEl}`}
               acciones={
-                onReanudar ? (
+                puedeReanudar ? (
                   <BotonAccion
                     className="w-full sm:w-auto"
                     pendiente={reanudar.pendiente}
@@ -113,7 +124,9 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
                 ) : undefined
               }
             >
-              Después de esa fecha tu cuenta queda en solo lectura. Reanúdalo para seguir con el mismo plan.
+              {cuenta.sinReanudar
+                ? "Después de esa fecha tu cuenta queda en solo lectura. Podrás contratar de nuevo cuando termine el período pagado."
+                : "Después de esa fecha tu cuenta queda en solo lectura. Reanúdalo para seguir con el mismo plan."}
             </Alerta>
           ) : null}
           <MensajeError mensaje={reanudar.error} />

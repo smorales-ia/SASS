@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:45:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/tabs.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "seccion": "useCarga", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "ADR-045: en lo común un comentario no nombra la skill «reglas-proyecto» (C29 busca /proyecto/); se cita la regla por su contenido",
+      "solucion": "Comentario de capa_estructura_sass/src/rutas/matrices.tsx reescrito sin la palabra; C29 verde",
+      "firma": "comun/sin-terminos-del-rubro-en-comentarios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/matrices.tsx", "comando": "pnpm exec vitest run test/matrices.test.ts (capabase_core)", "extracto": "C29 · sin términos del rubro en lo común: expected … not to match /mutuari|proyecto|escritura|notar[ií]a/i" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "matrices.test.ts C29 ya lo mide para los dos archivos comunes de RF-58",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "§Mensajes (nada derivado de una lista vacía por error): dos cargas de una vista se tratan como una; error de cualquiera → ListaError con reintento de ambas",
+      "firma": "ui/cargas-combinadas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/rutas/matrices.tsx", "comando": "pnpm exec vitest run src/rutas/matrices.test.tsx", "extracto": "Tests 7 passed (7)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Una clase de primitiva con prefijo de grupo (group-data-horizontal/tabs:h-8) no la reemplaza un h-auto suelto: se sobrescribe con el mismo prefijo",
+      "causa_raiz": "tailwind-merge solo junta clases con el mismo prefijo y el CSS compilado ordena la del grupo después, con la misma especificidad",
+      "firma": "tailwind/override-con-mismo-prefijo",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "comando": "grep -c 'group-data-horizontal/tabs:h-auto'", "extracto": "1" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Una prueba extra fuera de la §4 rompe CE1: el constructor mide su cambio con una prueba de descarte en la carpeta temporal (vitest --root, imports absolutos) y lo informa",
+      "firma": "factory/prueba-de-descarte-fuera-del-repo",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "comando": "pnpm exec vitest run --root <scratchpad> refs-s4", "extracto": "Tests 1 passed (1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

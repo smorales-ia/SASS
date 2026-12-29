@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/cobro/mercadopago.ts",
+      "linea": 233,
+      "detalle": "El status de anulación queda con dos fuentes (FA-05, FA-55). Este bloque crea POR_CONFIRMAR_MP.estadoAnulacion (línea 64, comentada como «RF-21, RF-24») para el PUT de anular, pero cerrarCancelacion sigue mandando el literal \"canceled\". Si la prueba en el entorno de Mercado Pago corrige el valor en la tabla (spec RF-21 · S5), cerrarCancelacion queda con el antiguo, contra la cabecera del archivo («el resto del archivo lee esos valores de ahí»).",
+      "sugerencia": "En la línea 233: cerrarCancelacion: (sus) => cambiar(sus, { status: POR_CONFIRMAR_MP.estadoAnulacion }). El valor no cambia, así que las pruebas siguen iguales."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/mercadopago.ts",
+      "linea": 11,
+      "detalle": "La cabecera dice que cambiar, cancelar y reanudar ubican la suscripción por external_reference porque «no se guarda el de Mercado Pago». Desde este bloque el id sí se guarda (Suscripcion.intentos y Suscripcion.suscripcionExterna).",
+      "sugerencia": "Cambiar el paréntesis por «(el id de la empresa; todavía no usan el id de Mercado Pago guardado)». Usar el id guardado en esas acciones es del bloque 3 (RF-24)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/avisos-preferencias.test.ts",
+      "linea": 223,
+      "detalle": "Este archivo e integracion-cuentas.test.ts no están en la §4 del bloque, y RF-18 · C18 dice «avisos-preferencias.test.ts sin cambios». El cambio es necesario (conteo de eventos con operador_pago_sin_plan, RO-99), lo hizo el commit test(...) b6b1cce y C3 a C5 no se pueden cumplir sin él. CE1 en una tanda usa la unión de las §4 (alcance.mjs, DF-047) y 01-spec-RF-23.md §4 ya lista los dos archivos.",
+      "sugerencia": "Sin cambio de código. El aprobador puede dejarlo anotado: el paréntesis de C18 es un error de la spec."
+    }
+  ]
+}

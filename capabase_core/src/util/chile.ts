@@ -200,6 +200,17 @@ export function integerToWords(input: number | bigint | string, o: WordsOptions 
 }
 
 /**
+ * RUT en palabras: el cuerpo, «guion» y el dígito verificador ("k" si es K).
+ * "11.111.111-1" → "once millones ciento once mil ciento once guion uno". Vacío o con dígito inválido → null.
+ */
+export function rutToWords(rut: string | null | undefined): string | null {
+  if (!rut || !isValidRut(rut)) return null;
+  const c = cleanRut(rut);
+  const dv = c.slice(-1);
+  return `${integerToWords(c.slice(0, -1))} guion ${dv === "K" ? "k" : integerToWords(dv)}`;
+}
+
+/**
  * Número decimal en palabras, convención notarial chilena:
  * "321.37" → "trescientos veintiuno coma treinta y siete"; "91.03" → "noventa y uno coma cero tres".
  * Los ceros a la izquierda de la parte decimal se leen uno a uno.
@@ -291,20 +302,39 @@ export function formatDateShort(isoDate: string | null | undefined): string {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : isoDate;
 }
 
+// El único formateador de America/Santiago del núcleo (RF-28, tarea 63): día, hora y minuto de un instante, con su cambio
+// de horario. Todo cálculo de «día de Santiago» pasa por las funciones de abajo.
 let santiagoFmt: Intl.DateTimeFormat | null = null;
+
+/** Las partes de un instante en America/Santiago (hora 00 a 23); `null` si no es una fecha */
+function santiagoParts(at: Date | string | number): { year: string; month: string; day: string; hour: string; minute: string } | null {
+  const d = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(d.getTime())) return null;
+  santiagoFmt ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const p = Object.fromEntries(santiagoFmt.formatToParts(d).map((x) => [x.type, x.value]));
+  if (!p.year || !p.month || !p.day || !p.hour || !p.minute) return null;
+  return { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute };
+}
 
 /**
  * Mes calendario de America/Santiago (con su cambio de horario) al que pertenece un instante: "AAAA-MM". Un instante del
  * 1 de diciembre a las 02:30 UTC es el 30 de noviembre a las 23:30 en Santiago → "2026-11". `null` si no es una fecha.
  */
 export function santiagoMonth(at: Date | string | number): string | null {
-  const d = at instanceof Date ? at : new Date(at);
-  if (Number.isNaN(d.getTime())) return null;
-  santiagoFmt ??= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit" });
-  const parts = santiagoFmt.formatToParts(d);
-  const year = parts.find((p) => p.type === "year")?.value;
-  const month = parts.find((p) => p.type === "month")?.value;
-  return year && month ? `${year}-${month}` : null;
+  const p = santiagoParts(at);
+  return p ? `${p.year}-${p.month}` : null;
+}
+
+/** Día de America/Santiago de un instante: "AAAA-MM-DD" (21-nov-2026 02:30 UTC → "2026-11-20"). `null` si no es una fecha */
+export function santiagoDay(at: Date | string | number): string | null {
+  const p = santiagoParts(at);
+  return p ? `${p.year}-${p.month}-${p.day}` : null;
+}
+
+/** Día "AAAA-MM-DD", hora "HH" (00 a 23) y minuto "MM" de un instante en America/Santiago. `null` si no es una fecha */
+export function santiagoDateTime(at: Date | string | number): { dia: string; hora: string; minuto: string } | null {
+  const p = santiagoParts(at);
+  return p ? { dia: `${p.year}-${p.month}-${p.day}`, hora: p.hour, minuto: p.minute } : null;
 }
 
 // ───────────────────────── Ordinales de cláusulas ─────────────────────────

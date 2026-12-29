@@ -1,0 +1,146 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T00:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-131 · FA-141", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-73 §3 · §4 · C1–C12, C20, C22 · §6 Riesgo y S1–S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 2: sin cambios de código desde bbdec62", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "seccion": "sha f358564, 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (3 del probador-rojo, 1 del director)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/issue.md", "seccion": "Respuestas RF-73 · P1 y P2; sin adjuntos", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26 · RO-45 · RO-86", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "«el servidor revalida»", "util": "parcial" },
+      { "ruta": "capabase_core/src/seguimiento/enlaces.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/datos/enlaces-seguimiento.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "793 (requireRole) · 1208 (getJob) · 1484-1540 (métodos nuevos) · 2903 (deleteOrg)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "39 (json con no-store) · 469 · 621-627 · 791-846 (aviso con ruta.patron)", "util": "si" },
+      { "ruta": "capabase_core/src/util/errores.ts", "seccion": "rutaComoPatron · filtrarEvento (lista blanca sin request)", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "85-86 índices · 166 where parametrizado", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-publico.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/seguimiento/[token]/page.tsx", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/providers.tsx", "seccion": "el layout raíz no monta SessionProvider", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/instrumentation-client.ts", "seccion": "rutaActual → rutaComoPatron", "util": "si" },
+      { "ruta": "capabase_core/test/seguimiento.test.ts", "seccion": "archivo entero (datos de prueba)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un token en el camino de una URL pública se revisa en cuatro salidas: respuesta, almacén, aviso de errores (API y navegador) y Referer; en RF-73 las cuatro quedan cerradas",
+      "solucion": "El token sale solo en la respuesta de crear (`enlaces.ts:78`, `capabase.ts:1501`); el almacén guarda su SHA-256 (`enlaces.ts:72`, C1 lo prueba con `JSON.stringify(registro)` sin el token); el aviso del 500 de la API lleva `ruta.patron` = `seguimiento/:token` (`handler.ts:803`); el del navegador pasa `location.pathname` por `rutaComoPatron`, que vuelve `[id]` todo segmento que no sea solo letras minúsculas y guiones (`errores.ts:100-109`), y `filtrarEvento` deja fuera `request` (`errores.ts:19`); `Referrer-Policy: strict-origin-when-cross-origin` va en toda ruta (`security-headers.ts:38`, `next.config.ts:18-26`).",
+      "prevencion": "Para toda ruta pública nueva con un secreto en el camino (`:token`, `:secreto`), recorrer esa lista de cuatro salidas con archivo y línea en vez de dar por buena la frase «solo se guarda el hash».",
+      "firma": "api/token-en-url-cuatro-salidas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-73", "RF-46", "RF-48", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/seguimiento/enlaces.ts", "linea": 72, "extracto": "hash: sha256(token)," },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 803, "extracto": "if (ruta) rutaAviso = ruta.ruta.patron;" },
+        { "ruta": "capabase_core/src/util/errores.ts", "linea": 107, "extracto": ".map((s) => (s === \"\" || SEGMENTO_FIJO.test(s) ? s : \"[id]\"))" },
+        { "comando": "grep -rn \"Referrer-Policy\" capabase_core/src/util/security-headers.ts", "extracto": "38: { key: \"Referrer-Policy\", value: \"strict-origin-when-cross-origin\" }," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada `pub(...)` de rutas.ts con `:token` o `:secreto`: grep del nombre del parámetro en handler.ts debe aparecer solo dentro de `app.<método>(p.<nombre>)`, nunca en un `console.*` ni en `avisarError`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 cumplida en las tres rutas con sesión de RF-73: cuenta activa y rol antes de getJob; lo ajeno 404; la pública no escribe y la lista blanca de aislamiento acepta la apertura por paraEmpresa con constante",
+      "solucion": "`createTrackingLink` y `revokeTrackingLink` llaman `exigirCuentaActiva` → `requireRole(s, \"editor\")` → `getJob` (capabase.ts:1496-1498, 1509-1511); `getJob` filtra por `s.org.id` y responde «No encontramos este documento» (1208-1211); el handler bloquea la sesión de soporte en todo no-GET antes de leer (handler.ts:833) y exige mismo origen (836). `aperturasFueraDeDatos` acepta `paraEmpresa(orgId).collection(COLECCION)` porque mira `paraEmpresa(` en la expresión (aislamiento.test.ts:53), y `datos/enlaces-seguimiento.ts` queda exento por ruta (:47). C8, C9 y C12 lo prueban; gate en verde (1222/1222).",
+      "prevencion": "Cuando una colección por empresa se abre con una constante en vez de un literal, confirmar que la prueba de lista blanca no la pierde: hoy la regla es «sin literal = viola, salvo paraEmpresa( en la misma expresión».",
+      "firma": "api/rol-antes-de-buscar-rf73",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-73"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1496, "extracto": "await exigirCuentaActiva(this.suscripciones, s);\n    this.requireRole(s, \"editor\");\n    const j = await this.getJob(s, id);" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 53, "extracto": "const enLaExpresion = texto.slice(ini + 1, m.index).includes(\"paraEmpresa(\");" },
+        { "ruta": ".fabrica/tareas/66/04-gate.json", "linea": 7, "extracto": "core 1222/1222 (100 archivos)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/seguimiento.test.ts test/aislamiento.test.ts en verde",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La ruta pública GET seguimiento/:token busca por hash sin índice en PostgresStore y sin límite por IP (S7 de la spec): costo por petición, no fuga",
+      "sintoma": "`enlacePorHash` hace `findOne({ hash })` (datos/enlaces-seguimiento.ts:12); `PostgresStore` solo indexa `orgId` y `email` (postgres-store.ts:85-86).",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json; la spec excluye el límite por IP (S7) y el token de 32 bytes no se adivina. Sugerido para INT-1 o tarea aparte: índice `(collection, (data->>'hash'))` o el limitador de RF-47.",
+      "firma": "api/ruta-publica-busqueda-sin-indice",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-73", "RF-47"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/datos/enlaces-seguimiento.ts", "linea": 12, "extracto": "return store.collection<RegistroEnlace>(\"enlaces_seguimiento\").findOne({ hash });" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 85, "extracto": "create index if not exists ${T}_org_idx on ${T} (collection, (data->>'orgId'))" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"data->>'hash'\" capabase_core/src/store/postgres-store.ts ≥ 1 cuando se sume el índice",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 5 vuelta 2 sin secretos, datos reales, adjuntos ni archivos prohibidos; las coincidencias del barrido son contraseñas de fixture evidentes",
+      "solucion": "Barrido de líneas agregadas del bloque (93259f2..HEAD): las únicas coincidencias de `password|secret` son `secreta123` y `secret: \"s\"` en seguimiento.test.ts (fixtures, misma convención de los demás tests). Correos solo `@example.com` y `@prueba.test`; IP de TEST-NET `203.0.113.10`; RUT `11.111.111-1` y monto `1500.50` son los valores de prueba que fija la spec. Sin `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/` ni `*.check.mjs` en toda la rama. El pedido no trae adjuntos (no existe `<T>/adjuntos/` ni `00-adjuntos.md`).",
+      "prevencion": "El filtro del barrido debe excluir `:token`, `p.token`, `encodeURIComponent(token)` y `randomBytes`: en una RF de enlaces, «token» aparece en casi toda línea y tapa las coincidencias reales.",
+      "firma": "secretos/barrido-vuelta-sin-hallazgos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12", "RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 93259f2..HEAD -- . ':(exclude).fabrica' | grep '^+' | grep -inE 'bearer|x-api-key|api[_-]?key|secret|password|sk_live|AKIA|hooks.slack|webhook|eyJ|postgres://|DATABASE_URL' | grep -v ':token|{token}|const token|encodeURIComponent(token'", "extracto": "5 líneas, todas de capabase_core/test/seguimiento.test.ts: `secret: \"s\"` y `password: \"secreta123\"` (fixtures)" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -iE '^\\.env|/\\.env|\\.data/|idea_base/|^\\.claude/|^\\.github/|\\.check\\.mjs$|hooks/'", "extracto": "(sin resultados)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "leccion",
+      "resumen": "La vuelta 1 del bloque 5 cerró sin ningún 05-rev-*.json ni captura de revisor: el commit de «revision de la vuelta 1» solo trae estado.json y tanda.md",
+      "sintoma": "`git show --stat 214f7aa` lista solo `.fabrica/tareas/66/estado.json` y `tanda.md`; `git show 214f7aa:.fabrica/tareas/66/05-rev-seguridad.json` no existe; en `aprendizajes/` no hay `05-revisor-*-bloque5-vuelta1.json` (sí los hay de los bloques 1 a 4). El aprobador de la vuelta 1 decidió con pendientes solo del probador-rojo y del director.",
+      "causa_raiz": "No medida desde aquí: el estado avanzó de revisión a aprobación sin los cuatro informes de revisor.",
+      "prevencion": "El estado podría rechazar el paso revisión → aprobación si falta algún `05-rev-<revisor>.json` del carril o su captura `-vueltaK` (la referencia ya exige la captura como prueba de que el revisor corrió).",
+      "firma": "factory/revision-sin-informes-de-revisor",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git show --stat --format='%h %s' 214f7aa", "extracto": "214f7aa chore(fabrica-saas-documental): revision de la vuelta 1 de #66 · bloque 5/7\n .fabrica/tareas/66/estado.json | 10 ++++++++--\n .fabrica/tareas/66/tanda.md    |  4 ++--" },
+        { "comando": "ls .fabrica/tareas/66/aprendizajes/ | grep 'bloque5-vuelta1'", "extracto": "02-probador-rojo… no; 03-constructor-bloque5-vuelta1.json, 04-probador-gate-bloque5-vuelta1.json, 06-aprobador-bloque5-vuelta1.json (ningún 05-revisor-*)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs: al pasar a `aprobacion`, exigir `05-rev-seguridad.json` y `05-rev-codigo.json` (y ux/ui según carril) más su captura `-vuelta<K>` en `aprendizajes/`",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

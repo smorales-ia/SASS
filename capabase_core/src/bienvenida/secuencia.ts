@@ -18,7 +18,7 @@ import type { Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import { cerrarPruebas } from "../tareas/prueba";
 import type { Org, Suscripcion, User } from "../types";
-import { formatDateLong } from "../util/chile";
+import { formatDateLong, santiagoDay } from "../util/chile";
 import { marcarPasosHechos, tieneTrabajoGenerado } from "./estado";
 
 const HORA_MS = 3_600_000;
@@ -45,13 +45,6 @@ export interface DepsSecuenciaPrueba extends DepsBienvenida {
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const orgs = (store: Store) => store.collection<Org>("orgs").find();
 const admins = (store: Store, orgId: string) => store.collection<User>("users").find({ orgId, role: "admin" });
-
-/** «AAAA-MM-DD» del instante en America/Santiago */
-function diaEnSantiago(t: Date): string {
-  const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(t);
-  const p = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
-  return `${p("year")}-${p("month")}-${p("day")}`;
-}
 
 /** El aviso `bienvenida` de una cuenta recién creada. No lanza: sin aviso la cuenta funciona igual (RN-09) */
 export async function avisarBienvenida(deps: { avisos: Pick<Avisos, "emitir">; suscripciones: Pick<Suscripciones, "deEmpresa"> }, user: Pick<User, "id" | "name">, org: Pick<Org, "id" | "name">): Promise<void> {
@@ -113,7 +106,7 @@ export async function tareaPrueba(deps: DepsSecuenciaPrueba, ahora: Date): Promi
       periodo: sus.pruebaHasta,
       dias: Math.ceil((fin - t) / DIA_MS),
       empresa: org.name,
-      fecha: formatDateLong(diaEnSantiago(new Date(fin))),
+      fecha: formatDateLong(santiagoDay(fin)),
       enlace: enlaceApp(PANTALLA_PLAN),
     });
   });

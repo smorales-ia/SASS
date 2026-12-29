@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T03:30:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-79 §5 C1-C19", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "regenerate", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pendiente de una línea con ruta, lugar exacto y verificación por grep cerró la vuelta 3 sin desvíos ni hallazgos nuevos de severidad media o alta",
+      "sintoma": "Vuelta 3: gate verde en el sha del código (ac51f7f, sin cambios de código hasta HEAD), dos revisores aprobado con solo bajas, guardia de regenerate presente antes de `if (params)`",
+      "causa_raiz": "El pendiente de la vuelta 2 nombró la línea, la guardia literal y los tests que debían seguir en verde, así el constructor no tuvo que interpretar",
+      "solucion": "listo: C1-C18 con su caso en cola.test.ts y cola-motor.test.ts (tests del candado solo en el commit del probador-rojo, cda592c); C19 con la suite del gate",
+      "prevencion": "Mantener pendientes con el literal a escribir y el lugar entre dos líneas reconocibles; las bajas que quedan (Sentry en la cola, renovar la toma en el cierre, regresión de los arreglos de las vueltas 2 y 3, createLimiter sin uso) van como deuda al PR o al bloque INT-1",
+      "firma": "metodo/pendiente-con-literal-y-lugar",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2676, "extracto": "if (j.status === \"generando\" || j.status === \"extrayendo\") return j;" },
+        { "comando": "git diff ac51f7f HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "git log --oneline origin/dev..HEAD -- capabase_core/test/cola.test.ts capabase_core/test/cola-motor.test.ts", "extracto": "cda592c test(fabrica-saas-documental): pruebas en rojo de #67 · bloque 1/8" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de la guardia en regenerate y git log de los tests del candado",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

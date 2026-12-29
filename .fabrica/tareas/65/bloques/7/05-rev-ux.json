@@ -1,0 +1,55 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 187,
+      "detalle": "Sigue de la vuelta 2: con parte del lote creada la zona queda cerrada, pero sigue diciendo «Suelta aquí los archivos o elígelos» y un archivo soltado se ignora sin explicación (en táctil solo se ve atenuada).",
+      "sugerencia": "Con creadas.length > 0 mostrar en la zona: «Ya creaste operaciones de este lote. Para subir otros archivos, elige «Empezar de nuevo».»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 137,
+      "detalle": "Sigue de la vuelta 2: el toast junta los archivos no subidos de varias operaciones sin decir de qué comprador es cada uno; ya en la lista de operaciones no se sabe en cuál agregarlos (un nombre repetido aparece además como «… (2)»).",
+      "sugerencia": "Anteponer el RUT a cada entrada: «12.345.678-5, <archivo>: <motivo>», y decir «Agrégalos en los insumos de cada operación.» en el toast."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 357,
+      "detalle": "Sigue de la vuelta 1: sin grupos pendientes (antes de soltar, o todo creado, o con el estado vacío de mantenedores) el botón dice «Crear 0 operaciones».",
+      "sugerencia": "Con 0 pendientes mostrar «Crear operaciones», deshabilitado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/lote.ts",
+      "linea": 81,
+      "detalle": "Sigue de la vuelta 1: con un solo archivo dice «Leyendo 1 de 1 archivos…».",
+      "sugerencia": "Con total 1: «Leyendo 1 de 1 archivo…»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 252,
+      "detalle": "Sigue de la vuelta 1: un grupo incompleto marca aria-invalid en el nombre, pero no en el selector sin elegir.",
+      "sugerencia": "Poner aria-invalid en el SelectTrigger cuando el grupo no está creado y falta la elección obligatoria."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 239,
+      "detalle": "Sigue de la vuelta 1: la ODE elegida muestra solo su nombre; no dice que se subirá al crear, no se puede quitar y, si la lectura encuentra todo, no hay aviso (tampoco para lector de pantalla).",
+      "sugerencia": "Bajo el nombre, con role=\"status\": «Se subirá a la operación al crearla. Revisa los datos propuestos.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 141,
+      "detalle": "Sigue de la vuelta 1: si la subida de la ODE se rechaza, se descarta el motivo que entrega la API.",
+      "sugerencia": "Mantener el texto fijado y agregar el motivo como description del toast."
+    }
+  ]
+}

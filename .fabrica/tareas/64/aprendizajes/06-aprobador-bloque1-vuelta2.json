@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:55:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-45 §4, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "readAll 1030-1039", "util": "si" },
+      { "ruta": "capabase_core/test/archivos-servidos.test.ts", "seccion": "mundo()", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una guarda que corrige una regresión hallada en revisión quedó sin test porque el único archivo de test de §4 está bajo el candado del constructor",
+      "sintoma": "La vuelta 2 agregó en readAll la guarda contra application/octet-stream con una prueba de humo fuera del repo. El revisor de código lo marcó media: si alguien borra o invierte la guarda, la suite sigue verde.",
+      "causa_raiz": "El pendiente de la vuelta 1 pidió solo el cambio de código, sin decir quién escribía el test. El constructor no puede tocar archivos-servidos.test.ts (candado) y un archivo de test nuevo saldría de §4 (CE1).",
+      "solucion": "La vuelta 3 relanza a probador-rojo solo para agregar el caso con un gateway doble en archivos-servidos.test.ts. El constructor no cambia código.",
+      "prevencion": "Cuando el aprobador pide corregir una regresión en código del núcleo, el mismo pendiente debe pedir su test con el prefijo [probador-rojo], en la misma vuelta que el cambio del constructor.",
+      "firma": "aprobador/regresion-sin-test-por-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-06", "RF-45"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1035 },
+        { "ruta": ".fabrica/tareas/64/03-construccion.md", "linea": 41 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "(cd capabase_core && pnpm exec vitest run test/archivos-servidos.test.ts): debe incluir un caso que se pone rojo al invertir la condición de capabase.ts:1035",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

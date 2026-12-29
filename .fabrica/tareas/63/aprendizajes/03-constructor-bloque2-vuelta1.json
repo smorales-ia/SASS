@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T04:25:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "bloque 2 · RF-18 · RF-21", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Para el constructor y el director", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado · cambiar", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "eventosDeCobro · iniciar · llamar", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "POST cobro/:proveedor/notificacion", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "seccion": "equalDecimals · parseNumber", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-110: el tope por content-length no cubre un cuerpo por trozos; se lee con getReader(), se suma byteLength y se hace cancel() del lector apenas se pasa del tope, antes de validar la firma.",
+      "sintoma": "La notificación sin content-length llegaba entera a req.text() (C15 respondía 200) y la con content-length respondía 400 en vez de 413.",
+      "causa_raiz": "El handler solo miraba la cabecera y luego leía todo con req.text().",
+      "solucion": "textoNotificacion(req): 413 por cabecera sin leer; si no, lectura por trozos con corte y TextDecoder para el texto (como req.text()).",
+      "prevencion": "Toda ruta pública que lee un cuerpo lo hace con un lector con tope, no con text()/json()/formData() directos.",
+      "firma": "api/cuerpo-con-tope-por-trozos",
+      "alcance": "plataforma:node",
+      "reglas_relacionadas": ["RO-110", "RF-18", "RF-21"],
+      "evidencia": [{ "ruta": "capabase_core/src/api/handler.ts", "extracto": "if (total > TOPE_NOTIFICACION) { await lector.cancel().catch(() => undefined); throw new HttpError(413, NOTIFICACION_GRANDE); }" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-notificacion-tope.test.ts › C15 (cuenta los pull del ReadableStream)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla y el cambio en un solo update de suscripciones: como el update del almacén es síncrono, lo asíncrono (precio de los planes) se lee antes y se pasa como función; qué calza y qué plan queda se decide dentro del update sobre la suscripción tal como está al escribir.",
+      "firma": "datos/regla-dentro-del-update",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-24"],
+      "evidencia": [{ "ruta": "capabase_core/src/plataforma/suscripciones.ts", "extracto": "pagado?: { suscripcionExterna: string; monto: string; precioDe: (planId: string) => string | undefined }" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-plan-pagado.test.ts › C9",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando dos specs del mismo bloque nombran distinto un campo, manda el contrato de nombres que una de ellas declara y que las pruebas usan (RF-21 §2, RF-18 S6), y se informa en el desvío.",
+      "firma": "tanda/contrato-de-nombres-del-bloque",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041"],
+      "evidencia": [{ "ruta": ".fabrica/tareas/63/02-pruebas.md", "linea": 4, "extracto": "Los criterios de RF-18 escriben `intentosCobro` e `idExterno` del intento: gana RF-21." }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn intentosCobro capabase_core/src (vacío)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

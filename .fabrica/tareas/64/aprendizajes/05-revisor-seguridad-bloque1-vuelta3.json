@@ -1,0 +1,119 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 64,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-22T18:25:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-45 §3-§6 (C12, C13, S2) · RF-46 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/03-construccion.md", "seccion": "Archivos · Comandos corridos en la vuelta 3 · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "seccion": "pendientes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-seguridad.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/aprendizajes/05-revisor-seguridad-bloque1-vuelta2.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Lo propio de este proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo se inyecta un doble del proveedor de IA en una prueba del núcleo sin red (qué interfaz cumple y por dónde entra): hacía falta para confirmar que el caso C13 nuevo no toca `LLM_*` ni internet",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/tests.md", ".fabrica/tareas/64/01-spec.md"],
+        "respuesta_hallada_en": "El código: `capabase_core/src/ai/gateway.ts:36-40` (`LlmGateway` = `provider`, `configured`, `chat`) y el constructor de `Capabase` recibe `gateway` (`archivos-servidos.test.ts:76`); `gatewayFromEnv` solo corre si nadie lo inyecta."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Vuelta 3 sin código: si el delta desde el último commit con código son solo tests del probador-rojo y el diff desde el sha del gate está vacío, la revisión es el test nuevo y nada más",
+      "prevencion": "Revisor en vuelta K>1: antes de releer todo, `git diff <commit código K-1> HEAD --stat -- ':(exclude).fabrica'` y `git diff <sha gate> HEAD --stat -- ':(exclude).fabrica'`. Si el primero trae solo `*.test.*` y el segundo está vacío, los hallazgos de la vuelta anterior siguen vigentes; se revisa a fondo el test nuevo (red, secretos, datos inventados, qué afirma) y se confirma con `git status` que la mutación que el constructor dice haber revertido no quedó en el disco.",
+      "firma": "factory/revision-vuelta-solo-tests",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 4cd9711 HEAD --stat -- ':(exclude).fabrica'", "extracto": "capabase_core/test/archivos-servidos.test.ts | 44 +++++++++++++++++++++++++--- · 1 file changed, 40 insertions(+), 4 deletions(-)" },
+        { "comando": "git diff caddbd6e8a9089bc3c26f79e10a33da3c8a4ead3 HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "git show --stat --format='' caddbd6", "extracto": "03-construccion.md · 03-constructor-bloque1-vuelta3.json · estado.json · tanda.md · 4 files changed (solo .fabrica/)" },
+        { "comando": "git status --short", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un doble de `LlmGateway` inyectado por el constructor de `Capabase` es la forma de afirmar qué sale hacia el proveedor de IA (tipo y bytes exactos) sin red ni variables `LLM_*`",
+      "prevencion": "Al revisar una prueba que mide lo que viaja a un proveedor externo: comprobar que el doble entra por inyección (no por `gatewayFromEnv` ni por variables de entorno), que `configured: true` solo activa el camino interno y que la afirmación es sobre el payload literal (`data:<mime>;base64,<bytes>`), no sobre un conteo.",
+      "firma": "tests/doble-gateway-ia-sin-red",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/archivos-servidos.test.ts", "linea": 241, "extracto": "const doble: LlmGateway = { provider: \"doble\", configured: true, chat: async (mensajes) => { recibidos.push(mensajes); return '{\"fields\":{}}'; } };" },
+        { "ruta": "capabase_core/test/archivos-servidos.test.ts", "linea": 266, "extracto": "expect(imagenes[0]).toBe(`data:image/jpeg;base64,${FIRMA_JPG.toString(\"base64\")}`);" },
+        { "ruta": "capabase_core/src/ai/gateway.ts", "linea": 36, "extracto": "export interface LlmGateway { readonly provider: string; readonly configured: boolean; chat(messages: ChatMessage[], opts?: ChatOptions): Promise<string>; }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'gatewayFromEnv' capabase_core/test/archivos-servidos.test.ts` sin salida y `grep -n 'gateway,' capabase_core/test/archivos-servidos.test.ts` en la construcción de `Capabase`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Baja que sigue abierta desde la vuelta 1 (opcional): `extra` de `conArchivo` puede pisar `Content-Type` y `Content-Disposition`; ningún llamador lo hace hoy",
+      "solucion": "Esparcir `extra` primero o tipar `extra` sin esas dos claves. Queda como mejora para una tarea aparte si el aprobador no la pide.",
+      "firma": "api/extra-pisa-content-type",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 169, "extracto": "headers: { \"Content-Type\": a.mime, \"Content-Disposition\": contentDisposition(a.fileName, a.inline), ...extra, ...FILE_SECURITY_HEADERS }" },
+        { "comando": "grep -n 'conArchivo(' capabase_core/src/api/handler.ts", "extracto": "líneas 292, 333, 348, 395 y 424: `extra` solo trae Cache-Control o X-Template-Custom" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "tsc rechaza `conArchivo(x, a, { \"Content-Type\": \"text/html\" })` si `extra` se tipa sin esa clave",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 y RO-110 aplicadas: las 5 rutas con archivo conservan sesión y rol antes de leer, y la subida sigue con su tope; sin rutas nuevas en el bloque",
+      "firma": "api/sesion-rol-antes-de-leer",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110", "RF-45"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 290, "extracto": "app.requireRole(s, \"admin\"); const f = await facturaDe(app.store, app.storage, s.org.id, p.id);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 910, "extracto": "async fileContent(s, id, fileId) { const j = await this.getJob(s, id); ... if (!f) throw new HttpError(404, \"El archivo no existe\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 379, "extracto": "const form = await formularioConTope(req, app.maxFileBytes);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`capabase_core/test/aislamiento.test.ts` en verde (gate de la vuelta 3: 826/826)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

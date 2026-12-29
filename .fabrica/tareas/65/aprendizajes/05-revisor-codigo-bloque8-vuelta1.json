@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T23:03:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una marca nueva sobre la suscripción se limpió en el pago por pasarela y no en el pago manual, que también reemplaza la suscripción",
+      "firma": "spec/marca-sin-transicion-que-la-limpie",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 190 },
+        { "ruta": "capabase_core/src/plataforma/acciones.ts", "extracto": "await this.o.aplicarCobro(\"manual\", [evento]); // evento sin suscripcionExterna" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso: contratar plan manual desde pago_pendiente con la pagada cancelada, registrar pago manual y correr cobros al nuevo periodoFin; no debe quedar suspendida por cancelación.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/docs/CONTRATO-UI.md",
+      "linea": 46,
+      "detalle": "Este bloque agrega un contrato entre el núcleo y la interfaz: la vuelta de Google con segundo factor responde a `/entrar?volver=…#segundoFactor=codigo|inscribir&challenge=…` (al inscribir, además `secret` y `otpauth`). El contrato para construir una interfaz no lo dice; hoy solo queda en los comentarios de `api/handler.ts` y `acceso/paginas.tsx`. Una interfaz que no use las pantallas comunes dejaría a la persona sin poder entrar. No es parte de ningún Cn.",
+      "sugerencia": "Agregar en CONTRATO-UI.md, junto a las rutas de `auth`, una línea: «La vuelta de Google (`GET auth/google/vuelta`) con el segundo factor activo o exigido no abre sesión: redirige a `/entrar?volver=…` con el paso en el fragmento (`segundoFactor`, `challenge` y, al inscribir, `secret` y `otpauth`); la pantalla lo lee, lo borra de la barra y sigue con `POST auth/login/totp`»."
+    }
+  ]
+}

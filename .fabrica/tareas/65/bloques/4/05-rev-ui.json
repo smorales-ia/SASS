@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
+      "linea": 198,
+      "detalle": "El mensaje bajo el dato es un nodo de texto dentro de un <p> flex, sin min-w-0 ni corte de palabra: un nombre de archivo largo sin espacios puede salirse a lo ancho a 375 px. Ya está descartado en la vuelta 1 (06-aprobacion.json: field-row.tsx fuera de los archivos de la spec) y anotado como deuda para INT-1. Medido en el código, sin foto.",
+      "sugerencia": "En INT-1, envolver i.message en <span className=\"min-w-0 wrap-anywhere\">."
+    }
+  ]
+}

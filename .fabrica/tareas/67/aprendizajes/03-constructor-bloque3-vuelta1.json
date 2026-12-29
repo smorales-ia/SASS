@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T06:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Lo que las pruebas dan por hecho, Candado", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "Tareas.tomar", "util": "si" },
+      { "ruta": "capabase_core/src/carpeta/conexion.ts", "seccion": "efectiva, registro, vencer", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "seccion": "C10 · un solo lugar para cada pieza compartida", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el candado de tareas_corridas se sacó de Tareas a CandadoTareas en tareas.ts y la ronda nueva lo usa; copiarlo rompía el C10 de integracion-cobro (el literal vive en un solo archivo).",
+      "firma": "proyecto/candado-tareas-pieza-unica",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm exec vitest run test/integracion-cobro.test.ts", "extracto": "expected [ 'tareas/carpeta-vigilada.ts', …(1) ] to deeply equal [ 'tareas/tareas.ts' ] (antes del cambio); 4 archivos verdes después" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El Switch de radix-ui dentro de un <form> monta un input oculto que usa ResizeObserver: en jsdom sin polyfill la prueba cae con ReferenceError. Fuera de un form no lo monta.",
+      "firma": "ui/radix-switch-en-form-resizeobserver",
+      "alcance": "plataforma:radix-ui",
+      "sintoma": "ReferenceError: ResizeObserver is not defined en pagina-empresa.test.tsx al montar el bloque",
+      "causa_raiz": "isFormControl = control.closest('form') monta SwitchBubbleInput, que llama a useSize",
+      "solucion": "bloque sin <form>: botón type=button y Enter en el campo guardan igual",
+      "evidencia": [
+        { "comando": "grep -n 'isFormControl' node_modules/.pnpm/@radix-ui+react-switch*/node_modules/@radix-ui/react-switch/dist/index.mjs", "extracto": "const isFormControl = control ? !!form || !!control.closest(\"form\") : (" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: un evento apagable nuevo cambia también los conteos sueltos de las pruebas viejas; avisos-preferencias C1 quedó con toHaveLength(9) y el catálogo da 10.",
+      "firma": "tests/conteo-suelto-de-eventos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm exec vitest run test/avisos-preferencias.test.ts", "extracto": "expected [ …(10) ] to have a length of 9 but got 10 (avisos-preferencias.test.ts:130)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

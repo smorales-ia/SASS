@@ -1,0 +1,147 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T19:30:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "§Respuestas (líneas 19-31)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "preguntas de la fase specs", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "versión anterior (fase solo specs)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-60.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "§3, §4, C10-C22", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-62.md", "seccion": "C1-C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-63.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-64.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-65.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-66.md", "seccion": "§3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-21.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-23.md", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "seccion": "líneas 1-60, 200-289 (reloj T, ayudantes)", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "toHaveLength(24) en la línea 217", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "PATCH jobs/:id ya existe (línea 109)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "aliases de comprador.rut y estadoCivil; documentTypes (líneas 28-34, 375-385)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué spec de la tanda registra en derivedTags las etiquetas *.cedulaTexto y comprador2.* de los bloques 2?",
+        "donde_busco": [".fabrica/tareas/65/01-spec-RF-58.md §3 NO y §6", ".fabrica/tareas/65/01-spec-RF-60.md §3 NO", ".fabrica/tareas/65/01-spec-RF-59.md §3 SÍ y §6"],
+        "respuesta_hallada_en": "Ninguna en su SÍ: RF-60 lo deja con nombre a INT-1; entra al SÍ de 01-spec-INT-1.md (C20)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Dentro de una tanda, dos specs hermanas se dejaron una a la otra el registro de las etiquetas derivadas en derivedTags; el Grep `→ #<T>` de DF-063 no lo detecta porque la hermana tiene el mismo número de issue.",
+      "sintoma": "RF-58 §3 NO excluye declarar *.cedulaTexto y comprador2.* («lo anota §6 Para el bloque 2 y la integración»); RF-60 §3 NO lo deja «→ #65 RF-58, bloque 1, e INT-1»; RF-59 solo dice «cómo calza lo prueba INT-1».",
+      "causa_raiz": "La regla de alcance sin dueño (spec-factory §4, DF-063) compara números de issue; en una tanda el reparto es entre RF del mismo issue y nadie cruza los NO entre specs de la misma carpeta.",
+      "solucion": "INT-1 lo toma en su SÍ (C20, fila de lib/pack.ts) y §6 lo avisa al director.",
+      "prevencion": "En spec-factory §Tanda: una línea del NO que deja algo a otra RF de la misma tanda cita `→ #<T> RF-xx` y el estado, al cerrar la fase specs, comprueba que esa RF lo tenga en su SÍ.",
+      "firma": "factory/tanda-no-cruzado-entre-rf-hermanas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-063", "RF-58", "RF-60", "RF-59"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "linea": 75, "extracto": "Declarar en `derivedTags` las etiquetas `*.cedulaTexto` de RF-60 y las `comprador2.*` de RF-59: sus campos de origen no existen hasta el bloque 2" },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-60.md", "linea": 74, "extracto": "la regla de «faltan» que da por presente el campo de origen de una etiqueta derivada (→ #65 RF-58, bloque 1, e INT-1, bloque 9" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al pasar la tanda a construcción: por cada línea de un §3 NO con «→ #<T> RF-xx», el SÍ de 01-spec-RF-xx.md nombra el mismo objeto; si no, aviso de alcance sin dueño.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Al rehacer las specs con las Respuestas, las hermanas recogieron los choques que la INT-1 anterior había señalado (solo-lectura de RF-64, diff vacío de RF-61, greps con \\bode\\b y notar[ií]a): la integración ya no necesita filas condicionales para eso.",
+      "sintoma": "01-spec-RF-64.md trae C27 (fila de solo-lectura y 402); 01-spec-RF-61.md C15 ya no exige el diff vacío; RF-66 C10 y RF-58 C29 usan límite de palabra.",
+      "causa_raiz": "La sección «Choques» de la spec de integración la leyeron los redactores de la segunda ronda (DF-047).",
+      "solucion": "INT-1 quita de §4 las filas de solo-lectura.test.ts, capabase.ts y construir-plantilla.mjs y solo las mide (C5, C8).",
+      "prevencion": "Mantener en la spec de integración una sección «Choques» con la cita exacta; sirve de entrada a la ronda de respuestas.",
+      "firma": "factory/int-1-choques-recogidos-en-respec",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043", "DF-047", "RF-13"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-64.md", "linea": 360, "extracto": "S9 · La fila de `solo-lectura.test.ts` entra en este bloque … fuente: Spec RF-13 y `01-spec-INT-1.md` (versión anterior, S5)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec §1.13 RF-58 no define qué es una etiqueta «que falta»; la Respuesta INT-1 · P1 fija que una etiqueta derivada da por presente su campo de origen, pero solo vive en el issue y en las specs de la tarea.",
+      "sintoma": "RF-58 dice «muestra las que faltan o sobran» sin regla; la regla quedó en issue.md:31 y en 01-spec-RF-58.md S4.",
+      "causa_raiz": "Hueco de la Spec: RF-58 y RF-60 se escribieron sin pensar en etiquetas armadas por prepare.",
+      "solucion": "Aplicada en la tanda como Respuesta (S4, C11, C20); queda pendiente pasarla a la Spec.",
+      "prevencion": "Una sesión aparte agrega a RF-58 de la Spec la definición de «faltan» y «sobran» con etiquetas derivadas.",
+      "firma": "spec/rf-58-faltan-con-etiquetas-derivadas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-60", "RF-59"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188, "extracto": "Subir valida las etiquetas y muestra las que faltan o sobran" },
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 31, "extracto": "INT-1 · P1: sí. Una etiqueta derivada da por presente el campo del que sale y no aparece como faltante." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los textos de los dos 409 de cobro con la suscripción cancelada en la pasarela (VOLVER y HASTA con fecha) y la regla de contratar desde pago_pendiente no están en la Spec §1.6 RF-23; salen del pedido y de la Respuesta RF-23 · P1.",
+      "sintoma": "RF-23 de la Spec dice solo «el admin debe volver a contratar»; INT-1 · C6 prueba literales que no están en docs/_md/.",
+      "causa_raiz": "Hueco de la Spec: el caso de la pasarela que cancela no trae textos ni el comportamiento por estado.",
+      "solucion": "Se usan los literales de 01-spec-RF-23.md §5 (S1) y se anotan en su §8.",
+      "prevencion": "Una sesión aparte agrega a RF-23 (o RF-24) de la Spec los dos textos y la regla por estado.",
+      "firma": "spec/rf-23-literales-cancelada-en-pasarela",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-21", "RF-24"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 30, "extracto": "RF-23 · P1: en pago_pendiente, con la suscripción ya cancelada en la pasarela, se permite contratar de inmediato." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor de specs corrió otra vez sin consola: los grep, rg y git diff de C5 y C17-C19 no se pudieron correr antes de escribirlos (FA-16).",
+      "sintoma": "Solo había Read, Grep, Glob y Write; la skill spec-factory pide correr cada comando de «Verifica».",
+      "causa_raiz": "Herramientas del agente en esta pasada.",
+      "solucion": "Los comandos siguen la forma de los que ya usan las specs hermanas y §6 lo avisa al probador.",
+      "prevencion": "Dar al redactor un Bash de solo lectura (grep, rg, git diff con la exclusión) o quitar esa exigencia de la skill.",
+      "firma": "factory/redactor-sin-consola",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "extracto": "Comandos sin correr: este redactor no tiene consola en esta pasada" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

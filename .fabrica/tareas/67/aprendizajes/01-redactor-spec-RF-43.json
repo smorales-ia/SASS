@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T02:30:00Z",
+  "paso": "spec",
+  "issue": 67,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas RF-43 · P0-P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-43.md", "seccion": "versión bloqueada (opciones A-D, S1-S9)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/tanda.md", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 líneas 73-83, §1.9-§1.10 líneas 134-150", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contrato.test-kit.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "seccion": "40-110", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cuenta.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "857-890", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "279-300, 860-866", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-contrato.test.ts", "seccion": "185-294", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-44.md", "seccion": "1-70", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué texto muestra la tarjeta del plan con cancelación pendiente cuando no se puede reanudar?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", ".fabrica/tareas/67/issue.md"],
+        "respuesta_hallada_en": "En ninguna parte: S10 reutiliza la segunda frase del aviso de la respuesta P0"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "RF-43 · P0 eligió la opción C: con Flow no se reanuda (409 canceladaHasta), la UI no lo ofrece y la batería exime a quien declara sinReanudar",
+      "solucion": "01-spec-RF-43.md rehecha LISTA: ProveedorCobro.sinReanudar, Cuenta.sinReanudar, 409 en cambios.ts y en el adaptador, aviso en el diálogo de cancelar.",
+      "firma": "spec/rf43-flow-sin-reanudar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-43", "RF-24", "RF-18"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 35, "extracto": "RF-43 · P0: opción C. Con Flow, una cancelación no se reanuda: responde 409" },
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 43, "extracto": "export function canceladaHasta(periodoFin: string): string {" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest capabase_core/test/cobro-flow.test.ts › C11 y C16",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec aún dice que resume deshace la cancelación con cualquier proveedor (RF-24) y que §1.10 no cambia nada más; P0 lo cambió y falta escribirlo en la Spec",
+      "sintoma": "La respuesta P0 aprueba la propuesta C de la spec anterior, pero docs/_md no se actualizó y la factory no puede editarlo.",
+      "solucion": "smorales-ia agrega a RF-24 «Con Flow, una cancelación no se reanuda…» y a RF-18 «la batería exime de reanudar a un adaptador que declara que no puede».",
+      "firma": "spec/rf24-flow-sin-reanudar-falta-en-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-18", "RF-43"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 83, "extracto": "`POST account/resume` la deshace antes de que venza" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 143, "extracto": "Cada adaptador se enchufa en la interfaz de RF-18, pasa su batería de contrato y no cambia nada más" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El 409 de cambiar de plan con cancelación pendiente dice «Reanúdalo para cambiar de plan.», salida que con Flow no existe",
+      "firma": "spec/rf24-texto-cambiar-plan-sin-reanudar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-43"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 35, "extracto": "const CANCELACION_PENDIENTE = \"Tu plan tiene una cancelación pendiente. Reanúdalo para cambiar de plan.\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una respuesta que cambia el contrato del núcleo (sinReanudar) obliga a medir también la pantalla que lo muestra: la tarjeta y el diálogo de Plan leen la cuenta, no el adaptador",
+      "prevencion": "Al rehacer una spec de adaptador con una respuesta que quita una acción, buscar con Grep el botón o texto de esa acción en capa_estructura_sass antes de cerrar §4.",
+      "firma": "spec/respuesta-cambia-contrato-mide-ui",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-39", "RF-43"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx", "linea": 118, "extracto": "Después de esa fecha tu cuenta queda en solo lectura. Reanúdalo para seguir con el mismo plan." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

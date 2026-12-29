@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T22:13:15Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Descartar el RUT de otro rol solo por los alias deja pasar «RUT del Vendedor», que es la etiqueta visible del campo",
+      "causa_raiz": "La lista de rótulos más largos se armó con aliases y sin el label de cada campo",
+      "solucion": "Comparar contra el label y los aliases de los demás campos del mismo tipo",
+      "firma": "spec/rotulo-corto-calza-con-otro-campo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 94 },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 112 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: un archivo con solo «RUT del Vendedor: x» responde group null con unmatched missing",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "leccion",
+      "resumen": "Las correcciones de una vuelta se probaron con corridas ad hoc borradas y quedaron sin prueba de regresión",
+      "firma": "tests/correccion-de-vuelta-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 92 },
+        { "ruta": "capausuario_nicho_juridico/lib/lote.ts", "linea": 165 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

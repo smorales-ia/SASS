@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T17:06:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La pantalla del nicho copia la marca de página y la lista de imágenes que el núcleo define, en vez de importarlas del SDK",
+      "firma": "ui/logica-del-nucleo-duplicada",
+      "alcance": "proyecto",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "linea": 55 },
+        { "ruta": "capabase_core/src/engine/provenance.ts", "linea": 14 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1666 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un desvío de la spec (umbral de lectura débil) entró como número repetido y sin prueba que lo cubra",
+      "firma": "tests/desvio-sin-prueba",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1672 },
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "linea": 76 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Ordenar una lista editable por un dato que la edición borra hace saltar la fila bajo el cursor: el orden se fija al abrir",
+      "firma": "ui/orden-inestable-al-editar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 109 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

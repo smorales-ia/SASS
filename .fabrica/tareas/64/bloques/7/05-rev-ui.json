@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 130,
+      "detalle": "Tras la vuelta de Google con segundo factor, el paso se lee del fragmento en un efecto, por lo que el formulario de correo y contraseña se alcanza a dibujar un instante antes del paso del código o de la inscripción. Medido en el código; no hay fotos.",
+      "sugerencia": "Opcional: leer el fragmento con un efecto previo al pintado (useLayoutEffect) para evitar el parpadeo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/acceso/paginas.tsx",
+      "linea": 171,
+      "detalle": "A quien llega al paso desde Google, el enlace dice «Volver al correo y contraseña» (inscripción y, en la línea 185, código) aunque no escribió ninguno. Lleva a Entrar, donde sigue el botón de Google, así que no bloquea.",
+      "sugerencia": "Opcional: aceptarlo así; cambiar el texto pide un literal de la Spec."
+    }
+  ]
+}

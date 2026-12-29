@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T09:08:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "C1-C27 · S1-S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes de la vuelta 2", "util": "si" },
+      { "ruta": "capabase_core/src/noche/noche.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Registrar una corrida en un mapa por documento antes de saber si va a actuar puede pisar el registro de otra corrida del mismo documento",
+      "sintoma": "La noche sobre una operación que la cola está generando reemplaza y borra su entrada en `running`",
+      "causa_raiz": "El envoltorio registra por id de documento y el retorno temprano ocurre dentro de la función envuelta",
+      "solucion": "No registrar si `running` ya tiene ese id",
+      "prevencion": "Al compartir un registro por id entre dos caminos, comprobar que no haya una entrada viva antes de escribirla",
+      "firma": "api/registro-en-curso-pisado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79", "RF-80"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 469, "extracto": "this.running.set(job.id, p);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

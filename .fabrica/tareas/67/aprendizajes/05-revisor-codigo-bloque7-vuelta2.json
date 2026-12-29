@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T13:47:30Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Dos arreglos pedidos en una vuelta salieron sin prueba, aunque el archivo de pruebas de §4 podía recibir los casos; la suite queda verde si se revierten.",
+      "firma": "tests/arreglo-de-vuelta-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 194 },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 88 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Dos casos en capabase_core/test/cobro-usd.test.ts: intento ya pagado que no vuelve a calzar y devolución en USD con «US$ 49.00».",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

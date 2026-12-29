@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-24T22:57:15Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "§4 Archivos a tocar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

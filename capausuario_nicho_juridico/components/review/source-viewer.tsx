@@ -8,35 +8,17 @@ import { ToneBadge } from "@/components/app/status-badge";
 import { useSession } from "@/components/session-provider";
 import { docTypeOf, READ_STATUS } from "@/lib/documents";
 import { errorMessage } from "@/lib/format";
+import { enlaceOriginal, esImagen, etiquetaPagina, rangoDeCita, textoImagen } from "@/lib/nivel-lectura";
 import { cn } from "@/lib/utils";
 
 type TextState = { status: "loading" } | { status: "ready"; text: string; readStatus: string } | { status: "error"; message: string };
-
-function escapeRegex(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Busca la cita en el texto tolerando espacios, saltos de línea y mayúsculas */
-function findQuote(text: string, quote: string | undefined): [number, number] | null {
-  if (!quote) return null;
-  const tries = [quote, quote.slice(0, 60), quote.split(/[:\n]/).pop() ?? ""].map((q) => q.trim()).filter((q) => q.length >= 3);
-  for (const q of tries) {
-    const pattern = q.split(/\s+/).map(escapeRegex).join("\\s+");
-    try {
-      const m = new RegExp(pattern, "i").exec(text);
-      if (m) return [m.index, m.index + m[0].length];
-    } catch {
-      /* patrón inválido: se prueba el siguiente */
-    }
-  }
-  return null;
-}
 
 export function SourceViewer({
   job,
   fileId,
   onFileChange,
   quote,
+  page,
   fieldLabel,
   className,
 }: {
@@ -44,6 +26,8 @@ export function SourceViewer({
   fileId: string | undefined;
   onFileChange: (id: string) => void;
   quote?: string;
+  /** Página de la cita (RF-65): el fragmento se busca primero ahí y el PDF original abre en ella */
+  page?: number;
   fieldLabel?: string;
   className?: string;
 }) {
@@ -65,7 +49,9 @@ export function SourceViewer({
   }, [activeId, job.id, texts]);
 
   const text = state?.status === "ready" ? state.text : "";
-  const range = useMemo(() => (quote && active?.id === fileId ? findQuote(text, quote) : null), [text, quote, active?.id, fileId]);
+  const own = active?.id === fileId;
+  const range = useMemo(() => (quote && own ? rangoDeCita(text, quote, page) : null), [text, quote, page, own]);
+  const image = !!active && esImagen(active.name);
 
   useEffect(() => {
     const mark = bodyRef.current?.querySelector("mark");
@@ -117,24 +103,31 @@ export function SourceViewer({
             </ToneBadge>
           </div>
           <Button asChild variant="outline" size="sm">
-            <a href={api.fileUrl(job.id, active.id)} target="_blank" rel="noreferrer">
+            <a href={enlaceOriginal(api.fileUrl(job.id, active.id), active.name, own ? page : undefined)} target="_blank" rel="noreferrer">
               <ExternalLink aria-hidden /> Abrir original
             </a>
           </Button>
         </div>
       ) : null}
-      {quote && active?.id === fileId ? (
+      {quote && own ? (
         <div className="flex gap-2 border-b bg-gold-soft px-3 py-2 text-xs">
           <Quote className="mt-0.5 size-3.5 shrink-0 text-gold-ink" aria-hidden />
           <p className="min-w-0">
-            <span className="block font-medium text-gold-ink">{fieldLabel ? `Cita para ${fieldLabel.toLowerCase()}` : "Cita"}</span>
+            <span className="block font-medium text-gold-ink">
+              {fieldLabel ? `Cita para ${fieldLabel.toLowerCase()}` : "Cita"}
+              {page ? <span className="font-normal text-muted-foreground"> · {etiquetaPagina(page)}</span> : null}
+            </span>
             <span className="block break-words">{quote}</span>
-            {state?.status === "ready" && !range ? <span className="block text-muted-foreground">La cita no aparece literal en el texto; búscala en el original.</span> : null}
+            {state?.status === "ready" && !range && !image ? <span className="block text-muted-foreground">La cita no aparece literal en el texto; búscala en el original.</span> : null}
           </p>
         </div>
       ) : null}
       <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3" tabIndex={0} aria-label={`Texto de ${active?.name ?? "documento"}`}>
-        {!state || state.status === "loading" ? (
+        {image && active ? (
+          // una imagen se muestra tal cual: la sirve la misma ruta del original (en línea solo si los bytes son de imagen)
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={api.fileUrl(job.id, active.id)} alt={textoImagen(active.name)} className="mx-auto h-auto max-w-full rounded-md border" />
+        ) : !state || state.status === "loading" ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden /> Cargando el texto del documento…
           </p>

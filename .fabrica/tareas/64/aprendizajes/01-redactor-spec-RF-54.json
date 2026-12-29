@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T21:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y Respuestas (líneas 37-40, 49-51)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-54.md", "seccion": "vuelta anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-47.md", "seccion": "§3, C14, C16, S1, S3, S10", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-46.md", "seccion": "C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-55.md", "seccion": "§3 SÍ, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "C21-C23, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-50.md", "seccion": "§4", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-51.md", "seccion": "§4", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 (168-177)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.test.ts", "seccion": "C10", "util": "si" },
+      { "ruta": "capausuario_nicho_generico/middleware.test.ts", "seccion": "C9", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "PUBLICAS_PERMITIDAS", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/precios-conectada.test.tsx", "seccion": "C16, C17", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-54 no fija los textos del formulario, del correo a operadores ni de la sección de la consola, ni el mensaje del 429; el responsable aceptó los de la spec (Respuestas RF-54 · P3 y P4) y la Spec podría citarlos en la fila de RF-54",
+      "firma": "spec/rf54-textos-contacto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-54", "RN-06", "RF-05"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 173, "extracto": "`POST contacto` lo guarda, avisa a los operadores y responde «Recibimos tu mensaje. Te respondemos por correo.»" },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 39, "extracto": "RF-54 · P3: se aceptan los textos." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio «git diff vacío» sobre un archivo que otro bloque cambia hace fallar la auditoría; medir por nombre los casos protegidos (vitest + grep -c del it(\"…\")) protege lo mismo sin chocar",
+      "firma": "tanda/diff-vacio-vs-casos-por-nombre",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99", "DF-041"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 49, "extracto": "INT-1 · P1: sí. RF-46 · C9, RF-47 · C14, RF-54 · C21 y RF-55 · C13 se reescriben para medir por nombre los casos que protegen" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una página pública nueva del jurídico necesita entrar al matcher de middleware.ts (lista de exclusión); el genérico usa lista de rutas protegidas y no cambia",
+      "firma": "nichos/pagina-publica-y-matcher",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/middleware.ts", "linea": 25, "extracto": "(?:entrar|crear-cuenta|acceso|precios|plataforma)(?:/|$)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "unstable_doesMiddlewareMatch da false para /contacto, /terminos y /privacidad",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

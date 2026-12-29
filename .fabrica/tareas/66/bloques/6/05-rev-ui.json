@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/bitacora-privacidad.tsx",
+      "linea": 76,
+      "detalle": "Los campos, «Filtrar», «Anterior» y «Siguiente» miden 40 px (h-10) a 375 px, bajo 44 px. Es el alto de Campo y de los botones del paquete. Visto en el código, sin fotos.",
+      "sugerencia": "Verlo en una tarea de tamaños táctiles para todo el paquete."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx",
+      "linea": 69,
+      "detalle": "A 1280 px la tabla lleva 10 columnas sin salto de línea (mutuaria, total y 8 etapas) y por estimación no cabe junto al menú: las últimas etapas quedan tras el desplazamiento propio de la tabla. La página no se mueve. Sin fotos ni medición.",
+      "sugerencia": "Permitir salto de línea en los encabezados y en el nombre de la mutuaria (whitespace-normal)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
+      "linea": 77,
+      "detalle": "Las opciones desplegadas de los dos selectores de retención (líneas 77 y 93) conservan el alto de la primitiva compartida, bajo 44 px a 375 px; los disparadores ya quedaron en h-11. Lo mismo pasa en las opciones de los selectores vecinos de Operaciones (Mutuaria, Proyecto, Tipo, Estado). Visto en el código, sin fotos.",
+      "sugerencia": "Resolverlo en la misma tarea de tamaños táctiles, idealmente en components/ui/select (min-h-11 en celular), o con min-h-11 sm:min-h-0 como el selector de Etapa."
+    }
+  ]
+}

@@ -101,6 +101,7 @@ nuevas y cambios:
 | `bitacora_plataforma` | plataforma | `id, operadorId, accion, orgId?, motivo, detalle, fecha` |
 | `tareas_corridas` | plataforma | `id = <tarea>:<fecha Santiago>`, `inicio, fin, resultado` (candado de idempotencia) |
 | `eventos_cobro` | plataforma | `id = <proveedor>:<id externo>`, `recibido, procesado` (idempotencia de notificaciones) |
+| `cola_trabajos` | plataforma | `id = <tipo>:<jobId>`, `tipo (leer·generar·leer_cierre·generar_cierre), orgId, jobId, por, estado (pendiente·en_curso), intentos, servidor?, vence?, creado` (cola de leer y generar, RF-79: un trabajo en curso por empresa, 1 intento + 3 reintentos; se quita al terminar) |
 
 Las colecciones **por empresa** solo se acceden con el acceso filtrado (§4). Las **globales** y de **plataforma**
 tienen una lista cerrada de funciones que las usan, comprobada por una prueba (§4.3).
@@ -187,8 +188,8 @@ Base común: **tokens de un solo uso** (`auth/tokens.ts`).
 | **Aceptar invitación** | Muestra empresa, quién invita y rol; pide nombre y contraseña; crea el usuario ya verificado y abre su sesión | — |
 | **Restablecer el acceso de un miembro** (admin) | Reemplaza la «contraseña temporal» actual: envía al miembro un enlace de restablecimiento | — |
 
-Fuera de la v1: segundo factor para usuarios de las empresas, inicio de sesión con Microsoft o Google, una persona en
-varias empresas (§17).
+Fuera de la v1: inicio de sesión con Microsoft, una persona en varias empresas (§17). El segundo factor para usuarios
+de las empresas y el ingreso con Google entraron con la Spec v0.3.0 (RF-50, RF-51, ADR-050).
 
 ---
 
@@ -477,6 +478,7 @@ rechazadas, se aplica `suscripcion_cancelada` y el admin debe volver a contratar
 | `bienvenida` | diaria | Recordatorio del día 3 |
 | `avisos` | horaria | Reintentos de correos fallidos |
 | `limpieza` | diaria | Borra tokens vencidos, intentos viejos y sesiones vencidas hace más de 30 días |
+| `respaldo` | diaria | Guarda todas las colecciones, comprimidas, en `respaldos/respaldo-<AAAA-MM-DD>.json.gz` del almacenamiento; deja los 14 más recientes y el más reciente de cada una de las 8 semanas más recientes; con más de 48 horas sin respaldo avisa por correo a los operadores (RF-49) |
 
 - **Quién la llama:** un workflow de n8n en el n8n del responsable (el de iapro, el mismo de `supabase-despierto`),
   cada hora, con una petición por SaaS. Alternativa: un servicio cron de Railway con `curl`. Al arrancar el servidor
@@ -595,6 +597,7 @@ estas rutas y estados.
 | `CAPABASE_CRON_SECRET` | para las tareas | Secreto del endpoint de tareas |
 | `CAPABASE_DIAS_PRUEBA` · `CAPABASE_DIAS_GRACIA` · `CAPABASE_PLAN_PRUEBA` | no (14 · 10 · `profesional`) | Valores del ciclo de cuenta |
 | `CAPABASE_COBRO` | no (`manual`) | `manual` · `mercadopago` · `flow` · `lemonsqueezy` |
+| `CAPABASE_IVA` | no (19) | Tasa de IVA en porcentaje con punto decimal («19», «10.5», «0»); vacía o inválida vale 19. Al proveedor de cobro se le pide el neto del plan más este IVA, redondeado al peso (RF-57) |
 | `CAPABASE_COBRO_INSTRUCCIONES` | no | Texto de pago manual (datos de transferencia) |
 | `MP_ACCESS_TOKEN` · `MP_WEBHOOK_SECRET` · `MP_API_URL` (por omisión `https://api.mercadopago.com`) | para Mercado Pago | Credenciales de prueba o de producción |
 | `FLOW_API_URL` · `FLOW_API_KEY` · `FLOW_SECRET_KEY` | cuando se construya Flow | Sandbox o producción |
@@ -602,6 +605,7 @@ estas rutas y estados.
 | `CORREO_PROVEEDOR` | no (`consola`) | `consola` · `brevo` · `webhook` |
 | `BREVO_API_KEY` · `CORREO_REMITENTE` | para Brevo | Envío de correo |
 | `CORREO_WEBHOOK_URL` · `CORREO_WEBHOOK_SECRETO` | para webhook | Envío por n8n |
+| `EMBUDO_URL` · `CONVERSION_HMAC_SECRET` · `EMBUDO_SAAS` | para avisar al embudo de venta | Aviso de conversión firmado al sitio de ventas (`capabase_core/src/embudo/conversion.ts`, issue #82): URL base del embudo, secreto de la firma `X-Iapro-Firma` (secreto, Doppler) y nombre del SaaS en el embudo. Sin una de las tres no se envía nada |
 
 Los valores secretos van en Doppler (config `dev`, `qa`, `prd`) y nunca en el repo. Se documentan en
 `capabase_core/README.md` y en `docs/brain/despliegue.md`.
@@ -632,8 +636,7 @@ aislamiento, sesiones y consola (lo coordina el responsable; está en el plan, d
 
 | Tema | Cuándo |
 |---|---|
-| Segundo factor para usuarios de las empresas | Cuando un cliente lo pida o en la primera revisión de seguridad |
-| Inicio de sesión con Microsoft o Google de la empresa | Si un cliente grande lo exige (entonces se evalúa Better Auth solo para esto) |
+| Inicio de sesión con Microsoft de la empresa | Si un cliente grande lo exige (entonces se evalúa Better Auth solo para esto; Google ya entró: RF-50) |
 | Una persona en varias empresas (contador, consultor) | Cuando aparezca el caso: cambia el modelo `users.orgId` por membresías |
 | Emisor de factura electrónica automático | Cuando el responsable contrate un emisor (tarea aparte con `EmisorDte`) |
 | Mercado Pago u otro proveedor | Nueva implementación de `ProveedorCobro`, sin tocar el resto |

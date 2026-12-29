@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T22:45:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "pendiente 1 de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "pendiente 1 y corrida ad hoc", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha y paso test", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": ":85-108", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente que trae la línea exacta a cambiar y la lista de entradas que la corrida ad hoc debe dar (las nuevas y las que no pueden cambiar) se cerró en una vuelta, sin hallazgos medios nuevos",
+      "sintoma": "Vuelta 3 del bloque 7: el constructor tocó solo propuesta.ts (6+/6-), pegó la salida literal de 15 entradas y los cuatro revisores aprobaron sin ninguna media",
+      "causa_raiz": "En la vuelta 2 el pendiente de la vuelta 1 se había escrito con ejemplos de una sola forma (alias) y el constructor cubrió solo esa; en la vuelta 3 el pendiente nombró las dos formas (alias y etiqueta) y las regresiones a conservar",
+      "solucion": "Decisión listo: gate ok con sha = último commit de código (b988326), diff 874feba..HEAD = 1 archivo, cambio visible en propuesta.ts:94",
+      "prevencion": "Un pendiente del aprobador sobre una heurística de texto enumera cada forma de entrada que debe cambiar y las que deben seguir igual, y pide la salida literal en 03-construccion.md",
+      "firma": "aprobador/pendiente-con-entradas-de-regresion",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "linea": 22 },
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 94 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

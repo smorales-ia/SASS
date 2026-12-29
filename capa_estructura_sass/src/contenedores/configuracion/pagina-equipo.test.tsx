@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
  * RF-38 · Equipo con el SDK, `next/navigation` y `sonner` simulados (C15 a C22).
+ * RF-51 · quitar el segundo factor de un miembro (C34).
  * Sin red. Datos inventados. Una fila puede dibujarse dos veces (lista móvil y tabla): se usa el primer elemento.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +37,7 @@ vi.mock("@capabase/core/client", async () => {
       sendResetLink: vi.fn(),
       resendInvitation: vi.fn(),
       cancelInvitation: vi.fn(),
+      removeMemberTotp: vi.fn(),
     },
   };
 });
@@ -338,5 +340,60 @@ describe("RF-38 · Equipo", () => {
     await u.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(mock.team).toHaveBeenCalledTimes(2);
     await screen.findAllByText("Persona Dos");
+  });
+});
+
+describe("RF-51 · segundo factor en Equipo", () => {
+  const OPCION = "Quitar segundo factor";
+
+  function conFactor() {
+    mock.me.mockResolvedValue({ user: { ...persona("admin"), id: "u9", name: "Admin Prueba" }, org: { id: "o1", name: "Empresa Prueba" } });
+    mock.team.mockResolvedValue({
+      miembros: [
+        { id: "u2", name: "Persona Prueba", email: "persona@ejemplo.cl", role: "editor", correoVerificado: true, segundoFactor: true },
+        { id: "u3", name: "Otra Persona", email: "otra@ejemplo.cl", role: "lector", correoVerificado: true, segundoFactor: false },
+      ],
+      invitaciones: [],
+    });
+  }
+
+  async function abrirDialogo(u: Usuario) {
+    render(<PaginaEquipo />);
+    await screen.findAllByText("Persona Prueba");
+    await u.click(boton("Acciones para Persona Prueba"));
+    await u.click(await screen.findByRole("menuitem", { name: OPCION }));
+    return dialogoDe("Quitar el segundo factor de Persona Prueba");
+  }
+
+  it("C34 · quitar el segundo factor de un miembro", async () => {
+    conFactor();
+    const baja = controlada<unknown>();
+    mock.removeMemberTotp.mockReturnValue(baja.promesa);
+    const u = userEvent.setup();
+    const d = await abrirDialogo(u);
+    await u.click(within(d).getByRole("button", { name: OPCION }));
+    expect(mock.removeMemberTotp).toHaveBeenCalledTimes(1);
+    expect(mock.removeMemberTotp).toHaveBeenCalledWith("u2");
+    expect((within(d).getByRole("button", { name: "Quitando…" }) as HTMLButtonElement).disabled).toBe(true);
+    baja.resolver({ ok: true });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Quitamos el segundo factor de Persona Prueba"));
+    cleanup();
+
+    conFactor();
+    render(<PaginaEquipo />);
+    await screen.findAllByText("Otra Persona");
+    await u.click(boton("Acciones para Otra Persona"));
+    await screen.findByRole("menuitem", { name: "Quitar de la empresa" });
+    expect(screen.queryByRole("menuitem", { name: OPCION })).toBeNull();
+    cleanup();
+
+    conFactor();
+    toast.success.mockReset();
+    mock.removeMemberTotp.mockReset();
+    mock.removeMemberTotp.mockRejectedValue(new ApiError(403, "Tu rol no permite esta acción"));
+    const e = await abrirDialogo(u);
+    await u.click(within(e).getByRole("button", { name: OPCION }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Tu rol no permite esta acción");
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

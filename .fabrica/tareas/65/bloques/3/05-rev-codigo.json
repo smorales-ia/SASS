@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1278,
+      "detalle": "La correccion de la vuelta 2 (readStatus sigue al tipo nuevo, leido <-> no_se_lee) es correcta, pero ningun caso de capabase_core/test/ la cubre: quitarla no pone nada en rojo. El constructor la probo con una prueba temporal que borro.",
+      "sugerencia": "Si hay otra vuelta de pruebas (o en la integracion INT-1), que la etapa 2 agregue a capabase_core/test/insumos.test.ts: tipo con extract:false sobre un archivo leido da no_se_lee, y volver a un tipo que se lee da leido; ilegible no cambia. El constructor no la agrega (candado)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1460,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): si se detiene la lectura, se corrige un tipo y readAll aun corre, este update reemplaza el archivo por la copia anterior y pierde documentType y documentTypeManual (ahora tambien el readStatus recalculado). Ventana angosta.",
+      "sugerencia": "Conservar el tipo manual del registro actual: const nf = files.find(...); return !nf ? f : f.documentTypeManual ? { ...nf, documentType: f.documentType, documentTypeManual: true, readStatus: f.readStatus } : nf;"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/readers/index.ts",
+      "linea": 33,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): revisarApertura repite la carga de mammoth y exceljs que ya hacen readDocx y readXlsx en el mismo archivo.",
+      "sugerencia": "Para docx y xlsx llamar await readDocx(buf) y await readXlsx(buf) y descartar el resultado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx",
+      "linea": 451,
+      "detalle": "Sigue de la vuelta 1 (deuda_baja): el mensaje canonico «Algo no salió bien. Inténtalo de nuevo.» queda escrito otra vez; ya es el fallback de errorMessage de lib/format.ts (FA-55).",
+      "sugerencia": "toast.error(errorMessage(null));"
+    }
+  ]
+}

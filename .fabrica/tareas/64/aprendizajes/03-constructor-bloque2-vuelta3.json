@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T19:06:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/alerta.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/ui/select.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/client-types.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el aviso de Entrar usa la pieza Alerta que ya existe en vez de una caja a mano, y los plazos y textos de RF-52 se declaran una sola vez en types.ts y se re-exportan por el SDK",
+      "firma": "ui/reutilizar-pieza-y-fuente-unica",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -c \"\\\"Tu sesión se cerró por inactividad.\\\"\" capa_estructura_sass/src/acceso/paginas.tsx capabase_core/src/auth/sesiones.ts capabase_core/src/types.ts", "extracto": "paginas.tsx:0 · sesiones.ts:0 · types.ts:1" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de que la UI importe un valor nuevo de @capabase/core/client se comprueba que cada vi.mock de ese módulo esparce el módulo real; si no, vitest falla con «No export is defined on the mock»",
+      "firma": "vitest/mock-parcial-sin-export-nuevo",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -rln 'vi.mock(\"@capabase/core/client\"' capa_estructura_sass/src | xargs grep -L 'importOriginal\\|importActual'", "extracto": "sin salida: todos usan el módulo real" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

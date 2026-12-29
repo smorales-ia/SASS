@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T00:40:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/02-pruebas.md", "seccion": "Pendientes para el constructor, Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: antes de sumar `colecciones()` a FileStore se leyó el escáner de aislamiento: cualquier `.collection(<variable>)` fuera de `src/datos/` es falla, así que FileStore usa un `abrir` privado y el volcado de todas las colecciones vive en `datos/todas-las-colecciones.ts`",
+      "firma": "proyecto/coleccion-variable-solo-en-datos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -n 'collection(' capabase_core/test/aislamiento.test.ts", "extracto": "expect(v(\"capabase_core/src/engine/x.ts\", \"this.store.collection(nombre)\")).toEqual([\"capabase_core/src/engine/x.ts:1\"])" },
+        { "comando": "pnpm exec vitest run (capabase_core)", "extracto": "Tests  2 failed | 974 passed (976); aislamiento en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-04: un 401 donde la prueba esperaba 400 se separó en dos causas con una prueba temporal (misma ruta a los 30 min y a los 10 días de la sesión): el cierre por inactividad de RF-52 explica el 401, el código responde 400 con sesión viva; se informó como test mal en vez de tocar el código",
+      "firma": "proyecto/reloj-simulado-y-cierre-por-inactividad",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-04"],
+      "evidencia": [
+        { "comando": "vitest run test/zz-diag-tmp.test.ts (borrada)", "extracto": "2026-12-01T12:30Z 400 Ruta no permitida · 2026-12-11T15:00Z 401 Tu sesión se cerró por inactividad." }
+      ],
+      "destino_sugerido": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: al sumar un evento al catálogo se buscaron con grep los conteos fijos del catálogo en todas las pruebas; `integracion-cuentas.test.ts` cuenta 22 y 16 a mano y quedó fuera de §4 y del candado: se reporta al aprobador en lugar de editarlo (CE1)",
+      "firma": "proyecto/conteo-fijo-del-catalogo-fuera-de-la-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "grep -rn 'toHaveLength(22)' capabase_core/test", "extracto": "test/integracion-cuentas.test.ts:428: expect(clavesCat).toHaveLength(22)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: el hook bloquea un comando que nombra la carpeta de un paquete con tests del candado (`pnpm --filter capausuario_nicho_juridico build`); el build se corrió desde la raíz con `pnpm build`",
+      "firma": "fabrica/candado-bloquea-filter-de-carpeta-con-tests",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico build", "extracto": "«capausuario_nicho_juridico» es una carpeta que contiene archivos bajo candado: nombra los archivos exactos." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

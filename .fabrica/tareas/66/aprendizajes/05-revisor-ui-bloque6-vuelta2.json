@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T01:42:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un input type=month controlado que normaliza en cada tecla no se puede corregir donde el navegador lo muestra como texto (Firefox y Safari de computador)",
+      "firma": "ui/input-mes-normaliza-al-escribir",
+      "alcance": "plataforma:react",
+      "prevencion": "Guardar el texto escrito aparte y aplicar el valor solo cuando tiene el formato completo",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/reportes/page.tsx", "linea": 44 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "leccion",
+      "resumen": "Si la vuelta 1 omite la revisión por gate rojo, la vuelta 2 debe revisar el diff de todo el bloque y no solo el de la corrección",
+      "firma": "factory/revision-omitida-revisar-bloque-entero",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show --stat 478aa0b", "extracto": "Revisión omitida: el gate quedó rojo por la tarea." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

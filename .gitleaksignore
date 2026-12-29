@@ -2,3 +2,23 @@
 # Solo valores inventados de ejemplo, nunca una clave real. El archivo ya se corrigió; esta línea cubre su commit viejo.
 # Tarea 18 · RF-15: token inventado de un enlace de ejemplo (generic-api-key); reemplazado en 7ebe5c3.
 8c1ec046b4292539894122557e52377e03282fc6:.fabrica/tareas/18/01-spec-RF-15.md:generic-api-key:153
+# Tanda 64 · RF-50: respuesta simulada de Google en una prueba, con tokens inventados (generic-api-key); el valor sigue en el archivo.
+36d32c33ffd602cec0a0640bce5abb211d3070c1:capabase_core/test/google.test.ts:generic-api-key:130
+# Tanda 65 · RF-59: la spec cita la clave de campo «comprador2.tiene» de un showIf (generic-api-key); no es un secreto.
+74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126
+# Tanda 65 · RF-59: el mismo nombre de campo «comprador2.tiene» de un showIf en la spec del bloque 2 y en su prueba; no es un secreto.
+4145390b2808a8128e20d13aba78a72dd29e8d9e:.fabrica/tareas/65/bloques/2/01-spec.md:generic-api-key:154
+f5b7d9cd71987d26308620c6b309721e1fc813f6:.fabrica/tareas/65/01-spec.md:generic-api-key:154
+3c496fb4e8dddc13d403067c09dc2dce375b3553:capausuario_nicho_juridico/lib/segundo-comprador.test.ts:generic-api-key:172
+# Tarea 82: la spec usa como ejemplo el token inventado «tok.Prueba-123_abc» (generic-api-key), en sus dos versiones; no es un secreto.
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:130
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:138
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:147
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:151
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:138
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:160
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:170
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:177
+# Tarea 82: el mismo token inventado «tok.Prueba-123_abc» como constante de dos pruebas (generic-api-key); el valor sigue en los archivos.
+117eff84faf7d4e4d95bf84bad5536914b82136a:capa_estructura_sass/src/rutas/crear-cuenta.test.tsx:generic-api-key:27
+117eff84faf7d4e4d95bf84bad5536914b82136a:capabase_core/test/embudo-conversion.test.ts:generic-api-key:19

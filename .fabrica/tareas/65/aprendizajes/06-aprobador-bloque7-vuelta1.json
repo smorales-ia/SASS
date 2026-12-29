@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T21:55:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-66 §3 · §4 · §5 C1–C24 · S2–S9", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": ":35-113", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos type rut :26-160", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "seccion": ":60-135 · :185-200", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx", "seccion": ":55-175", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Agrupar por el RUT de un rol con el alias genérico «RUT» toma el RUT de otro rol («RUT Vendedor», «RUT Fiador») cuando es el único del documento",
+      "sintoma": "rev-codigo media en propuesta.ts:51: un documento con solo «RUT Vendedor: …» sale con ese RUT como grupo en vez de `missing`",
+      "causa_raiz": "El alias «RUT» de comprador.rut es prefijo de los alias de los demás campos RUT del pack; el desvío del constructor (quedarse con la lectura más segura) cubre solo el caso en que el RUT del comprador también está",
+      "solucion": "Pasar los demás campos rut de la plantilla al armado de la propuesta y descartar los segmentos cuyo rótulo es de otro campo RUT más largo",
+      "prevencion": "Una spec que identifica un registro por un campo leído con alias cortos mide el caso «solo está el dato de otro rol con un alias que contiene el corto» y lo pone como criterio con su prueba",
+      "firma": "lectura/alias-prefijo-de-otro-campo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 51 },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 26 },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 112 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba: proposeFromFile con el pack del nicho y `RUT Vendedor: 76.543.210-3` da group null y unmatched missing",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una propuesta que se aplica sobre un formulario no limpia lo que puso la propuesta anterior, y un lote parcial deja soltar archivos que caen en grupos ya creados",
+      "sintoma": "rev-codigo y rev-ux medias en nueva/page.tsx:85 y lote/page.tsx:88: segunda ODE conserva el comprador de la primera; archivo nuevo en una tarjeta «Creada» que nunca se sube",
+      "causa_raiz": "La spec describe el camino de una sola lectura y un solo intento; no dice qué pasa con una segunda lectura ni con archivos agregados después de un lote detenido",
+      "solucion": "Recordar lo aplicado por la última propuesta y vaciarlo antes de la nueva; deshabilitar la zona del lote tras una creación parcial",
+      "prevencion": "Toda pantalla que rellena campos desde una lectura o crea en lote con detención a mitad de camino lleva en la spec el criterio «segunda lectura» y «agregar después de un parcial»",
+      "firma": "ui/propuesta-repetida-y-lote-parcial",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "linea": 85 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx", "linea": 88 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una pantalla nueva hermana de otra vuelve a escribir sus textos, su helper y su estado vacío en vez de exportarlos; y un literal fijado por la verificación de la spec choca con la regla de exportar",
+      "sintoma": "rev-codigo media en lote/page.tsx:65/153 y rev-ux media en :160: titleOf, textos de carga y aviso de solo lectura copiados; estado vacío de mantenedores ausente",
+      "causa_raiz": "La spec pidió los literales por grep dentro de cada página (C22) y no nombró qué piezas de «Nueva operación» se reutilizan; el grep fuerza el literal en la página y empuja a copiar",
+      "solucion": "Exportar titleOf, los textos de carga y el estado vacío desde lib/lote.ts; el aviso de solo lectura queda descartado por el choque con C22",
+      "prevencion": "Una spec que verifica una pantalla por grep de literales no pide un literal que ya vive en una pantalla hermana: pide el nombre del export reutilizado",
+      "firma": "spec/grep-de-literal-fuerza-copia",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx", "linea": 153 },
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 315 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un enlace nuevo con variant=link y p-0 vuelve a quedar bajo el objetivo táctil de 44 px a 375 px",
+      "sintoma": "rev-ui media en nueva/page.tsx:194: «Crear varias en lote» de unos 20 px de alto",
+      "causa_raiz": "El objetivo táctil de 44 px sigue sin estar escrito en stack-app §Móvil (ya lo pidió el bloque 6, firma ui/objetivo-tactil-44)",
+      "solucion": "h-auto min-h-11 px-0 sm:min-h-0",
+      "prevencion": "Escribir en stack-app §Móvil «a 375 px todo control táctil nuevo, también un enlace con forma de botón, mide al menos 44 px»",
+      "firma": "ui/objetivo-tactil-44",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "linea": 194 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg 'variant=\"link\".*p-0' en las líneas agregadas de una pantalla sin 'min-h-11' en la misma línea",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

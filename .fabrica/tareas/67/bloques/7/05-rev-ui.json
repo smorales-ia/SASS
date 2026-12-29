@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 312,
+      "detalle": "Vuelta 3 (sin cambios de interfaz desde la vuelta 2). Con el perfil internacional, la tarjeta de facturación sigue diciendo «Los usamos para emitir tus facturas.», aunque con Lemon Squeezy no se emite factura propia ni chilena (spec §3 NO y §8). Ya estaba en la vuelta 1 y 03-construccion.md lo anota fuera de alcance; la spec no fija otro texto.",
+      "sugerencia": "Para el responsable: con `internacional`, dejar solo «Son obligatorios para contratar un plan.», que es parte del texto de hoy."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+      "linea": 279,
+      "detalle": "En una empresa con perfil internacional, el panel «Datos de facturación» muestra Razón social, RUT, Giro y Comuna como «______» y deja País y Nombre legal al final.",
+      "sugerencia": "Opcional: si el perfil trae `pais` o `nombreLegal` y los datos chilenos están vacíos, omitir esas filas y poner País y Nombre legal primero."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/resumen-plataforma.tsx",
+      "linea": 33,
+      "detalle": "Cada monto va con `whitespace-nowrap` en `text-2xl`. Con los montos de la spec cabe; con montos de cinco o más cifras enteras en dólares podría salirse de una tarjeta angosta (2 columnas cerca de 400 px, o 4 columnas cerca de 1024 px). Calculado sobre las clases, sin foto.",
+      "sugerencia": "Opcional: `text-xl` en el indicador cuando trae las dos monedas."
+    }
+  ]
+}

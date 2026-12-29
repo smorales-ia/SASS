@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T14:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una casilla con rótulo de una línea queda bajo 44 px de toque; no se vio en la vuelta 1 y aparece tarde",
+      "firma": "ui/casilla-toque-bajo-44",
+      "alcance": "plataforma:shadcn",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 348 },
+        { "ruta": "capausuario_nicho_juridico/components/ui/checkbox.tsx", "extracto": "size-4 ... after:absolute after:-inset-x-3 after:-inset-y-2" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

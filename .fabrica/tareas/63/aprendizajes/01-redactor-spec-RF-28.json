@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T13:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "líneas 19-34 y §Respuestas (39-40)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/00-recepcion.md", "seccion": "Archivos probables, Bloques", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/tanda.md", "seccion": "Preguntas RF-28", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "seccion": "§3 SÍ/NO (413 de la notificación)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-22.md", "seccion": "§3 SÍ (413 de rutas de archivo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "seccion": "citas a RF-28 · C3, C5, C6, C8, C11", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-28, §1.7", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "seccion": "§1.7 RF-28 (línea 98)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "constructor, init, whenReady (178-303)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "handle (438-488), GET health (147)", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "RUTAS públicas", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "Operadores.arrancar", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "C17, C18", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué debe responder GET health cuando el arranque falla o las tareas del arranque siguen corriendo?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md (grep health)", "docs/brain/despliegue.md"],
+        "respuesta_hallada_en": ".fabrica/tareas/63/issue.md §Respuestas RF-28 · P1 y P2 (líneas 39-40)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-28 no dice quién dispara las tareas cada hora; el issue #63 fija la revisión dentro del proceso y el diseño §12 aún dice n8n: conviene llevarlo a la Spec.",
+      "firma": "spec/tareas-revision-en-proceso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "ADR-034"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_2_0.md", "linea": 98, "extracto": "Al arrancar el servidor corren las diarias pendientes." },
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 481, "extracto": "Quién la llama: un workflow de n8n en el n8n del responsable ... cada hora" },
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 26, "extracto": "El proceso del servidor las revisa solo cada hora, con el mismo candado tareas_corridas" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no trata GET health; su conducta (no esperar las diarias, 500 sin base, las demás rutas esperan) solo vive en el issue #63 y sus Respuestas.",
+      "firma": "spec/health-sin-requisito",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "RO-118"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 39, "extracto": "RF-28 · P1: se acepta S2. Sin base de datos GET health sigue en 500" },
+        { "ruta": ".fabrica/tareas/63/issue.md", "linea": 40, "extracto": "RF-28 · P2: se acepta S3. Las demás rutas siguen como hoy; solo GET health deja de esperar." },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 440, "extracto": "await app.whenReady();" }
+      ],
+      "solucion": "La spec lo fija en C11-C13 citando las Respuestas; queda en §8 para llevarlo a la Spec o a docs/brain/despliegue.md.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El dato «hoy» de los documentos generados se calcula en UTC (engine/data.ts:62-63): de noche en Santiago sale con el día siguiente.",
+      "firma": "spec/hoy-documentos-utc",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-12"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/data.ts", "linea": 62, "extracto": "data.hoy = formatDateLong(ctx.now.toISOString().slice(0, 10));" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 711, "extracto": "const month = new Date().toISOString().slice(0, 7);" }
+      ],
+      "solucion": "Fuera del alcance de RF-28 en #63 (cambia documentos y pantallas); queda en §8 de la spec para smorales-ia.",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Al reescribir con Respuestas se conservó la numeración C1-C11 (la cita INT-1) y las respuestas entraron como C12-C13 con su cita **Respuesta:**.",
+      "firma": "spec/respuestas-sin-renumerar",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/63/01-spec-INT-1.md", "linea": 147, "extracto": "une RF-28 · C5 y C6 con RF-23 · C1 y C4" }
+      ],
+      "prevencion": "En una tanda, una spec rehecha con Respuestas agrega criterios al final en vez de renumerar: otras specs citan sus Cn.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106: la garantía «dos réplicas no repiten» se prueba sobre PostgresStore (PGlite), citando su insert, no sobre MemoryStore que sobrescribe.",
+      "firma": "spec/candado-entre-replicas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106", "RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 143, "extracto": "insert: async (item) => { m.set(item.id, structuredClone(item));" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 186, "extracto": "on conflict (collection, id) do nothing returning id" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

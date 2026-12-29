@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-23T00:00:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "typecheck en rojo con node_modules desactualizado: falta @sentry/nextjs que sí está en el lockfile",
+      "sintoma": "pnpm run typecheck: 4 errores TS2307 «Cannot find module '@sentry/nextjs'» en capausuario_nicho_juridico (instrumentation-client.ts, instrumentation.ts, lib/errores-cliente.ts, lib/errores.ts).",
+      "causa_raiz": "node_modules se instaló antes de que el paquete entrara en package.json; el lockfile sí lo trae. No es un error del código de la tarea.",
+      "solucion": "pnpm install --frozen-lockfile y volver a correr el paso: 0 errores.",
+      "prevencion": "Antes del typecheck o del build, comprobar que node_modules coincide con el lockfile (install congelado), no solo que exista.",
+      "firma": "entorno/node-modules-desactualizado",
+      "alcance": "plataforma:pnpm",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/errores.ts", "linea": 1, "comando": "pnpm run typecheck", "extracto": "capausuario_nicho_juridico typecheck: lib/errores.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+      ],
+      "costo": { "reintentos_gate": 1, "minutos_aprox": 2 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test -d node_modules/@sentry/nextjs antes de pnpm run typecheck; si falta, pnpm install --frozen-lockfile",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "build en rojo por la misma causa: Module not found '@sentry/nextjs'",
+      "sintoma": "pnpm run build: «Failed to compile. ./lib/errores-cliente.ts · Module not found: Can't resolve '@sentry/nextjs'» en capausuario_nicho_juridico.",
+      "causa_raiz": "mismo node_modules desactualizado que el typecheck.",
+      "solucion": "tras pnpm install --frozen-lockfile, el build compila los dos nichos (Next 15.5.29).",
+      "prevencion": "el mismo chequeo de node_modules contra el lockfile antes de compilar.",
+      "firma": "entorno/node-modules-desactualizado",
+      "alcance": "plataforma:pnpm",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/errores-cliente.ts", "comando": "pnpm run build", "extracto": "capausuario_nicho_juridico build: Module not found: Can't resolve '@sentry/nextjs'" }
+      ],
+      "costo": { "reintentos_gate": 1, "minutos_aprox": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el mismo test -d node_modules/@sentry/nextjs antes de pnpm run build",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

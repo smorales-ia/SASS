@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T02:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Lo que el test fija y la spec no dice", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "update con for update", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106: el encolado idempotente usa un id determinista y una lectura que confirma, no que insert lance Duplicado (MemoryStore sobrescribe).",
+      "firma": "api/idempotencia-sin-duplicado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cola/cola.ts", "extracto": "encolar: get(id) primero; si insert falla, se relee el id antes de relanzar" },
+        { "comando": "pnpm exec vitest run test/cola.test.ts", "extracto": "Tests 7 passed (7) en los tres almacenes" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cola.test.ts › C1",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: el typecheck del jurídico fallaba por @sentry/nextjs sin instalar; pnpm install --frozen-lockfile lo resolvió sin tocar el lockfile.",
+      "firma": "entorno/dependencias-sin-instalar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico typecheck", "extracto": "error TS2307: Cannot find module '@sentry/nextjs'" },
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test -d <app>/node_modules/@sentry || pnpm install --frozen-lockfile antes del typecheck",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "decision_tomada",
+      "resumen": "Una corrida de la cola guarda su trabajo en AsyncLocalStorage: step renueva la toma propia y corta la corrida vieja si el trabajo ya es de otra toma.",
+      "causa_raiz": "Con un mapa por documento, una corrida cancelada y vuelta a encolar renovaría la toma nueva y correrían dos a la vez.",
+      "solucion": "renovar/terminar/soltar comparan servidor, intentos y creado de la toma; el contexto viaja con la corrida.",
+      "firma": "api/cola-toma-propia",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "extracto": "const t = this.trabajoEnCurso.getStore(); if (t && t.jobId === ref.id && !(await this.cola.renovar(t.id, new Date(), t))) throw new CancelError();" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "La regla de un trabajo por empresa no se garantiza entre dos servidores si la toma solo puede usar update de una fila; dentro de un servidor sí.",
+      "causa_raiz": "El contrato Store no permite leer otras filas dentro de la transacción del update.",
+      "solucion": "Anotado como nota fuera de alcance en 03-construccion.md; hoy hay un solo servidor (ADR-048).",
+      "firma": "api/cola-exclusion-por-empresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106", "ADR-048"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cola/cola.ts", "extracto": "la de una empresa es exacta dentro de un servidor; entre dos servidores que toman a la vez trabajos distintos de la misma empresa, no" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

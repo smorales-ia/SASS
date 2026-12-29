@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T15:10:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "En el bloque de integración de una tanda las pruebas nacen en verde: la etapa de rojo no tiene nada que fallar y el flujo no lo dice.",
+      "firma": "factory/integracion-sin-rojo",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run test/integracion-cierre5.test.ts test/integracion-cierre5-cobro.test.ts",
+          "extracto": "Test Files  2 passed (2) · Tests  16 passed (16)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una spec pidió comparar el sha256 de los bytes del adjunto con `hash` de la salida, que es el del texto del Word.",
+      "firma": "spec/hash-de-salida-es-del-texto",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run test/integracion-cierre5.test.ts",
+          "extracto": "C14: expected '8cce1293c0cf…' to be 'e03c3362f7c3…'; con sha256 del texto del Word pasa"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

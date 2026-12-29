@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T05:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "versión anterior completa", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "seccion": "completa (reescrita después de INT-1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "seccion": "§2, §3, C10–C35, §6, §7", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "239", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "425", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "nombres de TAREAS", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_aplicada",
+      "resumen": "INT-1 se relanzó porque una spec hermana (RF-78) se reescribió después de ella; el orden de modificación de los 01-spec-*.md mostró cuál cambió y bastó contrastar esa sola",
+      "sintoma": "La versión anterior de INT-1 traía §7 P1 (fecha de modificación en el listado de RF-77 contra la huella de RF-78); 01-spec-RF-78.md, más nueva que INT-1, ya usa proveedor, id y tamano (S7) y dice cerrar esa P1.",
+      "causa_raiz": "Las specs de la tanda se rehacen con las respuestas en paralelo; una se alinea con otra después de que INT-1 ya las juntó.",
+      "solucion": "Se reescribió INT-1 entera: §7 sin la P1 técnica (renumerada), S10 nuevo (C5 con la huella de RF-78 · S7), C5 sin la fecha en el simulador y la cita «(S7)» de C4 corregida a S6. Las citas por número a RF-78 siguen valiendo porque RF-78 conservó C1–C26.",
+      "prevencion": "El director relanza INT-1 al final de la fase de respuestas, después de la última spec hermana rehecha, y cada spec hermana que se alinea con otra conserva su numeración (RF-78 lo hizo).",
+      "firma": "factory/tanda-int1-despues-de-la-ultima-hermana",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 6 },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 392 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las respuestas RF-43 · P0 (con Flow no se reanuda) y RF-44 · P0 (cobro en USD sin IVA) cambian el texto vigente de RF-24, RN-05, RF-15, RF-18 y RF-57; la Spec aún no lo recoge",
+      "sintoma": "La tanda construye y prueba (INT-1 C8, C9, C20, C25) un comportamiento que la Spec contradice: RF-24 dice que resume deshace la cancelación con cualquier proveedor y RN-05 fija montos CLP.",
+      "causa_raiz": "La decisión vive en issue.md §Respuestas; los agentes no editan docs/_md/.",
+      "solucion": "INT-1 §7 P1 (no bloquea) remite al PR de la Spec que ya piden 01-spec-RF-43.md §8 y 01-spec-RF-44.md §7 P1.",
+      "firma": "spec/cobro-flow-ls-spec-desfasada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RN-05", "RF-18", "RF-57", "RF-43", "RF-44"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 148 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 149 },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-44.md", "linea": 445 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con la carpeta de OneDrive vencida, la carpeta vigilada se salta en silencio y su interruptor sigue habilitado; ninguna spec ni la Spec dicen si la pantalla debe avisarlo",
+      "sintoma": "01-spec-RF-78.md S2 y C25 (c): con OneDrive vencida la ronda no lee; C26 solo deshabilita con Google Drive. INT-1 C12 (a) fija el interruptor habilitado con vencida (S11).",
+      "causa_raiz": "La Respuesta INT-1 · P3 cubre OneDrive conectado, Google Drive y sin carpeta externa; no el estado vencido.",
+      "solucion": "INT-1 lo deja en §8 Fuera de la Spec; el aviso carpeta_vencida de RF-77 ya pide reconectar.",
+      "firma": "spec/carpeta-vigilada-con-acceso-vencido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-77", "RF-78"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 369 },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "linea": 314 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill spec-factory §Respuestas manda escribir «**Respuesta:** issue.md §Respuestas …» dentro de cada criterio, y el prompt del redactor prohíbe nombrar en un criterio un archivo de la carpeta de la tarea fuera de 01-*, 08-* y aprendizajes/08-*",
+      "sintoma": "issue.md vive en .fabrica/tareas/<id>/; las nueve specs hermanas y esta lo citan sin ruta en sus criterios, como pide la skill.",
+      "causa_raiz": "FA-137 y el chequeo de estado.mjs avanzar se escribieron antes de DF-047 (respuestas en el issue).",
+      "solucion": "Se sigue la skill (cita sin ruta, «issue.md §Respuestas»); si estado.mjs la rechaza, la causa es esta.",
+      "prevencion": "Aclarar en el prompt del redactor y en el chequeo de spec que «issue.md §Respuestas» sin ruta está permitido en «Respuesta:».",
+      "firma": "factory/respuesta-issue-md-vs-ceguera",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md" },
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr estado.mjs avanzar sobre una spec con «**Respuesta:** issue.md §Respuestas» y ver si la rechaza.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

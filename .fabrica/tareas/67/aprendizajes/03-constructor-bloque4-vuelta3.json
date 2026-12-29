@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T08:58:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Vuelta 3", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/controlador.ts", "seccion": "accionEmpresa", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/proximos-vencimientos.tsx", "seccion": "tarjeta enlazada", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Suite completa del paquete y no solo los tests de la tarea: `paquete.test.ts` › C18 (sin nombres de modelos de IA) busca la palabra «Llama» sin distinguir mayúsculas, y un comentario en español con «Se llama tras…» la rompió. Los tests de la tarea estaban verdes; solo la suite completa lo mostró. En código de `capa_estructura_sass/src`, evitar el verbo «llamar» en comentarios y textos.",
+      "firma": "proyecto/filtro-modelos-ia-verbo-llamar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-02"],
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run", "extracto": "src/marco/trabajo-nocturno.tsx: nombre de modelo o proveedor de IA: expected true to be false" }
+      ],
+      "destino_sugerido": "skill reglas-proyecto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el registro de la lectura nocturna en `this.running` copia el patrón de `lanzar` (limpieza de archivos si la empresa ya no existe y borrado de la entrada solo si sigue siendo la misma promesa), y `trabajoNocturno` del controlador copia `accionEmpresa`; nada nuevo inventado.",
+      "firma": "factory/reutilizar-patron-vecino",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -n 'running.set' capabase_core/src/engine/capabase.ts", "extracto": "469: this.running.set(job.id, p); 615: this.running.set(t.jobId, p);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

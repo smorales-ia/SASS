@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 313,
+      "detalle": "Sigue de las vueltas 1 y 2 (deuda_baja): con todas las operaciones archivadas, «Activas» dice «Tu historial está vacío» y ofrece «Crear mi primera operación», e Inicio dice «Todavía no hay operaciones».",
+      "sugerencia": "Título «No tienes operaciones activas», descripción «Las operaciones que crees aparecen aquí. Las que archivaste están en Mostrar, Archivadas.», botón «Crear operación»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 309,
+      "detalle": "Sigue de las vueltas 1 y 2 (deuda_baja): un lector, que no puede archivar ni recuperar, lee «Las operaciones que archives quedan aquí y puedes recuperarlas cuando quieras.»",
+      "sugerencia": "Para quien no puede editar: «Las operaciones archivadas aparecen aquí.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/page.tsx",
+      "linea": 119,
+      "detalle": "Ya existía en origin/dev (la tarea no cambia remove()): al confirmar «Eliminar operación» el diálogo se cierra y el botón de la fila no queda deshabilitado ni muestra gerundio mientras se borra, así que se puede pedir el borrado otra vez (Regla D). No bloquea este bloque.",
+      "sugerencia": "Fuera de este bloque, a «Pendientes» del PR: tratarlo como «Archivar», con el botón de la fila deshabilitado y el texto «Eliminando…» hasta que responda."
+    }
+  ]
+}

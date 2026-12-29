@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T13:58:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes 1 y 2, ambos del probador-rojo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Vuelta 3 y Candado", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-usd.test.ts", "seccion": "casos nuevos C13 (suscripción vieja) y C12 (devolución USD), commit 0cfc32e", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de tocar código, medí la premisa. Las dos pendientes de la vuelta 3 eran del probador-rojo, sus casos ya estaban en el candado y pasaban con el código de la vuelta 2. La vuelta cerró sin cambiar código de producción.",
+      "firma": "fabrica/vuelta-solo-de-pruebas-sin-codigo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-128"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-lemonsqueezy.test.ts test/cobro-contrato-moneda.test.ts test/cobro-usd.test.ts test/integracion-cobro-seguro.test.ts test/cobro-morosidad-cierre.test.ts", "extracto": "Test Files 5 passed (5) · Tests 55 passed (55)" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 121 passed (121) · Tests 1446 passed (1446)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T22:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "Severidad · Tanda · Vueltas",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/65/06-aprobacion.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/65/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "util": "parcial"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un aviso final de un proceso en lote que lista fallos debe decir de qué registro es cada uno, porque se lee ya fuera de la pantalla",
+      "firma": "ui/aviso-de-lote-sin-identificar-registro",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+          "linea": 137,
+          "extracto": "noSubidos.map((n) => `${n.archivo}: ${n.motivo}`)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:45:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-58 §3/§5 · RF-61 §3/§5/S4", "util": "si" },
+      { "ruta": ".claude/agents/revisor-ui.md", "seccion": "toque < 44 px = media", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/tabs.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde dice el proyecto que un blanco de toque debe medir 44 px en las pantallas de teléfono?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "capa_estructura_sass/04-prompts-v0.md", "docs/brain/reglas/"],
+        "respuesta_hallada_en": ".claude/agents/revisor-ui.md:39 (solo en el agente de la fábrica, no en una skill del proyecto)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 1 vuelve: pestañas que desbordan a 375 px, refs borrados que rompen la edición (S4), dos copias de lógica del núcleo y textos falsos",
+      "sintoma": "Gate verde y criterios cubiertos, pero rev-ui con una alta (TabsList con h-auto que no gana al h-8 del primitivo) y 7 medias abiertas de rev-codigo, rev-ux y rev-ui",
+      "causa_raiz": "El constructor anuló una clase con variante de grupo usando la utilidad sin variante, y resolvió en la pantalla (useEffect) un desvío de S4 que era del servidor",
+      "solucion": "9 pendientes accionables con su comando de verificación",
+      "firma": "ui/clase-con-variante-no-se-anula-sin-variante",
+      "alcance": "plataforma:tailwind",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 60 },
+        { "ruta": "capausuario_nicho_juridico/components/ui/tabs.tsx", "linea": 27 },
+        { "ruta": "capausuario_nicho_juridico/.next/static/css/be0b131307909b75.css", "comando": "grep -bo para .h-auto y group-data-horizontal/tabs:h-8", "extracto": ".h-auto en el byte 13930; :is(:where(.group/tabs):where([data-orientation=horizontal]) .group-data-horizontal/tabs:h-8) en el byte 62015, misma especificidad: gana h-8" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al anular una clase de un primitivo radix-nova, usar el mismo prefijo de variante (group-data-horizontal/tabs:h-auto) para que tailwind-merge la reemplace",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Para los refs de un ítem borrado se manda S4 de la spec (el id queda guardado y se oculta), no la sugerencia del revisor de descartarlo al guardar",
+      "sintoma": "rev-codigo propuso omitir en el servidor el id borrado y reescribir S4",
+      "solucion": "El servidor conserva sin error el id que ya estaba guardado; un id nuevo inexistente o ajeno sigue en 400 (C2, C13)",
+      "firma": "spec/supuesto-manda-sobre-sugerencia",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec.md", "linea": 701 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 989 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "Una excepción de gitleaks que el director agrega en la fase specs hace fallar CE1 de toda la tanda si ninguna spec la declara en su §4",
+      "firma": "factory/excepcion-secretos-fuera-de-alcance",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 8, "comando": "node scripts/fabrica/alcance.mjs verificar 65", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 13 specs de la tanda): .gitleaksignore" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs acepta .gitleaksignore cuando sus líneas nuevas solo apuntan a archivos de .fabrica/tareas/<id>/",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

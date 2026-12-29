@@ -1,0 +1,125 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T19:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-51.md", "seccion": "vuelta anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "§2, §3, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-50.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-51", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 filas 164-165", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/totp.ts", "util": "si" },
+      { "ruta": "capabase_core/src/auth/intentos.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/solo-lectura.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/catalogo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "contrasena_cambiada, soporte_ingreso", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "seccion": "C8 · RUTAS final", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "seccion": "C10 · RUTAS trae", "util": "si" },
+      { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "seccion": "C1 y conteo del catálogo", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Textos de bitácora, correo y pantalla para desactivar el propio segundo factor y generar códigos de respaldo nuevos",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.11", ".fabrica/tareas/64/issue.md §Respuestas", "capabase_core/src/avisos/textos.ts"],
+        "respuesta_hallada_en": "no existen: la respuesta RF-51 · P2 solo fija el 409; el resto va como supuesto S8 y pregunta P1 (no bloquea)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-51 de la Spec no tiene desactivar el propio factor ni generar códigos nuevos; los agrega la Respuesta RF-51 · P2 y la Spec debería recogerlos",
+      "sintoma": "La Spec §1.11 RF-51 solo nombra activar, exigir y quitar el de otra persona; la respuesta del responsable suma dos acciones de la persona.",
+      "solucion": "La spec los pone en el SÍ con «Respuesta:» en sus criterios y los anota en «Fuera de la Spec» para que una persona actualice RF-51.",
+      "firma": "spec/segundo-factor-autogestion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-51"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 165, "extracto": "Un admin puede quitar el de otra persona de su empresa; queda en la bitácora y se avisa por correo a la persona." },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 31 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Respuesta RF-51 · P2 no fija textos de bitácora, correo ni pantalla de desactivar y generar, ni si generar sirve sin exigencia",
+      "sintoma": "La respuesta nombra generar códigos solo para el caso exigido y no lo prohíbe en el otro; solo trae el 409 literal.",
+      "solucion": "Supuesto S8 (generar sirve siempre; la pantalla esconde Desactivar cuando se exige) y P1 que no bloquea.",
+      "firma": "spec/textos-sin-fuente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-51", "RN-06"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 31 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: una ruta pública nueva rompe las listas exactas de integracion-cobro y de integracion-cuentas; ahora están en §4 con su criterio (C24)",
+      "firma": "tests/conteos-fijos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 617, "extracto": "expect(publicas).toEqual(" },
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 503 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, los conteos fijos de pruebas (catálogo de avisos, listas de rutas) los suben varias RF: la spec pide «+N» y no un número absoluto",
+      "causa_raiz": "RF-49, RF-51 y RF-54 suman eventos o rutas sobre los mismos conteos (avisos-preferencias.test.ts:223, listas exactas de rutas públicas) en bloques distintos.",
+      "prevencion": "Escribir el cambio relativo y decir que se suma a lo de los bloques anteriores.",
+      "firma": "spec/tanda-conteos-compartidos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "linea": 223, "extracto": "expect(Object.keys(catalogoAvisos)).toHaveLength(19)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Edit ni Bash: un ajuste de una línea obliga a reescribir el archivo entero y un «Verifica» con comando no se puede correr",
+      "sintoma": "El criterio C24 llevaba un comando de vitest que no se pudo correr; se cambió por los nombres de los casos para no dejar un comando sin probar (FA-16).",
+      "solucion": "Usar los nombres de los casos de prueba en «Verifica» cuando el comando no se puede correr.",
+      "firma": "factory/redactor-sin-bash",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

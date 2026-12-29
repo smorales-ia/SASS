@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, type Job } from "@capabase/core/client";
-import { AlertTriangle, ArrowRight, CheckCircle2, Circle, File, FileImage, FileSpreadsheet, FileText, FileUp, FolderOpen, Loader2, RefreshCw, ScanText, ShieldCheck, Upload, X } from "lucide-react";
+import { NO_SE_PUDO_GUARDAR_EN_CARPETA, api, type DocumentTypeDef, type Job } from "@capabase/core/client";
+import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Copy, File, FileImage, FileSpreadsheet, FileText, FileUp, FolderOpen, Loader2, Mail, RefreshCw, ScanText, ShieldCheck, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -22,6 +22,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OperationHeader } from "@/components/app/operation-header";
 import { ProcessTimeline } from "@/components/app/process-timeline";
@@ -31,6 +32,7 @@ import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { ACCEPTED_FILES, docTypeOf, READ_STATUS } from "@/lib/documents";
 import { errorMessage, formatBytes } from "@/lib/format";
+import { CAMPO_INSUMOS_EXIGIDOS, correoInsumosFaltantes, estadoInsumos, insumosExigidos, pasarSolaALaRevision, textoPaginasSinLeer } from "@/lib/insumos";
 import { useJob } from "@/lib/use-job";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
@@ -40,14 +42,17 @@ export default function InsumosPage() {
   const { id, job, error, loading, reload, setData } = useJob();
   useTrail([{ label: "Operaciones", href: "/operaciones" }, { label: job?.name ?? "Operación", href: `/operaciones/${id}` }, { label: "Insumos" }]);
 
-  // Al terminar la lectura que se vio en curso, pasa sola a la revisión
+  // Al terminar la lectura que se vio en curso, pasa sola a la revisión; con páginas sin leer se queda y avisa (RF-63 · c)
   const sawReading = useRef(false);
   useEffect(() => {
     if (!job) return;
     if (job.status === "extrayendo") sawReading.current = true;
     else if (sawReading.current && job.status === "pendiente_revision") {
-      toast.success("Datos leídos. Revisa y confirma cada uno.");
-      router.replace(`/operaciones/${id}/revision`);
+      sawReading.current = false;
+      if (pasarSolaALaRevision(job.files)) {
+        toast.success("Datos leídos. Revisa y confirma cada uno.");
+        router.replace(`/operaciones/${id}/revision`);
+      }
     }
   }, [job, id, router]);
 
@@ -138,6 +143,12 @@ function InsumosEditor({ job, onChange, onReload }: { job: Job; onChange: (j: Jo
   const present = new Set(job.files.map((f) => docTypeOf(f, types).type?.id).filter(Boolean));
   const missingRequired = types.filter((t) => t.required && !present.has(t.id));
   const hasFields = Object.keys(job.fields).length > 0;
+  const conPaginasSinLeer = job.files.filter((f) => f.unreadablePages?.length);
+
+  // Insumos exigidos por la mutuaria de la operación (RF-63 · d); sin mutuaria o sin marcar ninguno, la ODE
+  const mutuarias = useResource(() => api.listCatalog("mutuarias"), []);
+  const mutuaria = mutuarias.data?.find((m) => m.id === job.selections.mutuarias);
+  const insumos = mutuarias.data ? estadoInsumos(job.files, types, insumosExigidos(mutuaria?.data[CAMPO_INSUMOS_EXIGIDOS], types)) : null;
 
   async function startReading() {
     setConfirmNoOde(false);
@@ -163,6 +174,23 @@ function InsumosEditor({ job, onChange, onReload }: { job: Job; onChange: (j: Jo
               <Button size="sm" variant="outline" className="mt-2" onClick={() => void startReading()} disabled={starting || !canEdit}>
                 <RefreshCw data-icon="inline-start" aria-hidden /> Reintentar
               </Button>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {!pasarSolaALaRevision(job.files) ? (
+          <Alert className="border-warning/40 bg-warning-soft">
+            <AlertTriangle className="text-warning" aria-hidden />
+            <AlertTitle>Hay páginas que no pudimos leer</AlertTitle>
+            <AlertDescription>
+              <ul className="list-disc pl-4">
+                {conPaginasSinLeer.map((f) => (
+                  <li key={f.id} className="break-words">
+                    {f.name}: {textoPaginasSinLeer(f.unreadablePages ?? [])}
+                  </li>
+                ))}
+              </ul>
+              <p>Revisa esas páginas o sube una copia legible antes de seguir a la revisión.</p>
             </AlertDescription>
           </Alert>
         ) : null}
@@ -232,7 +260,7 @@ function InsumosEditor({ job, onChange, onReload }: { job: Job; onChange: (j: Jo
                             <span className="text-xs text-muted-foreground">{formatBytes(f.size)}</span>
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-                            <span>{type ? type.name : "Tipo sin identificar"}</span>
+                            {canEdit ? <FileTypeSelect job={job} fileId={f.id} name={f.name} value={type?.id} types={types} onChange={onChange} /> : <span>{type ? type.name : "Tipo sin identificar"}</span>}
                             {type && guessed ? <span>(según el nombre)</span> : null}
                             <span aria-hidden>·</span>
                             <ToneBadge tone={rs.tone}>{rs.label}</ToneBadge>
@@ -240,6 +268,13 @@ function InsumosEditor({ job, onChange, onReload }: { job: Job; onChange: (j: Jo
                             <span>{f.via === "folder" ? "De tu carpeta" : "Subido"}</span>
                           </div>
                           {f.readError ? <p className="mt-1 text-xs text-danger">{f.readError}</p> : null}
+                          {f.unreadablePages?.length ? <p className="mt-1 text-xs font-medium text-warning">{textoPaginasSinLeer(f.unreadablePages)}</p> : null}
+                          {/* #67 RF-76: la copia a la carpeta falló; el insumo quedó guardado igual */}
+                          {f.folderCopyError ? (
+                            <p className="mt-1 text-xs font-medium text-warning">
+                              {NO_SE_PUDO_GUARDAR_EN_CARPETA}: {f.folderCopyError}
+                            </p>
+                          ) : null}
                         </div>
                         {canEdit ? <RemoveFileButton job={job} fileId={f.id} name={f.name} onRemoved={onChange} /> : null}
                       </CardContent>
@@ -255,27 +290,47 @@ function InsumosEditor({ job, onChange, onReload }: { job: Job; onChange: (j: Jo
       </div>
 
       <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-        <Card className="py-0">
-          <CardContent className="p-5">
-            <h3 className="font-bold text-primary">Insumos esperados</h3>
-            <ul className="mt-3 space-y-2 text-sm">
-              {types.map((t) => {
-                const ok = present.has(t.id);
-                return (
-                  <li key={t.id} className="flex items-start gap-2">
-                    {ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <Circle className={cn("mt-0.5 size-4 shrink-0", t.required ? "text-warning" : "text-muted-foreground")} aria-hidden />}
-                    <span>
-                      {t.name}
-                      {t.required ? <span className="ml-1 text-xs font-medium text-warning">obligatoria</span> : null}
-                      {t.extract === false ? <span className="block text-xs text-muted-foreground">Se adjunta para protocolizar; no se lee.</span> : null}
-                      <span className="sr-only">{ok ? "(entregado)" : "(falta)"}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        {mutuarias.error ? (
+          <ErrorState title="No pudimos cargar los insumos exigidos" error={mutuarias.error} onRetry={() => void mutuarias.reload()} />
+        ) : !insumos ? (
+          <LoadingState label="Cargando los insumos exigidos…" />
+        ) : (
+          <Card className="py-0">
+            <CardContent className="p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-bold text-primary">Insumos exigidos</h3>
+                <span className="text-xs text-muted-foreground">{insumos.resumen}</span>
+              </div>
+              {insumos.recibidos.length ? (
+                <>
+                  <h4 className="mt-3 text-xs font-semibold text-muted-foreground">Recibidos</h4>
+                  <ul className="mt-2 space-y-2 text-sm">
+                    {insumos.recibidos.map((t) => (
+                      <li key={t.id} className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+                        <span className="min-w-0 break-words">{t.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {insumos.faltantes.length ? (
+                <>
+                  <h4 className="mt-3 text-xs font-semibold text-muted-foreground">Faltan</h4>
+                  <ul className="mt-2 space-y-2 text-sm">
+                    {insumos.faltantes.map((t) => (
+                      <li key={t.id} className="flex items-start gap-2">
+                        <Circle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                        <span className="min-w-0 break-words">{t.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {canEdit && insumos.faltantes.length ? <PedirFaltantes operacion={job.name} faltantes={insumos.faltantes} /> : null}
+            </CardContent>
+          </Card>
+        )}
         {canEdit ? (
           <div className="flex flex-col gap-2">
             <Button variant="brand" className="h-11 w-full" disabled={!job.files.length || starting} onClick={() => (missingRequired.length ? setConfirmNoOde(true) : void startReading())}>
@@ -348,6 +403,95 @@ function RemoveFileButton({ job, fileId, name, onRemoved }: { job: Job; fileId: 
     >
       {busy ? <Loader2 className="animate-spin" aria-hidden /> : <X aria-hidden />}
     </Button>
+  );
+}
+
+/** Tipo de un archivo, corregible por el editor (RF-63 · b); con error vuelve al tipo anterior */
+function FileTypeSelect({ job, fileId, name, value, types, onChange }: { job: Job; fileId: string; name: string; value?: string; types: DocumentTypeDef[]; onChange: (j: Job) => void }) {
+  const [pendiente, setPendiente] = useState<string | null>(null);
+
+  async function elegir(documentType: string) {
+    if (documentType === value) return;
+    setPendiente(documentType);
+    try {
+      onChange(await api.setFileType(job.id, fileId, documentType));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setPendiente(null);
+    }
+  }
+
+  return (
+    <span className="flex min-w-0 max-w-full items-center gap-1.5">
+      <Select value={pendiente ?? value ?? ""} onValueChange={(v) => void elegir(v)} disabled={pendiente !== null}>
+        <SelectTrigger
+          size="sm"
+          aria-label={`Tipo de documento de ${name}`}
+          className="data-[size=sm]:h-auto min-h-11 sm:min-h-7 max-w-full min-w-0 whitespace-normal text-left text-xs *:data-[slot=select-value]:line-clamp-none"
+        >
+          <SelectValue placeholder="Tipo sin identificar" />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          {types.map((t) => (
+            <SelectItem key={t.id} value={t.id} className="min-h-11 sm:min-h-0">
+              {t.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {pendiente !== null ? <span role="status">Guardando…</span> : null}
+    </span>
+  );
+}
+
+/** Correo para pedir los insumos que faltan (RF-63 · e): la app no lo envía; la persona lo copia o lo abre y lo envía ella */
+function PedirFaltantes({ operacion, faltantes }: { operacion: string; faltantes: DocumentTypeDef[] }) {
+  const correo = correoInsumosFaltantes(operacion, faltantes);
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(`Asunto: ${correo.asunto}\n\n${correo.cuerpo}`);
+      toast.success("Texto copiado.");
+    } catch {
+      toast.error("Algo no salió bien. Inténtalo de nuevo.");
+    }
+  }
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="mt-4 h-11 w-full sm:h-7">
+          <Mail data-icon="inline-start" aria-hidden /> Pedir los que faltan
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Correo para pedir los insumos que faltan</DialogTitle>
+          <DialogDescription>La app no envía este correo: cópialo o ábrelo en tu programa de correo y envíalo tú.</DialogDescription>
+        </DialogHeader>
+        <div className="min-w-0 space-y-3 text-sm">
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">Asunto</p>
+            <p className="break-words">{correo.asunto}</p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">Mensaje</p>
+            <p className="rounded-md bg-muted p-3 whitespace-pre-wrap break-words">{correo.cuerpo}</p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" className="h-11 sm:h-8" onClick={() => void copiar()}>
+            <Copy data-icon="inline-start" aria-hidden /> Copiar el texto
+          </Button>
+          <Button asChild variant="brand" className="h-11 sm:h-8">
+            <a href={correo.mailto}>
+              <Mail data-icon="inline-start" aria-hidden /> Abrir en mi correo
+            </a>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

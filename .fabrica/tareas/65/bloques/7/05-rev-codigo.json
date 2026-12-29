@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ingreso/propuesta.ts",
+      "linea": 38,
+      "detalle": "El comentario de `otherRutFields` dice que solo «sus rótulos» marcan el RUT de otro rol; desde la vuelta 3 también cuenta la etiqueta (`label`), como ya dicen la cabecera del módulo y `otherLabel`. El de `capabase_core/src/engine/capabase.ts:1158` tiene la misma omisión.",
+      "sugerencia": "Decir «sus rótulos o su etiqueta» en los dos comentarios. Opcional; no justifica otra vuelta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ingreso/propuesta.ts",
+      "linea": 94,
+      "detalle": "Sigue sin prueba de regresión commiteada para `otherLabel` (incluida la forma «RUT del <rol>:») ni para `reemplazarPropuesta` (`capausuario_nicho_juridico/lib/lote.ts:165`). Ya está descartado por el aprobador en la vuelta 2 como deuda para INT-1.",
+      "sugerencia": "No es del constructor: los dos casos quedan para la spec INT-1, como anotó el aprobador."
+    }
+  ]
+}

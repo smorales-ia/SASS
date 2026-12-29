@@ -7,12 +7,12 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Ban, CalendarPlus, ChevronDown, CirclePlay, Eye, HandCoins, RefreshCw, Repeat, type LucideIcon } from "lucide-react";
-import type { AuditEvent, AvisoConsola, Cobro, DetalleEmpresa as DatosDetalle, Plan } from "@capabase/core/client";
+import { ArrowLeft, Ban, CalendarPlus, ChevronDown, CirclePlay, Eye, HandCoins, Moon, RefreshCw, Repeat, type LucideIcon } from "lucide-react";
+import { ROTULOS_PERFIL_INTERNACIONAL, type AuditEvent, type AvisoConsola, type Cobro, type DetalleEmpresa as DatosDetalle, type Plan } from "@capabase/core/client";
 
 import { ListaVacia } from "../comun/estados-lista";
 import { etiquetaRol } from "../comun/roles";
-import { claveDia, formatoCLP, formatoFecha, formatoFechaHora, formatoFechaLarga, formatoPeriodo } from "../lib/formato";
+import { claveDia, formatoCLP, formatoFecha, formatoFechaHora, formatoFechaLarga, formatoMonto, formatoPeriodo } from "../lib/formato";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Input } from "../ui/input";
@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { CampoConEtiqueta } from "./comunes";
 import { DialogoAccion } from "./dialogo-accion";
 import { etiquetaCanal, etiquetaMotivoSuspension, InsigniaEstadoCobro, InsigniaEstadoCuenta, InsigniaEstadoEnvio } from "./insignias";
+import { precioNeto } from "./lista-planes";
 import { accionesDisponibles, type AccionEmpresa } from "./secciones";
 import { type Columna, TablaResponsiva } from "./tabla-responsiva";
 
@@ -46,6 +47,10 @@ export interface DetalleEmpresaProps {
   onRegistrarPago: (d: DatosPagoManual) => Promise<void>;
   onSincronizar: (d: ConMotivo) => Promise<void>;
   onEntrarSoporte: (d: ConMotivo) => Promise<void>;
+  /** #67 RF-80: habilita o deshabilita el trabajo nocturno; si lanza, el rótulo no cambia. */
+  onTrabajoNocturno: (d: ConMotivo & { habilitado: boolean }) => Promise<void>;
+  /** La unidad del cupo en plural, la del pack (`pack.branding.jobNoun.plural`); sin ella, «trabajos» (RF-56). */
+  jobNounPlural?: string;
 }
 
 const iconoAccion: Record<AccionEmpresa, LucideIcon> = {
@@ -63,11 +68,14 @@ const mediosPago: Record<MedioPago, string> = { transferencia: "Transferencia", 
 /** Hoy en Chile, «AAAA-MM-DD». */
 const hoy = () => claveDia(new Date());
 
+/**
+ * El pago manual parte con el total con IVA del plan vigente, tal como lo entrega el servidor (RF-57 · respuesta P2); sin
+ * ese total, vacío: la pantalla nunca lo calcula ni propone el neto. El operador lo puede cambiar.
+ */
 function pagoInicial(plan: Plan | null): Omit<DatosPagoManual, "motivo"> {
   const fecha = hoy();
-  return { monto: plan?.precioMensual ?? "", fecha, medio: "transferencia", periodo: fecha.slice(0, 7) };
+  return { monto: plan?.precioTotal ?? "", fecha, medio: "transferencia", periodo: fecha.slice(0, 7) };
 }
-
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
@@ -115,7 +123,7 @@ const columnasMiembros: Columna<Miembro>[] = [
 const columnasCobros: Columna<Cobro>[] = [
   { id: "fecha", encabezado: "Fecha", principal: true, celda: (c) => formatoFechaLarga(c.fecha) },
   { id: "periodo", encabezado: "Período", celda: (c) => (c.periodo ? formatoPeriodo(c.periodo) : "Sin período") },
-  { id: "monto", encabezado: "Monto", alinear: "derecha", celda: (c) => formatoCLP(c.monto) },
+  { id: "monto", encabezado: "Monto", alinear: "derecha", celda: (c) => formatoMonto(c.monto, c.moneda) },
   { id: "estado", encabezado: "Estado", celda: (c) => <InsigniaEstadoCobro estado={c.estado} /> },
   { id: "folio", encabezado: "Folio", celda: (c) => c.factura?.folio ?? <span className="text-muted-foreground">Sin factura</span> },
 ];
@@ -138,12 +146,21 @@ export function DetalleEmpresa({
   onRegistrarPago,
   onSincronizar,
   onEntrarSoporte,
+  onTrabajoNocturno,
+  jobNounPlural = "trabajos",
 }: DetalleEmpresaProps) {
+  const unidad = jobNounPlural.trim() || "trabajos";
   const { empresa, suscripcion, plan, perfilFacturacion: facturacion, uso, limites, miembros, cobros, avisos, bitacora } = datos;
   const [abierta, setAbierta] = React.useState<AccionEmpresa | null>(null);
   const [planId, setPlanId] = React.useState(suscripcion.planId);
   const [dias, setDias] = React.useState("7");
   const [pago, setPago] = React.useState(() => pagoInicial(plan));
+  // #67 RF-80: el trabajo nocturno lo habilita o deshabilita el operador con motivo; la acción la hace el contenedor
+  // (`onTrabajoNocturno`) y, tras el éxito, cambia su rótulo sin recargar la página
+  const [nocturno, setNocturno] = React.useState(datos.trabajoNocturno === true);
+  const [nocheAbierta, setNocheAbierta] = React.useState(false);
+  React.useEffect(() => setNocturno(datos.trabajoNocturno === true), [datos.trabajoNocturno]);
+  const accionNoche = nocturno ? "Deshabilitar trabajo nocturno" : "Habilitar trabajo nocturno";
 
   function abrir(a: AccionEmpresa) {
     if (a === "cambiar_plan") setPlanId(suscripcion.planId);
@@ -206,6 +223,11 @@ export function DetalleEmpresa({
                   </React.Fragment>
                 );
               })}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setNocheAbierta(true)}>
+                <Moon aria-hidden="true" />
+                {accionNoche}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
@@ -226,7 +248,7 @@ export function DetalleEmpresa({
           <Panel titulo="Suscripción">
             <dl className="flex flex-col gap-3">
               <Dato etiqueta="Plan">
-                {plan ? `${plan.nombre} · ${formatoCLP(plan.precioMensual)}${plan.precioMensual ? " al mes" : ""}` : "Sin plan"}
+                {plan ? `${plan.nombre} · ${precioNeto(plan.precioMensual)}${plan.precioMensual ? " al mes" : ""}` : "Sin plan"}
               </Dato>
               <Dato etiqueta="Estado">
                 <InsigniaEstadoCuenta estado={estado} />
@@ -247,7 +269,7 @@ export function DetalleEmpresa({
               </p>
             ) : null}
             <div className="flex flex-col gap-3 border-t pt-4">
-              <BarraUso etiqueta="Trabajos este mes" usado={uso.trabajosMes} limite={limites?.trabajosMes ?? null} />
+              <BarraUso etiqueta={`${unidad.charAt(0).toUpperCase()}${unidad.slice(1)} este mes`} usado={uso.trabajosMes} limite={limites?.trabajosMes ?? null} />
               <BarraUso etiqueta="Miembros" usado={uso.miembros} limite={limites?.miembros ?? null} />
             </div>
           </Panel>
@@ -264,6 +286,11 @@ export function DetalleEmpresa({
                 <Dato etiqueta="Correo de facturación">
                   <span className="break-all">{facturacion.correoFacturacion || "______"}</span>
                 </Dato>
+                {/* los datos de una empresa de fuera de Chile, si los guardó (RF-44 · respuesta P2) */}
+                {facturacion.pais !== undefined ? <Dato etiqueta={ROTULOS_PERFIL_INTERNACIONAL.pais}>{facturacion.pais || "______"}</Dato> : null}
+                {facturacion.nombreLegal !== undefined ? (
+                  <Dato etiqueta={ROTULOS_PERFIL_INTERNACIONAL.nombreLegal}>{facturacion.nombreLegal || "______"}</Dato>
+                ) : null}
               </dl>
             ) : (
               <p className="text-sm leading-relaxed text-muted-foreground">La empresa todavía no ingresa sus datos de facturación.</p>
@@ -340,7 +367,7 @@ export function DetalleEmpresa({
             <SelectContent>
               {planesDisponibles.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
-                  {p.nombre} · {formatoCLP(p.precioMensual)}
+                  {p.nombre} · {precioNeto(p.precioMensual)}
                   {p.id === suscripcion.planId ? " (actual)" : ""}
                 </SelectItem>
               ))}
@@ -432,6 +459,19 @@ export function DetalleEmpresa({
         textoBoton="Entrar"
         textoPendiente="Entrando…"
         onEnviar={(motivo) => onEntrarSoporte({ motivo })}
+      />
+      <DialogoAccion
+        idBase="trabajo-nocturno"
+        abierto={nocheAbierta}
+        onCambio={setNocheAbierta}
+        titulo={accionNoche}
+        textoBoton={accionNoche}
+        textoPendiente="Guardando…"
+        onEnviar={async (motivo) => {
+          const habilitado = !nocturno;
+          await onTrabajoNocturno({ habilitado, motivo });
+          setNocturno(habilitado);
+        }}
       />
     </>
   );

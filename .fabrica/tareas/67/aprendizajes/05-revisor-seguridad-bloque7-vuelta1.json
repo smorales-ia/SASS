@@ -1,0 +1,113 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T13:35:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · FA-111 · FA-141 · FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-44 §3, §4, C1-C10, C16-C18, §6 (S3, tabla por confirmar)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos · Desvíos · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha d903414", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica: el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item · alcance (versión 3)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué supuestos de confianza sobre la metadata de un webhook (custom data) exige la fábrica revisar en un adaptador de pasarela nuevo?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", ".claude/skills/reglas-proyecto/SKILL.md", "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md"],
+        "respuesta_hallada_en": "No está escrito; se dedujo del código (`lemonsqueezy.ts:278-283`, `aplicar.ts:114`) y de la tabla POR_CONFIRMAR_LS."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El adaptador de Lemon Squeezy cumple la lista del webhook seguro: largo fijo, HMAC en tiempo constante, JSON después de la firma, clave solo en el cierre, errores sin cuerpo",
+      "sintoma": "Ninguno: la regla se aplicó. `lemonsqueezy.ts:264-267` valida `/^[0-9a-f]{64}$/i`, compara con `timingSafeEqual` y recién en 271 parsea el cuerpo; `:142-145` cancela el cuerpo y dice solo el status; C1 (`cobro-lemonsqueezy.test.ts:243-245`) exige que `JSON.stringify` del adaptador no traiga la clave ni el secreto y C10 (`:390-392`) que el error no traiga la clave ni el cuerpo de la respuesta.",
+      "prevencion": "Para cada adaptador de pasarela nuevo, el revisor de seguridad recorre esta lista en el archivo del adaptador: (1) firma con largo fijo y comparación en tiempo constante antes de leer el JSON; (2) la clave vive en un cierre y un test serializa el adaptador; (3) un error de red o de status no concatena el cuerpo; (4) los ids que van a una URL pasan por `encodeURIComponent`; (5) la paginación tiene tope.",
+      "firma": "secretos/adaptador-pasarela-lista-webhook",
+      "alcance": "plataforma:lemonsqueezy",
+      "reglas_relacionadas": ["RF-44", "RF-18", "RO-110"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/lemonsqueezy.ts", "linea": 267, "extracto": "if (recibida.length !== esperada.length || !timingSafeEqual(recibida, esperada)) throw new HttpError(401, FIRMA_INVALIDA);" },
+        { "ruta": "capabase_core/src/cobro/lemonsqueezy.ts", "linea": 144, "extracto": "throw new Error(`Lemon Squeezy respondió ${res.status}`);" },
+        { "ruta": "capabase_core/test/cobro-lemonsqueezy.test.ts", "linea": 245, "extracto": "for (const valor of [APIKEY, SECRETO]) expect(serializado).not.toContain(valor);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-lemonsqueezy.test.ts -t 'C4|C1|C10'` en verde; al cambiar `timingSafeEqual` por `===` en `lemonsqueezy.ts:267`, C4 falla por la lectura del fuente.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Si la suscripción de la pasarela nace al pagar, la empresa del aviso sale solo de la metadata del checkout: ese supuesto de confianza va a la tabla por confirmar con la cuenta real",
+      "sintoma": "`lemonsqueezy.ts:278` toma `orgId` de `meta.custom_data.org_id` y `:279` el intento; la tabla `POR_CONFIRMAR_LS` (`:44`, `:57`) confirma que la metadata llega en todos los eventos, pero no dice que el comprador no pueda cambiarla desde la URL del checkout alojado. `aplicar.ts:114` inserta el cobro `pagado` antes de evaluar `calzo` (`:133`).",
+      "causa_raiz": "La spec (S3) resolvió el calce del primer pago con la metadata porque Lemon Squeezy no entrega el id de la suscripción al crear el checkout; la tabla por confirmar listó la forma de los datos, no la confianza en ellos.",
+      "solucion": "Hallazgo bajo en 05-rev-seguridad.json: agregar la fila a la tabla y, opcional, en una renovación comprobar `suscripcionExterna` contra la de la empresa antes de insertar el cobro.",
+      "prevencion": "En una spec de adaptador cuya suscripción nace al pagar, la tabla «por confirmar» lleva una fila de confianza por cada dato del aviso que decide a qué empresa se aplica el pago (no solo filas de forma de los campos).",
+      "firma": "spec/adaptador-identidad-desde-metadata-por-confirmar",
+      "alcance": "plataforma:lemonsqueezy",
+      "reglas_relacionadas": ["RF-44", "ADR-050"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/lemonsqueezy.ts", "linea": 278, "extracto": "const orgId = texto(propios[POR_CONFIRMAR_LS.datosPropios.empresa]);" },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 114, "extracto": "await cobros.insert({ id: newId(\"cob_\"), orgId: org.id, monto: ev.monto, ...moneda, estado: \"pagado\", proveedor: proveedorId, …" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep `comprador` o `URL del checkout` en `POR_CONFIRMAR_LS` de `capabase_core/src/cobro/lemonsqueezy.ts`: hoy no hay fila; tras el ajuste, al menos una.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Los campos nuevos del perfil de facturación siguen el patrón vigente sin tope de largo; con el tope del JSON como resto conocido de RO-110, el hallazgo queda bajo",
+      "sintoma": "`facturacion.ts:60-63` guarda `pais` y `nombreLegal` con `trim()` y sin largo máximo, igual que los seis campos de `:59`; `grep -n -E 'length|maxLength' capabase_core/src/cuentas/facturacion.ts` no da ninguna línea.",
+      "prevencion": "Cuando se cierre el issue del tope del JSON (RO-110, `api/json-publico-sin-tope`), se agrega un largo máximo por campo de texto libre que escribe el admin, con el 400 del mismo patrón «Revisa …»; mientras tanto, un campo nuevo que sigue el patrón vigente es hallazgo bajo, no medio.",
+      "firma": "api/campos-texto-sin-tope-de-largo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-19", "RF-44"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/facturacion.ts", "linea": 62, "extracto": "if (v) perfil[k] = v;" },
+        { "comando": "grep -n -E 'length|maxLength|slice\\(0' capabase_core/src/cuentas/facturacion.ts", "extracto": "(sin resultado)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep de arriba da al menos una línea cuando se ponga el tope.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "En un bloque de tanda se revisa el rango de commits del bloque (sin .fabrica) y se comprueba con un diff vacío que el sha del gate cubre el código de HEAD",
+      "sintoma": "Ninguno: la regla se aplicó. `git diff --stat 3f78702~1..HEAD -- ':(exclude).fabrica'` dio los 38 archivos del bloque 7 (el diff contra `origin/dev` trae 119 de los siete bloques); `git diff --stat d903414..HEAD -- . ':(exclude).fabrica'` salió vacío, así que el gate probó el código revisado.",
+      "prevencion": "El revisor de un bloque K cita en su captura el rango de commits del bloque y el diff vacío desde el `sha` del gate; lo de bloques anteriores no se vuelve a revisar (FA-111: sus informes están en `bloques/<k>/`).",
+      "firma": "metodo/tanda-diff-del-bloque-y-sha-del-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 3f78702~1..HEAD -- ':(exclude).fabrica'", "extracto": "38 files changed, 2160 insertions(+), 156 deletions(-)" },
+        { "comando": "git diff --stat d903414..HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

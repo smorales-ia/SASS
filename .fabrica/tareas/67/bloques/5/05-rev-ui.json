@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 137,
+      "detalle": "Viene de la vuelta 1: `sm:max-w-lg` no tiene efecto porque AlertDialogContent fija `data-[size=default]:sm:max-w-sm`, con más especificidad; el diálogo con el texto del correo queda angosto en computador. Medido en el código, sin fotos.",
+      "sugerencia": "Usar `data-[size=default]:sm:max-w-lg`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/configuracion/documentos/page.tsx",
+      "linea": 46,
+      "detalle": "Viene de la vuelta 1: el <form> quedó dentro de un <div> nuevo sin reindentar.",
+      "sugerencia": "Reindentar el formulario."
+    }
+  ]
+}

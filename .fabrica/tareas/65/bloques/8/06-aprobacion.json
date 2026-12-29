@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx:101 — con `cuenta.volverAContratar` la tarjeta sigue con «Reanúdalo para seguir con el mismo plan.» y «Reanudar plan» (siempre 409), y en `pago_pendiente` sin la marca nada dice que la suscripción fue cancelada (media en la vuelta 1; en la vuelta 2 rev-ux, rev-ui y rev-codigo la dejan como baja)",
+      "razon": "Fuera del alcance SÍ: la spec RF-23 §3 NO excluye «textos de diálogos y componentes de capa_estructura_sass/src/componentes/» y `plan-actual.tsx` no está en §4; S7 fija que la pantalla solo lee `volverAContratar` para elegir plan. El 409 `VOLVER` dice qué pasó y qué hacer y se muestra junto al botón; elegir un plan ya abre Contratar (C13). Deuda para otra tarea: ocultar Reanudar y Cancelar y mostrar el literal del núcleo con la marca."
+    }
+  ]
+}

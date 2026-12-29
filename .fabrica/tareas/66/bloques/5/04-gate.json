@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "0e1cf24ab1e2a906cbff6fb379a5693d9849226e",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0; 4 paquetes con tsc --noEmit sin errores." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0; 0 errores, 2 avisos en capausuario_nicho_juridico/lib/segundo-comprador.test.ts (292:25, 293:25; deuda conocida, no cuentan)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC pnpm run test exit 0: core 1222/1222 (100 archivos), capa_estructura_sass 299/299 (55), nicho_generico 14/14 (6), nicho_juridico 141/141 (35)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0: 1049 tests, 1022 pass, 0 fail, 27 skipped." },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check exit 0: ERRORES (0); AVISOS (195), todos de tamaño y excepciones de la fábrica." },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0: docs/brain/spec-mapa.md al día; 126 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (con TZ=UTC, no pedido para este paso): juridico y generico compilaron sin errores." }
+  ],
+  "fecha": "2026-12-25T00:35:27Z"
+}

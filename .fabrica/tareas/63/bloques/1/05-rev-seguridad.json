@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 251,
+      "detalle": "El temporizador de la revisión horaria (`setInterval(...).unref()`) no se guarda en ningún campo y no existe `clearInterval` en `capabase_core/src` (grep: 0): un motor creado no puede soltar su temporizador. En los nichos hay un motor por proceso (`server.ts:36-47`, `globalThis`), así que hoy no se duplica; en la suite, cada `new Capabase` de las pruebas deja un temporizador vivo (sin referencia) hasta que termina el proceso. El constructor ya lo anotó en 03-construccion.md §Notas fuera de alcance.",
+      "sugerencia": "En un cambio futuro (no en este bloque): guardar el handle en un campo privado y exponer un `close()` que lo limpie; usarlo en `afterEach` de las pruebas que crean motores."
+    }
+  ]
+}

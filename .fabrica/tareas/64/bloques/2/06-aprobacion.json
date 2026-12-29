@@ -1,0 +1,17 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capa_estructura_sass/src/bienvenida/pagina-bienvenida.tsx:41 — /bienvenida queda fuera del SessionProvider del jurídico: con la sesión cerrada por inactividad muestra el error con un «Reintentar» que vuelve a fallar, sin ir a Entrar (era media en la vuelta 2; en la vuelta 3 el revisor la deja en baja)",
+      "razon": "Sigue el descarte de la vuelta 2: fuera del alcance SÍ (RF-52 §3 pone la vuelta a Entrar solo en el proveedor de sesión del jurídico y §4 no trae pagina-bienvenida.tsx; tocarlo rompe CE1) y el callejón ante cualquier 401 ya existía en la rama de integración (cargarSinLanzar, pagina-bienvenida.tsx:41-47; api.me() no emite capabase:unauthorized en /auth/*, client.ts). Va a «Pendientes» del PR o a INT-1."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/test/sesiones.test.ts:201 — CE1: sesiones.test.ts, bienvenida-secuencia.test.ts, invitaciones.test.ts y verificacion.test.ts cambiaron y no están en §4 de ninguna spec de la tanda (`alcance.mjs verificar 64` → «CE1 FALLA»)",
+      "razon": "Baja y no es del constructor: son ajustes de preparación del probador-rojo (commit 5ae94ee, RO-99) que ponen `inactividadMinutos: 0` antes de casos que usan la cookie días después, sin cambiar lo que miden (leído en el diff). El constructor no puede tocar tests ni la spec. Lo resuelve el director antes de la auditoría: el redactor-spec suma las cuatro rutas a §4 de 01-spec-RF-52.md, o queda en «Pendientes» del PR; de lo contrario el auditor marcará CE1."
+    }
+  ]
+}

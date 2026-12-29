@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T06:10:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/carpeta-contrato.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/tareas-hora.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una ronda periódica sin nombre fijado en la spec se prueba avanzando el reloj simulado y esperando con node:timers/promises a que la base deje de cambiar; los casos de «no hace nada» necesitan una empresa gemela que sí corra.",
+      "firma": "tests/rojo-por-asercion",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run test/carpeta-vigilada.test.ts test/avisos-catalogo.test.ts test/avisos-preferencias.test.ts test/avisos-textos.test.ts test/integracion-cuentas.test.ts",
+          "extracto": "Test Files  5 failed (5)\n      Tests  33 failed | 40 passed (73)"
+        },
+        {
+          "comando": "cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion/pagina-empresa.test.tsx src/contenedores/configuracion/pagina-avisos.test.tsx",
+          "extracto": "Tests  5 failed | 9 passed (14)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

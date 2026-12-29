@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T21:46:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Candado", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un cupo que descuenta borrados tiene que mirar todos los borrados: la purga por retención no marca y retentionDays no se valida",
+      "causa_raiz": "El supuesto de la spec («la purga borra meses anteriores») no miró que la API acepta cualquier número de días",
+      "firma": "spec/supuesto-sin-medir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-56"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1874, "extracto": "await this.jobs(o.id).remove(j.id);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: con retentionDays 1, purgar una operación procesada del mes y afirmar que uso.trabajosMes no baja",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106 se cumplió: la marca de operación borrada usa id determinista y lectura previa, sin apoyarse en que insert falle",
+      "firma": "tests/contrato-de-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/limites.ts", "linea": 49, "extracto": "if (await col.get(job.id)) return;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

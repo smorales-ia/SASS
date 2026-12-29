@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:30:00Z",
+  "paso": "aprobacion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "vuelta 2 (pendientes y descartes)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "Respuestas RF-72 · P1 (línea 45)", "util": "si" },
+      { "ruta": "capabase_core/src/plazos/plazos.ts", "seccion": "líneas 13-19", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los literales con «operación» en las pantallas comunes de RF-72 chocan con ADR-045; el responsable los aprobó. Queda como pregunta para el informe final.",
+      "sintoma": "rev-ui marca media en plazos-operacion.tsx:28 y seccion-empresa.tsx:138 en las tres vueltas; el aprobador lo descarta cada vez con la misma razón.",
+      "causa_raiz": "La spec fijó los textos con el sustantivo del rubro, y el responsable los aprobó en las Respuestas, aunque la skill stack-app pide no usar términos de rubro en lo común (jobNoun del pack).",
+      "solucion": "Descarte con razón; la decisión (jobNoun o literal) queda para el responsable en una tarea aparte.",
+      "prevencion": "Cuando la spec de una pantalla común traiga un término de rubro, el redactor-spec debe armar el texto con el jobNoun del pack, o preguntar por el choque con ADR-045 en §7 antes de las Respuestas.",
+      "firma": "spec/termino-de-rubro-en-pantalla-comun",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045", "RF-72"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/plazos-operacion.tsx", "linea": 28, "extracto": "const DESCRIPCION = \"Fechas con vencimiento de esta operación. ...\"" },
+        { "ruta": ".fabrica/tareas/66/01-spec.md", "linea": 45, "extracto": "RF-72 · P1 «sí, los textos quedan así»" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de «operación» en capa_estructura_sass/src/**/*.tsx fuera de tests y comentarios.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Si el probador-rojo pone al día pruebas fuera de la §4, nadie suma esas filas a la spec y el descarte de CE1 se repite en cada vuelta.",
+      "sintoma": "CE1 falla en las vueltas 1, 2 y 3 del bloque 4 por avisos-textos, registro-errores y respaldo .test.ts, declarados en 02-pruebas.md §Fuera de §4.",
+      "causa_raiz": "Ningún paso del flujo pasa a la §4 de la spec los archivos que la etapa 2 declara fuera de ella.",
+      "solucion": "Descartar CE1 para el constructor y avisar al director para que agregue las filas antes de la auditoría.",
+      "prevencion": "Cuando 02-pruebas.md traiga «Fuera de §4», el director agrega esas filas a la §4 de la spec antes de la construcción.",
+      "firma": "factory/fuera-de-seccion4-sin-fila",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nE \"avisos-textos|registro-errores|respaldo\" .fabrica/tareas/66/01-spec-RF-72.md", "extracto": "solo menciones a la tarea `respaldo`; ninguna fila de §4 con esos tests" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs al registrar pruebas: si 02-pruebas.md tiene «Fuera de §4», cada ruta listada debe estar en la §4 de 01-spec.md.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

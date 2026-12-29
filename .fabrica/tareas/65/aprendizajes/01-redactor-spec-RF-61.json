@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T13:30:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "Respuestas (RF-61 · P1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (178-197)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "C19 y §6 choques entre specs", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-62.md", "seccion": "§3 NO línea 95", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "catalogs y templates (requires)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Un criterio que exige un archivo de prueba intacto choca con otra RF del mismo bloque que lo modifica por diseño.",
+      "sintoma": "RF-61 · C15 pedía git diff vacío de flujo-escritura.test.ts, pero RF-58 · C24 (mismo bloque) y RF-60 §4 lo modifican; INT-1 lo marcó como incumplible.",
+      "causa_raiz": "Las specs de la tanda se escribieron en paralelo sin cruzar la tabla «Archivos a tocar» de las hermanas.",
+      "solucion": "C15 ahora exige que no se quite ninguna línea con expect( de esa prueba (como INT-1 · C19) e informe-final.test.ts sin cambios.",
+      "prevencion": "Antes de escribir «archivo sin cambios» en un criterio de tanda, Grep del archivo en los §4 de las demás 01-spec-*.md.",
+      "firma": "spec/tanda-archivo-intacto-vs-hermana",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041", "RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "linea": 405, "extracto": "`01-spec-RF-61.md` C15 exige `git diff … flujo-escritura.test.ts` vacío, pero `01-spec-RF-58.md` (C24, mismo bloque" },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "linea": 82, "extracto": "| `capausuario_nicho_juridico/tests/flujo-escritura.test.ts` | modificar |" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Comando de RF-61 · C15 sobre la rama del bloque 1.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-61 suma «mutuarias asociadas» a Proyectos sin decir qué efecto tienen al crear una operación; RF-62 también lo excluye.",
+      "sintoma": "No se sabe si filtran, preseleccionan o validan la mutuaria o el proyecto elegido; hoy solo se guardan (S4).",
+      "causa_raiz": "La Spec §1.13 RF-61 solo nombra el dato.",
+      "solucion": "Supuesto S4: se guardan y editan, sin filtrar ni validar; queda en «Fuera de la Spec».",
+      "prevencion": "Al agregar un dato de relación a la Spec, decir dónde se usa.",
+      "firma": "spec/mutuarias-asociadas-sin-efecto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61", "RF-62"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191, "extracto": "Proyectos suma mutuarias asociadas, vendedor, direcciones y roles por unidad." },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-62.md", "linea": 95, "extracto": "Filtrar los proyectos por la mutuaria elegida (mutuarias asociadas de RF-61, bloque 1 de esta tanda · Spec §1.13)." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Bancos alzantes y Apoderados quedan solo como mantenedores (Respuesta RF-61 · P1); la Spec sigue sin decir cuándo alimentan la escritura.",
+      "sintoma": "La cláusula de alzamiento de la escritura de ejemplo sigue con «______» para quien alza.",
+      "causa_raiz": "La Spec §1.13 RF-61 solo enumera los campos de los mantenedores nuevos; el responsable lo dejó fuera de esta tanda.",
+      "solucion": "C22 fija que ninguna plantilla los pide ni toma campos de ellos.",
+      "prevencion": "Cuando se decida su uso, agregarlo a la Spec con la etiqueta de la matriz que alimentan.",
+      "firma": "spec/mantenedor-sin-uso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 22, "extracto": "RF-61 · P1: en esta tanda solo se mantienen; no se eligen en la operación." },
+        { "ruta": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs", "linea": 77, "extracto": "Presente en este acto don(ña) ______" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

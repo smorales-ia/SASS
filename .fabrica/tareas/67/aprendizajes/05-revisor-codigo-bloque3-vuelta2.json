@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T07:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "C1-C26 · S1-S10 · §4", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts", "util": "si" },
+      { "ruta": "capabase_core/src/carpeta/conexion.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/lote.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una tarea automática que crea un registro y luego le suma archivos deja huérfanos y los repite cada ronda si falla el segundo paso",
+      "causa_raiz": "Crear y completar son dos escrituras sin compensación; la prueba de reintento solo hace fallar la primera",
+      "solucion": "Quitar lo creado si falla la suma de archivos y relanzar",
+      "prevencion": "Toda tarea que reintenta prueba la falla en cada escritura, no solo en la primera",
+      "firma": "api/falla-parcial-duplica-en-reintento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2338, "extracto": "const job = await this.createJob(...); await this.sumarTomados(job, await this.insumosNuevos(job, archivos), ...)" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba con storage.put que falla una vez: tras dos rondas hay 1 sola operación",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un archivo reemplazado con el mismo nombre se descarta al completar, pero se marca visto y se informa como asociado",
+      "solucion": "Guardarlo con el primer nombre libre",
+      "firma": "api/descarte-silencioso-contado-como-exito",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2356, "extracto": "if (j.files.some((f) => f.name === name) || added.some((f) => f.name === name)) continue;" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una tarea que actúa a nombre de quien la activó se detiene sin aviso cuando esa persona sale del equipo",
+      "causa_raiz": "La spec fija el creador en activadaPor y no dice qué pasa si deja de existir",
+      "solucion": "Usar otro admin de la empresa como creador",
+      "prevencion": "La spec de una tarea automática dice a nombre de quién actúa si quien la activó ya no está",
+      "firma": "spec/tarea-sin-dueno-se-detiene",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [{ "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts", "linea": 175, "extracto": "const autor = await ...users.get(ajuste.activadaPor); if (!autor || ...) return;" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

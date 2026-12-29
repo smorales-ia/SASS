@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T17:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda · Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-67 §3, §5 C9–C12; RF-71 §3 (c), §5 C14, C20, C26, §6 Seguridad y S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿La bitácora de la operación (`job.audit`) se considera superficie de usuario para la regla «ningún texto técnico llega a la pantalla»?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx:468 pinta `a.detail`; capabase.ts:2377 (`failJob`) ya guarda ahí `e.message` desde antes"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El evento de auditoría de un fallo guarda `e.message` crudo y la pantalla pinta `audit[].detail`: texto técnico o de un proveedor llega al navegador",
+      "sintoma": "`failClosing` (nuevo) y `failJob` (ya en dev) escriben `detail: e.message.slice(0, 300)` para errores que no son `UserFacingError`; la operación muestra la bitácora con su `detail`.",
+      "causa_raiz": "El mensaje saneado va a `closing.error` / `job.error`, pero la auditoría se trató como registro interno y no como texto de pantalla.",
+      "solucion": "Usar el `message` saneado en el `detail` del evento y dejar el crudo solo en `console.error` (y en Sentry, si aplica).",
+      "prevencion": "Una regla de la capa de servidor: todo `audit[].detail` es texto de pantalla; el error crudo nunca va ahí.",
+      "firma": "api/audit-detail-error-crudo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2167, "extracto": "detail: e instanceof Error ? e.message.slice(0, 300) : String(e)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2377, "extracto": "failJob, mismo patrón, ya en origin/dev" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "linea": 468, "extracto": "{a.detail ? <p className=\"break-words text-muted-foreground\">{a.detail}</p> : null}" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'detail: e instanceof Error \\? e\\.message' capabase_core/src → 0 líneas",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 se cumplió en las tres rutas nuevas del cierre: fila en RUTAS, cuenta activa y rol editor antes de `getJob`, caso de aislamiento y de solo lectura",
+      "firma": "api/rutas-nuevas-sesion-rol",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 133, "extracto": "emp(\"POST\", \"jobs/:id/closing/files\") … process … approve" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2009, "extracto": "addClosingFiles: exigirCuentaActiva → requireRole(editor) → getJob" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 163, "extracto": "tres casos «ajeno» para las rutas del cierre" },
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 225, "extracto": "expect(claves).toHaveLength(32)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/aislamiento.test.ts test/solo-lectura.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill `reglas-proyecto` pide `mensajeDeError` de capa_estructura_sass, pero el paquete no exporta `comun/*`; las pantallas del jurídico usan `errorMessage` de lib/format.ts con el mismo canónico",
+      "causa_raiz": "`capa_estructura_sass/package.json` no exporta `src/comun/`; la skill nombra una pieza que los nichos no pueden importar.",
+      "solucion": "Exportar `mensajeDeError` desde `@capabase/estructura` y actualizar la skill o los nichos (tarea aparte, fuera del alcance del bloque).",
+      "firma": "ui/mensaje-error-canonico-import",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/format.ts", "linea": 4, "extracto": "export function errorMessage(e, fallback = \"Algo no salió bien. Inténtalo de nuevo.\")" },
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 8, "extracto": "export function mensajeDeError(e: unknown): string" },
+        { "ruta": ".fabrica/tareas/66/03-construccion.md", "linea": 65, "extracto": "Choques skill / spec: `@capabase/estructura` no exporta `comun/*`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '\"./comun' capa_estructura_sass/package.json → hoy 0 líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

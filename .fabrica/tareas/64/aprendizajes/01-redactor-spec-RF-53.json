@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T19:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-53.md", "seccion": "versión anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-54.md", "seccion": "§3", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-55.md", "seccion": "§3, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-56.md", "seccion": "§2, §3, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-57.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "§2, §3, §4, C11, C16, §6, §7", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 (168-177)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/montaje.test.ts", "seccion": "C16 portada", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "branding", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "PackBranding", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/", "seccion": "tarjeta-plan, pie-publico, preguntas-frecuentes, cabecera, precios-conectada, index", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/lib/formato.ts", "seccion": "A convenir", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Respuesta RF-53 · P1 aplicada: quien ya tiene sesión sigue yendo a /inicio (C13 con su cita); P1 sale de §7 y el supuesto S1 viejo sale de §6",
+      "firma": "spec/rf53-portada-con-sesion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-53", "DF-047"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 36, "extracto": "RF-53 · P1: se acepta S1: quien ya tiene sesión sigue yendo a `/inicio`." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capa_estructura_sass/src/publico/venta.test.tsx › C13",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "La versión anterior mandaba al NO la unidad del pack en las tarjetas de la portada (→ RF-56), pero el SÍ de RF-56 no nombra la portada: alcance sin dueño que INT-1 cubría solo «si falta». Al reescribir con las hermanas ya escritas, pasó al SÍ de RF-53 (C18, C19) y la línea «+ IVA → RF-57» se cambió porque RF-57 excluye la tarjeta (ya lo muestra)",
+      "firma": "spec/no-a-hermana-sin-comprobar",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-063"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "linea": 35, "extracto": "`01-spec-RF-56.md` §3 SÍ cubre `/precios`, Plan y consola, no la portada." },
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-57.md", "linea": 69, "extracto": "`/precios` (`tarjeta-plan.tsx`): ya muestra «+ IVA» y no se toca." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Los grep de C15 y C16 recorrían toda la carpeta publico/, donde RF-54 y RF-55 crean archivos en el mismo bloque (contacto, textos legales); con «\\blegal» en la lista el auditor habría marcado FALLA por código ajeno. Se acotaron a los cuatro archivos de esta spec y se quitó «legal»",
+      "firma": "spec/grep-de-criterio-acotado-a-sus-archivos",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-16"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "linea": 270, "extracto": "el `footer` tiene una navegación «Información legal»" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de C15 sobre los cuatro archivos de §4 tras el bloque 5",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Sin cifras de ahorro no comprobadas» (RF-53) no es medible tal cual; la spec lo mide como «los textos de venta no llevan números ni porcentajes» (S2, C3). No bloquea",
+      "firma": "spec/rf53-sin-cifras-medible",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-53"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 172, "extracto": "sin cifras de ahorro no comprobadas ni testimonios inventados" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capausuario_nicho_juridico/venta.test.ts › C3",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

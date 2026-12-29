@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T17:28:30Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Tanda · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La acción de un EmptyState con Button por defecto queda en 32 px en el teléfono y se escapó en la revisión de la vuelta 2",
+      "firma": "ui/toque-estado-vacio",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 57, "extracto": "<Button asChild variant=\"brand\">" },
+        { "ruta": "capausuario_nicho_juridico/components/ui/button.tsx", "linea": 25, "extracto": "default: h-8" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de 'Button asChild variant=\"brand\">' sin altura h-11 en las pantallas de los nichos",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

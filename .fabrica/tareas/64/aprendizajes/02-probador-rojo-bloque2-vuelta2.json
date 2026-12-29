@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T19:00:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "error_gate",
+      "resumen": "Un valor por omisión nuevo que cierra sesiones o limita altas rompió 17 pruebas viejas en 11 archivos que ninguna spec listaba; se vio en el gate y costó una vuelta. La etapa 2 corrió solo sus tests",
+      "solucion": "Cuando una spec agrega un límite o un vencimiento por omisión, buscar en las pruebas existentes los saltos de reloj y las altas repetidas y sumar esos archivos a la tabla de archivos a tocar",
+      "firma": "spec/omision-nueva-rompe-pruebas-viejas",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "TZ=UTC pnpm exec vitest run (en capabase_core, antes y después de ajustar la preparación de las pruebas)",
+          "extracto": "antes: Tests 17 failed | 834 passed (851); después: Tests 851 passed (851)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

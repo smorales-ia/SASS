@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "issue": 63,
+  "fecha": "2026-12-22T04:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "§3 · §5 C1-C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/03-construccion.md", "seccion": "Desvíos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Listo en vuelta 1: el gate probó el sha del código y la rama solo agregó informes después; los Cn de grep (C3, C4, C9) se midieron en disco",
+      "firma": "factory/aprobar-con-sha-del-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff 0be5e24 HEAD --stat ':(exclude).fabrica'", "extracto": "(sin salida)" },
+        { "comando": "grep -rlE \"Intl\\.DateTimeFormat|timeZone\" capabase_core/src", "extracto": "capabase_core/src/util/chile.ts" },
+        { "comando": "git diff 004eba4 HEAD --stat -- capabase_core/test/", "extracto": "(sin salida: candado intacto)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff <sha del gate> HEAD --stat ':(exclude).fabrica' vacío antes de aprobar",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "ADR-034 dice tareas solo por endpoint; ahora el proceso además las revisa cada hora: actualizar el ADR (fuera de §4)",
+      "firma": "brain/adr-034-tareas-en-proceso",
+      "alcance": "proyecto",
+      "evidencia": [ { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "linea": 12 } ],
+      "destino_sugerido": "adr",
+      "destino_ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md",
+      "verificable_con_codigo": false,
+      "reglas_relacionadas": ["ADR-034", "RF-28"],
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

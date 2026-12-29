@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+      "linea": 135,
+      "detalle": "Tras «Ahora» no se limpian las líneas de rechazo del PUT anterior (avisarLista va sin rechazadas): con la lista ya vacía, el panel «Para la noche» sigue visible solo con texto en rojo hasta el próximo cambio o hasta salir de la pantalla. Inferido del código, sin fotos.",
+      "sugerencia": "En la acción «Ahora», avisar con rechazadas vacías: avisarLista(cola, [])."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+      "linea": 250,
+      "detalle": "El contenedor flex-col estira el botón «Para la noche» de la fila al ancho del mensaje de rechazo (hasta 256 px) cuando aparece. Inferido del código, sin fotos.",
+      "sugerencia": "Agregar items-end al span para que el botón conserve su ancho."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capa_estructura_sass/src/plataforma/consola-plataforma.tsx:28 — CE1 falla: este archivo, capabase_core/test/integracion-consola.test.ts y capabase_core/test/{bienvenida-secuencia,invitaciones,sesiones,solo-lectura,verificacion}.test.ts fuera de §4 de las specs de la tanda",
+      "razon": "No es del constructor ni lo arregla una vuelta: el código es correcto (el revisor lo marca baja) y lo que falta es sumar esas rutas a §4 de la spec de la RF que corresponda (01-spec-RF-54.md para los dos de este bloque; las de los bloques 2 y 3 a las suyas) y recomponer 01-spec.md, que hace el director. Medido en esta vuelta: `node scripts/fabrica/alcance.mjs verificar 64` sigue en CE1 FALLA con esas 7 rutas; CE2 y CE3 OK. Debe quedar resuelto antes de la auditoría de la tanda."
+    }
+  ]
+}

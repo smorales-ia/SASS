@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 43,
+      "detalle": "La rama nueva (200 con `folderError` que se mantiene: error junto al botón y botón rehabilitado) no tiene prueba; C11 a C14 no la cubren. Lo mismo la guarda de `conectadaEn` en `guardarCredencial` (`capabase_core/src/carpeta/conexion.ts:248`).",
+      "sugerencia": "No pide cambio del constructor. Si el aprobador quiere fijarlo, el probador-rojo suma un caso en `carpeta-pendiente.test.tsx` y otro en `carpeta-conexion.test.ts`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 70,
+      "detalle": "Sigue de la vuelta 2: con la conexión vencida y el proveedor apagado, «Conectar de nuevo» se ofrece y el servidor responde 404 «Ruta no encontrada».",
+      "sugerencia": "Pintar el botón solo si `estado.disponibles.includes(estado.proveedor)`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2992,
+      "detalle": "Sigue de la vuelta 2: el borrado de un ítem externo está escrito tres veces (`borrarFuera` :1874, `removeDeliveredCopy` :2841, `quitarEntregasDeCorrida` :2992) y no se comportan igual ante un acceso vencido o una falla del proveedor.",
+      "sugerencia": "Extraer un ayudante privado que devuelva `borrado | cambiado | motivo` (con `vencer` y `console.error` dentro) y usarlo en los tres."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1985,
+      "detalle": "Sigue de la vuelta 2: `volverAGuardar` entrega y después escribe; si el botón coincide con el reintento horario se suben dos copias y solo una queda registrada.",
+      "sugerencia": "Marcar `jobId:outputId` en un `Set` en memoria mientras el intento está en vuelo y devolver el trabajo sin reentregar si ya está."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 490,
+      "detalle": "Reporte para el responsable, sin cambio en este bloque: la portada dice que al vencer el plazo se borran los archivos que la app guardó en tu carpeta, y con una carpeta externa lo modificado fuera se deja (`reglas-proyecto` §Mensajes gana a la spec, que lo dejó fuera en su P2). Hoy no miente porque los proveedores están apagados.",
+      "sugerencia": "Decidir la salvedad de la portada antes de pegar las variables `CARPETA_*`. El constructor no la toca (archivo fuera de §4)."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:1037 — el literal «No pudimos leer este archivo. Puede estar dañado o protegido con contraseña.» queda duplicado con capabase_core/src/readers/index.ts:54",
+      "razon": "Repite el descarte de la vuelta 2. Fuera del alcance SÍ: unificarlo obliga a tocar capabase_core/src/readers/index.ts, que no está en §4 de la spec (CE1). El literal es idéntico al del lector, y el revisor de código pide repetir el descarte sin cambiar nada. Queda como deuda para una tarea aparte: exportar ARCHIVO_ILEGIBLE desde readers/index.ts y usarlo en los dos lugares."
+    }
+  ]
+}

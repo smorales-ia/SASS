@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T14:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-44 §3, §4, C12-C14, §6 S3-S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos de la vuelta 2 · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha 826a534", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "vuelta 1 (dos bajas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item · alcance (versión 3)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En la vuelta 2 de un bloque, el revisor de seguridad revisa el commit de la vuelta entero y vuelve a medir con grep los puntos del bloque que la vuelta 1 dejó medidos, sin releer todo el bloque",
+      "sintoma": "Ninguno: la regla se aplicó. `git show 826a534 --stat ':(exclude).fabrica'` dio 5 archivos (34+/16-); `git diff --stat 826a534..HEAD -- . ':(exclude).fabrica'` salió vacío (el gate probó lo revisado). Los grep de la lista del webhook (`timingSafeEqual` en `lemonsqueezy.ts:267`, `FIRMA_HEX` en `:87`, `encodeURIComponent` en `:168` y `:286`, `AbortSignal.timeout` en `:137`) y las aserciones de C1 y C10 (`cobro-lemonsqueezy.test.ts:245,253,391-392`) siguen igual que en la vuelta 1.",
+      "prevencion": "En una vuelta K>1, la captura cita el stat del commit de la vuelta, el diff vacío desde el `sha` del gate y la salida literal de los grep que reconfirman los hallazgos y las reglas aplicadas de la vuelta anterior (FA-111: el informe anterior orienta, el disco decide).",
+      "firma": "metodo/vuelta-siguiente-commit-y-grep-de-reconfirmacion",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show 826a534 --stat ':(exclude).fabrica'", "extracto": "5 files changed, 34 insertions(+), 16 deletions(-)" },
+        { "comando": "git diff --stat 826a534..HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "ruta": "capabase_core/src/cobro/lemonsqueezy.ts", "linea": 267, "extracto": "if (recibida.length !== esperada.length || !timingSafeEqual(recibida, esperada)) throw new HttpError(401, FIRMA_INVALIDA);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un calce de intento que solo acepta intentos no pagados acota lo que puede hacer un aviso firmado con metadata ajena: queda el cobro y el aviso al operador, no cambia el plan",
+      "sintoma": "Ninguno: el cambio de la vuelta 2 reduce el alcance del hallazgo bajo de la vuelta 1. `suscripciones.ts:194` suma `&& !(pagado.intento && i.pagado)` al `find`; `aplicar.ts:116` sigue insertando el cobro antes de `calzo` (`:135`) y `:139` avisa `operador_pago_sin_plan`.",
+      "prevencion": "Cuando la empresa del aviso de una pasarela sale de metadata del checkout, el calce del intento se hace solo contra intentos no pagados y por la variante del plan: así un aviso con metadata ajena no puede mover el plan de otra empresa, solo dejar un cobro visible al operador. El hallazgo de confianza en la metadata sigue en la tabla por confirmar.",
+      "firma": "api/calce-intento-solo-no-pagados",
+      "alcance": "plataforma:lemonsqueezy",
+      "reglas_relacionadas": ["RF-44", "RF-18"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 194, "extracto": "(i) => i.proveedor === proveedorId && i.suscripcionExterna === claveIntento && calzaPlan(i.planId, i.monto) && !(pagado.intento && i.pagado)," },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 135, "extracto": "if (!calzo) {" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-usd.test.ts -t 'C13|C14'` en verde; al quitar `&& !(pagado.intento && i.pagado)` de `suscripciones.ts:194`, el caso de la suscripción vieja (sin test propio hoy, 03-construccion.md §Desvíos) no se detecta: candidato a test.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El monto de un aviso al operador se arma desde el texto canónico y la moneda del proveedor guardado, sin número ni dato de la persona; el cambio de vuelta 2 no abre nada nuevo",
+      "sintoma": "Ninguno. `aplicar.ts:88` usa `montoAviso(importe, cobraEnUsd(proveedorId) ? \"USD\" : \"CLP\")`; `cobraEnUsd` (`lemonsqueezy.ts:96-98`) solo compara el id; `montoAviso` (`aplicar.ts:163-167`) parte el texto en entero y decimales sin `Number`. Las líneas agregadas del bloque 7 no traen patrones de secreto, `process.env`, `.env`, `adjuntos/` ni `idea_base` (grep sobre `git diff c2ef4ea...HEAD` sin resultados); las pantallas de la vuelta 2 no usan `dangerouslySetInnerHTML` ni importan motor ni store.",
+      "prevencion": "Un aviso que muestra un monto lo arma desde el texto canónico con la moneda del dato guardado (no del proveedor elegido en las variables), para que no cambie de moneda si se quitan las variables; el revisor comprueba que la función de formato no pasa por `Number`.",
+      "firma": "api/monto-de-aviso-desde-texto-canonico",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-05", "RF-44"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 88, "extracto": "const conMiles = importe ? montoAviso(importe, cobraEnUsd(proveedorId) ? \"USD\" : \"CLP\") : undefined;" },
+        { "comando": "git diff c2ef4ea...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -E 'dotenv|\\.env|adjuntos/|idea_base|process\\.env'", "extracto": "(sin resultado)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -n 'Number(' capabase_core/src/cobro/aplicar.ts` sin resultado.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

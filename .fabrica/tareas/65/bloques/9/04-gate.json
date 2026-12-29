@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "ddb0172fba042843e40a03d6a948eb9521416ace",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0 (sin install: node_modules presente, package.json y lockfile sin cambios vs origin/dev)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 2 avisos de deuda conocida en capausuario_nicho_juridico/lib/segundo-comprador.test.ts:292-293 (no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "1517/1517 en 178 archivos: core 1104/1104 (92), estructura 291/291 (53), generico 14/14 (6), juridico 108/108 (27); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1022 pasan, 0 fallan, 27 omitidas de 1049" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 195 avisos (tamaño de agentes .claude/agents/*.md, 61-62 líneas vs máx. 60) van al resumen" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0 en el nicho jurídico y el genérico (next build), sin variables de gate.entorno (solo test las tiene)" }
+  ],
+  "fecha": "2026-12-23T23:50:00Z"
+}

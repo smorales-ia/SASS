@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T02:57:56Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate, pasos de gate.completo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-INT-1.md", "seccion": "§4 y §5 criterios C1-C19", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué nombre de captura usar en una tanda para el probador del gate, 04-probador-gate-vueltaK.json o con bloque?",
+        "donde_busco": [".fabrica/brain/reglas.md", "referencia.md §Tanda"],
+        "respuesta_hallada_en": "referencia.md §Tanda: con el bloque en el nombre (aprendizajes/<NN>-<agente>-bloque<k>[-vueltaK].json)"
+      }
+    ]
+  },
+  "items": []
+}

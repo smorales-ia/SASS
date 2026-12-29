@@ -9,6 +9,8 @@ export default function EntrarPage({ searchParams }: { searchParams: Promise<Rec
       lineasAcceso={lineasAcceso}
       correoSoporte={correoSoporte}
       hrefInicio="/inicio"
+      hrefTerminos="/terminos"
+      hrefPrivacidad="/privacidad"
       searchParams={searchParams}
     />
   );

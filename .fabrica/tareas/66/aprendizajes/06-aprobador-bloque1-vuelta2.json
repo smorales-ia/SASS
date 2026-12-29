@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T17:20:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Carril · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-71 §3 SÍ (e, j, m) · §3 NO · S6 · S11 · S12 · C17 · C32", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields 1824-1885 · reviewFields 1907-1966 · runClosingExtraction 2045-2080 · failClosing 2160-2168", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "seccion": "Caratula, DatosDelInforme, Generar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Campos que «escribe la persona» se marcaron solo con «sin aliases»; con la IA configurada la lectura los pide y los llena, y vacíos piden confirmación.",
+      "sintoma": "rev-codigo (alta): conservador.caratula y conservador.enlaceSeguimiento entran a toExtract de extractFields; vacíos quedan requiresConfirmation por confianza 0 y traban aprobar. Las pruebas usan LocalGateway y no lo ven.",
+      "causa_raiz": "La spec (S6) tradujo «no se lee» como «sin aliases», que solo apaga el lector local (findField devuelve null sin aliases); el camino con IA pide todos los campos sin fromCatalog.",
+      "solucion": "Marca genérica en FieldDef para campos manuales, excluida de toExtract y sin estado leído.",
+      "prevencion": "Cuando una spec dice que un campo no se lee de los documentos, nombra el mecanismo que lo excluye también del camino con IA (no basta con quitar aliases) y un criterio que lo pruebe con un gateway falso que devuelva un valor para esa clave.",
+      "firma": "spec/campo-manual-sin-aliases-lo-lee-la-ia",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1831, "extracto": "const toExtract = fields.filter((f) => !f.fromCatalog || f.fromCatalog.readIfMissing);" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 38, "extracto": "if (!aliases.length) return null;" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test del núcleo con un gateway falso que devuelve valor para el campo manual: tras la lectura el campo sigue sin valor leído y sin requiresConfirmation",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una lectura en segundo plano escribió campos desde una copia previa y pisó lo que la persona guardó mientras corría.",
+      "sintoma": "rev-codigo (alta): runClosingExtraction reemplaza x.fields[k] con lo leído; reviewFields acepta guardar la carátula con el cierre en extrayendo porque solo mira job.status.",
+      "causa_raiz": "La lectura del cierre copió la escritura de campos sin la guarda origin === user que la lectura principal tiene en extractFields, y la principal nunca la necesitó porque reviewFields la rechaza con 409 mientras lee.",
+      "solucion": "En el update de la lectura, no reemplazar un campo con origin user.",
+      "prevencion": "Toda escritura de un proceso en segundo plano sobre datos que una persona puede editar en paralelo se aplica dentro del update y respeta lo que la persona cambió (origin user).",
+      "firma": "api/lectura-en-segundo-plano-pisa-cambio-humano",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2066, "extracto": "for (const f of own) if (extracted.fields[f.key]) x.fields[f.key] = extracted.fields[f.key];" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1911, "extracto": "if (![\"pendiente_revision\", \"generada\", \"error_generacion\", \"aprobada\"].includes(j.status)) throw new HttpError(409, …)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test: guardar la carátula entre processClosing y el fin de la lectura; al terminar conserva el valor y su historial",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una pantalla nueva reusó FieldRow de la revisión sin su cola de guardado ni su contador: guardados sin feedback y «Generar» sin esperar.",
+      "sintoma": "rev-ux (alta, Regla D) y rev-ui/rev-ux (media): DatosDelInforme guarda en paralelo sin «Guardando…», Generar no espera los guardados y onShowSource queda en () => undefined.",
+      "causa_raiz": "C32 de la spec pide FieldRow y api.reviewFields pero no lo que FieldRow necesita alrededor (cola, saving, SourceViewer), que vive dentro de revision/page.tsx y no se exporta.",
+      "solucion": "Cola y contador en la pantalla del cierre; SourceViewer importado; Generar deshabilitado con saving > 0.",
+      "prevencion": "Cuando una spec reusa un componente de una pantalla hermana, lista también lo que esa pantalla le da por props (callbacks reales, cola de guardado, feedback de Regla D) como criterio, no solo el componente.",
+      "firma": "spec/reuso-de-componente-sin-su-contexto",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 352, "extracto": "onShowSource={() => undefined}" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 398, "extracto": "disabled={blocked || approving || saving > 0 || readOnly}" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '=> undefined}' en las props on* de componentes reusados en pantallas nuevas del diff",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T01:10:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/05-rev-ui.json", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/consola.ts", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/respaldo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/restaurar-respaldo.ts", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§4 y §8", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la disposición del directorio de datos (db, archivos) estaba escrita en el motor y en el comando de restauración; se dejó una sola definición exportada en tareas/respaldo.ts y los dos sitios la usan",
+      "firma": "proyecto/disposicion-del-directorio-de-datos-en-un-solo-lugar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -nE 'join\\([^)]*\"(db|archivos)\"' capabase_core/src/engine/capabase.ts capabase_core/src/tareas/restaurar-respaldo.ts", "extracto": "(sin salida)" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files  81 passed (81) · Tests  976 passed (976)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado del constructor: un comando con redirección `>` y el nombre de una carpeta con tests bajo candado (`--filter capausuario_nicho_juridico build > log`) se bloquea; sin redirección (salida por tubería a tail) pasa",
+      "firma": "plataforma:claude-code/candado-lee-redireccion-como-escritura",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico build > …/scratchpad/build.log", "extracto": "Bloqueado por el candado del constructor: «capausuario_nicho_juridico» es una carpeta que contiene archivos bajo candado" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico build 2>&1 | tail -30", "extracto": "salida 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

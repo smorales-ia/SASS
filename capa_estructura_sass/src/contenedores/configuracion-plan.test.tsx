@@ -75,7 +75,8 @@ const plan = (id: string, nombre: string, precioMensual: string, trabajosMes: nu
 });
 const INICIAL = plan("inicial", "Inicial", "", 30, 3, 1);
 const BASICO = plan("basico", "Básico", "19000", 60, 3, 2);
-const PROFESIONAL = plan("profesional", "Profesional", "49000", 150, 10, 3);
+// RF-57: el IVA y el total llegan calculados por el servidor
+const PROFESIONAL = { ...plan("profesional", "Profesional", "49000", 150, 10, 3), precioIva: "9310", precioTotal: "58310" };
 const EMPRESA = plan("empresa", "Empresa", "190000", 1000, 50, 4);
 const PLANES = [INICIAL, BASICO, PROFESIONAL, EMPRESA];
 
@@ -269,8 +270,13 @@ describe("RF-39 · pantalla de Plan", () => {
     await u.click(within(tarjetaDe("Profesional")).getByRole("button", { name: "Elegir este plan" }));
     const d = dialogo();
     expect(within(d).getByText("Contratar Profesional")).toBeTruthy();
-    expect(within(d).getByText("Monto mensual")).toBeTruthy();
+    expect(within(d).getByText("Neto mensual")).toBeTruthy();
     expect(within(d).getByText("$49.000")).toBeTruthy();
+    expect(within(d).getByText("IVA")).toBeTruthy();
+    expect(within(d).getByText("$9.310")).toBeTruthy();
+    expect(within(d).getByText("Total mensual")).toBeTruthy();
+    expect(within(d).getByText("$58.310")).toBeTruthy();
+    expect(within(d).queryByText("Monto mensual")).toBeNull();
     await u.click(within(d).getByRole("button", { name: "Continuar al pago" }));
     const enVuelo = within(d).getByRole("button", { name: "Preparando el pago…" }) as HTMLButtonElement;
     expect(enVuelo.disabled).toBe(true);
@@ -612,5 +618,100 @@ describe("RF-39 · pantalla de Plan", () => {
     expect(typeof PlanRuta).toBe("function");
     render(<PlanRuta />);
     expect(screen.getByRole("status", { name: "Cargando tu plan" })).toBeTruthy();
+  });
+});
+
+describe("#65 RF-23 · pantalla de Plan con la suscripción cancelada en el proveedor", () => {
+  it("#65 RF-23 · C13 · con la suscripción cancelada en el proveedor, elegir un plan contrata", async () => {
+    preparar({ cuenta: { estado: "pago_pendiente", volverAContratar: true } });
+    const inicio = controlada<unknown>();
+    mock.subscribe.mockReturnValue(inicio.promesa);
+    const u = userEvent.setup();
+    await abrir();
+    const profesional = tarjetaDe("Profesional");
+    expect(within(profesional).queryByRole("button", { name: "Tu plan" })).toBeNull();
+    expect(within(tarjetaDe("Inicial")).getByRole("button", { name: "Contactar" })).toBeTruthy();
+    await u.click(within(profesional).getByRole("button", { name: "Elegir este plan" }));
+    const d = dialogo();
+    expect(within(d).getByText("Contratar Profesional")).toBeTruthy();
+    await u.click(within(d).getByRole("button", { name: "Continuar al pago" }));
+    const enVuelo = within(d).getByRole("button", { name: "Preparando el pago…" }) as HTMLButtonElement;
+    expect(enVuelo.disabled).toBe(true);
+    expect(mock.subscribe).toHaveBeenCalledTimes(1);
+    expect(mock.subscribe).toHaveBeenCalledWith("profesional");
+    expect(mock.changePlan).not.toHaveBeenCalled();
+    inicio.resolver({ tipo: "redirigir", url: "https://pago.ejemplo.cl/abc" });
+    await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith("https://pago.ejemplo.cl/abc"));
+  });
+
+  it("#65 RF-23 · C14 · error al volver a contratar y, sin la marca, en mora se sigue cambiando de plan", async () => {
+    const mensaje = "No pudimos consultar al proveedor de cobro. Vuelve a intentar en unos minutos.";
+    preparar({ cuenta: { estado: "pago_pendiente", volverAContratar: true } });
+    mock.subscribe.mockRejectedValue(new ApiError(502, mensaje));
+    const u = userEvent.setup();
+    await abrir();
+    await u.click(within(tarjetaDe("Empresa")).getByRole("button", { name: "Elegir este plan" }));
+    await u.click(within(dialogo()).getByRole("button", { name: "Continuar al pago" }));
+    expect(await within(dialogo()).findByText(mensaje)).toBeTruthy();
+    expect((within(dialogo()).getByRole("button", { name: "Continuar al pago" }) as HTMLButtonElement).disabled).toBe(false);
+
+    cleanup();
+    preparar({ cuenta: { estado: "pago_pendiente" } });
+    mock.subscribe.mockClear();
+    await abrir();
+    await u.click(within(tarjetaDe("Empresa")).getByRole("button", { name: "Elegir este plan" }));
+    expect(within(dialogo()).getByText("Cambiar al plan Empresa")).toBeTruthy();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+  });
+});
+
+describe("RF-43 · pantalla de Plan con un medio de pago que no reanuda", () => {
+  const PERIODO_FLOW = "2027-01-10T15:00:00.000Z";
+  const ENERO10 = "10 de enero de 2027";
+  const AVISO = "Con este medio de pago no podrás reanudar el plan. Podrás contratar de nuevo cuando termine el período pagado.";
+
+  it("RF-43 · C19 · con Flow no se ofrece reanudar", async () => {
+    preparar({ cuenta: { cancelarAlFinal: true, periodoFin: PERIODO_FLOW, sinReanudar: true } });
+    await abrir();
+    expect(await screen.findByText(`Tu plan termina el ${ENERO10}`)).toBeTruthy();
+    expect(plano(document.body)).toContain(
+      "Después de esa fecha tu cuenta queda en solo lectura. Podrás contratar de nuevo cuando termine el período pagado.",
+    );
+    expect(screen.queryByRole("button", { name: "Reanudar plan" })).toBeNull();
+    expect(plano(document.body)).not.toContain("Reanúdalo para seguir con el mismo plan.");
+
+    // gemelo de presencia: la misma cuenta sin la marca
+    cleanup();
+    preparar({ cuenta: { cancelarAlFinal: true, periodoFin: PERIODO_FLOW } });
+    await abrir();
+    expect(await screen.findByRole("button", { name: "Reanudar plan" })).toBeTruthy();
+    expect(plano(document.body)).toContain("Reanúdalo para seguir con el mismo plan.");
+  });
+
+  it("RF-43 · C20 · el diálogo de cancelar avisa que no se podrá reanudar", async () => {
+    preparar({ cuenta: { sinReanudar: true } });
+    const baja = controlada<unknown>();
+    mock.cancelPlan.mockReturnValue(baja.promesa);
+    const u = userEvent.setup();
+    await abrir();
+    await u.click(boton("Cancelar plan"));
+    const d = dialogo();
+    expect(within(d).getByText("Cancelar tu plan")).toBeTruthy();
+    expect(plano(d)).toContain(AVISO);
+    expect(mock.cancelPlan).not.toHaveBeenCalled();
+    await u.click(within(d).getByRole("button", { name: "Cancelar plan" }));
+    const enVuelo = within(d).getByRole("button", { name: "Cancelando…" }) as HTMLButtonElement;
+    expect(enVuelo.disabled).toBe(true);
+    expect(mock.cancelPlan).toHaveBeenCalledTimes(1);
+    baja.resolver({ ok: true });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // gemelo: sin la marca, el diálogo no lo dice
+    cleanup();
+    preparar();
+    await abrir();
+    await u.click(boton("Cancelar plan"));
+    expect(within(dialogo()).getByText("Cancelar tu plan")).toBeTruthy();
+    expect(plano(dialogo())).not.toContain("no podrás reanudar");
   });
 });

@@ -19,26 +19,37 @@ const TEXTOS_AVISOS = textosTipado as unknown as Record<string, { asunto: string
 const EVENTOS = [
   "bienvenida",
   "bienvenida_recordatorio",
+  "carpeta_vencida",
+  "carpeta_vigilada",
+  "codigos_respaldo_nuevos",
   "contrasena_cambiada",
   "cuenta_reactivada",
   "cuenta_suspendida",
   "cuota_100",
   "cuota_80",
   "invitacion",
+  "operador_pago_devuelto",
   "operador_pago_manual",
+  "operador_pago_sin_plan",
+  "operador_respaldo_atrasado",
   "pago_fallido",
   "pago_recibido",
   "prueba_por_terminar",
   "prueba_terminada",
   "recuperar_contrasena",
+  "resumen_mensual",
+  "resumen_noche",
+  "segundo_factor_desactivado",
+  "segundo_factor_quitado",
   "soporte_ingreso",
   "trabajo_listo",
+  "vencimiento_proximo",
   "verificar_correo",
 ];
-const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo"];
-const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual"];
+const APAGABLES = ["bienvenida", "bienvenida_recordatorio", "prueba_por_terminar", "cuota_80", "cuota_100", "trabajo_listo", "vencimiento_proximo", "resumen_mensual", "carpeta_vencida", "carpeta_vigilada", "resumen_noche"];
+const SOLO_CORREO = ["verificar_correo", "recuperar_contrasena", "invitacion", "operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos", "operador_respaldo_atrasado", "resumen_mensual", "resumen_noche"];
 
-const A = "org_a_prueba";
+const A ="org_a_prueba";
 const B = "org_b_prueba";
 const E = "usr_editor1";
 const F = "usr_editor_b";
@@ -58,14 +69,18 @@ async function sembrar() {
 }
 
 describe("RF-29 · catálogo de eventos", () => {
-  it("C1 · el catálogo trae los 17 eventos de RF-30", () => {
+  it("C1 · el catálogo trae los 27 eventos (#67 RF-77, carpeta_vencida, y RF-78, carpeta_vigilada; RF-30, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
     expect(Object.keys(catalogoAvisos).sort()).toEqual(EVENTOS);
   });
 
+  it("C14 · resumen_mensual va a los admins, solo correo y apagable (#66 RF-74)", () => {
+    expect(catalogoAvisos.resumen_mensual).toMatchObject({ destinatarios: "admins", canales: ["correo"], apagable: true, asunto: "Tu resumen mensual" });
+  });
+
   it("C2 · destinatarios según la columna A quién", () => {
-    const usuario = ["bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo"];
+    const usuario = ["vencimiento_proximo", "bienvenida", "verificar_correo", "recuperar_contrasena", "contrasena_cambiada", "trabajo_listo", "segundo_factor_quitado", "segundo_factor_desactivado", "codigos_respaldo_nuevos", "resumen_noche"]; // #67 RF-80
     for (const e of EVENTOS) {
-      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : e === "operador_pago_manual" ? "operadores" : "admins";
+      const esperado = usuario.includes(e) ? "usuario" : e === "invitacion" ? "invitado" : ["operador_pago_manual", "operador_pago_sin_plan", "operador_pago_devuelto", "operador_respaldo_atrasado"].includes(e) ? "operadores" : "admins";
       expect(catalogoAvisos[e].destinatarios, e).toBe(esperado);
     }
   });
@@ -176,5 +191,48 @@ describe("RF-29 · catálogo de eventos", () => {
       expect(r.cuerpo).not.toContain("{producto}");
     }
     vi.unstubAllEnvs();
+  });
+});
+
+describe("#63 RF-23 · el aviso del pago devuelto", () => {
+  it("RF-23 · C8 · operador_pago_devuelto va a operadores, solo por correo y no se apaga", async () => {
+    const asunto = "Pago devuelto";
+    const cuerpo = "El pago de {monto} de {empresa} fue devuelto o desconocido. La cuenta quedó con el pago pendiente. Revísala en la consola: {enlace}.";
+    expect(catalogoAvisos.operador_pago_devuelto).toEqual({ destinatarios: "operadores", canales: ["correo"], apagable: false, asunto, cuerpo });
+    expect(TEXTOS_AVISOS.operador_pago_devuelto).toEqual({ asunto, cuerpo });
+
+    const pack: Pack = {
+      id: "demo",
+      name: "Demo",
+      branding: { productName: "Producto Prueba", jobNoun: { singular: "documento", plural: "documentos" } },
+      documentTypes: [],
+      fields: [],
+      templates: [{ id: "t", name: "T", description: "", category: "", mode: "dynamic", review: "optional" }],
+    };
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "catalogo-dev-"));
+    const app = new Capabase({ pack, dataDir, store: new MemoryStore(), storage: new LocalStorage(path.join(dataDir, "f")), gateway: new LocalGateway(), secret: "s", demo: false });
+    await app.whenReady();
+    const h = createHandlers(app) as unknown as Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>;
+    const registro = await h.POST(
+      new Request("http://localhost/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orgName: "Empresa Prueba", name: "Admin Prueba", email: "admin@prueba.test", password: "secreta123" }) }),
+      { params: Promise.resolve({ path: ["auth", "register"] }) },
+    );
+    expect(registro.status).toBe(201);
+    const cookie = (registro.headers.get("set-cookie") ?? "").split(";")[0];
+    const res = await h.GET(new Request("http://localhost/api/notifications/preferences", { headers: { cookie } }), { params: Promise.resolve({ path: ["notifications", "preferences"] }) });
+    expect(res.status).toBe(200);
+    const items = (await res.json()).items as Array<{ evento: string }>;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.map((i) => i.evento)).not.toContain("operador_pago_devuelto");
+    await fs.rm(dataDir, { recursive: true, force: true });
+  });
+});
+
+describe("#64 RF-49 · el aviso de respaldo atrasado", () => {
+  it("RF-49 · C9 · operador_respaldo_atrasado", () => {
+    const asunto = "Sin respaldo hace más de 48 horas";
+    const cuerpo = "{producto} lleva más de 48 horas sin un respaldo nuevo. Último respaldo: {fecha}. Revisa la consola: {enlace}.";
+    expect(catalogoAvisos.operador_respaldo_atrasado).toEqual({ destinatarios: "operadores", canales: ["correo"], apagable: false, asunto, cuerpo });
+    expect(TEXTOS_AVISOS.operador_respaldo_atrasado).toEqual({ asunto, cuerpo });
   });
 });

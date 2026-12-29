@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 63,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T06:20:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec.md", "seccion": "bloque 4 · RF-22", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/02-pruebas.md", "seccion": "Notas para el constructor", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "textoNotificacion · exigirLargo · rutas de archivo", "util": "si" },
+      { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el lector por trozos con tope del bloque 2 (textoNotificacion) se sacó a bytesConTope(req, tope, error) y lo usan la notificación y las cinco rutas de archivo; no se escribió un segundo lector.",
+      "firma": "api/cuerpo-con-tope-por-trozos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125", "RO-110"],
+      "evidencia": [{ "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 63 passed (63) · Tests 792 passed (792)" }],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"getReader\" capabase_core/src/api/handler.ts (una sola vez)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un formulario multipart acotado se arma leyendo los bytes con tope y pasándolos a new Response(bytes, { headers: { content-type } }).formData(), sin llamar req.formData(); con TS 5.7+ el búfer debe tiparse Uint8Array<ArrayBuffer> para ser BodyInit.",
+      "sintoma": "tsc: Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit'.",
+      "causa_raiz": "Buffer.concat devuelve un Buffer sobre ArrayBufferLike, que los tipos de lib.dom no aceptan como cuerpo.",
+      "solucion": "Copiar los trozos a un new Uint8Array(total) y declarar el retorno Uint8Array<ArrayBuffer>.",
+      "firma": "ts/uint8array-arraybuffer-bodyinit",
+      "alcance": "plataforma:typescript",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [{ "comando": "pnpm --filter @capabase/core typecheck", "extracto": "src/api/handler.ts(134,23): error TS2345: Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit | null | undefined'." }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core typecheck",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: el tope va dentro de la acción de la ruta, después de la sesión del enrutador; sin sesión, 401 sin tocar el cuerpo (C5).",
+      "firma": "api/sesion-antes-que-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110"],
+      "evidencia": [{ "comando": "cd capabase_core && pnpm exec vitest run test/topes-cuerpo.test.ts test/consola-catalogo.test.ts", "extracto": "Test Files 2 passed (2) · Tests 20 passed (20)" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/topes-cuerpo.test.ts › C5",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

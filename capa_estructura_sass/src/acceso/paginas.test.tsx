@@ -31,6 +31,7 @@ vi.mock("@capabase/core/client", async () => {
       resetPassword: vi.fn(),
       invitation: vi.fn(),
       acceptInvitation: vi.fn(),
+      loginTotp: vi.fn(),
     },
   };
 });
@@ -427,5 +428,103 @@ describe("RF-36 · contenedores de acceso", () => {
     expect(replace).toHaveBeenCalledWith("/inicio-prueba");
     await enVuelo("invitación tras éxito", "Aceptando…");
     expect(mock.acceptInvitation).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("RF-52 · cierre por inactividad", () => {
+  const AVISO = "Tu sesión se cerró por inactividad.";
+  const conMotivo = (motivo: string): Record<string, string> => ({ motivo });
+
+  it("C13 · aviso de cierre por inactividad", async () => {
+    mock.login.mockResolvedValue({});
+    const a = render(<PaginaEntrar {...valores} volver="/operaciones/abc" {...conMotivo("inactividad")} />);
+    const aviso = screen.getByText(AVISO);
+    expect(aviso.closest('[role="status"]')).not.toBeNull();
+    const antesDelFormulario = aviso.compareDocumentPosition(screen.getByLabelText("Correo")) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(antesDelFormulario).toBeTruthy();
+    await entrarCon(userEvent.setup());
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(replace).toHaveBeenCalledWith("/operaciones/abc");
+    a.unmount();
+
+    const b = render(<PaginaEntrar {...valores} />);
+    expect(screen.getByLabelText("Correo")).toBeTruthy();
+    expect(screen.queryByText(AVISO)).toBeNull();
+    b.unmount();
+
+    render(<PaginaEntrar {...valores} {...conMotivo("otro")} />);
+    expect(screen.getByLabelText("Correo")).toBeTruthy();
+    expect(screen.queryByText(AVISO)).toBeNull();
+  });
+});
+
+describe("RF-51 · segundo factor al entrar", () => {
+  const ERRADO = "El código no es válido. Revisa tu app de autenticación y vuelve a intentar.";
+  const SECRETO = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+  const CODIGOS = Array.from({ length: 10 }, (_, i) => `AAAA-BBBB-CCCC-DDD${"ABCDEFGHIJ"[i]}`);
+
+  async function alPasoDelCodigo() {
+    mock.login.mockResolvedValue({ segundoFactor: "codigo", challenge: "ch_1" });
+    const u = userEvent.setup();
+    render(<PaginaEntrar {...valores} />);
+    await entrarCon(u);
+    await screen.findByText("Código de tu app de autenticación");
+    return u;
+  }
+
+  it("C26 · paso del código al entrar", async () => {
+    const paso = controlada<object>();
+    mock.loginTotp.mockReturnValue(paso.promesa);
+    const u = await alPasoDelCodigo();
+    expect(replace).not.toHaveBeenCalled();
+    await u.type(screen.getByLabelText("Código de 6 dígitos"), "123456");
+    await u.click(screen.getByRole("button", { name: "Entrar" }));
+    expect((screen.getByRole("button", { name: "Verificando…" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => paso.resolver({ user: {}, org: {} }));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(replace).toHaveBeenCalledWith("/inicio-prueba");
+    expect(mock.loginTotp).toHaveBeenCalledTimes(1);
+    expect(mock.loginTotp).toHaveBeenCalledWith("ch_1", "123456");
+    cleanup();
+
+    const v = await alPasoDelCodigo();
+    await v.click(screen.getByText("Usar un código de respaldo"));
+    expect(screen.getByLabelText("Código de respaldo")).toBeTruthy();
+  });
+
+  it("C27 · código errado al entrar", async () => {
+    mock.loginTotp.mockRejectedValue(new ApiError(401, ERRADO));
+    const u = await alPasoDelCodigo();
+    await u.type(screen.getByLabelText("Código de 6 dígitos"), "123456");
+    await u.click(screen.getByRole("button", { name: "Entrar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(ERRADO);
+    expect((screen.getByRole("button", { name: "Entrar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("C28 · inscribir al entrar", async () => {
+    mock.login.mockResolvedValue({
+      segundoFactor: "inscribir",
+      challenge: "ch_2",
+      secret: SECRETO,
+      otpauth: `otpauth://totp/Prueba:editor%40prueba.test?secret=${SECRETO}&issuer=Prueba`,
+    });
+    mock.loginTotp.mockResolvedValue({ user: {}, org: {}, backupCodes: CODIGOS });
+    const u = userEvent.setup();
+    render(<PaginaEntrar {...valores} />);
+    await entrarCon(u);
+    expect(await screen.findByText("Escanea el código con tu app de autenticación. Si no puedes escanearlo, escribe la clave a mano.")).toBeTruthy();
+    expect(document.body.textContent).toContain("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP");
+    await u.type(screen.getByLabelText("Primer código de tu app"), "123456");
+    await u.click(screen.getByRole("button", { name: "Confirmar" }));
+    const lista = await screen.findByRole("list", { name: "Códigos de respaldo" });
+    for (const c of CODIGOS) expect(lista.textContent).toContain(c);
+    expect(mock.loginTotp).toHaveBeenCalledTimes(1);
+    expect(mock.loginTotp).toHaveBeenCalledWith("ch_2", "123456");
+    expect(screen.getByText("Guárdalos en un lugar seguro: cada uno sirve una vez.")).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
+    await u.click(screen.getByText("Ya los guardé, continuar"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/inicio-prueba"));
+    expect(replace).toHaveBeenCalledTimes(1);
   });
 });

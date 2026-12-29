@@ -32,7 +32,8 @@ interface Caso {
 }
 
 export const casos: Caso[] = [
-  { clave: "POST account/change-plan", tipo: "propio", peticion: () => ({ path: "account/change-plan", body: { planId: "inicial" } }) },
+  // RF-56: `estudio` es el plan de la semilla con los límites de antes (30 y 3)
+  { clave: "POST account/change-plan", tipo: "propio", peticion: () => ({ path: "account/change-plan", body: { planId: "estudio" } }) },
   { clave: "POST account/cancel", tipo: "propio", peticion: () => ({ path: "account/cancel", body: {} }) },
   { clave: "POST account/resume", tipo: "propio", peticion: () => ({ path: "account/resume", body: {} }) },
 ];

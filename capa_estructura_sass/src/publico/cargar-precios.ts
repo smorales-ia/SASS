@@ -8,6 +8,8 @@ export interface DatosPrecios {
   correoSoporte: string | undefined;
   planes: Plan[];
   diasPrueba: number;
+  /** La unidad del cupo en plural, la del pack (RF-56); sin ella en el pack, `undefined` y la tarjeta dice «trabajos». */
+  jobNounPlural?: string;
 }
 
 /**
@@ -16,7 +18,13 @@ export interface DatosPrecios {
  */
 export async function cargarPrecios(sdk: SdkPrecios): Promise<DatosPrecios> {
   const [pack, planes, diasPrueba] = await Promise.all([sdk.pack(), sdk.plans(), sdk.trialDays().catch(() => 0)]);
-  return { productName: pack.branding.productName, correoSoporte: pack.branding.correoSoporte, planes, diasPrueba };
+  return {
+    productName: pack.branding.productName,
+    correoSoporte: pack.branding.correoSoporte,
+    planes,
+    diasPrueba,
+    jobNounPlural: pack.branding.jobNoun?.plural?.trim() || undefined,
+  };
 }
 
 /** Destino de «Contactar»: un correo al soporte del nicho si lo tiene; si no, crear cuenta (Respuesta RF-42 · P1). */

@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "b475cc0c8b1047bbdf9aa71f79427e8013aa95a9",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0, tsc --noEmit sin errores en los paquetes del workspace" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores y 6 avisos de deuda conocida (no-unused-vars en capausuario_nicho_juridico), exit 0" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1418/1418 (118 archivos) · capa_estructura_sass 324/324 (60) · generico 14/14 (6) · juridico 169/169 (42)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 pass, 0 fail" },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES 0 · avisos en el resumen (ruta inexistente docs/aprendizajes.md:312; tamaño de .claude/agents/revisor-ui.md y revisor-ux.md, 61/60 líneas)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check y --refs: 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: exit 0 (capabase_core, capa_estructura_sass, generico y juridico con next build). Primera corrida cortada por timeout de la llamada; la segunda, completa" }
+  ],
+  "fecha": "2026-12-26T12:27:23Z"
+}

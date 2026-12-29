@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T06:45:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "RO-99 · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Tests que creo mal · Corridas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§4 filas de avisos-*.test.ts · C12 · S9", "util": "si" },
+      { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "seccion": "líneas 18-44, 117-133, 231-235", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/catalogo.ts", "seccion": "línea 76", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "RO-99 a medias: el probador-rojo sumó el evento apagable nuevo a las listas `APAGABLES` e `ITEMS_19` y al conteo del catálogo, pero dejó el conteo literal de no bloqueados (9) de C1 en avisos-preferencias; el gate queda rojo en 1336/1337 y la revisión se omite",
+      "sintoma": "04-gate.json paso test ok:false: avisos-preferencias.test.ts:130 expected 9, received 10",
+      "causa_raiz": "La fila de §4 de la spec para avisos-preferencias.test.ts nombraba solo el `toHaveLength` de C14 y `APAGABLES`, no el `toHaveLength(9)` de C1; el probador siguió la fila y no buscó los demás conteos literales del archivo",
+      "solucion": "otra_vuelta con pendiente [probador-rojo]: 9 → 10 en la línea 130; el código no cambia",
+      "prevencion": "Al sumar un evento al catálogo, el redactor-spec y el probador-rojo buscan con grep todo `toHaveLength(<n>)` y conteo literal en los tests que cuentan eventos (avisos-catalogo, avisos-preferencias, avisos-textos, integracion-cuentas) y los listan en §4, no solo los que ya cambió el bloque anterior; mejor aún, derivar el conteo de la lista (`APAGABLES.length`)",
+      "firma": "test/ro99-conteo-literal-olvidado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-78", "RF-27"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "linea": 130, "extracto": "expect(items.filter((i) => !i.bloqueado)).toHaveLength(9);" },
+        { "ruta": ".fabrica/tareas/67/01-spec.md", "linea": 143, "extracto": "RO-99: `toHaveLength(25)` de la línea 230 (el número que deje el bloque 2, más 1) y `APAGABLES`" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"toHaveLength\\([0-9]+\\)\" capabase_core/test/avisos-*.test.ts capabase_core/test/integracion-cuentas.test.ts: cada conteo de eventos cuadra con su lista",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

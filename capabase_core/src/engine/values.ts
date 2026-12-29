@@ -49,6 +49,50 @@ export function normalizeValue(field: FieldDef, raw: unknown): FieldValue {
   }
 }
 
+/** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61); otra cosa, vacía */
+export function listFrom(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Ids de `refs` sin repetidos, en el orden recibido (solo textos no vacíos) */
+export function refsFrom(raw: unknown): string[] {
+  const ids = listFrom(raw)
+    .filter((x): x is string => typeof x === "string")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return [...new Set(ids)];
+}
+
+/**
+ * Filas de un campo `rows` (RF-61): cada fila conserva solo las claves de `columns`, normalizadas por columna; una fila
+ * con todas sus columnas vacías se descarta. Devuelve también la primera columna obligatoria vacía de una fila con datos.
+ */
+export function rowsFrom(columns: FieldDef[], raw: unknown): { rows: Array<Record<string, string>>; missing?: FieldDef } {
+  const rows: Array<Record<string, string>> = [];
+  for (const r of listFrom(raw)) {
+    if (!r || typeof r !== "object" || Array.isArray(r)) continue;
+    const row: Record<string, string> = {};
+    for (const c of columns) {
+      const v = (r as Record<string, unknown>)[c.key];
+      if (v === undefined || v === null || v === "") continue;
+      const n = normalizeValue(c, v);
+      if (n) row[c.key] = n;
+    }
+    if (!Object.keys(row).length) continue;
+    const missing = columns.find((c) => c.required && !row[c.key]);
+    if (missing) return { rows, missing };
+    rows.push(row);
+  }
+  return { rows };
+}
+
 /** Corre la coma decimal: shiftDecimal("0.063", 2) → "6.3" (sin errores de punto flotante) */
 export function shiftDecimal(canonical: string, places: number): string {
   const neg = canonical.startsWith("-");
@@ -86,4 +130,18 @@ export function isFieldActive(field: FieldDef, values: Record<string, FieldValue
   const v = values[field.showIf.key] ?? "";
   const eq = Array.isArray(field.showIf.equals) ? field.showIf.equals : [field.showIf.equals];
   return eq.includes(v ?? "");
+}
+
+/**
+ * Tramos de página del texto de un PDF según las marcas `[Página N]` que escribe el lector (`readers/index.ts`): cada
+ * tramo va desde su marca hasta la siguiente (o el final). Sin marcas, lista vacía. Puro: sirve en el navegador (RF-65).
+ */
+export function pageSpans(text: string): Array<{ page: number; from: number; to: number }> {
+  const marcas = [...text.matchAll(/\[P[áa]gina (\d+)\]/g)];
+  return marcas.map((m, i) => ({ page: Number(m[1]), from: m.index!, to: i + 1 < marcas.length ? marcas[i + 1].index! : text.length }));
+}
+
+/** ¿El nombre es de una imagen? (los formatos de imagen que la app acepta: png, jpg, jpeg y webp) */
+export function isImageName(name: string): boolean {
+  return /\.(png|jpe?g|webp)$/i.test(name);
 }

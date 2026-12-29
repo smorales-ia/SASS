@@ -191,6 +191,9 @@ async function crearMundo(mp: boolean, o: { sinPerfil?: boolean } = {}): Promise
     muestras: { templateId: "tpl-muestra", files: [uno, dos] },
   } as unknown as Pack;
   const store = new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+    await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const correo = { proveedor: "brevo", enviar: vi.fn(async (m: Msg) => void correos.push({ para: m.para, asunto: m.asunto, texto: m.texto, html: m.html })) } as unknown as Correo;
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo } as never);
   await app.whenReady();
@@ -198,6 +201,7 @@ async function crearMundo(mp: boolean, o: { sinPerfil?: boolean } = {}): Promise
   await planes.update("profesional", (x) => void (x.precioMensual = "29900"));
   await planes.update("inicial", (x) => void (x.precioMensual = "19900"));
   await planes.update("empresa", (x) => void (x.precioMensual = ""));
+  // RF-57: los precios son netos; lo que se pide, se paga y se anota es el total con 19 % (19900 → 23681 · 29900 → 35581)
   const h = createHandlers(app);
   const res = await llamar(h, "POST", "auth/register", { body: { orgName: "Empresa Prueba", name: "Ana", email: "ana@prueba.test", password: "secreta123" } });
   expect(res.status).toBe(201);
@@ -230,6 +234,8 @@ async function sesion(w: Mundo, quien: "ana" | "beto" | "lia"): Promise<string> 
   sesiones.set(quien, { cookie, en: Date.now() });
   return cookie;
 }
+/** Sin cierre por inactividad (RF-52): estos recorridos reutilizan la cookie con el reloj horas o días después */
+const sinCierrePorInactividad = (w: Mundo) => w.store.collection<Ent>("orgs").update(w.orgId, (o) => void (o.settings = { ...(o.settings as object), inactividadMinutos: 0 }));
 const entrarOp = (w: Mundo) => entrarComoOperador(w.app, w.h, { email: "operador@prueba.test", nombre: "Operador Prueba" });
 
 const avisosDe = async (w: Mundo, evento?: string) => (await w.store.paraEmpresa(w.orgId).collection<Ent>("avisos").find()).filter((a) => !evento || a.evento === evento);
@@ -260,7 +266,7 @@ async function hastaC1(w: Mundo) {
 async function hastaC2(w: Mundo) {
   await hastaC1(w);
   vi.setSystemTime(Date.parse(T1));
-  registrarCobroMP("PAGO-1", "pagado", 29900, "2026-12-05T15:00:00Z");
+  registrarCobroMP("PAGO-1", "pagado", 35581, "2026-12-05T15:00:00Z");
   expect((await notificar(w, "PAGO-1")).status).toBe(200);
 }
 /** Estado final de C5: del fin de la prueba al pago manual con factura */
@@ -304,7 +310,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     expect(cuerpo.payer_email).toBe("facturas@prueba.test");
     expect(cuerpo.external_reference).toBe(w.orgId);
     expect(cuerpo.reason).toBe("Producto Prueba · plan Profesional");
-    expect(cuerpo.auto_recurring.transaction_amount).toBe(29900);
+    expect(cuerpo.auto_recurring.transaction_amount).toBe(35581);
     expect(cuerpo.back_url).toBe(`${APP}/api/cobro/mercadopago/vuelta`);
 
     const camino = new URL(cuerpo.back_url).pathname.replace(/^\/api\//, "");
@@ -328,6 +334,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
 
   it("C2 · el pago llega por notificación, por la tarea y por la consola y se aplica una vez", async () => {
     const w = await crearMundo(true);
+    await sinCierrePorInactividad(w);
     await hastaC2(w);
     expect((await notificar(w, "PAGO-1")).status).toBe(200);
     const corrida = await tareas(w, T1);
@@ -344,7 +351,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     expect(eventos[0].id).toBe("mercadopago:PAGO-1");
     const cobros = await cobrosDe(w);
     expect(cobros).toHaveLength(1);
-    expect(cobros[0]).toMatchObject({ estado: "pagado", proveedor: "mercadopago", monto: "29900", periodo: "2026-12" });
+    expect(cobros[0]).toMatchObject({ estado: "pagado", proveedor: "mercadopago", monto: "35581", periodo: "2026-12" });
     const sub = await subDe(w);
     expect(sub).toMatchObject({ estado: "activa", proveedor: "mercadopago", periodoInicio: "2026-12-05T15:00:00.000Z", periodoFin: "2027-01-05T15:00:00.000Z" });
     const ana = await sesion(w, "ana");
@@ -353,33 +360,36 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     expect(cuenta.plan.id).toBe("profesional");
     const pagos = await json(await llamar(w.h, "GET", "account/payments", { cookie: ana }));
     expect(pagos.items).toHaveLength(1);
-    expect(pagos.items[0]).toMatchObject({ periodo: "2026-12", monto: "29900", estado: "pagado" });
+    expect(pagos.items[0]).toMatchObject({ periodo: "2026-12", monto: "35581", estado: "pagado" });
     expect("folio" in pagos.items[0]).toBe(false);
     const recibidos = await avisosDe(w, "pago_recibido");
     expect(recibidos).toHaveLength(2);
     expect(recibidos.map((a) => a.canal).sort()).toEqual(["app", "correo"]);
-    for (const a of recibidos) expect(a.cuerpo).toBe("Recibimos el pago de $29.900 por el plan Profesional de Empresa Prueba, período diciembre de 2026. Gracias.");
+    for (const a of recibidos) expect(a.cuerpo).toBe("Recibimos el pago de $35.581 por el plan Profesional de Empresa Prueba, período diciembre de 2026. Gracias.");
   });
 
   it("C3 · cambio de plan, mora por tareas, suspensión por impago y reactivación", async () => {
     const w = await crearMundo(true);
+    await sinCierrePorInactividad(w);
     await hastaC2(w);
     const ana = await sesion(w, "ana");
     // (a) cambio de plan: el plan nuevo rige desde el próximo período
     vi.setSystemTime(Date.parse(T1) + HORA);
+    const desde = llamadas.length;
     const cambio = await llamar(w.h, "POST", "account/change-plan", { cookie: ana, body: { planId: "inicial" } });
     expect(cambio.status).toBe(200);
     expect(await cambio.json()).toEqual({ ok: true });
     const puts = putsMP();
     expect(puts).toHaveLength(1);
     expect(puts[0].url).toBe(`${MP}/preapproval/pre-1`);
-    expect(puts[0].cuerpo.auto_recurring.transaction_amount).toBe(19900);
-    expect(llamadas[llamadas.indexOf(puts[0]) - 1]).toMatchObject({ metodo: "GET", url: `${MP}/preapproval/search?external_reference=${w.orgId}` });
+    expect(puts[0].cuerpo.auto_recurring.transaction_amount).toBe(23681);
+    // #63 RF-24: con la suscripción pagada guardada no se busca antes de cambiarla
+    expect(llamadas.slice(desde, llamadas.indexOf(puts[0])).filter((l) => l.url.includes("/preapproval/search"))).toEqual([]);
     expect(await subDe(w)).toMatchObject({ planId: "profesional", planProximo: "inicial" });
 
     // (b) el cobro del período nuevo se rechaza
     vi.setSystemTime(Date.parse("2027-01-05T16:00:00.000Z"));
-    registrarCobroMP("PAGO-2", "rechazado", 19900, "2027-01-05T16:00:00Z");
+    registrarCobroMP("PAGO-2", "rechazado", 23681, "2027-01-05T16:00:00Z");
     expect((await notificar(w, "PAGO-2")).status).toBe(200);
     expect(await subDe(w)).toMatchObject({ estado: "pago_pendiente", morosaDesde: "2027-01-05T16:00:00.000Z" });
     const dia0 = await avisosDe(w, "pago_fallido");
@@ -413,7 +423,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
 
     // (d) el pago reactiva la cuenta y hace entrar el plan próximo
     vi.setSystemTime(Date.parse("2027-01-16T16:00:00.000Z"));
-    registrarCobroMP("PAGO-3", "pagado", 19900, "2027-01-16T16:00:00Z");
+    registrarCobroMP("PAGO-3", "pagado", 23681, "2027-01-16T16:00:00Z");
     expect((await notificar(w, "PAGO-3")).status).toBe(200);
     const sub = await subDe(w);
     expect(sub).toMatchObject({ estado: "activa", planId: "inicial", periodoInicio: "2027-01-16T16:00:00.000Z", periodoFin: "2027-02-16T16:00:00.000Z" });
@@ -427,17 +437,18 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     expect("planProximo" in cuenta2).toBe(false);
     const pagos = await json(await llamar(w.h, "GET", "account/payments", { cookie: ana2 }));
     expect(pagos.items.map((p: Ent) => p.periodo)).toEqual(["2027-01", "2026-12"]);
-    expect(pagos.items.map((p: Ent) => p.monto)).toEqual(["19900", "29900"]);
+    expect(pagos.items.map((p: Ent) => p.monto)).toEqual(["23681", "35581"]);
     expect(await avisosDe(w, "cuenta_reactivada")).toHaveLength(2);
     const recibidos = await avisosDe(w, "pago_recibido");
     expect(recibidos).toHaveLength(4);
-    expect(recibidos.filter((a) => a.cuerpo === "Recibimos el pago de $19.900 por el plan Inicial de Empresa Prueba, período enero de 2027. Gracias.")).toHaveLength(2);
+    expect(recibidos.filter((a) => a.cuerpo === "Recibimos el pago de $23.681 por el plan Inicial de Empresa Prueba, período enero de 2027. Gracias.")).toHaveLength(2);
     expect(await avisosDe(w, "cuenta_suspendida")).toHaveLength(2);
     expect((await eventosCobro(w)).map((e) => e.id).sort()).toEqual(["mercadopago:PAGO-1", "mercadopago:PAGO-2:rechazado", "mercadopago:PAGO-3"]);
   });
 
   it("C4 · cancelar, reanudar y el cierre al fin del período", async () => {
     const w = await crearMundo(true);
+    await sinCierrePorInactividad(w);
     await hastaC2(w);
     const ana = await sesion(w, "ana");
     vi.setSystemTime(Date.parse(T1) + HORA);
@@ -628,6 +639,13 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
         "POST cobro/:proveedor/notificacion",
         "GET cobro/:proveedor/vuelta",
         "POST cobro/:proveedor/vuelta",
+        "POST auth/login/totp",
+        "GET auth/google",
+        "GET auth/google/vuelta",
+        "POST auth/google/cuenta",
+        "POST contacto",
+        "POST entrada/correo/:secreto",
+        "GET seguimiento/:token",
       ].sort(),
     );
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(clave);

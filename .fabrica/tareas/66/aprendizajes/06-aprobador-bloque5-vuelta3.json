@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:45:00Z",
+  "paso": "aprobacion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/estado.json", "seccion": "tanda.bloques[4] e historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "C1-C22", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Bloque 5 cerrado en la vuelta 3: el único pendiente (alto táctil h-11 sm:h-8 en cinco controles) quedó en el diff, el gate en verde sobre ese sha y los cuatro revisores aprobaron con solo bajas.",
+      "sintoma": "grep -c \"h-11 sm:h-8\" seguimiento-enlaces.tsx = 6 y grep -c \"h-10\" = 0; git diff 0e1cf24 sin cambios de código fuera de .fabrica.",
+      "causa_raiz": "La vuelta 3 se gastó en una regla de 44 px que solo conoce el revisor-ui (ver aprobador-01 de la vuelta 2).",
+      "solucion": "Decisión listo; las bajas (foco del diálogo, aria-describedby, reintento ante 5xx, literales duplicados, índice por hash) quedan como deuda para INT-1 o tarea aparte.",
+      "prevencion": "Igual que la vuelta 2: llevar la regla de toque de 44 px a stack-app §Móvil para que la vean el redactor y el constructor.",
+      "firma": "ui/toque-44px-movil",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34", "RF-73"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "linea": 84, "extracto": "<Button variant=\"brand\" className=\"h-11 sm:h-8 w-fit\"" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 66", "extracto": "CE1 FALLA · capabase_core/test/avisos-textos.test.ts, capabase_core/test/registro-errores.test.ts, capabase_core/test/respaldo.test.ts" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de Button/Input/AlertDialogAction sin h-11 en los .tsx nuevos del nicho de una tarea con pantalla",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

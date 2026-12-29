@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T21:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y Respuestas (RF-49 · P1–P3)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "seccion": "Preguntas para el responsable", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-49.md", "seccion": "vuelta anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "seccion": "§3 NO y §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "citas a RF-49 (C8, C18, C20, S8)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-49", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 línea 163", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "1-45", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/lib/formato.ts", "seccion": "exports", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/consola.test.tsx", "seccion": "C27", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "Respuestas RF-49 · P1–P3 aceptan S7 (textos), S2 (8 semanas más recientes, solapables) y S1 (correo + resumen de consola, no «Avisos»); aplicadas en C4, C6, C7, C9, C13–C15, C17, C18",
+      "firma": "spec/respuestas-confirman-supuestos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 46, "extracto": "RF-49 · P1: se aceptan los textos de S7." },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 47, "extracto": "RF-49 · P2: se acepta S2: las 8 semanas más recientes, que pueden coincidir con los diarios." },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 48, "extracto": "RF-49 · P3: correo a los operadores y aviso en el resumen de la consola (S1); no hace falta en la lista «Avisos»." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec RF-49 sigue sin decir qué es una semana ni cómo avisa a los operadores; lo fijó la respuesta del issue, no la Spec: conviene llevarlo a RF-49",
+      "firma": "spec/retencion-semanal-ambigua",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-49"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 163, "extracto": "conserva 14 diarios y 8 semanales y borra los demás ... avisa a los operadores si pasan 48 horas sin uno" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Al reescribir una spec de tanda con Respuestas, se conserva la numeración de Cn y Sn porque la spec INT-1 ya los cita (RF-49 · C1, C6, C9, C10, S3)",
+      "causa_raiz": "La skill pide sacar de §7 el supuesto respondido; renumerar S3–S6 rompería las citas de 01-spec-INT-1.md.",
+      "prevencion": "Los supuestos respondidos se anotan como «resueltos» sin reusar su número; los demás mantienen el suyo.",
+      "firma": "spec/numeracion-estable-en-tanda",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "linea": 357, "extracto": "une RF-54 · C2, RF-51 · C15 y C16, y RF-49 · C6, C9 y S3" },
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "esa pregunta sale de §8 y su supuesto de §7" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un módulo que recorre todas las colecciones con .collection(<variable>) rompe aislamiento.test.ts si no vive en src/datos/",
+      "causa_raiz": "aperturasFueraDeDatos marca como falla toda apertura sin literal fuera de capabase_core/src/datos/.",
+      "prevencion": "La spec de cualquier volcado o carga genérica de la base pone ese código en src/datos/ en §4.",
+      "firma": "aislamiento/coleccion-variable",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 54, "extracto": "const viola = lit ? POR_EMPRESA.includes(lit[2]) : true;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "la propia prueba de aislamiento ya lo mide",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: §4 lista las pruebas con conteos fijos de tareas y eventos, que además cambian RF-48, RF-51, RF-54 y RF-56 en la misma tanda",
+      "firma": "tests/conteos-fijos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/tareas.ts", "linea": 24, "extracto": "/** Las 8 tareas de RF-28, en su orden y con su frecuencia */" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

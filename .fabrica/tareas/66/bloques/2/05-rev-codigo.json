@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cotejo.ts",
+      "linea": 46,
+      "detalle": "Para texto, monto y fecha el lector por rótulo todavía puede dar \"match\" donde completeHit rechazó. Caso de texto (leído en el código, no ejecutado): findField corta el valor en tabulación, \" | \" o 3 o más espacios (ai/heuristic.ts:70), y completeHit colapsa esos espacios, así que \"Nombre: Juan Prueba   Soto\" calza con \"Juan Prueba\". La spec §3 (b) manda usar el lector por rótulo, y esos separadores suelen ser columnas distintas.",
+      "sugerencia": "Sin cambio en este bloque: anotarlo como límite en las notas para el responsable de 03-construccion.md."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cotejo.ts",
+      "linea": 62,
+      "detalle": "Sigue de la vuelta 1: el case \"enum\" de variantsOf no se ejecuta nunca, porque completeHit resuelve las opciones con enumPattern y retorna antes del bucle que llama a variantsOf.",
+      "sugerencia": "Borrar el case \"enum\" de variantsOf y dejar el comentario de la raíz en enumPattern."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/cotejo.ts",
+      "linea": 107,
+      "detalle": "Sigue de la vuelta 1: R3 solo mira lo que viene después en la misma línea. Un nombre parcial calza si el PDF parte la línea justo ahí o si le falta el primer nombre. El código cumple R1 a R3 tal como los escribió la spec; el límite es de la spec.",
+      "sugerencia": "Sin cambio de código: anotarlo en las notas para el responsable de 03-construccion.md."
+    }
+  ]
+}

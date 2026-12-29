@@ -1,0 +1,119 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:10:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "Notas y Respuestas (RF-57 · P1 y P2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/tanda.md", "seccion": "Preguntas", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-56.md", "seccion": "§2, §3 NO, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-53.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "C19", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.12 RF-57 (línea 176)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/planes.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/consola.ts", "seccion": "detalle", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "confirmado", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/dialogo-accion.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/contenedor.tsx", "seccion": "SeccionEmpresa", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/controlador.ts", "seccion": "cargarEmpresa, accionEmpresa", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/empresas.test.tsx", "seccion": "C29, C32", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/tarjeta-plan.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/precios.test.tsx", "seccion": "C6, C7", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/integracion/estados.test.tsx", "seccion": "pago manual", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "De dónde saca la consola el total con IVA para proponerlo en el pago manual sin calcular en la pantalla",
+        "donde_busco": ["capa_estructura_sass/src/plataforma/detalle-empresa.tsx", "capabase_core/src/plataforma/consola.ts", "capabase_core/src/api/handler.ts"],
+        "respuesta_hallada_en": "no existe; la spec agrega precioIva y precioTotal al plan de GET plataforma/orgs/:id (consola.ts detalle) y la pantalla lo lee (S6, C22, C23)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-57 no dice cómo desglosar un cobro que no sale de un precio con IVA (suscripción vigente, pago manual). El responsable lo contestó en el issue (desde el total con la tasa vigente), pero la Spec sigue sin decirlo: conviene llevarlo a RF-57",
+      "firma": "spec/rf57-desglose-de-un-cobro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-57", "RF-20"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 176, "extracto": "El cobro guarda neto, IVA y total; las suscripciones vigentes conservan su monto hasta el próximo cambio de plan." },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 34, "extracto": "RF-57 · P1: se acepta S3: el desglose sale del total pagado con la tasa vigente." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Que la consola proponga el total con IVA al registrar un pago manual lo decidió el responsable en el issue; RF-20 y RF-41 no lo dicen. Conviene llevarlo a la Spec",
+      "firma": "spec/rf57-monto-propuesto-pago-manual",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-57", "RF-41", "RF-20"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx", "linea": 68, "extracto": "return { monto: plan?.precioMensual ?? \"\", fecha, medio: \"transferencia\", periodo: fecha.slice(0, 7) };" },
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 35, "extracto": "RF-57 · P2: sí, la consola propone el total con IVA, que es lo que la empresa debe pagar; el operador lo puede cambiar." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En la vuelta de respuestas, el Grep de lo que otras specs dejan a esta encontró que RF-53 manda «+ IVA» de TarjetaPlan a RF-57 mientras RF-57 lo tenía en su NO (ya cumplía). Se pasó al SÍ con una prueba que lo fija, sin tocar el archivo",
+      "firma": "spec/alcance-cruzado-ya-cumplido",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-063"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-53.md", "linea": 101, "extracto": "ni el texto «+ IVA» o el precio (→ #64 RF-57, bloque 4 · Spec §1.12): `TarjetaPlan` no se toca aquí." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Al reescribir con respuestas se conservaron los números C1–C21 y los nuevos van al final (C22–C25): INT-1 cita RF-57 · C5, C6 y C8 y renumerar rompería esa cita",
+      "firma": "spec/respuestas-sin-renumerar",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047", "DF-043"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "linea": 373, "extracto": "une RF-56 · C1 con RF-57 · C5, C6 y C8" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Bash: los criterios con grep (C4, C21) se comprobaron con la herramienta Grep sobre el estado actual, no con el comando literal",
+      "firma": "fabrica/redactor-spec-sin-bash-para-criterios-grep",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-16"],
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

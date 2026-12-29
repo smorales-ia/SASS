@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T19:12:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Para el constructor", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "C7, C12, C13 (proposeFromFile y lote)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "POST templates/:id/matrices · POST jobs/:id/files", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "Caso · formArchivo · cargarModulos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 y RO-110 en una ruta nueva de archivo: cuenta activa, rol y plantilla se exigen antes de leer el cuerpo con formularioConTope, como en POST templates/:id/matrices",
+      "firma": "api/rol-antes-del-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "comando": "rg -n 'intakeTemplate' capabase_core/src/api/handler.ts", "extracto": "await app.intakeTemplate(s, p.id); const form = await formularioConTope(req, app.maxFileBytes);" },
+        { "comando": "pnpm exec vitest run test/ingreso.test.ts test/solo-lectura.test.ts test/aislamiento.test.ts", "extracto": "Test Files 3 passed (3) · Tests 38 passed (38)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test ingreso solo-lectura aislamiento",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "decision_tomada",
+      "resumen": "El rótulo genérico «RUT» de findField calza también con «RUT Vendedor: …» en texto; para agrupar se cuentan solo los RUT con la lectura más segura, o casi todo PDF saldría ambiguo",
+      "firma": "lector/rut-generico-calza-con-otros-rotulos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-66"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 30, "extracto": "aliasRegex: (^|[^a-z0-9])rut(?![a-z0-9]) calza en «rut vendedor: …»; en planillas lo frena cell.length <= na.length + 4" },
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "extracto": "found.filter((f) => f.confidence >= best - 1e-9)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "una prueba de propuesta con «RUT: A» y «RUT Vendedor: B» en un .txt que espere group A",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Reutilizar antes de crear (FA-125): la propuesta usa findField, readDocument, cleanRut/formatRut/isValidRut y normalizeText; la pantalla, errorMessage, BottomBar y los textos de carga de Nueva operación",
+      "firma": "metodo/reutilizar-lector-local",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "comando": "rg -n '^import' capabase_core/src/ingreso/propuesta.ts", "extracto": "findField · cleanRut, formatRut, isValidRut · normalizeText" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -c 'findField' capabase_core/src/ingreso/propuesta.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

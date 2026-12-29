@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:10:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-74 C11 · RF-75 §2, C6, S5 · §4 línea 120", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Candado · Ajustes a pruebas existentes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "líneas 34-45, 197-218, 402", "util": "si" },
+      { "ruta": "capabase_core/test/s3-storage.test.ts", "seccion": "líneas 446-467", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El probador-rojo sumó resumen_mensual a la LISTA de tareas.test.ts y a la línea 402, pero no al arreglo de candados de C3 en el mismo archivo.",
+      "sintoma": "Gate rojo: capabase_core/test/tareas.test.ts:211 espera 10 candados y la corrida deja 11 (resumen_mensual:2026-11-20).",
+      "causa_raiz": "Una misma prueba fija la lista de tareas en tres sitios a mano; el rojo actualizó dos y dejó el tercero.",
+      "solucion": "Pendiente [probador-rojo] para sumar el candado al arreglo de C3.",
+      "prevencion": "En tareas.test.ts el arreglo de candados de C3 se deriva de LISTA (nombre + clave del día) en vez de escribirse a mano (RO-99).",
+      "firma": "tests/lista-fija-repetida-en-la-misma-prueba",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-74"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 45, "extracto": "{ nombre: \"resumen_mensual\", frecuencia: \"diaria\" }, // #66 RF-74" },
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 211, "extracto": "[\"purga:2026-11-20\", … \"vencimientos:2026-11-20\"].sort()" },
+        { "comando": "pnpm run test (04-gate.json)", "extracto": "tareas.test.ts:211 (la lista suma resumen_mensual:2026-11-20 y el test espera 9 tareas)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de \"vencimientos:2026-11-20\" en capabase_core/test/tareas.test.ts: cada aparición viene acompañada de resumen_mensual o sale de LISTA.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una prueba vieja (s3-storage.test.ts:466) afirmaba lo contrario de RF-75 · C6 y ni la spec ni el rojo la listaron.",
+      "sintoma": "Gate rojo: s3-storage.test.ts:466 espera que la copia de deliveredTo siga en la carpeta tras deleteJob; ahora se borra, como exige C6.",
+      "causa_raiz": "La spec citó los textos que dejarían de ser ciertos (borrar-operacion, privacidad, legal, pack, PRIVACIDAD.md) pero no buscó las pruebas que fijaban el comportamiento viejo de deleteJob.",
+      "solucion": "Pendiente [probador-rojo] para invertir la aserción y fila en §4 a cargo del director para CE1.",
+      "prevencion": "Cuando una spec invierte un comportamiento (aquí «deleteJob no toca la carpeta de entrega»), el redactor corre rg sobre capabase_core/test con la función y la palabra clave (deleteJob.*deliveredTo, carpeta de entrega) y lista en §4 cada prueba que fija lo viejo.",
+      "firma": "spec/comportamiento-invertido-sin-buscar-pruebas-viejas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-75"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/s3-storage.test.ts", "linea": 466, "extracto": "expect(s3.objects.has(`${prefix}/orgs/${s.org.id}/carpeta/${delivered}`)).toBe(true);" },
+        { "ruta": ".fabrica/tareas/66/01-spec.md", "linea": 600, "extracto": "C6 · … ni el archivo de deliveredTo, ni la carpeta Entregas/<nombre A>" },
+        { "comando": "git diff --stat origin/dev...HEAD -- capabase_core/test/s3-storage.test.ts", "extracto": "(sin salida: la prueba no cambió en la rama)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'deleteJob' capabase_core/test: ninguna prueba afirma que la copia de deliveredTo sobrevive al borrado.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "CE1 sigue fallando por pruebas que el rojo toca fuera de §4 (avisos-textos, registro-errores, respaldo y ahora s3-storage); tercera vez en la tanda.",
+      "sintoma": "03-construccion.md: alcance.mjs verificar 66 → CE1 falla solo por avisos-textos, registro-errores y respaldo; 02-pruebas.md ya lo anota como «falta que el director las sume».",
+      "causa_raiz": "El probador-rojo ajusta listas fijas fuera de §4 y nadie suma la fila a la spec antes de cerrar el bloque.",
+      "solucion": "Se reporta al director para sumar las filas antes de la auditoría.",
+      "prevencion": "Al relanzar el rojo o al cerrar un bloque, el director corre alcance.mjs verificar y suma a §4 las pruebas que el rojo tocó.",
+      "firma": "factory/ce1-filas-de-pruebas-tras-cierre-de-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/02-pruebas.md", "extracto": "Fuera de §4 de la spec (CE1; falta que el director las sume): avisos-textos.test.ts, integracion-cuentas.test.ts, respaldo.test.ts, registro-errores.test.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 66 con CE1 OK",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

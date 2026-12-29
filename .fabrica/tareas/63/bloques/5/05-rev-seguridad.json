@@ -1,0 +1,27 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_generico/.env.example",
+      "linea": 1,
+      "detalle": "La spec RF-35 §2 dice «Hoy no hay ningún .env* en capausuario_nicho_generico/ (Glob: 0 archivos)». Es falso: el archivo está versionado en origin/dev desde 387d216 (git ls-tree origin/dev lo lista; 1963 bytes). No lo trae esta tarea (git diff origin/dev...HEAD --name-only -- capausuario_nicho_generico: sin salida) y no leí su contenido (regla: nunca se lee un .env*). La prueba lo contempla igual: `yaExistian` (scripts/nuevo-nicho.test.mjs:25) lo detecta con existsSync y C1 no lo escribe ni lo borra, y C1 comprueba que no se copie al nicho nuevo. Consecuencia de producto ya decidida por el responsable (issue.md §Respuestas RF-35 · P1): un nicho nuevo deja de nacer con la plantilla .env.example del genérico. Literalmente choca con la skill stack-app §Doppler («Nada de archivos .env* en el repo»), pero ya existía en la rama de integración y está fuera del alcance del bloque.",
+      "sugerencia": "Para el aprobador: descartable con razón «ya existía en origin/dev». Para el responsable (pregunta al cierre de la tanda, no frena): confirmar que el .env.example versionado del genérico solo trae nombres y marcadores, y decidir si sigue en el repo o sus nombres pasan a docs/brain (la skill dice que no hay .env* en el repo). Para el redactor-spec: medir dotfiles con `git ls-files` o `find -name '.env*'`, no con Glob, que no los ve."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/nuevo-nicho.test.mjs",
+      "linea": 80,
+      "detalle": "C1 borra con `rmSync(destSinEnv, { recursive: true, force: true })` (líneas 80 y 110) una carpeta de nombre fijo en la raíz del repo (`capausuario_nicho_pruebasinenv`) antes de crearla, igual que hace C17 con `capausuario_nicho_pruebamontaje` (líneas 45-46). Si alguien llegara a crear un nicho real con ese nombre, la prueba lo borraría sin aviso. Es la misma observación que dejó el revisor-seguridad de #27 y la spec RF-35 §8 la deja fuera a propósito («el pedido no la pide»); no cambia el veredicto.",
+      "sugerencia": "Descartable con razón (spec §8). Si se retoma en otra tarea: fallar en `before` si la carpeta ya existe en vez de borrarla, o usar un nombre con sufijo aleatorio que no pueda coincidir con un nicho real."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/63/04-gate.json",
+      "linea": 7,
+      "detalle": "El resumen del paso «test» del gate dice «genérico 12/12 y jurídico 16/16» y no nombra a `@capabase/core`, que es donde vive la prueba nueva que fija que el enlace de alta no sale al log ni a la respuesta (`capabase_core/test/operadores-correo-real.test.ts`). `pnpm test` = `pnpm -r test` (package.json:9) sí incluye al núcleo, y el constructor corrió el archivo a mano (03-construccion.md:17: 5 pruebas pasadas), así que el resguardo existe; pero el gate no lo evidencia con una salida literal (FA-02, FA-141). Lo anoto porque esa prueba es el único control automático del riesgo que motiva RF-14.",
+      "sugerencia": "Que el resumen del paso «test» del gate nombre los tres paquetes del workspace con su recuento (núcleo, genérico, jurídico) para que la prueba de seguridad de RF-14 quede evidenciada en el gate y no solo en la corrida a mano del constructor."
+    }
+  ]
+}

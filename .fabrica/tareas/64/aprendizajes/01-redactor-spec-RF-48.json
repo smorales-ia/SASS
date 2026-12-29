@@ -1,0 +1,133 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T17:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/issue.md", "seccion": "§Respuestas RF-48 · P1 e INT-1 · P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec-RF-46.md", "seccion": "§2 hermanas y §3 NO (origen de Sentry en la CSP)", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/01-spec-INT-1.md", "seccion": "C20, C22, C23", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-48 y §1.11", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 líneas 151-167", "util": "si" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "Variables por servicio", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "catch del 500, línea 548", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "líneas 118 y 126", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "errores.ambientes, riesgo de la ficha sentry", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué variable da el ambiente (dev o production) para los errores en Railway",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "docs/brain/despliegue.md", "capa_estructura_sass/01-diseno-construccion.md"],
+        "respuesta_hallada_en": "ninguna fuente del repo; la spec toma RAILWAY_ENVIRONMENT_NAME (la pone Railway) y la Respuesta RF-48 · P1 confirma que el nombre del ambiente separa dev de production"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "Respuesta RF-48 · P1: dev y production envían a Sentry, separados por environment = RAILWAY_ENVIRONMENT_NAME; factory.config.json no cambia en la tanda.",
+      "firma": "spec/sentry-ambiente-dev",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/issue.md", "linea": 45, "extracto": "RF-48 · P1: los dos ambientes envían errores, separados por el nombre del ambiente. `factory.config.json` no se toca en esta tanda." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de register() con RAILWAY_ENVIRONMENT_NAME=dev y =production (C16) y Grep de la fila SENTRY_DSN en despliegue.md (C21)",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-48", "ADR-048"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "stack-app §Sentry dice que solo reportan los ambientes que el proyecto liste; factory.config.json lista qa y production, pero la app y la Respuesta envían desde dev.",
+      "firma": "spec/sentry-ambientes-listados",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "extracto": "Solo se reportan los ambientes que el proyecto liste (qa y producción, por lo común); desarrollo no manda nada." },
+        { "ruta": "factory.config.json", "linea": 82, "extracto": "\"ambientes\": [ \"qa\", \"production\" ]" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-48"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "La Spec nombra SENTRY_DSN y la skill stack-app NEXT_PUBLIC_SENTRY_DSN para el navegador; la spec las une copiando una en otra en next.config.ts.",
+      "firma": "spec/sentry-nombre-dsn",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 162, "extracto": "Con `SENTRY_DSN`, los errores 500 de la API" },
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "extracto": "El DSN no es secreto (`NEXT_PUBLIC_SENTRY_DSN`)." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test que importa next.config.ts con SENTRY_DSN y mira nextConfig.env.NEXT_PUBLIC_SENTRY_DSN (C18)",
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": ["RF-48"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_tomada",
+      "resumen": "RF-48 prohíbe enviar nombres y ninguna expresión regular los detecta: el filtro es una lista blanca y el mensaje del error no sale, solo tipo y pila.",
+      "firma": "spec/sentry-lista-blanca",
+      "alcance": "plataforma:sentry",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 162, "extracto": "nunca con cuerpos, documentos, nombres, correos, RUT ni cookies (se filtran antes de salir)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de filtrarEvento: JSON.stringify del resultado sin los datos inventados del evento de entrada (C1)",
+      "severidad": "media",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-48"]
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Una CSP sin hosts (RF-46) bloquea el envío del SDK de Sentry desde el navegador: hace falta connect-src con el origen de ingesta tomado del propio DSN.",
+      "firma": "spec/csp-sentry-connect-src",
+      "alcance": "plataforma:sentry",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-46.md", "linea": 74, "extracto": "Agregar a la CSP el origen de Sentry (→ #64 RF-48, bloque 6 · Spec §1.11; está en el SÍ de `01-spec-RF-48.md` como parámetro `conexiones`)." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de securityHeaders con conexiones (C14) y del next.config con SENTRY_DSN (C18)",
+      "severidad": "media",
+      "confianza": "inferida",
+      "reglas_relacionadas": ["RF-46", "RF-48"]
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Bash: los comandos de Verifica (git diff de C20, C23 y C24; pnpm de C22 y C23) no se corrieron antes de escribirlos.",
+      "firma": "factory/redactor-sin-bash",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/64/01-spec-RF-48.md", "extracto": "C24 · git diff --name-only origin/dev...HEAD -- 'factory.config.json' ':(exclude).fabrica'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

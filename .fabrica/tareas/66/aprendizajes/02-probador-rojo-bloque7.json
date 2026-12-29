@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T02:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/correo-entrada.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec de integración fijó dos valores que chocan con lo ya construido: correo al responsable y comprador de la lista",
+      "firma": "spec/criterio-de-integracion-choca-con-bloque",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/integracion-cierre4.test.ts", "extracto": "expected [ 'editor@prueba.test', …(2) ] to not include 'editor@prueba.test'" },
+        { "comando": "pnpm exec vitest run tests/cierre4-integracion.test.ts", "extracto": "-  \"Comprador\": \"CAMILA ANDREA ROJAS MUÑOZ\", +  \"Comprador\": \"Camila Rojas Muñoz\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Al arrancar, el motor toma el candado diario de sus tareas; una prueba que las corre hoy las ve «saltada»",
+      "firma": "tests/candado-de-tareas-tomado-al-arrancar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run tests/cierre4-integracion.test.ts", "extracto": "expected 'saltada' to be 'corrida'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

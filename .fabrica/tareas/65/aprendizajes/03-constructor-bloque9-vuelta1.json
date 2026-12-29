@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T23:45:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "§4 filas condicionales · §6 Reparto entre hermanas · S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts", "seccion": "C11 · C20", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La premisa se mide antes de construir (FA-48): en un bloque de integración con filas condicionales en §4, se corren primero las pruebas y los comandos de la spec; todo salió en verde y el bloque cerró sin cambios de código, sin tocar lib/pack.ts ni matrices.ts",
+      "firma": "tanda/integracion-filas-condicionales-se-miden",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-128"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run tests/cierre3-integracion.test.ts", "extracto": "Tests 11 passed (11)" },
+        { "comando": "pnpm exec vitest run test/integracion-escritura.test.ts test/cobro-mercadopago.test.ts test/aislamiento.test.ts test/solo-lectura.test.ts", "extracto": "Tests 99 passed (99)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff HEAD --stat -- capausuario_nicho_juridico/lib/pack.ts capabase_core/src/plantillas/matrices.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Instalar dependencias si faltan antes de vitest o typecheck en la nube (FA-138): test -d node_modules || pnpm install --frozen-lockfile antes de la primera corrida",
+      "firma": "nube/instalar-antes-de-vitest",
+      "alcance": "plataforma:pnpm",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

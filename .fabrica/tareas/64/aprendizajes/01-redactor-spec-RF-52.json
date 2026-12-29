@@ -1,0 +1,103 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-22T18:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-52, RF-04, RF-14, RF-38", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11 RF-52 · §1.3 RF-04 · §1.9 RF-38", "util": "si" },
+      { "ruta": "capabase_core/src/auth/sesiones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "líneas 223-226, 295-296, 534, 547", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "líneas 88-89", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/session-provider.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-seguridad.test.tsx", "seccion": "nombres de casos", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "seccion": "nombres de casos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué texto responde una sesión cerrada por otra causa (salir, cerrar las demás, enlace con Google de RF-50 · P6) cuando además ya pasó el plazo de inactividad?",
+        "donde_busco": ["Spec §1.11 RF-52", "Spec §1.9 RF-38", "issue.md §Respuestas RF-50 · P6"],
+        "respuesta_hallada_en": "capabase_core/src/api/handler.ts:534 (401 genérico); supuesto S9 y criterio C19"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "RF-52 choca en la práctica con RF-04 (último uso cada 5 min como mucho): se fija una tolerancia de plazo + 5 min, nunca antes del plazo",
+      "sintoma": "Con ultimoUso escrito cada 5 min, un cierre exacto al plazo podría cerrar una sesión usada hace menos tiempo que el plazo.",
+      "causa_raiz": "Dos requisitos de la Spec sobre el mismo dato: RF-04 limita la escritura y RF-52 mide la inactividad con él.",
+      "solucion": "Supuesto S2 y criterios C5 y C7 con 34/36 min, independientes de la implementación.",
+      "firma": "spec/inactividad-tolerancia-ultimo-uso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-52", "RF-04"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/sesiones.ts", "linea": 13, "extracto": "const ULTIMO_USO_MS = 5 * 60 * 1000;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/inactividad.test.ts › C5 y C7",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-52 no dice qué rol elige el plazo ni fija los textos de la tarjeta de Seguridad; supuestos S1 y S6, sin respuesta en el issue",
+      "sintoma": "La Spec solo dice «cada empresa elige en Seguridad» y fija un único texto literal. Las Respuestas del issue no tocan RF-52.",
+      "causa_raiz": "RF-52 sin rol ni textos de interfaz; no hay diseño de v0 para la pantalla (issue, Notas).",
+      "solucion": "Solo admin (como PATCH settings hoy) y textos derivados de RF-52 y de patrones del núcleo, listados en S6.",
+      "firma": "spec/rf52-rol-y-textos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-52", "RF-38", "RN-06"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 611, "extracto": "async updateSettings(s: Session, patch: Partial<OrgSettings> & { orgName?: string })" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una respuesta a otra RF de la tanda (RF-50 · P6, cerrar sesiones al enlazar Google) obliga a fijar en RF-52 que solo el cierre por inactividad lleva sesion_inactiva",
+      "sintoma": "Sin criterio, una implementación que marque como inactiva toda sesión revocada que además pasó el plazo diría «se cerró por inactividad» a una sesión cerrada por la persona o por el enlace con Google.",
+      "causa_raiz": "Al rehacer las specs con Respuestas, cada redactor mira solo las de su RF; los cruces entre RF de la tanda quedan a INT-1.",
+      "solucion": "Criterio C19 (cierre por close-others y logout conserva el 401 genérico sin code, también pasado el plazo) y supuesto S9.",
+      "prevencion": "Al rehacer una spec de tanda con Respuestas, revisar también las respuestas de las RF que comparten datos o archivos.",
+      "firma": "spec/respuestas-cruzadas-en-tanda",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-52", "RF-50"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 534, "extracto": "if (!sesion) throw new HttpError(401, \"Tu sesión terminó. Vuelve a entrar.\");" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/inactividad.test.ts › C19",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Varios bloques de la tanda agregan casos con el mismo número (C11, C13, C23) a un mismo archivo de prueba; los de cada RF van en su propio describe",
+      "sintoma": "paginas.test.tsx ya trae «C13 · crear cuenta…» y pagina-seguridad.test.tsx «C23 · cerrar una sesión»; RF-51 y RF-52 suman casos con esos mismos números.",
+      "solucion": "Los casos de RF-52 van dentro de describe(\"RF-52 · cierre por inactividad\") sin renombrar los que ya existen (RO-99).",
+      "firma": "tests/casos-con-mismo-numero-en-tanda",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/acceso/paginas.test.tsx", "linea": 121, "extracto": "it(\"C13 · crear cuenta con cuatro campos y sin casilla\", async () => {" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

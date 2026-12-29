@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T17:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carpeta de una tarea (vueltas y capturas) · §Escala de severidad · diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-65 §3 SÍ/NO, §4, §6 riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "archivos de la vuelta 2, pendientes atendidos, archivos agregados por la skill (FA-128)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha a35944b · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "sin adjuntos ni llave", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/05-rev-seguridad.json", "seccion": "informe de la vuelta 1: qué quedó verificado para no repetirlo sin motivo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "seccion": "los 4 pendientes de la vuelta 1 (qué debía cambiar en la vuelta 2)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/provenance.ts", "seccion": "entero (61 líneas)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "entero (148 líneas): pageSpans, isImageName y sus imports", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "seccion": "entero (214 líneas): CONFIANZA_MINIMA_DE_LECTURA y readOne", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "1-75: reexports y qué módulos arrastra", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields y provenance 1596-1690", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "seccion": "entero (78 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "entero (407 líneas)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/source-viewer.tsx", "seccion": "entero (160 líneas, sin cambio en la vuelta 2)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "seccion": "imports y uso de nivelDe/TEXTOS_NIVEL (sin cambio en la vuelta 2)", "util": "si" },
+      { "ruta": "capabase_core/package.json", "seccion": "exports: '.', './server', './client'", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un reexport nuevo del SDK de navegador (client.ts) se revisa siguiendo la cadena de imports del módulo que expone: si solo arrastra util puro (sin node:*), el bundle del cliente no gana código de servidor.",
+      "firma": "ui/reexport-sdk-sin-dependencias-de-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-65"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 63, "extracto": "export { isImageName, pageSpans } from \"./engine/values\";" },
+        { "comando": "grep -nE '^import' capabase_core/src/engine/values.ts", "extracto": "1: import type … from \"../types\" · 2: … from \"../util/chile\" · 3: { normalizeText } from \"../util/text\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada `export … from \"./x\"` de capabase_core/src/client.ts: grep -nE 'from \"node:|from \"\\.\\./(api|storage|ai)/' en ./x y sus imports → 0 líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta de refactor (constantes y funciones movidas al núcleo) la revisión de seguridad confirma que el valor efectivo no cambió: el umbral sigue siendo 0.5 y la regla de confirmación no se tocó; más confirmación humana, nunca menos.",
+      "firma": "api/refactor-conserva-umbral-y-confirmacion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010", "RF-64", "RF-65"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "linea": 69, "extracto": "export const CONFIANZA_MINIMA_DE_LECTURA = 0.5;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1650, "extracto": "const dudoso = st.origin !== \"user\" && st.origin !== \"catalog\" && (st.confidence < 0.7 || st.level === \"bajo\");" },
+        { "comando": "git diff 55e9064...HEAD -- capabase_core/src/engine/capabase.ts | grep -c 'requiresConfirmation'", "extracto": "0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE 'confidence (<|>=) 0\\.5' capabase_core/src/engine/{capabase,cross-check}.ts → 0; grep -c CONFIANZA_MINIMA_DE_LECTURA en cada uno ≥ 2",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

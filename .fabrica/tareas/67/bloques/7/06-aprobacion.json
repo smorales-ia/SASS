@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capa_estructura_sass/src/plataforma/controlador.ts:202 — archivo fuera de «Archivos a tocar» (CE1); en la vuelta 3 rev-codigo lo deja en baja",
+      "razon": "Sigue el descarte de las vueltas 1 y 2. No lo arregla el constructor: C29 lo exige (02-pruebas.md:3-7). `grep controlador.ts .fabrica/tareas/67/01-spec*.md` sigue sin resultado: lo cierra el director antes de la auditoría sumando la fila a §4 de 01-spec-RF-44.md o de 01-spec-INT-1.md, junto con `contenedor.tsx` y `tareas-resumen-mensual.test.ts` de bloques anteriores"
+    }
+  ]
+}

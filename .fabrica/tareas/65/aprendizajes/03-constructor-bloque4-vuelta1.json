@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T15:55:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "4. Archivos a tocar · 5. Criterios", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Sin test mío · Notas para el constructor", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento/casos-muestra.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Reutilizar antes de crear sin salir de §4: la lectura por documento se armó llamando findField por línea en vez de refactorizar heuristic.ts, que no estaba en la tabla de archivos (CE1)",
+      "firma": "alcance/reusar-sin-tocar-fuera-de-cuatro",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-125", "FA-128"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "comando": "pnpm exec vitest run test/cruces.test.ts", "extracto": "Tests 48 passed (48) junto con aislamiento y solo-lectura" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un dato nuevo calculado sobre operaciones guardadas se recalcula solo si el registro ya trae el campo nuevo: así una operación anterior no gana avisos al corregir (C12 b)",
+      "firma": "datos/recalculo-solo-con-campo-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-51"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "comando": "pnpm exec vitest run test/cruces.test.ts -t C12", "extracto": "C12 · sin declaración y con datos viejos nada cambia ✓" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'crossChecks === undefined' capabase_core/src/engine/capabase.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

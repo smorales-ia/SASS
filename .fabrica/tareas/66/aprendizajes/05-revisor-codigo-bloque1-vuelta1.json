@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T19:35:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Qué commit puede tocar tests del candado cuando un desbloqueo arregla pendientes fuera de las etapas", "donde_busco": [".claude/skills/fabrica/referencia.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El commit del desbloqueo sumó pruebas a un archivo del candado con tipo fix y sin pasar por la etapa 2",
+      "causa_raiz": "El desbloqueo arregla pendientes fuera de las etapas y no dice quién ni con qué commit escribe las pruebas",
+      "prevencion": "El desbloqueo deja las pruebas en un commit test aparte, o la regla del candado lo nombra como excepción",
+      "firma": "factory/desbloqueo-toca-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show b88e898 --stat", "extracto": "capabase_core/test/cierre.test.ts | 83 +++++++++++++++++++++-" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git log sobre los archivos del candado: todo commit posterior a la etapa 2 es test(<scope>)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

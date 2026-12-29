@@ -2,7 +2,7 @@
  * RF-13 · solo lectura en cuenta suspendida (402 `cuenta_suspendida`). Datos inventados; el correo es un doble de
  * `Correo.enviar`, nunca red ni orquestador (`LocalGateway`). C8, C9 y C10 se miden con comandos (ver 02-pruebas.md).
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -20,6 +20,7 @@ const ARCHIVO = "Nombre: Persona Inventada";
 let tplPath = "";
 
 function packPrueba(): Pack {
+  // #66 RF-69: `inbound` enciende las rutas de `inbox` (con las dos variables, ver `armarE`)
   return {
     id: "solo-lectura",
     name: "Pack de solo lectura",
@@ -52,6 +53,7 @@ function packPrueba(): Pack {
       },
     ],
     compare: [{ id: "vb", name: "Visto bueno", fields: ["cliente.nombre"], approvalText: "Se da visto bueno." }],
+    ...{ inbound: { compareId: "vb", templates: ["escritura"], senderCatalog: "proyectos", senderField: "nombre", matchFields: ["cliente.nombre"], reviewPath: "/x/{id}" } },
   };
 }
 
@@ -91,11 +93,14 @@ async function esperar(app: Capabase, s: Session, id: string, estados: string[])
 
 const carpetas: string[] = [];
 afterEach(async () => {
+  vi.unstubAllEnvs();
   for (const c of carpetas.splice(0)) await fs.rm(c, { recursive: true, force: true });
 });
 
 /** Partida común «E» de la spec */
 async function armarE() {
+  vi.stubEnv("CORREO_ENTRADA_DOMINIO", "entrada.prueba");
+  vi.stubEnv("CORREO_ENTRADA_SECRETO", "s".repeat(40));
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "solo-lectura-"));
   carpetas.push(tmp);
   tplPath = path.join(tmp, "plantilla.docx");
@@ -178,6 +183,8 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "DELETE jobs/:id": { ruta: `jobs/${jobId}` },
     "POST jobs/:id/files": { ruta: `jobs/${jobId}/files`, form: form("files", "otro.txt", "texto inventado") },
     "DELETE jobs/:id/files/:archivo": { ruta: `jobs/${jobId}/files/${fileId}` },
+    "PATCH jobs/:id/files/:archivo": { ruta: `jobs/${jobId}/files/${fileId}`, body: { documentType: "ode" } },
+    "POST jobs/:id/files/:archivo/confirm-identity": { ruta: `jobs/${jobId}/files/${fileId}/confirm-identity`, body: { reason: "Motivo de prueba" } },
     "POST jobs/:id/folder/import": { ruta: `jobs/${jobId}/folder/import`, body: { paths: ["ficha.txt"] } },
     "POST jobs/:id/process": { ruta: `jobs/${jobId}/process`, body: {} },
     "PATCH jobs/:id/fields": { ruta: `jobs/${jobId}/fields`, body: { changes: { "cliente.nombre": { value: "Tomado" } } } },
@@ -185,6 +192,9 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "POST jobs/:id/regenerate": { ruta: `jobs/${jobId}/regenerate`, body: {} },
     "POST jobs/:id/cancel": { ruta: `jobs/${jobId}/cancel`, body: {} },
     "POST jobs/:id/feedback": { ruta: `jobs/${jobId}/feedback`, body: { rating: "down", comment: "intruso" } },
+    "POST jobs/:id/closing/files": { ruta: `jobs/${jobId}/closing/files`, form: form("files", "registro.txt", "texto inventado") },
+    "POST jobs/:id/closing/process": { ruta: `jobs/${jobId}/closing/process`, body: {} },
+    "POST jobs/:id/closing/approve": { ruta: `jobs/${jobId}/closing/approve`, body: {} },
     "POST jobs/:id/compare": { ruta: `jobs/${jobId}/compare`, form: form("file", "borrador.txt", ARCHIVO, { configId: "vb" }) },
     "POST catalogs/:catalogo": { ruta: "catalogs/proyectos", body: { nombre: "Proyecto nuevo" } },
     "PATCH catalogs/:catalogo/:id": { ruta: `catalogs/proyectos/${itemId}`, body: { nombre: "Tomado" } },
@@ -193,27 +203,48 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     "PUT templates/:id/docx": { ruta: "templates/escritura/docx", form: form("file", "plantilla.docx", new Uint8Array(docx)) },
     "POST templates/:id/docx": { ruta: "templates/escritura/docx", form: form("file", "plantilla.docx", new Uint8Array(docx)) },
     "DELETE templates/:id/docx": { ruta: "templates/escritura/docx" },
+    "POST templates/:id/matrices": { ruta: "templates/escritura/matrices", form: form("file", "matriz.docx", new Uint8Array(docx), { proyectos: itemId }) },
+    "PATCH templates/:id/matrices/:matriz": { ruta: "templates/escritura/matrices/mtz_inventada", body: { status: "vigente" } },
+    "POST templates/:id/intake": { ruta: "templates/escritura/intake", form: form("file", "orden.txt", ARCHIVO) },
     "POST team": { ruta: "team", body: { email: "nuevo@prueba.test", role: "lector" } },
     "PATCH team/:id": { ruta: `team/${editorId}`, body: { role: "lector" } },
     "POST team/:id/reset-link": { ruta: `team/${editorId}/reset-link`, body: {} },
     "POST team/invitations/:id/resend": { ruta: `team/invitations/${invId}/resend`, body: {} },
+    // #66 RF-72 · C5
+    "PUT jobs/:id/plazos": { ruta: `jobs/${jobId}/plazos`, body: { plazos: [] } },
+    // #66 RF-69 · C23 y RF-70 · C22: la cuenta suspendida se mira antes de buscar el correo o el cotejo
+    "POST inbox/:id/associate": { ruta: "inbox/cin_inventado/associate", body: { jobId } },
+    "DELETE inbox/:id": { ruta: "inbox/cin_inventado" },
+    "POST jobs/:id/compare/:cotejo/reply": { ruta: `jobs/${jobId}/compare/cmp_inventado/reply`, body: { texto: "Texto inventado.", tipo: "conforme" } },
+    // #66 RF-73 · C22: crear y anular un enlace de seguimiento
+    "POST jobs/:id/seguimiento": { ruta: `jobs/${jobId}/seguimiento`, body: {} },
+    "DELETE jobs/:id/seguimiento/:enlace": { ruta: `jobs/${jobId}/seguimiento/enl_inventado` },
+    // #67 RF-76 · C8: volver a guardar en la carpeta
+    "POST jobs/:id/outputs/:salida/folder": { ruta: `jobs/${jobId}/outputs/${m.ids.outputId}/folder`, body: {} },
+    // #67 RF-81 · C19: enviar el documento generado
+    "POST jobs/:id/send": { ruta: `jobs/${jobId}/send`, body: { destinoId: itemId, texto: "Texto inventado." } },
+    // #67 RF-82 · C12: aceptar, descartar y quitar una equivalencia
+    "POST equivalences/:id/accept": { ruta: "equivalences/eqv_inventada/accept" },
+    "POST equivalences/:id/dismiss": { ruta: "equivalences/eqv_inventada/dismiss" },
+    "DELETE equivalences/:id": { ruta: "equivalences/eqv_inventada" },
   };
 }
 
-const EXCEPTUADAS = ["DELETE team/:id", "DELETE team/invitations/:id"];
-const GRUPOS = ["jobs", "catalogs", "templates", "team"];
+// #64 RF-51 · S5: quitar el segundo factor de otra persona sigue con la cuenta suspendida, como quitar personas
+const EXCEPTUADAS = ["DELETE team/:id", "DELETE team/invitations/:id", "DELETE team/:id/totp"];
+const GRUPOS = ["jobs", "catalogs", "templates", "team", "inbox", "equivalences"];
 
 describe("RF-13 · solo lectura en cuenta suspendida", () => {
-  it("C1 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402", async () => {
+  it("C1 · C8 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402", async () => {
     const m = await armarE();
     await m.suspender();
     const docx = await docxCon("COMPRAVENTA B");
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 24 rutas de la spec; una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 43 rutas (1 de #67 RF-81 · C19, 3 de #67 RF-82 · C12, 1 de #67 RF-76 · C8, 2 de #66 RF-73 · C22, 1 de #66 RF-72 · C5, 2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(24);
+    expect(claves).toHaveLength(43);
 
     const antes = await m.foto();
     const fallas: string[] = [];
@@ -230,6 +261,11 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     await esperaReal(100);
     expect(m.llamadas).toHaveLength(0);
   }, 60_000);
+
+  it("RF-81 · C19 · RF-82 · C12 · las mutaciones nuevas están entre las de solo lectura", () => {
+    const claves = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]!)).map((r) => `${r.metodo} ${r.patron}`);
+    expect(claves).toEqual(expect.arrayContaining(["POST jobs/:id/send", "POST equivalences/:id/accept", "POST equivalences/:id/dismiss", "DELETE equivalences/:id"]));
+  });
 
   it("C2 · el editor también recibe 402", async () => {
     const m = await armarE();

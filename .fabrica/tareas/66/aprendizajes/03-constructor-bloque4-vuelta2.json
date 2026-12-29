@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T22:48:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Vueltas, Tanda, Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes, descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2 · pendientes del aprobador, Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 1 · Tests que creo mal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b4v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: en una vuelta cuyos pendientes son todos del probador-rojo, se verificó primero la suite sobre su commit; el código de la vuelta 1 pasó sin cambios",
+      "sintoma": "La vuelta 2 del bloque 4 llegó con dos pendientes de listas exactas de tests, ya corregidas por el probador-rojo",
+      "causa_raiz": "Los 2 rojos del gate de la vuelta 1 eran de las pruebas (listas escritas a mano), no del código",
+      "solucion": "Correr la suite completa del núcleo y las pruebas del bloque antes de decidir cambios; ningún cambio de código",
+      "prevencion": "Con pendientes ajenos, medir en verde y solo después decidir si hay algo que construir",
+      "firma": "factory/vuelta-con-pendientes-ajenos-se-verifica-antes-de-tocar",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48", "FA-111"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run", "extracto": "Test Files 99 passed (99) · Tests 1209 passed (1209)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b4v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: en la vuelta 1 el constructor propuso en «Tests que creo mal» el arreglo de tareas.test.ts e integracion-cuentas.test.ts sin editarlos; el aprobador lo mandó al probador-rojo y el arreglo propuesto fue el que se aplicó",
+      "sintoma": "Dos listas exactas de una línea cada una, fáciles de arreglar por el constructor",
+      "causa_raiz": "Los tests listados en 02-pruebas.md son del candado; decide el aprobador",
+      "solucion": "git status de esta vuelta muestra solo los informes de la carpeta de la tarea",
+      "firma": "factory/constructor-no-toca-tests-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "evidencia": [
+        { "comando": "git show --stat c062d56", "extracto": "capabase_core/test/integracion-cuentas.test.ts | 2 +- · capabase_core/test/tareas.test.ts | 2 +-" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

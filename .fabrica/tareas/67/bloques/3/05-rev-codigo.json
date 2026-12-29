@@ -1,0 +1,48 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2369,
+      "detalle": "Los dos arreglos de la vuelta 3 están bien en el código (try/catch en `crearDesdeCarpeta`, 2340-2346; `numberedName` en `insumosNuevos`, 2367-2369) pero ninguno tiene un caso en el repo: C16 solo hace fallar el insert de `jobs` y no hay caso de nombre repetido (FA-97).",
+      "sugerencia": "En el bloque INT-1 (o una vuelta del probador-rojo) sumar a `carpeta-vigilada.test.ts`: (a) `storage.put` que falla una vez: no queda ningún job y la ronda siguiente crea uno solo; (b) archivo reemplazado con otro tamaño: entra como «nombre (2).ext»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/carpeta-vigilada.ts",
+      "linea": 262,
+      "detalle": "Como `insumosNuevos` ya no salta el nombre repetido, si `completar` suma los archivos y después falla `vistos.insert` en `marcar`, la ronda siguiente los vuelve a sumar como «(2)». Caso de falla de la base a mitad de camino.",
+      "sugerencia": "Sin cambio obligatorio. Si se quiere cerrar: en `completarDesdeCarpeta`, saltar el archivo cuyo nombre base y tamaño ya estén en `j.files` con `via: \"folder\"`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2353,
+      "detalle": "Sigue de la vuelta 2: `completarDesdeCarpeta` mira `startedAt` y `status` antes de guardar los bytes; si alguien procesa la operación mientras se suben, los archivos se suman a una operación ya en proceso.",
+      "sugerencia": "Volver a comprobar `startedAt` y `status` dentro del `mutate` de `patchJob` y, si cambiaron, no sumar y devolver false."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/carpeta-vigilada.ts",
+      "linea": 175,
+      "detalle": "Descartado por el aprobador en la vuelta 2 (decisión de producto): si `activadaPor` sale del equipo o queda lector, la ronda de la empresa se salta sin aviso en pantalla.",
+      "sugerencia": "Sin cambio de código; llevarlo como pregunta a «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/carpeta-vigilada.ts",
+      "linea": 38,
+      "detalle": "Sigue de la vuelta 2: motivos, agrupación, regla de grupo listo y el 30 quedan con segunda fuente en `capausuario_nicho_juridico/lib/lote.ts` (FA-05, FA-55). La spec prohíbe tocar lote.ts en este bloque.",
+      "sugerencia": "Anotar como pendiente que el lote del nicho importe del núcleo la agrupación, la regla y el límite."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 177,
+      "detalle": "Sigue de la vuelta 2: `AjusteCarpetaVigilada` redeclara `{ activa, ruta }`, parte de `CarpetaVigilada` de types.ts.",
+      "sugerencia": "`export type AjusteCarpetaVigilada = Pick<CarpetaVigilada, \"activa\" | \"ruta\">` importando el tipo del SDK."
+    }
+  ]
+}

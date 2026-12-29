@@ -1,0 +1,34 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 631,
+      "detalle": "`POST jobs/:id/closing/files` lee y parsea el multipart (`formularioConTope`, hasta `maxFileBytes` + 64 KB) antes de que `addClosingFiles` (capabase.ts:2030-2032) exija cuenta activa y rol editor: un lector con sesión o una cuenta suspendida hace que el servidor reciba el archivo completo antes de su 403/402. La sesión sí va antes (handler.ts:786-787) y la sesión de soporte recibe 403 antes del cuerpo (handler.ts:792); nada se escribe antes del 403, así que RO-118 se cumple y el tope de RO-110 acota el cuerpo. Copia el orden de la ruta hermana `POST jobs/:id/files` (handler.ts:594-605, ya en dev), mientras que `templates/:id/matrices` e `intake` (handler.ts:541-562) sí exigen rol antes de leer el archivo. Sin cambios en esta vuelta.",
+      "sugerencia": "En una tarea aparte, exponer un `exigirEditorDeCierre(s, id)` (cuenta activa + rol + `closingOf`) y llamarlo en el handler antes de `formularioConTope`, también en `POST jobs/:id/files`, como hacen matrices e intake."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2170,
+      "detalle": "`removeDeliveredCopy` borra de la carpeta de entrega la copia del borrador (`storage.remove`, irreversible sobre el almacenamiento). Está acotado: solo si los bytes son los que dejó la app (línea 2176), `deliveredTo` lo escribe la propia app (línea 2359) y la ruta pasa por `joinRel`, que rechaza `..` (storage.ts:33); la salida interna en `salidas/` se conserva y sigue descargándose (`replacedBy`). El evento «cierre generado» (línea 2160) solo anota algo cuando la copia NO se pudo quitar; cuando sí se quitó, la bitácora no nombra el borrado. La spec lo acepta (RF-71 · S5, §6 «Lo irreversible»). Sin cambios en esta vuelta.",
+      "sugerencia": "Sumar al `detail` de «cierre generado» una frase fija cuando se quitó la copia («Reemplazó al borrador en la carpeta»), para que lo irreversible quede nombrado en la bitácora."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2399,
+      "detalle": "`failJob` sigue guardando en `job.audit[].detail` el mensaje crudo del error (`e instanceof Error ? e.message.slice(0, 300) : String(e)`) cuando no es un `UserFacingError`; la pantalla pinta `audit[].detail`. Ya existía así en `origin/dev` y el aprobador lo dejó fuera del bloque. El `failClosing` nuevo (línea 2189) sí quedó saneado: `detail: message` con `mensajeDeFalla` (línea 170) y el crudo solo en `console.error`. Se deja anotado para que no se pierda.",
+      "sugerencia": "Tarea aparte: en `failJob` usar `detail: message` (el ayudante `mensajeDeFalla` ya existe) y dejar el crudo en el log, igual que `failClosing`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/operation-header.tsx",
+      "linea": 148,
+      "detalle": "Las pantallas del bloque (también informe-final/page.tsx:124, 206, 219, 324, 461) usan `errorMessage` de `lib/format.ts` (línea 6: devuelve `e.message` de cualquier `Error`) y no `mensajeDeError` de `capa_estructura_sass/src/comun/use-accion.ts`, que pide la skill `reglas-proyecto` §Mensajes; la spec lo fija así (RF-67 §6 y RF-71 §6) porque `@capabase/estructura` no exporta `comun/*`. Hoy no deja pasar texto técnico: el SDK (`capabase_core/src/client.ts:88-100`) convierte la falla de red y toda respuesta no-ok en `ApiError` con el canónico o el mensaje del núcleo. Se reporta el choque skill/spec; gana la skill. (Corrige la línea del informe anterior, que decía 1021: el archivo tiene 246 líneas.)",
+      "sugerencia": "Tarea aparte: exportar `mensajeDeError` desde `@capabase/estructura` y que los nichos lo importen en vez de `errorMessage`."
+    }
+  ]
+}

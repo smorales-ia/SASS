@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "1eb9175c137814ef6b5f0df148f6e1456206404f",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "typecheck de nichos genérico y jurídico: Done, sin errores (exit 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "lint de nichos genérico y jurídico: Done, 0 errores (exit 0)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · genérico 12/12 y jurídico 16/16 en verde (exit 0)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1049 pruebas: 1022 pass, 0 fail, 27 skipped (exit 0)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 11 avisos [tamano] de .claude/agents (61-62 líneas, máximo 60) · deuda conocida, no cuenta" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build en verde para genérico y jurídico (exit 0)" }
+  ],
+  "fecha": "2026-12-22T12:00:00Z"
+}

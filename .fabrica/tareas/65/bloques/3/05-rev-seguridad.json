@@ -1,0 +1,31 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "3/9",
+  "vuelta": 2,
+  "sha_revisado": "eee88cc",
+  "resumen": "Vuelta 2 del bloque 3 (RF-63). Delta c569cb7..HEAD fuera de .fabrica: 2 archivos, +18/-7 (`capabase_core/src/engine/capabase.ts` y `capausuario_nicho_juridico/app/(app)/operaciones/[id]/insumos/page.tsx`); ningún test tocado (`git diff --name-only c569cb7..HEAD | grep test` vacío) y el sha del gate (eee88cc) es el último commit de código (`git diff --stat eee88cc..HEAD ':(exclude).fabrica'` vacío). En el motor, `setFileType` (capabase.ts:1276-1285) ahora mueve `readStatus` entre `leido` y `no_se_lee` según `def.extract`; `def` sigue saliendo de `this.pack.documentTypes` por igualdad estricta con el id recibido (1274-1275), así que el valor nuevo nunca viene del cuerpo; el orden cuenta activa → `requireRole(editor)` → `getJob` (404 ajeno) → archivo 404 → 409 → 400 no cambió (1268-1275), y `no_se_lee` solo nace de un `leido` (1281 y 1406), de modo que al volver a `leido` el texto en caché ya existe. En la pantalla, el delta son clases de Tailwind (`min-h-11`, `h-11 sm:h-7`, `max-h-[90svh] overflow-y-auto`, `whitespace-normal`): sin llamadas nuevas (`api.*` = las 9 exactas de C23), sin `process.env`, `NEXT_PUBLIC_`, `dangerouslySetInnerHTML`, fetch directo ni URL; el único import externo sigue siendo `@capabase/core/client`; C25 limpio en las líneas agregadas. El acumulado del bloque (4145390..HEAD) sigue en los mismos 17 archivos de la vuelta 1, ya revisados enteros; `readers/index.ts`, `handler.ts`, `rutas.ts`, `client.ts`, `types.ts`, `lib/insumos.ts` y los 6 tests del candado no cambiaron en esta vuelta. Acumulado origin/dev...HEAD: sin `.env*`, `idea_base/`, `.data/` (los `.data/` locales están ignorados por git, `!!`), `.claude/`, `.github/`, hooks ni `*.check.mjs`; `.gitleaksignore` trae solo la excepción de la fase specs (871792e), igual que en los bloques 1 y 2. Sin adjuntos en la tarea (contexto.md). Las tres bajas de la vuelta 1 se mantienen porque sus archivos no cambiaron; ninguna alta ni media.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/readers/index.ts",
+      "linea": 33,
+      "detalle": "Sin cambios desde la vuelta 1. `revisarApertura` abre el PDF, el Word o la planilla que llega de internet dentro de la petición `POST jobs/:id/files` (la llama `addFiles`, capabase.ts:1235), después del tope de 25 MB. Son los lectores que ya corrían en `readAll` (unpdf, mammoth, exceljs), pero antes lo hacían en el proceso de fondo (`launch`) y ahora el parseo de un archivo no confiable ocupa CPU y memoria del hilo que responde; para `.docx`/`.xlsx` el contenedor se descomprime entero en memoria. No es superficie nueva (la spec §6 lo acepta) y la ruta exige sesión de editor.",
+      "sugerencia": "Nada que cambiar en este bloque. Para una tarea del núcleo: un tope de tamaño descomprimido o un tiempo máximo en `revisarApertura`, con una prueba de un `.xlsx` que lo pase y salga rechazado con `MOTIVO_DANADO`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 599,
+      "detalle": "Sin cambios desde la vuelta 1. La ruta `PATCH jobs/:id/files/:archivo` lee su cuerpo con `body()` (handler.ts:206-213), `req.json()` sin tope, igual que `PATCH jobs/:id/fields` y las demás rutas JSON con sesión. Es el resto conocido de RO-110; la sesión va antes del cuerpo.",
+      "sugerencia": "Nada en este bloque: queda cubierto por el issue pendiente de RO-110 (`api/json-publico-sin-tope`)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".gitleaksignore",
+      "linea": 8,
+      "detalle": "Sin cambios desde la vuelta 1. La rama trae desde el bloque 2 (commit 871792e) una excepción al escáner de secretos para `.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126`. Verificada otra vez con `git diff origin/dev...HEAD -- .gitleaksignore`: es la única línea nueva, fijada por commit, archivo, regla y línea; la línea citada es una clave de campo (`showIf`), no un secreto. Ya descartada por el aprobador en los bloques 1 y 2.",
+      "sugerencia": "Nada que cambiar en el bloque. Queda para el revisor de riesgo y el PR: el diff toca la lista de excepciones de gitleaks."
+    }
+  ]
+}

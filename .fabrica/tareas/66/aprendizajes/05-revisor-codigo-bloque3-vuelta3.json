@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T22:02:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un arreglo de concurrencia pedido en revisión entró sin prueba en la rama porque el archivo de test no estaba al alcance del constructor.",
+      "firma": "tests/arreglo-de-revision-sin-prueba",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 243 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Limpiar la selección al teclear no basta si la lista vieja sigue elegible mientras carga: la acción debe exigir que lo elegido esté a la vista.",
+      "firma": "ui/seleccion-oculta-tras-busqueda",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx", "linea": 183 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

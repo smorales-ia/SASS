@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T00:55:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas (un 05-rev igual vale con captura nueva) · §Escala de severidad · FA-131 · FA-172", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-73 §3 · §4 · C17–C18 (el único archivo tocado) · §6 Riesgo seguridad y S2, S5, S7, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "vuelta 3: un solo archivo, solo clases de alto táctil", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "seccion": "sha 0e1cf24, 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "vuelta 2: un pendiente de rev-ui, ninguno de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/05-rev-seguridad.json", "seccion": "veredicto de la vuelta 2 (aprobado, una baja)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque5-vuelta2.json", "seccion": "las cuatro salidas del token y la lista de líneas revisadas", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26 · RO-45 · RO-86", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "seccion": "archivo entero (el único cambiado en la vuelta 3)", "util": "si" },
+      { "ruta": "capabase_core/src/seguimiento/enlaces.ts", "seccion": "67-72 (randomBytes, sha256) · 119 (buscar por hash)", "util": "si" },
+      { "ruta": "capabase_core/src/datos/enlaces-seguimiento.ts", "seccion": "archivo entero", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "1486-1526 (los cuatro métodos de RF-73)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "469 · 625-627", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "51 · 126-128", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/seguimiento/[token]/page.tsx", "seccion": "robots", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/middleware.ts", "seccion": "matcher, 25", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta de solo estilo, el revisor mide con git que nada más cambió desde el commit de su revisión anterior antes de dar por vigente el veredicto previo",
+      "solucion": "`git diff 065f759..HEAD --stat -- . ':(exclude).fabrica'` (065f759 = commit de la revisión de la vuelta 2) da un solo archivo, `seguimiento-enlaces.tsx`, con 7 líneas agregadas y 4 quitadas, todas `className`. `git diff 0e1cf24..HEAD --stat` (después del sha del gate) da solo `.fabrica/`. Con eso el núcleo, el handler, las rutas, el middleware y la vista pública son los mismos que se leyeron línea a línea en la vuelta 2, y se reconfirmaron en este turno los puntos clave (FA-172): hash del token (`enlaces.ts:72`), `X-Robots-Tag` en la pública (`handler.ts:469`), cuenta activa y rol antes de `getJob` (`capabase.ts:1496-1498`, `1509-1511`), `useSession` = 0 en `seguimiento-publico.tsx`, `robots: { index: false, follow: false }` en la página.",
+      "prevencion": "Un revisor que repite veredicto en una vuelta posterior anota el comando de diferencia desde su revisión anterior y su salida literal; «solo cambió estilo» no se toma del 03-construccion.md sino del diff (FA-111).",
+      "firma": "metodo/revision-repetida-medir-diff-desde-vuelta-anterior",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-118", "RF-73"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 065f759..HEAD --stat -- . ':(exclude).fabrica'", "extracto": ".../components/app/seguimiento-enlaces.tsx | 11 +++++++----\n 1 file changed, 7 insertions(+), 4 deletions(-)" },
+        { "comando": "git diff 0e1cf24..HEAD --stat", "extracto": "04-gate.json, 04-probador-gate-bloque5-vuelta3.json, estado.json, tanda.md (solo .fabrica/)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1496, "extracto": "await exigirCuentaActiva(this.suscripciones, s);\n    this.requireRole(s, \"editor\");\n    const j = await this.getJob(s, id);" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 469, "extracto": "\"GET seguimiento/:token\": async ({ p }) => json(await app.trackingView(p.token), 200, { \"X-Robots-Tag\": \"noindex, nofollow\" })," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En la captura -vueltaK (K>1) de un revisor existe una evidencia con `comando` que empieza por `git diff <sha de la revisión anterior>..HEAD`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sigue la baja de la vuelta 2: la pública GET seguimiento/:token busca por hash sin índice en PostgresStore y sin límite por IP (S7); costo por petición, no fuga",
+      "sintoma": "`enlacePorHash` hace `findOne({ hash })` (`datos/enlaces-seguimiento.ts:12`); el archivo no cambió desde 065f759.",
+      "solucion": "Se repite como `baja` en 05-rev-seguridad.json con la misma sugerencia (índice `(collection, (data->>'hash'))` o el limitador de RF-47), fuera de este bloque. No frena el bloque: la spec lo excluye en S7 y el 410 es uniforme (C5).",
+      "firma": "api/ruta-publica-busqueda-sin-indice",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-73", "RF-47"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/datos/enlaces-seguimiento.ts", "linea": 12, "extracto": "return store.collection<RegistroEnlace>(\"enlaces_seguimiento\").findOne({ hash });" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"data->>'hash'\" capabase_core/src/store/postgres-store.ts ≥ 1 cuando se sume el índice",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 5 vuelta 3 sin secretos, datos reales, adjuntos ni rutas prohibidas; las coincidencias del barrido son fixtures evidentes de la misma convención del repo",
+      "solucion": "Barrido de líneas agregadas de los archivos de §4 del bloque: las únicas coincidencias de `password|secret` son `secreta123` y `secreto-de-prueba` en `capabase_core/test/seguimiento.test.ts` (fixtures). Correos solo `admin|editor|lector|otra@example.com` y `operador@prueba.test`. RUT `11.111.111-1` y monto `1500.50` son los valores que fija la spec (RN-12). En toda la rama no hay `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/` ni `*.check.mjs`; `middleware.ts` está en §4 de la spec. El issue no trae adjuntos ni llave (no existe `<T>/adjuntos/` ni `00-adjuntos.md`).",
+      "prevencion": "Acotar el barrido a los archivos de §4 del bloque, además del de toda la rama: en una tanda el diff completo trae los fixtures de los bloques anteriores y tapa lo propio del bloque.",
+      "firma": "secretos/barrido-vuelta-sin-hallazgos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12", "RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- <archivos §4 del bloque 5> | grep '^+' | grep -inE 'bearer|api[_-]?key|secret|password|eyJ|postgres|webhook' | grep -vE ':token|encodeURIComponent|randomBytes'", "extracto": "6 líneas, todas de capabase_core/test/seguimiento.test.ts: `password: \"secreta123\"`, `hashPassword(\"secreta123\")` y el `secret` de prueba del constructor de Capabase (fixtures)" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -iE '(^|/)\\.env|\\.data/|idea_base/|^\\.claude/|^\\.github/|\\.check\\.mjs$|hooks/'", "extracto": "(sin resultados)" },
+        { "comando": "ls .fabrica/tareas/66/00-adjuntos.md", "extracto": "No such file or directory" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-24T20:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Tanda · Vueltas (captura nueva y sin commitear) · FA-111 · FA-141", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-67 §6 y RF-71 §6 (Riesgo de datos, Seguridad, S5, S7)", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Archivos de esta vuelta · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendiente de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/66/aprendizajes/05-revisor-seguridad-bloque1-vuelta1.json", "seccion": "hallazgos de la vuelta 1 para contrastarlos con el disco (FA-111)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se nombra la captura de un revisor en una vuelta reabierta tras un desbloqueo, cuando ya existe la `-vuelta2.json` del intento bloqueado? La referencia admite un `-<sufijo>` pero no dice cuál.",
+        "donde_busco": [".claude/skills/fabrica/referencia.md"],
+        "respuesta_hallada_en": "el disco: los revisores de código, ux y ui de esta misma vuelta escribieron `05-revisor-<x>-bloque1-vuelta2-reanudada.json` (nuevas, sin commitear); seguí esa convención."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 2 del bloque 1: el único cambio de código es una constante de pantalla (`LEIDO` suma «generando»); no abre superficie nueva y los 4 hallazgos bajos de la vuelta 1 siguen iguales en el disco",
+      "solucion": "`git diff 615f83c..HEAD -- . ':(exclude).fabrica'` → 1 archivo, 2 líneas (+2/−2) en informe-final/page.tsx:29-30. Contrasté cada hallazgo de la vuelta 1 con el disco (FA-111): handler.ts:631, capabase.ts:2170 y 2399 siguen en la misma línea; el 4.º tenía la línea mal (decía 1021 en un archivo de 246 líneas) y quedó corregido a operation-header.tsx:148.",
+      "firma": "metodo/vuelta-minima-contraste-con-disco",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 615f83c..HEAD --stat -- . ':(exclude).fabrica'", "extracto": ".../app/(app)/operaciones/[id]/informe-final/page.tsx | 4 ++--\n 1 file changed, 2 insertions(+), 2 deletions(-)" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 30, "extracto": "const LEIDO = [\"pendiente_revision\", \"generando\", \"generada\", \"error_generacion\"];" },
+        { "comando": "wc -l capausuario_nicho_juridico/components/app/operation-header.tsx", "extracto": "246" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'errorMessage' capausuario_nicho_juridico/components/app/operation-header.tsx → líneas 16, 148, 197",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Tres citas de línea corridas entre la vuelta 1 y el borrador de esta (1021 en un archivo de 246 líneas; 796 vacía; 2039 sin el rol): cada `linea` se confirma con grep -n o sed -n antes de escribirla",
+      "sintoma": "El 4.º hallazgo de 05-rev-seguridad.json (vuelta 1, commit 615f83c) citaba operation-header.tsx:1021 (el archivo tiene 246 líneas). El borrador de esta vuelta citó handler.ts:796 (línea vacía; la de soporte es 792) y capabase.ts:2039-2041 para `exigirCuentaActiva`+`requireRole` de `addClosingFiles` (son 2030-2032). Las tres se corrigieron antes de cerrar.",
+      "causa_raiz": "Las líneas se tomaron del número de línea del diff combinado (`grep -n` sobre la salida de `git diff`), de un informe anterior sin volver a medir, o contando a ojo dentro de un tramo de `sed -n`, en vez de un `grep -n` sobre el archivo.",
+      "solucion": "Un bucle `sed -n '<linea>p' <archivo>` sobre cada cita del informe antes de entregarlo detectó las dos de esta vuelta; `grep -n` dio las correctas (786-787, 792, 795; 2030-2032, 2047-2049, 2121-2123).",
+      "prevencion": "En un informe de revisor, toda `linea` sale de `grep -n` sobre el archivo y se confirma con `sed -n '<linea>p'` antes de escribirla; nunca del número de línea de un diff, de un informe anterior ni de contar dentro de un tramo.",
+      "firma": "metodo/linea-del-diff-no-es-linea-del-archivo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git show 615f83c:.fabrica/tareas/66/05-rev-seguridad.json | grep -n '\"linea\": 1021'", "extracto": "29:      \"linea\": 1021," },
+        { "comando": "grep -n 'errorMessage' capausuario_nicho_juridico/components/app/operation-header.tsx | head; wc -l capausuario_nicho_juridico/components/app/operation-header.tsx", "extracto": "16:import { errorMessage } from \"@/lib/format\";\n148:      setError({ campo, mensaje: errorMessage(e) });\n197:              {errorMessage(equipo.error)}\n246" },
+        { "comando": "sed -n '796p;2039p' …; grep -n 's.soporte && method' capabase_core/src/api/handler.ts; grep -n 'async addClosingFiles' capabase_core/src/engine/capabase.ts", "extracto": "796 → (línea vacía) · 2039 → x.closing ??= { templateId: def.templateId, … }\n792:      if (s.soporte && method !== \"GET\") throw new HttpError(403, …);\n2029:  async addClosingFiles(s: Session, id: string, …" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "para cada hallazgo de 05-rev-*.json: `sed -n '<linea>p' <archivo>` devuelve una línea no vacía que contiene el símbolo citado",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Diff del bloque sin secretos, `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/` ni datos personales reales; sin adjuntos en el pedido; los tests leen solo `muestras/` y `plantillas/` del nicho",
+      "solucion": "`--name-only` fuera de `capabase_core/`, `capausuario_nicho_juridico/` y `.fabrica/tareas/66/` → vacío; barrido de líneas agregadas por bearer/x-api-key/api_key/secret/token/webhook/process.env/NEXT_PUBLIC/dangerouslySetInnerHTML/idea_base/password/hosts de plataformas → solo `secret: \"secreto-de-prueba\"`, `password: \"secreta123\"`, `\"clave-segura\"`, `secret: \"x\"` y correos `@example.com` en tests del núcleo; RUT/teléfono/correo no-example → vacío; `ls .fabrica/tareas/66/adjuntos` → no existe.",
+      "firma": "secretos/barrido-diff-limpio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-45", "RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -vE '^(capabase_core/|capausuario_nicho_juridico/|\\.fabrica/tareas/66/)'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD -- '*.test.ts' | grep '^+' | grep -nE 'readFile|readdir|idea_base|adjuntos|\\.fabrica|process\\.env'", "extracto": "fs.readdir(MUESTRAS) · fs.readFile(path.join(MUESTRAS, f)) · fs.readFile(path.join(__dirname, \"..\", \"plantillas\", \"escritura-compraventa-mutuo.docx\")) · fs.readFile(path.join(MUESTRAS, CBR))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "los dos comandos de la evidencia; el patrón `.env` se busca solo entre nombres de archivo (`--name-only`), nunca como contenido en Bash (el guardia lo bloquea)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 en las tres rutas del cierre y en `PATCH jobs/:id` (stage/assignee): fila en RUTAS, cuenta activa y rol antes de buscar; responsable ajeno o inventado, el mismo 400",
+      "solucion": "`emp()` en rutas.ts:133-135; `exigirCuentaActiva` + `requireRole(s, \"editor\")` + `getJob` en `addClosingFiles`, `processClosing`, `approveClosing` (capabase.ts:2030-2032, 2047-2049, 2121-2123) y en `updateJob` (1327-1329); `patch.stage` validado contra `pack.stages` (1339) y `patch.assignee` contra `users.get` + `orgId === s.org.id` (1345-1346). La sesión va antes de todo (handler.ts:786-787), la de soporte recibe 403 antes del cuerpo (792) y las mutaciones con cookie pasan por `exigirMismoOrigen` (795).",
+      "firma": "api/ruta-nueva-sesion-rol",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-67", "RF-71"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1346, "extracto": "if (!u || u.orgId !== s.org.id) throw new HttpError(400, \"Responsable: la opción elegida no existe\");" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2031, "extracto": "this.requireRole(s, \"editor\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 792, "extracto": "if (s.soporte && method !== \"GET\") throw new HttpError(403, \"Tu rol no permite esta acción\");" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'closing/(files|process|approve)' capabase_core/src/api/rutas.ts → 3 líneas; rg -n 'u.orgId !== s.org.id' capabase_core/src/engine/capabase.ts → 1 línea",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

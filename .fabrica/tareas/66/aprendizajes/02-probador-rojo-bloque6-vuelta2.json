@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T01:30:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec-RF-75.md", "seccion": "C6, S5", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una prueba de integración fuera de §4 afirmaba lo contrario de la regla de borrado nueva y solo cayó con la suite completa",
+      "firma": "tests/prueba-vieja-contradice-comportamiento-nuevo",
+      "alcance": "proyecto",
+      "causa_raiz": "En la etapa 2 se corrieron solo los archivos de test propios; no se buscó quién más afirmaba sobre la carpeta de entrega al borrar un trabajo.",
+      "prevencion": "Cuando la spec cambia lo que borra una operación, buscar en los tests quién llama a deleteJob o purgeExpired y afirma sobre el almacenamiento.",
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm test", "extracto": "Test Files 104 passed (104) / Tests 1252 passed (1252), tras ajustar s3-storage.test.ts y tareas.test.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

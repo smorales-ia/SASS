@@ -11,7 +11,7 @@ import type { Pack } from "../src/types";
 
 const AHORA = "2026-12-10T15:00:00.000Z";
 const DIA = 86_400_000;
-const msg = (n: number | string) => `Llegaste al límite de ${n} trabajos de tu plan este mes. Puedes cambiar de plan o esperar al próximo mes.`;
+const msg = (n: number | string) => `Llegaste al límite de ${n} documentos de tu plan este mes. Puedes cambiar de plan o esperar al próximo mes.`;
 const msgMiembros = (n: number) => `Tu plan permite ${n} personas. Cambia de plan o quita a alguien para invitar.`;
 
 const pack: Pack = {
@@ -238,6 +238,8 @@ describe("RF-12 · límites del plan", () => {
     const m = await armar({ trabajosMes: 50, miembros: 2 });
     enHora("2026-12-01T12:00:00.000Z");
     const A = await m.registrar("Empresa Prueba A", "Ana", "ana@example.com");
+    // sin cierre por inactividad (RF-52): la misma cookie se usa 8 días después
+    await m.store.collection<any>("orgs").update(A.oid, (o) => void (o.settings = { ...o.settings, inactividadMinutos: 0 }));
     expect((await m.invitar(A.cookie, "bruno@example.com")).status).toBe(201);
     const segunda = await m.invitar(A.cookie, "carla@example.com");
     expect(segunda.status).toBe(402);

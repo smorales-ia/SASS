@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T18:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "Respuestas (ninguna de RF-62; RF-61 · P1 y RF-64 · P2 tocan su borde)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "seccion": "Dudas 4", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "seccion": "§2 y §3 NO (deja a RF-62 el segundo comprador en lista y búsqueda)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "§2 specs hermanas, §3 NO (filtro por mutuarias asociadas; selectionRows)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "criterios que citan RF-62 · C1, C4, C5, C7, C8, C14, C15", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-197)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "summary, listJobs, stats, createJob, updateJob, deleteJob (985-1124, sin cambios desde la primera spec)", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "GET jobs, PATCH jobs/:id (540-562)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué es el «identificador» de una operación que RF-62 y RF-74 piden mostrar y buscar?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md (§1.13 RF-62)", "capausuario_nicho_juridico/lib/pack.ts", ".fabrica/tareas/65/issue.md §Respuestas"],
+        "respuesta_hallada_en": "No está definido y las Respuestas no lo tocan. La spec sigue con S1 (8 últimos caracteres del id en mayúsculas)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-62 pide mostrar y buscar por «identificador» sin decir cuál es; la spec usa los 8 últimos caracteres del id (S1). Las Respuestas del issue no lo corrigieron.",
+      "sintoma": "La Spec nombra «identificador» en RF-62 y RF-74 sin definirlo; el único candidato del dominio (N° de operación de la ODE) falta antes de leer.",
+      "causa_raiz": "Spec §1.13 RF-62 y §1.14 RF-74 no traen la definición.",
+      "solucion": "Supuesto S1 de 01-spec-RF-62.md: código corto del id, también sufijo de la carpeta; el N° de operación se busca.",
+      "firma": "spec/rf-62-identificador",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-62", "RF-74"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 192, "extracto": "Inicio y la lista muestran identificador, comprador, mutuaria, proyecto y estado; [...] se busca por identificador, nombre, RUT, proyecto, mutuaria, rol o fojas." },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 23, "extracto": "{ key: \"operacion.numero\", label: \"N° de operación\", type: \"text\", group: \"Operación\" ... }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-62 dice «archivar y recuperar» sin decir qué cambia en una archivada; la spec solo la saca de la lista, Inicio y el resumen (S7).",
+      "sintoma": "Sin la regla, archivar podría bloquear acciones o devolver el cupo del mes.",
+      "causa_raiz": "Spec §1.13 RF-62 no describe el efecto de archivar.",
+      "solucion": "Supuesto S7: se sigue abriendo y funciona igual, sigue contando en el cupo (RF-56) y se deshace sin confirmación.",
+      "firma": "spec/rf-62-archivar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-62", "RF-56", "ADR-010"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 192, "extracto": "Una operación se puede archivar y recuperar." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "La carpeta de entrega se arma con el nombre del comprador: dos operaciones iguales comparten carpeta y addFiles pisa la copia del insumo.",
+      "sintoma": "deliveryPath = mutuaria/proyecto/Operaciones individuales/job.name y addFiles hace storage.put(folder/name) sin mirar si existe.",
+      "causa_raiz": "La carpeta de entrega no lleva nada propio de la operación y la copia no busca un nombre libre.",
+      "solucion": "La spec pide sufijo {code} cuando la carpeta ya existe y nombre libre «(2)» al copiar o entregar (S5, S6).",
+      "firma": "api/carpeta-entrega-compartida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-62", "RF-77"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 471, "extracto": "deliveryPath: (_d, ctx) => [ctx.catalogs.mutuarias?.nombre ?? \"Mutuaria\", ctx.catalogs.proyectos?.nombre ?? \"Proyecto\", \"Operaciones individuales\", ctx.job.name].join(\"/\")" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1174, "extracto": "if (folder) await this.storage.put(joinRel(folder, name), f.data).catch(() => undefined);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/encontrar-operacion.test.ts › C8, C10 y C11 de 01-spec-RF-62.md.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Al rehacer una spec de tanda con Respuestas que no son suyas, hay que conservar la numeración de los Cn: la spec de integración ya los cita por número.",
+      "sintoma": "01-spec-INT-1.md cita RF-62 · C1, C4, C5, C7, C8, C14 y C15; renumerar al rehacer habría dejado esas citas apuntando a otro criterio.",
+      "causa_raiz": "La spec INT-1 se escribe en la fase specs, antes de que lleguen las Respuestas, y las specs se rehacen después sin rehacer sus citas cruzadas.",
+      "solucion": "Al rehacer, los Cn existentes conservan número; lo nuevo va como agregado dentro de un Cn o al final. La spec lo declara en su cabecera.",
+      "firma": "factory/tanda-rehacer-conserva-cn",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047", "DF-043"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "linea": 286, "extracto": "une RF-59 · C1 con RF-62 · C1, C4, C5, C14 y C15" }
+      ],
+      "destino_sugerido": "skill",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

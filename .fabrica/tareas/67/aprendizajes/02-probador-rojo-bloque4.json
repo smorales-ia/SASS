@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T07:55:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/cola-motor.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/consola-acciones.test.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Cómo se prueba un componente .tsx del nicho jurídico, que no tiene configuración de vitest?", "donde_busco": "skill stack-app y package.json del nicho" }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "hueco",
+      "resumen": "En el nicho jurídico vitest no puede importar un .tsx (tsconfig con jsx preserve y sin vitest.config): una spec que pide probar un componente del nicho debe incluir la configuración o el probador tiene que transpilar el componente en la prueba.",
+      "firma": "tests/nicho-sin-jsx",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "cd capausuario_nicho_juridico && pnpm exec vitest run <test temporal que importa components/app/document-preview.tsx>", "extracto": "Failed to parse source for import analysis because the content contains invalid JS syntax. If you use tsconfig.json, make sure to not set jsx to preserve." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Antes de cerrar las rojas al agregar un elemento al final de una lista fija, buscar en todos los tests quién mide el último lugar o el total: la spec nombró varios y faltó uno.",
+      "firma": "tests/ro99-ultimo-lugar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rnE \"TAREAS\\.at|TAREAS\\[\" --include=*.test.ts* capabase_core/test", "extracto": "capabase_core/test/tareas-resumen-mensual.test.ts:106:    expect(TAREAS[TAREAS.length - 1]).toEqual({ nombre: EVENTO, frecuencia: \"diaria\" });" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

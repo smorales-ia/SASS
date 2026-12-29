@@ -165,6 +165,26 @@ function inicioEtapa(e) {
 }
 
 /**
+ * #1129: un revisor que aprueba sin hallazgos en dos vueltas escribe el mismo JSON byte a byte, así que «sin cambios
+ * frente al commit» no prueba que su informe sea viejo. Lo que prueba que corrió en ESTA vuelta es su captura
+ * `aprendizajes/05-revisor-<x>[-bloque<k>]-vuelta<K>[-sufijo].json`: escrita en esta etapa y todavía sin commitear (o
+ * distinta del commit). Un checkout solo cambia la hora: su captura llega commiteada y no cuenta.
+ */
+function capturaDeLaVuelta(raiz, e, revisor, desde) {
+  const dir = path.join(carpetaTarea(raiz, e.id), 'aprendizajes')
+  if (!fs.existsSync(dir)) return false
+  const base = prefijoCaptura(e, revisor)
+  return fs.readdirSync(dir).some((f) => {
+    if (f !== `${base}.json` && !(f.startsWith(`${base}-`) && f.endsWith('.json'))) return false
+    const r = path.join(dir, f)
+    if (fs.statSync(r).mtimeMs < desde || igualAlCommit(raiz, r) === true) return false
+    try { return JSON.parse(fs.readFileSync(r, 'utf8').replace(/^﻿/, ''))?.agente === `revisor-${revisor}` } catch { return false }
+  })
+}
+const prefijoCaptura = (e, revisor) =>
+  `05-revisor-${revisor}${e.tanda ? `-bloque${e.tanda.bloque_actual}` : ''}-vuelta${e.vueltas}`
+
+/**
  * Carril de la tarea (AM7 · DF-023): lo calcula alcance.mjs con la spec y lo que la rama ya cambió,
  * nunca lo declara el director. Sin git (pruebas en carpetas temporales) vale solo la spec.
  */
@@ -179,13 +199,15 @@ export function revisarInformes(raiz, e, etapa, resultado) {
   const dir = carpetaTarea(raiz, e.id)
   const desde = inicioEtapa(e)
   const p = []
-  const archivo = (nombre, { fresco = true } = {}) => {
+  // `revisor`: solo en los 05-rev-*.json; un informe idéntico al commiteado vale con la captura nueva de la vuelta (#1129).
+  const archivo = (nombre, { fresco = true, revisor = null } = {}) => {
     const r = path.join(dir, nombre)
     if (!fs.existsSync(r)) { p.push(`falta ${nombre}`); return null }
     const st = fs.statSync(r)
     if (st.size === 0) { p.push(`${nombre} está vacío`); return null }
-    if (fresco && (st.mtimeMs < desde || igualAlCommit(raiz, r) === true)) {
-      p.push(`${nombre} es de una pasada anterior: el agente no lo actualizó en esta etapa`); return null
+    if (fresco && (st.mtimeMs < desde || (igualAlCommit(raiz, r) === true && !(revisor && capturaDeLaVuelta(raiz, e, revisor, desde))))) {
+      const pista = revisor ? ` (si lo reescribió igual, falta su captura nueva aprendizajes/${prefijoCaptura(e, revisor)}.json)` : ''
+      p.push(`${nombre} es de una pasada anterior: el agente no lo actualizó en esta etapa${pista}`); return null
     }
     return fs.readFileSync(r, 'utf8').replace(/^﻿/, '')
   }
@@ -276,7 +298,7 @@ export function revisarInformes(raiz, e, etapa, resultado) {
       }
       // Solo los revisores del carril (seguridad y código siempre); los demás, si dejaron informe, no cuentan.
       for (const r of carril(raiz, e.id).revisores) {
-        const v = json(`05-rev-${r}.json`)
+        const v = json(`05-rev-${r}.json`, { revisor: r })
         if (!v) continue
         if (!['aprobado', 'cambios', 'bloqueante'].includes(v.veredicto)) p.push(`05-rev-${r}.json: veredicto «${v.veredicto}» inválido`)
         if (!Array.isArray(v.hallazgos) || v.hallazgos.some((h) => !['alta', 'media', 'baja'].includes(h?.severidad)))
@@ -913,6 +935,12 @@ const lineasDe = (t) => String(t ?? '').split(/\r?\n/).map((x) => x.trim()).filt
 /**
  * Archivos del bloque: los de su spec + los que cambiaron desde el commit de cierre del bloque anterior (o desde la
  * rama de integración, en el primero), sin la carpeta de la tarea. Sin git: solo los de la spec.
+ *
+ * DF-042: de lo que cambió desde el bloque anterior se descuenta lo que vino de ponerse al día con la integración. Ese
+ * diff es contra un commit propio, así que un merge de la integración en medio de la tanda mete en el bloque todos los
+ * archivos que la integración ganó entre medio, y la tanda los reserva (frenos.mjs · A4) frenando tareas con las que no
+ * se pisa. Un archivo es del bloque solo si además difiere de la integración; lo que no está en git (`--others`) es
+ * propio siempre, y sin la ref de la integración a la vista no se descuenta nada.
  */
 function archivosDelBloque(raiz, e, b) {
   const rutas = new Set(rutasDeSpecs(raiz, e.id, b.rfs))
@@ -921,8 +949,19 @@ function archivosDelBloque(raiz, e, b) {
     try {
       const previo = [...e.tanda.bloques].reverse().find((x) => x.k < b.k && x.commit)
       const desde = previo?.commit ?? lineasDe(git(['merge-base', BASE_GIT, 'HEAD']))[0]
-      const cambiados = [...lineasDe(git(['diff', '--name-only', desde])), ...lineasDe(git(['ls-files', '--others', '--exclude-standard']))]
-      for (const r of cambiados) if (!/^\.fabrica\//.test(r)) rutas.add(r.replace(/\\/g, '/'))
+      const nuevos = lineasDe(git(['ls-files', '--others', '--exclude-standard']))
+      // null = no se pudo mirar la integración (no está esa ref): entonces no se descuenta nada, como antes.
+      let deLaRama = null
+      try {
+        if (lineasDe(git(['rev-parse', '--verify', `${BASE_GIT}^{commit}`]))[0]) {
+          deLaRama = new Set([...nuevos, ...lineasDe(git(['diff', '--name-only', BASE_GIT]))])
+        }
+      } catch { deLaRama = null }
+      const cambiados = [...lineasDe(git(['diff', '--name-only', desde])), ...nuevos]
+      for (const r of cambiados) {
+        if (/^\.fabrica\//.test(r)) continue
+        if (!deLaRama || deLaRama.has(r)) rutas.add(r.replace(/\\/g, '/'))
+      }
     } catch { /* sin base o sin repo: valen las de la spec */ }
   }
   return [...rutas].sort()

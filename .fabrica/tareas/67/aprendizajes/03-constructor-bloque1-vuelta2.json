@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T02:55:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 Alcance, §4 Archivos", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "seccion": "update: mutate puede devolver el reemplazo", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "seccion": "MemoryStore.update", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106: la exclusión por empresa entre servidores se cierra sin tocar el contrato Store: tomar con update, releer los trabajos de la empresa y ceder la toma propia si hay otro vigente.",
+      "firma": "api/exclusion-sin-metodo-nuevo-de-almacen",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cola/cola.ts", "extracto": "tomarUno: find({ orgId }) tras la toma; si otro vigente, ceder(r) y ocupadas.add" },
+        { "comando": "pnpm exec vitest run test/cola.test.ts", "extracto": "C2-C5 verdes en MemoryStore, FileStore y PostgresStore" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cola.test.ts › C2 y C3",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: antes de reemplazar un registro con update se leyó el contrato: mutate puede devolver el objeto nuevo en los tres almacenes, así que no hace falta borrar claves a mano.",
+      "firma": "api/update-devuelve-reemplazo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/store.ts", "extracto": "update(id: string, mutate: (item: T) => T | void): Promise<T>" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cola.test.ts › C1",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una prueba temporal confirma el hallazgo antes de corregirlo: sin la limpieza, la generación que falla con reintento deja 4 copias .docx en la carpeta de entrega; con ella, ninguna. La prueba se borra porque §4 no admite otro archivo (CE1).",
+      "firma": "tests/temporal-que-confirma-y-se-borra",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/zz-tmp-vuelta2.test.ts -t carpeta (con la limpieza anulada)", "extracto": "Received [ 'Documento (v1) (2).docx', 'Documento (v1) (3).docx', 'Documento (v1).docx', 'Documento.docx' ]" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-04",
+      "tipo": "leccion",
+      "resumen": "git stash para comparar con y sin el arreglo lo bloquea el candado del constructor; se anuló la función con Edit, se corrió y se restauró.",
+      "firma": "factory/candado-git-stash-bloqueado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git stash push -- capabase_core/src/engine/capabase.ts", "extracto": "Bloqueado por el candado del constructor: «git stash» reescribe archivos en bloque" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

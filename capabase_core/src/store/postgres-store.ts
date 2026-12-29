@@ -51,6 +51,14 @@ export class PostgresStore implements Store {
     return paraEmpresa(this, orgId);
   }
 
+  /** Las colecciones con al menos un registro, ordenadas (una fila de la tabla es un registro) */
+  async colecciones(): Promise<string[]> {
+    await this.ensureSchema();
+    const { rows } = await this.client.query(`select distinct collection from ${T}`);
+    // el orden de JavaScript, igual al de los otros dos almacenes (la intercalación de la base puede ser otra)
+    return rows.map((r: { collection: string }) => r.collection).sort();
+  }
+
   /** Crea la tabla y su índice si no existen. Idempotente; se ejecuta solo una vez por instancia si sale bien. */
   ensureSchema(): Promise<void> {
     if (!this.schema) {

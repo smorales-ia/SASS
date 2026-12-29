@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T20:40:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/02-pruebas.md", "seccion": "Vuelta 2, Candado", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "normalizeValue (rut, enum, text)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "cleanCatalogData", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cotejo.ts", "seccion": "compareItem", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-b2v2-01",
+      "tipo": "leccion",
+      "resumen": "Un campo de mantenedor de tipo text que guarda una lista de claves pasa por normalizeValue, que corta a 300 caracteres sin avisar: una lista larga necesita su propio tratamiento en cleanCatalogData",
+      "sintoma": "Las 25 claves de la lista por omisión (383 caracteres) se guardaban cortadas en «…fiador.nom»",
+      "causa_raiz": "cleanCatalogData normaliza todo campo que no es refs ni rows con normalizeValue, y el tipo text se recorta a 300",
+      "solucion": "El campo que un cotejo declara en fieldsBy se guarda con las claves válidas de la lista, unidas por coma, antes de normalizeValue",
+      "prevencion": "Al agregar un campo text que guarda una lista, medir el largo máximo de la lista contra el corte de normalizeValue",
+      "firma": "proyecto/campo-text-de-mantenedor-se-corta-a-300",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-48"],
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico exec vitest run tests/cotejo-por-mutuaria.test.ts", "extracto": "C16 · la elección de las 25 claves se guarda entera: verde (en rojo contra 13516dc)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b2v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la lista guardada reutiliza compareFieldList del cotejo en vez de un nuevo separador, así guardar y leer usan la misma regla",
+      "sintoma": "El pendiente pedía filtrar las claves de la elección al guardar",
+      "causa_raiz": "compareFieldList ya define cómo se separa la elección",
+      "solucion": "cleanCatalogData importa compareFieldList de ./cotejo y filtra cotejo.fields con ella",
+      "firma": "proyecto/una-sola-regla-para-la-eleccion-de-cotejo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "95 archivos / 1150 tests, ningún failed" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-b2v2-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: los dos casos nuevos de la vuelta 2 los escribió el probador-rojo; el constructor solo cambió código y corrió las suites completas que pedía cada pendiente",
+      "sintoma": "Los pendientes [probador-rojo] nombraban archivos del candado",
+      "causa_raiz": "Los tests de la etapa 2 no se editan en la construcción",
+      "solucion": "git status muestra solo capabase.ts, cotejo.ts y el informe",
+      "firma": "factory/constructor-no-toca-tests-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "M capabase_core/src/engine/capabase.ts · M capabase_core/src/engine/cotejo.ts · M .fabrica/tareas/66/03-construccion.md" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

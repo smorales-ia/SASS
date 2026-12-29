@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T14:00:00Z",
+  "paso": "spec",
+  "issue": 65,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/issue.md", "seccion": "Respuestas RF-64 · P1 y P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "seccion": "§3 SÍ y S3 (comprador2.* sin alias)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "seccion": "§3 NO, §6 choques (402 de la ruta nueva)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (RN-10..12, RF-58..66)", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "runExtraction, extractFields, reviewFields, approve", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "peticiones y toHaveLength", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos comprador.* y fiador.*", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con la respuesta P2 el segundo comprador se cruza, pero sus campos no tienen alias (RF-59 S3): solo se cruzan los documentos que su RUT identifica.",
+      "sintoma": "Una ODE con los dos compradores bajo el mismo rótulo no aporta datos de persona; la comparación del segundo comprador casi solo ocurre entre sus certificados.",
+      "causa_raiz": "Los rótulos reales de una ODE con dos compradores no se conocen (están en idea_base/, RO-86) y la respuesta P2 prohíbe adivinar.",
+      "solucion": "Spec: dueño del documento por su RUT de identidad, lectura ambigua no aporta, documento sin dueño no aporta datos de persona si existe el segundo comprador (C21-C26). Agregar alias de comprador2.* cuando se conviertan las matrices reales.",
+      "firma": "spec/rf-64-segundo-comprador-sin-alias",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-64", "RF-59", "RO-86"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/issue.md", "linea": 24, "extracto": "RF-64 · P2: sí. Se comparan también RUT, nombre y estado civil del segundo comprador cuando exista. Si las reglas fijas no pueden distinguir de qué comprador es el dato, no se avisa ni se adivina." },
+        { "ruta": ".fabrica/tareas/65/01-spec-RF-59.md", "linea": 239, "extracto": "S3 · Sin aliases: con los del primero, el lector local copiaría sus datos al segundo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Al rehacer una spec de tanda con respuestas, se conserva el número de cada criterio y los nuevos se agregan al final: la spec de integración los cita por número.",
+      "sintoma": "01-spec-INT-1.md une RF-64 · C1, C2, C4-C9, C13, C15, C16 y C19 por número; renumerar los dejaría apuntando a otro criterio.",
+      "causa_raiz": "La skill spec-factory §Respuestas pide reescribir la spec entera, sin decir que la numeración vieja se conserve.",
+      "solucion": "C1-C20 con el mismo sentido; lo nuevo de la respuesta P2 en C21-C27.",
+      "prevencion": "Agregar a spec-factory §Respuestas: conservar los números de los criterios que siguen y agregar los nuevos al final.",
+      "firma": "spec/respuestas-conservan-numeracion",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/01-spec-INT-1.md", "linea": 139, "extracto": "une RF-64 · C2, C4 y C5 con RF-65 · C2, C4, C5 y S4" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una ruta nueva de mutación de trabajos exige su fila en solo-lectura.test.ts en el mismo bloque: la prueba arma la lista desde RUTAS y fija su largo.",
+      "sintoma": "La versión anterior de esta spec no traía la fila; INT-1 la anotó como choque (la prueba quedaría en rojo tras el bloque 4).",
+      "causa_raiz": "solo-lectura.test.ts:212-217 compara las claves de RUTAS con su tabla peticiones y fija toHaveLength.",
+      "solucion": "C27 y la fila en §4; el número sube en 1 respecto del que deja el bloque anterior.",
+      "prevencion": "Anotarlo en docs/brain/reglas/capa-servidor.md junto a RO-118 (fila en RUTAS y caso de aislamiento).",
+      "firma": "tests/solo-lectura-ruta-nueva",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-13"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "linea": 217, "extracto": "expect(claves).toHaveLength(24);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de cada emp(\"POST|PATCH|PUT|DELETE\", \"jobs/...\") de rutas.ts en las claves de peticiones de solo-lectura.test.ts.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

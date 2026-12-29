@@ -13,20 +13,117 @@ import { useAccion } from "../../comun/use-accion";
 import { formatoFecha } from "../../lib/formato";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
+import { Label } from "../../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
 
 export interface SeccionSeguridadProps {
   productName: string;
   sesiones: SesionActiva[];
   onCerrarSesion: (sesionId: string) => Promise<void>;
   onCerrarDemas: () => Promise<void>;
+  /** Tarjeta «Cierre por inactividad» (RF-52); sin ella, solo las sesiones. */
+  inactividad?: TarjetaInactividadProps;
 }
 
 function esMovil(dispositivo: string) {
   return /iphone|android|ipad|móvil|movil/i.test(dispositivo);
 }
 
+/** Seguridad: las sesiones activas de la persona y, si se da, el cierre por inactividad de la empresa (RF-52). */
+export function SeccionSeguridad({ inactividad, ...sesiones }: SeccionSeguridadProps) {
+  return (
+    <div className="flex flex-col gap-6">
+      <TarjetaSesiones {...sesiones} />
+      {inactividad ? <TarjetaInactividad {...inactividad} /> : null}
+    </div>
+  );
+}
+
+/** Rótulo de cada plazo (RF-52), en el orden en que se ofrecen; los plazos válidos los decide el núcleo. */
+const PLAZOS: { minutos: number; etiqueta: string }[] = [
+  { minutos: 30, etiqueta: "30 minutos" },
+  { minutos: 60, etiqueta: "1 hora" },
+  { minutos: 480, etiqueta: "8 horas" },
+  { minutos: 0, etiqueta: "Nunca" },
+];
+
+export interface TarjetaInactividadProps {
+  /** Minutos sin uso que cierran una sesión: 30, 60, 480 o 0 (nunca). */
+  minutos: number;
+  /** Solo un administrador lo cambia (RF-52 · S1); los demás lo ven. */
+  puedeEditar: boolean;
+  onGuardar: (minutos: number) => Promise<void>;
+}
+
+/** Cierre por inactividad de la empresa (RF-52): el plazo actual y, para un administrador, cambiarlo y guardarlo. */
+export function TarjetaInactividad({ minutos, puedeEditar, onGuardar }: TarjetaInactividadProps) {
+  const [guardado, setGuardado] = React.useState(minutos);
+  const [elegido, setElegido] = React.useState(minutos);
+  const guardar = useAccion<number>(onGuardar);
+  const etiquetaId = React.useId();
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    const valor = elegido;
+    if (await guardar.ejecutar(valor)) {
+      setGuardado(valor);
+      toast.success("Cierre por inactividad guardado");
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} noValidate>
+      <TarjetaSeccion
+        titulo="Cierre por inactividad"
+        pie={
+          puedeEditar ? (
+            <>
+              <MensajeError mensaje={guardar.error} className="sm:mr-auto" />
+              <BotonAccion
+                type="submit"
+                className="w-full sm:w-auto"
+                pendiente={guardar.pendiente}
+                textoPendiente="Guardando…"
+                disabled={elegido === guardado}
+              >
+                Guardar
+              </BotonAccion>
+            </>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-2 sm:max-w-md">
+          <Label id={etiquetaId} htmlFor={`${etiquetaId}-control`}>
+            Cerrar una sesión sin uso después de
+          </Label>
+          <Select
+            value={String(elegido)}
+            onValueChange={(v) => setElegido(Number(v))}
+            disabled={!puedeEditar || guardar.pendiente}
+          >
+            <SelectTrigger
+              id={`${etiquetaId}-control`}
+              className="w-full data-[size=default]:h-11 sm:w-56 sm:data-[size=default]:h-10"
+              aria-labelledby={etiquetaId}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PLAZOS.map((p) => (
+                <SelectItem key={p.minutos} value={String(p.minutos)} className="py-3 sm:py-1.5">
+                  {p.etiqueta}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </TarjetaSeccion>
+    </form>
+  );
+}
+
 /** Sesiones activas de la persona: la actual primero, cerrar una y cerrar todas las demás. */
-export function SeccionSeguridad({ productName, sesiones, onCerrarSesion, onCerrarDemas }: SeccionSeguridadProps) {
+function TarjetaSesiones({ productName, sesiones, onCerrarSesion, onCerrarDemas }: Omit<SeccionSeguridadProps, "inactividad">) {
   const ordenadas = [...sesiones].sort((a, b) => Number(b.actual) - Number(a.actual));
   const otras = sesiones.filter((s) => !s.actual).length;
 

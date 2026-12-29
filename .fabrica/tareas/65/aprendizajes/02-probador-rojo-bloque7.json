@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T19:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/bloques/6/02-pruebas.md", "seccion": "formato y carga diferida del módulo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Cuando una spec prueba una función pura de un módulo nuevo sin fijar la forma de sus argumentos, el probador la fija y la deja escrita en 02-pruebas.md; al redactarla conviene que la spec dé las firmas",
+      "firma": "spec/firmas-de-funciones-puras-sin-fijar",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run lib/lote.test.ts tests/crear-desde-insumos.test.ts",
+          "extracto": "Tests  9 failed (9); C15-C20: Cannot find module '/lib/lote'; las formas de Lectura y de archivos las fijó el test"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-22T22:40:00Z",
+  "issue": 64,
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril, §Candado, §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "§Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/64/01-spec.md", "seccion": "RF-53 §5 y RF-54 §5 C13", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué paso de gate.entorno corre con TZ=UTC? El prompt del probador dice que es el de build.",
+        "donde_busco": ["factory.config.json gate.entorno", ".github/workflows/gate.yml"],
+        "respuesta_hallada_en": "factory.config.json: paso «test» (TZ=UTC); el build no tiene variables. Se siguió la config."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "pnpm run test falla: RUTAS de plataforma/ suma dos rutas y el test fija 29.",
+      "sintoma": "integracion-consola.test.ts C12 espera 29 rutas plataforma/ y recibe 31.",
+      "causa_raiz": "La tarea 64 (RF-54) agregó plataforma/contacts y plataforma/contacts/:id/answered a RUTAS sin actualizar el conteo fijo de esa prueba; la spec de RF-54 no la nombra.",
+      "solucion": "Subir la aserción a 31 o contar por nombre; lo corrige el constructor (fuera del alcance del probador).",
+      "prevencion": "Al agregar rutas de una pantalla, buscar los conteos fijos de RUTAS en capabase_core/test/ (grep de toHaveLength sobre RUTAS).",
+      "firma": "tests/consola-conteo-rutas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-consola.test.ts",
+          "linea": 146,
+          "comando": "pnpm run test (TZ=UTC pnpm -r test)",
+          "extracto": "AssertionError: expected [ ... ] to have a length of 29 but got 31 · ❯ test/integracion-consola.test.ts:146:18"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'toHaveLength(29)' capabase_core/test/integracion-consola.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "test:hooks falla por una prueba de tiempo de adjuntos.check.mjs (regex con menos de 2 s).",
+      "sintoma": "«revisión · textos hechos para trabar expresiones regulares se convierten en menos de 2 s» sale 1 !== 0; proyecto-minimo la repite en 4 pruebas.",
+      "causa_raiz": "Prueba de tiempo fijo que depende de la carga del equipo; corrió con otras pruebas en paralelo. No verificado en aislamiento.",
+      "solucion": "Correr test:hooks sin carga para confirmar; si vuelve a fallar, ampliar el umbral o medir con margen. Lo decide la fábrica.",
+      "prevencion": "Evitar umbrales de milisegundos en pruebas que corren en el gate; usar un tope amplio.",
+      "firma": "tests/prueba-tiempo-regex",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "scripts/fabrica/adjuntos.check.mjs",
+          "comando": "pnpm run test:hooks",
+          "extracto": "not ok 196 - revisión · textos hechos para trabar expresiones regulares se convierten en menos de 2 s · 1 !== 0 · proyecto-minimo.check.mjs: 4 pruebas con falla: scripts/fabrica/adjuntos.check.mjs"
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run test:hooks en un equipo sin otras pruebas corriendo",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

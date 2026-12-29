@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 65,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-23T15:25:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "4. Archivos a tocar", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/select.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "CE1 y el candado: la verificación del cambio del núcleo sin test propio en §4 se hizo con una prueba temporal que se borró, y se anotó para el aprobador en vez de crear un archivo de test fuera de alcance",
+      "firma": "alcance/test-extra-fuera-de-cuatro",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/65/03-construccion.md", "comando": "pnpm exec vitest run test/zz-tmp-estado-lectura.test.ts", "extracto": "Tests 1 passed (1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "En un SelectTrigger de shadcn, un alto con variante data-[size=sm]:h-N le gana a h-auto: para que el valor baje de línea con toque de 44 px va data-[size=sm]:h-auto con min-h-11",
+      "sintoma": "el pendiente pedía data-[size=sm]:h-11 junto con h-auto y whitespace-normal: el alto fijo cortaría el valor en dos líneas",
+      "solucion": "data-[size=sm]:h-auto min-h-11 sm:min-h-7 whitespace-normal text-left *:data-[slot=select-value]:line-clamp-none",
+      "firma": "tailwind/variante-gana-a-h-auto",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/ui/select.tsx", "comando": "grep -n data-\\[size select.tsx", "extracto": "data-[size=default]:h-8 data-[size=sm]:h-7" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'h-11' y 'whitespace-normal' en la línea del SelectTrigger",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

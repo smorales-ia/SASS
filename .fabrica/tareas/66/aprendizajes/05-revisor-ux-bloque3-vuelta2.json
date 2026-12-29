@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T21:41:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "seccion": "RF-69 C28-C30 · RF-70 C24-C29", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "RF-69 y RF-70", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un selector con búsqueda en el servidor conserva el valor elegido cuando la opción sale de la lista: queda en blanco y el botón de actuar sigue habilitado.",
+      "sintoma": "Se puede asociar un correo a una operación que ya no se ve en pantalla.",
+      "causa_raiz": "Las opciones del Select se reemplazan con cada búsqueda y el estado del valor elegido no se limpia.",
+      "solucion": "Limpiar el valor al cambiar la búsqueda o mantener la opción elegida en la lista.",
+      "firma": "ui/select-con-busqueda-conserva-valor-oculto",
+      "alcance": "plataforma:radix",
+      "severidad": "media",
+      "confianza": "inferida",
+      "verificable_con_codigo": false,
+      "destino_sugerido": "bitacora",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx", "linea": 189 }
+      ]
+    },
+    {
+      "id": "revisor-ux-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un AlertDialog controlado abierto por un Button sin AlertDialogTrigger no devuelve el foco al cerrarse.",
+      "firma": "ui/dialogo-sin-trigger-pierde-foco",
+      "alcance": "plataforma:radix",
+      "severidad": "baja",
+      "confianza": "inferida",
+      "verificable_con_codigo": false,
+      "destino_sugerido": "bitacora",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/visto-bueno/page.tsx", "linea": 428 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/por-asociar/page.tsx", "linea": 217 }
+      ]
+    }
+  ]
+}

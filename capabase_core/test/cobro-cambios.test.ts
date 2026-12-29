@@ -11,6 +11,7 @@
  *   `app.cobro`). Se importa al usarla.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -139,6 +140,9 @@ async function mundo(o: { mp?: boolean } = {}): Promise<Mundo> {
   dirs.push(dir);
   const correo = { proveedor: "consola", enviar: async () => undefined } as unknown as Correo;
   const store = new MemoryStore();
+  // RF-56 cambió la semilla: este archivo mide otra cosa y sigue con los tres planes de antes (RO-99)
+  for (const [i, [id, nombre, trabajosMes, miembros]] of ([["inicial", "Inicial", 30, 3], ["profesional", "Profesional", 150, 10], ["empresa", "Empresa", 1000, 50]] as const).entries())
+    await store.collection<any>("planes").insert({ id, nombre, descripcion: "", precioMensual: "", limites: { trabajosMes, miembros }, visible: true, orden: i + 1 });
   const app = new Capabase({ pack, dataDir: dir, store, storage: new LocalStorage(path.join(dir, "f")), gateway: new LocalGateway(), secret: "s", correo } as never);
   await app.whenReady();
   const planes = store.collection<Ent>("planes");
@@ -291,7 +295,7 @@ describe("RF-24 · cambiar, cancelar y reanudar", () => {
     expect(p).toHaveLength(1);
     expect(p[0].url).toBe(PRE);
     expect(p[0].headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
-    expect(Number(p[0].cuerpo.auto_recurring.transaction_amount)).toBe(29000);
+    expect(Number(p[0].cuerpo.auto_recurring.transaction_amount)).toBe(34510); // RF-57: 29000 + IVA
     expect(await subDe(w, w.A.oid)).toMatchObject({ planProximo: "inicial", planId: "profesional" });
   });
 
@@ -483,6 +487,120 @@ describe("RF-24 · cambiar, cancelar y reanudar", () => {
       expect(res.status, patron).toBe(401);
       expect(await res.text(), patron).toBe(SIN_SESION);
     }
+  });
+
+  // ───────────── #63 RF-24 · las acciones van a la suscripción pagada ─────────────
+  const TEXTO_409 = '{"error":"No encontramos una suscripción activa para cambiar. Vuelve a contratar un plan."}';
+  const urlPre = (id: string) => `${BASE}/preapproval/${id}`;
+  const PERFIL = { razonSocial: "Empresa Prueba SpA", rut: "11.111.111-1", giro: "Servicios de prueba", direccion: "Calle Falsa 123", comuna: "Providencia", correoFacturacion: "facturas@prueba.test" };
+
+  /** Mercado Pago simulado: preaprobaciones por id, búsqueda, `POST /preapproval` con ids en orden y cuotas por id */
+  function simularPagada(w: Mundo, o: { busqueda: Array<[string, string]>; nuevas?: string[]; cuotas?: Record<string, string> }) {
+    const llamadas: Array<{ metodo: string; url: string; cuerpo?: any }> = [];
+    const pre = (id: string, status: string) => ({ id, status, external_reference: w.A.oid });
+    const estados = new Map(o.busqueda);
+    const nuevas = [...(o.nuevas ?? [])];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (entrada: unknown, init: RequestInit = {}) => {
+        const url = String(entrada);
+        const metodo = (init.method ?? "GET").toUpperCase();
+        llamadas.push({ metodo, url, cuerpo: typeof init.body === "string" ? JSON.parse(init.body) : undefined });
+        const json = (c: unknown) => new Response(JSON.stringify(c), { status: 200, headers: { "content-type": "application/json" } });
+        const ruta = url.slice(BASE.length);
+        if (metodo === "PUT") return json({});
+        if (metodo === "POST") return json({ id: nuevas.shift(), init_point: "https://mp.prueba.test/pagar" });
+        if (ruta.startsWith("/preapproval/search")) return json({ results: o.busqueda.map(([id, s]) => pre(id, s)) });
+        const cuota = /^\/authorized_payments\/(cuota-[0-9]+)$/.exec(ruta)?.[1];
+        if (cuota) {
+          return json({ id: cuota, preapproval_id: o.cuotas?.[cuota], status: "processed", transaction_amount: 34510, debit_date: T, payment: { id: 1, status: "approved" } });
+        }
+        const id = /^\/preapproval\/([^/?]+)$/.exec(ruta)?.[1];
+        if (id) return json(pre(id, estados.get(id) ?? "authorized"));
+        return json({ results: [] });
+      }),
+    );
+    return llamadas;
+  }
+  const CON_INTENTO: Array<[string, string]> = [["pre-abandonada", "pending"], ["pre-pagada", "authorized"]];
+  const soloPuts = (l: Array<{ metodo: string; url: string; cuerpo?: any }>) => l.filter((x) => x.metodo === "PUT");
+
+  /** La notificación firmada de una cuota, como la manda Mercado Pago */
+  async function notificar(w: Mundo, dataId: string) {
+    const ts = Math.floor(Date.now() / 1000);
+    const v1 = createHmac("sha256", "secreto-falso-de-prueba").update(`id:${dataId};request-id:req-1;ts:${ts};`).digest("hex");
+    const ruta = "cobro/mercadopago/notificacion";
+    const req = new Request(`http://localhost/api/${ruta}?type=subscription_authorized_payment&data.id=${dataId}`, {
+      method: "POST",
+      headers: { "x-forwarded-for": IP, "Content-Type": "application/json", "x-signature": `ts=${ts},v1=${v1}`, "x-request-id": "req-1" },
+      body: "{}",
+    });
+    const res = await w.h.POST(req, { params: Promise.resolve({ path: ruta.split("/") }) });
+    expect(res.status, dataId).toBe(200);
+  }
+  const contratar = async (w: Mundo, planId: string) => {
+    const res = await llamar(w.h, "POST", "account/subscribe", { cookie: w.A.cookie, body: { planId } });
+    expect(res.status, await res.clone().text()).toBe(200);
+  };
+
+  it("RF-24 · C5 · el intento abandonado no recibe el cambio, la cancelación ni la reanudación", async () => {
+    const w = await mundo({ mp: true });
+    await w.store.collection<Ent>("orgs").update(w.A.oid, (x) => void (x.perfilFacturacion = { ...PERFIL }));
+    await fijarSub(w, { planId: "inicial", estado: "prueba", pruebaHasta: "2026-12-30T00:00:00.000Z", periodoFin: "2026-12-30T00:00:00.000Z", proveedor: undefined }, w.A.oid);
+    const llamadas = simularPagada(w, { busqueda: CON_INTENTO, nuevas: ["pre-abandonada", "pre-pagada"], cuotas: { "cuota-1": "pre-pagada" } });
+    await contratar(w, "inicial");
+    await contratar(w, "inicial");
+    await notificar(w, "cuota-1");
+    expect((await subDe(w, w.A.oid)).suscripcionExterna).toBe("pre-pagada");
+    const desde = llamadas.length;
+    await expectar(await cambiar(w, "profesional"), 200, OK, "change-plan");
+    await expectar(await cancelar(w), 200, OK, "cancel");
+    await expectar(await reanudar(w), 200, OK, "resume");
+    const despues = llamadas.slice(desde);
+    expect(soloPuts(despues).map((l) => l.url)).toEqual([urlPre("pre-pagada"), urlPre("pre-pagada"), urlPre("pre-pagada")]);
+    for (const l of despues) {
+      expect(l.url).not.toContain("/preapproval/search");
+      expect(l.url).not.toContain("pre-abandonada");
+    }
+  });
+
+  it("RF-24 · C6 · al volver a contratar y pagar manda la suscripción nueva", async () => {
+    const w = await mundo({ mp: true });
+    await w.store.collection<Ent>("orgs").update(w.A.oid, (x) => void (x.perfilFacturacion = { ...PERFIL }));
+    await fijarSub(w, { planId: "inicial", estado: "suspendida", suspendidaPor: "cancelacion", suscripcionExterna: "pre-pagada" }, w.A.oid);
+    const llamadas = simularPagada(w, { busqueda: [["pre-pagada", "paused"], ["pre-nueva", "authorized"]], nuevas: ["pre-nueva"], cuotas: { "cuota-2": "pre-nueva" } });
+    await contratar(w, "inicial");
+    await notificar(w, "cuota-2");
+    const desde = llamadas.length;
+    await expectar(await cancelar(w), 200, OK, "cancel");
+    expect((await subDe(w, w.A.oid)).suscripcionExterna).toBe("pre-nueva");
+    expect(soloPuts(llamadas.slice(desde)).map((l) => [l.url, l.cuerpo])).toEqual([[urlPre("pre-nueva"), { status: "paused" }]]);
+  });
+
+  it("RF-24 · C9 · la tarea cierra la suscripción pagada", async () => {
+    const w = await mundo({ mp: true });
+    await fijarSub(w, { cancelarAlFinal: true, periodoFin: FIN, suscripcionExterna: "pre-pagada" }, w.A.oid);
+    const llamadas = simularPagada(w, { busqueda: [["pre-abandonada", "pending"], ["pre-pagada", "paused"]] });
+    await correrCobros(w, "2027-01-02T12:00:00.000Z");
+    expect(soloPuts(llamadas).map((l) => [l.url, l.cuerpo])).toEqual([[urlPre("pre-pagada"), { status: "canceled" }]]);
+    expect(await subDe(w, w.A.oid)).toMatchObject({ estado: "suspendida", suspendidaPor: "cancelacion" });
+  });
+
+  it("RF-24 · C10 · sin suscripción pagada la ruta responde 409 sin efectos", async () => {
+    const w = await mundo({ mp: true });
+    const llamadas = simularPagada(w, { busqueda: [["pre-abandonada", "pending"]] });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const antes = structuredClone(await subDe(w, w.A.oid));
+    await expectar(await cambiar(w, "inicial"), 409, TEXTO_409, "change-plan");
+    expect(await subDe(w, w.A.oid)).toEqual(antes);
+    await expectar(await cancelar(w), 409, TEXTO_409, "cancel");
+    expect(await subDe(w, w.A.oid)).toEqual(antes);
+    await fijarSub(w, { cancelarAlFinal: true, periodoFin: FIN }, w.A.oid);
+    const cancelada = structuredClone(await subDe(w, w.A.oid));
+    await expectar(await reanudar(w), 409, TEXTO_409, "resume");
+    expect(await subDe(w, w.A.oid)).toEqual(cancelada);
+    expect(llamadas.length).toBeGreaterThan(0);
+    expect(soloPuts(llamadas)).toEqual([]);
   });
 
   it("C19 · no se cambia a un plan oculto", async () => {

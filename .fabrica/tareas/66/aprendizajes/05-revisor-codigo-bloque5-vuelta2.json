@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T00:18:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La vuelta amplía tres listas fijas de rutas públicas escritas a mano en pruebas de integración; cada ruta pública nueva las rompe (RO-99).",
+      "prevencion": "Derivar la lista final de rutas públicas de una sola constante compartida por las pruebas, o que la spec liste esas pruebas en §4 al sumar una fila pub(...).",
+      "firma": "tests/lista-fija-de-rutas-publicas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-acceso-venta.test.ts", "linea": 579, "extracto": "\"GET seguimiento/:token\"," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de \"POST contacto\" en capabase_core/test/ para hallar cada lista escrita a mano",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El aviso de copia fallida está escrito como literal en cuatro lugares porque ningún módulo lo exporta.",
+      "prevencion": "Exportar el texto desde un módulo común antes de sumar otra pantalla con botón de copiar.",
+      "firma": "ui/texto-de-copia-fallida-repetido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rn 'No pudimos copiar' capausuario_nicho_juridico capa_estructura_sass/src", "extracto": "seguimiento-enlaces.tsx:29, visto-bueno/page.tsx:358, por-asociar/page.tsx:85, plataforma/comunes.tsx:160" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c del texto en el código: una sola definición",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

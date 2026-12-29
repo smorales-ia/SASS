@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 65,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-23T13:35:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado por agente · el diff contra origin/dev", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base/, muestras/)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec.md", "seccion": "RF-58 §3, §4, §6 (riesgo de seguridad, S6, S7); RF-61 §3, §6 (seguridad: refs ajenas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/03-construccion.md", "seccion": "archivos, desvíos, notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/04-gate.json", "seccion": "sha 5981962 · 7 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/contexto.md", "seccion": "RO que aplican; sin adjuntos ni llave", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/02-pruebas.md", "seccion": "Candado (8 archivos de prueba)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida y deja auditoría", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-110 · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "entero: formularioConTope, body(), exigirMismoOrigen, orden sesión → soporte → CSRF → acción", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/src/plantillas/matrices.ts", "seccion": "entero", "util": "si" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "seccion": "get/find/update por orgId", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/rutas/matrices.tsx", "seccion": "entero", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El revisor de seguridad debe mirar `.gitleaksignore` cuando aparece en el diff de la tarea? No está en la lista de «Permisos de la factory» (.claude/, .github/, hooks, guardia) aunque es la lista de excepciones del gate `secretos`.",
+        "donde_busco": [".claude/agents/revisor-seguridad.md", ".claude/skills/fabrica/referencia.md", ".fabrica/brain/reglas.md"],
+        "respuesta_hallada_en": "El propio archivo: cada excepción va con comentario y huella commit:archivo:regla:línea; se verificó con `git show <sha>:<archivo> | sed -n <línea>p`."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 y RO-110 cumplidas en las tres rutas de matrices: rol admin y cuenta activa antes del cuerpo, formularioConTope, estado validado antes de buscar, lo ajeno 404.",
+      "firma": "api/rol-antes-del-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RO-110", "RF-58"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 542, "extracto": "await app.exigirAdminDeMatrices(s); const form = await formularioConTope(req, app.maxFileBytes);" },
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 227, "extracto": "if (typeof status !== \"string\" || !ESTADOS_DE_CAMBIO.includes(...)) throw new HttpError(400, ESTADO_NO_PERMITIDO); const actual = await this.col(orgId).get(id);" },
+        { "comando": "git diff origin/dev...HEAD -- capabase_core/test/aislamiento.test.ts", "extracto": "POR_EMPRESA += \"matrices\"; casos GET/POST (propio) y PATCH (ajeno) de templates/:id/matrices; C7 · la matriz de A está sembrada y solo A la lista" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test -- aislamiento solo-lectura",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el diff de un bloque arrastra commits de la fase specs: aquí una excepción nueva en .gitleaksignore (871792e) que ningún informe del bloque nombra; el revisor la verifica con git show de la huella.",
+      "sintoma": "`.gitleaksignore` aparece en `git diff origin/dev...HEAD --stat` del bloque 1 sin estar en 03-construccion.md ni en la spec.",
+      "causa_raiz": "El director agregó la excepción en la fase «solo specs» (falso positivo generic-api-key sobre `showIf: { key: \"comprador2.tiene\" }`) y el diff de la tarea es acumulado.",
+      "solucion": "Verificada la línea exacta del commit fijado: `git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p`. No es un secreto; la huella cubre solo esa línea.",
+      "prevencion": "Que el revisor de seguridad incluya `.gitleaksignore` y la configuración de gitleaks entre lo que mira en «Permisos de la factory» (debilitan el gate `secretos`), y que cada excepción se compruebe con la línea del commit fijado.",
+      "firma": "secretos/excepcion-gitleaks-en-diff-de-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".gitleaksignore", "linea": 8, "extracto": "74aded019a1767831a70dbdf5078168389bc9280:.fabrica/tareas/65/01-spec-RF-59.md:generic-api-key:126" },
+        { "comando": "git show 74aded0:.fabrica/tareas/65/01-spec-RF-59.md | sed -n 126p", "extracto": "original no tiene `showIf`, el gemelo tiene `showIf: { key: \"comprador2.tiene\", equals: \"true\" }`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/<integración>...HEAD --stat -- .gitleaksignore .gitleaks.toml; por cada línea nueva, git show <sha>:<archivo> | sed -n <línea>p",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El 400 de etiquetas mal escritas lleva la `explanation` técnica de docxtemplater a la pantalla; es un patrón copiado de setTemplateDocx, así que ahora vive en dos sitios.",
+      "firma": "ui/error-tecnico-docxtemplater",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 75, "extracto": "throw new HttpError(400, `La plantilla tiene etiquetas mal escritas${detail ? \": \" + detail : \"\"}`);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1924, "extracto": "mismo texto y misma construcción de `detail` en setTemplateDocx (ya en dev)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'etiquetas mal escritas' capabase_core/src | wc -l (hoy 2; la meta es un solo ayudante con texto humano)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "refs y rows de un mantenedor se aceptan sin tope de elementos y rows se guarda entero (por spec); la ruta JSON con sesión sigue sin tope de cuerpo (resto conocido de RO-110).",
+      "firma": "api/listas-sin-tope-en-mantenedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-61"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 952, "extracto": "if (f.type === \"refs\") { const ids = refsFrom(v); for (const id of ids) { const ref = await this.catalogItems(orgId).get(id); …" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 206, "extracto": "async function body<T>(req) { const b: unknown = await req.json(); … } (sin tope)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test: POST catalogs/sitios con 10.000 filas → 400 humano o 413, sin guardar",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

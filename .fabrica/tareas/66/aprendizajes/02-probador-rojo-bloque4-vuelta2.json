@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 66,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T22:45:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/04-gate.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Al sumar una tarea o un evento, quedaron dos listas literales sin actualizar en archivos que sí se habían tocado; faltó correrlas contra el código",
+      "firma": "tests/lista-fija-parcialmente-actualizada",
+      "alcance": "proyecto",
+      "causa_raiz": "Los casos seguían en rojo antes de construir y la segunda aserción desactualizada quedaba tapada; no se buscaron todas las listas literales del archivo",
+      "prevencion": "Buscar con grep cada lista literal de tareas o eventos en los tests tocados, no solo la primera que falla",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/66/04-gate.json", "extracto": "capabase_core 1207/1209: C3 en tareas.test.ts y C7 en integracion-cuentas.test.ts" },
+        { "comando": "cd capabase_core && pnpm exec vitest run", "extracto": "Test Files 99 passed (99) / Tests 1209 passed (1209)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

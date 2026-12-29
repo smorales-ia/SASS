@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/tareas/respaldo.ts",
+      "linea": 138,
+      "detalle": "Cuando nunca hubo un respaldo, el correo dice «Último respaldo: ______.». Cumple la convención de dato ausente (ADR-010) y el cuerpo literal de RF-49 · C9, pero el operador puede leerlo como un correo mal armado.",
+      "sugerencia": "Sin cambiar la plantilla, pasar como valor de {fecha} cuando no hay respaldo el texto «no hay ninguno»: «Último respaldo: no hay ninguno.»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/consola.ts",
+      "linea": 77,
+      "detalle": "Si no se puede leer el estado del respaldo, la fila «Último respaldo» desaparece del Resumen sin decir nada y el operador no distingue ese caso de una instalación sin la función. Los demás indicadores se siguen viendo y no se afirma nada falso; es lo que pidió el pendiente de la vuelta 2 y lo que permite RF-49 · C17.",
+      "sugerencia": "En una tarea aparte, entregar en el resumen que el estado no se pudo leer y mostrar en la fila «No pudimos revisar el último respaldo.»."
+    }
+  ]
+}

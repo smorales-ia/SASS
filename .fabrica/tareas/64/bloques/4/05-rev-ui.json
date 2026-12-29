@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+      "linea": 180,
+      "detalle": "Las tres filas de montos (antes una) alargan el diálogo de contratar, y DialogContent (src/ui/dialog.tsx) va centrado sin alto máximo ni desplazamiento. En un teléfono bajo, con el mensaje de error visible, los botones podrían quedar fuera de pantalla. Estimado desde el código; no hay foto que lo confirme.",
+      "sugerencia": "Comprobarlo a 375 px y, si se corta, pasar className=\"max-h-[calc(100dvh-2rem)] overflow-y-auto\" a este DialogContent."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 78,
+      "detalle": "Desde sm el bloque de precio es una columna, así que se apila en tres líneas (monto, «+ IVA», «al mes»). El diálogo de cambiar plan y la consola lo muestran como una sola frase.",
+      "sugerencia": "Dejar «+ IVA» y «al mes» en una misma línea, sin unir los elementos que miden las pruebas (p. ej. un contenedor flex con gap-1)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/contenedor.tsx",
+      "linea": 197,
+      "detalle": "La consola dibuja «Trabajos» mientras llega el pack y luego cambia a la unidad del nicho (encabezado del catálogo y barra del detalle). Si la lectura del pack falla, se queda en «Trabajos».",
+      "sugerencia": "Opcional: mantener el esqueleto hasta tener la unidad."
+    }
+  ]
+}

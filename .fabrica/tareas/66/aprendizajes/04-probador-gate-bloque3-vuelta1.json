@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-24T21:21:11Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "issue": 66,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Dónde se compila", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate y secretos", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/66/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "pnpm run test en rojo en capabase_core: 13 pruebas de RF-70 y de RUTAS de integración fallan (bloque 3/7)",
+      "sintoma": "Test Files 4 failed | 93 passed (97); Tests 13 failed | 1183 passed (1196). Errores: el espía de enviar recibe llamadas de la preparación; RUTAS trae «POST entrada/correo/:secreto» que las pruebas de integración no esperan.",
+      "causa_raiz": "Pruebas de respuesta.test.ts con un espía compartido que no se limpia entre casos, y listas fijas de RUTAS (18) en tres pruebas de integración que no cuentan la ruta nueva de RF-69. Pendiente de análisis del constructor: no se editó nada.",
+      "solucion": "Constructor: reiniciar el espía de correo antes de cada caso en respuesta.test.ts y actualizar la lista esperada de RUTAS en integracion-acceso-venta, integracion-cobro e integracion-cuentas, o quitar la ruta de la lista si no corresponde.",
+      "prevencion": "Un espía de un proveedor en pruebas con la preparación compartida debe limpiarse en beforeEach. Las listas fijas de RUTAS se revisan en cada bloque que agrega una ruta.",
+      "firma": "tests/estado-compartido",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/respuesta.test.ts",
+          "linea": 156,
+          "comando": "pnpm run test (TZ=UTC)",
+          "extracto": "AssertionError: expected \"vi.fn()\" to not be called at all, but actually been called 2 times. 1st call: asunto \"Confirma tu correo\". Errores parecidos en :218, :250, :262, :312."
+        },
+        {
+          "ruta": "capabase_core/test/integracion-cobro.test.ts",
+          "linea": 626,
+          "comando": "pnpm run test (TZ=UTC)",
+          "extracto": "AssertionError: expected [ 'GET auth/google', …(19) ] to deeply equal [ 'GET auth/google', …(18) ]. Diff: + \"POST entrada/correo/:secreto\". Igual en integracion-acceso-venta.test.ts:557 e integracion-cuentas.test.ts:504."
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/respuesta.test.ts test/integracion-cobro.test.ts test/integracion-acceso-venta.test.ts test/integracion-cuentas.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

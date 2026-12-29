@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-22T22:45:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/64/06-aprobacion.json", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una prueba que barre RUTAS deriva sus cuentas de la tabla y afirma la presencia de rutas concretas, para que un filtro vacío no pase",
+      "solucion": "Comparar el número de llamadas con conSesion.length * 2 y exigir con arrayContaining(claveRuta) que el barrido incluya rutas conocidas",
+      "firma": "tests/barrido-de-rutas-sin-cuenta-fija",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core test",
+          "extracto": "Test Files 77 passed (77); Tests 946 passed (946)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T09:08:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad y §Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Componentes por props: la acción de consola pasó al controlador y al contenedor, y el detalle ya no llama al SDK",
+      "firma": "ui/contenedor-llama-al-sdk",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/plataforma/contenedor.tsx", "linea": 328 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de 'api.' en plataforma/detalle-empresa.tsx sin resultados",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T13:40:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes 1 a 4 y descarte de controlador.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado (find del intento)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "rechazado y montoAviso", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/moneda-usd.test.tsx", "seccion": "C25 (lee textContent del indicador)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el aviso operador_pago_devuelto en USD reutiliza montoAviso y cobraEnUsd, que ya existían, sin un formateador nuevo ni cambiar el evento pago_rechazado.",
+      "firma": "api/aviso-monto-por-moneda-del-proveedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-44", "RN-05"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/integracion-cobro-seguro.test.ts test/cobro-morosidad-cierre.test.ts", "extracto": "en verde; el CLP sigue con $ y miles" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Mensajes literales: con el perfil internacional, el diálogo de contratar deja de mostrar el párrafo de RUT y giro y no agrega un texto inventado. El título y la descripción, que ya existían, bastan.",
+      "firma": "ui/ocultar-en-vez-de-inventar-texto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-44"],
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run", "extracto": "63 archivos, 333 pruebas en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Para no cortar una cifra en una tarjeta angosta, cada monto va en un span whitespace-nowrap y el dd usa break-words en vez de break-all. El textContent no cambia y los tests que lo leen siguen en verde.",
+      "sintoma": "break-all cortaba «$49.000 · US$ 49.00» en medio de una cifra (rev-ui)",
+      "causa_raiz": "break-all permite cortar en cualquier carácter",
+      "solucion": "un span whitespace-nowrap por monto y break-words en el contenedor",
+      "prevencion": "un monto en un contenedor angosto no lleva break-all",
+      "firma": "ui/monto-sin-break-all",
+      "alcance": "plataforma:tailwind",
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/plataforma/moneda-usd.test.tsx", "extracto": "C25 en verde" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

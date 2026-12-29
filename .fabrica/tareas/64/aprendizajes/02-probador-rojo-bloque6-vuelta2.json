@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-23T00:31:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un caso que falla en una aserción temprana (401) tapa las siguientes: C5 escondía que rutas.ts ya contenía la palabra prohibida",
+      "firma": "tests/asercion-tapada-por-fallo-previo",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/api/rutas.ts",
+          "linea": 65,
+          "comando": "pnpm exec vitest run test/respaldo.test.ts test/integracion-cuentas.test.ts",
+          "extracto": "test/respaldo.test.ts:226 expect(rutas).not.toContain(\"respald\") · Tests 1 failed | 23 passed (24)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los conteos fijos del catálogo de avisos (22 y 16) en una prueba de integración se rompieron con un evento nuevo; pasan a piso",
+      "firma": "tests/conteo-fijo-de-lista",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-cuentas.test.ts",
+          "linea": 428,
+          "comando": "grep -nE 'toHaveLength\\((22|16)\\)' capabase_core/test/integracion-cuentas.test.ts",
+          "extracto": "sin salida tras el cambio"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

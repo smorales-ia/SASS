@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T11:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141 · FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-81 §3, §4, C1-C26, §6 Seguridad, S5-S8, §8 · RF-82 §3, §4, C10-C13, C17-C28, §6, S7, S11", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha 175631d", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "vuelta 1 (base para contrastar con el disco, FA-111)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "los 7 pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/tanda.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica: el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item · alcance (versión 3)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿`errorMessage` de `capausuario_nicho_juridico/lib/format.ts` vale como el `mensajeDeError` que la skill `reglas-proyecto` §Mensajes nombra, o un error no-`ApiError` puede llevar texto técnico a la pantalla?",
+        "donde_busco": [
+          ".claude/skills/reglas-proyecto/SKILL.md (§Mensajes)",
+          "docs/brain/reglas/capa-servidor.md"
+        ],
+        "respuesta_hallada_en": "El código: `mensajeDeError` (`capa_estructura_sass/src/comun/use-accion.ts:8-10`) y `errorMessage` (`lib/format.ts:4-8`) devuelven los dos `e.message` de cualquier `Error`; los textos canónicos los pone el SDK (`client.ts:125,128`). Son equivalentes: no hay hallazgo."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta que arregla pendientes de pantalla, el único cambio del núcleo (quitar una validación copiada y usar el export existente) no movió la superficie: misma expresión, mismo trim, mismo origen del destinatario",
+      "sintoma": "Ninguno: la regla se aplicó. `envio.ts:30` pasó de `EMAIL_RE`/`pareceCorreo` propios a `snapshotRecipient` de `respuesta.ts` (sin cambios en el diff); `envio-documento.test.ts` C1, C3 y C13(d) siguen en verde y el ítem sigue saliendo de `catalogItems(s.org.id).get` con `catalogId` comprobado.",
+      "prevencion": "Cuando el aprobador pide reutilizar una función existente en una ruta que envía algo fuera (FA-125), el revisor de seguridad compara la función reemplazada y la reutilizada línea a línea (expresión, normalización, qué devuelve con un valor inválido) y confirma que el archivo fuente de la reutilizada no cambió en el diff.",
+      "firma": "api/reutilizar-validacion-sin-mover-superficie",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RF-81", "RF-70"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/envio.ts", "linea": 30, "extracto": "const correo = snapshotRecipient({ selectionSnapshots: { item: item.data } }, `item.${send.emailField}`);" },
+        { "ruta": "capabase_core/src/engine/respuesta.ts", "linea": 26, "extracto": "export function snapshotRecipient(job, ref) { ... return pareceCorreo(valor) ? valor.trim() : null; }" },
+        { "comando": "git diff a81fe40..HEAD --stat ':(exclude).fabrica'", "extracto": "6 files changed, 82 insertions(+), 40 deletions(-); respuesta.ts no aparece" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`rg -n 'EMAIL_RE|pareceCorreo' capabase_core/src/engine/envio.ts` sin salida y `envio-documento.test.ts` en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "leccion",
+      "resumen": "`errorMessage` del nicho jurídico y `mensajeDeError` de la capa estructural son equivalentes (los dos devuelven `e.message` de cualquier Error); los textos canónicos salen del SDK, así que un `Alert` con `errorMessage(e)` no es hallazgo",
+      "sintoma": "La skill `reglas-proyecto` §Mensajes nombra solo `mensajeDeError`; el jurídico usa `errorMessage` en 22 archivos. Al revisar el `Alert` nuevo de `enviar-documento.tsx:65` hubo que leer las dos funciones y `client.ts` para descartar texto técnico en pantalla.",
+      "prevencion": "La skill `reglas-proyecto` §Mensajes podría nombrar las dos funciones como equivalentes (o la del jurídico como alias), para que los revisores no las contrasten en cada tarea.",
+      "firma": "ui/error-message-equivalente-a-mensaje-de-error",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-81", "RF-82"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/format.ts", "linea": 6, "extracto": "if (e instanceof Error && e.message) return e.message;" },
+        { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "linea": 9, "extracto": "return e instanceof Error && e.message ? e.message : ERROR_GENERICO;" },
+        { "ruta": "capabase_core/src/client.ts", "linea": 125, "extracto": "throw new ApiError(0, \"No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.\");" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`rg -n 'mensajeDeError|errorMessage' .claude/skills/reglas-proyecto/SKILL.md` da las dos.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "En la vuelta K el revisor de seguridad mira dos diffs: el de la vuelta (commit de la vuelta anterior..HEAD) para la superficie nueva y el total contra la rama de integración para secretos y rutas prohibidas; el informe de la vuelta 1 se contrasta con el disco (FA-111)",
+      "sintoma": "Ninguno: la vuelta 2 no agregó rutas, cuerpos, variables ni escrituras; los tres hallazgos bajos de la vuelta 1 seguían en el código con otras líneas (3739→3740, 3052→3051) y se re-verificaron en HEAD antes de repetirlos.",
+      "prevencion": "Un `05-rev-seguridad.json` que se repite en la vuelta K lleva `sha_revisado` del commit de código de la vuelta y las líneas releídas en HEAD, no copiadas del informe anterior.",
+      "firma": "metodo/revision-vuelta-k-dos-diffs",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff a81fe40..HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -nE 'process\\.env|NEXT_PUBLIC_|fetch\\(|dangerouslySetInnerHTML'", "extracto": "ninguno" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -Ei '(^|/)\\.env|^\\.claude/|^\\.github/|^\\.data/|idea_base|railway\\.json|hooks/'", "extracto": "ninguno" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3740, "extracto": "if (!texto.trim()) throw new HttpError(400, ENVIO_SIN_TEXTO);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

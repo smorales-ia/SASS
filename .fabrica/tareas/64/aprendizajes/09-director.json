@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 64,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQPD1QgbmdAYwd42pRX",
+  "fecha": "2026-12-23T04:30:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 130,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Una espera por «falla ajena» en test:hooks (adjuntos.check.mjs vía proyecto-minimo) se liberó sin cambios en dev: al repetir el paso, 0 fallas. La falla era intermitente, no algo que dev tuviera que arreglar; el reanudador la destrabó repitiendo el gate.",
+      "firma": "gate/falla-ajena-intermitente-test-hooks",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-063"],
+      "fuga": false,
+      "evidencia": [{ "comando": "pnpm test:hooks", "extracto": "tests 1049 · pass 1022 · fail 0 (la corrida anterior, mismo código: 4 fallas por adjuntos.check.mjs)" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "`estado.mjs pedido` rechaza una tanda; el prompt de cada agente se arma a mano como «Tarea <N> · carpeta … · vuelta <K> · modo tanda: referencia.md §Tanda · bloque <k>/<n>», con K leído de `estado.mjs ver`.",
+      "firma": "tanda/pedido-a-mano",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs pedido 64", "extracto": "RECHAZADO: «64» es una tanda: el pedido lleva el bloque y la RF" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
