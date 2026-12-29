@@ -64,6 +64,18 @@ Comandos:
 - `pnpm typecheck` (raíz): los 4 paquetes en verde.
 - `node scripts/fabrica/alcance.mjs verificar 91`: CUMPLE (CE1–CE3).
 
+## Vuelta 3 (pendiente del aprobador)
+
+Un caso nuevo en rojo; los demás sin cambio. Cubre el último párrafo de §5 de la spec (un efecto que falla deja el
+registro en `terminado: false` y `aplicar` rechaza) sin frenar al resto del lote.
+
+| Cn | Archivo de test | Nombre del caso | Falla con (hoy) |
+|---|---|---|---|
+| C7 (§5) | `capabase_core/test/cobro-pagos-perdidos.test.ts` | C7 · un efecto que siempre falla no frena a los demás eventos del lote | `expected undefined to match object { terminado: true }` (registro `ensayo:pago-91`: el bucle corta en `pago-90`) |
+
+- En `capabase_core/`, `pnpm exec vitest run test/cobro-pagos-perdidos.test.ts`: 13 pasados, 1 fallido (14).
+- `pnpm typecheck` (raíz): los 4 paquetes en verde.
+
 ## Cn sin test
 
 - **C21**: es correr los cuatro comandos de la spec y mirar su código de salida (y los dos `git diff` para el auditor);

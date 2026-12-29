@@ -298,6 +298,28 @@ describe("#91 · evento terminado", () => {
     await terminadoSinDuplicar(w);
   });
 
+  it("C7 · un efecto que siempre falla no frena a los demás eventos del lote", async () => {
+    const w = await mundo();
+    await sinPagar(w, { estado: "prueba", pruebaHasta: FIN, planProximo: "inicial", intentos: [intento("pre-1")] });
+    const suscripciones = (w.app as any).suscripciones;
+    const real = suscripciones.pagoConfirmado.bind(suscripciones);
+    vi.spyOn(suscripciones, "pagoConfirmado").mockImplementation(async (...args: unknown[]) => {
+      if (args[0] === w.A) throw new Error("corte de prueba");
+      return real(...args);
+    });
+    const lote = [pago(w, "pago-90", "pre-1"), { ...pago(w, "pago-91", "pre-9"), orgId: w.B } as EventoCobro];
+    const aplicarLote = (): Promise<number> => (w.app as any).cobro.aplicar("ensayo", lote);
+
+    await expect(aplicarLote()).rejects.toThrow("corte de prueba");
+    expect(await registro(w, "ensayo:pago-90")).toMatchObject({ terminado: false });
+    expect(await registro(w, "ensayo:pago-91")).toMatchObject({ terminado: true });
+
+    await expect(aplicarLote()).rejects.toThrow("corte de prueba");
+    expect(await registro(w, "ensayo:pago-90")).toMatchObject({ terminado: false });
+    expect(await registro(w, "ensayo:pago-91")).toMatchObject({ terminado: true });
+    expect((await cobrosDe(w, w.B)).filter((c) => c.idExterno === "pago-91")).toHaveLength(1);
+  });
+
   it("C9 · un registro guardado antes cuenta como terminado", async () => {
     const w = await mundo();
     await sinPagar(w, { estado: "prueba", pruebaHasta: FIN, planProximo: "inicial", intentos: [intento("pre-1")] });
