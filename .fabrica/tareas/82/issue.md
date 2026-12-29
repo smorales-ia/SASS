@@ -6,7 +6,7 @@
 
 - **Etiquetas:** fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-29T16:58:05Z
+- **Recibido:** 2026-12-29T17:52:48Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -28,4 +28,24 @@ La ruta `POST /api/conversion` del embudo ya está construida (repositorio `smor
 Un fallo enviando el aviso nunca debe romper el alta ni el pago del cliente.
 
 ## Respuestas
+
+### P1 · decidido por el responsable (29-dic-2026)
+
+- El aviso va **solo para las cuentas que llegaron desde el embudo**: las que guardaron el token `l` del enlace de entrada. Una cuenta sin `l` no manda ningún aviso, en ninguno de los tres eventos.
+- La política de privacidad del nicho jurídico **sí se cambia** para decirlo, y también `capabase_core/docs/PRIVACIDAD.md`. Entran en el alcance de esta tarea.
+- Qué debe decir la política: si llegaste desde nuestro sitio de ventas, le avisamos a ese sitio cuando creas la cuenta, contratas un plan o se cierra tu cancelación. Enviamos tu correo, el plan, el identificador de la cuenta y la fecha en que aceptaste la política, para unirlo con el contacto que ya nos habías dejado. No enviamos documentos, operaciones ni datos de tus clientes. Si no llegaste desde ahí, no se envía nada.
+- El sitio de ventas y su gestión de contactos se nombran por categoría entre quienes procesan los datos, sin nombrar proveedores.
+- El issue #89 reescribe completo `capausuario_nicho_juridico/lib/legal.ts`. Si ya entró a `dev`, se agrega este texto sobre el nuevo; si no, sobre el actual. El aviso «Versión preliminar» se mantiene.
+
+Con esto, C4 cambia: sin `l`, o con `l` de más de 2 048 caracteres, no hay aviso.
+
+### P2 a P6 · se confirman los supuestos de la spec
+
+- P2: `cuenta_cancelada` es solo el cierre `suspendida (cancelacion)`; la baja de la empresa no avisa.
+- P3: en un nicho sin términos se omite el aviso.
+- P4: `plan` lleva el id del plan.
+- P5: `origen` y `utm_*` no se guardan ni se envían; basta con no perder `l`.
+- P6: la variable se llama `EMBUDO_SAAS`.
+
+La fila propuesta para la Spec queda aprobada con la opción «solo si la cuenta guardó `l`».
 ```

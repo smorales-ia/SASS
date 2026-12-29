@@ -2,15 +2,15 @@
   "id": "82",
   "titulo": "Contrato de conversión con el embudo iapro: conservar origen y UTM en /crear-cuenta y avisar al embudo",
   "rama": "fabrica/82-contrato-conversion-embudo-iapro",
-  "etapa": "bloqueada",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "spec",
-    "motivo": "spec: decisión de producto — a quién se manda el aviso de conversión con el correo (toda cuenta nueva o solo origen=embudo) y quién aprueba el cambio a la política de privacidad del nicho (lib/legal.ts:78, :82-84)",
-    "fecha": "2026-12-29T17:03:47.674Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: el responsable respondió P1 en el issue (solo cuentas con l; se cambia la política de privacidad) y se confirman los supuestos P2 a P6; issue.md ya trae las respuestas",
+    "desde": "2026-12-29T17:52:48.581Z",
+    "ultima": "2026-12-29T17:52:48.581Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -29,6 +29,22 @@
       "resultado": "BLOQUEADO: spec: decisión de producto — a quién se manda el aviso de conversión con el correo (toda cuenta nueva o solo origen=embudo) y quién aprueba el cambio a la política de privacidad del nicho (lib/legal.ts:78, :82-84)",
       "fecha": "2026-12-29T17:03:47.674Z",
       "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "desbloqueada: el responsable respondió P1 en el issue (solo cuentas con l; se cambia la política de privacidad) y se confirman los supuestos P2 a P6; issue.md ya trae las respuestas",
+      "fecha": "2026-12-29T17:52:48.581Z"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-29T17:52:48.581Z",
+      "arreglo": "el responsable respondió P1 en el issue (solo cuentas con l; se cambia la política de privacidad) y se confirman los supuestos P2 a P6; issue.md ya trae las respuestas",
+      "bloqueo": {
+        "etapa": "spec",
+        "motivo": "spec: decisión de producto — a quién se manda el aviso de conversión con el correo (toda cuenta nueva o solo origen=embudo) y quién aprueba el cambio a la política de privacidad del nicho (lib/legal.ts:78, :82-84)",
+        "fecha": "2026-12-29T17:03:47.674Z"
+      }
     }
   ]
 }
