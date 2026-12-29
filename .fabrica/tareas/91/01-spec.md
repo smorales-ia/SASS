@@ -119,6 +119,7 @@ y los operadores (consola y avisos).
 | `capabase_core/test/cobro-lemonsqueezy.test.ts` | modificar | caso C15 de Lemon Squeezy |
 | `capa_estructura_sass/src/plataforma/cobro-devuelto.test.tsx` | crear | C19 y C20 |
 | `capabase_core/test/tareas-hora.test.ts` | modificar | `NOMBRES` con el orden nuevo (RO-99) |
+| `capabase_core/test/tareas.test.ts` | modificar | `LISTA` con el orden nuevo (RO-99; agregada en la vuelta 2 por pedido del aprobador) |
 | `capabase_core/test/carpeta-volver-a-guardar.test.ts` | modificar | lista de la línea 211 con el orden nuevo (RO-99) |
 | `capabase_core/test/integracion-cierre5.test.ts` | modificar | lista de la línea 871 con el orden nuevo (RO-99) |
 | `capabase_core/test/respaldo.test.ts` | modificar | lista de la línea 152 con el orden nuevo (RO-99) |

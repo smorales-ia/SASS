@@ -1,0 +1,10 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/cobro-pagos-perdidos.test.ts:238 — C5: el test está mal, no el código: `mundo()` hace `await app.whenReady()` con el reloj en 2026-12-15 y el arranque corre las diarias (runDailyOnStart, capabase_core/src/engine/capabase.ts:560 y 749), que dejan los candados `<tarea>:2026-12-15`; por eso `correr` devuelve todo `saltada` sin `detalle` (capabase_core/src/tareas/tareas.ts:186). Antes de `w.app.tareas.correr(...)` borrar de `tareas_corridas` los candados `cobros:2026-12-15` y `prueba:2026-12-15` (mismo patrón que capabase_core/test/consola.test.ts:463), sin cambiar las aserciones de la línea 240 en adelante — verifica: en capabase_core/, `pnpm exec vitest run test/cobro-pagos-perdidos.test.ts` con 0 fallidos",
+    "[probador-rojo] capabase_core/test/tareas.test.ts:36-37 — en `LISTA`, poner `cobros` antes que `prueba` (el orden de C4; RO-99: la prueba fija el orden que esta spec invierte y §4 no la listó). Arregla sus casos C1, C3, C7, C11 y C27; la línea 406 ordena y no cambia. Para que CE1 lo acepte, §4 de .fabrica/tareas/91/01-spec.md debe sumar la fila `capabase_core/test/tareas.test.ts | modificar | LISTA con el orden nuevo (RO-99)` antes de relanzar la etapa 2 — verifica: en capabase_core/, `pnpm exec vitest run test/tareas.test.ts` con 0 fallidos y `node scripts/fabrica/alcance.mjs verificar 91` CUMPLE",
+    "[gate] con los dos tests arreglados, repetir el gate completo sobre el sha nuevo y correr los 4 revisores del carril (seguridad, código, ux, ui), omitidos en esta vuelta por el gate rojo — verifica: 04-gate.json `ok: true` y los cuatro 05-rev-*.json de la vuelta 2"
+  ],
+  "descartes": []
+}
