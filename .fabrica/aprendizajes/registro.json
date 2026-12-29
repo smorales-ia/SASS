@@ -30,12 +30,12 @@
   "salud": {
     "fecha": "2026-12-29",
     "ventana_tareas": 10,
-    "vueltas_promedio_aprobador": 1.3,
-    "vueltas_extra_promedio": 0.3,
-    "gates_rojos_por_tarea": 2.4,
+    "vueltas_promedio_aprobador": 1.5,
+    "vueltas_extra_promedio": 0.5,
+    "gates_rojos_por_tarea": 2.1,
     "auditorias_falla": 5,
-    "fugas_30d": 48,
-    "no_encontrado_por_tarea": 16.8,
+    "fugas_30d": 49,
+    "no_encontrado_por_tarea": 15.2,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.87,
@@ -43,9 +43,9 @@
       "proyecto": 0.944,
       "fecha": "2026-12-29"
     },
-    "fugas": 68,
+    "fugas": 70,
     "fabrica": {
-      "enviadas": 170,
+      "enviadas": 174,
       "respondidas": 0,
       "fugas_fa": 0
     },
@@ -1290,8 +1290,8 @@
     "disparo/etiqueta-quitada-y-repuesta": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"captura · aún no se envía al buzón: falta síntoma, causa o prevención en sus capturas","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":[],"ocurrencias":[{"issue":82,"fecha":"2026-12-29","agente":"director","captura":"09-director","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[]},
     "spec/privacidad-envio-externo": {"alcance":"proyecto","critica":false,"escalon":"bitacora","destino_actual":"bitácora docs/aprendizajes.md · tarea #82","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":[],"ocurrencias":[{"issue":82,"fecha":"2026-12-29","agente":"director","captura":"09-director","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[]},
     "pr/desbloqueo-pr-borrador-existente": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"captura · aún no se envía al buzón: falta síntoma, causa o prevención en sus capturas","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":[],"ocurrencias":[{"issue":82,"fecha":"2026-12-29","agente":"director","captura":"09-director","tipo":"leccion","fuga":false}],"fugas":0,"carpetas":[]},
-    "brain/indice-textos-legales": {"alcance":"proyecto","critica":false,"escalon":"captura","destino_actual":"propuesta índice (PR Aprendizajes · reglas): fila de los textos legales públicos del nicho y de lo que recibe el registro de errores, con su pregunta de batería","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":[],"ocurrencias":[{"issue":89,"fecha":"2026-12-29","agente":"recepcion","captura":"00-recepcion","tipo":"dato_brain_falso","fuga":false}],"fugas":0,"carpetas":[]},
-    "spec/rn-02-exportar-sin-pantalla": {"alcance":"proyecto","critica":false,"escalon":"captura","destino_actual":"issue pedido (AA7) · decision-de-producto","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":["ui/promesa-sin-pantalla"],"ocurrencias":[{"issue":89,"fecha":"2026-12-29","agente":"redactor-spec","captura":"01-redactor-spec","tipo":"decision_de_producto_pendiente","fuga":false},{"issue":89,"fecha":"2026-12-29","agente":"revisor-ux","captura":"05-revisor-ux-vuelta1","tipo":"hallazgo_revisor","fuga":false}],"fugas":0,"carpetas":[]},
+    "brain/indice-textos-legales": {"alcance":"proyecto","critica":false,"escalon":"captura","destino_actual":"propuesta índice (PR Aprendizajes · reglas): fila de los textos legales públicos del nicho y de lo que recibe el registro de errores, con su pregunta de batería","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":["brain/indice"],"ocurrencias":[{"issue":89,"fecha":"2026-12-29","agente":"recepcion","captura":"00-recepcion","tipo":"dato_brain_falso","fuga":false}],"fugas":0,"carpetas":[]},
+    "spec/rn-02-exportar-sin-pantalla": {"alcance":"proyecto","critica":false,"escalon":"captura","destino_actual":"issue pedido (AA7) · decision-de-producto","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":["ui/promesa-sin-pantalla","spec/texto-repetido-en-pantallas"],"ocurrencias":[{"issue":89,"fecha":"2026-12-29","agente":"redactor-spec","captura":"01-redactor-spec","tipo":"decision_de_producto_pendiente","fuga":false},{"issue":89,"fecha":"2026-12-29","agente":"revisor-ux","captura":"05-revisor-ux-vuelta1","tipo":"hallazgo_revisor","fuga":false}],"fugas":0,"carpetas":[]},
     "spec/texto-literal-en-anexo": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"captura · aún no se envía al buzón: falta síntoma, causa o prevención en sus capturas","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":["spec/anexo-literal-con-diff"],"ocurrencias":[{"issue":89,"fecha":"2026-12-29","agente":"redactor-spec","captura":"01-redactor-spec","tipo":"leccion","fuga":false},{"issue":89,"fecha":"2026-12-29","agente":"aprobador","captura":"06-aprobador-vuelta1","tipo":"regla_aplicada","fuga":false}],"fugas":0,"carpetas":[]},
     "ui/total-iva-del-servidor": {"alcance":"proyecto","critica":false,"escalon":"captura","destino_actual":"cita (regla_aplicada) · RF-57","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":[],"ocurrencias":[{"issue":89,"fecha":"2026-12-29","agente":"constructor","captura":"03-constructor-vuelta1","tipo":"regla_aplicada","fuga":false}],"fugas":0,"carpetas":[]},
     "conflicto/conservar-ambos-lados-segun-tests": {"alcance":"factory","critica":false,"escalon":"captura","destino_actual":"captura · aún no se envía al buzón: falta síntoma, causa o prevención en sus capturas","origen":"barrido","ultima_cita":"2026-12-29","guarda":null,"alias":["texto/leer-test-ajeno-antes-de-mover"],"ocurrencias":[{"issue":89,"fecha":"2026-12-29","agente":"constructor","captura":"03-constructor-vuelta2","tipo":"regla_aplicada","fuga":false},{"issue":89,"fecha":"2026-12-29","agente":"constructor","captura":"03-constructor-vuelta3","tipo":"regla_aplicada","fuga":false}],"fugas":0,"carpetas":[]},
