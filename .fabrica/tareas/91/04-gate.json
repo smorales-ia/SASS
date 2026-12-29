@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "f46d11a64846c3dd467ad5ad0e25c7284ff023da",
+  "sha": "d623bc6fcc655b909a52e41402a281e13d8d03a3",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck sin errores de tipos en los paquetes que lo tienen (nichos genérico y jurídico, núcleo y capa)" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos de deuda conocida (no-unused-vars en tests del jurídico), no cuentan" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC; todo verde: núcleo 1507/1507 (126 archivos), capa 339/339 (66), genérico 14/14 (6), jurídico 173/173 (44); total 2033/2033" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck (pnpm -r) sin errores de tipos en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos no-unused-vars en tests del jurídico (deuda conocida, no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC; todo verde: núcleo 1508/1508 (126 archivos), capa 339/339 (66), genérico 14/14 (6), jurídico 173/173 (44); total 2034/2034" },
     { "nombre": "test:hooks", "ok": true, "resumen": "1025 pasan, 0 fallan, 27 omitidas (1052 en total)" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 196 avisos (no cuentan)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores (ERRORES (0)); 196 avisos (no cuentan)" },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "build de los dos nichos sin errores (Next.js 15.5; compiló y generó páginas)" }
+    { "nombre": "build", "ok": true, "resumen": "TZ=UTC; build de capabase_core y de los dos nichos sin errores (Next.js compiló: genérico 8.3s, jurídico 13.3s)" }
   ],
-  "fecha": "2026-12-29T20:03:30Z"
+  "fecha": "2026-12-29T20:22:51Z"
 }
